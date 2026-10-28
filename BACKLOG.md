@@ -337,7 +337,7 @@ Weeks 9-15 - 113 items, 266 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 43 items, 149 engineer-days
+Weeks 15-22 - 44 items, 151 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -373,6 +373,7 @@ Weeks 15-22 - 43 items, 149 engineer-days
 | `S4-API-01` | API | 3 | Library and inventory API: titles, copies, issue, return, fines, assets | S1-API-17 |
 | `S4-API-03` | API | 2 | Claude add-on setting: the platform switches it on, the school picks Haiku, Sonnet, Opus or auto | S4-AI-04 |
 | `S4-API-06` | API | 3 | Consent evidence: the school records, per pupil and purpose, the parental consent it collected | S3-API-23 |
+| `S4-WEB-11` | WEB | 2 | Consent evidence in the console: the gap list, a pupil's consent history, record a grant or a withdrawal | S4-API-06 |
 | `S4-WEB-03` | WEB | 3 | Library and inventory: search, issue, return, overdue fines | S1-WEB-03, S2-DAT-02, S4-API-01 |
 | `S4-API-04` | API | 3 | School events API: draft, publish to an audience, cancel, sync feed, notify | S1-API-17, S3-MOB-10 |
 | `S4-API-05` | API | 4 | Facilities and hostel API: hostel blocks, rooms, beds, allotment, maintenance tickets, bookable spaces | S1-API-17 |

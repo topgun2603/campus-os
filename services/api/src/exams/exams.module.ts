@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AiModule } from '../ai/ai.module';
 import { ClassComparisonModule } from '../class-comparison/class-comparison.module';
+import { ConsentModule } from '../consent/consent.module';
 import { ExamsController } from './exams.controller';
 import { PapersController } from './papers.controller';
 import { GradingScalesController } from './grading-scales.controller';
@@ -24,7 +25,8 @@ import { QuestionEmbeddingService } from './question-embedding.service';
 @Module({
   // AiModule so an answer-sheet read is confirmed into a mark through MarksService (S4-AI-02),
   // a drafted paper onto its paper through ExamsService, and a draft asked of the gateway (S4-AI-04).
-  imports: [ClassComparisonModule, AiModule],
+  // ConsentModule so a read of a pupil's sheet becomes a mark only while consent is in force (S4-API-06).
+  imports: [ClassComparisonModule, AiModule, ConsentModule],
   controllers: [ExamsController, PapersController, GradingScalesController],
   providers: [
     ExamsService,

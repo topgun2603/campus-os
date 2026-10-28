@@ -243,6 +243,19 @@ async function buildSchool(slug, domain) {
   ]) {
     s.students[key] = await pupil(no, name, s.section[letter]);
   }
+  // Every guardian here consented to AI reading of answer sheets: without it
+  // the database refuses the read (S4-API-06, tested in consent-api).
+  for (const studentId of Object.values(s.students)) {
+    await owner.query(
+      `INSERT INTO pupil_consent
+         (tenant_id, branch_id, student_id, purpose, decision, given_by_name, given_by_relationship,
+          method, evidence_ref, notice_version, decided_at, recorded_by_user_id, recorded_by_label,
+          idempotency_key)
+       VALUES ($1, $2, $3, 'ai_answer_sheet_reading', 'granted', 'A guardian', 'Mother', 'signed_form',
+               'Admission form', '2026-04', now() - interval '1 day', $4, 'principal person', $5)`,
+      [s.tenant, s.branch, studentId, s.people.principal, `fixture-${studentId}`],
+    );
+  }
   await owner.query(
     "INSERT INTO student_guardian (tenant_id, student_id, user_id, relationship) VALUES ($1, $2, $3, 'Mother')",
     [s.tenant, s.students.asha, s.people.parent],

@@ -25,7 +25,10 @@
     "hostel\" screen split in two: see $hostel_note.",
     "",
     "A ninth, appraisal, is the structure document's \"Teacher Appraisal &",
-    "\"Performance\" module, which the matrix has no row for: see $appraisal_note."
+    "\"Performance\" module, which the matrix has no row for: see $appraisal_note.",
+    "",
+    "A tenth, consent, is the consent evidence ADR-0018 asks the platform to hold:",
+    "see $consent_note."
   ],
   "$appraisal_note": [
     "appraisal (S4-API-08) is teacher appraisal, which is sensitive HR data and so its own",
@@ -118,6 +121,16 @@
     "a space, A assigns and closes jobs and manages spaces. Presets: principal A,",
     "hod W, class_teacher W."
   ],
+  "$consent_note": [
+    "consent (S4-API-06, ADR-0018) has no row in the handoff's matrix: the school is the",
+    "data fiduciary and collects parental consent, and the platform records the evidence",
+    "it supplies. R reads a pupil's consent state and history and the gap list (pupils",
+    "with no consent in force for a purpose); W records a guardian's consent and its",
+    "withdrawal. Presets: principal W; hod and class_teacher R, so a teacher scanning",
+    "answer sheets sees whose may be read by AI, within their own sections. Parents and",
+    "pupils hold nothing: the handoff has no parent view of consent. A school that gives",
+    "a guardian R gets only their own children's, through the own_children scope."
+  ],
   "$events_note": [
     "events is the handoff's screen \"Events & calendar - month grid, publish to apps\"",
     "(S4-API-04), which the matrix has no row for. R reads events, and is what a",
@@ -171,6 +184,7 @@
     "facilities": "Facilities: maintenance jobs on rooms and spaces, and bookable spaces",
     "events": "Events: write them, publish them to a campus, class or section, cancel them; read the ones that concern you",
     "transport": "Routes, stops, vehicles and tracking",
+    "consent": "Consent evidence: what each pupil's guardian agreed to, per purpose, and its withdrawal",
     "roles_audit": "Roles, permissions and the audit trail"
   },
   "roles": {
@@ -188,6 +202,7 @@
       "facilities": "W",
       "appraisal": "R",
       "events": "W",
+      "consent": "R",
       "transport": "R"
     },
     "hod": {
@@ -204,6 +219,7 @@
       "facilities": "W",
       "appraisal": "W",
       "events": "W",
+      "consent": "R",
       "staff_hr_payroll": "R"
     },
     "accounts": {
@@ -240,6 +256,7 @@
       "facilities": "A",
       "appraisal": "A",
       "events": "A",
+      "consent": "W",
       "transport": "W",
       "roles_audit": "W",
       "staff_hr_payroll": "A"

@@ -16,6 +16,7 @@ import { AuthzModule } from './authz/authz.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { ChatModule } from './chat/chat.module';
 import { ClassesModule } from './classes/classes.module';
+import { ConsentModule } from './consent/consent.module';
 import { DashModule } from './dash/dash.module';
 import { DatabaseModule } from './database/database.module';
 import { ExamsModule } from './exams/exams.module';
@@ -80,6 +81,8 @@ import { WorkflowsModule } from './workflows/workflows.module';
     CertificatesModule,
     ChatModule,
     ClassesModule,
+    // Consent evidence the school supplies, and the check processing asks of it (S4-API-06).
+    ConsentModule,
     DashModule,
     ExamsModule,
     ExportModule,

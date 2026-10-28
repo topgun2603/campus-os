@@ -69,10 +69,10 @@ function declarations() {
   );
 }
 
-test('the matrix has the ten modules the handoff names, and the nine it does not', () => {
+test('the matrix has the ten modules the handoff names, and the ten it does not', () => {
   // So that the two tests below cannot pass by reading an empty set.
   //
-  // Nineteen, not ten (appraisal, S4-API-08, is the structure document's "Teacher Appraisal &
+  // Twenty, not ten (appraisal, S4-API-08, is the structure document's "Teacher Appraisal &
   // Performance", sensitive HR data kept out of staff_hr_payroll): learning_progress is split out of smart_lms
   // (S3-API-15) so that recording a learner's progress is a cell a parent and
   // a pupil can hold without holding the library; course_purchases is split
@@ -87,11 +87,13 @@ test('the matrix has the ten modules the handoff names, and the nine it does not
   // "Events & calendar" screen, likewise. The seventh and eighth, hostel and
   // facilities (S4-API-05), are the "Facilities & hostel" screen split in two so
   // that a maintenance role can hold the one without ever reading which child
-  // sleeps in which bed. All eight are recorded as deviations from
-  // the handoff in docs/design/README.md.
+  // sleeps in which bed. The ninth, consent (S4-API-06), holds the consent
+  // evidence ADR-0018 asks the platform to keep, which the handoff's matrix
+  // has no row for. All ten are recorded as deviations from the handoff in
+  // docs/design/README.md.
   // Another module is a decision of the same weight, and should have to change
   // this number to land.
-  assert.equal(known.size, 19);
+  assert.equal(known.size, 20);
   assert.ok(known.has('roles_audit'));
   assert.ok(known.has('learning_progress'));
   assert.ok(known.has('course_purchases'));
@@ -102,6 +104,7 @@ test('the matrix has the ten modules the handoff names, and the nine it does not
   assert.ok(known.has('hostel'));
   assert.ok(known.has('facilities'));
   assert.ok(known.has('appraisal'));
+  assert.ok(known.has('consent'));
 });
 
 test('every module a route requires is one of them', () => {

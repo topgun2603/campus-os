@@ -3,6 +3,7 @@ import type { OnModuleInit } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import type { AuditRecorder } from '../database/audit';
 import { ProposalAppliers } from '../ai/proposal-applier';
+import { PupilConsentService } from '../consent/consent.service';
 import type { Applied, DecisionContext, ProposalApplier } from '../ai/proposal-applier';
 import { paperReach, reachesSection } from './exam-reach';
 import { MarksService } from './marks.service';
@@ -31,6 +32,11 @@ const NOT_HERE = 'No such proposal.';
  * Stale when this child's mark in this exam subject was written or changed
  * after the model read the sheet: somebody has already decided what the mark
  * is, and the read would overwrite them.
+ *
+ * Refused (422) unless the pupil's guardian's consent to AI reading of answer
+ * sheets is in force now (S4-API-06, ADR-0018). The database refused the read
+ * being filed without it; this refuses one filed before a withdrawal becoming
+ * a mark after it. The teacher marks that sheet by hand.
  */
 @Injectable()
 export class OcrMarksApplier implements ProposalApplier, OnModuleInit {
@@ -40,6 +46,7 @@ export class OcrMarksApplier implements ProposalApplier, OnModuleInit {
   constructor(
     private readonly appliers: ProposalAppliers,
     private readonly marks: MarksService,
+    private readonly consent: PupilConsentService,
   ) {}
 
   onModuleInit(): void {
@@ -93,6 +100,7 @@ export class OcrMarksApplier implements ProposalApplier, OnModuleInit {
   async apply(client: PoolClient, audit: AuditRecorder, context: DecisionContext): Promise<Applied> {
     const { proposal, userId } = context;
     const entry = readEntry(proposal.payload);
+    await this.consent.require(client, entry.studentId, 'ai_answer_sheet_reading');
     const { markId, paper } = await this.marks.enterFromProposal(
       client,
       audit,

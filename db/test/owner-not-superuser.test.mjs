@@ -54,6 +54,7 @@ const OWNER_PASSWORD = `owner-${suffix}`;
  */
 const DEFINERS = [
   'admission_stage_guard()',
+  'ai_proposal_needs_consent()',
   'ai_proposal_proposed()',
   'app_build_floor_for(text,uuid)',
   'app_list_schools()',
@@ -680,6 +681,41 @@ test('a proposal the AI service files is audited, and a regenerate supersedes th
     [first],
   );
   assert.deepEqual(rows[0], { status: 'superseded', superseded_by_id: second });
+});
+
+test('an answer-sheet read needs the consent on record in its own school, and a withdrawal stops it', async () => {
+  // ai_proposal_needs_consent (0133) reads pupil_consent as the owner: with no
+  // policy for it, it would see no consent anywhere and refuse every read - or,
+  // written the other way, wave every one through.
+  const read = (t, student) =>
+    propose(t, { kind: 'ocr', payload: JSON.stringify({ studentId: student, marks: 7 }) });
+  const record = async (t, decision) => {
+    const user = await inTenant(admin, t.id, (db) =>
+      db.query("INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, 'P. Rao', $2) RETURNING id", [
+        t.id,
+        `rao-${randomUUID()}@example.test`,
+      ]),
+    );
+    await inTenant(app, t.id, (db) =>
+      db.query(
+        `INSERT INTO pupil_consent
+           (tenant_id, branch_id, student_id, purpose, decision, given_by_name, given_by_relationship,
+            method, evidence_ref, notice_version, decided_at, recorded_by_user_id, recorded_by_label,
+            idempotency_key)
+         VALUES ($1, $2, $3, 'ai_answer_sheet_reading', $4, 'A guardian', 'Mother', 'signed_form',
+                 'Form 1', '2026-04', now(), $5, 'P. Rao', $6)`,
+        [t.id, t.branch, t.student, decision, user.rows[0].id, randomUUID()],
+      ),
+    );
+  };
+
+  await assert.rejects(read(A, A.student), /No parental consent/);
+  await record(A, 'granted');
+  assert.ok(await read(A, A.student));
+  // B's school sees none of A's records: a read filed into B naming A's child is refused.
+  await assert.rejects(read(B, A.student), /No parental consent/);
+  await record(A, 'withdrawn');
+  await assert.rejects(read(A, A.student), /withdrawn/);
 });
 
 // ---------------------------------------- and what the owner gains by it

@@ -5142,6 +5142,88 @@
         },
         "type": "object"
       },
+      "ConsentGap": {
+        "properties": {
+          "admissionNo": {
+            "type": "string"
+          },
+          "className": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "sectionName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "since": {
+            "description": "When it was withdrawn.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "withdrawn",
+              "none"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "admissionNo",
+          "fullName",
+          "className",
+          "sectionName",
+          "state",
+          "since"
+        ],
+        "type": "object"
+      },
+      "ConsentGapPage": {
+        "properties": {
+          "items": {
+            "description": "Enrolled pupils in reach with no consent in force.",
+            "items": {
+              "$ref": "#/components/schemas/ConsentGap"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "purpose": {
+            "enum": [
+              "school_administration",
+              "ai_answer_sheet_reading",
+              "classroom_recording",
+              "photo_publication"
+            ],
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "purpose",
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
       "ConsentInput": {
         "properties": {
           "accepted": {
@@ -5158,6 +5240,165 @@
         "required": [
           "textVersion",
           "accepted"
+        ],
+        "type": "object"
+      },
+      "ConsentPurposeState": {
+        "properties": {
+          "latest": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsentRecordView"
+              }
+            ],
+            "description": "The record the state comes from.",
+            "nullable": true,
+            "type": "object"
+          },
+          "purpose": {
+            "enum": [
+              "school_administration",
+              "ai_answer_sheet_reading",
+              "classroom_recording",
+              "photo_publication"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "description": "none: nothing on record, a gap for the school to close.",
+            "enum": [
+              "granted",
+              "withdrawn",
+              "none"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "state",
+          "latest"
+        ],
+        "type": "object"
+      },
+      "ConsentRecordView": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "granted",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "evidenceRef": {
+            "nullable": true,
+            "type": "string"
+          },
+          "givenByName": {
+            "type": "string"
+          },
+          "guardianUserId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "signed_form",
+              "digital_signature",
+              "otp",
+              "email",
+              "in_person",
+              "phone",
+              "other"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "noticeVersion": {
+            "nullable": true,
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "school_administration",
+              "ai_answer_sheet_reading",
+              "classroom_recording",
+              "photo_publication"
+            ],
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "branchId",
+          "purpose",
+          "decision",
+          "guardianUserId",
+          "givenByName",
+          "relationship",
+          "method",
+          "evidenceRef",
+          "noticeVersion",
+          "decidedAt",
+          "note",
+          "recordedBy",
+          "recordedAt"
+        ],
+        "type": "object"
+      },
+      "ConsentRecorded": {
+        "properties": {
+          "current": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsentPurposeState"
+              }
+            ],
+            "description": "Where this purpose stands now."
+          },
+          "record": {
+            "$ref": "#/components/schemas/ConsentRecordView"
+          },
+          "replayed": {
+            "description": "True when this idempotency key was already recorded: nothing was written.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "replayed",
+          "record",
+          "current"
         ],
         "type": "object"
       },
@@ -17375,6 +17616,42 @@
         ],
         "type": "object"
       },
+      "PupilConsent": {
+        "properties": {
+          "admissionNo": {
+            "type": "string"
+          },
+          "history": {
+            "description": "Every record, newest first. Nothing is ever removed.",
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecordView"
+            },
+            "type": "array"
+          },
+          "purposes": {
+            "description": "Every purpose, in a fixed order.",
+            "items": {
+              "$ref": "#/components/schemas/ConsentPurposeState"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "studentName",
+          "admissionNo",
+          "purposes",
+          "history"
+        ],
+        "type": "object"
+      },
       "PupilLogin": {
         "properties": {
           "appStatus": {
@@ -17662,6 +17939,163 @@
           "mismatched",
           "stillPending",
           "needsAttention"
+        ],
+        "type": "object"
+      },
+      "RecordConsentGrant": {
+        "properties": {
+          "decidedAt": {
+            "description": "When the guardian gave it. Not in the future, and not before the latest record already on file for this pupil and purpose.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "evidenceRef": {
+            "description": "Where the school’s own record of this consent is: a form number, a file reference, a message id.",
+            "example": "Admission form 2026/0412, signed",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "givenByName": {
+            "description": "Who gave or withdrew consent. Required when guardianUserId is not given.",
+            "example": "Meera Sharma",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "guardianUserId": {
+            "description": "The guardian, when they are a user of this school: must be linked to this pupil as a guardian. Their name and relationship are then taken from the school’s records unless given.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "One per request. A second submit with the same key records nothing and answers with the first.",
+            "example": "consent-7f1c…",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "method": {
+            "description": "How the school verified it.",
+            "enum": [
+              "signed_form",
+              "digital_signature",
+              "otp",
+              "email",
+              "in_person",
+              "phone",
+              "other"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "noticeVersion": {
+            "description": "The version of the school’s privacy notice the guardian was given.",
+            "example": "2026-04",
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "school_administration",
+              "ai_answer_sheet_reading",
+              "classroom_recording",
+              "photo_publication"
+            ],
+            "type": "string"
+          },
+          "relationship": {
+            "description": "Their relationship to the pupil. Required when guardianUserId is not given.",
+            "example": "Mother",
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "method",
+          "idempotencyKey",
+          "evidenceRef",
+          "noticeVersion",
+          "decidedAt"
+        ],
+        "type": "object"
+      },
+      "RecordConsentWithdrawal": {
+        "properties": {
+          "decidedAt": {
+            "description": "When the guardian withdrew it. Omitted, now. It takes effect the moment it is recorded.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "evidenceRef": {
+            "description": "The school’s own record of the withdrawal, if it has one.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "givenByName": {
+            "description": "Who gave or withdrew consent. Required when guardianUserId is not given.",
+            "example": "Meera Sharma",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "guardianUserId": {
+            "description": "The guardian, when they are a user of this school: must be linked to this pupil as a guardian. Their name and relationship are then taken from the school’s records unless given.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "One per request. A second submit with the same key records nothing and answers with the first.",
+            "example": "consent-7f1c…",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "method": {
+            "description": "How the school verified it.",
+            "enum": [
+              "signed_form",
+              "digital_signature",
+              "otp",
+              "email",
+              "in_person",
+              "phone",
+              "other"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "school_administration",
+              "ai_answer_sheet_reading",
+              "classroom_recording",
+              "photo_publication"
+            ],
+            "type": "string"
+          },
+          "relationship": {
+            "description": "Their relationship to the pupil. Required when guardianUserId is not given.",
+            "example": "Mother",
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "method",
+          "idempotencyKey"
         ],
         "type": "object"
       },
@@ -27425,6 +27859,256 @@
         "summary": "The classes and sections this person reaches",
         "tags": [
           "classes"
+        ]
+      }
+    },
+    "/v1/consent/gaps": {
+      "get": {
+        "description": "Enrolled pupils in the caller’s reach whose latest record for the purpose is a withdrawal, or who have none on record. The school closes these; the platform resolves none of them.",
+        "operationId": "listConsentGaps",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": true,
+            "schema": {
+              "enum": [
+                "school_administration",
+                "ai_answer_sheet_reading",
+                "classroom_recording",
+                "photo_publication"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "One campus. A campus the caller does not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One section.",
+            "in": "query",
+            "name": "sectionId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentGapPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to consent."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Pupils with no consent in force for a purpose",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
+    "/v1/consent/pupils/{studentId}": {
+      "get": {
+        "operationId": "getPupilConsent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilConsent"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to consent, or a pupil outside the caller’s reach."
+          },
+          "404": {
+            "description": "No such pupil at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A pupil’s consent: where each purpose stands, and every record",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
+    "/v1/consent/pupils/{studentId}/grants": {
+      "post": {
+        "description": "The evidence the school collected: who, how it was verified, when, the notice version and the school’s own record. Appended to the history and audited in the same transaction. A repeated idempotency key records nothing and answers with the first.",
+        "operationId": "recordConsentGrant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordConsentGrant"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecorded"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to consent, a pupil outside reach, or a support session."
+          },
+          "404": {
+            "description": "No such pupil at this school."
+          },
+          "409": {
+            "description": "A later record is already on file for this purpose, or the idempotency key recorded something else."
+          },
+          "422": {
+            "description": "Dated in the future, or a guardian who is not this pupil’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record the consent a guardian gave",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
+    "/v1/consent/pupils/{studentId}/withdrawals": {
+      "post": {
+        "description": "Takes effect the moment it is recorded: processing that needs this consent is refused from then on. Appended to the history and audited in the same transaction. Replay-safe on the idempotency key.",
+        "operationId": "recordConsentWithdrawal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordConsentWithdrawal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecorded"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to consent, a pupil outside reach, or a support session."
+          },
+          "404": {
+            "description": "No such pupil at this school."
+          },
+          "409": {
+            "description": "A later record is already on file for this purpose, or the idempotency key recorded something else."
+          },
+          "422": {
+            "description": "Dated in the future, or a guardian who is not this pupil’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record that a guardian withdrew consent",
+        "tags": [
+          "consent"
         ]
       }
     },

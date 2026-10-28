@@ -2334,7 +2334,7 @@
         "S4-AI-02"
       ],
       "blocked_by_decision": "DEC-05",
-      "notes": "Build the review queue as the primary flow, not an exception path."
+      "notes": "Build the review queue as the primary flow, not an exception path. Consent (S4-API-06, ADR-0018): before a sheet goes to a model, call PupilConsentService.require(client, studentId, 'ai_answer_sheet_reading') and skip the pupil with its reason; the database also refuses an ocr proposal naming a pupil without that consent in force."
     },
     {
       "id": "S4-AI-06",
@@ -2617,7 +2617,18 @@
       "deps": [
         "S3-API-23"
       ],
-      "notes": "Registered by META-71 (ADR-0018, closes DEC-06). The school is the fiduciary and collects consent; the platform is the processor and records the evidence the school supplies: pupil, purpose, who consented, when, how it was verified, a reference to the school's own record, and withdrawal. Table with tenant_id/branch_id and RLS, write route, audit_event in the same transaction, a console view that shows which pupils have no consent on record. Cross-tenant test and failure path. Not built here: S3-MOB-20's open-learner age gate, where the platform is itself the fiduciary."
+      "notes": "Registered by META-71 (ADR-0018, closes DEC-06). The school is the fiduciary and collects consent; the platform is the processor and records the evidence the school supplies: pupil, purpose, who consented, when, how it was verified, a reference to the school's own record, and withdrawal. Table with tenant_id/branch_id and RLS, write route, audit_event in the same transaction, a console view that shows which pupils have no consent on record. Cross-tenant test and failure path. Not built here: S3-MOB-20's open-learner age gate, where the platform is itself the fiduciary. Built as an API: GET /v1/consent/gaps is the data for that console view, which is S4-WEB-11. The OCR confirm path and the database refuse an answer-sheet read without consent in force; S4-AI-05 calls PupilConsentService.require before sending a sheet to a model."
+    },
+    {
+      "id": "S4-WEB-11",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Consent evidence in the console: the gap list, a pupil's consent history, record a grant or a withdrawal",
+      "deps": [
+        "S4-API-06"
+      ],
+      "notes": "Registered by S4-API-06 (2026-10-28). ADR-0018 asks for a console view showing which pupils have no consent on record. Gap list per purpose (GET /v1/consent/gaps, withdrawn vs none), a pupil's state per purpose and append-only history (GET /v1/consent/pupils/{id}), and forms to record a grant (evidence type, reference, notice version, date) and a withdrawal (POST .../grants, .../withdrawals) with an idempotency key. consent R reads, W records. All five screen states."
     },
     {
       "id": "S4-WEB-03",
