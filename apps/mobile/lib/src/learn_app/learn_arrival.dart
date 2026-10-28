@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Set by the code step when the server accepts the code; cleared by the
 /// home once the burst has fallen. A relaunch with a stored session never
 /// sets it: the celebration is for arriving, not for opening the app.
+///
+/// Part of the learning app's own flavor (S3-MOB-20); the other three apps
+/// never read it.
 final learnArrivalProvider = NotifierProvider<LearnArrival, bool>(
   LearnArrival.new,
 );
