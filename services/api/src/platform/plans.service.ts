@@ -1,0 +1,527 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { DatabaseService } from '../database/database.service';
+import { currentContext } from '../database/tenant-context';
+import type {
+  AssignPlan,
+  CreatePlan,
+  Mrr,
+  Plan,
+  PlanChange,
+  PlanList,
+  PlanRef,
+  TenantOverview,
+  TenantRow,
+  UpdatePlan,
+} from './plans.dto';
+import { isSchoolModule, SCHOOL_MODULES } from './school-modules';
+import type { PlatformModule } from './platform-permission';
+
+/** The platform's permission cell for schools and plans (0129). */
+export const TENANTS_MODULE = 'platform_tenants' satisfies PlatformModule;
+
+const PLAN_ENTITY = 'plan';
+const CHANGE_ENTITY = 'tenant_plan_change';
+
+/** How far ahead a plan change may be scheduled. A typo in the year is refused, not scheduled. */
+const HORIZON_DAYS = 366;
+/** A request takes a moment to arrive; "now" typed a second ago is not the past. */
+const GRACE_MS = 60_000;
+
+const MRR_BASIS =
+  'Plan list prices per month, summed over the plan each school is on. It is not billing: ' +
+  'no invoices, discounts, tax, trials or collections are included.';
+
+interface PlanRow {
+  id: string;
+  key: string;
+  name: string;
+  monthly_paise: string;
+  student_cap: number | null;
+  modules: string[];
+  state: 'active' | 'retired';
+}
+
+interface RosterRow {
+  id: string;
+  slug: string;
+  name: string;
+  created_at: Date;
+  modules_enabled: string[] | null;
+}
+
+interface ChangeRow {
+  school_id: string;
+  plan_id: string;
+  effective_from: Date;
+}
+
+const PLAN_COLUMNS = 'p.id, p.key, p.name, p.monthly_paise, p.student_cap, p.modules, p.state';
+
+/**
+ * Plans, putting a school on one, and the MRR that follows (S4-API-07).
+ *
+ * Everything written here lives in the platform tenant, so the ordinary tenant
+ * policy is what keeps a school out: it reads zero rows. The two things that
+ * must reach into schools - the roster, and "does this school hold data behind
+ * this module" - go through SECURITY DEFINER functions that each return one
+ * narrow thing (0128), and only after the controller has checked the caller
+ * holds the platform_tenants cell.
+ *
+ * What a plan does is decided in one place, `app_tenant_has_module`, which the
+ * permission check, /me and the grant lookups already ask. Nothing in this file
+ * enforces a plan; it only writes the rows that gate reads.
+ */
+@Injectable()
+export class PlansService {
+  constructor(private readonly db: DatabaseService) {}
+
+  // --------------------------------------------------------------- plans
+
+  async listPlans(): Promise<PlanList> {
+    return { items: await this.readPlans(), modules: [...SCHOOL_MODULES] };
+  }
+
+  async createPlan(body: CreatePlan): Promise<Plan> {
+    const modules = cleanModules(body.modules);
+    const id = await this.db.mutate(async (client, audit) => {
+      const branchId = await platformBranch(client);
+      const { rows } = await client
+        .query<{ id: string }>(
+          `INSERT INTO plan (tenant_id, branch_id, key, name, monthly_paise, student_cap, modules)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6::jsonb)
+           RETURNING id`,
+          [branchId, body.key, body.name.trim(), body.monthlyPaise, body.studentCap ?? null, JSON.stringify(modules)],
+        )
+        .catch((error: unknown) => {
+          if ((error as { constraint?: string }).constraint === 'plan_key_unique') {
+            throw new ConflictException(`There is already a plan with the key "${body.key}".`);
+          }
+          throw error;
+        });
+      const created = rows[0];
+      if (!created) throw new ConflictException('The plan could not be recorded.');
+      audit({
+        action: 'plan.created',
+        entityType: PLAN_ENTITY,
+        entityId: created.id,
+        branchId,
+        summary: `Created the plan ${body.name.trim()} (${body.key})`,
+        after: {
+          key: body.key,
+          name: body.name.trim(),
+          monthlyPaise: body.monthlyPaise,
+          studentCap: body.studentCap ?? null,
+          modules,
+        },
+      });
+      return created.id;
+    });
+    return this.readPlan(id);
+  }
+
+  async updatePlan(id: string, body: UpdatePlan): Promise<Plan> {
+    const modules = body.modules === undefined ? undefined : cleanModules(body.modules);
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<PlanRow>(
+        `SELECT ${PLAN_COLUMNS} FROM plan p WHERE p.id = $1 FOR UPDATE`,
+        [id],
+      );
+      const before = rows[0];
+      if (!before) throw new NotFoundException('No such plan.');
+
+      const next = {
+        name: body.name === undefined ? before.name : body.name.trim(),
+        monthlyPaise: body.monthlyPaise ?? Number(before.monthly_paise),
+        studentCap: body.studentCap === undefined ? before.student_cap : body.studentCap,
+        modules: modules ?? before.modules,
+        state: body.state ?? before.state,
+      };
+
+      // Taking a module out of a plan closes it for every school on it, now.
+      // The same rule as moving one school down: a school that holds data
+      // behind it is not stranded without somebody saying so.
+      const removed = before.modules.filter((m) => !next.modules.includes(m));
+      if (removed.length > 0) {
+        const stranded = new Set<string>();
+        const roster = await readRoster(client);
+        const { rows: onPlan } = await client.query<{ school_id: string }>(
+          `SELECT school_id FROM (${IN_FORCE_NOW}) f WHERE f.plan_id = $1`,
+          [id],
+        );
+        for (const { school_id } of onPlan) {
+          const school = roster.find((r) => r.id === school_id);
+          if (!school) continue;
+          for (const module of removed) {
+            if (!reachable(school.modules_enabled, module)) continue;
+            if (await holdsData(client, school_id, module)) stranded.add(module);
+          }
+        }
+        refuseUnlessAcknowledged([...stranded], body.acknowledgeClosedModules);
+      }
+
+      await client.query(
+        `UPDATE plan
+            SET name = $2, monthly_paise = $3, student_cap = $4, modules = $5::jsonb, state = $6
+          WHERE id = $1`,
+        [id, next.name, next.monthlyPaise, next.studentCap, JSON.stringify(next.modules), next.state],
+      );
+      audit({
+        action: 'plan.updated',
+        entityType: PLAN_ENTITY,
+        entityId: id,
+        summary: `Edited the plan ${next.name} (${before.key})`,
+        before: {
+          name: before.name,
+          monthlyPaise: Number(before.monthly_paise),
+          studentCap: before.student_cap,
+          modules: before.modules,
+          state: before.state,
+        },
+        after: next,
+      });
+    });
+    return this.readPlan(id);
+  }
+
+  // ------------------------------------------------------------- schools
+
+  async overview(): Promise<TenantOverview> {
+    return this.db.withCurrentTenant(async (client) => {
+      const roster = await readRoster(client);
+      const plans = await readPlanRows(client);
+      const byId = new Map(plans.map((p) => [p.id, p]));
+      const inForce = new Map((await client.query<ChangeRow>(IN_FORCE_NOW)).rows.map((c) => [c.school_id, c]));
+      const next = new Map((await client.query<ChangeRow>(NEXT_SCHEDULED)).rows.map((c) => [c.school_id, c]));
+      const last = new Map((await client.query<ChangeRow>(LATEST_OF_ALL)).rows.map((c) => [c.school_id, c]));
+
+      const items: TenantRow[] = roster.map((school) => {
+        const current = inForce.get(school.id);
+        const plan = current ? byId.get(current.plan_id) : undefined;
+        const scheduled = next.get(school.id);
+        const scheduledPlan = scheduled ? byId.get(scheduled.plan_id) : undefined;
+        const open = SCHOOL_MODULES.filter(
+          (m) => reachable(school.modules_enabled, m) && (!plan || plan.modules.includes(m)),
+        );
+        return {
+          id: school.id,
+          slug: school.slug,
+          name: school.name,
+          createdAt: school.created_at.toISOString(),
+          plan: plan ? ref(plan) : null,
+          planSince: current ? current.effective_from.toISOString() : null,
+          scheduled:
+            scheduled && scheduledPlan
+              ? { plan: ref(scheduledPlan), effectiveFrom: scheduled.effective_from.toISOString() }
+              : null,
+          modules: open,
+          closedModules: SCHOOL_MODULES.filter((m) => !open.includes(m)),
+        };
+      });
+
+      return { items, mrr: mrr(roster, plans, inForce, last) };
+    });
+  }
+
+  /**
+   * Puts a school on a plan from a moment.
+   *
+   * One transaction: the lock that makes two operators' changes to one school
+   * take turns, the checks, the row, and the audit event. Refused, in order: a
+   * school that is not one (404), a retired plan or a time that is not in the
+   * coming year (422), a plan the school is already on at that moment or a
+   * moment already taken (409), and a change that closes a module the school
+   * holds data in without the operator naming it (409). Data is never deleted:
+   * a closed module waits, unreachable, for the school to come back to a plan
+   * that includes it.
+   */
+  async assign(schoolId: string, body: AssignPlan): Promise<PlanChange> {
+    const me = caller();
+    const requested = body.effectiveFrom === undefined ? null : new Date(body.effectiveFrom);
+    if (requested && Number.isNaN(requested.getTime())) {
+      throw new UnprocessableEntityException('effectiveFrom is not a time.');
+    }
+    if (requested && requested.getTime() < Date.now() - GRACE_MS) {
+      throw new UnprocessableEntityException(
+        'A plan cannot start in the past. Leave effectiveFrom out for now.',
+      );
+    }
+    if (requested && requested.getTime() > Date.now() + HORIZON_DAYS * 86_400_000) {
+      throw new UnprocessableEntityException('A plan change starts within a year.');
+    }
+
+    return this.db
+      .mutate(async (client, audit) => {
+        const branchId = await platformBranch(client);
+        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`plan_change:${schoolId}`]);
+
+        const school = (await readRoster(client)).find((r) => r.id === schoolId);
+        // The same answer whether it is not a school or does not exist.
+        if (!school) throw new NotFoundException('No such school.');
+
+        const { rows: planRows } = await client.query<PlanRow>(
+          `SELECT ${PLAN_COLUMNS} FROM plan p WHERE p.id = $1`,
+          [body.planId],
+        );
+        const plan = planRows[0];
+        if (!plan) throw new NotFoundException('No such plan.');
+        if (plan.state !== 'active') {
+          throw new UnprocessableEntityException('That plan is retired. Put the school on an active plan.');
+        }
+
+        const { rows: when } = await client.query<{ at: Date }>('SELECT coalesce($1::timestamptz, clock_timestamp()) AS at', [
+          requested,
+        ]);
+        // clock_timestamp, not now(): taken after the lock, so a change that queued behind
+        // another sees it as already in force rather than starting before it.
+        const at = when[0]!.at;
+
+        const { rows: current } = await client.query<{ plan_id: string; modules: string[] }>(
+          `SELECT c.plan_id, p.modules
+             FROM tenant_plan_change c
+             JOIN plan p ON p.tenant_id = c.tenant_id AND p.id = c.plan_id
+            WHERE c.school_id = $1 AND c.effective_from <= $2
+            ORDER BY c.effective_from DESC LIMIT 1`,
+          [schoolId, at],
+        );
+        const before = current[0];
+        if (before?.plan_id === plan.id) {
+          throw new ConflictException(`The school is already on ${plan.name} at that moment.`);
+        }
+
+        const closed = SCHOOL_MODULES.filter(
+          (m) =>
+            reachable(school.modules_enabled, m) &&
+            (!before || before.modules.includes(m)) &&
+            !plan.modules.includes(m),
+        );
+        const withData: string[] = [];
+        for (const module of closed) if (await holdsData(client, schoolId, module)) withData.push(module);
+        refuseUnlessAcknowledged(withData, body.acknowledgeClosedModules);
+
+        const { rows } = await client.query<{ id: string; effective_from: Date }>(
+          `INSERT INTO tenant_plan_change
+             (tenant_id, branch_id, school_id, plan_id, effective_from, reason,
+              acknowledged_modules, assigned_by, assigned_by_label)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6::jsonb, $7, $8)
+           RETURNING id, effective_from`,
+          [
+            branchId,
+            schoolId,
+            plan.id,
+            at,
+            body.reason.trim(),
+            JSON.stringify(withData),
+            me.userId,
+            me.label,
+          ],
+        );
+        const made = rows[0];
+        if (!made) throw new ConflictException('The plan change could not be recorded.');
+
+        audit({
+          action: 'tenant.plan_changed',
+          entityType: CHANGE_ENTITY,
+          entityId: made.id,
+          branchId,
+          summary: `Put ${school.name} on ${plan.name} from ${at.toISOString()}`,
+          reason: body.reason.trim(),
+          before: { planId: before?.plan_id ?? null },
+          after: {
+            schoolId,
+            planId: plan.id,
+            effectiveFrom: at.toISOString(),
+            closedModules: closed,
+            closedModulesWithData: withData,
+          },
+        });
+
+        return {
+          id: made.id,
+          schoolId,
+          plan: ref(plan),
+          effectiveFrom: made.effective_from.toISOString(),
+          closedModules: closed,
+          closedModulesWithData: withData,
+        };
+      })
+      .catch((error: unknown) => {
+        // Two changes for one moment, sent at once: the second loses.
+        if ((error as { constraint?: string }).constraint === 'tenant_plan_change_one_per_moment') {
+          throw new ConflictException('Another plan change already starts for this school at that moment.');
+        }
+        throw error;
+      });
+  }
+
+  // ---------------------------------------------------------------- reads
+
+  private async readPlans(): Promise<Plan[]> {
+    return this.db.withCurrentTenant(async (client) => {
+      const plans = await readPlanRows(client);
+      const { rows } = await client.query<{ plan_id: string; n: string }>(
+        `SELECT f.plan_id, count(*) AS n FROM (${IN_FORCE_NOW}) f GROUP BY f.plan_id`,
+      );
+      const counts = new Map(rows.map((r) => [r.plan_id, Number(r.n)]));
+      return plans.map((p) => toPlan(p, counts.get(p.id) ?? 0));
+    });
+  }
+
+  private async readPlan(id: string): Promise<Plan> {
+    const found = (await this.readPlans()).find((p) => p.id === id);
+    if (!found) throw new NotFoundException('No such plan.');
+    return found;
+  }
+}
+
+// ------------------------------------------------------------------- queries
+
+const IN_FORCE_NOW = `
+  SELECT DISTINCT ON (c.school_id) c.school_id, c.plan_id, c.effective_from
+    FROM tenant_plan_change c
+   WHERE c.effective_from <= now()
+   ORDER BY c.school_id, c.effective_from DESC`;
+
+const NEXT_SCHEDULED = `
+  SELECT DISTINCT ON (c.school_id) c.school_id, c.plan_id, c.effective_from
+    FROM tenant_plan_change c
+   WHERE c.effective_from > now()
+   ORDER BY c.school_id, c.effective_from ASC`;
+
+const LATEST_OF_ALL = `
+  SELECT DISTINCT ON (c.school_id) c.school_id, c.plan_id, c.effective_from
+    FROM tenant_plan_change c
+   ORDER BY c.school_id, c.effective_from DESC`;
+
+async function readRoster(client: PoolClient): Promise<RosterRow[]> {
+  const { rows } = await client.query<RosterRow>('SELECT * FROM app_platform_school_roster()');
+  return rows;
+}
+
+async function readPlanRows(client: PoolClient): Promise<PlanRow[]> {
+  const { rows } = await client.query<PlanRow>(`SELECT ${PLAN_COLUMNS} FROM plan p ORDER BY p.state, p.monthly_paise, p.key`);
+  return rows;
+}
+
+async function platformBranch(client: PoolClient): Promise<string> {
+  const { rows } = await client.query<{ id: string }>(
+    'SELECT id FROM branch WHERE tenant_id = app_current_tenant_id() ORDER BY created_at, id LIMIT 1',
+  );
+  const branch = rows[0];
+  if (!branch) throw new ConflictException('The platform has no campus to file this under.');
+  return branch.id;
+}
+
+async function holdsData(client: PoolClient, schoolId: string, module: string): Promise<boolean> {
+  const { rows } = await client.query<{ held: boolean }>('SELECT app_school_holds_data($1, $2) AS held', [
+    schoolId,
+    module,
+  ]);
+  return rows[0]?.held === true;
+}
+
+// ------------------------------------------------------------------- helpers
+
+/** The school's own switch: NULL is every module. */
+const reachable = (enabled: string[] | null, module: string): boolean => enabled === null || enabled.includes(module);
+
+function cleanModules(modules: readonly string[]): string[] {
+  const unknown = modules.filter((m) => !isSchoolModule(m));
+  if (unknown.length > 0) {
+    throw new UnprocessableEntityException(
+      `Not a school module: ${unknown.join(', ')}. A plan includes modules from the school matrix.`,
+    );
+  }
+  return SCHOOL_MODULES.filter((m) => modules.includes(m));
+}
+
+/**
+ * The downgrade rule, written down: REFUSED unless acknowledged, never
+ * destructive.
+ *
+ * A change that closes a module the school holds data behind is refused with
+ * 409 and the module list. The operator repeats it naming each module in
+ * acknowledgeClosedModules, which is recorded on the change. The data is kept;
+ * the module is unreachable (403 with a reason, absent from /me) until the
+ * school is moved to a plan that includes it again. A read-only middle state
+ * was rejected: the gate is a yes/no on the module and a half-open module
+ * would need every route to know which of its verbs are reads.
+ */
+function refuseUnlessAcknowledged(withData: readonly string[], acknowledged: readonly string[] | undefined): void {
+  const missing = withData.filter((m) => !(acknowledged ?? []).includes(m));
+  if (missing.length === 0) return;
+  throw new ConflictException({
+    statusCode: 409,
+    error: 'Conflict',
+    code: 'closes_modules_with_data',
+    message:
+      `This closes ${missing.join(', ')}, which the school holds data in. The data is kept and ` +
+      'comes back if the school returns to a plan with the module. Repeat the request with ' +
+      'acknowledgeClosedModules to go ahead.',
+    modules: missing,
+  });
+}
+
+const ref = (p: PlanRow): PlanRef => ({ id: p.id, key: p.key, name: p.name, monthlyPaise: Number(p.monthly_paise) });
+
+const toPlan = (p: PlanRow, schools: number): Plan => ({
+  id: p.id,
+  key: p.key,
+  name: p.name,
+  monthlyPaise: Number(p.monthly_paise),
+  studentCap: p.student_cap,
+  modules: SCHOOL_MODULES.filter((m) => p.modules.includes(m)),
+  state: p.state,
+  schools,
+});
+
+function mrr(
+  roster: readonly RosterRow[],
+  plans: readonly PlanRow[],
+  inForce: ReadonlyMap<string, ChangeRow>,
+  latest: ReadonlyMap<string, ChangeRow>,
+): Mrr {
+  const price = new Map(plans.map((p) => [p.id, Number(p.monthly_paise)]));
+  const per = new Map<string, number>();
+  let current = 0;
+  let after = 0;
+  let onPlan = 0;
+  for (const school of roster) {
+    const now = inForce.get(school.id);
+    if (now) {
+      onPlan += 1;
+      current += price.get(now.plan_id) ?? 0;
+      per.set(now.plan_id, (per.get(now.plan_id) ?? 0) + 1);
+    }
+    const last = latest.get(school.id);
+    if (last) after += price.get(last.plan_id) ?? 0;
+  }
+  return {
+    currentPaise: current,
+    afterScheduledPaise: after,
+    schoolsOnPlan: onPlan,
+    schoolsWithoutPlan: roster.length - onPlan,
+    byPlan: plans
+      .filter((p) => per.has(p.id))
+      .map((p) => ({
+        planId: p.id,
+        key: p.key,
+        name: p.name,
+        schools: per.get(p.id) ?? 0,
+        paise: (per.get(p.id) ?? 0) * Number(p.monthly_paise),
+      })),
+    basis: MRR_BASIS,
+  };
+}
+
+function caller(): { userId: string; label: string } {
+  const context = currentContext();
+  if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
+  return { userId: context.userId, label: `${context.actorLabel ?? 'An operator'} (platform)` };
+}

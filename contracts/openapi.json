@@ -1145,6 +1145,39 @@
         ],
         "type": "object"
       },
+      "AssignPlan": {
+        "properties": {
+          "acknowledgeClosedModules": {
+            "description": "Modules this change closes while the school still holds data in them. A change that closes such a module is refused (409) until every one is named here. The data is kept either way.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "effectiveFrom": {
+            "description": "When the plan takes effect. Omitted means now. Not in the past, and within a year.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "planId": {
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why. Kept in the audit trail.",
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "planId",
+          "reason"
+        ],
+        "type": "object"
+      },
       "AssignSubstitute": {
         "properties": {
           "note": {
@@ -7752,6 +7785,55 @@
         ],
         "type": "object"
       },
+      "CreatePlan": {
+        "properties": {
+          "key": {
+            "description": "The stable handle: lower case, digits and underscores.",
+            "example": "standard",
+            "pattern": "^[a-z][a-z0-9_]{1,31}$",
+            "type": "string"
+          },
+          "modules": {
+            "description": "The module keys the plan includes - the school matrix modules. Explicit; there is no \"all\".",
+            "example": [
+              "student_records",
+              "attendance"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "monthlyPaise": {
+            "description": "The LIST price per month in paise. Not an invoice: no discount, tax or contract.",
+            "example": 1500000,
+            "maximum": 10000000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "name": {
+            "example": "Standard",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "studentCap": {
+            "description": "Recorded and shown. Not enforced yet.",
+            "maximum": 1000000,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "monthlyPaise",
+          "modules"
+        ],
+        "type": "object"
+      },
       "CreatePracticeSet": {
         "properties": {
           "itemIds": {
@@ -12387,6 +12469,44 @@
         ],
         "type": "object"
       },
+      "Mrr": {
+        "properties": {
+          "afterScheduledPaise": {
+            "description": "The same sum if every scheduled change lands.",
+            "type": "number"
+          },
+          "basis": {
+            "description": "What this figure is: plan list prices. It is not billing - no invoices, discounts, tax or collections.",
+            "type": "string"
+          },
+          "byPlan": {
+            "items": {
+              "$ref": "#/components/schemas/PlanMrr"
+            },
+            "type": "array"
+          },
+          "currentPaise": {
+            "description": "The sum of the list price of the plan each school is on today, in paise.",
+            "type": "number"
+          },
+          "schoolsOnPlan": {
+            "type": "number"
+          },
+          "schoolsWithoutPlan": {
+            "description": "Schools with no plan on file: counted at nothing, not guessed.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "currentPaise",
+          "afterScheduledPaise",
+          "schoolsOnPlan",
+          "schoolsWithoutPlan",
+          "byPlan",
+          "basis"
+        ],
+        "type": "object"
+      },
       "MyChild": {
         "properties": {
           "admissionNo": {
@@ -15311,6 +15431,172 @@
         ],
         "type": "object"
       },
+      "Plan": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "modules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "monthlyPaise": {
+            "description": "List price per month, in paise.",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "schools": {
+            "description": "Schools on this plan today.",
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "retired"
+            ],
+            "type": "string"
+          },
+          "studentCap": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "monthlyPaise",
+          "studentCap",
+          "modules",
+          "state",
+          "schools"
+        ],
+        "type": "object"
+      },
+      "PlanChange": {
+        "properties": {
+          "closedModules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "closedModulesWithData": {
+            "description": "Closed modules the school holds data in; kept, unreachable.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PlanRef"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "plan",
+          "effectiveFrom",
+          "closedModules",
+          "closedModulesWithData"
+        ],
+        "type": "object"
+      },
+      "PlanList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Plan"
+            },
+            "type": "array"
+          },
+          "modules": {
+            "description": "The module keys a plan may include: the school matrix modules.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "modules"
+        ],
+        "type": "object"
+      },
+      "PlanMrr": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "paise": {
+            "description": "Schools x list price, in paise per month.",
+            "type": "number"
+          },
+          "planId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schools": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "planId",
+          "key",
+          "name",
+          "schools",
+          "paise"
+        ],
+        "type": "object"
+      },
+      "PlanRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "monthlyPaise": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "monthlyPaise"
+        ],
+        "type": "object"
+      },
       "PlaybackGrant": {
         "properties": {
           "contentItemId": {
@@ -17491,6 +17777,22 @@
           "amountPaise",
           "dueOn",
           "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "ScheduledChange": {
+        "properties": {
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PlanRef"
+          }
+        },
+        "required": [
+          "plan",
+          "effectiveFrom"
         ],
         "type": "object"
       },
@@ -20347,6 +20649,93 @@
         ],
         "type": "object"
       },
+      "TenantOverview": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TenantRow"
+            },
+            "type": "array"
+          },
+          "mrr": {
+            "$ref": "#/components/schemas/Mrr"
+          }
+        },
+        "required": [
+          "items",
+          "mrr"
+        ],
+        "type": "object"
+      },
+      "TenantRow": {
+        "properties": {
+          "closedModules": {
+            "description": "Matrix modules the plan or the school switch has closed.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "modules": {
+            "description": "The modules the school can reach right now: its own switch AND its plan.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanRef"
+              }
+            ],
+            "description": "The plan in force. Null: no plan on file, nothing closed.",
+            "nullable": true,
+            "type": "object"
+          },
+          "planSince": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "scheduled": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScheduledChange"
+              }
+            ],
+            "description": "The next plan change, if one is scheduled.",
+            "nullable": true,
+            "type": "object"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "createdAt",
+          "plan",
+          "planSince",
+          "scheduled",
+          "modules",
+          "closedModules"
+        ],
+        "type": "object"
+      },
       "TicketPage": {
         "properties": {
           "items": {
@@ -21237,6 +21626,50 @@
             "maxLength": 120,
             "minLength": 1,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdatePlan": {
+        "properties": {
+          "acknowledgeClosedModules": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "modules": {
+            "description": "Replaces the module list. Takes effect for every school on the plan at once; removing a module a school holds data in is refused unless it is named in acknowledgeClosedModules.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "monthlyPaise": {
+            "maximum": 10000000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "state": {
+            "description": "A retired plan takes no new school.",
+            "enum": [
+              "active",
+              "retired"
+            ],
+            "type": "string"
+          },
+          "studentCap": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
           }
         },
         "type": "object"
@@ -35922,6 +36355,139 @@
         ]
       }
     },
+    "/v1/platform/plans": {
+      "get": {
+        "operationId": "listPlans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every plan, and the modules a plan may include",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "createPlan",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_tenants."
+          },
+          "409": {
+            "description": "A plan with that key exists."
+          },
+          "422": {
+            "description": "A module that is not a school module."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Create a plan",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/plans/{id}": {
+      "patch": {
+        "description": "Refused (409, code closes_modules_with_data) when it would close a module a school on the plan holds data in, unless acknowledgeClosedModules names it. Data is never deleted.",
+        "operationId": "updatePlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_tenants."
+          },
+          "404": {
+            "description": "No such plan."
+          },
+          "409": {
+            "description": "Closes a module a school holds data in, unacknowledged."
+          },
+          "422": {
+            "description": "A module that is not a school module."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Edit a plan; removing a module takes it from every school on the plan",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/schools": {
       "get": {
         "description": "A name, a slug, a date, and whether this operator already has a session open in it. Nothing about anybody inside them: choosing a school to help is not the same act as opening it, and only the second one writes a row the school can see.",
@@ -36041,6 +36607,96 @@
           }
         ],
         "summary": "Open a school, with a reason the school will read",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/tenants": {
+      "get": {
+        "description": "The MRR is the sum of plan list prices and says so. Nothing about anybody inside a school.",
+        "operationId": "listPlatformTenants",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOverview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every school with its plan, its modules, any scheduled change, and the MRR",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{id}/plan": {
+      "post": {
+        "description": "Audited in the platform trail. A future date is a scheduled change: the gate starts to read it when the moment arrives. Insert-only; correcting one is a later change.",
+        "operationId": "assignPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignPlan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanChange"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_tenants."
+          },
+          "404": {
+            "description": "No such school or plan."
+          },
+          "409": {
+            "description": "Already on that plan at that moment, the moment is taken, or the change closes a module the school holds data in (code closes_modules_with_data) and was not acknowledged."
+          },
+          "422": {
+            "description": "A retired plan, or a time in the past or beyond a year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put a school on a plan, from now or from a date",
         "tags": [
           "platform"
         ]

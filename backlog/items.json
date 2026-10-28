@@ -2461,8 +2461,10 @@
       "days": 4,
       "title": "Platform console: tenants, plans, MRR, module gating",
       "deps": [
-        "S1-DAT-01"
-      ]
+        "S1-DAT-01",
+        "S4-API-07"
+      ],
+      "notes": "Split on starting it (2026-10-28): the console screen (/platform/tenants) sits on a plans, assignment and gating API that did not exist. The API is S4-API-07, built first; this item is the console screen on top of it."
     },
     {
       "id": "S4-PLT-02",
@@ -2698,6 +2700,17 @@
         "S4-API-01"
       ],
       "notes": "Registered by S4-WEB-08. GET /v1/staff needs staff_hr_payroll R, so a librarian without HR access cannot find a member of staff to lend to. Add a narrow search (name or employee number, branch reach, id and label only, no HR fields) under library W."
+    },
+    {
+      "id": "S4-API-07",
+      "slice": 4,
+      "area": "API",
+      "days": 2.5,
+      "title": "Platform plans API: plans, plan assignment from a date, module gating by plan, MRR",
+      "deps": [
+        "S1-DAT-01"
+      ],
+      "notes": "Registered by S4-PLT-01 (2026-10-28). Plans and dated assignments live in the platform tenant (0128); the platform_tenants permission module (0129); one gate, app_tenant_has_module, now also asks the plan, so a module off for a plan is refused with a reason and absent from /me. MRR is the sum of plan list prices in force, not billing. A downgrade closing a module the school holds data in is refused unless acknowledged; the data is kept, never deleted."
     },
     {
       "id": "S4-WEB-08",

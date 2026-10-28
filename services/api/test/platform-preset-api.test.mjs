@@ -219,9 +219,15 @@ const EXPECTED = [
   { key: 'platform_operator', module: 'network_review', level: 'R' },
 ];
 
-test('a fresh platform tenant gets the operator role and its three cells from the preset', async () => {
-  assert.deepEqual(id.first, { rolesCreated: 1, cellsWritten: 3 });
+test('a fresh platform tenant gets the operator role and its four cells from the preset', async () => {
+  assert.deepEqual(id.first, { rolesCreated: 1, cellsWritten: 4 });
   assert.deepEqual(await cells(fresh, id.platform), EXPECTED);
+  // The fourth is not a network cell (S4-API-07): schools, plans and MRR.
+  const tenants = await fresh.query(
+    "SELECT p.level FROM role_permission p WHERE p.tenant_id = $1 AND p.module = 'platform_tenants'",
+    [id.platform],
+  );
+  assert.deepEqual(tenants.rows, [{ level: 'A' }]);
 });
 
 test('its operator reaches disputes, review and commission', async () => {
@@ -316,6 +322,19 @@ test('migration 0122 raised the existing operator disputes cell to A, and left e
   assert.equal(kept.rows[0].level, 'W');
   await old.query("UPDATE role_permission SET level = 'A' WHERE tenant_id = $1 AND module = 'network_disputes'", [id.oldPlatform]);
   await old.query("DELETE FROM role_permission WHERE tenant_id = $1", [id.oldSchool]);
+});
+
+test('migration 0129 granted the existing platform operator platform_tenants A, and only the platform', async () => {
+  const held = (tenantId) =>
+    old.query("SELECT r.key, p.level FROM role_permission p JOIN role r ON r.id = p.role_id WHERE p.tenant_id = $1 AND p.module = 'platform_tenants'", [tenantId]);
+  assert.deepEqual((await held(id.oldPlatform)).rows, [{ key: 'platform_operator', level: 'A' }]);
+  assert.deepEqual((await held(id.oldSchool)).rows, []);
+  // The migration is idempotent and never overwrites a cell the platform tightened.
+  const sql = await readFile(join(MIGRATIONS, '0129_platform_tenants_permission.sql'), 'utf8');
+  await old.query("UPDATE role_permission SET level = 'R' WHERE tenant_id = $1 AND module = 'platform_tenants'", [id.oldPlatform]);
+  await old.query(sql);
+  assert.deepEqual((await held(id.oldPlatform)).rows, [{ key: 'platform_operator', level: 'R' }]);
+  await old.query("UPDATE role_permission SET level = 'A' WHERE tenant_id = $1 AND module = 'platform_tenants'", [id.oldPlatform]);
 });
 
 test('migration 0121 is idempotent', async () => {

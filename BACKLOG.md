@@ -335,7 +335,7 @@ Weeks 9-15 - 111 items, 258 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 39 items, 139.5 engineer-days
+Weeks 15-22 - 40 items, 142 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -357,7 +357,7 @@ Weeks 15-22 - 39 items, 139.5 engineer-days
 | `S4-MKT-01` | MKT | 3 | Vendor, SKU and order schema with KYC state machine | S2-DAT-02 |
 | `S4-MKT-02` | MKT | 5 | Vendor portal: catalog, orders, payouts and KYC | S4-MKT-01, S2-PAY-03 |
 | `S4-MKT-03` | MKT | 4 | School store and parent-facing bundles on the fee statement | S4-MKT-01, S2-PAY-03 |
-| `S4-PLT-01` | PLT | 4 | Platform console: tenants, plans, MRR, module gating | S1-DAT-01 |
+| `S4-PLT-01` | PLT | 4 | Platform console: tenants, plans, MRR, module gating | S1-DAT-01, S4-API-07 |
 | `S4-PLT-02` | PLT | 4 | Support desk, adoption health scores, sandbox reset | S4-PLT-01 |
 | `S4-PLT-03` | PLT | 3 | Impersonation: time-boxed, logged, visible in the school's own audit | S4-PLT-01, S1-API-07 |
 | `S4-PLT-04` | PLT | 5 | Careers network and candidate portal across tenants | S4-PLT-01 |
@@ -379,4 +379,5 @@ Weeks 15-22 - 39 items, 139.5 engineer-days
 | `S4-WEB-07` | WEB | 3 | Teacher appraisal: ERP evidence and five competencies | S1-WEB-03, S2-API-03 |
 | `S4-WEB-09` | WEB | 3 | Exam Studio: draft the paper with Claude, review the draft, confirm it | S4-AI-04, S3-WEB-02 |
 | `S4-API-02` | API | 0.5 | A library borrower search for staff, behind the library permission alone | S4-API-01 |
+| `S4-API-07` | API | 2.5 | Platform plans API: plans, plan assignment from a date, module gating by plan, MRR | S1-DAT-01 |
 | `S4-WEB-08` | WEB | 1 | The library issues to staff too: a borrower picker for pupils and staff | S4-WEB-03 |

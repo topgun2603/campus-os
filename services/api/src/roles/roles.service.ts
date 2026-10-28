@@ -47,8 +47,11 @@ export class RolesService {
       // not switched on would be offering a permission that does nothing, and
       // teaching an admin that we ignore their settings.
       const { rows: modules } = await client.query<{ module: string }>(
-        `SELECT jsonb_array_elements_text(coalesce(t.modules_enabled, '[]'::jsonb)) AS module
-           FROM tenant t WHERE t.id = $1
+        `SELECT m.module
+           FROM (SELECT jsonb_array_elements_text(coalesce(t.modules_enabled, '[]'::jsonb)) AS module
+                   FROM tenant t WHERE t.id = $1) m
+          -- And the plan: a module the plan has closed is not a column to offer.
+          WHERE app_tenant_has_module($1, m.module)
           ORDER BY 1`,
         [tenantId],
       );
@@ -87,8 +90,10 @@ export class RolesService {
       // from the screen, because the screen is not the only caller a contract
       // ever has.
       const { rows: enabled } = await client.query<{ module: string }>(
-        `SELECT jsonb_array_elements_text(coalesce(t.modules_enabled, '[]'::jsonb)) AS module
-           FROM tenant t WHERE t.id = $1`,
+        `SELECT m.module
+           FROM (SELECT jsonb_array_elements_text(coalesce(t.modules_enabled, '[]'::jsonb)) AS module
+                   FROM tenant t WHERE t.id = $1) m
+          WHERE app_tenant_has_module($1, m.module)`,
         [tenantId],
       );
       const available = new Set(enabled.map((m) => m.module));

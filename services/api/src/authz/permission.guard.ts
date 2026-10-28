@@ -151,6 +151,12 @@ export class PermissionGuard implements CanActivate {
      * becomes the worst line in the repository.
      */
     if (tenant.impersonatedBy) {
+      // The one thing even a support session does not get past: a module the
+      // school's plan has closed. Support sees the school as the school sees
+      // it, so "it is not there" is reproducible rather than a surprise.
+      if (await this.permissions.closedByPlan(tenant.tenantId, requirement.module)) {
+        throw this.planRefusal(requirement.module);
+      }
       this.logger.log(
         `Support: ${tenant.actorLabel ?? claims.sub} using ${requirement.level} on ` +
           `${requirement.module} in ${tenant.tenantId}`,
@@ -248,10 +254,27 @@ export class PermissionGuard implements CanActivate {
         `Denied ${claims.sub}: ${requirement.level} on ${requirement.module} in ${tenant.tenantId}`,
       );
       await this.recordRefusal(requirement, request, 'permission');
+      // Why, when the reason is the plan rather than the person. The school's
+      // plan is the school's own business, so naming it maps nothing about the
+      // permission matrix; the same words go to everyone at the school.
+      if (await this.permissions.closedByPlan(tenant.tenantId, requirement.module)) {
+        throw this.planRefusal(requirement.module);
+      }
       throw new ForbiddenException('Not permitted.');
     }
 
     return true;
+  }
+
+  /** 403 with a code the clients can read: this module is not on the school's plan. */
+  private planRefusal(module: string): ForbiddenException {
+    return new ForbiddenException({
+      statusCode: 403,
+      error: 'Forbidden',
+      code: 'module_not_in_plan',
+      module,
+      message: 'This module is not part of your school’s plan. Ask your school administrator to contact us.',
+    });
   }
 
   /**

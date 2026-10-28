@@ -152,6 +152,29 @@ export class PermissionService {
     return [...new Set(strong)];
   }
 
+  /**
+   * Whether the school's plan, and only the plan, has closed this module.
+   *
+   * Asked after a refusal, to say why - the refusal itself is already decided
+   * by `app_tenant_has_module` inside every lookup above. Fails open to false
+   * so a database error here costs a less helpful message, never a different
+   * answer: the caller is refused either way.
+   */
+  async closedByPlan(tenantId: string, module: string): Promise<boolean> {
+    try {
+      return await this.db.withTenant(tenantId, async (client) => {
+        const { rows } = await client.query<{ closed: boolean }>('SELECT app_tenant_plan_closes($1, $2) AS closed', [
+          tenantId,
+          module,
+        ]);
+        return rows[0]?.closed === true;
+      });
+    } catch (error) {
+      this.logger.error(`Plan lookup failed: ${(error as Error).message}`);
+      return false;
+    }
+  }
+
   /** True when this person holds at least the level asked for. */
   async isAllowed(query: PermissionQuery): Promise<boolean> {
     try {
