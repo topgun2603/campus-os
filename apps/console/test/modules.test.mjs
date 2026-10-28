@@ -117,8 +117,8 @@ test('reaching nothing leaves a rail with the school still on it', async () => {
 
 // ------------------------------------------------------- the platform pillar
 
-const PLATFORM = ['platform_tenants', 'network_review', 'network_commission', 'network_disputes', 'platform_ai_addon'];
-const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission', '/platform/disputes', '/platform/claude-addon'];
+const PLATFORM = ['platform_tenants', 'network_review', 'network_commission', 'network_disputes', 'platform_ai_addon', 'platform_support'];
+const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission', '/platform/disputes', '/platform/claude-addon', '/platform/support', '/platform/adoption'];
 
 test('an operator sees a platform entry for each cell they hold', async () => {
   const html = await render(modulesFor(PLATFORM));

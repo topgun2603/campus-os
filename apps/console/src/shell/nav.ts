@@ -327,6 +327,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Consent', to: '/consent', module: 'consent', icon: 'consent' },
       /* The school's Claude model and monthly cap (S4-WEB-12), on its own claude_addon cell. */
       { label: 'Claude add-on', to: '/settings/claude', module: 'claude_addon', icon: 'governance' },
+      /* Ask the platform for help (S4-PLT-02), on the school's own `support` cell. */
+      { label: 'Support', to: '/support', module: 'support', icon: 'governance' },
       { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings' },
     ],
   },
@@ -345,6 +347,9 @@ export const NAV: readonly NavGroup[] = [
       /* The Claude add-on switch per school (S4-WEB-12), on its own platform_ai_addon cell. */
       { label: 'Claude add-on switch', to: '/platform/claude-addon', module: 'platform_ai_addon', icon: 'governance' },
       { label: 'Refund disputes', to: '/platform/disputes', module: 'network_disputes', icon: 'invoices' },
+      /* The support desk and adoption health (S4-PLT-02), each on its own cell. */
+      { label: 'Support desk', to: '/platform/support', module: 'platform_support', icon: 'governance' },
+      { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'dashboard' },
     ],
   },
 ];

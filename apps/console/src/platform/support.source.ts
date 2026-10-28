@@ -1,0 +1,148 @@
+import type { ApiClient, components } from '@ai-school/api-client';
+
+/**
+ * The support desk, adoption health and the sandbox reset (S4-API-22; the
+ * screens are S4-PLT-02). The school's tickets come from `/v1/support/tickets`,
+ * the platform's queue and triage from `/v1/platform/support/...`, health from
+ * `/v1/platform/adoption`, the reset from `/v1/platform/tenants/{id}/sandbox-reset`.
+ */
+export type Ticket = components['schemas']['SupportTicket'];
+export type TicketSummary = components['schemas']['SupportTicketSummary'];
+export type TicketMessage = components['schemas']['SupportTicketMessage'];
+export type RaiseTicket = components['schemas']['RaiseSupportTicket'];
+export type SupportQueue = components['schemas']['SupportQueue'];
+export type QueuedTicket = components['schemas']['QueuedSupportTicket'];
+export type PlatformTicket = components['schemas']['PlatformSupportTicket'];
+export type AdoptionOverview = components['schemas']['AdoptionOverview'];
+export type SchoolAdoption = components['schemas']['SchoolAdoption'];
+export type AdoptionComponent = components['schemas']['AdoptionComponent'];
+export type SandboxReset = components['schemas']['SandboxReset'];
+
+export type TicketStatus = TicketSummary['status'];
+
+export interface SchoolSupportSource {
+  list(): Promise<TicketSummary[]>;
+  get(id: string): Promise<Ticket>;
+  raise(body: RaiseTicket): Promise<Ticket>;
+  reply(id: string, body: string): Promise<Ticket>;
+}
+
+export interface PlatformSupportSource {
+  queue(): Promise<SupportQueue>;
+  get(schoolId: string, id: string): Promise<PlatformTicket>;
+  assign(schoolId: string, id: string): Promise<PlatformTicket>;
+  reply(schoolId: string, id: string, body: string): Promise<PlatformTicket>;
+  close(schoolId: string, id: string, note?: string): Promise<PlatformTicket>;
+}
+
+export interface AdoptionSource {
+  overview(): Promise<AdoptionOverview>;
+  reset(schoolId: string, confirm: string): Promise<SandboxReset>;
+}
+
+/**
+ * 0 is "never reached the server"; 403 a missing cell (or `not_a_sandbox`);
+ * 404 a ticket or school that is not there; 409 a closed ticket
+ * (`ticket_closed`) or a sandbox that cannot be deleted (`reset_blocked`);
+ * 422 a confirmation that does not match (`confirmation_mismatch`).
+ */
+export class SupportError extends Error {
+  constructor(
+    readonly status: number,
+    readonly said: string = '',
+    readonly code: string | null = null,
+  ) {
+    super(said || `The support API returned ${status}`);
+    this.name = 'SupportError';
+  }
+}
+
+const parse = (status: number, error: unknown): SupportError => {
+  const body = error as { message?: string | string[]; code?: string } | undefined;
+  const said = Array.isArray(body?.message) ? body.message.join('. ') : (body?.message ?? '');
+  return new SupportError(status, said, body?.code ?? null);
+};
+
+async function reach<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch {
+    throw new SupportError(0);
+  }
+}
+
+type Outcome<T> = { data?: T | undefined; error?: unknown; response: Response };
+function unwrap<T>(result: Outcome<T>): T {
+  if (!result.response.ok || !result.data) throw parse(result.response.status, result.error);
+  return result.data;
+}
+
+export function apiSchoolSupportSource(client: ApiClient): SchoolSupportSource {
+  return {
+    async list() {
+      return unwrap(await reach(() => client.GET('/v1/support/tickets'))).items;
+    },
+    async get(id) {
+      return unwrap(await reach(() => client.GET('/v1/support/tickets/{id}', { params: { path: { id } } })));
+    },
+    async raise(body) {
+      return unwrap(await reach(() => client.POST('/v1/support/tickets', { body })));
+    },
+    async reply(id, body) {
+      return unwrap(
+        await reach(() => client.POST('/v1/support/tickets/{id}/replies', { params: { path: { id } }, body: { body } })),
+      );
+    },
+  };
+}
+
+export function apiPlatformSupportSource(client: ApiClient): PlatformSupportSource {
+  const path = (schoolId: string, id: string) => ({ params: { path: { schoolId, id } } });
+  return {
+    async queue() {
+      return unwrap(await reach(() => client.GET('/v1/platform/support/tickets')));
+    },
+    async get(schoolId, id) {
+      return unwrap(await reach(() => client.GET('/v1/platform/support/schools/{schoolId}/tickets/{id}', path(schoolId, id))));
+    },
+    async assign(schoolId, id) {
+      return unwrap(
+        await reach(() =>
+          client.POST('/v1/platform/support/schools/{schoolId}/tickets/{id}/assign', { ...path(schoolId, id), body: {} }),
+        ),
+      );
+    },
+    async reply(schoolId, id, body) {
+      return unwrap(
+        await reach(() =>
+          client.POST('/v1/platform/support/schools/{schoolId}/tickets/{id}/replies', { ...path(schoolId, id), body: { body } }),
+        ),
+      );
+    },
+    async close(schoolId, id, note) {
+      return unwrap(
+        await reach(() =>
+          client.POST('/v1/platform/support/schools/{schoolId}/tickets/{id}/close', {
+            ...path(schoolId, id),
+            body: note?.trim() ? { note } : {},
+          }),
+        ),
+      );
+    },
+  };
+}
+
+export function apiAdoptionSource(client: ApiClient): AdoptionSource {
+  return {
+    async overview() {
+      return unwrap(await reach(() => client.GET('/v1/platform/adoption')));
+    },
+    async reset(schoolId, confirm) {
+      return unwrap(
+        await reach(() =>
+          client.POST('/v1/platform/tenants/{id}/sandbox-reset', { params: { path: { id: schoolId } }, body: { confirm } }),
+        ),
+      );
+    },
+  };
+}

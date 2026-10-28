@@ -844,6 +844,104 @@ export interface Strings {
     failed: string;
     offline: string;
   };
+  /** The school's side of the support desk (S4-PLT-02). */
+  schoolSupport: {
+    title: string;
+    lead: string;
+    module: string;
+    raise: string;
+    colNumber: string;
+    colSubject: string;
+    colStatus: string;
+    colUpdated: string;
+    status: { open: string; inProgress: string; waitingOnSchool: string; closed: string };
+    categoryLabel: string;
+    category: { billing: string; bug: string; howTo: string; data: string; other: string };
+    priorityLabel: string;
+    priority: { low: string; normal: string; urgent: string };
+    subjectLabel: string;
+    bodyLabel: string;
+    send: string;
+    cancel: string;
+    back: string;
+    ticketTitle: (n: number) => string;
+    fromSchool: string;
+    fromSupport: string;
+    replyLabel: string;
+    replySend: string;
+    closedNote: string;
+    raised: string;
+    replied: string;
+    closedConflict: string;
+    sendFailed: string;
+    emptyWhat: string;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+    threadFailed: string;
+  };
+  /** The platform's support desk (S4-PLT-02). */
+  supportDesk: {
+    title: string;
+    lead: string;
+    module: string;
+    filterAll: string;
+    colSchool: string;
+    colNumber: string;
+    colSubject: string;
+    colStatus: string;
+    colAssigned: string;
+    colUpdated: string;
+    unassigned: string;
+    open: string;
+    assignToMe: string;
+    assigned: string;
+    replyLabel: string;
+    replySend: string;
+    closeTicket: string;
+    closeNoteLabel: string;
+    closed: (by: string) => string;
+    closedConflict: string;
+    actionFailed: string;
+    emptyWhat: string;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+    threadFailed: string;
+    counts: (open: number, inProgress: number, waiting: number) => string;
+  };
+  /** Adoption health and the sandbox reset (S4-PLT-02). */
+  adoption: {
+    title: string;
+    lead: string;
+    module: string;
+    window: (days: number) => string;
+    colSchool: string;
+    colScore: string;
+    colBand: string;
+    colComponents: string;
+    band: { healthy: string; watch: string; atRisk: string; noData: string };
+    component: { logins: string; attendance: string; onlineFees: string; homework: string };
+    share: (numerator: number, denominator: number) => string;
+    noMeasure: string;
+    noScore: string;
+    sandboxBadge: string;
+    resetButton: string;
+    resetTitle: (name: string) => string;
+    resetLead: string;
+    resetConfirmLabel: (slug: string) => string;
+    resetDo: string;
+    cancel: string;
+    resetDone: (rows: number) => string;
+    mismatch: string;
+    notSandbox: string;
+    blocked: string;
+    resetFailed: string;
+    emptyWhat: string;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+  };
   /** The platform's Claude add-on switch per school (S4-WEB-12). */
   platformAddon: {
     title: string;
@@ -3968,6 +4066,101 @@ const en: Strings = {
     emptyAction: 'Ask the platform',
     failed: 'The Claude add-on could not be loaded.',
     offline: 'You are offline, so the Claude add-on could not be loaded.',
+  },
+  schoolSupport: {
+    title: 'Support',
+    lead: 'Ask the platform team for help and follow the conversation here.',
+    module: 'support',
+    raise: 'Raise a ticket',
+    colNumber: 'No.',
+    colSubject: 'Subject',
+    colStatus: 'Status',
+    colUpdated: 'Last activity',
+    status: { open: 'Open', inProgress: 'In progress', waitingOnSchool: 'Waiting on you', closed: 'Closed' },
+    categoryLabel: 'Category',
+    category: { billing: 'Billing', bug: 'Something is broken', howTo: 'How do I', data: 'My data', other: 'Other' },
+    priorityLabel: 'Priority',
+    priority: { low: 'Low', normal: 'Normal', urgent: 'Urgent' },
+    subjectLabel: 'Subject',
+    bodyLabel: 'What happened',
+    send: 'Send',
+    cancel: 'Cancel',
+    back: 'All tickets',
+    ticketTitle: (n) => `Ticket #${n}`,
+    fromSchool: 'You',
+    fromSupport: 'Support',
+    replyLabel: 'Your reply',
+    replySend: 'Reply',
+    closedNote: 'This ticket is closed. Raise a new one if you need more help.',
+    raised: 'Your ticket was sent.',
+    replied: 'Your reply was sent.',
+    closedConflict: 'This ticket was closed in the meantime. Raise a new one.',
+    sendFailed: 'That could not be sent. Nothing was saved.',
+    emptyWhat: 'You have not raised any tickets.',
+    emptyAction: 'Raise a ticket',
+    failed: 'Your tickets could not be loaded.',
+    offline: 'You are offline, so your tickets could not be loaded.',
+    threadFailed: 'This ticket could not be loaded.',
+  },
+  supportDesk: {
+    title: 'Support desk',
+    lead: 'Every school’s tickets. Assign one, reply, and close it when it is done.',
+    module: 'platform support',
+    filterAll: 'All',
+    colSchool: 'School',
+    colNumber: 'No.',
+    colSubject: 'Subject',
+    colStatus: 'Status',
+    colAssigned: 'Assigned to',
+    colUpdated: 'Last activity',
+    unassigned: 'Nobody yet',
+    open: 'Open',
+    assignToMe: 'Assign to me',
+    assigned: 'Assigned to you.',
+    replyLabel: 'Reply to the school',
+    replySend: 'Send reply',
+    closeTicket: 'Close ticket',
+    closeNoteLabel: 'A last message (optional)',
+    closed: (by) => `Closed by ${by}.`,
+    closedConflict: 'This ticket is already closed.',
+    actionFailed: 'That did not go through. Nothing was changed.',
+    emptyWhat: 'No school has raised a ticket.',
+    emptyAction: 'Refresh',
+    failed: 'The queue could not be loaded.',
+    offline: 'You are offline, so the queue could not be loaded.',
+    threadFailed: 'This ticket could not be loaded.',
+    counts: (open, inProgress, waiting) => `${open} open, ${inProgress} in progress, ${waiting} waiting on the school`,
+  },
+  adoption: {
+    title: 'Adoption health',
+    lead: 'How much each school actually uses the product, counted from what it recorded. No estimates.',
+    module: 'platform tenants',
+    window: (days) => `Last ${days} days`,
+    colSchool: 'School',
+    colScore: 'Score',
+    colBand: 'Health',
+    colComponents: 'What it is made of',
+    band: { healthy: 'Healthy', watch: 'Watch', atRisk: 'At risk', noData: 'No data' },
+    component: { logins: 'Sign-ins', attendance: 'Attendance marked', onlineFees: 'Fees collected online', homework: 'Homework set' },
+    share: (n, d) => `${n} of ${d}`,
+    noMeasure: 'nothing to measure',
+    noScore: 'No score yet',
+    sandboxBadge: 'Sandbox',
+    resetButton: 'Reset to seed data',
+    resetTitle: (name) => `Reset ${name}`,
+    resetLead: 'This deletes everything this sandbox school has recorded and puts the seed data back. It cannot be undone.',
+    resetConfirmLabel: (slug) => `Type ${slug} to confirm`,
+    resetDo: 'Reset sandbox',
+    cancel: 'Cancel',
+    resetDone: (rows) => `The sandbox was reset. ${rows} rows were replaced.`,
+    mismatch: 'That is not the school’s slug. Nothing was reset.',
+    notSandbox: 'This school is not a sandbox and cannot be reset.',
+    blocked: 'This sandbox holds records that cannot be deleted. Nothing was changed.',
+    resetFailed: 'The reset did not go through. Nothing was changed.',
+    emptyWhat: 'There are no schools yet.',
+    emptyAction: 'Refresh',
+    failed: 'Adoption health could not be loaded.',
+    offline: 'You are offline, so adoption health could not be loaded.',
   },
   platformAddon: {
     title: 'Claude add-on',
@@ -7299,6 +7492,101 @@ const hi: Strings = {
     emptyAction: 'प्लेटफ़ॉर्म से पूछें',
     failed: 'Claude ऐड-ऑन लोड नहीं हो सका।',
     offline: 'आप ऑफ़लाइन हैं, इसलिए Claude ऐड-ऑन लोड नहीं हो सका।',
+  },
+  schoolSupport: {
+    title: 'सहायता',
+    lead: 'प्लेटफ़ॉर्म टीम से मदद मांगें और बातचीत यहीं देखें।',
+    module: 'सहायता',
+    raise: 'टिकट बनाएं',
+    colNumber: 'क्र.',
+    colSubject: 'विषय',
+    colStatus: 'स्थिति',
+    colUpdated: 'आख़िरी गतिविधि',
+    status: { open: 'खुला', inProgress: 'प्रगति में', waitingOnSchool: 'आपके उत्तर की प्रतीक्षा', closed: 'बंद' },
+    categoryLabel: 'श्रेणी',
+    category: { billing: 'बिलिंग', bug: 'कुछ काम नहीं कर रहा', howTo: 'कैसे करें', data: 'मेरा डेटा', other: 'अन्य' },
+    priorityLabel: 'प्राथमिकता',
+    priority: { low: 'कम', normal: 'सामान्य', urgent: 'अत्यावश्यक' },
+    subjectLabel: 'विषय',
+    bodyLabel: 'क्या हुआ',
+    send: 'भेजें',
+    cancel: 'रद्द करें',
+    back: 'सभी टिकट',
+    ticketTitle: (n) => `टिकट #${n}`,
+    fromSchool: 'आप',
+    fromSupport: 'सहायता',
+    replyLabel: 'आपका उत्तर',
+    replySend: 'उत्तर दें',
+    closedNote: 'यह टिकट बंद है। और मदद चाहिए तो नया टिकट बनाएं।',
+    raised: 'आपका टिकट भेज दिया गया।',
+    replied: 'आपका उत्तर भेज दिया गया।',
+    closedConflict: 'इसी बीच यह टिकट बंद हो गया। नया टिकट बनाएं।',
+    sendFailed: 'यह भेजा नहीं जा सका। कुछ सहेजा नहीं गया।',
+    emptyWhat: 'आपने अभी कोई टिकट नहीं बनाया है।',
+    emptyAction: 'टिकट बनाएं',
+    failed: 'आपके टिकट लोड नहीं हो सके।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए आपके टिकट लोड नहीं हो सके।',
+    threadFailed: 'यह टिकट लोड नहीं हो सका।',
+  },
+  supportDesk: {
+    title: 'सहायता डेस्क',
+    lead: 'सभी स्कूलों के टिकट। किसी को सौंपें, उत्तर दें और काम पूरा होने पर बंद करें।',
+    module: 'प्लेटफ़ॉर्म सहायता',
+    filterAll: 'सभी',
+    colSchool: 'स्कूल',
+    colNumber: 'क्र.',
+    colSubject: 'विषय',
+    colStatus: 'स्थिति',
+    colAssigned: 'जिसे सौंपा',
+    colUpdated: 'आख़िरी गतिविधि',
+    unassigned: 'अभी कोई नहीं',
+    open: 'खोलें',
+    assignToMe: 'मुझे सौंपें',
+    assigned: 'आपको सौंप दिया गया।',
+    replyLabel: 'स्कूल को उत्तर',
+    replySend: 'उत्तर भेजें',
+    closeTicket: 'टिकट बंद करें',
+    closeNoteLabel: 'आख़िरी संदेश (वैकल्पिक)',
+    closed: (by) => `${by} ने बंद किया।`,
+    closedConflict: 'यह टिकट पहले ही बंद है।',
+    actionFailed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    emptyWhat: 'किसी स्कूल ने कोई टिकट नहीं बनाया।',
+    emptyAction: 'ताज़ा करें',
+    failed: 'कतार लोड नहीं हो सकी।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए कतार लोड नहीं हो सकी।',
+    threadFailed: 'यह टिकट लोड नहीं हो सका।',
+    counts: (open, inProgress, waiting) => `${open} खुले, ${inProgress} प्रगति में, ${waiting} स्कूल के उत्तर की प्रतीक्षा में`,
+  },
+  adoption: {
+    title: 'अपनाने का स्वास्थ्य',
+    lead: 'हर स्कूल उत्पाद का कितना उपयोग करता है, उसके दर्ज किए रिकॉर्ड से गिना गया। कोई अनुमान नहीं।',
+    module: 'प्लेटफ़ॉर्म स्कूल',
+    window: (days) => `पिछले ${days} दिन`,
+    colSchool: 'स्कूल',
+    colScore: 'अंक',
+    colBand: 'स्वास्थ्य',
+    colComponents: 'किससे बना है',
+    band: { healthy: 'स्वस्थ', watch: 'निगरानी', atRisk: 'जोखिम में', noData: 'कोई डेटा नहीं' },
+    component: { logins: 'साइन-इन', attendance: 'दर्ज की गई उपस्थिति', onlineFees: 'ऑनलाइन वसूली गई फ़ीस', homework: 'दिया गया गृहकार्य' },
+    share: (n, d) => `${d} में से ${n}`,
+    noMeasure: 'मापने को कुछ नहीं',
+    noScore: 'अभी कोई अंक नहीं',
+    sandboxBadge: 'सैंडबॉक्स',
+    resetButton: 'सीड डेटा पर लौटाएं',
+    resetTitle: (name) => `${name} रीसेट करें`,
+    resetLead: 'इससे इस सैंडबॉक्स स्कूल का दर्ज किया सब कुछ मिट जाएगा और सीड डेटा वापस आ जाएगा। इसे पलटा नहीं जा सकता।',
+    resetConfirmLabel: (slug) => `पुष्टि के लिए ${slug} लिखें`,
+    resetDo: 'सैंडबॉक्स रीसेट करें',
+    cancel: 'रद्द करें',
+    resetDone: (rows) => `सैंडबॉक्स रीसेट हो गया। ${rows} पंक्तियाँ बदली गईं।`,
+    mismatch: 'यह स्कूल का स्लग नहीं है। कुछ रीसेट नहीं हुआ।',
+    notSandbox: 'यह स्कूल सैंडबॉक्स नहीं है और रीसेट नहीं किया जा सकता।',
+    blocked: 'इस सैंडबॉक्स में ऐसे रिकॉर्ड हैं जिन्हें मिटाया नहीं जा सकता। कुछ बदला नहीं गया।',
+    resetFailed: 'रीसेट नहीं हो सका। कुछ बदला नहीं गया।',
+    emptyWhat: 'अभी कोई स्कूल नहीं है।',
+    emptyAction: 'ताज़ा करें',
+    failed: 'अपनाने का स्वास्थ्य लोड नहीं हो सका।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए अपनाने का स्वास्थ्य लोड नहीं हो सका।',
   },
   platformAddon: {
     title: 'Claude ऐड-ऑन',

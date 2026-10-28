@@ -65,6 +65,10 @@ import { apiGstSource } from '../settings/gst.source.js';
 import { AddonScreen } from '../settings/AddonScreen.js';
 import { apiAddonSource, apiPlatformAddonSource } from '../settings/addon.source.js';
 import { PlatformAddonScreen } from '../platform/PlatformAddonScreen.js';
+import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
+import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
+import { AdoptionScreen } from '../platform/AdoptionScreen.js';
+import { apiAdoptionSource, apiPlatformSupportSource, apiSchoolSupportSource } from '../platform/support.source.js';
 import { AcademicScreen } from '../settings/AcademicScreen.js';
 import { apiAcademicSource } from '../settings/academic.source.js';
 import { apiStudentSource } from '../students/students.source.js';
@@ -595,6 +599,39 @@ const platformAddonRoute = createRoute({
   ),
 });
 
+/** The school's support desk (S4-PLT-02): the school's own `support` cell. */
+const supportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/support',
+  component: () => (
+    <Gated path="/support">
+      <SchoolSupportScreen source={apiSchoolSupportSource(api)} />
+    </Gated>
+  ),
+});
+
+/** The platform's support desk (S4-PLT-02): `platform_support`. */
+const platformSupportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/support',
+  component: () => (
+    <Gated path="/platform/support">
+      <SupportDeskScreen source={apiPlatformSupportSource(api)} />
+    </Gated>
+  ),
+});
+
+/** Adoption health and the sandbox reset (S4-PLT-02): `platform_tenants` reads, the API checks the reset's own cell. */
+const platformAdoptionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/adoption',
+  component: () => (
+    <Gated path="/platform/adoption">
+      <AdoptionScreen source={apiAdoptionSource(api)} />
+    </Gated>
+  ),
+});
+
 /** The GSTIN invoices are issued under: invoicing_payments, as the API's GET is. */
 const gstRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -1001,6 +1038,9 @@ export const routeTree = rootRoute.addChildren([
   gstRoute,
   claudeAddonRoute,
   platformAddonRoute,
+  supportRoute,
+  platformSupportRoute,
+  platformAdoptionRoute,
   calendarRoute,
   eventsRoute,
   libraryRoute,
