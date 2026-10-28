@@ -57,6 +57,7 @@ const DEFINERS = [
   'ai_proposal_proposed()',
   'app_build_floor_for(text,uuid)',
   'app_list_schools()',
+  'app_platform_tenant()',
   'app_resolve_payment(text,text)',
   'app_resolve_payment_attempt(text,text)',
   'app_resolve_tenant(text)',
@@ -452,6 +453,18 @@ test('a platform operator sees every school', async () => {
   const { rows } = await app.query('SELECT slug FROM app_list_schools()');
   const slugs = rows.map((r) => r.slug);
   assert.ok(slugs.includes(A.slug) && slugs.includes(B.slug), slugs.join(', '));
+});
+
+test('a capture webhook finds the platform tenant, to write the platform’s commission invoice', async () => {
+  const none = await app.query('SELECT app_platform_tenant() AS id');
+  const existing = (await admin.query("SELECT id FROM tenant WHERE kind = 'platform'")).rows[0]?.id ?? null;
+  assert.equal(none.rows[0].id, existing);
+  const platform =
+    existing ??
+    (await admin.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id"))
+      .rows[0].id;
+  const { rows } = await app.query('SELECT app_platform_tenant() AS id');
+  assert.equal(rows[0].id, platform);
 });
 
 // ------------------------------------------------------------- admissions

@@ -11,6 +11,7 @@ import type { PoolClient } from 'pg';
 import type { AuditRecorder } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import { rupees } from '../finance/finance.service';
+import { CommissionInvoicesService } from './commission-invoices.service';
 import { CourseSalesService } from './course-sales.service';
 import { MandatesService } from './mandates.service';
 import { collectingDestination } from './linked-account';
@@ -73,6 +74,7 @@ export class PaymentsService {
     private readonly mandates: MandatesService,
     private readonly courseSales: CourseSalesService,
     private readonly notifications: NotificationsService,
+    private readonly commissionInvoices: CommissionInvoicesService,
   ) {}
 
   /**
@@ -711,14 +713,22 @@ export class PaymentsService {
       // with: answered 2xx, so the aggregator stops retrying it. A held one
       // stays pending, and the reconcile pass meets it again.
       const outcome = await this.capture(found.tenantId, found.id, entity);
-      if (outcome === 'applied') void this.notifications.paymentCaptured(found.tenantId, found.id);
+      if (outcome === 'applied') {
+        void this.notifications.paymentCaptured(found.tenantId, found.id);
+        // The platform's commission invoice to the seller, in the platform's
+        // own tenant once the seller's transaction has committed (S2-PAY-15).
+        await this.commissionInvoices.afterPayment(found.tenantId, found.id);
+      }
       return outcome === 'refunded' ? 'applied' : outcome === 'held' ? 'ignored' : outcome;
     }
     if (event.event === 'payment.failed') {
       return this.fail(found.tenantId, found.id, entity);
     }
     if (event.event === 'payment.refunded') {
-      return this.refunded(found.tenantId, found.id, entity);
+      const outcome = await this.refunded(found.tenantId, found.id, entity);
+      // A refund at the aggregator reverses the commission too: its credit note.
+      if (outcome === 'applied') await this.commissionInvoices.afterPayment(found.tenantId, found.id);
+      return outcome;
     }
 
     // Everything else - authorized, settlement events - is subscribed to or

@@ -324,38 +324,8 @@ export class CourseSalesService {
     order: OrderRow,
     reason: string,
   ): Promise<string> {
-    const find = () =>
-      client.query<{ id: string }>(
-        `SELECT id FROM invoice_series
-          WHERE branch_id = $1 AND supply = 'credit_note' AND financial_year = app_financial_year(now())`,
-        [order.branch_id],
-      );
-    let series = (await find()).rows[0]?.id;
-    if (!series) {
-      await client.query(
-        `INSERT INTO invoice_series (tenant_id, branch_id, supply, financial_year, prefix, width)
-         SELECT $1, $2, 'credit_note', app_financial_year(now()),
-                coalesce(last.prefix, 'CN'), coalesce(last.width, 5)
-           FROM (SELECT 1) one
-           LEFT JOIN LATERAL (
-             SELECT prefix, width FROM invoice_series
-              WHERE branch_id = $2 AND supply = 'credit_note'
-              ORDER BY financial_year DESC LIMIT 1
-           ) last ON true
-         ON CONFLICT (tenant_id, branch_id, supply, financial_year) DO NOTHING`,
-        [order.tenant_id, order.branch_id],
-      );
-      series = (await find()).rows[0]?.id;
-    }
-    if (!series) throw new Error(`No credit note series for branch ${order.branch_id}`);
-
-    const next = (
-      await client.query<{ serial: number; number: string }>(
-        'SELECT serial, number FROM invoice_next_number($1)',
-        [series],
-      )
-    ).rows[0];
-    if (!next) throw new Error(`Credit note series ${series} returned no number`);
+    const series = await creditNoteSeries(client, order.branch_id, 'CN');
+    const next = await nextDocumentNumber(client, series);
 
     const { rows } = await client.query<{ id: string; total_paise: string; tax_paise: string }>(
       `INSERT INTO course_credit_note
@@ -549,6 +519,53 @@ export function creditNoteDue(order: { invoice_number: string | null; gst_rate_b
   return order.invoice_number !== null && order.gst_rate_bp > 0;
 }
 
+/**
+ * A campus's credit note series for the financial year, opened when it has
+ * none - with last year's prefix and width when there was one, the given
+ * prefix otherwise - because refusing would turn money already returned into
+ * a refund that cannot be recorded. In the caller's tenant: the seller's for
+ * its own notes, the platform's for its commission notes (S2-PAY-15).
+ */
+export async function creditNoteSeries(client: PoolClient, branchId: string, prefix: string): Promise<string> {
+  const find = () =>
+    client.query<{ id: string }>(
+      `SELECT id FROM invoice_series
+        WHERE branch_id = $1 AND supply = 'credit_note' AND financial_year = app_financial_year(now())`,
+      [branchId],
+    );
+  let series = (await find()).rows[0]?.id;
+  if (!series) {
+    await client.query(
+      `INSERT INTO invoice_series (tenant_id, branch_id, supply, financial_year, prefix, width)
+       SELECT app_current_tenant_id(), $1, 'credit_note', app_financial_year(now()),
+              coalesce(last.prefix, $2), coalesce(last.width, 5)
+         FROM (SELECT 1) one
+         LEFT JOIN LATERAL (
+           SELECT prefix, width FROM invoice_series
+            WHERE branch_id = $1 AND supply = 'credit_note'
+            ORDER BY financial_year DESC LIMIT 1
+         ) last ON true
+       ON CONFLICT (tenant_id, branch_id, supply, financial_year) DO NOTHING`,
+      [branchId, prefix],
+    );
+    series = (await find()).rows[0]?.id;
+  }
+  if (!series) throw new Error(`No credit note series for branch ${branchId}`);
+  return series;
+}
+
+/** The next number in a series, from 0016's gapless allocator. */
+export async function nextDocumentNumber(
+  client: PoolClient,
+  series: string,
+): Promise<{ serial: number; number: string }> {
+  const { rows } = await client.query<{ serial: number; number: string }>(
+    'SELECT serial, number FROM invoice_next_number($1)',
+    [series],
+  );
+  if (!rows[0]) throw new Error(`Series ${series} returned no number`);
+  return rows[0];
+}
 /** A network sale's commission, for the trail; nothing for any other sale. */
 function commissionFacts(order: OrderRow): Record<string, unknown> {
   const leg = Number(order.commission_paise) + Number(order.commission_tax_paise);

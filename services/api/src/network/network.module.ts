@@ -3,6 +3,8 @@ import { LearningModule } from '../learning/learning.module';
 import { OpenLearningModule } from '../open/open.module';
 import { PlatformPermissionGuard } from '../platform/platform-permission';
 import { PlatformGuard } from '../platform/platform.guard';
+import { PaymentsModule } from '../payments/payments.module';
+import { CommissionInvoicesPlatformController, CommissionInvoiceSweepService } from './commission-invoices.controller';
 import { CommissionRatesController } from './commission-rates.controller';
 import { CommissionRatesService } from './commission-rates.service';
 import { NetworkPlaybackService } from './network-playback.service';
@@ -31,7 +33,7 @@ import {
  * and the (global) permission service.
  */
 @Module({
-  imports: [LearningModule, OpenLearningModule],
+  imports: [LearningModule, OpenLearningModule, PaymentsModule],
   controllers: [
     NetworkListingController,
     NetworkReviewController,
@@ -39,8 +41,10 @@ import {
     NetworkRefundDisputeController,
     NetworkStoreController,
     CommissionRatesController,
+    CommissionInvoicesPlatformController,
   ],
   providers: [
+    CommissionInvoiceSweepService,
     NetworkReviewService,
     NetworkStoreService,
     NetworkPlaybackService,

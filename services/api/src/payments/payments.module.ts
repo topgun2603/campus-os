@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SmsModule } from '../sms/sms.module';
+import { CommissionInvoicesController } from './commission-invoices.controller';
+import { CommissionInvoicesService } from './commission-invoices.service';
 import { CourseSalesService } from './course-sales.service';
 import { InvoicePaymentsController } from './invoice-payments.controller';
 import { MandatesController } from './mandates.controller';
@@ -25,8 +27,10 @@ import { SettlementsService } from './settlements.service';
     InvoicePaymentsController,
     MandatesController,
     SettlementsController,
+    CommissionInvoicesController,
   ],
   providers: [
+    CommissionInvoicesService,
     PaymentsService,
     MandatesService,
     SettlementsService,
@@ -34,6 +38,12 @@ import { SettlementsService } from './settlements.service';
     CourseSalesService,
     Razorpay,
   ],
-  exports: [PaymentsService, MandatesService, SettlementsService, CourseSalesService],
+  exports: [
+    PaymentsService,
+    MandatesService,
+    SettlementsService,
+    CourseSalesService,
+    CommissionInvoicesService,
+  ],
 })
 export class PaymentsModule {}

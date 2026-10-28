@@ -16,6 +16,7 @@ import type { AuditRecorder } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import { runInTenantContext } from '../database/tenant-context';
 import { rupees } from '../finance/finance.service';
+import { CommissionInvoicesService } from '../payments/commission-invoices.service';
 import { CourseSalesService } from '../payments/course-sales.service';
 import { PaymentsService } from '../payments/payments.service';
 import { RazorpayError, RazorpayUnavailableError } from '../payments/razorpay';
@@ -140,6 +141,7 @@ export class PurchasesService {
     private readonly scope: ScopeService,
     private readonly payments: PaymentsService,
     private readonly courseSales: CourseSalesService,
+    private readonly commissionInvoices: CommissionInvoicesService,
   ) {}
 
   // ------------------------------------------------------------ the listing
@@ -802,6 +804,9 @@ export class PurchasesService {
       })
       .catch(refundRefused);
 
+    // The platform's credit note to the seller for the commission the refund
+    // reversed, in the platform's tenant now that this one has committed.
+    await this.commissionInvoices.syncQuietly(tenantId, id);
     return this.get(tenantId, userId, id);
   }
 
@@ -829,7 +834,7 @@ export class PurchasesService {
       actorLabel: input.actorLabel,
       requestId: input.requestId,
     };
-    return runInTenantContext(context, () =>
+    const done = await runInTenantContext(context, () =>
       this.db
         .mutate(async (client, audit) => {
           const { rows } = await client.query<{
@@ -884,6 +889,10 @@ export class PurchasesService {
         })
         .catch(refundRefused),
     );
+    // The platform's credit note for the commission, once the seller's side
+    // has committed (S2-PAY-15). A replay finds it already issued.
+    await this.commissionInvoices.syncQuietly(input.sellerTenantId, input.orderId);
+    return done;
   }
 
   /**

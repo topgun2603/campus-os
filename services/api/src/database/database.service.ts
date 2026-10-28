@@ -337,6 +337,19 @@ export class DatabaseService implements OnModuleDestroy {
     });
   }
 
+  /**
+   * The platform tenant's id, or null on a deployment with none.
+   *
+   * Another named keyhole (0116), for work with no platform user behind it -
+   * a capture webhook, a seller's refund - that writes the platform's own
+   * commission invoice. One id out, nothing else read; what is written there
+   * afterwards is under that tenant's row level security like anything else.
+   */
+  async platformTenantId(): Promise<string | null> {
+    const { rows } = await this.getPool().query<{ id: string | null }>('SELECT app_platform_tenant() AS id');
+    return rows[0]?.id ?? null;
+  }
+
   /** Whether this tenant is the platform rather than a school. */
   async isPlatformTenant(tenantId: string): Promise<boolean> {
     return this.withTenant(tenantId, async (client) => {

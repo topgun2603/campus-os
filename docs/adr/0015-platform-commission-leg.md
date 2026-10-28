@@ -248,3 +248,20 @@ holders get an in-app notice, and the platform tenant's own trail records each
 act. `GET /v1/platform/network/commission` lists every rate and the latest
 proposals; the console has it at `/platform/commission`. A migration is no
 longer how a rate is set.
+
+## Addendum, S2-PAY-15: the platform's invoice and credit note
+
+Built. The platform tenant holds `platform_commission_invoice` (a header over
+one line per sale), `platform_commission_credit_note` and
+`platform_invoice_terms` (the SAC, a row; 998599 until the CA says otherwise),
+migration 0116. A capture writes the invoice once the seller's transaction has
+committed, and a refund - by the seller, the buyer, AI School or the aggregator
+- writes the credit note, reusing the seller's credit-note series helper and
+`creditNoteDue` (S2-PAY-17). Both GSTINs, place of supply the seller's state,
+CGST+SGST or IGST by place, numbered `PC/…` and `PCN/…` on the platform's
+series by 0016's allocator. Each sale is invoiced and credited once (a lock,
+and a unique constraint beneath it). A seller or a platform with no GSTIN is
+held, not invoiced, and an operator's sweep
+(`POST /v1/platform/network/commission/invoices/sweep`) catches up. The seller
+reads its own at `GET /v1/finance/commission-invoices`, as data; the PDF waits
+for the render service. Per sale; monthly is owner question A15.

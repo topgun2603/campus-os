@@ -4233,6 +4233,256 @@
         ],
         "type": "object"
       },
+      "CommissionCreditNote": {
+        "properties": {
+          "cgstPaise": {
+            "type": "number"
+          },
+          "commissionPaise": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "igstPaise": {
+            "type": "number"
+          },
+          "issuedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "lineId": {
+            "description": "The invoice line - one sale - it reverses.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "number": {
+            "example": "PCN/2627/00001",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sgstPaise": {
+            "type": "number"
+          },
+          "taxPaise": {
+            "type": "number"
+          },
+          "totalPaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "lineId",
+          "number",
+          "issuedOn",
+          "reason",
+          "commissionPaise",
+          "taxPaise",
+          "cgstPaise",
+          "sgstPaise",
+          "igstPaise",
+          "totalPaise"
+        ],
+        "type": "object"
+      },
+      "CommissionInvoice": {
+        "properties": {
+          "cadence": {
+            "description": "One sale per invoice today; monthly if the CA asks for it (owner question A15).",
+            "enum": [
+              "per_sale",
+              "monthly"
+            ],
+            "type": "string"
+          },
+          "cgstPaise": {
+            "description": "Inside the platform’s own state: half the tax, rounded down.",
+            "type": "number"
+          },
+          "commissionPaise": {
+            "type": "number"
+          },
+          "creditNotes": {
+            "description": "One for each sale on it that was refunded.",
+            "items": {
+              "$ref": "#/components/schemas/CommissionCreditNote"
+            },
+            "type": "array"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "igstPaise": {
+            "description": "Across a state border: all the tax.",
+            "type": "number"
+          },
+          "issuedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "tax_invoice"
+            ],
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CommissionInvoiceLine"
+            },
+            "type": "array"
+          },
+          "number": {
+            "description": "From the platform’s own series.",
+            "example": "PC/2627/00001",
+            "type": "string"
+          },
+          "placeOfSupply": {
+            "description": "Two-digit GST state code: the seller’s state (IGST Act s.12(2)(a)).",
+            "type": "string"
+          },
+          "platformGstin": {
+            "description": "The supplier: AI School.",
+            "type": "string"
+          },
+          "sac": {
+            "description": "The SAC the platform invoices under; the CA confirms it.",
+            "example": "998599",
+            "type": "string"
+          },
+          "sellerGstin": {
+            "description": "The recipient: the seller, who takes the input tax credit.",
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "sellerTenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sgstPaise": {
+            "description": "Inside the platform’s own state: the other half, with any odd paisa.",
+            "type": "number"
+          },
+          "taxPaise": {
+            "type": "number"
+          },
+          "totalPaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "number",
+          "issuedOn",
+          "cadence",
+          "sellerTenantId",
+          "sellerName",
+          "platformGstin",
+          "sellerGstin",
+          "placeOfSupply",
+          "sac",
+          "gstRateBp",
+          "commissionPaise",
+          "taxPaise",
+          "cgstPaise",
+          "sgstPaise",
+          "igstPaise",
+          "totalPaise",
+          "lines",
+          "creditNotes"
+        ],
+        "type": "object"
+      },
+      "CommissionInvoiceLine": {
+        "properties": {
+          "commissionPaise": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sellerInvoiceNumber": {
+            "description": "The seller’s own tax invoice for the course, to find the sale by.",
+            "type": "string"
+          },
+          "sellerOrderId": {
+            "description": "The seller’s course order the commission was taken on.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "soldOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "taxPaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "sellerOrderId",
+          "sellerInvoiceNumber",
+          "soldOn",
+          "commissionPaise",
+          "taxPaise"
+        ],
+        "type": "object"
+      },
+      "CommissionInvoiceSweep": {
+        "properties": {
+          "checked": {
+            "description": "Network sales looked at.",
+            "type": "number"
+          },
+          "credited": {
+            "description": "Credit notes issued by this sweep.",
+            "type": "number"
+          },
+          "held": {
+            "description": "Sales whose commission could not be invoiced, and why: seller_gstin (the seller has no GSTIN) or platform_gstin (the platform has none recorded).",
+            "items": {
+              "properties": {
+                "orderId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "sellerTenantId": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "issued": {
+            "description": "Invoices issued by this sweep.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "checked",
+          "issued",
+          "credited",
+          "held"
+        ],
+        "type": "object"
+      },
       "CommissionOverview": {
         "properties": {
           "inForce": {
@@ -25929,6 +26179,79 @@
         ]
       }
     },
+    "/v1/finance/commission-invoices": {
+      "get": {
+        "description": "One per network sale that paid a commission: the platform’s GSTIN and the school’s, the place of supply (the school’s state), the SAC, and the CGST and SGST or IGST split. A refunded sale carries the credit note that reverses its commission.",
+        "operationId": "listCommissionInvoices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommissionInvoice"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No unscoped read access to invoicing and payments."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The platform’s tax invoices to this school for its network commission, with credit notes",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/finance/commission-invoices/{id}": {
+      "get": {
+        "operationId": "getCommissionInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionInvoice"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such invoice to this school - another school’s is the same answer."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One of the platform’s commission invoices to this school",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
     "/v1/finance/invoices": {
       "get": {
         "description": "Every issued, part-paid, paid or voided invoice of one child; drafts are not bills yet and are left out. A guardian reads their own children’s, staff the children they reach. Every amount is the database’s - net after concessions, paid from money that arrived, and owed the difference, zero on a voided bill.",
@@ -31793,6 +32116,70 @@
           }
         ],
         "summary": "The network commission: the rate in force, every rate there has been, and proposals",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/commission/invoices": {
+      "get": {
+        "operationId": "listPlatformCommissionInvoices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommissionInvoice"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding network_commission."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every commission invoice the platform has issued to a seller, with its credit notes",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/commission/invoices/sweep": {
+      "post": {
+        "description": "Safe to run at any time: each sale is invoiced once and credited once. Says which sales are held, and why - a seller with no GSTIN, or the platform with none recorded.",
+        "operationId": "sweepPlatformCommissionInvoices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionInvoiceSweep"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on network_commission."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Issue any commission invoice or credit note a capture or refund did not",
         "tags": [
           "platform"
         ]
