@@ -1403,6 +1403,24 @@
         ],
         "type": "object"
       },
+      "AssignPupil": {
+        "properties": {
+          "stopId": {
+            "description": "The stop the pupil boards at; its route is the assignment’s.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "stopId"
+        ],
+        "type": "object"
+      },
       "AssignSubstitute": {
         "properties": {
           "note": {
@@ -1432,6 +1450,63 @@
         },
         "required": [
           "staffId"
+        ],
+        "type": "object"
+      },
+      "AssignmentView": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "endsOn": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "routeCode": {
+            "example": "R-04",
+            "type": "string"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startsOn": {
+            "example": "2026-10-28",
+            "type": "string"
+          },
+          "stopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "stopName": {
+            "example": "Indiranagar 100ft Rd",
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "example": "Ishita Sharma",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "studentId",
+          "studentName",
+          "routeId",
+          "routeCode",
+          "stopId",
+          "stopName",
+          "startsOn",
+          "endsOn"
         ],
         "type": "object"
       },
@@ -2212,6 +2287,63 @@
           "name",
           "kind",
           "rooms"
+        ],
+        "type": "object"
+      },
+      "BoardingView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "insideGeofence": {
+            "description": "Whether the device was inside the stop’s geofence. Null when the device sent no position.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "board",
+              "alight"
+            ],
+            "type": "string"
+          },
+          "occurredAt": {
+            "example": "2026-10-28T01:42:10.000Z",
+            "type": "string"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "serviceDate": {
+            "description": "The school’s day of occurredAt.",
+            "example": "2026-10-28",
+            "type": "string"
+          },
+          "stopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "stopName": {
+            "example": "Indiranagar 100ft Rd",
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "routeId",
+          "stopId",
+          "stopName",
+          "studentId",
+          "kind",
+          "occurredAt",
+          "serviceDate",
+          "insideGeofence"
         ],
         "type": "object"
       },
@@ -8204,6 +8336,39 @@
         ],
         "type": "object"
       },
+      "CreateCrew": {
+        "properties": {
+          "duty": {
+            "enum": [
+              "driver",
+              "attendant"
+            ],
+            "type": "string"
+          },
+          "licenceExpiresOn": {
+            "description": "Required for a driver.",
+            "example": "2030-01-31",
+            "type": "string"
+          },
+          "licenceNo": {
+            "description": "Required for a driver.",
+            "example": "KA0120190001234",
+            "maxLength": 30,
+            "minLength": 4,
+            "type": "string"
+          },
+          "staffId": {
+            "description": "A member of staff at the campus.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "staffId",
+          "duty"
+        ],
+        "type": "object"
+      },
       "CreateEntry": {
         "properties": {
           "dayOfWeek": {
@@ -8754,6 +8919,44 @@
         ],
         "type": "object"
       },
+      "CreateRoute": {
+        "properties": {
+          "attendantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "code": {
+            "example": "R-04",
+            "maxLength": 20,
+            "minLength": 1,
+            "type": "string"
+          },
+          "driverId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Indiranagar loop",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "vehicleId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "code",
+          "name"
+        ],
+        "type": "object"
+      },
       "CreateSection": {
         "properties": {
           "capacity": {
@@ -8858,6 +9061,57 @@
           "employeeNo",
           "fullName",
           "joinedOn"
+        ],
+        "type": "object"
+      },
+      "CreateStop": {
+        "properties": {
+          "dropAt": {
+            "example": "15:40",
+            "type": "string"
+          },
+          "lat": {
+            "example": 12.971599,
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "lng": {
+            "example": 77.640862,
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "name": {
+            "example": "Indiranagar 100ft Rd",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "pickupAt": {
+            "example": "07:10",
+            "type": "string"
+          },
+          "radiusM": {
+            "default": 100,
+            "example": 100,
+            "maximum": 1000,
+            "minimum": 20,
+            "type": "number"
+          },
+          "seq": {
+            "description": "Its place along the route, from 1.",
+            "example": 1,
+            "maximum": 200,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "seq",
+          "name",
+          "lat",
+          "lng"
         ],
         "type": "object"
       },
@@ -8993,6 +9247,103 @@
           "branchId",
           "title",
           "copies"
+        ],
+        "type": "object"
+      },
+      "CreateVehicle": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "capacity": {
+            "example": 40,
+            "maximum": 120,
+            "minimum": 1,
+            "type": "number"
+          },
+          "fitnessExpiresOn": {
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "insuranceExpiresOn": {
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "bus",
+              "van",
+              "car"
+            ],
+            "type": "string"
+          },
+          "permitExpiresOn": {
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "registrationNo": {
+            "description": "Spaces and hyphens are dropped and letters upper-cased.",
+            "example": "KA 01 AB 1234",
+            "maxLength": 20,
+            "minLength": 4,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "registrationNo",
+          "kind",
+          "capacity",
+          "fitnessExpiresOn",
+          "permitExpiresOn",
+          "insuranceExpiresOn"
+        ],
+        "type": "object"
+      },
+      "CrewView": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "duty": {
+            "enum": [
+              "driver",
+              "attendant"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "licenceExpiresOn": {
+            "example": "2028-01-31",
+            "nullable": true,
+            "type": "string"
+          },
+          "licenceNo": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Suresh Prasad",
+            "type": "string"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "staffId",
+          "name",
+          "duty",
+          "licenceNo",
+          "licenceExpiresOn"
         ],
         "type": "object"
       },
@@ -13813,6 +14164,150 @@
         ],
         "type": "object"
       },
+      "Manifest": {
+        "properties": {
+          "code": {
+            "example": "R-04",
+            "type": "string"
+          },
+          "events": {
+            "description": "Where a pupil boards and when is child-safety data. It is read only with the transport permission and only within reach: the campus for the office, a guardian’s own children, and for a driver or attendant only the route they crew, today. Kept 90 days (ADR-0019).",
+            "items": {
+              "$ref": "#/components/schemas/BoardingView"
+            },
+            "type": "array"
+          },
+          "name": {
+            "example": "Indiranagar loop",
+            "type": "string"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "serviceDate": {
+            "description": "Today, at the school. A manifest is only ever today’s.",
+            "example": "2026-10-28",
+            "type": "string"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/ManifestStop"
+            },
+            "type": "array"
+          },
+          "vehicle": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RouteVehicle"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "routeId",
+          "code",
+          "name",
+          "serviceDate",
+          "vehicle",
+          "stops",
+          "events"
+        ],
+        "type": "object"
+      },
+      "ManifestPupil": {
+        "properties": {
+          "label": {
+            "example": "Grade 8 A",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastToday": {
+            "description": "Their last event today, or none.",
+            "enum": [
+              "board",
+              "alight",
+              "none"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "example": "Ishita Sharma",
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "name",
+          "label",
+          "lastToday"
+        ],
+        "type": "object"
+      },
+      "ManifestStop": {
+        "properties": {
+          "dropAt": {
+            "example": "15:40",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lat": {
+            "example": 12.971599,
+            "type": "number"
+          },
+          "lng": {
+            "example": 77.640862,
+            "type": "number"
+          },
+          "name": {
+            "example": "Indiranagar 100ft Rd",
+            "type": "string"
+          },
+          "pickupAt": {
+            "example": "07:10",
+            "nullable": true,
+            "type": "string"
+          },
+          "pupils": {
+            "description": "Where a pupil boards and when is child-safety data. It is read only with the transport permission and only within reach: the campus for the office, a guardian’s own children, and for a driver or attendant only the route they crew, today. Kept 90 days (ADR-0019).",
+            "items": {
+              "$ref": "#/components/schemas/ManifestPupil"
+            },
+            "type": "array"
+          },
+          "radiusM": {
+            "description": "The geofence: a circle of this many metres around the point.",
+            "example": 100,
+            "type": "number"
+          },
+          "seq": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "name",
+          "lat",
+          "lng",
+          "radiusM",
+          "pickupAt",
+          "dropAt",
+          "pupils"
+        ],
+        "type": "object"
+      },
       "MarkChatDelivered": {
         "properties": {
           "messageId": {
@@ -16163,6 +16658,37 @@
           "chapterWorstGapPct",
           "totalMarks",
           "itemMarks"
+        ],
+        "type": "object"
+      },
+      "PaperCheck": {
+        "properties": {
+          "expiresOn": {
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "paper": {
+            "enum": [
+              "fitness",
+              "permit",
+              "insurance"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "description": "expired: the date has passed. due_soon: within 30 days. A lapsed paper is flagged, never hidden.",
+            "enum": [
+              "ok",
+              "due_soon",
+              "expired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "paper",
+          "expiresOn",
+          "state"
         ],
         "type": "object"
       },
@@ -18776,6 +19302,47 @@
         ],
         "type": "object"
       },
+      "PupilTransport": {
+        "properties": {
+          "assignment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentView"
+              }
+            ],
+            "description": "Where a pupil boards and when is child-safety data. It is read only with the transport permission and only within reach: the campus for the office, a guardian’s own children, and for a driver or attendant only the route they crew, today. Kept 90 days (ADR-0019).",
+            "nullable": true,
+            "type": "object"
+          },
+          "stop": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StopView"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "today": {
+            "description": "Today’s. Where a pupil boards and when is child-safety data. It is read only with the transport permission and only within reach: the campus for the office, a guardian’s own children, and for a driver or attendant only the route they crew, today. Kept 90 days (ADR-0019).",
+            "items": {
+              "$ref": "#/components/schemas/BoardingView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "studentId",
+          "assignment",
+          "stop",
+          "today"
+        ],
+        "type": "object"
+      },
       "RaiseApproval": {
         "properties": {
           "amountPaise": {
@@ -19192,6 +19759,62 @@
         ],
         "type": "object"
       },
+      "RecordBoarding": {
+        "properties": {
+          "idempotencyKey": {
+            "description": "The device’s key for this one tap. Sending it again records nothing new and answers the first event.",
+            "example": "dev-7f3a:2026-10-28:0042",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "board",
+              "alight"
+            ],
+            "type": "string"
+          },
+          "lat": {
+            "example": 12.9716,
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "lng": {
+            "example": 77.6409,
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "occurredAt": {
+            "description": "When the device saw it.",
+            "example": "2026-10-28T01:42:10.000Z",
+            "type": "string"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "stopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "routeId",
+          "stopId",
+          "studentId",
+          "kind",
+          "occurredAt"
+        ],
+        "type": "object"
+      },
       "RecordConsentGrant": {
         "properties": {
           "decidedAt": {
@@ -19498,6 +20121,68 @@
           "responses",
           "clientTs",
           "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "RecordedBoarding": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "insideGeofence": {
+            "description": "Whether the device was inside the stop’s geofence. Null when the device sent no position.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "board",
+              "alight"
+            ],
+            "type": "string"
+          },
+          "occurredAt": {
+            "example": "2026-10-28T01:42:10.000Z",
+            "type": "string"
+          },
+          "replayed": {
+            "description": "True when this key had already been recorded: the answer is the event written the first time, and nothing new was written.",
+            "type": "boolean"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "serviceDate": {
+            "description": "The school’s day of occurredAt.",
+            "example": "2026-10-28",
+            "type": "string"
+          },
+          "stopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "stopName": {
+            "example": "Indiranagar 100ft Rd",
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "routeId",
+          "stopId",
+          "stopName",
+          "studentId",
+          "kind",
+          "occurredAt",
+          "serviceDate",
+          "insideGeofence",
+          "replayed"
         ],
         "type": "object"
       },
@@ -20115,6 +20800,145 @@
           "floor",
           "inMaintenance",
           "beds"
+        ],
+        "type": "object"
+      },
+      "RouteCrew": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Suresh Prasad",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "RouteList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RouteView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "RouteVehicle": {
+        "properties": {
+          "capacity": {
+            "example": 40,
+            "type": "number"
+          },
+          "flags": {
+            "example": [],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "registrationNo": {
+            "example": "KA01AB1234",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "registrationNo",
+          "capacity",
+          "flags"
+        ],
+        "type": "object"
+      },
+      "RouteView": {
+        "properties": {
+          "attendant": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RouteCrew"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "code": {
+            "example": "R-04",
+            "type": "string"
+          },
+          "driver": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RouteCrew"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Indiranagar loop",
+            "type": "string"
+          },
+          "riders": {
+            "description": "Pupils assigned to the route now. Names are in the manifest.",
+            "example": 31,
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "retired"
+            ],
+            "type": "string"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/StopView"
+            },
+            "type": "array"
+          },
+          "vehicle": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RouteVehicle"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "code",
+          "name",
+          "status",
+          "vehicle",
+          "driver",
+          "attendant",
+          "riders",
+          "stops"
         ],
         "type": "object"
       },
@@ -22284,6 +23108,56 @@
         "required": [
           "branchId",
           "period"
+        ],
+        "type": "object"
+      },
+      "StopView": {
+        "properties": {
+          "dropAt": {
+            "example": "15:40",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lat": {
+            "example": 12.971599,
+            "type": "number"
+          },
+          "lng": {
+            "example": 77.640862,
+            "type": "number"
+          },
+          "name": {
+            "example": "Indiranagar 100ft Rd",
+            "type": "string"
+          },
+          "pickupAt": {
+            "example": "07:10",
+            "nullable": true,
+            "type": "string"
+          },
+          "radiusM": {
+            "description": "The geofence: a circle of this many metres around the point.",
+            "example": 100,
+            "type": "number"
+          },
+          "seq": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "name",
+          "lat",
+          "lng",
+          "radiusM",
+          "pickupAt",
+          "dropAt"
         ],
         "type": "object"
       },
@@ -24512,6 +25386,27 @@
         ],
         "type": "object"
       },
+      "UpdateRoute": {
+        "properties": {
+          "attendantId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "driverId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "vehicleId": {
+            "description": "Another vehicle, or null for none. One with fewer seats than the route has riders is refused.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateStudent": {
         "properties": {
           "counsellorNotes": {
@@ -24703,6 +25598,82 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "VehicleList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "VehicleView": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "capacity": {
+            "example": 40,
+            "type": "number"
+          },
+          "flags": {
+            "description": "One per paper not ok: `<paper>_expired` or `<paper>_due_soon`. Empty when all three are in date.",
+            "example": [
+              "fitness_expired"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "bus",
+              "van",
+              "car"
+            ],
+            "type": "string"
+          },
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperCheck"
+            },
+            "type": "array"
+          },
+          "registrationNo": {
+            "example": "KA01AB1234",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "retired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "registrationNo",
+          "kind",
+          "capacity",
+          "status",
+          "papers",
+          "flags"
+        ],
         "type": "object"
       },
       "VerifyOtpDto": {
@@ -46241,6 +47212,570 @@
         "summary": "Who could take a cover, best first",
         "tags": [
           "timetable"
+        ]
+      }
+    },
+    "/v1/transport/assignments": {
+      "post": {
+        "description": "The pupil must be enrolled at the route’s campus. Refused when the vehicle is full. Audited.",
+        "operationId": "assignTransportPupil",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignPupil"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a pupil or campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such stop, or no such pupil at its campus."
+          },
+          "409": {
+            "description": "The vehicle is full, the pupil is already on a route, or is not enrolled."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put a pupil on a route, boarding at a stop",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/assignments/{assignmentId}/end": {
+      "post": {
+        "description": "Audited. Not repeatable.",
+        "operationId": "endTransportAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignmentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach whole."
+          },
+          "404": {
+            "description": "No such assignment at this school."
+          },
+          "409": {
+            "description": "Already ended."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a pupil off their route",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/boardings": {
+      "post": {
+        "description": "From the attendant’s device, possibly long after the fact. The idempotency key makes a replay safe: the same key answers the first event with replayed true and records nothing. The geofence answer is worked out by the database from the position sent. Audited.",
+        "operationId": "recordTransportBoarding",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordBoarding"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordedBoarding"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Half a position, or a time in the future."
+          },
+          "403": {
+            "description": "Not a route the caller reaches: another campus’s, another crew’s, or none."
+          },
+          "404": {
+            "description": "No such stop on this route."
+          },
+          "409": {
+            "description": "The pupil is not on this route, or the key was used for another tap."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record a pupil boarding or alighting at a stop",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/crew": {
+      "post": {
+        "description": "A driver needs a licence number and its expiry. Audited.",
+        "operationId": "addTransportCrew",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCrew"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A driver with no licence."
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach whole."
+          },
+          "404": {
+            "description": "No such member of staff at this school."
+          },
+          "409": {
+            "description": "Already on transport with that duty."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put a member of staff on transport as a driver or an attendant",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/routes": {
+      "get": {
+        "description": "The routes at the campuses the caller reaches whole, and for a driver or attendant the routes they crew. No pupil is named here: names are in the manifest.",
+        "operationId": "listTransportRoutes",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller reaches. A campus they do not reach narrows to nothing.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to transport."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Routes, with their stops, vehicle, crew and how many ride",
+        "tags": [
+          "transport"
+        ]
+      },
+      "post": {
+        "description": "Audited.",
+        "operationId": "addTransportRoute",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoute"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The vehicle or crew is at another campus, or has the wrong duty."
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach whole."
+          },
+          "409": {
+            "description": "The campus already has a route with that code."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a route",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/routes/{routeId}": {
+      "patch": {
+        "description": "A vehicle with fewer seats than the route has riders is refused. Audited.",
+        "operationId": "updateTransportRoute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "routeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoute"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Nothing to change, or crew or vehicle at another campus."
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach whole."
+          },
+          "404": {
+            "description": "No such route at this school."
+          },
+          "409": {
+            "description": "The vehicle has fewer seats than the route has riders."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change a route’s vehicle, driver or attendant",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/routes/{routeId}/manifest": {
+      "get": {
+        "description": "For a grant that reaches the route’s campus whole, or for the route’s own driver or attendant through a grant scoped own_route. Only ever today’s.",
+        "operationId": "getTransportManifest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "routeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Manifest"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a route the caller reaches: another campus’s, another crew’s, or none."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Today’s manifest for one route: who boards at each stop, and today’s boardings",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/routes/{routeId}/stops": {
+      "post": {
+        "description": "Audited.",
+        "operationId": "addTransportStop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "routeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStop"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach whole."
+          },
+          "404": {
+            "description": "No such route at this school."
+          },
+          "409": {
+            "description": "The route already has a stop at that place in its order."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a stop to a route: a point and a geofence radius",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/students/{studentId}": {
+      "get": {
+        "description": "Reached as the pupil is: a guardian their own child’s, the office its campus’s.",
+        "operationId": "getPupilTransport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilTransport"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access, or a pupil the caller does not reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One pupil’s route, stop and today’s boardings",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/vehicles": {
+      "get": {
+        "description": "A paper past its date is flagged `<paper>_expired`, one within 30 days `<paper>_due_soon`.",
+        "operationId": "listTransportVehicles",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller reaches. A campus they do not reach narrows to nothing.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to transport."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The fleet, with each vehicle’s fitness, permit and insurance dates checked",
+        "tags": [
+          "transport"
+        ]
+      },
+      "post": {
+        "description": "Audited.",
+        "operationId": "addTransportVehicle",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach whole."
+          },
+          "409": {
+            "description": "The school already has a vehicle with that registration."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a vehicle",
+        "tags": [
+          "transport"
         ]
       }
     },

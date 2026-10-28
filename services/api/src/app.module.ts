@@ -46,6 +46,7 @@ import { StudentsModule } from './students/students.module';
 import { SyncModule } from './sync/sync.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { TaxModule } from './tax/tax.module';
+import { TransportModule } from './transport/transport.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 
 /**
@@ -78,6 +79,8 @@ import { WorkflowsModule } from './workflows/workflows.module';
     CalendarModule,
     LibraryModule,
     FacilitiesModule,
+    // Routes, stops with geofences, vehicles, crew and boardings (S4-TRA-01).
+    TransportModule,
     AppraisalModule,
     EventsModule,
     // The paid Claude add-on: switched on by the platform, chosen by the school (S4-API-03).

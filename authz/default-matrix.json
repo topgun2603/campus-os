@@ -36,7 +36,22 @@
     "donations\" screen split in two: see $alumni_note.",
     "",
     "A fourteenth, group_benchmarking, is the handoff's Group / franchise \"Benchmarking\"",
-    "screen, which the matrix has no row for: see $group_benchmarking_note."
+    "screen, which the matrix has no row for: see $group_benchmarking_note.",
+    "",
+    "One role is not the handoff's either: transport_crew, a driver or an",
+    "attendant. See $transport_crew_note."
+  ],
+  "$transport_crew_note": [
+    "transport_crew (S4-TRA-01, 0149) is a driver or a bus attendant. The handoff's",
+    "matrix has a Transport role, which is the coordinator: it builds routes, assigns",
+    "pupils to stops and reads every manifest at its campus. A driver must not: a",
+    "manifest is where every child on a bus gets on and off. So the crew hold",
+    "transport W through a grant scoped {\"own_route\": true}, which reaches only the",
+    "routes their staff record crews (transport_route.driver_id / attendant_id), and",
+    "only today's manifest and today's boardings on them. W is for the attendant's",
+    "device recording a boarding. Building routes and assigning pupils need a grant",
+    "that reaches the campus whole, which an own_route grant never does, and every",
+    "other module reads own_route as reaching no student."
   ],
   "$alumni_note": [
     "\"Alumni & donations - campaigns, donations, give-back\" (S4-API-10) has no row in the",
@@ -285,6 +300,11 @@
       "$comment": "Routes and vehicles. Reads students to know who boards where.",
       "student_records": "R",
       "attendance": "R",
+      "transport": "W"
+    },
+    "transport_crew": {
+      "$name": "Driver / attendant",
+      "$comment": "NOT THE HANDOFF'S: see $transport_crew_note. Meant to be granted with {\"own_route\": true}, which holds it to the manifest of the route this person crews, today, and to recording boardings on that route. No student_records: the manifest names the pupils on the route and nothing more.",
       "transport": "W"
     },
     "principal": {

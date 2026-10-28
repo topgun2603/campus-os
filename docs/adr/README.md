@@ -40,3 +40,4 @@ worse than none, because it is read as complete.
 | [0016](0016-claude-paper-drafting.md) | Claude drafts exam papers as a paid add-on, from the school's own bank; embeddings by multilingual-e5-base | Accepted |
 | [0017](0017-claude-reads-answer-sheets.md) | Claude reads scanned answer sheets as a paid add-on; the school chooses the model; no OCR vendor | Accepted |
 | [0018](0018-consent-for-childrens-data.md) | The school collects consent for its pupils; the platform is the processor and records the evidence | Accepted |
+| [0019](0019-transport-geography-without-postgis.md) | Transport stops are lat/lng and a radius with a haversine function, not PostGIS; location history is kept 90 days | Accepted |
