@@ -725,6 +725,19 @@ const PROBES = {
     const r = await call(as, 'GET', '/v1/settings/invoice-series');
     assert.equal(r.status, 403, r.text);
   },
+  // The platform's commission invoices to the school (S2-PAY-15): the school's
+  // own tax documents, not a family's. Unscoped, so refused - the list and one
+  // by id, whether the id names anything or not.
+  'GET /v1/finance/commission-invoices': async (as) => {
+    const r = await call(as, 'GET', '/v1/finance/commission-invoices');
+    assert.equal(r.status, 403, r.text);
+    assertNothingForeign('the school’s commission invoices', r);
+  },
+  'GET /v1/finance/commission-invoices/{id}': async (as) => {
+    const r = await call(as, 'GET', `/v1/finance/commission-invoices/${randomUUID()}`);
+    assert.equal(r.status, 403, r.text);
+    assertNothingForeign('one commission invoice', r);
+  },
   'POST /v1/finance/invoices/{invoiceId}/payments': async (as) => {
     const r = await call(as, 'POST', `/v1/finance/invoices/${school.vikram.invoice}/payments`);
     assert.equal(r.status, 403, r.text);
@@ -955,6 +968,12 @@ test('the office still reads the school’s money: accounts at its campus, the p
 
     assert.equal((await call(who, 'GET', '/v1/settings/gst')).status, 200, who);
 
+    // The platform's commission invoices to the school (S2-PAY-15): none yet,
+    // but the office is let in to read them.
+    const commission = await call(who, 'GET', '/v1/finance/commission-invoices');
+    assert.equal(commission.status, 200, `${who}: ${commission.text}`);
+    assert.deepEqual(commission.body, []);
+
     // Every kind of payment, by id: a bill's, a mandate's and a course's.
     for (const id of [
       school.asha.payment,
@@ -1184,6 +1203,21 @@ test('a teacher who is also a parent reads only their own child’s payments thr
   // And paying: her own child's bill, never another family's.
   const pay = await call('kavya', 'POST', `/v1/finance/invoices/${school.vikram.invoice}/payments`);
   assert.equal(pay.status, 403, pay.text);
+
+  // The school's own money needs a grant with no scope that carries the cell.
+  // Her staff grant has no scope but carries no cell on payments; her parent
+  // grant carries it, narrowed - so neither answers, and the union must not.
+  for (const path of [
+    '/v1/finance/commission-invoices',
+    `/v1/finance/commission-invoices/${randomUUID()}`,
+    '/v1/settlements',
+    '/v1/settlements/account',
+    '/v1/finance/settlements',
+  ]) {
+    const r = await call('kavya', 'GET', path);
+    assert.equal(r.status, 403, `${path}: ${r.text}`);
+    assertNothingForeign(`a teacher-parent reading ${path}`, r);
+  }
 });
 
 test('the teacher-parent’s staff grant still gives what it carries, through the staff path', async () => {

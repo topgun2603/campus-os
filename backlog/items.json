@@ -3577,6 +3577,17 @@
       "notes": "Found by S3-API-51. 0110 added course_credit_note and a credit_note invoice series, and CourseSalesService.refundedWithin issues a note for a refunded network order whatever path refunded it. An in-school course sale (self, student, section, class) is refunded with no credit note against its tax invoice, which CGST s.34 asks for on a taxable one. Widen the issuing (and 0110's trigger, which refuses a non-network order) to every invoiced course order, decide whether an exempt bill of supply needs a document at all, and show the note on the seller's purchase screens."
     },
     {
+      "id": "S2-PAY-18",
+      "slice": 2,
+      "area": "PAY",
+      "days": 1,
+      "title": "Every money route added since S3-API-47 is probed for parent reach",
+      "deps": [
+        "S2-PAY-15"
+      ],
+      "notes": "Found on main after S2-PAY-15 (#138): parent-money-reach-api.test.mjs failed because GET /v1/finance/commission-invoices and GET /v1/finance/commission-invoices/{id} sit on invoicing_payments R, a level the parent preset holds, with no probe. Both declare unscoped: true. Add their probes (a parent, and a teacher-parent through the S3-API-43 carrying grant, are refused and shown nothing), and re-check the other money routes since: S2-PAY-16 commission rate and S3-API-51/57 refund disputes are platform-permission routes, S2-PAY-17 adds no route, S4-AI-06 fee-risk needs invoicing_payments W, and library fines and hostel are modules the parent preset does not hold."
+    },
+    {
       "id": "S3-API-38",
       "slice": 3,
       "area": "API",

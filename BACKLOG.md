@@ -132,7 +132,7 @@ Weeks 0-4 - 97 items, 189 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 74 items, 159 engineer-days
+Weeks 4-9 - 75 items, 160 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -212,6 +212,7 @@ Weeks 4-9 - 74 items, 159 engineer-days
 | `S2-PAY-15` | PAY | 2 | The platform invoices each seller for its commission, and credits it on a refund | S2-PAY-14 |
 | `S2-PAY-16` | PAY | 1 | A platform operator sets the network commission rate, with a second approver | S2-PAY-14 |
 | `S2-PAY-17` | PAY | 1 | A GST credit note for every refunded in-school course sale, not only network ones | S3-API-51 |
+| `S2-PAY-18` | PAY | 1 | Every money route added since S3-API-47 is probed for parent reach | S2-PAY-15 |
 
 ## Slice 3 - Classroom & mobile
 
