@@ -15,11 +15,15 @@ import '../learn_open_fakes.dart';
 import '../support.dart';
 
 /// The standalone learning app (S3-MOB-20) as a phone shows it, 360 x 780: its
-/// welcome, sign-up, home, explore and You tabs, in light, dark and Hindi, and
+/// welcome, sign-up, home, explore and You tabs, in English and Hindi, and
 /// Tamil where the words are longest. They are the proof that it does not
 /// look like a school app: a gradient and a drawn scene where the school
-/// apps have an ink band, rounded covers where they have flat rows, and a
-/// floating bar where they have a tab strip.
+/// apps have an ink band, rounded covers where they have flat rows, and its
+/// own docked bar (S4-MOB-02) where they have a tab strip.
+///
+/// No dark set: the learning app is always in its light look, whatever the
+/// phone asks (owner, 2026-10-28). Its dark theme is still defined, and the
+/// kit's learn-nav golden keeps a dark picture of it.
 ///
 /// Every screen is also drawn at its tightest - Tamil, 320 dp, 200% text
 /// (`*.ta-320-200.png`, S4-MOB-01) - where an overlap that throws nothing
@@ -62,7 +66,6 @@ void main() {
     Future<void> Function(WidgetTester tester, Locale locale) open, {
     List<(Brightness, String)> looks = const [
       (Brightness.light, 'en'),
-      (Brightness.dark, 'en'),
       (Brightness.light, 'hi'),
       (Brightness.light, 'ta'),
     ],
@@ -181,7 +184,7 @@ void main() {
       learn: courses(),
     );
     await tap(tester, 'my-course-course-motion');
-  }, looks: const [(Brightness.light, 'en'), (Brightness.dark, 'en')]);
+  }, looks: const [(Brightness.light, 'en')]);
 
   screen('lesson', (tester, locale) async {
     await pumpApp(
@@ -243,7 +246,7 @@ void main() {
     );
     await tap(tester, 'tab-you');
     await tap(tester, 'you-family');
-  }, looks: const [(Brightness.light, 'en'), (Brightness.dark, 'en')]);
+  }, looks: const [(Brightness.light, 'en')]);
 
   screen('add-child', (tester, locale) async {
     await pumpApp(

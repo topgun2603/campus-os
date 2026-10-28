@@ -1,6 +1,8 @@
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/learn/learn_models.dart';
+import 'package:ai_school_mobile/src/learn_app/learn_home.dart';
 import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile/src/theme/ais_tokens.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -26,6 +28,8 @@ void main() {
   const widths = [320.0, 360.0];
   const scales = [1.0, 1.3, 2.0];
   const languages = ['en', 'hi', 'ta'];
+  // Android's gesture handle, in dp.
+  const gestureInset = 24.0;
 
   final signedIn = {StoreKeys.session: storedSession()};
 
@@ -128,6 +132,47 @@ void main() {
     }
   }
 
+  /// The bottom navigation (S4-MOB-02), wherever it is on screen: every tab
+  /// a thumb's width and height, inside the screen, its name whole and drawn
+  /// inside its own tab, above the gesture handle, and the bar never more
+  /// than a third of the screen however large the text.
+  void checkNav(WidgetTester tester, String where, Set<String> found) {
+    final bar = find.byKey(const Key('learn-nav'));
+    if (bar.evaluate().isEmpty) return;
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final barRect = tester.getRect(bar);
+    if (barRect.height > screen.height / 3) {
+      found.add('$where: the bar is ${barRect.height.round()} dp tall');
+    }
+    for (final id in learnTabs) {
+      final tab = find.byKey(Key('tab-$id'));
+      final rect = tester.getRect(tab);
+      if (rect.width < AisMobileLayout.touchTarget ||
+          rect.height < AisMobileLayout.touchTarget) {
+        found.add('$where: tab $id is ${rect.size} - under a thumb');
+      }
+      if (rect.left < 0 || rect.right > screen.width) {
+        found.add('$where: tab $id runs off the screen');
+      }
+      // The name, not the icon (a glyph, so a paragraph too).
+      final name = find.descendant(
+        of: find.descendant(of: tab, matching: find.byType(Text)),
+        matching: find.byType(RichText),
+      );
+      final label = tester.getRect(name);
+      if (label.left < rect.left - 0.5 || label.right > rect.right + 0.5) {
+        found.add('$where: the name of tab $id spills out of it');
+      }
+      if (label.bottom > screen.height - gestureInset) {
+        found.add('$where: the name of tab $id is under the gesture handle');
+      }
+      final paragraph = tester.renderObject<RenderParagraph>(name);
+      if (paragraph.didExceedMaxLines) {
+        found.add('$where: the name of tab $id is cut');
+      }
+    }
+  }
+
   void fits(
     String name,
     Future<void> Function(WidgetTester tester, Locale locale) open,
@@ -155,7 +200,10 @@ void main() {
 
         tester.view
           ..physicalSize = const Size(1080, 2340)
-          ..devicePixelRatio = 3;
+          ..devicePixelRatio = 3
+          // A phone with gesture navigation: the docked bar must keep its
+          // tabs above the system's handle.
+          ..padding = const FakeViewPadding(bottom: gestureInset * 3);
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
@@ -168,6 +216,7 @@ void main() {
               tester.platformDispatcher.textScaleFactorTestValue = scale;
               await tester.pumpAndSettle();
               await scrollThrough(tester, () => checkText(tester, where, cut));
+              checkNav(tester, where, cut);
             }
           }
         });

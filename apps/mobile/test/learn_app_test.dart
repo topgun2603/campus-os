@@ -12,6 +12,7 @@ import 'package:ai_school_mobile/src/theme/ais_tokens.dart';
 import 'package:ai_school_mobile/src/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import 'learn_fakes.dart';
 import 'support.dart';
@@ -53,6 +54,27 @@ void main() {
         AisBrands.learn.dark.paper,
       );
     });
+
+    // Owner, 2026-10-28: the learning app is always light; a school app
+    // still follows the phone.
+    for (final (flavor, expected) in [
+      (Flavor.learn, Brightness.light),
+      (Flavor.parent, Brightness.dark),
+    ]) {
+      testWidgets('${flavor.name} on a phone set to dark is $expected', (
+        tester,
+      ) async {
+        tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        await pumpApp(tester, flavor);
+        final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+        expect(app.darkTheme, isNotNull, reason: 'the dark theme stays');
+        expect(
+          Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
+          expected,
+        );
+      });
+    }
   });
 
   group('sign-up', () {
@@ -193,18 +215,133 @@ void main() {
           learn: learn ?? FakeLearnGateway(catalogueValue: catalogue),
         );
 
-    testWidgets('has its own floating bar, not the school tab strip', (
+    testWidgets('has its own docked bar, not the school tab strip', (
       tester,
     ) async {
       await boot(tester);
       expect(find.byKey(const Key('learn-nav')), findsOneWidget);
-      // Three tabs, the current one named.
-      expect(find.byKey(const Key('tab-home')), findsOneWidget);
-      expect(find.byKey(const Key('tab-explore')), findsOneWidget);
-      expect(find.byKey(const Key('tab-you')), findsOneWidget);
+      // Three tabs, every one named, docked at the foot of the screen.
+      for (final (id, name) in [
+        ('home', 'Home'),
+        ('explore', 'Explore'),
+        ('you', 'You'),
+      ]) {
+        expect(find.byKey(Key('tab-$id')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(Key('tab-$id')),
+            matching: find.text(name),
+          ),
+          findsOneWidget,
+        );
+      }
+      final screen = tester.getSize(find.byKey(const Key('learn-home')));
+      final bar = tester.getRect(find.byKey(const Key('learn-nav')));
+      expect(bar.width, screen.width);
+      expect(bar.bottom, screen.height);
       expect(find.byType(NavigationBar), findsNothing);
       // No ink header band: the home leads with the learner's own greeting.
       expect(find.text('Your learning'), findsOneWidget);
+    });
+
+    testWidgets('each tab is a named, selectable button a thumb can hit', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await boot(tester);
+      expect(
+        tester.getSemantics(find.byKey(const Key('tab-home'))),
+        isSemantics(label: 'Home', isButton: true, isSelected: true),
+      );
+      expect(
+        tester.getSemantics(find.byKey(const Key('tab-you'))),
+        isSemantics(label: 'You', isButton: true, isSelected: false),
+      );
+      for (final id in learnTabs) {
+        final size = tester.getSize(find.byKey(Key('tab-$id')));
+        expect(size.height, greaterThanOrEqualTo(AisMobileLayout.touchTarget));
+        expect(size.width, greaterThanOrEqualTo(AisMobileLayout.touchTarget));
+      }
+      await tester.tap(find.byKey(const Key('tab-you')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.byKey(const Key('tab-you'))),
+        isSemantics(label: 'You', isSelected: true),
+      );
+      expect(
+        tester.getSemantics(find.byKey(const Key('tab-home'))),
+        isSemantics(label: 'Home', isSelected: false),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('the chosen tab survives turning the phone', (tester) async {
+      await boot(tester);
+      await tester.tap(find.byKey(const Key('tab-explore')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('store-search')), 'motion');
+      await tester.pumpAndSettle();
+
+      final upright = tester.view.physicalSize;
+      tester.view.physicalSize = Size(upright.height, upright.width);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('explore')), findsOneWidget);
+      expect(
+        tester.getSemantics(find.byKey(const Key('tab-explore'))),
+        isSemantics(isSelected: true),
+      );
+      // What the learner typed is still there: the tab was not rebuilt.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('store-search')),
+          matching: find.text('motion'),
+        ),
+        findsOneWidget,
+      );
+
+      tester.view.physicalSize = upright;
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('explore')), findsOneWidget);
+    });
+
+    testWidgets('a link to a tab opens the app on that tab', (tester) async {
+      await boot(tester);
+      final router = GoRouter.of(
+        tester.element(find.byKey(const Key('learn-home'))),
+      );
+
+      router.go('/you');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('you')), findsOneWidget);
+      expect(
+        tester.getSemantics(find.byKey(const Key('tab-you'))),
+        isSemantics(isSelected: true),
+      );
+      // One home page, not a second one stacked on the first.
+      expect(find.byKey(const Key('learn-home')), findsOneWidget);
+
+      router.go('/explore');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('explore')), findsOneWidget);
+
+      // Choosing a tab moves the address, so a link back to the tab just
+      // left still lands on it.
+      await tester.tap(find.byKey(const Key('tab-home')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.toString(), '/');
+      router.go('/explore');
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.byKey(const Key('tab-explore'))),
+        isSemantics(isSelected: true),
+      );
+
+      // A tab nobody has is the home.
+      router.go('/?tab=fees');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('learn-home')), findsOneWidget);
     });
 
     testWidgets('a learner with no course is invited to find one', (

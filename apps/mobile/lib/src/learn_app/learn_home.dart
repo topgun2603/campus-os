@@ -15,27 +15,49 @@ import 'learn_arrival.dart';
 import 'learn_course_parts.dart';
 import 'learn_kit.dart';
 import 'learn_motion.dart';
+import 'learn_nav_bar.dart';
 import 'learner_switch.dart';
 import 'you_tab.dart';
 
-/// The learning app's shell (S3-MOB-20): three tabs under a floating, rounded
-/// bar, with no header band and no five-tab strip. The same learning screens
-/// as the student and parent apps behind it, in the learning app's own look;
-/// nothing from a school's day is reachable from here, and the route table
-/// says so.
+/// The learning app's shell (S3-MOB-20): three tabs over its own docked
+/// bottom navigation (S4-MOB-02), with no header band and no five-tab strip.
+/// The same learning screens as the student and parent apps behind it, in the
+/// learning app's own look; nothing from a school's day is reachable from
+/// here, and the route table says so.
+///
+/// [tab] is the tab a link names (`/explore`, `/you`, or `/?tab=`). The
+/// route keeps one page for all of them, so following a link while the app
+/// is open moves to the tab and keeps what the other tabs had built.
 class LearnHome extends ConsumerStatefulWidget {
-  const LearnHome({super.key});
+  const LearnHome({super.key, this.tab});
+
+  final String? tab;
 
   @override
   ConsumerState<LearnHome> createState() => _LearnHomeState();
 }
 
-/// How much room the lists leave for the floating bar.
-const double learnNavClearance = 112;
+/// How much room the tab lists leave at their end, above the docked bar.
+const double learnNavClearance = AisSpace.section;
+
+/// The learning app's tabs, by the id a link names.
+const List<String> learnTabs = ['home', 'explore', 'you'];
 
 class _LearnHomeState extends ConsumerState<LearnHome> {
-  int _index = 0;
-  final _built = {0};
+  late int _index = _named(widget.tab) ?? 0;
+  late final _built = {_index};
+
+  static int? _named(String? tab) {
+    final i = learnTabs.indexOf(tab ?? '');
+    return i < 0 ? null : i;
+  }
+
+  @override
+  void didUpdateWidget(LearnHome old) {
+    super.didUpdateWidget(old);
+    final named = _named(widget.tab);
+    if (widget.tab != old.tab && named != null) _select(named);
+  }
 
   void _select(int i) => setState(() {
     _index = i;
@@ -54,6 +76,18 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
       },
       child: Scaffold(
         key: const Key('learn-home'),
+        bottomNavigationBar: LearnNavBar(
+          destinations: destinations,
+          index: _index,
+          onSelect: (i) {
+            _select(i);
+            // The address follows the tab, so a link to the tab the learner
+            // just left still moves them back to it.
+            GoRouter.maybeOf(
+              context,
+            )?.go(i == 0 ? '/' : '/?tab=${learnTabs[i]}');
+          },
+        ),
         body: Stack(
           children: [
             for (var i = 0; i < destinations.length; i++)
@@ -70,16 +104,6 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
                       : const SizedBox.shrink(),
                 ),
               ),
-            Positioned(
-              left: AisMobileLayout.gutter,
-              right: AisMobileLayout.gutter,
-              bottom: MediaQuery.paddingOf(context).bottom + AisSpace.base,
-              child: _FloatingNav(
-                destinations: destinations,
-                index: _index,
-                onSelect: _select,
-              ),
-            ),
             // Just signed in: a burst of confetti over the first home, once.
             if (arriving)
               Positioned.fill(
@@ -88,159 +112,6 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
                 ),
               ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The bar: a capsule that floats over the page. The current tab is a green
-/// pill with its name; the pill slides to a new tab as the tabs make room for
-/// it, so it reads as one thing moving rather than two lighting up, and the
-/// new tab's icon lifts a little as it arrives.
-class _FloatingNav extends StatelessWidget {
-  const _FloatingNav({
-    required this.destinations,
-    required this.index,
-    required this.onSelect,
-  });
-
-  final List<AisDestination> destinations;
-  final int index;
-  final ValueChanged<int> onSelect;
-
-  /// How much wider the current tab is than the others.
-  static const double _grow = 1.6;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final shape = LearnStyle.of(context).shape;
-    final duration = context.reduceMotion ? Duration.zero : AisMotion.slow;
-    const curve = Curves.easeOutCubic;
-    return Container(
-      key: const Key('learn-nav'),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: t.colorSurfaceCard,
-        borderRadius: BorderRadius.circular(shape.nav + 8),
-        boxShadow: LearnStyle.of(context).shadow(context),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final unit = box.maxWidth / (destinations.length - 1 + _grow);
-          double width(int i) => i == index ? unit * _grow : unit;
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: duration,
-                curve: curve,
-                left: unit * index,
-                width: unit * _grow,
-                top: 0,
-                bottom: 0,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: t.colorAccentIndigo,
-                    borderRadius: BorderRadius.circular(shape.nav),
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (var i = 0; i < destinations.length; i++)
-                    AnimatedContainer(
-                      duration: duration,
-                      curve: curve,
-                      width: width(i),
-                      child: _NavItem(
-                        destination: destinations[i],
-                        selected: i == index,
-                        radius: shape.nav,
-                        onTap: () => onSelect(i),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.destination,
-    required this.selected,
-    required this.radius,
-    required this.onTap,
-  });
-
-  final AisDestination destination;
-  final bool selected;
-  final double radius;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final duration = context.reduceMotion ? Duration.zero : AisMotion.slow;
-    final ink = selected ? t.colorTextOnAccent : t.colorTextMuted;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: destination.label,
-      excludeSemantics: true,
-      child: InkWell(
-        key: Key('tab-${destination.id}'),
-        borderRadius: BorderRadius.circular(radius),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AisMobileLayout.touchTarget + 8,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedScale(
-                  scale: selected ? 1.12 : 1,
-                  duration: duration,
-                  curve: Curves.easeOutBack,
-                  child: TweenAnimationBuilder<Color?>(
-                    tween: ColorTween(end: ink),
-                    duration: duration,
-                    builder: (context, colour, _) => Icon(
-                      selected ? destination.selectedIcon : destination.icon,
-                      color: colour,
-                    ),
-                  ),
-                ),
-                if (selected) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    // Built fresh each time a tab is chosen, so the name
-                    // fades in as the pill arrives under it.
-                    child: Appear(
-                      key: ValueKey('nav-label-${destination.id}'),
-                      child: Text(
-                        destination.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AisMobileType.label.copyWith(
-                          color: t.colorTextOnAccent,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
         ),
       ),
     );

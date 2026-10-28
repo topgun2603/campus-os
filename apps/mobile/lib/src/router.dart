@@ -82,7 +82,11 @@ GoRouter buildRouter(
       };
     },
     routes: [
-      GoRoute(path: '/', builder: (context, state) => _home(flavor)),
+      GoRoute(
+        path: '/',
+        builder: (context, state) =>
+            _home(flavor, tab: state.uri.queryParameters['tab']),
+      ),
       GoRoute(
         path: '/sign-in',
         builder: (context, state) => flavor == Flavor.learn
@@ -94,6 +98,10 @@ GoRouter buildRouter(
           path: '/welcome',
           builder: (context, state) => const WelcomeScreen(),
         ),
+        // A link to a tab (S4-MOB-02) lands on the one home page with that
+        // tab chosen, rather than a second home stacked on the first.
+        for (final tab in learnTabs.skip(1))
+          GoRoute(path: '/$tab', redirect: (context, state) => '/?tab=$tab'),
         // Purchases, family, linked schools, privacy (S3-MOB-21).
         ...openLearnerAppRoutes(),
       ],
@@ -161,11 +169,11 @@ GoRoute _learn(Flavor flavor) => GoRoute(
   ],
 );
 
-Widget _home(Flavor flavor) => switch (flavor) {
+Widget _home(Flavor flavor, {String? tab}) => switch (flavor) {
   Flavor.parent => const ParentHome(),
   Flavor.student => const StudentHome(),
   Flavor.teacher => const TeacherHome(),
-  Flavor.learn => const LearnHome(),
+  Flavor.learn => LearnHome(tab: tab),
 };
 
 /// The moment at launch while the stored session is read: the app's own ink

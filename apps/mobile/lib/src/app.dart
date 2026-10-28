@@ -73,9 +73,13 @@ class _AisAppState extends ConsumerState<AisApp> {
         accent: widget.flavor.accent,
         brand: widget.flavor.brand,
       ),
-      // The phone decides. A switch in settings can come later; the tokens
-      // already carry both.
-      themeMode: ThemeMode.system,
+      // The phone decides for the school apps. The learning app is always in
+      // its light look, whatever the phone's dark-mode setting (owner,
+      // 2026-10-28): the dark theme stays defined for when that changes. A
+      // switch in settings can come later; the tokens already carry both.
+      themeMode: widget.flavor == Flavor.learn
+          ? ThemeMode.light
+          : ThemeMode.system,
       // The phone's language unless somebody picked one on sign-in.
       locale: ref.watch(localeProvider).value,
       supportedLocales: AppLocalizations.supportedLocales,

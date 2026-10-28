@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../flavor.dart';
+import '../home/home_parts.dart';
 import '../l10n/app_localizations.dart';
+import '../learn_app/learn_nav_bar.dart';
 import '../theme/ais_tokens.dart';
+import '../theme/theme.dart';
 import '../ui/kit.dart';
 import 'gallery_samples.dart';
 
@@ -59,6 +63,11 @@ final List<GallerySection> gallerySections = [
     'attendance',
     'Attendance calendar',
     (c, s) => const _AttendanceSection(),
+  ),
+  GallerySection(
+    'learn-nav',
+    'Learning app navigation',
+    (c, s) => const _LearnNavSection(),
   ),
 ];
 
@@ -1422,6 +1431,62 @@ class _AttendanceSection extends StatelessWidget {
         const _Spec('legend'),
         const AttendanceLegend(),
       ],
+    );
+  }
+}
+
+// ------------------------------------------------------------- learn nav
+
+/// The learning app's bottom navigation (S4-MOB-02), in the learning app's
+/// own theme whatever app the gallery is open in: it exists only there.
+class _LearnNavSection extends StatefulWidget {
+  const _LearnNavSection();
+
+  @override
+  State<_LearnNavSection> createState() => _LearnNavSectionState();
+}
+
+class _LearnNavSectionState extends State<_LearnNavSection> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final destinations = destinationsFor(Flavor.learn, l);
+    final brightness = Theme.of(context).brightness;
+    Widget bar(int index, {double scale = 1}) => MediaQuery(
+      // Docked at a phone's foot: the gesture area under it is the bar's.
+      data: MediaQuery.of(context).copyWith(
+        textScaler: TextScaler.linear(scale),
+        padding: const EdgeInsets.only(bottom: 16),
+      ),
+      child: LearnNavBar(
+        destinations: destinations,
+        index: index,
+        onSelect: (i) => setState(() => _tab = i),
+      ),
+    );
+    return Theme(
+      data: aisTheme(brightness, brand: AisBrands.learn),
+      child: Builder(
+        builder: (context) => ColoredBox(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: GalleryFrame(
+            title: 'Learning app navigation',
+            children: [
+              const _Spec('docked · tap a tab'),
+              bar(_tab),
+              for (final (i, d) in destinations.indexed.skip(1)) ...[
+                _Spec('${d.id} chosen'),
+                bar(i),
+              ],
+              // At the kit's 360 dp the bar is 320 wide: the narrowest phone.
+              const _Spec('320 wide · 200% text'),
+              bar(1, scale: 2),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

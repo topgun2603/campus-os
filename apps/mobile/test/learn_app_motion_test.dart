@@ -4,6 +4,7 @@ import 'package:ai_school_mobile/src/learn_app/learn_arrival.dart';
 import 'package:ai_school_mobile/src/learn_app/learn_home.dart';
 import 'package:ai_school_mobile/src/learn_app/learn_kit.dart';
 import 'package:ai_school_mobile/src/learn_app/learn_motion.dart';
+import 'package:ai_school_mobile/src/learn_app/learn_nav_bar.dart';
 import 'package:ai_school_mobile/src/learn_app/welcome_screen.dart';
 import 'package:ai_school_mobile/src/store.dart';
 import 'package:ai_school_mobile/src/theme/ais_tokens.dart';
@@ -243,9 +244,8 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
     });
 
-    testWidgets('the bar\'s pill moves to the tab and the tab is named', (
-      tester,
-    ) async {
+    testWidgets('the bar\'s sunflower travels to the tab, stretching on the '
+        'way', (tester) async {
       await pumpApp(
         tester,
         Flavor.learn,
@@ -253,21 +253,54 @@ void main() {
         store: signedIn(),
         learn: FakeLearnGateway(catalogueValue: catalogue),
       );
-      final pill = find.descendant(
-        of: find.byKey(const Key('learn-nav')),
-        matching: find.byType(AnimatedPositioned),
-      );
-      final before = tester.getTopLeft(pill).dx;
+      final sun = find.byKey(const Key('learn-nav-sun'));
+      final before = tester.getRect(sun);
       await tester.tap(find.byKey(const Key('tab-explore')));
       await tester.pump();
-      await tester.pump(AisMotion.slow ~/ 3);
-      final during = tester.getTopLeft(pill).dx;
+      await tester.pump(LearnNavBar.travel ~/ 3);
+      final during = tester.getRect(sun);
       await tester.pumpAndSettle();
-      final after = tester.getTopLeft(pill).dx;
-      expect(during, greaterThan(before));
-      expect(after, greaterThan(during));
+      final after = tester.getRect(sun);
+      expect(during.center.dx, greaterThan(before.center.dx));
+      expect(after.center.dx, greaterThan(during.center.dx));
+      // Wider in flight than at rest, and the same size on either tab.
+      expect(during.width, greaterThan(before.width));
+      expect(after.size, before.size);
+      // It lands under the chosen tab.
+      expect(
+        after.center.dx,
+        moreOrLessEquals(
+          tester.getCenter(find.byKey(const Key('tab-explore'))).dx,
+          epsilon: 0.5,
+        ),
+      );
       expect(find.byKey(const Key('explore')), findsOneWidget);
       expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('with reduced motion the sunflower is simply there', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        Flavor.learn,
+        store: signedIn(),
+        learn: FakeLearnGateway(catalogueValue: catalogue),
+      );
+      final sun = find.byKey(const Key('learn-nav-sun'));
+      final before = tester.getRect(sun);
+      await tester.tap(find.byKey(const Key('tab-you')));
+      // One frame, and the lozenge is already home: no travel to watch.
+      await tester.pump();
+      final after = tester.getRect(sun);
+      expect(after.size, before.size);
+      expect(
+        after.center.dx,
+        moreOrLessEquals(
+          tester.getCenter(find.byKey(const Key('tab-you'))).dx,
+          epsilon: 0.5,
+        ),
+      );
     });
 
     testWidgets('a course opens through the transition, cover and all', (

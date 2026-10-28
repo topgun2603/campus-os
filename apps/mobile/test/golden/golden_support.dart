@@ -33,6 +33,7 @@ Future<void> pumpKit(
   double width = 360,
   double height = 3600,
   double textScale = 1,
+  String? language,
 }) async {
   tester.view
     ..physicalSize = Size(width * 1.5, height * 1.5)
@@ -46,7 +47,7 @@ Future<void> pumpKit(
     MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: aisTheme(look.brightness, accent: flavor.accent),
-      locale: Locale(look.language),
+      locale: Locale(language ?? look.language),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: Builder(
