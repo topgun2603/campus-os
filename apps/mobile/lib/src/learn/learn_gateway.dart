@@ -152,6 +152,7 @@ class ApiLearnGateway implements LearnGateway {
             durationSeconds: e.durationSeconds?.toInt(),
             isRequired: e.isRequired,
             lockedUntilPreviousComplete: e.lockedUntilPreviousComplete,
+            vertical: e.orientation?.name == 'vertical',
           ),
       ],
     );

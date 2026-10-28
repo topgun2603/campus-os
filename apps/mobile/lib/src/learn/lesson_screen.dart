@@ -280,7 +280,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _player(context),
+                    _player(context, vertical: lesson?.vertical ?? false),
                     const SizedBox(height: AisSpace.loose),
                     if (lesson != null)
                       Row(
@@ -432,7 +432,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                 ],
               ),
               const SizedBox(height: AisSpace.base),
-              _player(context),
+              _player(context, vertical: lesson?.vertical ?? false),
               const SizedBox(height: AisSpace.loose),
               Appear(
                 child: Column(
@@ -517,7 +517,38 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     };
   }
 
-  Widget _player(BuildContext context) {
+  /// The picture's frame. A wide video keeps its own shape; a vertical one is
+  /// 9:16, as tall as the screen allows under the back row and the controls,
+  /// and centred on the ink if the screen is too short for its full width.
+  Widget _frame(
+    BuildContext context, {
+    required bool vertical,
+    required double ratio,
+    required Widget child,
+  }) {
+    if (!vertical) return AspectRatio(aspectRatio: ratio, child: child);
+    final screen = MediaQuery.sizeOf(context).height;
+    final top = MediaQuery.paddingOf(context).top;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final room = screen - top - _chrome;
+        final height = (box.maxWidth * 16 / 9).clamp(
+          0.0,
+          room < 240 ? 240.0 : room,
+        );
+        return Center(
+          key: const Key('lesson-vertical'),
+          child: SizedBox(width: height * 9 / 16, height: height, child: child),
+        );
+      },
+    );
+  }
+
+  /// What sits above and below a vertical picture on the lesson page: the
+  /// back row and the controls.
+  static const double _chrome = 150;
+
+  Widget _player(BuildContext context, {bool vertical = false}) {
     final l = AppLocalizations.of(context);
     final video = _video;
     // The learning app's corners, where its theme is in force.
@@ -549,8 +580,10 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     }
     if (_loading) {
       // The player's own frame, in ink, with nothing in it yet.
-      return AspectRatio(
-        aspectRatio: 16 / 9,
+      return _frame(
+        context,
+        vertical: vertical,
+        ratio: 16 / 9,
         child: Container(
           key: const Key('state-loading'),
           decoration: BoxDecoration(
@@ -594,8 +627,10 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.vertical(top: Radius.circular(corner)),
-            child: AspectRatio(
-              aspectRatio: video.aspectRatio,
+            child: _frame(
+              context,
+              vertical: vertical,
+              ratio: video.aspectRatio,
               child: video.view(),
             ),
           ),

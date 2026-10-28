@@ -38,6 +38,11 @@ class OpenLearnGateway implements LearnGateway {
   /// The endpoint's own limit on one progress request.
   static const maxPackets = 200;
 
+  /// A course on sale. Compared by name: the generator names an inline enum
+  /// after the first schema that shares its values, so the Dart type behind
+  /// `status` changes when an unrelated schema is added.
+  static const _listed = 'listed';
+
   api.OpenLearningApi get _open => client.getOpenLearningApi();
 
   Future<T> _guard<T>(Future<T> Function() call) async {
@@ -73,7 +78,7 @@ class OpenLearnGateway implements LearnGateway {
     final rows = _body((await _open.listNetworkCourses()).data);
     final listed = [
       for (final c in rows)
-        if (c.status == api.NetworkCourseStatus.listed) c,
+        if (c.status.name == _listed) c,
     ];
     return Catalogue(
       courses: [for (final c in listed) _course(c)],
@@ -126,6 +131,7 @@ class OpenLearnGateway implements LearnGateway {
             isRequired: e.required_,
             lockedUntilPreviousComplete: e.lockedUntilPreviousComplete,
             done: e.progress?.completedAt != null,
+            vertical: e.orientation?.name == 'vertical',
           ),
       ],
     );
@@ -148,7 +154,7 @@ class OpenLearnGateway implements LearnGateway {
         taxPaise: c.taxPaise.toInt(),
         totalPaise: c.totalPaise.toInt(),
         gstRateBp: c.gstRateBp.toInt(),
-        onSale: c.status == api.NetworkCourseStatus.listed,
+        onSale: c.status.name == _listed,
         creatorName: c.sellerName,
         refundPolicy: c.refundPolicy,
       );

@@ -136,6 +136,7 @@ class Lesson {
     this.isRequired = true,
     this.lockedUntilPreviousComplete = false,
     this.done = false,
+    this.vertical = false,
   });
 
   final String contentItemId;
@@ -149,6 +150,10 @@ class Lesson {
   /// The server has it finished for this learner. Only the open catalogue
   /// says so lesson by lesson (S3-MOB-21); false where it is not known.
   final bool done;
+
+  /// A tall video - taller than wide (S4-PUB-12). The player frames it 9:16
+  /// and lets it fill the screen rather than letterboxing it (S4-MOB-06).
+  final bool vertical;
 }
 
 /// A course and its playlist, in the order the player walks it.
