@@ -31,6 +31,9 @@ class Kind(StrEnum):
     """ai_proposal_kind_known. The handoff's five, and the sixth 0074 added."""
 
     RISK = "risk"
+    #: A drafted paper (S4-AI-04). entity_type 'exam_paper'; payload: paperId,
+    #: basis, items[], blueprintMatch, counts. Confirmed onto the paper through
+    #: the API's ExamsService. Filed by POST /v1/papers/generate.
     PAPER = "paper"
     #: A read of one child's answer sheet for one paper. entity_type
     #: 'exam_paper'; payload: studentId, marks? | absent?, remark?. Confirmed
@@ -119,12 +122,24 @@ class Proposal(Wire):
     idempotency_key: str | None
     supersedes_id: UUID | None
     created_at: datetime
+    #: What the model call cost (0119). None when no paid model ran.
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    cost_usd: float | None = None
 
 
 class ProposalResponse(Wire):
     proposal: Proposal
     #: Always true. See the module docstring.
     confirm_required: Literal[True] = True
+
+
+class Usage(Wire):
+    """Tokens a paid model call used, and its list price in US dollars."""
+
+    input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
+    cost_usd: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 class ModelOutput(Wire):
@@ -135,6 +150,56 @@ class ModelOutput(Wire):
     confidence: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
     #: Provider and version, stored on the row: 'fake/deterministic-1'.
     model: str = Field(min_length=1, max_length=200)
+    usage: Usage | None = None
+
+
+# ------------------------------------------------------------ paper drafting
+
+Difficulty = Literal["easy", "medium", "hard"]
+QuestionType = Literal["mcq", "short", "long", "case"]
+
+
+class Blueprint(Wire):
+    """exam_paper's blueprint columns (0033), as the API read them."""
+
+    total_marks: int = Field(gt=0, le=1000)
+    easy_pct: int = Field(ge=0, le=100)
+    medium_pct: int = Field(ge=0, le=100)
+    hard_pct: int = Field(ge=0, le=100)
+    #: {"Quadratics": 30, ...}; empty means chapters are not constrained.
+    chapter_weightage: dict[str, float] = Field(default_factory=dict, max_length=60)
+    question_types: list[QuestionType] = Field(min_length=1, max_length=4)
+
+
+class LockedItem(Wire):
+    """A question the teacher locked: it stays, and its marks are spent."""
+
+    item_id: UUID
+    marks: int = Field(gt=0)
+    bank_item_id: UUID | None = None
+    chapter: str | None = Field(default=None, max_length=200)
+    difficulty: Difficulty | None = None
+
+
+class PaperRequest(Wire):
+    """Draft one paper's unlocked questions. Asked by the API for a person."""
+
+    tenant_id: UUID
+    branch_id: UUID | None = None
+    paper_id: UUID
+    subject_id: UUID
+    #: For the prompt and the query text; never logged.
+    subject_name: str = Field(min_length=1, max_length=200)
+    blueprint: Blueprint
+    locked: list[LockedItem] = Field(default_factory=list, max_length=200)
+    #: Every question on the paper when the API asked, for the confirm route's
+    #: staleness check: it is echoed in the payload.
+    item_ids: list[UUID] = Field(default_factory=list, max_length=500)
+    requested_by: UUID | None = None
+    idempotency_key: str | None = Field(
+        default=None, min_length=1, max_length=200, pattern=KEY_SHAPE
+    )
+    supersedes: UUID | None = None
 
 
 class Problem(Wire):

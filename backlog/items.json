@@ -2355,6 +2355,17 @@
       ]
     },
     {
+      "id": "S4-AI-09",
+      "slice": 4,
+      "area": "AI",
+      "days": 3,
+      "title": "Embed the question bank: multilingual-e5 in the gateway image, backfill and keep current",
+      "deps": [
+        "S4-AI-04"
+      ],
+      "notes": "Registered by S4-AI-04 (2026-10-28). ADR 0016 chose intfloat/multilingual-e5-base (768d) for question_bank_item.embedding. Installs sentence-transformers in the AI image (AI_EMBEDDER=e5), embeds items as \"passage: \" text, and gives some role a narrow write path to embedding/embedding_model/embedded_at - the AI role writes ai_proposal only, so this is a design decision of its own. Until then retrieval ranks by chapter and use, not by meaning."
+    },
+    {
       "id": "S4-AI-08",
       "slice": 4,
       "area": "AI",
@@ -2556,6 +2567,17 @@
       "notes": "Registered by S4-WEB-03 (2026-10-28). Schema + RLS (0106), the library permission module (0107), search, issue, return, fines recorded as paise dues, non-book assets. Fines are recorded, not collected: they are dues for the school own fee flow, never routed through the platform."
     },
     {
+      "id": "S4-API-03",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Claude add-on setting: the platform switches it on, the school picks Haiku, Sonnet, Opus or auto",
+      "deps": [
+        "S4-AI-04"
+      ],
+      "notes": "Registered by S4-AI-04 (2026-10-28). ai_addon_setting (0119) exists, read-only to the API and the AI role; no row means not bought and drafting is refused. Owner decision (ADR 0016): Claude is a paid add-on and the school chooses the model. Needs the write route(s), who may flip enabled (a billing act - platform operator) versus who picks the tier (school admin), audit, and a console card."
+    },
+    {
       "id": "S4-WEB-03",
       "slice": 4,
       "area": "WEB",
@@ -2611,6 +2633,18 @@
         "S1-WEB-03",
         "S2-API-03"
       ]
+    },
+    {
+      "id": "S4-WEB-09",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "Exam Studio: draft the paper with Claude, review the draft, confirm it",
+      "deps": [
+        "S4-AI-04",
+        "S3-WEB-02"
+      ],
+      "notes": "Registered by S4-AI-04 (2026-10-28). The wizard step \"AI drafts the paper\": POST /v1/exams/papers/{id}/generate, show items with bank/new flags, blueprint match and evidence, then a person confirms via PATCH /v1/ai/proposals/{id}/confirm. Replaces the refused Regenerate / Draft the paper buttons (docs/design/README.md row 14). All five screen states, including add-on off."
     },
     {
       "id": "S4-API-02",

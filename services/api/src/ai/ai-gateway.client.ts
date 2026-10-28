@@ -1,0 +1,160 @@
+import {
+  BadGatewayException,
+  ConflictException,
+  ForbiddenException,
+  GatewayTimeoutException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { currentRequestId } from '../observability/request-context';
+
+/**
+ * The AI gateway (services/ai), as the API calls it.
+ *
+ * The gateway files proposals and nothing else; this client asks it to, on
+ * behalf of a person the API has already authenticated and checked. It never
+ * decides anything - deciding is AiProposalsService - and it never sees a
+ * model key: the gateway holds that, and this holds only the bearer token the
+ * gateway accepts from the API (AI_SERVICE_TOKEN).
+ *
+ * The gateway's refusals are said for a person already ("the Claude add-on is
+ * not switched on for this school", "the bank covers 6 of the 40 marks"), so
+ * they are passed through in its words, under the status that means the same
+ * thing here. Anything the gateway could not say - it is down, it timed out,
+ * it rejected our token - is a 503 that says the paper is unchanged.
+ */
+
+export interface GatewayEvidence {
+  signal: string;
+  detail: string;
+  entityType?: string | null;
+  entityId?: string | null;
+  weight?: number | null;
+}
+
+/** A row of ai_proposal, as the gateway returns it (services/ai contract.py). */
+export interface GatewayProposal {
+  id: string;
+  tenantId: string;
+  branchId: string | null;
+  kind: string;
+  entityType: string;
+  entityId: string;
+  payload: Record<string, unknown>;
+  evidence: GatewayEvidence[];
+  confidence: number | null;
+  model: string;
+  status: string;
+  requestedBy: string | null;
+  requestId: string | null;
+  idempotencyKey: string | null;
+  supersedesId: string | null;
+  createdAt: string;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  costUsd?: number | null;
+}
+
+/** POST /v1/papers/generate's body (PaperRequest in contract.py). */
+export interface PaperDraftRequest {
+  tenantId: string;
+  branchId: string | null;
+  paperId: string;
+  subjectId: string;
+  subjectName: string;
+  blueprint: {
+    totalMarks: number;
+    easyPct: number;
+    mediumPct: number;
+    hardPct: number;
+    chapterWeightage: Record<string, number>;
+    questionTypes: string[];
+  };
+  locked: {
+    itemId: string;
+    marks: number;
+    bankItemId: string | null;
+    chapter: string | null;
+    difficulty: string | null;
+  }[];
+  itemIds: string[];
+  requestedBy: string;
+  idempotencyKey?: string;
+  supersedes?: string;
+}
+
+/** How long to wait for a draft: the gateway's model timeout, its one retry, and slack. */
+const DRAFT_TIMEOUT_MS = 150_000;
+
+@Injectable()
+export class AiGatewayClient {
+  private readonly logger = new Logger(AiGatewayClient.name);
+
+  /** Read per call, so a test can point the API at a gateway it started. */
+  private base(): string {
+    return (process.env['AI_SERVICE_URL'] ?? 'http://127.0.0.1:8000').replace(/\/+$/, '');
+  }
+
+  async draftPaper(body: PaperDraftRequest): Promise<{ proposal: GatewayProposal; replayed: boolean }> {
+    const token = process.env['AI_SERVICE_TOKEN'];
+    if (!token) {
+      this.logger.error('AI_SERVICE_TOKEN is not set; the AI gateway cannot be called.');
+      throw unavailable();
+    }
+    const requestId = currentRequestId();
+
+    let response: Response;
+    try {
+      response = await fetch(`${this.base()}/v1/papers/generate`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${token}`,
+          ...(requestId ? { 'x-request-id': requestId } : {}),
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(DRAFT_TIMEOUT_MS),
+      });
+    } catch (error) {
+      this.logger.error(`AI gateway unreachable at ${this.base()}: ${(error as Error).message}`);
+      throw unavailable();
+    }
+
+    const text = await response.text().catch(() => '');
+    if (response.status === 200 || response.status === 201) {
+      const parsed = JSON.parse(text) as { proposal: GatewayProposal };
+      return { proposal: parsed.proposal, replayed: response.status === 200 };
+    }
+
+    let message = '';
+    try {
+      const said = (JSON.parse(text) as { message?: unknown }).message;
+      message = typeof said === 'string' ? said : '';
+    } catch {
+      message = '';
+    }
+    switch (response.status) {
+      case 403:
+        throw new ForbiddenException(message || 'The Claude add-on is not switched on for this school.');
+      case 409:
+        throw new ConflictException(message || 'That draft conflicts with one already on file.');
+      case 422:
+        throw new UnprocessableEntityException(message || 'This paper cannot be drafted as it stands.');
+      case 502:
+        throw new BadGatewayException(message || 'The model did not give a usable answer. Nothing was filed.');
+      case 504:
+        throw new GatewayTimeoutException(message || 'The model did not answer in time. Nothing was filed.');
+      default:
+        this.logger.error(`AI gateway answered ${response.status}: ${text.slice(0, 300)}`);
+        throw unavailable();
+    }
+  }
+}
+
+function unavailable(): ServiceUnavailableException {
+  return new ServiceUnavailableException(
+    'The AI service is not answering. The paper is unchanged; try again shortly.',
+  );
+}

@@ -335,7 +335,7 @@ Weeks 9-15 - 111 items, 258 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 33 items, 121.5 engineer-days
+Weeks 15-22 - 36 items, 129.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -348,6 +348,7 @@ Weeks 15-22 - 33 items, 121.5 engineer-days
 | `S4-AI-05` | AI | 6 | OCR pipeline and low-confidence teacher review queue | S4-AI-02, DEC-05 |
 | `S4-AI-06` | AI | 4 | Fee-default risk model and nudge channel recommendation | S4-AI-01, S2-DAT-02 |
 | `S4-AI-07` | AI | 5 | Content to notes to quiz pipeline with transcript ingestion | S4-AI-01, S3-OPS-01 |
+| `S4-AI-09` | AI | 3 | Embed the question bank: multilingual-e5 in the gateway image, backfill and keep current | S4-AI-04 |
 | `S4-AI-08` | AI | 1 | The teacher who requested an AI reading may confirm it themselves (owner decision G1) | S4-AI-02 |
 | `S4-TRA-01` | TRA | 4 | Route, stop, vehicle and boarding schema with PostGIS geofences | S1-DAT-02 |
 | `S4-TRA-02` | TRA | 5 | EMQX ingestion, Redis geo store, SSE fan-out to parent apps | S4-TRA-01 |
@@ -367,10 +368,12 @@ Weeks 15-22 - 33 items, 121.5 engineer-days
 | `S4-WEB-01` | WEB | 5 | Student 360 profile: risk with reasons, mastery heatmap, next actions | S4-AI-03, S1-WEB-06 |
 | `S4-WEB-02` | WEB | 4 | Smart Transport: route select, live map, timeline, safety signals | S4-TRA-02, S1-WEB-03 |
 | `S4-API-01` | API | 3 | Library and inventory API: titles, copies, issue, return, fines, assets | S1-API-17 |
+| `S4-API-03` | API | 2 | Claude add-on setting: the platform switches it on, the school picks Haiku, Sonnet, Opus or auto | S4-AI-04 |
 | `S4-WEB-03` | WEB | 3 | Library and inventory: search, issue, return, overdue fines | S1-WEB-03, S2-DAT-02, S4-API-01 |
 | `S4-WEB-04` | WEB | 3 | Facilities and hostel: bed grid allotment, maintenance, spaces | S1-WEB-03, S2-DAT-02 |
 | `S4-WEB-05` | WEB | 3 | Events and calendar with publish to parent and student apps | S1-WEB-03, S3-MOB-10 |
 | `S4-WEB-06` | WEB | 3 | Alumni and donations: campaigns, 80G receipts, give-back | S1-WEB-03, S2-DAT-02 |
 | `S4-WEB-07` | WEB | 3 | Teacher appraisal: ERP evidence and five competencies | S1-WEB-03, S2-API-03 |
+| `S4-WEB-09` | WEB | 3 | Exam Studio: draft the paper with Claude, review the draft, confirm it | S4-AI-04, S3-WEB-02 |
 | `S4-API-02` | API | 0.5 | A library borrower search for staff, behind the library permission alone | S4-API-01 |
 | `S4-WEB-08` | WEB | 1 | The library issues to staff too: a borrower picker for pupils and staff | S4-WEB-03 |

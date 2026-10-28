@@ -34,8 +34,8 @@ ANYIO_OPTIONS: dict[str, Any] = (
 )
 
 
-def make_settings(**overrides: str) -> Settings:
-    values: dict[str, str] = {
+def make_settings(**overrides: Any) -> Settings:
+    values: dict[str, Any] = {
         "database_url": "postgresql://ai_school_ai@127.0.0.1/none",
         "service_token": TOKEN,
         "model_provider": "fake",
@@ -96,6 +96,9 @@ class MemoryStore:
             idempotency_key=request.idempotency_key,
             supersedes_id=request.supersedes,
             created_at=datetime.now(UTC),
+            input_tokens=output.usage.input_tokens if output.usage else None,
+            output_tokens=output.usage.output_tokens if output.usage else None,
+            cost_usd=output.usage.cost_usd if output.usage else None,
         )
         self.rows[proposal.id] = proposal
         return Written(proposal=proposal, created=True)

@@ -219,6 +219,32 @@ async function paperItem(s, { ordinal, marks, ...overrides }) {
   return rows[0].id;
 }
 
+/**
+ * An accepted 'paper' proposal about this school's paper: what a model's
+ * question on a paper has to name since 0120. Written as the owner (a
+ * superuser in this file); the API's route is services/api's to test.
+ */
+async function acceptedDraft(s) {
+  const user = await db.query(
+    "INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, 'S. Rao', $2) RETURNING id",
+    [s.tenant, `rao-${randomUUID()}@example.test`],
+  );
+  const filed = await db.query(
+    `INSERT INTO ai_proposal (tenant_id, kind, entity_type, entity_id, payload, evidence, model)
+     VALUES ($1, 'paper', 'exam_paper', $2, '{}', '[{"signal":"bank_gap","detail":"Drafted."}]',
+             'fake/paper-1')
+     RETURNING id`,
+    [s.tenant, s.paper],
+  );
+  await db.query(
+    `UPDATE ai_proposal SET status = 'accepted', confirmed_by = $2, confirmed_by_label = 'S. Rao',
+            confirmed_at = now()
+      WHERE id = $1`,
+    [filed.rows[0].id, user.rows[0].id],
+  );
+  return filed.rows[0].id;
+}
+
 /** Fills the paper to exactly its 80 marks with teacher-written questions. */
 async function fillToBlueprint(s, { from = 1, marks = 80 } = {}) {
   const each = 10;
@@ -354,7 +380,7 @@ test('a paper carrying a question no person confirmed cannot be signed off', asy
     prompt: 'A quadratic word problem the model wrote.',
     answer_key: 'x = 7',
     origin: 'ai_drafted',
-    ai_proposal_id: randomUUID(),
+    ai_proposal_id: await acceptedDraft(s),
   });
 
   await db.query("UPDATE exam_paper SET status = 'in_review' WHERE id = $1", [s.paper]);
@@ -381,7 +407,7 @@ test('and with a person named on it, the same paper goes through', async () => {
     prompt: 'A quadratic word problem the model wrote.',
     answer_key: 'x = 7',
     origin: 'ai_drafted',
-    ai_proposal_id: randomUUID(),
+    ai_proposal_id: await acceptedDraft(s),
     confirmed_by_label: 'S. Rao',
     confirmed_at: new Date().toISOString(),
   });
@@ -410,6 +436,46 @@ test('anything a model wrote has to name the proposal it came from', async () =>
     [s.tenant, s.paper],
     'exam_paper_item_ai_draft_names_its_proposal',
   );
+});
+
+test('a model’s question names an accepted paper proposal about this very paper (0120)', async () => {
+  const s = await school();
+  const insert = (proposalId) =>
+    db.query(
+      `INSERT INTO exam_paper_item
+         (tenant_id, paper_id, ordinal, prompt, answer_key, marks, origin, ai_proposal_id)
+       VALUES ($1, $2, 1, 'Generated.', 'x = 2', 10, 'ai_drafted', $3)`,
+      [s.tenant, s.paper, proposalId],
+    );
+
+  // A proposal that does not exist: the trigger finds none (and the foreign
+  // key behind it would refuse it too).
+  await assert.rejects(insert(randomUUID()), /not an accepted paper draft for this paper/);
+
+  // One that exists but nobody accepted: the trigger, even for the owner.
+  const filed = await db.query(
+    `INSERT INTO ai_proposal (tenant_id, kind, entity_type, entity_id, payload, evidence, model)
+     VALUES ($1, 'paper', 'exam_paper', $2, '{}', '[{"signal":"bank_gap","detail":"Drafted."}]',
+             'fake/paper-1')
+     RETURNING id`,
+    [s.tenant, s.paper],
+  );
+  await assert.rejects(insert(filed.rows[0].id), /not an accepted paper draft for this paper/);
+
+  // Accepted, but about another paper: still refused.
+  const other = await school();
+  await assert.rejects(
+    db.query(
+      `INSERT INTO exam_paper_item
+         (tenant_id, paper_id, ordinal, prompt, answer_key, marks, origin, ai_proposal_id)
+       VALUES ($1, $2, 1, 'Generated.', 'x = 2', 10, 'ai_drafted', $3)`,
+      [other.tenant, other.paper, await acceptedDraft(s)],
+    ),
+    (e) => e.constraint === 'exam_paper_item_proposal_same_tenant' || /not an accepted/.test(e.message),
+  );
+
+  // Accepted and about this paper: written.
+  await insert(await acceptedDraft(s));
 });
 
 test('a bank item cannot be approved without a person, and a draft cannot carry one', async () => {

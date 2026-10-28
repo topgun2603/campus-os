@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AiProposalsController } from './ai-proposals.controller';
 import { AiProposalsService } from './ai-proposals.service';
 import { ProposalAppliers } from './proposal-applier';
+import { AiGatewayClient } from './ai-gateway.client';
 
 /**
  * The API's side of the AI boundary: deciding what a model proposed.
@@ -11,10 +12,13 @@ import { ProposalAppliers } from './proposal-applier';
  * learning import it and register an applier for the kinds they own, so a
  * new kind is committed by the module that owns its rows, through that
  * module's own service.
+ *
+ * AiGatewayClient is how a module asks the AI service to propose something
+ * (exams, for a drafted paper). Asking files a proposal; it decides nothing.
  */
 @Module({
   controllers: [AiProposalsController],
-  providers: [AiProposalsService, ProposalAppliers],
-  exports: [AiProposalsService, ProposalAppliers],
+  providers: [AiProposalsService, ProposalAppliers, AiGatewayClient],
+  exports: [AiProposalsService, ProposalAppliers, AiGatewayClient],
 })
 export class AiModule {}

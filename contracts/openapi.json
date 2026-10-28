@@ -8778,6 +8778,18 @@
         ],
         "type": "object"
       },
+      "GeneratePaper": {
+        "properties": {
+          "idempotencyKey": {
+            "description": "Makes a retried request answer with the first draft instead of paying for a second.",
+            "example": "paper-draft-01J9Z6",
+            "maxLength": 120,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "GradeBand": {
         "properties": {
           "gradePoint": {
@@ -13313,6 +13325,48 @@
         ],
         "type": "object"
       },
+      "PaperBlueprintMatch": {
+        "properties": {
+          "chapterPct": {
+            "example": 95,
+            "nullable": true,
+            "type": "number"
+          },
+          "chapterWorstGapPct": {
+            "description": "The furthest any chapter is from its weightage, in points: “within 2%”.",
+            "example": 2,
+            "nullable": true,
+            "type": "number"
+          },
+          "difficultyPct": {
+            "example": 98,
+            "type": "number"
+          },
+          "itemMarks": {
+            "description": "The draft and the locked questions together.",
+            "example": 80,
+            "type": "number"
+          },
+          "overallPct": {
+            "description": "The prototype’s “Blueprint match: 96%”.",
+            "example": 96,
+            "type": "number"
+          },
+          "totalMarks": {
+            "example": 80,
+            "type": "number"
+          }
+        },
+        "required": [
+          "overallPct",
+          "difficultyPct",
+          "chapterPct",
+          "chapterWorstGapPct",
+          "totalMarks",
+          "itemMarks"
+        ],
+        "type": "object"
+      },
       "PaperDetail": {
         "properties": {
           "chapterWeightage": {
@@ -13448,6 +13502,213 @@
           "questionTypes",
           "itemMarks",
           "items"
+        ],
+        "type": "object"
+      },
+      "PaperDraft": {
+        "properties": {
+          "blueprintMatch": {
+            "$ref": "#/components/schemas/PaperBlueprintMatch"
+          },
+          "confirmRequired": {
+            "description": "Always true: nothing is committed until a person confirms.",
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "costUsd": {
+            "description": "List price of the model call, US dollars.",
+            "nullable": true,
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/PaperDraftEvidence"
+            },
+            "type": "array"
+          },
+          "fromBank": {
+            "example": 22,
+            "type": "number"
+          },
+          "generated": {
+            "description": "Newly written: flagged for closer review.",
+            "example": 8,
+            "type": "number"
+          },
+          "inputTokens": {
+            "nullable": true,
+            "type": "number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PaperDraftItem"
+            },
+            "type": "array"
+          },
+          "model": {
+            "description": "The model that wrote the new items.",
+            "example": "anthropic/claude-sonnet-5-5",
+            "type": "string"
+          },
+          "outputTokens": {
+            "nullable": true,
+            "type": "number"
+          },
+          "paperId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "proposalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "replayed": {
+            "description": "True when an idempotency key matched a draft already on file.",
+            "type": "boolean"
+          },
+          "retiredSkipped": {
+            "description": "Retired or poorly discriminating bank items left out.",
+            "example": 5,
+            "type": "number"
+          },
+          "status": {
+            "example": "proposed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposalId",
+          "paperId",
+          "status",
+          "model",
+          "createdAt",
+          "replayed",
+          "items",
+          "blueprintMatch",
+          "fromBank",
+          "generated",
+          "retiredSkipped",
+          "inputTokens",
+          "outputTokens",
+          "costUsd",
+          "evidence",
+          "confirmRequired"
+        ],
+        "type": "object"
+      },
+      "PaperDraftEvidence": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "entityType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "signal": {
+            "description": "bank_item, bank_gap, blueprint_match or bank_skipped.",
+            "example": "bank_item",
+            "type": "string"
+          },
+          "weight": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "signal",
+          "detail",
+          "entityType",
+          "entityId",
+          "weight"
+        ],
+        "type": "object"
+      },
+      "PaperDraftItem": {
+        "properties": {
+          "answerKey": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankItemId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "chapter": {
+            "description": "The blueprint chapter it fills.",
+            "nullable": true,
+            "type": "string"
+          },
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "type": "string"
+          },
+          "marks": {
+            "example": 4,
+            "type": "number"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "prompt": {
+            "description": "The newly written question. Null for a bank item, whose text is in the bank.",
+            "nullable": true,
+            "type": "string"
+          },
+          "questionType": {
+            "enum": [
+              "mcq",
+              "short",
+              "long",
+              "case"
+            ],
+            "type": "string"
+          },
+          "similarity": {
+            "description": "How close the bank item is to the chapter, 0 to 1, where it has an embedding.",
+            "nullable": true,
+            "type": "number"
+          },
+          "source": {
+            "description": "Drawn from the bank, or newly written by the model.",
+            "enum": [
+              "bank",
+              "generated"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "bankItemId",
+          "chapter",
+          "difficulty",
+          "questionType",
+          "marks",
+          "prompt",
+          "options",
+          "answerKey",
+          "similarity"
         ],
         "type": "object"
       },
@@ -24654,6 +24915,71 @@
           }
         ],
         "summary": "A paper with its questions and answer keys",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/generate": {
+      "post": {
+        "description": "Returns draft items and the blueprint match, unconfirmed. Nothing is on the paper until a person with write on exams who reaches the paper confirms the draft through PATCH /v1/ai/proposals/{proposalId}/confirm, which replaces the unlocked questions and keeps the locked ones. Needs the school’s Claude add-on; the model is the tier it chose. Asking again supersedes the undecided draft before it.",
+        "operationId": "generateExamPaper",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratePaper"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDraft"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a paper the caller sets, or the Claude add-on is not switched on for this school."
+          },
+          "409": {
+            "description": "The paper is not a draft."
+          },
+          "422": {
+            "description": "The bank is too small for the blueprint (more than half the marks would be newly written), or the locked questions leave nothing to draw."
+          },
+          "502": {
+            "description": "The model failed or gave an answer that was refused. Nothing was filed."
+          },
+          "503": {
+            "description": "The AI service is not answering."
+          },
+          "504": {
+            "description": "The model did not answer in time. Nothing was filed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Draft the paper’s unlocked questions: the bank first, Claude for the gaps",
         "tags": [
           "exams"
         ]

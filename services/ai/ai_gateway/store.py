@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Protocol
+from uuid import UUID
 
 import psycopg
 from psycopg import errors
@@ -23,6 +24,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
+from .bank import DISCRIMINATION_FLOOR, NEAR_CHAPTER, Addon, BankItem, BankQuery
 from .contract import ModelOutput, Proposal, ProposalRequest
 
 #: The role 0055 grants, and the only table it may write.
@@ -65,18 +67,20 @@ class ProposalStore(Protocol):
 _COLUMNS = """
   id, tenant_id, branch_id, kind, entity_type, entity_id, payload, evidence,
   confidence, model, status, requested_by, request_id, idempotency_key,
-  supersedes_id, created_at
+  supersedes_id, created_at, input_tokens, output_tokens, cost_usd
 """
 
 _INSERT = f"""
 INSERT INTO ai_proposal (
   tenant_id, branch_id, kind, entity_type, entity_id, payload, evidence,
-  confidence, model, requested_by, request_id, idempotency_key, supersedes_id
+  confidence, model, requested_by, request_id, idempotency_key, supersedes_id,
+  input_tokens, output_tokens, cost_usd
 )
 VALUES (
   %(tenant_id)s, %(branch_id)s, %(kind)s, %(entity_type)s, %(entity_id)s,
   %(payload)s, %(evidence)s, %(confidence)s, %(model)s, %(requested_by)s,
-  %(request_id)s, %(idempotency_key)s, %(supersedes_id)s
+  %(request_id)s, %(idempotency_key)s, %(supersedes_id)s,
+  %(input_tokens)s, %(output_tokens)s, %(cost_usd)s
 )
 ON CONFLICT (tenant_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
 RETURNING {_COLUMNS}
@@ -187,6 +191,9 @@ class PostgresProposalStore:
             "request_id": request_id,
             "idempotency_key": request.idempotency_key,
             "supersedes_id": request.supersedes,
+            "input_tokens": output.usage.input_tokens if output.usage else None,
+            "output_tokens": output.usage.output_tokens if output.usage else None,
+            "cost_usd": output.usage.cost_usd if output.usage else None,
         }
         try:
             async with self._pool.connection() as conn, conn.transaction():
@@ -226,6 +233,111 @@ class PostgresProposalStore:
                 409,
             )
         return Written(proposal=proposal, created=created)
+
+    # ------------------------------------------------------- reading the bank
+
+    async def addon(self, tenant_id: UUID) -> Addon | None:
+        async with self._pool.connection() as conn, conn.transaction():
+            cursor = conn.cursor(row_factory=dict_row)
+            await _name_tenant(cursor, tenant_id)
+            await cursor.execute(_ADDON, {"tenant_id": tenant_id})
+            row = await cursor.fetchone()
+        if row is None:
+            return None
+        return Addon(enabled=bool(row["claude_enabled"]), tier=row["claude_tier"])
+
+    async def candidates(self, query: BankQuery) -> list[BankItem]:
+        params = {
+            "tenant_id": query.tenant_id,
+            "subject_id": query.subject_id,
+            "types": list(query.question_types),
+            "exclude": list(query.exclude),
+            "chapter": query.chapter,
+            "vector": _vector_literal(query.vector),
+            "embedding_model": query.embedding_model,
+            "floor": DISCRIMINATION_FLOOR,
+            "near": NEAR_CHAPTER,
+        }
+        async with self._pool.connection() as conn, conn.transaction():
+            cursor = conn.cursor(row_factory=dict_row)
+            await _name_tenant(cursor, query.tenant_id)
+            # 0033: the HNSW index is filtered by RLS after the graph search,
+            # so a wider beam keeps a small school's items in the result.
+            await cursor.execute("SET LOCAL hnsw.ef_search = 200")
+            await cursor.execute(_CANDIDATES, params)
+            rows = await cursor.fetchall()
+        return [
+            BankItem(
+                id=r["id"],
+                chapter=r["chapter"],
+                topic=r["topic"],
+                question_type=r["question_type"],
+                difficulty=r["difficulty"],
+                marks=r["marks"],
+                prompt=r["prompt"],
+                similarity=None if r["similarity"] is None else float(r["similarity"]),
+            )
+            for r in rows
+        ]
+
+    async def skipped(self, tenant_id: UUID, subject_id: UUID) -> int:
+        async with self._pool.connection() as conn, conn.transaction():
+            cursor = conn.cursor(row_factory=dict_row)
+            await _name_tenant(cursor, tenant_id)
+            await cursor.execute(
+                _SKIPPED,
+                {"tenant_id": tenant_id, "subject_id": subject_id, "floor": DISCRIMINATION_FLOOR},
+            )
+            row = await cursor.fetchone()
+        return int(row["n"]) if row else 0
+
+
+async def _name_tenant(cursor: Any, tenant_id: UUID) -> None:
+    """SET LOCAL app.tenant_id: with none, every policy admits nothing."""
+    await cursor.execute("SELECT set_config('app.tenant_id', %s, true)", [str(tenant_id)])
+
+
+def _vector_literal(values: tuple[float, ...]) -> str:
+    """pgvector's text form, so no client-side vector type is needed."""
+    return "[" + ",".join(repr(float(v)) for v in values) + "]"
+
+
+_ADDON = """
+SELECT claude_enabled, claude_tier FROM ai_addon_setting WHERE tenant_id = %(tenant_id)s
+"""
+
+#: Approved items of one subject, of the blueprint's types, not already on the
+#: paper and not sorting nobody. With a chapter: those named for it, then
+#: those whose embedding (from the same model as the query) is near it.
+#: Ordered exact-chapter first, then by cosine distance, then least used.
+#: tenant_id is in the WHERE as well as in the policy.
+_CANDIDATES = """
+SELECT id, chapter, topic, question_type, difficulty, marks, prompt,
+       CASE WHEN embedding IS NOT NULL AND embedding_model = %(embedding_model)s
+            THEN 1 - (embedding <=> %(vector)s::vector) END AS similarity
+  FROM question_bank_item
+ WHERE tenant_id = %(tenant_id)s
+   AND subject_id = %(subject_id)s
+   AND review_state = 'approved'
+   AND question_type = ANY(%(types)s::text[])
+   AND (discrimination IS NULL OR discrimination >= %(floor)s)
+   AND NOT (id = ANY(%(exclude)s::uuid[]))
+   AND (%(chapter)s::text IS NULL
+        OR lower(chapter) = lower(%(chapter)s::text)
+        OR (embedding IS NOT NULL AND embedding_model = %(embedding_model)s
+            AND 1 - (embedding <=> %(vector)s::vector) >= %(near)s))
+ ORDER BY (%(chapter)s::text IS NOT NULL AND lower(chapter) = lower(%(chapter)s::text)) DESC,
+          CASE WHEN embedding_model = %(embedding_model)s
+               THEN embedding <=> %(vector)s::vector END NULLS LAST,
+          times_used, id
+ LIMIT 300
+"""
+
+_SKIPPED = """
+SELECT count(*) AS n FROM question_bank_item
+ WHERE tenant_id = %(tenant_id)s AND subject_id = %(subject_id)s
+   AND (review_state = 'retired' OR discrimination < %(floor)s)
+"""
 
 
 def _foreign_key_message(constraint: str | None) -> str:

@@ -43,7 +43,13 @@ const AI_ROLE = 'ai_school_ai';
  * same pull request as the migration that grants it - which is the point: the
  * widening is a line somebody has to write and a reviewer has to read.
  */
-const AI_MAY = { ai_proposal: ['SELECT', 'INSERT'] };
+const AI_MAY = {
+  ai_proposal: ['SELECT', 'INSERT'],
+  // S4-AI-04 (0119): the paper drafter reads one school's bank and whether
+  // that school bought the Claude add-on. Read only, under SELECT policies.
+  question_bank_item: ['SELECT'],
+  ai_addon_setting: ['SELECT'],
+};
 
 const dbName = `ai_school_aiprop_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 

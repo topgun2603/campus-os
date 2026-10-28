@@ -223,7 +223,7 @@ async function paper(t, items) {
   // A set of its own, because one exam has one paper per subject per set.
   t.papers = (t.papers ?? 0) + 1;
   const set = String.fromCharCode(64 + t.papers);
-  return inTenant(admin, t.id, async (db) => {
+  const paperId = await inTenant(admin, t.id, async (db) => {
     const p = await db.query(
       `INSERT INTO exam_paper (tenant_id, exam_id, subject_id, set_label, total_marks,
                                duration_minutes, drafted_by_label)
@@ -234,6 +234,9 @@ async function paper(t, items) {
     let ordinal = 0;
     for (const item of items) {
       ordinal += 1;
+      // A model's question names an accepted paper proposal (0120), which the
+      // API places: written below, after this transaction, as ai_school_app.
+      if (item.origin === 'ai_drafted') continue;
       await db.query(
         `INSERT INTO exam_paper_item
            (tenant_id, paper_id, ordinal, prompt, answer_key, marks, origin,
@@ -246,7 +249,7 @@ async function paper(t, items) {
           `Question ${ordinal}`,
           item.marks,
           item.origin ?? 'teacher_written',
-          item.origin === 'ai_drafted' ? randomUUID() : null,
+          null,
           item.confirmed ? 'S. Rao' : null,
           item.confirmed ? new Date().toISOString() : null,
         ],
@@ -255,6 +258,60 @@ async function paper(t, items) {
     await db.query("UPDATE exam_paper SET status = 'in_review' WHERE id = $1", [id]);
     return id;
   });
+  const drafted = items.map((item, i) => [item, i + 1]).filter(([item]) => item.origin === 'ai_drafted');
+  if (drafted.length) {
+    const proposal = await acceptedPaperProposal(t, paperId);
+    for (const [item, ordinal] of drafted) {
+      await inTenant(app, t.id, (db) =>
+        db.query(
+          `INSERT INTO exam_paper_item
+             (tenant_id, paper_id, ordinal, prompt, answer_key, marks, origin,
+              ai_proposal_id, confirmed_by_label, confirmed_at)
+           VALUES ($1, $2, $3, $4, 'See solution', $5, 'ai_drafted', $6, $7, $8)`,
+          [
+            t.id,
+            paperId,
+            ordinal,
+            `Question ${ordinal}`,
+            item.marks,
+            proposal,
+            item.confirmed ? 'S. Rao' : null,
+            item.confirmed ? new Date().toISOString() : null,
+          ],
+        ),
+      );
+    }
+  }
+  return paperId;
+}
+
+/** A 'paper' proposal about this paper, filed by the AI role and accepted through the API's role. */
+async function acceptedPaperProposal(t, paperId) {
+  const user = await inTenant(admin, t.id, (db) =>
+    db.query(
+      "INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, 'S. Rao', $2) RETURNING id",
+      [t.id, `rao-${randomUUID()}@example.test`],
+    ),
+  );
+  const filed = await inTenant(ai, t.id, (db) =>
+    db.query(
+      `INSERT INTO ai_proposal (tenant_id, kind, entity_type, entity_id, payload, evidence, model)
+       VALUES ($1, 'paper', 'exam_paper', $2, '{}', '[{"signal":"bank_gap","detail":"Drafted."}]',
+               'fake/paper-1')
+       RETURNING id`,
+      [t.id, paperId],
+    ),
+  );
+  const proposal = filed.rows[0].id;
+  await inTenant(app, t.id, (db) =>
+    db.query(
+      `UPDATE ai_proposal SET status = 'accepted', confirmed_by = $2, confirmed_by_label = 'S. Rao',
+              confirmed_at = now()
+        WHERE id = $1`,
+      [proposal, user.rows[0].id],
+    ),
+  );
+  return proposal;
 }
 
 /** Signs a paper off as the API does: ai_school_app, in the school's tenant. */
@@ -608,8 +665,10 @@ test('a proposal the AI service files is audited, and a regenerate supersedes th
 
   const { rows: audit } = await admin.query(
     `SELECT action, entity_id FROM audit_event
-      WHERE tenant_id = $1 AND entity_type = 'ai_proposal' ORDER BY occurred_at, action`,
-    [A.id],
+      WHERE tenant_id = $1 AND entity_type = 'ai_proposal' AND entity_id = ANY($2::uuid[])
+      ORDER BY occurred_at, action`,
+    // These two only: the paper tests above file accepted paper proposals too.
+    [A.id, [first, second]],
   );
   assert.deepEqual(
     audit.map((r) => `${r.action} ${r.entity_id === first ? 'first' : 'second'}`).sort(),

@@ -6,6 +6,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
+import type { AuditRecorder } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
 import { paperReach, reachesPaper, subjectReach } from './exam-reach';
@@ -31,6 +32,15 @@ import type {
 } from './exams.dto';
 
 const NOT_PERMITTED_QUESTION = 'Not permitted for this question.';
+
+/** One question of a confirmed draft, as PaperDraftApplier read it from the proposal. */
+export interface DraftQuestion {
+  readonly bankItemId: string | null;
+  readonly prompt: string | null;
+  readonly options: readonly string[] | null;
+  readonly answerKey: string | null;
+  readonly marks: number;
+}
 
 /**
  * Exams, the papers set for them, and the bank their questions come from.
@@ -527,6 +537,141 @@ export class ExamsService {
         reason: body.reason,
       };
     });
+  }
+
+  // ------------------------------------------------------ a drafted paper
+
+  /**
+   * Place a confirmed draft on its paper: the commit half of S4-AI-04.
+   *
+   * Called only by the confirm route (PaperDraftApplier), on its client, in
+   * the transaction that has just marked the 'paper' proposal accepted - 0120
+   * refuses a question naming a proposal that is not. "Locked items survive a
+   * regenerate. Everything else can be redrawn": the paper's unlocked
+   * questions are removed and the draft's are put in the free numbers, in the
+   * draft's order. Each carries the proposal's id and the confirmer's name -
+   * confirming the draft is that person accepting these questions, which is
+   * what the sign-off gate (0033) asks of a model's question.
+   *
+   * The same rules as a person adding questions by hand: a draft paper, a
+   * bank item of this subject that is not retired, a typed question with its
+   * answer. And the total: with the locked questions, the draft must come to
+   * the paper's marks, or it is refused rather than left for the HOD to find.
+   */
+  async placeDraft(
+    client: PoolClient,
+    audit: AuditRecorder,
+    paperId: string,
+    proposalId: string,
+    draft: readonly DraftQuestion[],
+  ): Promise<{ paper: PaperRow; itemIds: string[]; fromBank: number; generated: number }> {
+    const paper = await loadPaper(client, paperId, true);
+    if (paper.status !== 'draft') {
+      throw new ConflictException(
+        `This paper is ${paper.status}. A draft is placed on a paper that is still a draft.`,
+      );
+    }
+    const { rows: current } = await client.query<{
+      id: string;
+      ordinal: number;
+      marks: number;
+      locked: boolean;
+      origin: string;
+      bank_item_id: string | null;
+      prompt: string | null;
+    }>(
+      `SELECT id, ordinal, marks, locked, origin, bank_item_id, prompt
+         FROM exam_paper_item WHERE paper_id = $1 ORDER BY ordinal FOR UPDATE`,
+      [paper.id],
+    );
+    const locked = current.filter((i) => i.locked);
+    const total = locked.reduce((sum, i) => sum + i.marks, 0) + draft.reduce((sum, q) => sum + q.marks, 0);
+    if (total !== paper.totalMarks) {
+      throw new UnprocessableEntityException(
+        `With the locked questions this draft comes to ${total} marks and the paper is worth ` +
+          `${paper.totalMarks}. Reject it and ask again.`,
+      );
+    }
+
+    const bankIds = draft.flatMap((q) => (q.bankItemId ? [q.bankItemId] : []));
+    if (new Set(bankIds).size !== bankIds.length || bankIds.some((id) => locked.some((l) => l.bank_item_id === id))) {
+      throw new UnprocessableEntityException('This draft uses a bank question twice. Reject it and ask again.');
+    }
+    if (bankIds.length) {
+      const { rows: bank } = await client.query<{ id: string; subject_id: string; review_state: string }>(
+        'SELECT id, subject_id, review_state FROM question_bank_item WHERE id = ANY($1::uuid[])',
+        [bankIds],
+      );
+      const byId = new Map(bank.map((b) => [b.id, b]));
+      for (const id of bankIds) {
+        const item = byId.get(id);
+        if (!item) throw new UnprocessableEntityException('A question in this draft is not in this school’s bank.');
+        if (item.subject_id !== paper.subjectId) {
+          throw new UnprocessableEntityException('A bank question in this draft is for another subject.');
+        }
+        if (item.review_state === 'retired') {
+          throw new UnprocessableEntityException('A bank question in this draft has been retired since.');
+        }
+      }
+    }
+
+    const removed = current.filter((i) => !i.locked);
+    if (removed.length) {
+      await client.query('DELETE FROM exam_paper_item WHERE paper_id = $1 AND NOT locked', [paper.id]);
+    }
+
+    const taken = new Set(locked.map((i) => i.ordinal));
+    let next = 1;
+    const label = actorLabel();
+    const itemIds: string[] = [];
+    for (const q of draft) {
+      while (taken.has(next)) next += 1;
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO exam_paper_item
+           (tenant_id, paper_id, ordinal, bank_item_id, prompt, options, answer_key, marks, origin,
+            ai_proposal_id, confirmed_by_label, confirmed_at)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, now())
+         RETURNING id`,
+        [
+          paper.id,
+          next,
+          q.bankItemId,
+          q.bankItemId ? null : q.prompt,
+          q.bankItemId || !q.options ? null : JSON.stringify(q.options),
+          q.bankItemId ? null : q.answerKey,
+          q.marks,
+          q.bankItemId ? 'bank' : 'ai_drafted',
+          proposalId,
+          label,
+        ],
+      );
+      for (const row of rows) itemIds.push(row.id);
+      next += 1;
+    }
+
+    const fromBank = bankIds.length;
+    const generated = draft.length - fromBank;
+    audit({
+      action: 'exam_paper.draft_placed',
+      entityType: 'exam_paper',
+      entityId: paper.id,
+      branchId: paper.branchId,
+      summary:
+        `${paper.subjectName} set ${paper.setLabel}: ${draft.length} question(s) placed from a confirmed ` +
+        `draft (${fromBank} from the bank, ${generated} newly written); ${locked.length} locked kept`,
+      before: {
+        removed: removed.map((i) => ({
+          itemId: i.id,
+          ordinal: i.ordinal,
+          origin: i.origin,
+          bankItemId: i.bank_item_id,
+          prompt: i.prompt,
+          marks: i.marks,
+        })),
+      },
+      after: { aiProposalId: proposalId, itemIds, fromBank, generated, keptLocked: locked.map((i) => i.id) },
+    });
+    return { paper, itemIds, fromBank, generated };
   }
 
   // ------------------------------------------------------- question bank

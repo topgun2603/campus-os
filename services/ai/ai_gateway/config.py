@@ -25,6 +25,12 @@ PRODUCTION = "production"
 FAKE_PROVIDER = "fake"
 KNOWN_PROVIDERS = frozenset({FAKE_PROVIDER})
 
+#: Who drafts paper questions the bank cannot supply (S4-AI-04, ADR 0016).
+ANTHROPIC = "anthropic"
+PAPER_MODELS = frozenset({FAKE_PROVIDER, ANTHROPIC})
+#: What embeds a retrieval query. Must match what embedded the bank.
+EMBEDDERS = frozenset({"fake", "e5"})
+
 LOG_FORMATS = frozenset({"json", "pretty"})
 LOG_LEVELS = frozenset({"debug", "info", "warning", "error"})
 
@@ -45,6 +51,13 @@ class Settings:
     log_format: str
     log_level: str
     version: str
+    #: AI_PAPER_MODEL: "fake" (deterministic, refused in production) or
+    #: "anthropic" (Claude, through the official SDK; needs ANTHROPIC_API_KEY).
+    paper_model: str = FAKE_PROVIDER
+    #: AI_EMBEDDER: "fake" or "e5" (multilingual-e5-base, ADR 0016).
+    embedder: str = "fake"
+    #: AI_MODEL_TIMEOUT_SECONDS: one model call, before the SDK's one retry.
+    model_timeout_seconds: float = 60.0
 
     @property
     def is_production(self) -> bool:
@@ -99,6 +112,34 @@ class Settings:
         if log_level not in LOG_LEVELS:
             raise ConfigError(f"LOG_LEVEL must be one of {', '.join(sorted(LOG_LEVELS))}.")
 
+        paper_model = read("AI_PAPER_MODEL", FAKE_PROVIDER) or FAKE_PROVIDER
+        if paper_model not in PAPER_MODELS:
+            raise ConfigError(
+                f"AI_PAPER_MODEL={paper_model!r} is not one this service has. "
+                f"Known: {', '.join(sorted(PAPER_MODELS))}."
+            )
+        if paper_model == ANTHROPIC and not (
+            read("ANTHROPIC_API_KEY") or read("ANTHROPIC_AUTH_TOKEN")
+        ):
+            raise ConfigError(
+                "AI_PAPER_MODEL=anthropic needs ANTHROPIC_API_KEY. It is a secret: inject it "
+                "the way AI_DATABASE_URL is, never commit it."
+            )
+        embedder = read("AI_EMBEDDER", "fake") or "fake"
+        if embedder not in EMBEDDERS:
+            raise ConfigError(f"AI_EMBEDDER must be one of {', '.join(sorted(EMBEDDERS))}.")
+        if is_production and (paper_model == FAKE_PROVIDER or embedder == "fake"):
+            raise ConfigError(
+                "AI_PAPER_MODEL and AI_EMBEDDER cannot be fake in production: a school would "
+                "be shown questions and rankings no real model produced."
+            )
+        try:
+            timeout = float(read("AI_MODEL_TIMEOUT_SECONDS") or "60")
+        except ValueError as e:
+            raise ConfigError("AI_MODEL_TIMEOUT_SECONDS must be a number of seconds.") from e
+        if not 1 <= timeout <= 600:
+            raise ConfigError("AI_MODEL_TIMEOUT_SECONDS must be between 1 and 600.")
+
         return cls(
             database_url=database_url,
             service_token=token,
@@ -107,4 +148,7 @@ class Settings:
             log_format=log_format,
             log_level=log_level,
             version=read("APP_VERSION") or __version__,
+            paper_model=paper_model,
+            embedder=embedder,
+            model_timeout_seconds=timeout,
         )

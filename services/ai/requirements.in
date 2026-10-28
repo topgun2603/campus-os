@@ -9,10 +9,11 @@
 #   python -m uv pip compile --universal --python-version 3.12 --generate-hashes requirements.in -o requirements.txt
 #   python -m uv pip compile --universal --python-version 3.12 --generate-hashes requirements-dev.in -o requirements-dev.txt
 #
-# Never edit requirements.txt by hand. No model SDK is listed on purpose: the
-# only provider is the fake, and a real one is its own item.
+# Never edit requirements.txt by hand. anthropic is the official SDK for the
+# paper generator (S4-AI-04); every test runs it against a fake client.
 fastapi
 uvicorn
 pydantic
 psycopg[binary]
 psycopg-pool
+anthropic

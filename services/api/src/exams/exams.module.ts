@@ -8,6 +8,8 @@ import { ExamsService } from './exams.service';
 import { MarksService } from './marks.service';
 import { GradingScalesService } from './grading-scales.service';
 import { OcrMarksApplier } from './ocr-marks.applier';
+import { PaperDraftApplier } from './paper-draft.applier';
+import { PaperGenerationService } from './paper-generation.service';
 
 /**
  * Exams and grading: exams, papers, the question bank, marks, the HOD
@@ -19,10 +21,18 @@ import { OcrMarksApplier } from './ocr-marks.applier';
  * scales, which are a school setting.
  */
 @Module({
-  // AiModule so an answer-sheet read is confirmed into a mark through MarksService (S4-AI-02).
+  // AiModule so an answer-sheet read is confirmed into a mark through MarksService (S4-AI-02),
+  // a drafted paper onto its paper through ExamsService, and a draft asked of the gateway (S4-AI-04).
   imports: [ClassComparisonModule, AiModule],
   controllers: [ExamsController, PapersController, GradingScalesController],
-  providers: [ExamsService, MarksService, GradingScalesService, OcrMarksApplier],
+  providers: [
+    ExamsService,
+    MarksService,
+    GradingScalesService,
+    OcrMarksApplier,
+    PaperDraftApplier,
+    PaperGenerationService,
+  ],
   exports: [ExamsService, MarksService],
 })
 export class ExamsModule {}

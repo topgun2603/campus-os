@@ -12,12 +12,16 @@ import {
   Req,
 } from '@nestjs/common';
 import {
+  ApiBadGatewayResponse,
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiGatewayTimeoutResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -25,6 +29,8 @@ import type { Request } from 'express';
 import { RequirePermission } from '../authz/permission.decorator';
 import { ExamsService } from './exams.service';
 import { MarksService } from './marks.service';
+import { PaperGenerationService } from './paper-generation.service';
+import { GeneratePaper, PaperDraft } from './paper-draft.dto';
 import { who } from './exams.controller';
 import {
   AddPaperItem,
@@ -61,6 +67,7 @@ export class PapersController {
   constructor(
     private readonly exams: ExamsService,
     private readonly marks: MarksService,
+    private readonly generation: PaperGenerationService,
   ) {}
 
   @Get(':paperId')
@@ -172,6 +179,41 @@ export class PapersController {
     @Req() request: Request,
   ): Promise<PaperDetail> {
     return this.exams.swapItem(who(request).userId, paperId, itemId, body);
+  }
+
+  @Post(':paperId/generate')
+  @HttpCode(201)
+  @RequirePermission({ module: 'exams_grading', level: 'W', row: PAPER })
+  @ApiOperation({
+    operationId: 'generateExamPaper',
+    summary: 'Draft the paper’s unlocked questions: the bank first, Claude for the gaps',
+    description:
+      'Returns draft items and the blueprint match, unconfirmed. Nothing is on the paper until ' +
+      'a person with write on exams who reaches the paper confirms the draft through PATCH ' +
+      '/v1/ai/proposals/{proposalId}/confirm, which replaces the unlocked questions and keeps ' +
+      'the locked ones. Needs the school’s Claude add-on; the model is the tier it chose. ' +
+      'Asking again supersedes the undecided draft before it.',
+  })
+  @ApiCreatedResponse({ type: PaperDraft })
+  @ApiForbiddenResponse({
+    description: 'Not a paper the caller sets, or the Claude add-on is not switched on for this school.',
+  })
+  @ApiConflictResponse({ description: 'The paper is not a draft.' })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'The bank is too small for the blueprint (more than half the marks would be newly written), ' +
+      'or the locked questions leave nothing to draw.',
+  })
+  @ApiBadGatewayResponse({ description: 'The model failed or gave an answer that was refused. Nothing was filed.' })
+  @ApiGatewayTimeoutResponse({ description: 'The model did not answer in time. Nothing was filed.' })
+  @ApiServiceUnavailableResponse({ description: 'The AI service is not answering.' })
+  generate(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Body() body: GeneratePaper,
+    @Req() request: Request,
+  ): Promise<PaperDraft> {
+    const { tenantId, userId } = who(request);
+    return this.generation.generate(tenantId, userId, paperId, body);
   }
 
   @Post(':paperId/submit')

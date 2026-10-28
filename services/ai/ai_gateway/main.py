@@ -1,8 +1,10 @@
-"""The application: three routes, and none of them decides anything.
+"""The application: four routes, and none of them decides anything.
 
-  GET  /healthz       liveness, the API's shape
-  GET  /readyz        can it reach Postgres
-  POST /v1/proposals  ask a model; the answer is filed as a proposal
+  GET  /healthz             liveness, the API's shape
+  GET  /readyz              can it reach Postgres
+  POST /v1/proposals        ask a model; the answer is filed as a proposal
+  POST /v1/papers/generate  draft a paper from the bank and Claude (S4-AI-04);
+                            the draft is filed as a proposal of kind paper
 
 Run it with:
 
@@ -27,7 +29,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .config import Settings
-from .contract import Problem, ProposalRequest, ProposalResponse
+from .contract import PaperRequest, Problem, ProposalRequest, ProposalResponse
+from .embeddings import embedder_for
 from .models import ModelProvider, provider_for
 from .observability import (
     REQUEST_ID_HEADER,
@@ -38,6 +41,7 @@ from .observability import (
     request_id_var,
     tenant_id_var,
 )
+from .papers import PaperError, PaperService, paper_model_for
 from .store import PostgresProposalStore, ProposalStore, StoreError
 
 
@@ -48,7 +52,12 @@ def problem(
     return JSONResponse(status_code=status, content=body, headers=headers)
 
 
-def create_app(settings: Settings, store: ProposalStore, provider: ModelProvider) -> FastAPI:
+def create_app(
+    settings: Settings,
+    store: ProposalStore,
+    provider: ModelProvider,
+    papers: PaperService | None = None,
+) -> FastAPI:
     """Everything injected, so a test can hand it a store that is not Postgres."""
     log = get_logger()
     started = time.monotonic()
@@ -184,6 +193,42 @@ def create_app(settings: Settings, store: ProposalStore, provider: ModelProvider
         )
         return ProposalResponse(proposal=written.proposal)
 
+    @app.post(
+        "/v1/papers/generate",
+        status_code=201,
+        dependencies=[Depends(authorised)],
+        response_model=ProposalResponse,
+        response_model_by_alias=True,
+    )
+    async def generate_paper(
+        body: PaperRequest, response: Response
+    ) -> ProposalResponse | JSONResponse:
+        tenant_id_var.set(str(body.tenant_id))
+        rid = request_id_var.get() or accept_request_id(None)
+        if papers is None:
+            return problem(503, "not_configured", "Paper drafting is not configured here.")
+        try:
+            written = await papers.generate(body, rid)
+        except PaperError as e:
+            log.info("Paper draft refused", extra={"error": e.code})
+            return problem(e.status, e.code, e.message)
+        except StoreError as e:
+            log.info("Proposal refused", extra={"error": e.code, "kind": "paper"})
+            return problem(e.status, e.code, e.message)
+
+        if not written.created:
+            response.status_code = 200
+        log.info(
+            "Paper drafted" if written.created else "Paper draft replayed",
+            extra={
+                "proposalId": str(written.proposal.id),
+                "model": written.proposal.model,
+                "inputTokens": written.proposal.input_tokens,
+                "outputTokens": written.proposal.output_tokens,
+            },
+        )
+        return ProposalResponse(proposal=written.proposal)
+
     return app
 
 
@@ -195,8 +240,15 @@ def build() -> FastAPI:
     """The uvicorn factory: settings from the environment, the real store."""
     settings = Settings.from_env()
     configure_logging(settings.log_format, settings.log_level)
+    store = PostgresProposalStore(settings.database_url)
     return create_app(
         settings,
-        PostgresProposalStore(settings.database_url),
+        store,
         provider_for(settings.model_provider),
+        PaperService(
+            store,
+            store,
+            embedder_for(settings.embedder),
+            paper_model_for(settings.paper_model, settings.model_timeout_seconds),
+        ),
     )
