@@ -1,0 +1,28 @@
+{
+  "name": "@ai-school/learn",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The learning marketplace. Next.js on its own domain (MARKETPLACE_ORIGIN) with the learn brand. ADR-0020.",
+  "scripts": {
+    "dev": "next dev --port 3200",
+    "build": "next build",
+    "start": "next start --port 3200",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "tsc -p tsconfig.test.json && node --test"
+  },
+  "dependencies": {
+    "@ai-school/tokens": "workspace:*",
+    "framer-motion": "^11.15.0",
+    "next": "^16.3.5",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.3"
+  }
+}

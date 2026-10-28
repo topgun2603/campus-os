@@ -194,6 +194,18 @@ jobs:
       - name: The image builds
         run: docker build -t ai-school/ai:ci .
 
+  # apps/learn lints, typechecks, tests and builds in the turbo job above, the
+  # same as apps/sites. This proves its own image, the one deployment the
+  # marketplace ships as (ADR-0020), builds on Linux.
+  learn-image:
+    name: Marketplace image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: The image builds
+        run: docker build -f apps/learn/Dockerfile -t ai-school/learn:ci .
+
   lockfile:
     name: Lockfile is in sync
     runs-on: ubuntu-latest

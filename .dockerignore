@@ -18,6 +18,7 @@ build
 .turbo
 **/.turbo
 *.tsbuildinfo
+**/.next
 .pnpm-store
 
 # ---- secrets, and things that hold them ----
