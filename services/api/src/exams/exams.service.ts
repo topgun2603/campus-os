@@ -8,6 +8,8 @@ import {
 import type { PoolClient } from 'pg';
 import type { AuditRecorder } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
+import { currentContext } from '../database/tenant-context';
+import { QuestionEmbeddingService } from './question-embedding.service';
 import { ScopeService } from '../authz/scope.service';
 import { paperReach, reachesPaper, subjectReach } from './exam-reach';
 import { actorLabel, loadPaper, NOT_PERMITTED_EXAM, translated } from './paper-context';
@@ -63,6 +65,7 @@ export class ExamsService {
   constructor(
     private readonly db: DatabaseService,
     private readonly scope: ScopeService,
+    private readonly embedding: QuestionEmbeddingService,
   ) {}
 
   // --------------------------------------------------------------- exams
@@ -760,7 +763,7 @@ export class ExamsService {
 
   /** draft -> approved, with a person's name: the bank's half of the rule. */
   async approveBankItem(userId: string, itemId: string): Promise<BankItemView> {
-    return this.reviewBankItem(userId, itemId, async (client, before) => {
+    const approved = await this.reviewBankItem(userId, itemId, async (client, before) => {
       if (before.reviewState !== 'draft') {
         throw new ConflictException(`This question is ${before.reviewState}; only a draft is approved.`);
       }
@@ -772,6 +775,12 @@ export class ExamsService {
       );
       return { action: 'question_bank_item.approved', summary: 'approved into circulation' };
     });
+    // Semantic retrieval (S4-AI-09). After the commit, off the request, and
+    // allowed to fail: an un-embedded question is still found by chapter, and
+    // the backfill embeds whatever this misses.
+    const tenantId = currentContext()?.tenantId;
+    if (tenantId) this.embedding.embedSoon(tenantId, [itemId]);
+    return approved;
   }
 
   async retireBankItem(userId: string, itemId: string, body: Reason): Promise<BankItemView> {

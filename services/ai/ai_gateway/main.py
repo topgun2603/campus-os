@@ -29,8 +29,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .config import Settings
-from .contract import PaperRequest, Problem, ProposalRequest, ProposalResponse
-from .embeddings import embedder_for
+from .contract import (
+    EMBED_TEXT_MAX,
+    EmbedPassagesRequest,
+    EmbedPassagesResponse,
+    PaperRequest,
+    Problem,
+    ProposalRequest,
+    ProposalResponse,
+)
+from .embeddings import DIMENSIONS, Embedder, EmbedderUnavailable, embedder_for
 from .models import ModelProvider, provider_for
 from .observability import (
     REQUEST_ID_HEADER,
@@ -57,6 +65,7 @@ def create_app(
     store: ProposalStore,
     provider: ModelProvider,
     papers: PaperService | None = None,
+    embedder: Embedder | None = None,
 ) -> FastAPI:
     """Everything injected, so a test can hand it a store that is not Postgres."""
     log = get_logger()
@@ -229,6 +238,34 @@ def create_app(
         )
         return ProposalResponse(proposal=written.proposal)
 
+    @app.post(
+        "/v1/embeddings/passages",
+        dependencies=[Depends(authorised)],
+        response_model=EmbedPassagesResponse,
+        response_model_by_alias=True,
+    )
+    async def embed_passages(body: EmbedPassagesRequest) -> EmbedPassagesResponse | JSONResponse:
+        """Vectors for question text (S4-AI-09). Pure compute: no database, no cache.
+
+        The API stores them, because this service writes ai_proposal and nothing else.
+        """
+        tenant_id_var.set(str(body.tenant_id))
+        if embedder is None:
+            return problem(503, "embedder_unavailable", "Embedding is not configured here.")
+        if any(len(t) > EMBED_TEXT_MAX for t in body.texts):
+            return problem(422, "invalid_request", "Invalid fields: texts.")
+        try:
+            vectors = await embedder.passages(body.texts)
+        except EmbedderUnavailable:
+            log.error("Embedding model unavailable")
+            return problem(503, "embedder_unavailable", "The embedding model is not available.")
+        if len(vectors) != len(body.texts) or any(len(v) != DIMENSIONS for v in vectors):
+            log.error("Embedding model returned the wrong shape")
+            return problem(503, "embedder_unavailable", "The embedding model gave a bad answer.")
+        return EmbedPassagesResponse(
+            model=embedder.name, dimensions=DIMENSIONS, vectors=[list(v) for v in vectors]
+        )
+
     return app
 
 
@@ -241,6 +278,7 @@ def build() -> FastAPI:
     settings = Settings.from_env()
     configure_logging(settings.log_format, settings.log_level)
     store = PostgresProposalStore(settings.database_url)
+    embedder = embedder_for(settings.embedder)
     return create_app(
         settings,
         store,
@@ -248,7 +286,8 @@ def build() -> FastAPI:
         PaperService(
             store,
             store,
-            embedder_for(settings.embedder),
+            embedder,
             paper_model_for(settings.paper_model, settings.model_timeout_seconds),
         ),
+        embedder,
     )

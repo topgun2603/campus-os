@@ -8,8 +8,10 @@ the Indian ones, and small enough to run on the gateway's own CPU, so a
 school's questions are embedded in ap-south-1 and sent to no second vendor.
 
 e5 is asymmetric: a query is prefixed "query: " and a stored passage
-"passage: ". The bank's rows are embedded as passages by the backfill (its own
-item); this service only ever embeds queries.
+"passage: ". The bank's rows are embedded as passages (S4-AI-09): the API's backfill sends
+the text here and writes the vectors itself, because this service writes
+ai_proposal and nothing else. This service computes; it stores nothing and
+caches nothing, so one school's text never touches another's vector.
 
 The fake is deterministic and labelled as such - a vector from it never
 matches a row embedded by e5, because retrieval compares embedding_model
@@ -21,12 +23,17 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import math
+from collections.abc import Sequence
 from typing import Any, Final, Protocol
 
 from .config import ConfigError
 
 DIMENSIONS: Final = 768
 E5_MODEL: Final = "intfloat/multilingual-e5-base"
+
+
+class EmbedderUnavailable(Exception):
+    """The model could not be loaded or run. The caller leaves its rows as they are."""
 
 
 class Embedder(Protocol):
@@ -37,6 +44,22 @@ class Embedder(Protocol):
 
     async def query(self, text: str) -> tuple[float, ...]: ...
 
+    async def passages(self, texts: Sequence[str]) -> list[tuple[float, ...]]:
+        """Stored items, embedded as e5 expects ("passage: " is the embedder's to add)."""
+        ...
+
+
+def _hash_vector(text: str) -> tuple[float, ...]:
+    values: list[float] = []
+    counter = 0
+    while len(values) < DIMENSIONS:
+        digest = hashlib.sha256(f"{counter}:{text}".encode()).digest()
+        values.extend((b - 127.5) / 127.5 for b in digest)
+        counter += 1
+    values = values[:DIMENSIONS]
+    norm = math.sqrt(sum(v * v for v in values)) or 1.0
+    return tuple(v / norm for v in values)
+
 
 class FakeEmbedder:
     """A unit vector from a hash of the text. Same text, same vector."""
@@ -44,15 +67,12 @@ class FakeEmbedder:
     name: Final = "fake/hash-768"
 
     async def query(self, text: str) -> tuple[float, ...]:
-        values: list[float] = []
-        counter = 0
-        while len(values) < DIMENSIONS:
-            digest = hashlib.sha256(f"{counter}:{text}".encode()).digest()
-            values.extend((b - 127.5) / 127.5 for b in digest)
-            counter += 1
-        values = values[:DIMENSIONS]
-        norm = math.sqrt(sum(v * v for v in values)) or 1.0
-        return tuple(v / norm for v in values)
+        return _hash_vector(text)
+
+    async def passages(self, texts: Sequence[str]) -> list[tuple[float, ...]]:
+        # The same text as a query and as a passage must match, so a test can
+        # put a question in the bank and ask for it back.
+        return [_hash_vector(t) for t in texts]
 
 
 class E5Embedder:
@@ -77,6 +97,17 @@ class E5Embedder:
             self._model.encode, f"query: {text}", normalize_embeddings=True
         )
         return tuple(float(v) for v in vector)
+
+    async def passages(self, texts: Sequence[str]) -> list[tuple[float, ...]]:  # pragma: no cover
+        try:
+            vectors = await asyncio.to_thread(
+                self._model.encode,
+                [f"passage: {t}" for t in texts],
+                normalize_embeddings=True,
+            )
+        except Exception as e:
+            raise EmbedderUnavailable(str(e)) from e
+        return [tuple(float(v) for v in row) for row in vectors]
 
 
 def embedder_for(name: str) -> Embedder:

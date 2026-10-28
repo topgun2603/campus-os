@@ -207,3 +207,24 @@ class Problem(Wire):
 
     error: str
     message: str
+
+
+#: One call embeds at most this many texts, and each at most this many characters.
+EMBED_BATCH_MAX = 64
+EMBED_TEXT_MAX = 8000
+
+
+class EmbedPassagesRequest(Wire):
+    """Texts to embed as stored passages (S4-AI-09). Computed, never stored here."""
+
+    #: Named so the call is attributable in logs; the vectors are not tenant data
+    #: and nothing is cached by it.
+    tenant_id: UUID
+    texts: list[str] = Field(min_length=1, max_length=EMBED_BATCH_MAX)
+
+
+class EmbedPassagesResponse(Wire):
+    #: The model that made them: stored beside each vector as embedding_model.
+    model: str
+    dimensions: int
+    vectors: list[list[float]]

@@ -10,6 +10,7 @@ import { GradingScalesService } from './grading-scales.service';
 import { OcrMarksApplier } from './ocr-marks.applier';
 import { PaperDraftApplier } from './paper-draft.applier';
 import { PaperGenerationService } from './paper-generation.service';
+import { QuestionEmbeddingService } from './question-embedding.service';
 
 /**
  * Exams and grading: exams, papers, the question bank, marks, the HOD
@@ -32,7 +33,8 @@ import { PaperGenerationService } from './paper-generation.service';
     OcrMarksApplier,
     PaperDraftApplier,
     PaperGenerationService,
+    QuestionEmbeddingService,
   ],
-  exports: [ExamsService, MarksService],
+  exports: [ExamsService, MarksService, QuestionEmbeddingService],
 })
 export class ExamsModule {}

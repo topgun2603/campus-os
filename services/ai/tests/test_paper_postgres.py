@@ -191,6 +191,36 @@ async def test_retrieval_reads_only_approved_items_ranked_by_similarity(
     assert await store.skipped(school.id, school.subject) == 2
 
 
+async def test_an_edited_question_falls_back_to_its_chapter_until_it_is_embedded_again(
+    store: PostgresProposalStore,
+) -> None:
+    """S4-AI-09, migration 0132: an edit clears the vector, so retrieval never scores new
+    words by the old ones - it ranks the row by chapter and use, like an un-embedded one."""
+    school = await make_school()
+    edited = await add_item(school, "Algebra", "easy", 2, embed_as="Mathematics: Algebra")
+    kept = await add_item(school, "Algebra", "easy", 2, embed_as="something unrelated")
+    unembedded = await add_item(school, "Algebra", "easy", 2)
+    vector = await EMBEDDER.query("Mathematics: Algebra")
+
+    before = await store.candidates(query(school, vector, "Algebra"))
+    assert before[0].id == edited
+    assert before[0].similarity == pytest.approx(1.0)
+
+    async with await psycopg.AsyncConnection.connect(ADMIN_URL) as conn:
+        await conn.execute("SELECT set_config('app.tenant_id', %s, true)", [str(school.id)])
+        await conn.execute(
+            "UPDATE question_bank_item SET prompt = 'Reworded entirely.' WHERE id = %s", [edited]
+        )
+        await conn.commit()
+
+    after = await store.candidates(query(school, vector, "Algebra"))
+    by_id = {i.id: i for i in after}
+    assert set(by_id) == {edited, kept, unembedded}, "still found, by chapter"
+    assert by_id[edited].similarity is None
+    assert by_id[kept].similarity is not None
+    assert after[0].id == kept, "embedded rows rank ahead of rows with no vector"
+
+
 async def test_a_vector_from_another_model_is_not_compared(store: PostgresProposalStore) -> None:
     school = await make_school()
     await add_item(school, "Algebra", "easy", 2, embed_as="Mathematics: Algebra")
@@ -243,6 +273,8 @@ async def test_retrieval_never_crosses_schools(store: PostgresProposalStore) -> 
     [
         "UPDATE question_bank_item SET review_state = 'approved'",
         "INSERT INTO question_bank_item (tenant_id) VALUES (gen_random_uuid())",
+        # Embeddings are computed here and stored by the API (S4-AI-09).
+        "UPDATE question_bank_item SET embedding = NULL, embedded_at = NULL",
         "UPDATE ai_addon_setting SET claude_enabled = true",
         "INSERT INTO exam_paper_item (tenant_id) VALUES (gen_random_uuid())",
     ],

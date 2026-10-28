@@ -29,6 +29,14 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --require-hashes --no-deps -r requirements.txt
 
+# multilingual-e5-base (ADR 0016, S4-AI-09), opt in with --build-arg WITH_E5=1:
+# CPU torch, sentence-transformers, and the weights baked in so a task never
+# downloads them on start. Not in the hashed lock: torch's universal lock is
+# gigabytes of hashes. The image that is deployed sets AI_EMBEDDER=e5.
+ARG WITH_E5=0
+RUN if [ "$WITH_E5" = "1" ]; then       pip install --extra-index-url https://download.pytorch.org/whl/cpu torch sentence-transformers       && HF_HOME=/opt/hf python -c "from sentence_transformers import SentenceTransformer as S; S('intfloat/multilingual-e5-base')";     fi
+ENV HF_HOME=/opt/hf
+
 COPY ai_gateway ./ai_gateway
 
 # Not root. The service needs to read its code and open a socket, nothing more.

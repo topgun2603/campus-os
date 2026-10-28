@@ -114,10 +114,19 @@ because confirming the draft is that person accepting those questions.
 
 - The gateway reads two tables. `db/test/ai-proposal.test.mjs` lists them in
   `AI_MAY`; it still writes only `ai_proposal`.
-- **Nothing embeds the bank yet.** Until `S4-AI-09` installs e5 in the gateway
-  image and backfills `question_bank_item.embedding` (which needs a write
-  path the AI role does not have), retrieval ranks by chapter and use, and
-  every vector score is NULL. Drafting works; it is not yet semantic.
+- **The bank is embedded by the API, from vectors the gateway computes**
+  (`S4-AI-09`, migration 0132). The AI role writes `ai_proposal` and nothing
+  else, and a vector is not a proposal, so it gets no write path:
+  `POST /v1/embeddings/passages` is pure compute (no database, no cache), and
+  `QuestionEmbeddingService` stores the result as the API's own role, in a
+  tenant transaction with an `audit_event` (one `question_bank.embedded` job
+  event per batch, not one per question). Approval embeds the question off the
+  request; `pnpm --filter @ai-school/api embed:bank` backfills everything else
+  and is idempotent and resumable, because "needs embedding" is just
+  `embedding IS NULL` on an approved row. Editing a prompt clears the vector
+  in the database, so a stale vector can never rank new words. A row with no
+  vector, or no model to make one, is still found by chapter.
+  `AI_EMBEDDER=e5` needs the image built with `--build-arg WITH_E5=1`.
 - `AI_PAPER_MODEL=fake` and `AI_EMBEDDER=fake` are refused in production, like
   `AI_MODEL_PROVIDER=fake`.
 - The console's generate and review screen is `S4-WEB-09`.

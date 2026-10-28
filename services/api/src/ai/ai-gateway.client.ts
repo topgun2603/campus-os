@@ -85,8 +85,27 @@ export interface PaperDraftRequest {
   supersedes?: string;
 }
 
+/** The gateway could not embed: down, no model, or an answer that is not a vector. */
+export class EmbeddingUnavailableError extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = 'EmbeddingUnavailableError';
+  }
+}
+
+/** POST /v1/embeddings/passages's answer (EmbedPassagesResponse in contract.py). */
+export interface EmbeddedPassages {
+  model: string;
+  vectors: number[][];
+}
+
+/** The dimension of question_bank_item.embedding (0033). */
+export const EMBEDDING_DIMENSIONS = 768;
+
 /** How long to wait for a draft: the gateway's model timeout, its one retry, and slack. */
 const DRAFT_TIMEOUT_MS = 150_000;
+/** A batch of up to 64 short passages on a CPU, with the model cold. */
+const EMBED_TIMEOUT_MS = 120_000;
 
 @Injectable()
 export class AiGatewayClient {
@@ -95,6 +114,46 @@ export class AiGatewayClient {
   /** Read per call, so a test can point the API at a gateway it started. */
   private base(): string {
     return (process.env['AI_SERVICE_URL'] ?? 'http://127.0.0.1:8000').replace(/\/+$/, '');
+  }
+
+  /**
+   * Vectors for question text (S4-AI-09). The gateway computes and stores
+   * nothing; the caller writes them, in its own tenant's transaction.
+   */
+  async embedPassages(tenantId: string, texts: string[]): Promise<EmbeddedPassages> {
+    const token = process.env['AI_SERVICE_TOKEN'];
+    if (!token) throw new EmbeddingUnavailableError('AI_SERVICE_TOKEN is not set.');
+    let response: Response;
+    try {
+      response = await fetch(`${this.base()}/v1/embeddings/passages`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ tenantId, texts }),
+        signal: AbortSignal.timeout(EMBED_TIMEOUT_MS),
+      });
+    } catch (error) {
+      throw new EmbeddingUnavailableError(`AI gateway unreachable: ${(error as Error).message}`);
+    }
+    if (response.status !== 200) {
+      throw new EmbeddingUnavailableError(`AI gateway answered ${response.status}.`);
+    }
+    const parsed = (await response.json().catch(() => null)) as Partial<EmbeddedPassages> | null;
+    const vectors = parsed?.vectors;
+    if (
+      typeof parsed?.model !== 'string' ||
+      !parsed.model ||
+      !Array.isArray(vectors) ||
+      vectors.length !== texts.length ||
+      !vectors.every(
+        (v) =>
+          Array.isArray(v) &&
+          v.length === EMBEDDING_DIMENSIONS &&
+          v.every((n) => typeof n === 'number' && Number.isFinite(n)),
+      )
+    ) {
+      throw new EmbeddingUnavailableError('AI gateway answered with something that is not a vector.');
+    }
+    return { model: parsed.model, vectors };
   }
 
   async draftPaper(body: PaperDraftRequest): Promise<{ proposal: GatewayProposal; replayed: boolean }> {

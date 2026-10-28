@@ -242,6 +242,8 @@ def test_no_route_decides_a_proposal(client: TestClient) -> None:
         ("GET", "/healthz"),
         ("GET", "/readyz"),
         ("POST", "/v1/proposals"),
+        # Computes vectors for the API to store; stores nothing itself (S4-AI-09).
+        ("POST", "/v1/embeddings/passages"),
         # Drafts a paper and files it as a proposal - another way to propose,
         # not to decide (S4-AI-04).
         ("POST", "/v1/papers/generate"),

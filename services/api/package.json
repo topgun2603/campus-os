@@ -12,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "node --test",
-    "auth:keygen": "node dist/scripts/keygen.js"
+    "auth:keygen": "node dist/scripts/keygen.js",
+    "embed:bank": "node --env-file-if-exists=../../.env dist/scripts/embed-bank.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",
