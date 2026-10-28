@@ -772,6 +772,69 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** Schools, plans and MRR in the platform console (S4-PLT-01). */
+  platformTenants: {
+    title: string;
+    lead: string;
+    mrrTitle: string;
+    mrrNow: string;
+    mrrAfter: string;
+    mrrOnPlan: (n: number) => string;
+    mrrNoPlan: (n: number) => string;
+    tenantsTitle: string;
+    colSchool: string;
+    colPlan: string;
+    colModules: string;
+    colScheduled: string;
+    noPlan: string;
+    modulesOpen: (open: number, closed: number) => string;
+    scheduledAt: (plan: string, at: string) => string;
+    since: (at: string) => string;
+    changePlan: string;
+    assignTitle: (school: string) => string;
+    planLabel: string;
+    planPick: string;
+    fromLabel: string;
+    fromHint: string;
+    reasonLabel: string;
+    assign: string;
+    confirmClose: string;
+    closesData: (modules: string) => string;
+    assigned: string;
+    already: string;
+    cancel: string;
+    plansTitle: string;
+    newPlan: string;
+    editPlan: string;
+    colKey: string;
+    colName: string;
+    colPrice: string;
+    colCap: string;
+    colSchools: string;
+    uncapped: string;
+    retired: string;
+    planFormTitle: (editing: boolean) => string;
+    keyLabel: string;
+    keyHint: string;
+    nameLabel: string;
+    priceLabel: string;
+    capLabel: string;
+    capHint: string;
+    modulesLabel: string;
+    retireLabel: string;
+    save: string;
+    saved: string;
+    working: string;
+    problems: Record<'key' | 'name' | 'price' | 'cap' | 'reason' | 'plan' | 'start', string>;
+    offlineAction: string;
+    mayNotWrite: string;
+    actFailed: string;
+    emptyWhat: string;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   /** A course's network state, on the school's side (S3-WEB-14). */
   network: {
     heading: string;
@@ -3082,6 +3145,76 @@ const en: Strings = {
     failed: 'The commission could not be loaded.',
     offline: 'You are offline, so the commission could not be loaded.',
     module: 'network commission',
+  },
+  platformTenants: {
+    title: 'Schools and plans',
+    lead: 'The plan each school is on, the modules it gets, and the MRR the plans add up to. A plan change takes effect from a date and is audited.',
+    mrrTitle: 'Monthly recurring revenue (list prices)',
+    mrrNow: 'Now',
+    mrrAfter: 'If every scheduled change lands',
+    mrrOnPlan: (n) => `${n} ${n === 1 ? 'school' : 'schools'} on a plan`,
+    mrrNoPlan: (n) => `${n} ${n === 1 ? 'school' : 'schools'} with no plan, counted at nothing`,
+    tenantsTitle: 'Schools',
+    colSchool: 'School',
+    colPlan: 'Plan',
+    colModules: 'Modules',
+    colScheduled: 'Scheduled',
+    noPlan: 'No plan: nothing closed',
+    modulesOpen: (open, closed) => `${open} open, ${closed} closed`,
+    scheduledAt: (plan, at) => `${plan} from ${at}`,
+    since: (at) => `since ${at}`,
+    changePlan: 'Change plan',
+    assignTitle: (school) => `Plan for ${school}`,
+    planLabel: 'Plan',
+    planPick: 'Choose a plan',
+    fromLabel: 'From',
+    fromHint: 'Leave empty for now. Not in the past, and within a year.',
+    reasonLabel: 'Why',
+    assign: 'Put on this plan',
+    confirmClose: 'Confirm and close these modules',
+    closesData: (modules) => `This closes ${modules}, which the school holds data in. The data is kept, not deleted, and comes back when the school returns to a plan with the module.`,
+    assigned: 'Plan recorded. It applies from the date chosen.',
+    already: 'The school is already on this plan at that time, or that moment is taken. Nothing was recorded.',
+    cancel: 'Cancel',
+    plansTitle: 'Plans',
+    newPlan: 'New plan',
+    editPlan: 'Edit',
+    colKey: 'Key',
+    colName: 'Name',
+    colPrice: 'List price per month',
+    colCap: 'Student cap',
+    colSchools: 'Schools',
+    uncapped: 'Uncapped',
+    retired: 'Retired',
+    planFormTitle: (editing) => (editing ? 'Edit plan' : 'New plan'),
+    keyLabel: 'Key',
+    keyHint: 'Lower case letters, digits and _. Cannot change later.',
+    nameLabel: 'Name',
+    priceLabel: 'Price per month (₹)',
+    capLabel: 'Student cap',
+    capHint: 'Recorded and shown; not enforced yet.',
+    modulesLabel: 'Included modules',
+    retireLabel: 'Retire this plan (no new school can be put on it)',
+    save: 'Save',
+    saved: 'Plan saved.',
+    working: 'Working…',
+    problems: {
+      key: 'The key is 2 to 32 characters: a letter, then letters, digits or _.',
+      name: 'Give the plan a name.',
+      price: 'The price is zero or more rupees.',
+      cap: 'The cap is a whole number, or empty.',
+      reason: 'Say why, in a few words: it stays in the audit trail.',
+      plan: 'Choose a plan first.',
+      start: 'A plan cannot start in the past.',
+    },
+    offlineAction: 'You are offline. This needs a connection; nothing was sent.',
+    mayNotWrite: 'You may read schools and plans but not change them.',
+    actFailed: 'That was not recorded. Please try again.',
+    emptyWhat: 'No schools or plans yet',
+    emptyAction: 'Schools appear here once they are set up on the platform',
+    failed: 'Schools and plans could not be loaded.',
+    offline: 'You are offline, so schools and plans could not be loaded.',
+    module: 'schools and plans',
   },
   network: {
     heading: 'Network catalogue',
@@ -5497,6 +5630,76 @@ const hi: Strings = {
     failed: 'कमीशन लोड नहीं हो सका।',
     offline: 'आप ऑफ़लाइन हैं, इसलिए कमीशन लोड नहीं हो सका।',
     module: 'नेटवर्क कमीशन',
+  },
+  platformTenants: {
+    title: 'स्कूल और योजनाएँ',
+    lead: 'हर स्कूल किस योजना पर है, कौन से मॉड्यूल उसे मिलते हैं, और योजनाओं से बनने वाला एमआरआर। योजना बदलना एक तारीख से लागू होता है और लेखा-परीक्षा में दर्ज होता है।',
+    mrrTitle: 'मासिक आवर्ती राजस्व (सूची मूल्य)',
+    mrrNow: 'अभी',
+    mrrAfter: 'सभी निर्धारित बदलाव लागू होने पर',
+    mrrOnPlan: (n) => `${n} स्कूल किसी योजना पर`,
+    mrrNoPlan: (n) => `${n} स्कूल बिना योजना के, शून्य गिने गए`,
+    tenantsTitle: 'स्कूल',
+    colSchool: 'स्कूल',
+    colPlan: 'योजना',
+    colModules: 'मॉड्यूल',
+    colScheduled: 'निर्धारित',
+    noPlan: 'कोई योजना नहीं: कुछ बंद नहीं',
+    modulesOpen: (open, closed) => `${open} खुले, ${closed} बंद`,
+    scheduledAt: (plan, at) => `${at} से ${plan}`,
+    since: (at) => `${at} से`,
+    changePlan: 'योजना बदलें',
+    assignTitle: (school) => `${school} के लिए योजना`,
+    planLabel: 'योजना',
+    planPick: 'योजना चुनें',
+    fromLabel: 'कब से',
+    fromHint: 'खाली छोड़ें तो अभी से। बीते समय से नहीं, और एक वर्ष के भीतर।',
+    reasonLabel: 'क्यों',
+    assign: 'योजना लागू करें',
+    confirmClose: 'पुष्टि करें और ये मॉड्यूल बंद करें',
+    closesData: (modules) => `इससे ${modules} बंद होंगे, जिनमें स्कूल का डेटा है। डेटा रखा जाता है, मिटाया नहीं जाता, और योजना में मॉड्यूल लौटते ही वापस आ जाता है।`,
+    assigned: 'योजना दर्ज हुई। यह चुनी हुई तारीख से लागू होगी।',
+    already: 'स्कूल उस समय पहले से इसी योजना पर है, या वह क्षण पहले से लिया जा चुका है। कुछ दर्ज नहीं हुआ।',
+    cancel: 'रद्द करें',
+    plansTitle: 'योजनाएँ',
+    newPlan: 'नई योजना',
+    editPlan: 'संपादित करें',
+    colKey: 'कुंजी',
+    colName: 'नाम',
+    colPrice: 'प्रति माह सूची मूल्य',
+    colCap: 'विद्यार्थी सीमा',
+    colSchools: 'स्कूल',
+    uncapped: 'असीमित',
+    retired: 'बंद',
+    planFormTitle: (editing) => (editing ? 'योजना संपादित करें' : 'नई योजना'),
+    keyLabel: 'कुंजी',
+    keyHint: 'छोटे अक्षर, अंक और _। बाद में नहीं बदलती।',
+    nameLabel: 'नाम',
+    priceLabel: 'प्रति माह मूल्य (₹)',
+    capLabel: 'विद्यार्थी सीमा',
+    capHint: 'दर्ज होती है और दिखती है; अभी लागू नहीं की जाती।',
+    modulesLabel: 'शामिल मॉड्यूल',
+    retireLabel: 'योजना बंद करें (किसी नए स्कूल को नहीं दी जाएगी)',
+    save: 'सहेजें',
+    saved: 'योजना सहेजी गई।',
+    working: 'हो रहा है…',
+    problems: {
+      key: 'कुंजी 2 से 32 अक्षर की हो: पहले एक अक्षर, फिर अक्षर, अंक या _।',
+      name: 'योजना को एक नाम दें।',
+      price: 'मूल्य शून्य या अधिक रुपये हो।',
+      cap: 'सीमा एक पूर्ण संख्या हो, या खाली।',
+      reason: 'कारण कुछ शब्दों में बताएँ: यह लेखा-परीक्षा में रहता है।',
+      plan: 'पहले एक योजना चुनें।',
+      start: 'योजना बीते समय से शुरू नहीं हो सकती।',
+    },
+    offlineAction: 'आप ऑफ़लाइन हैं। इसके लिए कनेक्शन चाहिए; कुछ नहीं भेजा गया।',
+    mayNotWrite: 'आप स्कूल और योजनाएँ देख सकते हैं, बदल नहीं सकते।',
+    actFailed: 'यह दर्ज नहीं हुआ। कृपया फिर कोशिश करें।',
+    emptyWhat: 'अभी कोई स्कूल या योजना नहीं है',
+    emptyAction: 'स्कूल प्लेटफ़ॉर्म पर बनते ही यहाँ दिखेंगे',
+    failed: 'स्कूल और योजनाएँ लोड नहीं हो सकीं।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए स्कूल और योजनाएँ लोड नहीं हो सकीं।',
+    module: 'स्कूल और योजनाएँ',
   },
   network: {
     heading: 'नेटवर्क सूची',

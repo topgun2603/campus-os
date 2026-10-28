@@ -1,0 +1,461 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { tenant } from './fixture.mjs';
+
+/**
+ * Schools, plans and MRR (S4-PLT-01), against a fake API that records what it
+ * was asked.
+ *
+ * What matters: all five states; a refusal of 403 is "no permission", not an
+ * error; a draft with a problem is refused before anything is sent; a change
+ * that would close a module holding data is shown and needs a second,
+ * deliberate press; any other 409 is "already on that plan" and records
+ * nothing; offline sends nothing; the MRR says it is not billing; Hindi is
+ * whole.
+ */
+const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+  url: 'http://localhost/platform/tenants',
+  pretendToBeVisual: true,
+});
+const { window } = dom;
+const install = (name, value) =>
+  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+for (const name of Object.getOwnPropertyNames(window)) {
+  if (!(name in globalThis)) install(name, window[name]);
+}
+for (const name of ['window', 'document', 'navigator', 'Event', 'CustomEvent', 'localStorage', 'AbortController', 'AbortSignal']) {
+  install(name, name === 'window' ? window : window[name]);
+}
+window.matchMedia ??= () => ({
+  matches: false,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  addListener: () => {},
+  removeListener: () => {},
+});
+globalThis.matchMedia = window.matchMedia;
+globalThis.ResizeObserver = window.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const { act, createElement: h } = await import('react');
+const { createRoot } = await import('react-dom/client');
+const { PlatformTenantsScreen, tenantsStatus, assignFromDraft, planFromDraft, rupees } = await import(
+  '../dist-test/platform/PlatformTenantsScreen.js'
+);
+const { PlansError } = await import('../dist-test/platform/plans.source.js');
+const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
+const { LanguageProvider } = await import('../dist-test/i18n/context.js');
+const { stringsFor } = await import('../dist-test/i18n/strings.js');
+
+const t = stringsFor('en');
+const hi = stringsFor('hi');
+const noop = () => undefined;
+
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 30));
+  });
+
+async function mount(source, { locale } = {}) {
+  const container = window.document.createElement('div');
+  window.document.body.append(container);
+  const root = createRoot(container);
+  const element = h(PlatformTenantsScreen, { source });
+  const screen = locale ? h(LanguageProvider, { locale, setLocale: noop }, element) : element;
+  await act(async () => {
+    root.render(h(TenantProvider, { value: tenant({ user: { id: 'op', name: 'Ops', roles: ['platform_operator'] } }) }, screen));
+  });
+  await settle();
+  return {
+    container,
+    q: (sel) => container.querySelector(sel),
+    all: (sel) => [...container.querySelectorAll(sel)],
+    unmount: () => act(async () => root.unmount()),
+  };
+}
+
+const click = (el) =>
+  act(async () => {
+    el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+  });
+
+async function type(el, value) {
+  const proto =
+    el.tagName === 'TEXTAREA'
+      ? window.HTMLTextAreaElement
+      : el.tagName === 'SELECT'
+        ? window.HTMLSelectElement
+        : window.HTMLInputElement;
+  const set = Object.getOwnPropertyDescriptor(proto.prototype, 'value').set;
+  await act(async () => {
+    set.call(el, value);
+    el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  });
+}
+
+const MODULES = ['student_records', 'attendance', 'library', 'transport'];
+const plan = (over = {}) => ({
+  id: 'plan-full',
+  key: 'full',
+  name: 'Full',
+  monthlyPaise: 1_500_000,
+  studentCap: 2000,
+  modules: MODULES,
+  state: 'active',
+  schools: 1,
+  ...over,
+});
+const lite = plan({ id: 'plan-lite', key: 'lite', name: 'Lite', monthlyPaise: 200_000, studentCap: null, modules: ['attendance'], schools: 0 });
+
+const school = (over = {}) => ({
+  id: 'sch-1',
+  slug: 'greenwood',
+  name: 'Greenwood Public',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  plan: { id: 'plan-full', key: 'full', name: 'Full', monthlyPaise: 1_500_000 },
+  planSince: '2026-06-01T00:00:00.000Z',
+  scheduled: null,
+  modules: MODULES,
+  closedModules: [],
+  ...over,
+});
+const overview = (over = {}) => ({
+  items: [
+    school(),
+    school({
+      id: 'sch-2',
+      name: 'Riverdale High',
+      plan: null,
+      planSince: null,
+      modules: MODULES,
+      scheduled: { plan: { id: 'plan-lite', key: 'lite', name: 'Lite', monthlyPaise: 200_000 }, effectiveFrom: '2026-12-01T00:00:00.000Z' },
+    }),
+    school({ id: 'sch-3', name: 'Lakeside', modules: ['attendance'], closedModules: ['student_records', 'library', 'transport'] }),
+  ],
+  mrr: {
+    currentPaise: 3_000_000,
+    afterScheduledPaise: 3_200_000,
+    schoolsOnPlan: 2,
+    schoolsWithoutPlan: 1,
+    byPlan: [],
+    basis: 'Plan list prices per month. It is not billing: no invoices, discounts or tax.',
+  },
+  ...over,
+});
+
+function fake({ load, plans, assign, createPlan, updatePlan } = {}) {
+  const calls = { tenants: 0, assign: [], createPlan: [], updatePlan: [] };
+  return {
+    calls,
+    source: {
+      async tenants() {
+        calls.tenants += 1;
+        if (load) return load(calls.tenants);
+        return overview();
+      },
+      async plans() {
+        return plans ? plans() : { items: [plan(), lite], modules: MODULES };
+      },
+      async assign(id, body) {
+        calls.assign.push({ id, body });
+        if (assign) return assign(calls.assign.length);
+        return {};
+      },
+      async createPlan(body) {
+        calls.createPlan.push(body);
+        if (createPlan) return createPlan();
+        return plan();
+      },
+      async updatePlan(id, body) {
+        calls.updatePlan.push({ id, body });
+        if (updatePlan) return updatePlan();
+        return plan();
+      },
+    },
+  };
+}
+
+async function openAssign(m, schoolId = 'sch-1') {
+  await click(m.q(`[data-tenant="${schoolId}"] [data-part="change-plan"]`));
+  await settle();
+  return m.q('[data-form="assign"]');
+}
+
+test('loading: a skeleton that mirrors the cards', async () => {
+  const m = await mount({ tenants: () => new Promise(() => {}), plans: () => new Promise(() => {}) });
+  assert.ok(m.q('[data-skeleton="platform-tenants"]'));
+  await m.unmount();
+});
+
+test('empty: nothing at all says so', async () => {
+  const { source } = fake({
+    load: () => overview({ items: [] }),
+    plans: () => ({ items: [], modules: MODULES }),
+  });
+  const m = await mount(source);
+  assert.match(m.container.textContent, /No schools or plans yet/);
+  await m.unmount();
+});
+
+test('no permission: a caller without the platform cell is told, not shown an error', async () => {
+  const { source } = fake({
+    load: async () => {
+      throw new PlansError(403);
+    },
+  });
+  const m = await mount(source);
+  assert.match(m.container.textContent, /schools and plans/);
+  assert.equal(m.q('[data-form="assign"]'), null);
+  assert.equal(m.q('[data-part="tenants"]'), null);
+  await m.unmount();
+});
+
+test('error then retry; and offline says offline', async () => {
+  const { source } = fake({
+    load: async (n) => {
+      if (n === 1) throw new PlansError(502);
+      return overview();
+    },
+  });
+  const m = await mount(source);
+  assert.match(m.container.textContent, /could not be loaded/);
+  await click(m.all('button').find((b) => b.textContent === 'Try again'));
+  await settle();
+  assert.ok(m.q('[data-part="mrr"]'));
+  await m.unmount();
+
+  const off = await mount(
+    fake({
+      load: async () => {
+        throw new PlansError(0);
+      },
+    }).source,
+  );
+  assert.match(off.container.textContent, /You are offline/);
+  await off.unmount();
+});
+
+test('ready: MRR with its basis, each school with plan and modules, scheduled changes, and the plans', async () => {
+  const m = await mount(fake().source);
+  assert.match(m.q('[data-part="mrr-now"]').textContent, /₹30,000/);
+  assert.match(m.q('[data-part="mrr-after"]').textContent, /₹32,000/);
+  assert.match(m.q('[data-part="mrr-basis"]').textContent, /not billing/);
+  assert.match(m.q('[data-part="mrr-counts"]').textContent, /1 school with no plan, counted at nothing/);
+  assert.equal(m.all('[data-tenant]').length, 3);
+  assert.match(m.q('[data-tenant="sch-2"]').textContent, /No plan: nothing closed/);
+  assert.match(m.q('[data-tenant="sch-2"]').textContent, /Lite from 2026-12-01/);
+  assert.match(m.q('[data-tenant="sch-3"] [data-part="module-counts"]').textContent, /1 open, 3 closed/);
+  assert.match(m.q('[data-tenant="sch-3"] [data-part="closed-modules"]').textContent, /student_records, library, transport/);
+  assert.equal(m.all('[data-plan]').length, 2);
+  assert.match(m.q('[data-plan="plan-lite"]').textContent, /Uncapped/);
+  await m.unmount();
+});
+
+test('a change without a plan or a reason is refused before anything is sent', async () => {
+  const { source, calls } = fake();
+  const m = await mount(source);
+  const form = await openAssign(m);
+  await click(form.querySelector('[data-part="assign"]'));
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /Choose a plan first/);
+  await type(form.querySelector('[data-field="plan"]'), 'plan-lite');
+  await click(form.querySelector('[data-part="assign"]'));
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /Say why/);
+  await type(form.querySelector('[data-field="reason"]'), 'Moving down');
+  await type(form.querySelector('[data-field="from"]'), '2020-01-01T00:00');
+  await click(form.querySelector('[data-part="assign"]'));
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /cannot start in the past/);
+  assert.equal(calls.assign.length, 0);
+  await m.unmount();
+});
+
+test('a good change is sent with its reason and date, then the list reloads', async () => {
+  const { source, calls } = fake();
+  const m = await mount(source);
+  const form = await openAssign(m);
+  await type(form.querySelector('[data-field="plan"]'), 'plan-lite');
+  await type(form.querySelector('[data-field="from"]'), '2099-01-01T00:00');
+  await type(form.querySelector('[data-field="reason"]'), 'New term');
+  await click(form.querySelector('[data-part="assign"]'));
+  await settle();
+  assert.equal(calls.assign.length, 1);
+  assert.equal(calls.assign[0].id, 'sch-1');
+  assert.equal(calls.assign[0].body.planId, 'plan-lite');
+  assert.equal(calls.assign[0].body.reason, 'New term');
+  assert.equal(new Date(calls.assign[0].body.effectiveFrom).getFullYear(), 2099);
+  assert.equal(calls.tenants, 2);
+  assert.match(m.q('[data-part="tenants-message"]').textContent, /Plan recorded/);
+  assert.equal(m.q('[data-form="assign"]'), null);
+  await m.unmount();
+});
+
+test('a downgrade that strands data names the modules and needs a second, deliberate press', async () => {
+  const { source, calls } = fake({
+    assign: async (n) => {
+      if (n === 1) throw new PlansError(409, 'This closes student_records', 'closes_modules_with_data', ['student_records']);
+      return {};
+    },
+  });
+  const m = await mount(source);
+  const form = await openAssign(m);
+  await type(form.querySelector('[data-field="plan"]'), 'plan-lite');
+  await type(form.querySelector('[data-field="reason"]'), 'Moving down');
+  await click(form.querySelector('[data-part="assign"]'));
+  await settle();
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /student_records, which the school holds data in/);
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /kept, not deleted/);
+  assert.equal(form.querySelector('[data-part="assign"]'), null, 'the plain button is replaced by the confirming one');
+  assert.equal(calls.assign.length, 1);
+  assert.equal(calls.assign[0].body.acknowledgeClosedModules, undefined);
+
+  await click(form.querySelector('[data-part="confirm-close"]'));
+  await settle();
+  assert.equal(calls.assign.length, 2);
+  assert.deepEqual(calls.assign[1].body.acknowledgeClosedModules, ['student_records']);
+  assert.match(m.q('[data-part="tenants-message"]').textContent, /Plan recorded/);
+  await m.unmount();
+});
+
+test('a double change: the plain 409 says nothing was recorded and keeps the form open', async () => {
+  const { source, calls } = fake({
+    assign: async () => {
+      throw new PlansError(409, 'The school is already on Lite at that moment.');
+    },
+  });
+  const m = await mount(source);
+  const form = await openAssign(m);
+  await type(form.querySelector('[data-field="plan"]'), 'plan-lite');
+  await type(form.querySelector('[data-field="reason"]'), 'Pressed twice');
+  await click(form.querySelector('[data-part="assign"]'));
+  await settle();
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /already on this plan.*Nothing was recorded/);
+  assert.ok(form.querySelector('[data-part="assign"]'), 'no confirm button for a plain conflict');
+  assert.equal(calls.assign.length, 1);
+  assert.equal(calls.tenants, 1, 'no reload, nothing changed');
+  await m.unmount();
+});
+
+test('a reader is told they may not change, and offline sends nothing', async () => {
+  const denied = fake({
+    assign: async () => {
+      throw new PlansError(403);
+    },
+  });
+  const m = await mount(denied.source);
+  const form = await openAssign(m);
+  await type(form.querySelector('[data-field="plan"]'), 'plan-lite');
+  await type(form.querySelector('[data-field="reason"]'), 'Trying');
+  await click(form.querySelector('[data-part="assign"]'));
+  await settle();
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /read schools and plans but not change/);
+  Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false });
+  try {
+    await click(form.querySelector('[data-part="assign"]'));
+    assert.match(form.querySelector('[data-part="refused"]').textContent, /You are offline/);
+    assert.equal(denied.calls.assign.length, 1);
+  } finally {
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true });
+  }
+  await m.unmount();
+});
+
+test('a new plan: a bad key is refused here, a good one is sent in paise with its modules', async () => {
+  const { source, calls } = fake();
+  const m = await mount(source);
+  await click(m.q('[data-part="new-plan"]'));
+  await settle();
+  const form = m.q('[data-form="plan"]');
+  await type(form.querySelector('[data-field="key"]'), 'Bad Key');
+  await type(form.querySelector('[data-field="name"]'), 'Starter');
+  await type(form.querySelector('[data-field="price"]'), '999.5');
+  await click(form.querySelector('[data-part="save-plan"]'));
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /2 to 32 characters/);
+  assert.equal(calls.createPlan.length, 0);
+
+  await type(form.querySelector('[data-field="key"]'), 'starter');
+  await click(form.querySelector('[data-module="attendance"]'));
+  await click(form.querySelector('[data-part="save-plan"]'));
+  await settle();
+  assert.equal(calls.createPlan.length, 1);
+  assert.deepEqual(calls.createPlan[0], {
+    key: 'starter',
+    name: 'Starter',
+    monthlyPaise: 99950,
+    studentCap: null,
+    modules: ['attendance'],
+  });
+  assert.match(m.q('[data-part="tenants-message"]').textContent, /Plan saved/);
+  await m.unmount();
+});
+
+test('editing a plan to drop a module a school holds data in asks for confirmation, then resends with it', async () => {
+  const { source, calls } = fake({
+    updatePlan: async () => {
+      if (calls.updatePlan.length === 1) throw new PlansError(409, 'closes', 'closes_modules_with_data', ['student_records']);
+      return plan();
+    },
+  });
+  const m = await mount(source);
+  await click(m.q('[data-plan="plan-full"] [data-part="edit-plan"]'));
+  await settle();
+  const form = m.q('[data-form="plan"]');
+  assert.equal(form.querySelector('[data-field="key"]').disabled, true, 'the key does not change');
+  await click(form.querySelector('[data-module="student_records"]'));
+  await click(form.querySelector('[data-part="save-plan"]'));
+  await settle();
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /student_records/);
+  await click(form.querySelector('[data-part="confirm-close"]'));
+  await settle();
+  assert.equal(calls.updatePlan.length, 2);
+  assert.deepEqual(calls.updatePlan[1].body.acknowledgeClosedModules, ['student_records']);
+  assert.ok(!calls.updatePlan[1].body.modules.includes('student_records'));
+  await m.unmount();
+});
+
+test('drafts: each problem in turn', () => {
+  const now = Date.parse('2026-10-28T00:00:00Z');
+  assert.equal(assignFromDraft({ planId: '', effectiveFrom: '', reason: 'why' }, now).problem, 'plan');
+  assert.equal(assignFromDraft({ planId: 'p', effectiveFrom: '', reason: ' ' }, now).problem, 'reason');
+  assert.equal(assignFromDraft({ planId: 'p', effectiveFrom: '2026-10-01T00:00', reason: 'why' }, now).problem, 'start');
+  assert.equal(assignFromDraft({ planId: 'p', effectiveFrom: '', reason: 'why' }, now).body.effectiveFrom, undefined);
+  const ok = { key: 'ok', name: 'Ok', price: '0', cap: '', modules: [], retired: false };
+  assert.equal(planFromDraft(ok, false).body.monthlyPaise, 0);
+  assert.equal(planFromDraft({ ...ok, key: 'A' }, false).problem, 'key');
+  assert.equal(planFromDraft({ ...ok, key: 'A' }, true).body.name, 'Ok', 'the key is not checked when editing');
+  assert.equal(planFromDraft({ ...ok, name: ' ' }, false).problem, 'name');
+  assert.equal(planFromDraft({ ...ok, price: '-1' }, false).problem, 'price');
+  assert.equal(planFromDraft({ ...ok, price: '' }, false).problem, 'price');
+  assert.equal(planFromDraft({ ...ok, cap: '1.5' }, false).problem, 'cap');
+  assert.equal(planFromDraft({ ...ok, retired: true }, true).body.state, 'retired');
+  assert.equal(rupees(1_500_000), '₹15,000');
+});
+
+test('tenantsStatus maps every failure to its state', () => {
+  const base = { t, loaded: null, roles: [], onRetry: noop };
+  assert.equal(tenantsStatus({ ...base, failure: 403 }).kind, 'noPermission');
+  assert.equal(tenantsStatus({ ...base, failure: 500 }).kind, 'error');
+  assert.equal(tenantsStatus({ ...base, failure: null }).kind, 'loading');
+  const loaded = { overview: overview(), plans: [plan()], modules: MODULES };
+  assert.equal(tenantsStatus({ ...base, failure: null, loaded }).kind, 'ready');
+  assert.equal(
+    tenantsStatus({ ...base, failure: null, loaded: { ...loaded, overview: overview({ items: [] }), plans: [] } }).kind,
+    'empty',
+  );
+});
+
+test('Hindi: the screen and every problem are translated', async () => {
+  const m = await mount(fake().source, { locale: 'hi' });
+  assert.match(m.container.textContent, /स्कूल और योजनाएँ/);
+  assert.match(m.container.textContent, /योजना बदलें/);
+  for (const key of Object.keys(t.platformTenants.problems)) {
+    assert.ok(hi.platformTenants.problems[key] && hi.platformTenants.problems[key] !== t.platformTenants.problems[key], key);
+  }
+  for (const key of Object.keys(t.platformTenants)) {
+    assert.ok(key in hi.platformTenants, `hi lacks ${key}`);
+  }
+  await m.unmount();
+});

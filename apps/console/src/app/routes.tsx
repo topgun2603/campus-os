@@ -11,6 +11,8 @@ import { apiFeesSource } from '../fees/fees.source.js';
 import { CommissionScreen } from '../platform/CommissionScreen.js';
 import { apiCommissionSource } from '../platform/commission.source.js';
 import { OpsScreen } from '../platform/OpsScreen.js';
+import { PlatformTenantsScreen } from '../platform/PlatformTenantsScreen.js';
+import { apiPlansSource } from '../platform/plans.source.js';
 import { apiPlatformSource } from '../platform/platform.source.js';
 import { ReviewsScreen } from '../platform/ReviewsScreen.js';
 import { apiReviewSource } from '../platform/reviews.source.js';
@@ -608,6 +610,19 @@ const commissionRoute = createRoute({
   component: () => <CommissionScreen source={commissionSource} />,
 });
 
+/**
+ * Schools, plans and MRR (S4-PLT-01): the handoff's /platform/tenants. Like
+ * the commission rate it is not in the rail; the API answers who may, from
+ * the platform's platform_tenants cell, and the screen says so when it refuses.
+ */
+const plansSource = apiPlansSource(api);
+
+const tenantsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/tenants',
+  component: () => <PlatformTenantsScreen source={plansSource} />,
+});
+
 function Ops() {
   const modules = useModules();
   return (
@@ -808,6 +823,7 @@ export const routeTree = rootRoute.addChildren([
   reviewsRoute,
   reviewPreviewRoute,
   commissionRoute,
+  tenantsRoute,
   attendanceRoute,
   auditRoute,
   rolesRoute,
