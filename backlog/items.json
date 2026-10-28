@@ -4041,7 +4041,23 @@
         "S3-API-20",
         "S3-API-16"
       ],
+      "parked": {
+        "since": "2026-10-28",
+        "reason": "Dropped by the owner (2026-10-28, META-73): \"always parent only signup for children\". A child never has an account of their own, so there is no request to make; the parent buys from their own account (ADR-0020 sections 4-5 as amended).",
+        "unpark_when": "Never, unless the owner reverses META-73. Do not build; the registry has no dropped state, so parked keeps it visible and unstartable."
+      },
       "notes": "ADR-0020 (owner decisions 2026-10-28). Owner decision 2026-10-28: a learner under 18 never pays (S3-API-20; Indian Contract Act s.11). The open_minor preset has no purchase cell; POST /v1/open/courses/{id}/purchase-requests creates a request in the open tenant and notifies the consenting parent: SMS with a link to MARKETPLACE_ORIGIN/pay/<token> (WhatsApp when a provider is contracted, owner question J), or a push to the parent's learning-app account if the parent phone has one. The link opens the course with the child pre-selected; the parent signs in by OTP and pays through the ordinary checkout; the entitlement lands on the child's profile. Request states: open, paid, declined, expired (default 7 days), cancelled by the child; max 5 open per child. GET for the child (my requests) and the parent (requests for my children). Audited. Tests: a minor's direct purchase is 403 via the matrix (remove the cell from the adult preset in a test and adults stop too), a token for another family is refused, a paid request is idempotent, expiry. Migration 0166. Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group B."
+    },
+    {
+      "id": "S4-API-23",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Remove the under-18 self sign-up: sign-up takes an 18+ confirmation, and the consent routes and minor presets go",
+      "deps": [
+        "S4-API-15"
+      ],
+      "notes": "ADR-0020 as amended 2026-10-28 (META-73): only adults sign up; a parent adds their children in their own account and buys for them; a child never signs up and never asks. Registered by META-73. Undo what S4-API-15 (PR #186) built for a child's own sign-up, by a forward migration 0180 - never an edit to 0164 or 0165 (already applied). Remove: signup's yearOfBirth and parentPhone and the age module; the consent routes (GET /v1/open/consent-requests/{token} and its otp, approve and decline, /v1/open/consent, /v1/open/consent/remind, /v1/open/consent/withdraw and its otp); the minor-consent service, notifier and hourly purge sweep; the open_minor and open_minor_pending presets and their cells; the consent request and code tables (they hold a child's phone and year of birth). Any account still holding a minor preset is purged as the old expiry did (audit stub only). Keep: the five open modules and the open_adult preset from 0165 (every open route still names a cell), and the open_minor_consent evidence table and the minor consent text (a regulator's record outlives the flow; nothing writes them any more). Add: POST /v1/open/signup requires adultConfirmed: true (\"I am 18 or older; parents add their children after signing up\"), refused 422 without it, recorded in the sign-up's audit event with the text version. OpenAPI and the Dart client regenerated. Tests: sign-up refused without the confirmation, the removed routes are 404, a fresh open account gets open_adult and nothing else, cross-tenant zero rows, owner-not-superuser."
     },
     {
       "id": "S4-API-17",
@@ -4062,10 +4078,9 @@
       "title": "Marketplace analytics for the platform: GMV, commission, revenue, signups, top courses, completion, refunds and payouts",
       "deps": [
         "S4-PAY-02",
-        "S4-API-15",
-        "S4-API-16"
+        "S4-API-15"
       ],
-      "notes": "ADR-0020 (owner decisions 2026-10-28). Reads copies in the open tenant only - no cross-tenant policy, no new SECURITY DEFINER. The checkout and refund already write the buyer's record there; add the sale's taxable value, commission, GST on commission, seller kind and refund state to it at the same moments (and backfill). Endpoints on a marketplace_analytics platform cell: GET /v1/platform/market/summary (GMV, net revenue, commission, refunds, by day/week/month), /signups (adults, minors pending vs approved, creators, by day), /courses/top (by sales and by completion), /completion, /refunds, /creators (sales and KYC state). Small cells under 5 are suppressed as S4-API-12 does. Tests: totals reconcile to the orders in paise, refunds subtract, a school's own in-school sales are excluded, permission cell removed gives 403. Migrations 0168-0169. Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group E."
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Reads copies in the open tenant only - no cross-tenant policy, no new SECURITY DEFINER. The checkout and refund already write the buyer's record there; add the sale's taxable value, commission, GST on commission, seller kind and refund state to it at the same moments (and backfill). Endpoints on a marketplace_analytics platform cell: GET /v1/platform/market/summary (GMV, net revenue, commission, refunds, by day/week/month), /signups (adults, children added by parents, creators, by day), /courses/top (by sales and by completion), /completion, /refunds, /creators (sales and KYC state). Small cells under 5 are suppressed as S4-API-12 does. Tests: totals reconcile to the orders in paise, refunds subtract, a school's own in-school sales are excluded, permission cell removed gives 403. Migrations 0168-0169. Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group E."
     },
     {
       "id": "S4-API-19",
@@ -4095,26 +4110,25 @@
       "slice": 4,
       "area": "PUB",
       "days": 3,
-      "title": "Marketplace sign-in and sign-up: adults, creators and under-18s, and the parent's consent page",
+      "title": "Marketplace sign-in and sign-up for adults and creators: one 18+ confirmation, and a pointer for parents to add their children",
       "deps": [
         "S4-PUB-01",
         "S4-API-13",
-        "S4-API-15"
+        "S4-API-23"
       ],
-      "notes": "ADR-0020 (owner decisions 2026-10-28). Next route handlers as a backend-for-frontend (the API has no CORS; ADR-0004): the refresh token in an HttpOnly, Secure, SameSite=Lax cookie on the marketplace host, the access token never in browser JS, CSRF token on every POST. Phone OTP sign-in; sign-up asks year of birth: 18+ learner, \"I want to teach\" (creator signup, S4-API-13), 13-17 with a parent's phone and a waiting screen that says what is and is not possible until a parent approves; under 13 told how a parent adds them. /consent/<token>: the parent reads the consent text, enters the OTP, approves or declines. Five screen states. Tests: cookie flags, an expired token, a wrong OTP, a declined request. Parallel group C."
+      "notes": "ADR-0020 as amended 2026-10-28 (META-73): only adults sign up; a parent adds their children in their own account and buys for them; a child never signs up and never asks. Re-scoped by META-73 (was: sign-up with a year of birth, a 13-17 path with a parent's phone and a waiting screen, and the parent's /consent/<token> page - all dropped). Next route handlers as a backend-for-frontend (the API has no CORS; ADR-0004): the refresh token in an HttpOnly, Secure, SameSite=Lax cookie on the marketplace host, the access token never in browser JS, CSRF token on every POST. Phone OTP sign-in. Sign-up asks no age question: one required checkbox, \"I am 18 or older; parents add their children after signing up\", sent as adultConfirmed (S4-API-23), and an \"I want to teach\" choice (creator signup, S4-API-13). After sign-up a parent is pointed to \"Add your child\" (the family flow, S3-API-10), and the course page lets a parent buy for a child they added (S4-PUB-03). No /consent route. Five screen states. Tests: cookie flags, an expired session, a wrong OTP, sign-up refused without the confirmation."
     },
     {
       "id": "S4-PUB-03",
       "slice": 4,
       "area": "PUB",
       "days": 2.5,
-      "title": "Marketplace checkout and 'Ask a parent to buy', with the parent's pay link page",
+      "title": "Marketplace checkout: an adult buys for themselves or for a child they added",
       "deps": [
         "S4-PUB-02",
-        "S4-API-16",
         "S4-PAY-04"
       ],
-      "notes": "ADR-0020 (owner decisions 2026-10-28). Adults: Buy -> price with GST or bill of supply -> Razorpay checkout -> my learning. Under-18: the button is \"Ask a parent to buy\" (from the API's permission answer, not an age check in the page); after sending, the course shows \"waiting for your parent\" and the child's request list. /pay/<token>: course with the child pre-selected, parent OTP, checkout, success says it is on the child's account. Refund request entry per the network refund policy. Five screen states. Tests: a minor never sees a checkout, a stale token, payment failure and retry. Parallel group D."
+      "notes": "ADR-0020 as amended 2026-10-28 (META-73): only adults sign up; a parent adds their children in their own account and buys for them; a child never signs up and never asks. Re-scoped by META-73 (was: 'Ask a parent to buy' and the parent's /pay/<token> page - both dropped with S4-API-16). Buy -> who is it for (me, or one of the children in my family) -> price with GST or bill of supply -> Razorpay checkout -> my learning, with the entitlement on the chosen learner's profile. Refund request entry per the network refund policy. Five screen states. Tests: buying for a child lands on that child, a child of another family cannot be chosen (server refuses), payment failure and retry."
     },
     {
       "id": "S4-PUB-04",
@@ -4125,7 +4139,7 @@
       "deps": [
         "S4-PUB-02"
       ],
-      "notes": "ADR-0020 (owner decisions 2026-10-28). My learning (owned courses, progress, continue card), the lesson player on the existing playback grants (Mux HLS, S3-API-16 open purchase endpoints), progress posted from the player, course discussion read-only for open_minor_pending. Keyboard and caption support. Five screen states. Tests: a not-owned course refuses playback, an expired grant renews, offline shows the offline state. Parallel group D."
+      "notes": "ADR-0020 (owner decisions 2026-10-28). My learning (owned courses, progress, continue card), the lesson player on the existing playback grants (Mux HLS, S3-API-16 open purchase endpoints), progress posted from the player. Keyboard and caption support. Five screen states. Tests: a not-owned course refuses playback, an expired grant renews, offline shows the offline state. Parallel group D."
     },
     {
       "id": "S4-PUB-05",
@@ -4200,7 +4214,7 @@
         "S4-API-18",
         "S4-PLT-05"
       ],
-      "notes": "ADR-0020 (owner decisions 2026-10-28). Rail entry \"Marketplace\" on the marketplace_analytics cell. KPI row, trend charts by period, top courses by sales and completion, signups split adults / minors pending / minors approved / creators, refunds, creator sales. Follow the dataviz rules in the console. Suppressed small cells shown as such. Five screen states. Tests: empty period, suppressed cell, API error. Parallel group F."
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Rail entry \"Marketplace\" on the marketplace_analytics cell. KPI row, trend charts by period, top courses by sales and completion, signups split adults / children added by parents / creators, refunds, creator sales. Follow the dataviz rules in the console. Suppressed small cells shown as such. Five screen states. Tests: empty period, suppressed cell, API error. Parallel group F."
     },
     {
       "id": "S4-WEB-17",
@@ -4254,13 +4268,12 @@
       "slice": 4,
       "area": "MOB",
       "days": 3,
-      "title": "The learning app lets under-18s sign up with a parent's phone and ask a parent to buy",
+      "title": "The learning app's sign-up drops the age screen for one 18+ confirmation, and points parents to 'add your child'",
       "deps": [
         "S4-MOB-01",
-        "S4-API-15",
-        "S4-API-16"
+        "S4-API-23"
       ],
-      "notes": "ADR-0020 (owner decisions 2026-10-28). Drops the hard 18+ gate (learn_sign_in.dart chooseAge). Year of birth; 13-17 enter a parent's phone and land in browse-only with a \"waiting for your parent\" banner and resend; under 13 told how a parent adds them. Once approved, the Buy button becomes \"Ask a parent to buy\" for a minor (driven by the API's permission answer), with a my-requests list. Withdrawal returns the app to browse-only. Five screen states, English, Tamil, Hindi. Tests: every write affordance hidden while pending, request sent and expired states, offline queues nothing that needs consent. Parallel group C."
+      "notes": "ADR-0020 as amended 2026-10-28 (META-73): only adults sign up; a parent adds their children in their own account and buys for them; a child never signs up and never asks. Re-scoped by META-73 (was: under-18 sign-up with a parent's phone and 'ask a parent to buy'). Remove the age screen (learn_sign_in.dart chooseAge) and any year-of-birth or parent-phone field. The sign-up form carries one required checkbox, \"I am 18 or older; parents add their children after signing up\", sent as the API's adultConfirmed (S4-API-23); the submit stays disabled until it is ticked, and the API's refusal is shown in its words. After sign-up, a first-run card and the profile point a parent to \"Add your child\" (the existing family flow, S3-MOB-21), and from there to buying a course for that child and learning under the parent's account through the learner switch. No \"waiting for your parent\", no consent banner, no purchase-request screens. Five screen states, English, Tamil, Hindi, holding at 320 dp and text scale 2.0 (S4-MOB-01). Tests: submit disabled until confirmed, an API refusal without the confirmation, the add-your-child pointer opens the family flow, offline sign-up shows the offline state."
     },
     {
       "id": "S4-MOB-04",
@@ -4272,6 +4285,11 @@
         "S4-MOB-03",
         "S4-API-16"
       ],
+      "parked": {
+        "since": "2026-10-28",
+        "reason": "Dropped by the owner (2026-10-28, META-73): \"always parent only signup for children\". A child never has an account of their own, so there is no request to make; the parent buys from their own account (ADR-0020 sections 4-5 as amended).",
+        "unpark_when": "Never, unless the owner reverses META-73. Do not build; the registry has no dropped state, so parked keeps it visible and unstartable."
+      },
       "notes": "ADR-0020 (owner decisions 2026-10-28). A parent with a learning-app account gets a push and an inbox entry for each request; it opens the course with the child pre-selected, pays through the existing checkout, or declines. Whether the school parent app also shows it is owner question J (default: no, the SMS link reaches that parent). Five screen states. Tests: paid elsewhere shows paid, expired, payment failure. Parallel group D."
     },
     {

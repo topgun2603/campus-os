@@ -342,7 +342,7 @@ Weeks 9-15 - 114 items, 266.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 82 items, 233.5 engineer-days
+Weeks 15-22 - 83 items, 235 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -409,13 +409,14 @@ Weeks 15-22 - 82 items, 233.5 engineer-days
 | `S4-PAY-02` | PAY | 3 | A dynamic commission: default, category, creator, course and promo rules on the existing terms table, snapshotted per sale | S4-PAY-04, S4-API-17, S2-PAY-16 |
 | `S4-PAY-03` | PAY | 2 | Creator payouts: settlements matched per creator, the creator's statement and the platform's payout view | S4-PAY-02 |
 | `S4-API-15` | API | 3 | Under-18 learners sign up themselves: a parent's phone, consent by OTP, browse only until approved | S3-API-09 |
-| `S4-API-16` | API | 2 | Ask a parent to buy: an under-18 learner's purchase request, paid by the parent through a link or their app | S4-API-15, S3-API-20, S3-API-16 |
+| `S4-API-16` | API | 2 | Ask a parent to buy: an under-18 learner's purchase request, paid by the parent through a link or their app **(parked: Dropped by the owner (2026-10-28, META-73): "always parent only signup for children". A child never has an account of their own, so there is no request to make; the parent buys from their own account (ADR-0020 sections 4-5 as amended).)** | S4-API-15, S3-API-20, S3-API-16 |
+| `S4-API-23` | API | 1.5 | Remove the under-18 self sign-up: sign-up takes an 18+ confirmation, and the consent routes and minor presets go | S4-API-15 |
 | `S4-API-17` | API | 2 | The marketplace catalogue without signing in: browse, search, categories and the course page | S3-API-16 |
-| `S4-API-18` | API | 3 | Marketplace analytics for the platform: GMV, commission, revenue, signups, top courses, completion, refunds and payouts | S4-PAY-02, S4-API-15, S4-API-16 |
+| `S4-API-18` | API | 3 | Marketplace analytics for the platform: GMV, commission, revenue, signups, top courses, completion, refunds and payouts | S4-PAY-02, S4-API-15 |
 | `S4-API-19` | API | 2 | Flagged content: learners report a course or creator, a platform queue, delist and suspend | S4-API-14, S4-API-17 |
 | `S4-PUB-01` | PUB | 3 | The marketplace site: apps/learn on its own host with the learn brand, home, search and course pages | S4-API-17 |
-| `S4-PUB-02` | PUB | 3 | Marketplace sign-in and sign-up: adults, creators and under-18s, and the parent's consent page | S4-PUB-01, S4-API-13, S4-API-15 |
-| `S4-PUB-03` | PUB | 2.5 | Marketplace checkout and 'Ask a parent to buy', with the parent's pay link page | S4-PUB-02, S4-API-16, S4-PAY-04 |
+| `S4-PUB-02` | PUB | 3 | Marketplace sign-in and sign-up for adults and creators: one 18+ confirmation, and a pointer for parents to add their children | S4-PUB-01, S4-API-13, S4-API-23 |
+| `S4-PUB-03` | PUB | 2.5 | Marketplace checkout: an adult buys for themselves or for a child they added | S4-PUB-02, S4-PAY-04 |
 | `S4-PUB-04` | PUB | 2.5 | Marketplace player and My learning: lessons, progress and continue where you left off | S4-PUB-02 |
 | `S4-PUB-05` | PUB | 2 | Creator studio, part one: onboarding and KYC on the marketplace | S4-PUB-02, S4-PAY-01 |
 | `S4-PUB-06` | PUB | 3 | Creator studio, part two: author a course, upload lessons, price it and submit it for review | S4-PUB-05, S4-API-14 |
@@ -427,6 +428,6 @@ Weeks 15-22 - 82 items, 233.5 engineer-days
 | `S4-WEB-19` | WEB | 2 | Lesson notes and quiz from content in the console: ask, review, confirm | S1-WEB-03, S4-AI-07 |
 | `S4-MOB-01` | MOB | 2 | The learning app holds at small widths and large text: no overlapping text or buttons on any learn screen | S3-MOB-21 |
 | `S4-MOB-02` | MOB | 1.5 | The learning app gets its own bottom navigation, replacing the floating pill bar | S4-MOB-01 |
-| `S4-MOB-03` | MOB | 3 | The learning app lets under-18s sign up with a parent's phone and ask a parent to buy | S4-MOB-01, S4-API-15, S4-API-16 |
-| `S4-MOB-04` | MOB | 1.5 | A parent sees and pays a child's 'Ask a parent to buy' request in the learning app | S4-MOB-03, S4-API-16 |
+| `S4-MOB-03` | MOB | 3 | The learning app's sign-up drops the age screen for one 18+ confirmation, and points parents to 'add your child' | S4-MOB-01, S4-API-23 |
+| `S4-MOB-04` | MOB | 1.5 | A parent sees and pays a child's 'Ask a parent to buy' request in the learning app **(parked: Dropped by the owner (2026-10-28, META-73): "always parent only signup for children". A child never has an account of their own, so there is no request to make; the parent buys from their own account (ADR-0020 sections 4-5 as amended).)** | S4-MOB-03, S4-API-16 |
 | `S4-API-21` | API | 0.5 | Transport crew list: drivers and attendants searchable for route assignment, behind the transport permission | S4-TRA-01 |

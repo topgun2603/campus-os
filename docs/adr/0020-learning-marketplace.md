@@ -1,7 +1,7 @@
 # 20. The learning marketplace: its own site, independent creators, a 30% cut, and minors who never pay
 
-Date: 2026-10-28 · Status: accepted · Item: META-72 · Decided by: the owner
-(2026-10-28) · extends [ADR-0014](0014-network-catalogue.md),
+Date: 2026-10-28 · Status: accepted, sections 4, 5 and 7 amended 2026-10-28
+(META-73) · Item: META-72 · Decided by: the owner (2026-10-28) · extends [ADR-0014](0014-network-catalogue.md),
 [ADR-0015](0015-platform-commission-leg.md) and
 [ADR-0018](0018-consent-for-childrens-data.md)
 
@@ -29,7 +29,7 @@ A Udemy-like site with its own look: the learning app's brand (`brand.learn` in
 the mint paper and the six cover palettes), not the school product's. It lives
 on a **different domain** from the school product. The name is not chosen, so
 the host is configuration (`MARKETPLACE_ORIGIN`), read by the site, by the API
-when it writes a link into an SMS (consent, "ask a parent to buy"), and by the
+when it writes a link into an SMS or e-mail, and by the
 CSP. No code compares against a literal host.
 
 It is a **new app, `apps/learn`**, not a second host inside `apps/sites`:
@@ -118,39 +118,45 @@ A creator without a GSTIN is allowed while their turnover is below the
 registration threshold (the default; open with the CA, owner questions). Their
 learner gets a bill of supply with no GST.
 
-### 4. Under-18 learners sign up themselves; a parent consents
+### 4. Only adults sign up; a parent adds their children
+
+**Amended 2026-10-28 (META-73).** The owner reversed the first version of this
+section the same day, in their words: *"always parent only signup for
+children"*. The first version (a 13-17 year old signs up with a parent's phone
+and waits, browse only, for the parent's OTP consent) shipped as `S4-API-15`
+(PR #186, migrations 0164-0165) and is now a rejected option below; `S4-API-23`
+removes it with a forward migration.
 
 ADR-0018 left open learners to be settled separately. Settled here:
 
-- A learner aged **13 to 17** signs up with their own phone and gives a
-  parent's phone. The platform is the data fiduciary (ADR-0018 point 4) and
-  collects **verifiable parental consent** (DPDP s.9): the parent receives an
-  SMS with a one-time code and a link to the consent page on the marketplace
-  host; approving needs the code, so the link alone is not proof.
-- Until the parent approves, the account is **browse only**: no purchase, no
-  discussion, no progress kept, and nothing stored beyond what the consent
-  request needs (first name, year of birth, the learner's phone, the parent's
-  phone). An unapproved request expires and its data is deleted.
-- Browse-only is a **preset on `role_grant`** (`open_minor_pending`), swapped
-  for `open_minor` on approval and back on withdrawal - never an age check in a
-  controller.
-- **Under 13 cannot self-sign-up** (owner D42's 13): a parent adds that child
-  from their own account, as `S3-API-09` already allows.
+- **A child never signs up and has no sign-up path**, at any age. Only adults
+  sign up: parents, adult learners and teachers (creators, section 2).
+- The sign-up form, in the learning app and on the marketplace, asks **no age
+  question**. It carries one required confirmation, "I am 18 or older; parents
+  add their children after signing up", and the API refuses a sign-up without
+  it. The confirmation is recorded with its text version in the sign-up's audit
+  event.
+- **A parent adds their children inside their own account**, with consent, as
+  the family flow already does (`S3-API-10`, `S3-MOB-21`). The platform is the
+  data fiduciary (ADR-0018 point 4) and the consenting adult is the account
+  holder, so the parent's own signed-in act is the consent (DPDP s.9); no
+  consent request, SMS link or browse-only waiting state is needed.
+- The child learns **under the parent's account**, through the learner switch.
+  Adults hold the `open_adult` preset on `role_grant`; there is no minor preset.
 
-This replaces the learning app's 18+ gate.
+This replaces the learning app's 18+ gate with a confirmation, not with a
+child's sign-up.
 
-### 5. A learner under 18 never pays
+### 5. A child never pays and never asks
 
-Owner decision, the same day, consistent with `S3-API-20` (only a guardian or
-staff starts a purchase) and with a minor being unable to contract (Indian
-Contract Act s.11). For an under-18 learner the **Buy** button is **Ask a parent
-to buy**. That creates a purchase request and sends the consenting parent a link
-by SMS (WhatsApp once a provider is contracted), or a notification in the
-parent's learning app account if they have one. The link opens the course with
-the child pre-selected; the parent signs in by OTP, pays through the ordinary
-checkout, and the entitlement lands on the child's profile. The open-minor
-preset has no purchase cell. Adults - 18+ learners and teachers - buy for
-themselves.
+Consistent with `S3-API-20` (only a guardian or staff starts a purchase) and
+with a minor being unable to contract (Indian Contract Act s.11). **The parent
+buys a course for the child** from the parent's own account, through the
+ordinary checkout, and the entitlement lands on the child's profile; the child
+then learns it through the learner switch. **There is no "ask a parent to buy"
+request** (amended 2026-10-28, META-73: the child has no account of their own to
+ask from). Adults - parents, 18+ learners and teachers - buy for themselves and
+for the children they added.
 
 ### 6. The platform team's view is the platform console
 
@@ -167,7 +173,8 @@ no cross-tenant policy and no new `SECURITY DEFINER` function.
 
 ### 7. The learning app follows
 
-The 18+ gate goes, replaced by section 4 and 5. Every learn screen must hold at
+The age screen goes, replaced by section 4's 18+ confirmation and a pointer
+to "add your child" after sign-up. Every learn screen must hold at
 320 dp width and a 2.0 text scale with no overlap. The floating pill tab bar is
 replaced with a new bottom navigation of the app's own.
 
@@ -199,11 +206,25 @@ replaced with a new bottom navigation of the app's own.
 - **Updating a rule's rate in place.** The question "what rate applied to this
   sale" would lose its single answer; the snapshot on the order would be the
   only record, and the console's history would lie.
-- **Keep "ask a parent to sign up first".** It sends a 15-year-old away at the
-  first screen. The parent's consent is still required; only the order of who
-  starts changes.
+- **Under-18s sign up themselves and a parent consents by OTP** (this ADR's
+  first section 4, built as `S4-API-15`, reversed by the owner on 2026-10-28,
+  META-73). A 13-17 year old gave a parent's phone, waited browse-only
+  (`open_minor_pending`) until the parent approved by SMS code, and was deleted
+  after 7 days unanswered. Rejected because: the owner wants children's
+  accounts to exist only inside a parent's account ("always parent only
+  signup for children"); a child-started flow collects a child's phone, name
+  and year of birth before any consent exists, which the parent-first flow
+  never does; and it needs a public consent page, SMS rate limits, a purge
+  sweep and withdrawal states that the family flow makes unnecessary. It also
+  forced "ask a parent to buy", which the parent buying directly replaces.
+- **"Ask a parent to buy"** (`S4-API-16`, `S4-MOB-04`, part of `S4-PUB-03`):
+  a child's purchase request paid by the parent through a link. Dropped with
+  the flow above; the parent buys from their own account.
+- **An age question (year of birth) on the sign-up form.** It only existed to
+  route children into the flow above. With children never signing up, a
+  single 18+ confirmation is enough and collects no date of birth.
 - **Consent by link alone.** A forwarded SMS would let the child approve
-  themselves. The OTP to the parent's phone is the verification.
+  themselves. (Moot since META-73: there is no child-started consent.)
 - **Let a consented minor pay with their own UPI.** A minor cannot contract,
   and a refund dispute against a child's purchase has no counterparty.
 - **A separate admin app.** The platform console already has the rail, the
@@ -219,6 +240,11 @@ replaced with a new bottom navigation of the app's own.
   creator, TCS s.52 and TDS s.194-O on creator sales (ADR-0015 already accepts
   the risk for schools), and the bill of supply for an unregistered creator.
 - Marketplace name and domain, payout schedule, minimum price, refund window
-  for creator courses, the consent expiry and whether a school parent's app
-  shows a purchase request are owner questions, each with the default the build
-  follows (`owner-questions.md`, section J).
+  for creator courses are owner questions, each with the default the build
+  follows (`owner-questions.md`, section J). The consent expiry, the minimum
+  self-sign-up age and the purchase-request questions were settled by the
+  META-73 amendment: there is no child sign-up and no child request.
+- META-73 parks `S4-API-16` and `S4-MOB-04` for good, re-scopes `S4-MOB-03`,
+  `S4-PUB-02` and `S4-PUB-03` to adults-only sign-up and parent-bought
+  courses, and registers `S4-API-23` to remove what `S4-API-15` built for a
+  child's own sign-up (forward migration; 0164 and 0165 are not edited).
