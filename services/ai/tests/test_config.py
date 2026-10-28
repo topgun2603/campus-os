@@ -57,3 +57,16 @@ def test_unknown_log_settings_are_refused(name: str, value: str) -> None:
 
 def test_the_version_comes_from_app_version_when_set() -> None:
     assert Settings.from_env({**BASE, "APP_VERSION": "abc123"}).version == "abc123"
+
+
+def test_the_sheet_reader_is_fake_on_a_laptop_and_named_when_unknown() -> None:
+    assert Settings.from_env(BASE).sheet_model == "fake"
+    with pytest.raises(ConfigError, match="AI_SHEET_MODEL='ocr-vendor'"):
+        Settings.from_env({**BASE, "AI_SHEET_MODEL": "ocr-vendor"})
+
+
+def test_reading_sheets_with_claude_needs_a_key() -> None:
+    with pytest.raises(ConfigError, match="AI_SHEET_MODEL=anthropic needs ANTHROPIC_API_KEY"):
+        Settings.from_env({**BASE, "AI_SHEET_MODEL": "anthropic"})
+    settings = Settings.from_env({**BASE, "AI_SHEET_MODEL": "anthropic", "ANTHROPIC_API_KEY": "k"})
+    assert settings.sheet_model == "anthropic"

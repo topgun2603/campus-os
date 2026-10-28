@@ -1,5 +1,33 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+
+/** One question's mark as the confirming teacher read it on the scan (S4-AI-05). */
+export class AiProposalCorrection {
+  @ApiProperty({ example: '3', description: 'The question number as the read names it.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(20)
+  question!: string;
+
+  @ApiProperty({ example: 4.5, description: 'The mark for that question, in quarters at most.' })
+  @IsNumber({ maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(1000)
+  marks!: number;
+}
 
 export class ConfirmAiProposal {
   @ApiPropertyOptional({
@@ -10,6 +38,33 @@ export class ConfirmAiProposal {
   @IsString()
   @MaxLength(500)
   note?: string;
+
+  @ApiPropertyOptional({
+    type: [AiProposalCorrection],
+    description:
+      'An answer-sheet read only. The mark the teacher gives each question they checked against the ' +
+      'scan; every question the read flagged for review must be here, at its corrected or its ' +
+      'confirmed value. The proposal stays as the model read it; what was confirmed is recorded ' +
+      'with the decision. Any other kind refuses corrections.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => AiProposalCorrection)
+  corrections?: AiProposalCorrection[];
+
+  @ApiPropertyOptional({
+    example: 15.5,
+    description:
+      'An answer-sheet read only. The total the teacher confirms; required when the total written ' +
+      'on the sheet disagreed with the questions read, and it must equal the questions as confirmed.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(1000)
+  total?: number;
 }
 
 export class RejectAiProposal {

@@ -515,6 +515,29 @@
         ],
         "type": "object"
       },
+      "AiProposalCorrection": {
+        "properties": {
+          "marks": {
+            "description": "The mark for that question, in quarters at most.",
+            "example": 4.5,
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "question": {
+            "description": "The question number as the read names it.",
+            "example": "3",
+            "maxLength": 20,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "marks"
+        ],
+        "type": "object"
+      },
       "AiProposalDecision": {
         "properties": {
           "applied": {
@@ -984,6 +1007,331 @@
             "type": "number"
           }
         },
+        "type": "object"
+      },
+      "AnswerSheetQuestion": {
+        "properties": {
+          "confidence": {
+            "example": 0.62,
+            "type": "number"
+          },
+          "marks": {
+            "description": "Null: no legible mark.",
+            "nullable": true,
+            "type": "number"
+          },
+          "maxMarks": {
+            "example": 5,
+            "type": "number"
+          },
+          "needsReview": {
+            "description": "Under the confidence floor or unread: the teacher must answer it.",
+            "type": "boolean"
+          },
+          "number": {
+            "example": "3",
+            "type": "string"
+          },
+          "region": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerSheetRegion"
+              }
+            ],
+            "description": "The crop to highlight on the scan.",
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "number",
+          "maxMarks",
+          "marks",
+          "confidence",
+          "region",
+          "needsReview"
+        ],
+        "type": "object"
+      },
+      "AnswerSheetQueue": {
+        "properties": {
+          "items": {
+            "description": "Reads needing review first, least sure first; then the rest, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/AnswerSheetRead"
+            },
+            "type": "array"
+          },
+          "needsReview": {
+            "description": "Of those, the ones that need review before they can be confirmed.",
+            "type": "number"
+          },
+          "open": {
+            "description": "Undecided reads in reach of the caller.",
+            "type": "number"
+          },
+          "paperId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "unread": {
+            "description": "Pupils whose newest scan has no open or confirmed read.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "paperId",
+          "open",
+          "needsReview",
+          "unread",
+          "items"
+        ],
+        "type": "object"
+      },
+      "AnswerSheetRead": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-0042",
+            "type": "string"
+          },
+          "confidence": {
+            "description": "The lowest field confidence.",
+            "nullable": true,
+            "type": "number"
+          },
+          "costUsd": {
+            "description": "Every read paid for this sheet, in US dollars.",
+            "nullable": true,
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "imageUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "model": {
+            "example": "anthropic/claude-haiku-5-5",
+            "type": "string"
+          },
+          "needsReview": {
+            "description": "Flagged questions or a total mismatch: confirm only after review.",
+            "type": "boolean"
+          },
+          "proposalId": {
+            "description": "Confirm or reject it at /v1/ai/proposals/{id}.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerSheetQuestion"
+            },
+            "type": "array"
+          },
+          "readTotal": {
+            "nullable": true,
+            "type": "number"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "replayed": {
+            "description": "True when an idempotent retry answered with the read on file.",
+            "type": "boolean"
+          },
+          "scanId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "example": "Asha Menon",
+            "type": "string"
+          },
+          "totalMismatch": {
+            "type": "boolean"
+          },
+          "writtenTotal": {
+            "description": "The total written on the sheet.",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "proposalId",
+          "studentId",
+          "studentName",
+          "admissionNo",
+          "scanId",
+          "imageUrl",
+          "model",
+          "createdAt",
+          "confidence",
+          "needsReview",
+          "reasons",
+          "questions",
+          "readTotal",
+          "writtenTotal",
+          "totalMismatch",
+          "costUsd",
+          "replayed"
+        ],
+        "type": "object"
+      },
+      "AnswerSheetReadResult": {
+        "properties": {
+          "read": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerSheetRead"
+            },
+            "type": "array"
+          },
+          "remaining": {
+            "description": "Unread sheets beyond this batch of 40. Ask again to read them.",
+            "type": "number"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerSheetSkipped"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "read",
+          "skipped",
+          "remaining"
+        ],
+        "type": "object"
+      },
+      "AnswerSheetRegion": {
+        "properties": {
+          "height": {
+            "example": 0.05,
+            "type": "number"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "width": {
+            "example": 0.1,
+            "type": "number"
+          },
+          "x": {
+            "example": 0.82,
+            "type": "number"
+          },
+          "y": {
+            "example": 0.31,
+            "type": "number"
+          }
+        },
+        "required": [
+          "page",
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
+      "AnswerSheetScan": {
+        "properties": {
+          "contentType": {
+            "example": "image/jpeg",
+            "type": "string"
+          },
+          "height": {
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "imageUrl": {
+            "description": "A path on this API, asked again on every request. Never the URL in the store.",
+            "example": "/v1/exams/scans/0190.../image",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "photo",
+              "pdf"
+            ],
+            "type": "string"
+          },
+          "paperId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "uploadedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "width": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "paperId",
+          "studentId",
+          "kind",
+          "contentType",
+          "sizeBytes",
+          "width",
+          "height",
+          "uploadedAt",
+          "imageUrl"
+        ],
+        "type": "object"
+      },
+      "AnswerSheetSkipped": {
+        "properties": {
+          "code": {
+            "description": "consent_missing, consent_withdrawn, already_confirmed, not_permitted, addon_disabled, addon_cap_reached, or the own code the AI service gave for a sheet it could not read.",
+            "example": "consent_missing",
+            "type": "string"
+          },
+          "reason": {
+            "example": "No consent to AI reading of answer sheets is on record. Mark this sheet by hand.",
+            "type": "string"
+          },
+          "scanId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scanId",
+          "studentId",
+          "code",
+          "reason"
+        ],
         "type": "object"
       },
       "AppBuildFloor": {
@@ -5829,11 +6177,26 @@
       },
       "ConfirmAiProposal": {
         "properties": {
+          "corrections": {
+            "description": "An answer-sheet read only. The mark the teacher gives each question they checked against the scan; every question the read flagged for review must be here, at its corrected or its confirmed value. The proposal stays as the model read it; what was confirmed is recorded with the decision. Any other kind refuses corrections.",
+            "items": {
+              "$ref": "#/components/schemas/AiProposalCorrection"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
           "note": {
             "description": "Optional, kept with the decision.",
             "example": "Checked against the sheet; the read is right.",
             "maxLength": 500,
             "type": "string"
+          },
+          "total": {
+            "description": "An answer-sheet read only. The total the teacher confirms; required when the total written on the sheet disagreed with the questions read, and it must equal the questions as confirmed.",
+            "example": 15.5,
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "number"
           }
         },
         "type": "object"
@@ -19625,6 +19988,21 @@
         "required": [
           "emoji"
         ],
+        "type": "object"
+      },
+      "ReadAnswerSheets": {
+        "properties": {
+          "scanIds": {
+            "description": "Read these scans of this paper, again if they were read before (an undecided read is superseded). Omitted: the newest scan of every pupil whose sheet has no open or confirmed read.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "Reason": {
@@ -33490,6 +33868,184 @@
         ]
       }
     },
+    "/v1/exams/papers/{paperId}/scans": {
+      "post": {
+        "description": "Multipart: file (a photo up to 10 MB, re-encoded without EXIF, or a PDF up to 20 MB) and studentId. The paper is signed off and the pupil in its class and the caller’s reach. A scan is a child’s data: kept in the school’s private store, served only through this API. Scanning again adds a newer scan. Audited.",
+        "operationId": "uploadAnswerSheetScan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "studentId": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file",
+                  "studentId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerSheetScan"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No file was sent."
+          },
+          "403": {
+            "description": "Not a paper or a pupil the caller marks."
+          },
+          "409": {
+            "description": "The paper is not signed off."
+          },
+          "413": {
+            "description": "Over 10 MB for a photo or 20 MB for a PDF."
+          },
+          "415": {
+            "description": "Not a JPEG, PNG, WebP or PDF."
+          },
+          "422": {
+            "description": "The pupil is not in the class that sat the paper."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Upload one pupil’s scanned, hand-marked answer sheet for a paper",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/scans/read": {
+      "post": {
+        "description": "Reads up to 40 sheets: the newest scan of every pupil with no open or confirmed read, or the scans named. Each read is an unconfirmed proposal with a mark and a confidence per question and the region of the page it was read from; low-confidence questions and a total that disagrees with the sheet are flagged for review. A pupil without guardian consent to AI reading is skipped with that reason. Needs the school’s Claude add-on; the model is the tier it chose, and every read counts against its monthly cap.",
+        "operationId": "readAnswerSheets",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadAnswerSheets"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerSheetReadResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a paper the caller marks, or the add-on is off or this month’s cap is reached."
+          },
+          "404": {
+            "description": "A named scan is not this paper’s."
+          },
+          "409": {
+            "description": "The paper is not signed off, or its mark sheet has moved on."
+          },
+          "503": {
+            "description": "The AI service is not answering."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Have Claude read scanned sheets into marks, one proposal per sheet",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/scans/review": {
+      "get": {
+        "description": "The reads of this paper nobody has decided, for pupils in the caller’s reach. Confirm each at PATCH /v1/ai/proposals/{proposalId}/confirm with a correction for every flagged question, and the total when the sheet’s own total disagreed; or reject it and enter the mark by hand.",
+        "operationId": "getAnswerSheetReviewQueue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerSheetQueue"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a paper the caller marks."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The review queue: undecided answer-sheet reads, flagged ones first",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
     "/v1/exams/papers/{paperId}/sign-off": {
       "post": {
         "description": "Refused while any question a model drafted is unconfirmed, any bank question is not approved, or the questions do not add up to the total - the database’s rule (0033), returned as a 422 in its own words. No edits after sign-off without a new version.",
@@ -33674,6 +34230,39 @@
           }
         ],
         "summary": "A child’s published results",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/scans/{scanId}/image": {
+      "get": {
+        "description": "For whoever reaches the pupil on that paper. Every refusal is a 404. Never cached by a shared cache.",
+        "operationId": "getAnswerSheetScanImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scanId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The scan."
+          },
+          "404": {
+            "description": "No such scan, or not one this person may see."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A scanned answer sheet’s bytes",
         "tags": [
           "exams"
         ]

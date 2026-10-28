@@ -5,6 +5,8 @@
   POST /v1/proposals        ask a model; the answer is filed as a proposal
   POST /v1/papers/generate  draft a paper from the bank and Claude (S4-AI-04);
                             the draft is filed as a proposal of kind paper
+  POST /v1/sheets/read      read one marked answer sheet with Claude (S4-AI-05);
+                            the read is filed as a proposal of kind ocr
 
 Run it with:
 
@@ -37,6 +39,7 @@ from .contract import (
     Problem,
     ProposalRequest,
     ProposalResponse,
+    SheetReadRequest,
 )
 from .embeddings import DIMENSIONS, Embedder, EmbedderUnavailable, embedder_for
 from .fee_default import ModelInputError
@@ -51,6 +54,7 @@ from .observability import (
     tenant_id_var,
 )
 from .papers import PaperError, PaperService, paper_model_for
+from .sheets import SheetError, SheetService, sheet_model_for
 from .store import PostgresProposalStore, ProposalStore, StoreError
 
 
@@ -67,6 +71,7 @@ def create_app(
     provider: ModelProvider,
     papers: PaperService | None = None,
     embedder: Embedder | None = None,
+    sheets: SheetService | None = None,
 ) -> FastAPI:
     """Everything injected, so a test can hand it a store that is not Postgres."""
     log = get_logger()
@@ -245,6 +250,43 @@ def create_app(
         return ProposalResponse(proposal=written.proposal)
 
     @app.post(
+        "/v1/sheets/read",
+        status_code=201,
+        dependencies=[Depends(authorised)],
+        response_model=ProposalResponse,
+        response_model_by_alias=True,
+    )
+    async def read_sheet(
+        body: SheetReadRequest, response: Response
+    ) -> ProposalResponse | JSONResponse:
+        """One child's marked answer sheet, read into a proposal of kind ocr (S4-AI-05)."""
+        tenant_id_var.set(str(body.tenant_id))
+        rid = request_id_var.get() or accept_request_id(None)
+        if sheets is None:
+            return problem(503, "not_configured", "Answer-sheet reading is not configured here.")
+        try:
+            written = await sheets.read(body, rid)
+        except SheetError as e:
+            log.info("Sheet read refused", extra={"error": e.code})
+            return problem(e.status, e.code, e.message)
+        except StoreError as e:
+            log.info("Proposal refused", extra={"error": e.code, "kind": "ocr"})
+            return problem(e.status, e.code, e.message)
+
+        if not written.created:
+            response.status_code = 200
+        log.info(
+            "Sheet read" if written.created else "Sheet read replayed",
+            extra={
+                "proposalId": str(written.proposal.id),
+                "model": written.proposal.model,
+                "inputTokens": written.proposal.input_tokens,
+                "outputTokens": written.proposal.output_tokens,
+            },
+        )
+        return ProposalResponse(proposal=written.proposal)
+
+    @app.post(
         "/v1/embeddings/passages",
         dependencies=[Depends(authorised)],
         response_model=EmbedPassagesResponse,
@@ -296,4 +338,7 @@ def build() -> FastAPI:
             paper_model_for(settings.paper_model, settings.model_timeout_seconds),
         ),
         embedder,
+        SheetService(
+            store, store, sheet_model_for(settings.sheet_model, settings.model_timeout_seconds)
+        ),
     )

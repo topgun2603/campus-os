@@ -16,11 +16,25 @@ export interface LockedProposal {
   readonly createdAt: Date;
 }
 
+/** One question's mark as the confirming person read it (an answer-sheet read, S4-AI-05). */
+export interface Correction {
+  readonly question: string;
+  readonly marks: number;
+}
+
 /** Who is deciding, and about what. */
 export interface DecisionContext {
   readonly tenantId: string;
   readonly userId: string;
   readonly proposal: LockedProposal;
+  /**
+   * What the person corrected before confirming, for a kind whose applier is
+   * `correctable`. The proposal itself is never edited (0055): the applier
+   * commits the corrected value and records both in what it returns.
+   */
+  readonly corrections?: readonly Correction[];
+  /** The total the person confirms, where the kind asks for one. */
+  readonly total?: number;
 }
 
 /**
@@ -55,6 +69,14 @@ export interface ProposalApplier {
    * by PermissionService - never a role name.
    */
   readonly module: string;
+
+  /**
+   * Whether a confirm may carry corrections (an answer-sheet read: the
+   * teacher fixes a misread question, then confirms). A kind without it is
+   * accepted as proposed or not at all, and a confirm that sends corrections
+   * for it is refused.
+   */
+  readonly correctable?: boolean;
 
   /**
    * Throws unless the proposal is about rows the caller reaches through their

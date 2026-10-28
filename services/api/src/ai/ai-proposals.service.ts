@@ -103,6 +103,11 @@ class Replay extends Error {
  * NO EDITING. The handoff does not specify edit-before-confirm, and 0055 makes
  * a proposal's content immutable: a person who wants a different answer
  * rejects this one, with a reason, and writes their own through the module.
+ * The one exception is a kind whose applier is `correctable` - an
+ * answer-sheet read (S4-AI-05), where checking each mark against the scan is
+ * the review itself. The teacher's corrections travel with the confirm; the
+ * applier commits them and records the model's value beside the confirmed
+ * one in `applied`. The proposal row is still exactly what the model read.
  */
 @Injectable()
 export class AiProposalsService {
@@ -124,7 +129,16 @@ export class AiProposalsService {
       return await this.db.mutate(async (client, audit) => {
         const row = await this.lock(client, proposalId, options.kind);
         const applier = await this.decider(tenantId, userId, row);
-        const context: DecisionContext = { tenantId, userId, proposal: locked(row) };
+        const correcting = body.corrections !== undefined || body.total !== undefined;
+        const context: DecisionContext = {
+          tenantId,
+          userId,
+          proposal: locked(row),
+          ...(body.corrections !== undefined
+            ? { corrections: body.corrections.map((c) => ({ question: c.question, marks: c.marks })) }
+            : {}),
+          ...(body.total !== undefined ? { total: body.total } : {}),
+        };
         await applier.reach(client, context);
 
         if (row.status === 'accepted' && row.confirmed_by === userId && options.replay !== false) {
@@ -139,6 +153,12 @@ export class AiProposalsService {
           throw new GoneException(
             `This proposal expired on ${row.expires_at.toISOString()} without a decision. ` +
               'Ask the model again, or reject it.',
+          );
+        }
+        if (correcting && !applier.correctable) {
+          throw new UnprocessableEntityException(
+            `A ${row.kind} proposal is confirmed as proposed or not at all; it takes no corrections. ` +
+              'Reject it and write your own instead.',
           );
         }
         const stale = await applier.stale(client, context);

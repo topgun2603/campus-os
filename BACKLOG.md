@@ -340,7 +340,7 @@ Weeks 9-15 - 114 items, 266.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 76 items, 223.5 engineer-days
+Weeks 15-22 - 79 items, 229 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -351,6 +351,9 @@ Weeks 15-22 - 76 items, 223.5 engineer-days
 | `S4-AI-03` | AI | 6 | Student risk model: XGBoost with SHAP evidence per flag | S4-AI-01, DEC-06 |
 | `S4-AI-04` | AI | 5 | Exam paper generation: Claude with pgvector bank retrieval | S4-AI-01, S3-DAT-02 |
 | `S4-AI-05` | AI | 6 | OCR pipeline and low-confidence teacher review queue | S4-AI-02, DEC-05 |
+| `S4-WEB-18` | WEB | 2.5 | Answer-sheet review queue in the console: scan, read, check each flagged mark against the page, confirm | S4-AI-05 |
+| `S4-AI-10` | AI | 2 | Read a whole exam overnight through the Message Batches API at half the price | S4-AI-05 |
+| `S4-API-20` | API | 1 | Purge scanned answer sheets when their retention ends | S4-AI-05 |
 | `S4-AI-06` | AI | 4 | Fee-default risk model and nudge channel recommendation | S4-AI-01, S2-DAT-02 |
 | `S4-AI-07` | AI | 5 | Content to notes to quiz pipeline with transcript ingestion | S4-AI-01, S3-OPS-01 |
 | `S4-AI-09` | AI | 3 | Embed the question bank: multilingual-e5 in the gateway image, backfill and keep current | S4-AI-04 |

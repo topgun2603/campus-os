@@ -36,8 +36,12 @@ class Kind(StrEnum):
     #: the API's ExamsService. Filed by POST /v1/papers/generate.
     PAPER = "paper"
     #: A read of one child's answer sheet for one paper. entity_type
-    #: 'exam_paper'; payload: studentId, marks? | absent?, remark?. Confirmed
-    #: into exam_mark through the API's MarksService (S4-AI-02).
+    #: 'exam_paper'; payload: studentId, scanId, questions[] {number, maxMarks,
+    #: marks|null, confidence, region|null, needsReview}, readTotal,
+    #: writtenTotal, totalMismatch, review {needed, questions, reasons}, reads[],
+    #: and marks only when the read needs no review (S4-AI-05). Confirmed, with
+    #: the teacher's corrections, into exam_mark through the API's MarksService
+    #: (S4-AI-02). Filed by POST /v1/sheets/read.
     OCR = "ocr"
     ROUTE = "route"
     #: A fee reminder for one overdue bill (S4-AI-06). entity_type 'invoice';
@@ -203,6 +207,58 @@ class PaperRequest(Wire):
     idempotency_key: str | None = Field(
         default=None, min_length=1, max_length=200, pattern=KEY_SHAPE
     )
+    supersedes: UUID | None = None
+
+
+# ------------------------------------------------------ answer-sheet reading
+
+#: What a scanned sheet may be. The API sniffed the bytes and re-encoded a
+#: photo before storing it (storage/clean-upload.ts); this is the second wall.
+SheetMediaType = Literal["image/jpeg", "image/png", "image/webp", "application/pdf"]
+
+#: Base64 of at most 20 MB (the API's PDF limit), and a little over.
+SHEET_DATA_MAX = 28_000_000
+
+
+class SheetQuestion(Wire):
+    """One question on the paper, as the sheet's marker numbered it."""
+
+    #: The paper's ordinal for it, as a string: "1", "2" ... - what is written
+    #: in the margin beside the mark.
+    number: str = Field(min_length=1, max_length=20)
+    max_marks: float = Field(gt=0, le=1000, allow_inf_nan=False)
+
+
+class SheetImage(Wire):
+    media_type: SheetMediaType
+    #: Base64, standard alphabet, no newlines. Never logged.
+    data: str = Field(min_length=4, max_length=SHEET_DATA_MAX)
+
+
+class SheetReadRequest(Wire):
+    """Read one child's marked answer sheet for one paper (S4-AI-05).
+
+    The API has already checked the person may mark this child, that the
+    child's guardian consented to AI reading (S4-API-06), and that the scan is
+    this school's. It sends the bytes: this service holds no file store, and
+    its database role reads no scan.
+    """
+
+    tenant_id: UUID
+    branch_id: UUID | None = None
+    paper_id: UUID
+    student_id: UUID
+    scan_id: UUID
+    #: For the prompt only; never logged.
+    subject_name: str = Field(min_length=1, max_length=200)
+    total_marks: float = Field(gt=0, le=1000, allow_inf_nan=False)
+    questions: list[SheetQuestion] = Field(min_length=1, max_length=200)
+    image: SheetImage
+    requested_by: UUID | None = None
+    idempotency_key: str | None = Field(
+        default=None, min_length=1, max_length=200, pattern=KEY_SHAPE
+    )
+    #: The undecided earlier read of this child's sheet that this one replaces.
     supersedes: UUID | None = None
 
 

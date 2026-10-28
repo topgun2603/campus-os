@@ -2337,6 +2337,39 @@
       "notes": "Build the review queue as the primary flow, not an exception path. Consent (S4-API-06, ADR-0018): before a sheet goes to a model, call PupilConsentService.require(client, studentId, 'ai_answer_sheet_reading') and skip the pupil with its reason; the database also refuses an ocr proposal naming a pupil without that consent in force."
     },
     {
+      "id": "S4-WEB-18",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2.5,
+      "title": "Answer-sheet review queue in the console: scan, read, check each flagged mark against the page, confirm",
+      "deps": [
+        "S4-AI-05"
+      ],
+      "notes": "Registered by S4-AI-05 (2026-10-28), which shipped the API and the gateway and no UI. On a signed-off paper: upload scans per pupil (POST /v1/exams/papers/{id}/scans), read them (POST .../scans/read; show who was skipped and why - consent missing or withdrawn, add-on off, cap reached), and the review queue (GET .../scans/review) with flagged reads first. Each read shows the scan (GET /v1/exams/scans/{id}/image) with the region each mark was read from highlighted, the model's mark and confidence per question, and the sheet's total against the questions'. Confirm through PATCH /v1/ai/proposals/{id}/confirm with a correction for every flagged question and the total when it disagreed; reject with a reason. Motion through Framer Motion; all five screen states."
+    },
+    {
+      "id": "S4-AI-10",
+      "slice": 4,
+      "area": "AI",
+      "days": 2,
+      "title": "Read a whole exam overnight through the Message Batches API at half the price",
+      "deps": [
+        "S4-AI-05"
+      ],
+      "notes": "Registered by S4-AI-05 (2026-10-28). ADR 0017 sized its costs on the batch API; S4-AI-05 reads sheets synchronously because the teacher waits for them. This adds the deferred mode: queue a paper's consented scans, submit one batch (custom_id = scan id), poll, and file each result as the same ocr proposal with the batch price recorded (cost_usd at 50%). Escalation under auto becomes a second batch of the unsure pages. Needs somewhere to hold the batch id between requests - a job row the API owns - since the AI role writes ai_proposal only."
+    },
+    {
+      "id": "S4-API-20",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Purge scanned answer sheets when their retention ends",
+      "deps": [
+        "S4-AI-05"
+      ],
+      "notes": "Registered by S4-AI-05 (2026-10-28). answer_sheet_scan (0150) records the retention rule: a scan is kept while its mark can be questioned - the exam's academic year and the school's appeal window after results are published - and no longer. Nothing deletes scans yet. Build the school's chosen period (within a platform maximum), a scheduled purge of the bytes and the row (a DELETE grant and an audit event per batch), and removal with the school's data when it leaves (ADR-0018)."
+    },
+    {
       "id": "S4-AI-06",
       "slice": 4,
       "area": "AI",

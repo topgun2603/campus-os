@@ -85,6 +85,42 @@ export interface PaperDraftRequest {
   supersedes?: string;
 }
 
+/** POST /v1/sheets/read's body (SheetReadRequest in contract.py). S4-AI-05. */
+export interface SheetReadRequest {
+  tenantId: string;
+  branchId: string | null;
+  paperId: string;
+  studentId: string;
+  scanId: string;
+  subjectName: string;
+  totalMarks: number;
+  questions: { number: string; maxMarks: number }[];
+  /** The scan's bytes, base64. Never logged. */
+  image: { mediaType: string; data: string };
+  requestedBy: string;
+  idempotencyKey?: string;
+  supersedes?: string;
+}
+
+/**
+ * The gateway said no to one sheet, in its own words. `code` is its stable
+ * error (addon_disabled, addon_cap_reached, refused, invalid_model_output ...)
+ * so the batch can tell "stop: the add-on is off" from "skip this pupil".
+ */
+export class SheetReadRefused extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'SheetReadRefused';
+  }
+}
+
+/** One sheet, read by the model at most three times (auto escalates), and slack. */
+const SHEET_TIMEOUT_MS = 400_000;
+
 /** The gateway could not embed: down, no model, or an answer that is not a vector. */
 export class EmbeddingUnavailableError extends Error {
   constructor(reason: string) {
@@ -219,6 +255,58 @@ export class AiGatewayClient {
       throw new EmbeddingUnavailableError('AI gateway answered with something that is not a vector.');
     }
     return { model: parsed.model, vectors };
+  }
+
+  /**
+   * POST /v1/sheets/read: one child's marked answer sheet, read by Claude and
+   * filed as a proposal of kind 'ocr' (S4-AI-05). Every refusal is a
+   * SheetReadRefused with the gateway's status, code and words; the batch
+   * decides whether it ends the batch or skips one pupil.
+   */
+  async readSheet(body: SheetReadRequest): Promise<{ proposal: GatewayProposal; replayed: boolean }> {
+    const token = process.env['AI_SERVICE_TOKEN'];
+    if (!token) {
+      this.logger.error('AI_SERVICE_TOKEN is not set; the AI gateway cannot be called.');
+      throw new SheetReadRefused(503, 'not_configured', 'The AI service is not configured for this deployment.');
+    }
+    const requestId = currentRequestId();
+    let response: Response;
+    try {
+      response = await fetch(`${this.base()}/v1/sheets/read`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${token}`,
+          ...(requestId ? { 'x-request-id': requestId } : {}),
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(SHEET_TIMEOUT_MS),
+      });
+    } catch (error) {
+      this.logger.error(`AI gateway unreachable at ${this.base()}: ${(error as Error).message}`);
+      throw new SheetReadRefused(503, 'unavailable', 'The AI service could not be reached. Nothing was read.');
+    }
+    const text = await response.text().catch(() => '');
+    if (response.status === 200 || response.status === 201) {
+      const parsed = JSON.parse(text) as { proposal: GatewayProposal };
+      return { proposal: parsed.proposal, replayed: response.status === 200 };
+    }
+    let message = '';
+    let code = '';
+    try {
+      const said = JSON.parse(text) as { message?: unknown; error?: unknown };
+      message = typeof said.message === 'string' ? said.message.slice(0, 500) : '';
+      code = typeof said.error === 'string' ? said.error : '';
+    } catch {
+      message = '';
+    }
+    // 502 and 504 are the model's failures, said by the gateway; any other 5xx, or
+    // our own token refused, is the gateway itself not working.
+    if (response.status === 401 || (response.status >= 500 && response.status !== 502 && response.status !== 504)) {
+      this.logger.error(`AI gateway answered ${response.status} to a sheet read`);
+      throw new SheetReadRefused(503, 'unavailable', 'The AI service is not answering. Nothing was read.');
+    }
+    throw new SheetReadRefused(response.status, code || 'refused', message || 'The AI service refused this sheet.');
   }
 
   async draftPaper(body: PaperDraftRequest): Promise<{ proposal: GatewayProposal; replayed: boolean }> {
