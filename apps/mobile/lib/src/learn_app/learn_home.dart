@@ -11,6 +11,7 @@ import '../learn/learn_widgets.dart';
 import '../theme/ais_tokens.dart';
 import '../theme/learn_style.dart';
 import '../ui/kit.dart';
+import 'shorts/shorts_tab.dart';
 import 'learn_arrival.dart';
 import 'learn_course_parts.dart';
 import 'learn_kit.dart';
@@ -42,7 +43,7 @@ class LearnHome extends ConsumerStatefulWidget {
 const double learnNavClearance = AisSpace.section;
 
 /// The learning app's tabs, by the id a link names.
-const List<String> learnTabs = ['home', 'explore', 'you'];
+const List<String> learnTabs = ['home', 'explore', 'shorts', 'you'];
 
 class _LearnHomeState extends ConsumerState<LearnHome> {
   late int _index = _named(widget.tab) ?? 0;
@@ -99,6 +100,7 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
                   child: _built.contains(i)
                       ? switch (destinations[i].id) {
                           'explore' => const LearnExploreTab(),
+                          'shorts' => ShortsTab(visible: i == _index),
                           'you' => const LearnYouTab(),
                           _ => _HomeTab(onExplore: () => _select(1)),
                         }

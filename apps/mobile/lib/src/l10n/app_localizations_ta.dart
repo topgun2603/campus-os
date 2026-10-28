@@ -5243,4 +5243,75 @@ class AppLocalizationsTa extends AppLocalizations {
   String learnWithdrawn(String name) {
     return '$name இன் சுயவிவரம் நீக்கப்பட்டது.';
   }
+
+  @override
+  String get navShorts => 'ஷார்ட்ஸ்';
+
+  @override
+  String get shortsEmptyTitle => 'இன்னும் ஷார்ட்ஸ் இல்லை';
+
+  @override
+  String get shortsEmptyBody =>
+      'ஆசிரியர்கள் தங்கள் முதல் ஷார்ட்ஸைப் பதிவு செய்கிறார்கள். விரைவில் மீண்டும் பாருங்கள்.';
+
+  @override
+  String get shortsErrorTitle => 'ஷார்ட்ஸ் ஏற்றப்படவில்லை';
+
+  @override
+  String get shortsOfflineBody =>
+      'ஷார்ட்ஸுக்கு இணைப்பு தேவை. இணைப்பு வந்ததும் இயங்கும்.';
+
+  @override
+  String get shortsViewCourse => 'பாடத்தைப் பார்';
+
+  @override
+  String get shortsTapUnmute => 'ஒலிக்குத் தட்டவும்';
+
+  @override
+  String get shortsReport => 'புகார்';
+
+  @override
+  String get shortsReportTitle => 'இந்த ஷார்ட்டைப் புகாரளி';
+
+  @override
+  String get shortsReportBody =>
+      'என்ன தவறு என்று சொல்லுங்கள். எங்கள் குழு ஒவ்வொரு புகாரையும் பார்க்கும்.';
+
+  @override
+  String get shortsReportSend => 'புகாரை அனுப்பு';
+
+  @override
+  String get shortsReportSent => 'நன்றி. எங்கள் குழு இதைப் பார்க்கும்.';
+
+  @override
+  String get shortsReportAlready =>
+      'இந்த ஷார்ட்டை ஏற்கெனவே புகாரளித்துவிட்டீர்கள்.';
+
+  @override
+  String get shortsReportSignIn => 'புகாரளிக்க உள்நுழைக.';
+
+  @override
+  String get shortsReportFailed =>
+      'புகார் அனுப்பப்படவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String get shortsReasonMisleading => 'தவறான தகவல்';
+
+  @override
+  String get shortsReasonInappropriate => 'பொருத்தமற்றது';
+
+  @override
+  String get shortsReasonCopyright => 'பதிப்புரிமை';
+
+  @override
+  String get shortsReasonUnsafe => 'குழந்தைகளுக்குப் பாதுகாப்பற்றது';
+
+  @override
+  String get shortsReasonSpam => 'ஸ்பேம்';
+
+  @override
+  String get shortsReasonOther => 'வேறு ஏதோ';
+
+  @override
+  String get shortsPlayFailed => 'இந்த ஷார்ட் இயங்கவில்லை.';
 }

@@ -241,6 +241,12 @@ List<AisDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
           selectedIcon: Icons.explore_rounded,
         ),
         AisDestination(
+          id: 'shorts',
+          label: l.navShorts,
+          icon: Icons.slow_motion_video_outlined,
+          selectedIcon: Icons.slow_motion_video_rounded,
+        ),
+        AisDestination(
           id: 'you',
           label: l.navYou,
           icon: Icons.person_outline_rounded,

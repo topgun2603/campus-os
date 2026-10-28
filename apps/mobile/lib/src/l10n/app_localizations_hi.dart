@@ -5237,4 +5237,74 @@ class AppLocalizationsHi extends AppLocalizations {
   String learnWithdrawn(String name) {
     return '$name की प्रोफ़ाइल हटा दी गई।';
   }
+
+  @override
+  String get navShorts => 'शॉर्ट्स';
+
+  @override
+  String get shortsEmptyTitle => 'अभी कोई शॉर्ट नहीं';
+
+  @override
+  String get shortsEmptyBody =>
+      'शिक्षक अपने पहले शॉर्ट्स बना रहे हैं। जल्द ही फिर देखें।';
+
+  @override
+  String get shortsErrorTitle => 'शॉर्ट्स लोड नहीं हुए';
+
+  @override
+  String get shortsOfflineBody =>
+      'शॉर्ट्स के लिए इंटरनेट चाहिए। वापस ऑनलाइन होते ही चलेंगे।';
+
+  @override
+  String get shortsViewCourse => 'कोर्स देखें';
+
+  @override
+  String get shortsTapUnmute => 'आवाज़ के लिए टैप करें';
+
+  @override
+  String get shortsReport => 'शिकायत';
+
+  @override
+  String get shortsReportTitle => 'इस शॉर्ट की शिकायत करें';
+
+  @override
+  String get shortsReportBody =>
+      'बताएँ क्या गलत है। हमारी टीम हर शिकायत देखती है।';
+
+  @override
+  String get shortsReportSend => 'शिकायत भेजें';
+
+  @override
+  String get shortsReportSent => 'धन्यवाद। हमारी टीम इसे देखेगी।';
+
+  @override
+  String get shortsReportAlready =>
+      'आप इस शॉर्ट की शिकायत पहले ही कर चुके हैं।';
+
+  @override
+  String get shortsReportSignIn => 'शिकायत करने के लिए साइन इन करें।';
+
+  @override
+  String get shortsReportFailed => 'शिकायत नहीं गई। फिर कोशिश करें।';
+
+  @override
+  String get shortsReasonMisleading => 'भ्रामक';
+
+  @override
+  String get shortsReasonInappropriate => 'अनुचित';
+
+  @override
+  String get shortsReasonCopyright => 'कॉपीराइट';
+
+  @override
+  String get shortsReasonUnsafe => 'बच्चों के लिए असुरक्षित';
+
+  @override
+  String get shortsReasonSpam => 'स्पैम';
+
+  @override
+  String get shortsReasonOther => 'कुछ और';
+
+  @override
+  String get shortsPlayFailed => 'यह शॉर्ट नहीं चल सका।';
 }

@@ -10,6 +10,11 @@ abstract class LessonVideo extends ChangeNotifier {
   Future<void> pause();
   Future<void> seekTo(Duration position);
 
+  /// A short plays muted until tapped, and loops (S4-MOB-05). A lesson needs
+  /// neither, so a player that cannot do them does nothing.
+  Future<void> setVolume(double volume) async {}
+  Future<void> setLooping(bool looping) async {}
+
   bool get isInitialized;
   bool get isPlaying;
   bool get hasError;
@@ -44,6 +49,10 @@ class VideoPlayerLessonVideo extends LessonVideo {
   Future<void> pause() => _controller.pause();
   @override
   Future<void> seekTo(Duration position) => _controller.seekTo(position);
+  @override
+  Future<void> setVolume(double volume) => _controller.setVolume(volume);
+  @override
+  Future<void> setLooping(bool looping) => _controller.setLooping(looping);
 
   @override
   bool get isInitialized => _controller.value.isInitialized;

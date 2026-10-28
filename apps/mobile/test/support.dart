@@ -1,3 +1,4 @@
+import 'package:ai_school_mobile/src/learn_app/shorts/shorts_gateway.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -47,6 +48,7 @@ import 'learn_open_fakes.dart';
 import 'parent_fakes.dart';
 import 'mirror_fakes.dart';
 import 'student_fakes.dart';
+import 'shorts_fakes.dart';
 
 /// The auth API, faked. The code is [goodCode]; anything else is refused.
 class FakeAuthGateway implements AuthGateway {
@@ -198,6 +200,8 @@ Future<ProviderContainer> pumpApp(
   FakeOpenGateway? open,
   FakeCheckoutLauncher? checkout,
   FakeVideos? videos,
+  // The learning app's Shorts tab (S4-MOB-05): a feed with one short unless a test brings its own.
+  FakeShortsGateway? shorts,
   int build = 0,
   Future<void> Function(Uri)? storeLauncher,
   FakeParentGateway? parent,
@@ -260,6 +264,7 @@ Future<ProviderContainer> pumpApp(
       checkoutLauncherProvider.overrideWithValue(
         checkout ?? FakeCheckoutLauncher(),
       ),
+      shortsGatewayProvider.overrideWithValue(shorts ?? FakeShortsGateway()),
       lessonVideoFactoryProvider.overrideWithValue(
         (videos ?? FakeVideos()).create,
       ),

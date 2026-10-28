@@ -5241,4 +5241,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String learnWithdrawn(String name) {
     return '$name\'s profile was removed.';
   }
+
+  @override
+  String get navShorts => 'Shorts';
+
+  @override
+  String get shortsEmptyTitle => 'No shorts yet';
+
+  @override
+  String get shortsEmptyBody =>
+      'Teachers are recording their first shorts. Check back soon.';
+
+  @override
+  String get shortsErrorTitle => 'Shorts did not load';
+
+  @override
+  String get shortsOfflineBody =>
+      'Shorts need a connection. They play as soon as you are back online.';
+
+  @override
+  String get shortsViewCourse => 'View course';
+
+  @override
+  String get shortsTapUnmute => 'Tap for sound';
+
+  @override
+  String get shortsReport => 'Report';
+
+  @override
+  String get shortsReportTitle => 'Report this short';
+
+  @override
+  String get shortsReportBody =>
+      'Tell us what is wrong. Our team reviews every report.';
+
+  @override
+  String get shortsReportSend => 'Send report';
+
+  @override
+  String get shortsReportSent => 'Thank you. Our team will look at it.';
+
+  @override
+  String get shortsReportAlready => 'You have already reported this short.';
+
+  @override
+  String get shortsReportSignIn => 'Sign in to report a short.';
+
+  @override
+  String get shortsReportFailed => 'The report did not go through. Try again.';
+
+  @override
+  String get shortsReasonMisleading => 'Misleading';
+
+  @override
+  String get shortsReasonInappropriate => 'Inappropriate';
+
+  @override
+  String get shortsReasonCopyright => 'Copyright';
+
+  @override
+  String get shortsReasonUnsafe => 'Unsafe for children';
+
+  @override
+  String get shortsReasonSpam => 'Spam';
+
+  @override
+  String get shortsReasonOther => 'Something else';
+
+  @override
+  String get shortsPlayFailed => 'This short could not play.';
 }

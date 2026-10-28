@@ -8061,6 +8061,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}\'s profile was removed.'**
   String learnWithdrawn(String name);
+
+  /// No description provided for @navShorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorts'**
+  String get navShorts;
+
+  /// No description provided for @shortsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No shorts yet'**
+  String get shortsEmptyTitle;
+
+  /// No description provided for @shortsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Teachers are recording their first shorts. Check back soon.'**
+  String get shortsEmptyBody;
+
+  /// No description provided for @shortsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorts did not load'**
+  String get shortsErrorTitle;
+
+  /// No description provided for @shortsOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorts need a connection. They play as soon as you are back online.'**
+  String get shortsOfflineBody;
+
+  /// No description provided for @shortsViewCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'View course'**
+  String get shortsViewCourse;
+
+  /// No description provided for @shortsTapUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap for sound'**
+  String get shortsTapUnmute;
+
+  /// No description provided for @shortsReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get shortsReport;
+
+  /// No description provided for @shortsReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this short'**
+  String get shortsReportTitle;
+
+  /// No description provided for @shortsReportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what is wrong. Our team reviews every report.'**
+  String get shortsReportBody;
+
+  /// No description provided for @shortsReportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get shortsReportSend;
+
+  /// No description provided for @shortsReportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. Our team will look at it.'**
+  String get shortsReportSent;
+
+  /// No description provided for @shortsReportAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'You have already reported this short.'**
+  String get shortsReportAlready;
+
+  /// No description provided for @shortsReportSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to report a short.'**
+  String get shortsReportSignIn;
+
+  /// No description provided for @shortsReportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The report did not go through. Try again.'**
+  String get shortsReportFailed;
+
+  /// No description provided for @shortsReasonMisleading.
+  ///
+  /// In en, this message translates to:
+  /// **'Misleading'**
+  String get shortsReasonMisleading;
+
+  /// No description provided for @shortsReasonInappropriate.
+  ///
+  /// In en, this message translates to:
+  /// **'Inappropriate'**
+  String get shortsReasonInappropriate;
+
+  /// No description provided for @shortsReasonCopyright.
+  ///
+  /// In en, this message translates to:
+  /// **'Copyright'**
+  String get shortsReasonCopyright;
+
+  /// No description provided for @shortsReasonUnsafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsafe for children'**
+  String get shortsReasonUnsafe;
+
+  /// No description provided for @shortsReasonSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam'**
+  String get shortsReasonSpam;
+
+  /// No description provided for @shortsReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get shortsReasonOther;
+
+  /// No description provided for @shortsPlayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This short could not play.'**
+  String get shortsPlayFailed;
 }
 
 class _AppLocalizationsDelegate
