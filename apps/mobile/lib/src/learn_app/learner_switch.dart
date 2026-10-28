@@ -21,7 +21,8 @@ final openFamilyProvider = FutureProvider<OpenFamily>((ref) {
 
 /// Who the learning app is learning for, as chosen: a child profile's id, or
 /// null for the parent themselves. Kept on the phone, so the app opens on
-/// the same learner, and removed with the session.
+/// the same learner, and removed with the session. Part of the open learners'
+/// family flow (S3-MOB-21).
 final chosenLearnerProvider = NotifierProvider<ChosenLearner, String?>(
   ChosenLearner.new,
 );
