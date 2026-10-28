@@ -4435,6 +4435,103 @@
         "S4-API-17"
       ],
       "notes": "S4-PUB-09 lets a creator edit their bio, subjects and photo, but those live in the creator tenant, which a signed-out visitor cannot read. This item copies them into the open learning tenant as market_seller_profile whenever the creator saves (migration 0193), and renames the creator on their catalogue entries when the display name changes. GET /v1/market/creators/{slug} gains bio, subjects and a photo version; GET /v1/market/creators/{slug}/photo serves the photograph publicly, cached, and only when its key belongs to that seller. The marketplace teacher page and the course page's teacher card show them."
+    },
+    {
+      "id": "S4-API-26",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Shorts: a creator uploads a vertical clip, submits it, and it waits for review",
+      "deps": [
+        "S4-API-14",
+        "S3-API-03"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. Schema in the creator tenant (short: caption, optional linked course of their own, the video through the lesson pipeline: Mux direct upload). The ready webhook records duration and aspect ratio; landscape, square or over 60 s is refused with a reason. Submit writes the public copy into the open tenant (market_short, pending). Endpoints for the studio: create, upload URL, edit caption and linked course, submit, withdraw, list with status. Audit on every change; cross-tenant test."
+    },
+    {
+      "id": "S4-API-27",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Shorts: the platform reviews them, and the public feed plays the approved ones",
+      "deps": [
+        "S4-API-26",
+        "S4-API-19"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. Platform review endpoints on the short queue (approve; reject with a reason the creator sees), audited in both tenants. Public GET /v1/market/shorts (newest first, cursor) with teacher name, photo version and the linked course card; GET /v1/market/shorts/{id}/playback issues a short-lived signed token for a listed short only. Learners report a short into the flagged-content queue; delist and creator suspension take shorts off the feed. A view count starts here for later ranking."
+    },
+    {
+      "id": "S4-PUB-10",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "Studio Shorts: upload a vertical clip, caption it, link a course and send it for review",
+      "deps": [
+        "S4-API-26",
+        "S4-PUB-06"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts tab in the studio: grid of the creator's shorts with status chips (processing, needs fixing with the reason, in review, live, rejected with the reason), an upload with progress and a vertical preview, caption and a Select of their own courses, submit and withdraw. All five states; Tailwind + shadcn, light."
+    },
+    {
+      "id": "S4-PUB-11",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2.5,
+      "title": "Shorts on the marketplace site: a vertical swipe feed and a Shorts rail on the home page",
+      "deps": [
+        "S4-API-27",
+        "S4-PUB-08"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. /shorts: full-height vertical player, one short per screen with scroll snap, autoplay muted with tap to unmute, the teacher (photo, name, link to their page), caption, and a View course button. Keyboard and swipe; reduced motion respected. A Shorts rail on the home page. Report a short. All five states; screenshots at 1440 and 375."
+    },
+    {
+      "id": "S4-WEB-21",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Shorts review in the platform console: approve or reject what creators submit",
+      "deps": [
+        "S4-API-27",
+        "S4-WEB-14"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts queue next to the course review queue: a vertical preview, the caption, the creator and the linked course; approve, or reject with a reason; history. Audited. Follows the console design rules (cards, stat row, shadcn)."
+    },
+    {
+      "id": "S4-MOB-05",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2.5,
+      "title": "Shorts in the learning app: a Shorts tab that swipes vertical clips",
+      "deps": [
+        "S4-API-27",
+        "S4-MOB-02"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts tab in the learn flavour's bottom navigation: vertical PageView, autoplay the visible clip, pause off screen, tap to pause, the teacher and View course; report. Holds at 320 dp and 200% text; en, hi, ta."
+    },
+    {
+      "id": "S4-PUB-12",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1.5,
+      "title": "Vertical lessons: the course player frames a vertical lesson, and the builder marks it",
+      "deps": [
+        "S4-API-26",
+        "S4-PUB-04",
+        "S4-PUB-06"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. The lesson ready event already records aspect ratio (S4-API-26). The web player shows a vertical lesson in a phone-shaped frame with the curriculum beside it; the course builder shows a Vertical badge; the course page says how many lessons are vertical."
+    },
+    {
+      "id": "S4-MOB-06",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Vertical lessons in the learning app's player",
+      "deps": [
+        "S4-PUB-12",
+        "S4-MOB-05"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. The learn app's lesson player fills the screen for a vertical lesson instead of letterboxing it."
     }
   ]
 }
