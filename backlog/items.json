@@ -4403,6 +4403,15 @@
         "S3-DAT-07"
       ],
       "notes": "Found by S3-DAT-07 (the sandbox year seed), opening each module as its role. POST /v1/platform/tenants/{id}/sandbox-reset (S4-API-22) restores the data of seedDemoSchool, which is people and classes. It deletes every tenant row and replays only the people, so after S3-DAT-07 a reset throws away the year (fees, invoices, attendance, exam, payroll, library, hostel, event) and the sandbox is back to empty screens until somebody remembers to run pnpm seed:year. The reset should replay the year as well. Move seed-year.ts behind the same shared module as demo-school.ts so both run from one place. seed-year drives the running API, so the reset needs either an in-process caller or the year steps rewritten on the services. Tests: reset then re-seed gives the same counts as a first run; a non-sandbox tenant is still refused."
+    },
+    {
+      "id": "S4-API-24",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Demo logins for local testing: a fixed OTP for listed phone numbers, refused at boot in production",
+      "deps": [],
+      "notes": "Owner request 2026-10-28. Opt-in env DEV_FIXED_OTP_CODE (6 digits) and DEV_FIXED_OTP_PHONES (E.164 list); for listed phones only generateOtpCode returns the fixed code. Rate limits, attempts, expiry and audit unchanged. API exits at boot if set while NODE_ENV/APP_ENV/DEPLOY_ENV/DEPLOYMENT_ENV/ENVIRONMENT is production; loud WARN at boot (numbers, never the code); the logging sender omits the fixed code. Tests: fixed code for listed phone, random for unlisted, boot refused in production. Documented in .env.example."
     }
   ]
 }

@@ -13,6 +13,7 @@ import { createLogger } from './observability/logger';
 import { sentryEnabled } from './observability/sentry';
 import { buildOpenApiDocument } from './openapi';
 import { applyServerTimeouts } from './server-timeouts';
+import { readDevFixedOtp } from './auth/dev-fixed-otp';
 
 /*
  * API_PORT first, then PORT, then 3000.
@@ -52,6 +53,22 @@ async function bootstrap(): Promise<void> {
    */
   const logger = createLogger();
   Logger.overrideLogger(logger);
+
+  // First, so a production deployment with a predictable login code never
+  // gets as far as reporting anything else.
+  try {
+    const fixedOtp = readDevFixedOtp();
+    if (fixedOtp) {
+      // Phones are listed, the code never is.
+      new Logger('bootstrap').warn(
+        `DEV FIXED OTP IS ACTIVE for ${fixedOtp.phones.size} number(s): ${[...fixedOtp.phones].join(', ')}. ` +
+          'Their sign-in code is predictable. Local testing only - never enable this on a shared or real deployment.',
+      );
+    }
+  } catch (err) {
+    new Logger('bootstrap').error((err as Error).message);
+    process.exit(1);
+  }
 
   const required: readonly string[] =
     process.env['NODE_ENV'] === 'production'
