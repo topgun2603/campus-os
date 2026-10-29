@@ -4719,6 +4719,17 @@
         "S4-API-33"
       ],
       "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. The lesson screen opens a PDF inline and other files in the phone's viewer, renders text lessons with formulas, takes quizzes (answers kept on the phone until submitted, safe to replay with an idempotency key), and hands in assignments with files from the phone or camera. Progress as on the website. Five screen states each; goldens. Tests per type, offline paths included."
+    },
+    {
+      "id": "S4-PUB-17",
+      "slice": 4,
+      "area": "PUB",
+      "days": 0.25,
+      "title": "The studio keeps text and quiz lessons: the course builder no longer drops them, so a playlist save cannot remove them",
+      "deps": [
+        "S4-PUB-14"
+      ],
+      "notes": "Found while building S4-PUB-15 (2026-10-29). The builder read lessons through a list of known kinds that S4-PUB-14 did not extend, so a text lesson vanished from the builder on reload, and the next playlist save would have taken it out of the course. The list now has text and quiz; a test reads every kind back."
     }
   ]
 }

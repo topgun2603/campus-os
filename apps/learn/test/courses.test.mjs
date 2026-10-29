@@ -416,3 +416,14 @@ test('a picture for the body: checked here, passed through, answered with its Ma
   const big = await bff.uploadTextImage(TEXT_ID, new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: 'image/png' }), 'big.png', teacher(), fakeApi({}).ctx);
   assert.equal(big.body.fields.image, 'size');
 });
+
+test('the builder keeps every lesson kind, so saving the playlist never drops a text lesson or a quiz', () => {
+  const lessons = model.readLessons(
+    [
+      { contentItemId: C1, position: 1, title: 'Film', kind: 'video', isRequired: true, lockedUntilPreviousComplete: false, durationSeconds: 60 },
+      { contentItemId: C2, position: 2, title: 'Reading', kind: 'text', isRequired: true, lockedUntilPreviousComplete: false },
+      { contentItemId: TEXT_ID, position: 3, title: 'Check', kind: 'quiz', isRequired: true, lockedUntilPreviousComplete: false },
+    ],
+  );
+  assert.deepEqual(lessons.map((l) => l.kind), ['video', 'text', 'quiz']);
+});

@@ -94,7 +94,9 @@ export const languageName = (code: string): string => LANGUAGES.find((l) => l.co
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
 const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : null);
 const STATUSES = ['draft', 'published', 'archived'] as const;
-const KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint'] as const;
+// Text (S4-PUB-14) and quiz (S4-PUB-15) lessons too: a kind missing here is dropped from the
+// builder, and the next playlist save would take it out of the course.
+const KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text', 'quiz'] as const;
 
 /** The API's playlist, in position order, with each lesson's film. Unknown kinds are dropped, not guessed. */
 export function readLessons(raw: unknown): StudioLesson[] {
