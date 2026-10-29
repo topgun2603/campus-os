@@ -4741,6 +4741,101 @@
         "S4-PUB-16"
       ],
       "notes": "Owner feedback 2026-10-29: the native dropdowns looked bad. The quiz builder (attempts, question type, points), the assignment brief (suggested days, what it takes) and the submission review (feedback, score) now use the shadcn Select, Checkbox, Slider, Input and Textarea, so every control in the studio shares one look."
+    },
+    {
+      "id": "S4-API-34",
+      "slice": 4,
+      "area": "API",
+      "days": 2.5,
+      "title": "Course reviews in the API: a buyer rates a course 1-5 with words, the creator replies once, and every list pages and filters",
+      "deps": [
+        "S4-API-17",
+        "S4-API-19"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" One review per purchase, by the account that holds it (a parent writes for a child's seat: children never sign up). Stars 1-5 and up to 2000 characters; editable, and an edit is audited. The creator posts one public reply. Public on the course page: GET /v1/open/courses/{id}/reviews (filters: stars, with words; sort: newest, highest, lowest) and a summary (average, count, count per star) carried on the catalogue entry. Creator: GET /v1/creator/reviews across their courses (filters: course, stars, replied; search). Platform: hide a review with a reason, through the flagged-content queue (S4-API-19). List contract (shared by every list in these items): ?page=1&pageSize=20 (max 100), ?sort=field:asc|desc from a whitelist, named filters, ?q= search; the answer is { items, total, page, pageSize }. Offset paging, because the tables page by number and show a total. Every write audited in the open tenant. Tests: a non-buyer is refused, a second review is refused, a hidden review leaves the list and the average, cross-tenant zero rows, paging and filters."
+    },
+    {
+      "id": "S4-PUB-19",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "A data-table kit on the website: TanStack Query and Table, server paging, sorting, filters, column choice and the state in the URL",
+      "deps": [
+        "S4-PUB-06"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" @tanstack/react-query and @tanstack/react-table in apps/learn, drawn with shadcn on the site tokens. One <DataTable> fed by the list contract: server-side page, page size, sort and filters; a search box; faceted filters (a popover of checkboxes with counts); a date range (the S4-PUB-07 calendar); show and hide columns, density, and a per-table saved view in localStorage; every choice in the URL so a link reopens the same list. On a phone the rows become cards. Loading keeps the table's shape (skeleton rows), plus empty, filtered-to-nothing, offline, error and no-permission states. A <DataList> for learner-facing feeds (reviews, doubts) on the same Query hooks with \"load more\". Tests: the URL round-trip, a filter resets to page 1, a stale page is not shown while the next loads."
+    },
+    {
+      "id": "S4-PUB-20",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2.5,
+      "title": "Reviews on the website: rate a course from My learning, read them on the course page, and answer them in the studio",
+      "deps": [
+        "S4-API-34",
+        "S4-PUB-19"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The course page: the average, the bars per star, and the reviews with star and sort filters, paged. My learning and the player: \"Rate this course\" (stars and words), editable. Studio \"Reviews\": a TanStack table across the creator's courses - course, stars, replied, search, date range - and a reply dialog. Screenshots of every state before merging."
+    },
+    {
+      "id": "S4-API-35",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Course doubts in the API: a buyer asks on a course or a lesson, the creator and other buyers comment, and the creator marks it answered",
+      "deps": [
+        "S4-API-17",
+        "S4-API-19"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" A doubt belongs to a course and optionally a lesson; title, body (Markdown with maths, as text lessons) and up to 3 pictures. Comments are the thread under it, by the creator or any buyer of the course; the creator's are marked. The asker or the creator marks it answered, choosing the comment that answered it. Seen only by the course's buyers and its creator. Learner: GET /v1/open/courses/{id}/doubts (filters: lesson, answered, mine; sort: newest, most comments; search). Creator: GET /v1/creator/doubts across courses (filters: course, lesson, answered, waiting since; search). Report a doubt or a comment into the flagged-content queue; the platform can hide either. List contract (shared by every list in these items): ?page=1&pageSize=20 (max 100), ?sort=field:asc|desc from a whitelist, named filters, ?q= search; the answer is { items, total, page, pageSize }. Offset paging, because the tables page by number and show a total. Comments page by cursor in time order. Audited, idempotent create with a key (the app queues offline). Tests: a non-buyer sees and posts nothing, a hidden comment leaves the thread, cross-tenant zero rows."
+    },
+    {
+      "id": "S4-PUB-21",
+      "slice": 4,
+      "area": "PUB",
+      "days": 3,
+      "title": "Doubts on the website: a Doubts tab in the player for the course and the lesson, and a studio inbox to answer them",
+      "deps": [
+        "S4-API-35",
+        "S4-PUB-19"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" Player tab \"Doubts\": this lesson's or the whole course's, filters (answered, mine) and search, a thread with comments, ask with the text editor's Markdown and maths. Studio \"Doubts\": a TanStack table - course, lesson, waiting/answered, waiting since, search - opening the thread to comment and mark answered."
+    },
+    {
+      "id": "S4-PUB-22",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "The studio lists page and filter on the server: courses, submissions, sales and shorts on the data-table kit",
+      "deps": [
+        "S4-PUB-19"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The studio's existing lists read whole arrays. Their API endpoints take the list contract (S4-API-34 notes) - courses (status, category, search), assignment submissions (state, course, search), sales (date range, course, refunded), shorts (status) - and the pages move onto <DataTable>."
+    },
+    {
+      "id": "S4-MOB-10",
+      "slice": 4,
+      "area": "MOB",
+      "days": 3,
+      "title": "The Learn app: rate a course, read its reviews, and ask and follow doubts, each list paged and filtered",
+      "deps": [
+        "S4-API-34",
+        "S4-API-35",
+        "S4-MOB-09"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" Course page: average, bars per star, reviews with star filter, paged as you scroll. Rate from the course once bought. Lesson page and course page: Doubts with answered and mine filters, a thread with comments, ask and comment queued offline under an idempotency key. Five states each, goldens, en/hi/ta."
+    },
+    {
+      "id": "S4-WEB-23",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables",
+      "deps": [
+        "S4-API-34",
+        "S4-API-35"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The console already uses @tanstack/react-table. A reported review, doubt or comment joins the S4-API-19 queue with its course; hide or dismiss with a reason; a table of all reviews and doubts per course with the list contract's filters."
     }
   ]
 }

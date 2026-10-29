@@ -348,7 +348,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 115 items, 299.5 engineer-days
+Weeks 15-22 - 123 items, 319 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -469,3 +469,11 @@ Weeks 15-22 - 115 items, 299.5 engineer-days
 | `S4-MOB-09` | MOB | 3 | The Learn app plays every lesson type: files, text, quizzes and assignments | S4-PUB-13, S4-API-31, S4-API-32, S4-API-33 |
 | `S4-PUB-17` | PUB | 0.25 | The studio keeps text and quiz lessons: the course builder no longer drops them, so a playlist save cannot remove them | S4-PUB-14 |
 | `S4-PUB-18` | PUB | 0.25 | Studio form controls are shadcn: dropdowns, checkboxes, the pass-mark slider and the score field | S4-PUB-16 |
+| `S4-API-34` | API | 2.5 | Course reviews in the API: a buyer rates a course 1-5 with words, the creator replies once, and every list pages and filters | S4-API-17, S4-API-19 |
+| `S4-PUB-19` | PUB | 2 | A data-table kit on the website: TanStack Query and Table, server paging, sorting, filters, column choice and the state in the URL | S4-PUB-06 |
+| `S4-PUB-20` | PUB | 2.5 | Reviews on the website: rate a course from My learning, read them on the course page, and answer them in the studio | S4-API-34, S4-PUB-19 |
+| `S4-API-35` | API | 3 | Course doubts in the API: a buyer asks on a course or a lesson, the creator and other buyers comment, and the creator marks it answered | S4-API-17, S4-API-19 |
+| `S4-PUB-21` | PUB | 3 | Doubts on the website: a Doubts tab in the player for the course and the lesson, and a studio inbox to answer them | S4-API-35, S4-PUB-19 |
+| `S4-PUB-22` | PUB | 2 | The studio lists page and filter on the server: courses, submissions, sales and shorts on the data-table kit | S4-PUB-19 |
+| `S4-MOB-10` | MOB | 3 | The Learn app: rate a course, read its reviews, and ask and follow doubts, each list paged and filtered | S4-API-34, S4-API-35, S4-MOB-09 |
+| `S4-WEB-23` | WEB | 1.5 | Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables | S4-API-34, S4-API-35 |
