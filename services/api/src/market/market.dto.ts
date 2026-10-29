@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 
-export const MARKET_SORTS = ['relevance', 'newest', 'price_asc', 'price_desc'] as const;
+export const MARKET_SORTS = ['relevance', 'newest', 'price_asc', 'price_desc', 'rating'] as const;
 
 export class MarketCoursesQuery {
   @ApiPropertyOptional({ description: 'Words in the title, summary, subject or seller.', maxLength: 100 })
@@ -85,6 +85,9 @@ export class MarketCourse {
   @ApiProperty({ description: 'What is charged: price plus GST.' }) totalPaise!: number;
   @ApiProperty({ type: MarketSeller }) seller!: MarketSeller;
   @ApiProperty({ format: 'date-time' }) listedAt!: string;
+  @ApiPropertyOptional({ nullable: true, type: Number, description: 'Average stars to one decimal; null with no reviews (S4-API-34).' })
+  ratingAverage!: number | null;
+  @ApiProperty({ description: 'Visible reviews.' }) ratingCount!: number;
 }
 
 export class MarketCoursePage {

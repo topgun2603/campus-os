@@ -8986,6 +8986,30 @@
         ],
         "type": "object"
       },
+      "CourseRatingSummary": {
+        "properties": {
+          "average": {
+            "description": "To one decimal. Null with no reviews.",
+            "nullable": true,
+            "type": "number"
+          },
+          "byStars": {
+            "description": "How many gave 1, 2, 3, 4 and 5 stars, in that order.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count",
+          "byStars"
+        ],
+        "type": "object"
+      },
       "CourseReportReceived": {
         "properties": {
           "id": {
@@ -11742,6 +11766,100 @@
           "bio",
           "subjects",
           "photoUpdatedAt"
+        ],
+        "type": "object"
+      },
+      "CreatorReview": {
+        "properties": {
+          "body": {
+            "nullable": true,
+            "type": "string"
+          },
+          "courseTitle": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "editedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "entryId": {
+            "description": "The catalogue entry.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reply": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewReply"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "reviewerName": {
+            "description": "The writer’s first name.",
+            "type": "string"
+          },
+          "stars": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "visible",
+              "hidden"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stars",
+          "reviewerName",
+          "createdAt",
+          "status",
+          "entryId",
+          "courseTitle"
+        ],
+        "type": "object"
+      },
+      "CreatorReviewPage": {
+        "properties": {
+          "facets": {
+            "$ref": "#/components/schemas/ReviewFacets"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CreatorReview"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "facets"
         ],
         "type": "object"
       },
@@ -15513,6 +15631,20 @@
         ],
         "type": "object"
       },
+      "HideReviewDto": {
+        "properties": {
+          "reason": {
+            "description": "Why, for the record and the creator.",
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "HomeworkDetail": {
         "properties": {
           "accepts": {
@@ -18342,6 +18474,15 @@
             "description": "Taxable value of one seat, in paise.",
             "type": "number"
           },
+          "ratingAverage": {
+            "description": "Average stars to one decimal; null with no reviews (S4-API-34).",
+            "nullable": true,
+            "type": "number"
+          },
+          "ratingCount": {
+            "description": "Visible reviews.",
+            "type": "number"
+          },
           "seller": {
             "$ref": "#/components/schemas/MarketSeller"
           },
@@ -18378,7 +18519,8 @@
           "taxPaise",
           "totalPaise",
           "seller",
-          "listedAt"
+          "listedAt",
+          "ratingCount"
         ],
         "type": "object"
       },
@@ -19206,6 +19348,31 @@
           "aboutId",
           "createdAt",
           "readAt"
+        ],
+        "type": "object"
+      },
+      "MyReview": {
+        "properties": {
+          "courseTitle": {
+            "type": "string"
+          },
+          "mayReview": {
+            "description": "False once the purchase is refunded.",
+            "type": "boolean"
+          },
+          "review": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnReview"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "courseTitle",
+          "mayReview"
         ],
         "type": "object"
       },
@@ -20847,6 +21014,60 @@
         ],
         "type": "object"
       },
+      "OwnReview": {
+        "properties": {
+          "body": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "editedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reply": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewReply"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "reviewerName": {
+            "description": "The writer’s first name.",
+            "type": "string"
+          },
+          "stars": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "visible",
+              "hidden"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stars",
+          "reviewerName",
+          "createdAt",
+          "status"
+        ],
+        "type": "object"
+      },
       "PaperBlueprintMatch": {
         "properties": {
           "chapterPct": {
@@ -22447,6 +22668,112 @@
         ],
         "type": "object"
       },
+      "PlatformReview": {
+        "properties": {
+          "body": {
+            "nullable": true,
+            "type": "string"
+          },
+          "courseTitle": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "editedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "entryId": {
+            "description": "The catalogue entry.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "hiddenByLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "hiddenReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reply": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewReply"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "reviewerName": {
+            "description": "The writer’s first name.",
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "stars": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "visible",
+              "hidden"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stars",
+          "reviewerName",
+          "createdAt",
+          "status",
+          "entryId",
+          "courseTitle",
+          "sellerName"
+        ],
+        "type": "object"
+      },
+      "PlatformReviewPage": {
+        "properties": {
+          "facets": {
+            "$ref": "#/components/schemas/ReviewFacets"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformReview"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "facets"
+        ],
+        "type": "object"
+      },
       "PlatformShortDto": {
         "properties": {
           "caption": {
@@ -23873,6 +24200,87 @@
           "sectionId",
           "periodId",
           "dayOfWeek"
+        ],
+        "type": "object"
+      },
+      "PublicReview": {
+        "properties": {
+          "body": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "editedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reply": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewReply"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "reviewerName": {
+            "description": "The writer’s first name.",
+            "type": "string"
+          },
+          "stars": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "stars",
+          "reviewerName",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "PublicReviewPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicReview"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "summary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CourseRatingSummary"
+              }
+            ],
+            "description": "Of every visible review, whatever the filters."
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "summary"
         ],
         "type": "object"
       },
@@ -25414,6 +25822,19 @@
         ],
         "type": "object"
       },
+      "ReplyToReviewDto": {
+        "properties": {
+          "body": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
       "ReplyToSupportTicket": {
         "properties": {
           "body": {
@@ -25633,6 +26054,52 @@
         },
         "required": [
           "decision"
+        ],
+        "type": "object"
+      },
+      "ReviewFacets": {
+        "properties": {
+          "replied": {
+            "description": "Matches with a reply, with every filter but replied.",
+            "type": "number"
+          },
+          "stars": {
+            "description": "Matches per star, 1 to 5, with every filter but stars.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "unreplied": {
+            "description": "Matches without a reply, with every filter but replied.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "stars",
+          "replied",
+          "unreplied"
+        ],
+        "type": "object"
+      },
+      "ReviewReply": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "repliedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sellerName": {
+            "description": "Who replied: the seller.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body",
+          "sellerName",
+          "repliedAt"
         ],
         "type": "object"
       },
@@ -32815,6 +33282,25 @@
           "reason"
         ],
         "type": "object"
+      },
+      "WriteReviewDto": {
+        "properties": {
+          "body": {
+            "description": "Optional words.",
+            "maxLength": 2000,
+            "nullable": true,
+            "type": "string"
+          },
+          "stars": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "stars"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -38599,6 +39085,184 @@
           }
         ],
         "summary": "The creator’s sales per course in a period: refunds, commission, its GST and net",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/reviews": {
+      "get": {
+        "description": "Hidden ones too, marked. The writer is shown by first name only, as on the course page.",
+        "operationId": "listCreatorReviews",
+        "parameters": [
+          {
+            "description": "1-based. Defaults to 1.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Defaults to 20.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Words to search for.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only these stars, comma separated.",
+            "in": "query",
+            "name": "stars",
+            "required": false,
+            "schema": {
+              "example": "4,5",
+              "maximum": 5,
+              "minimum": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Defaults to newest.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "oldest",
+                "highest",
+                "lowest"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "One course (its catalogue entry).",
+            "in": "query",
+            "name": "entryId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: replied to; false: waiting for a reply.",
+            "in": "query",
+            "name": "replied",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Written on or after, India time.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Written on or before, India time.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorReviewPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No creator_profile cell: not signed in to a creator tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Reviews of the creator’s courses: filtered, paged, with counts per filter",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/reviews/{id}/reply": {
+      "put": {
+        "operationId": "replyToCourseReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyToReviewDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorReview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such review of this creator’s courses."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Reply to a review in public, or change the reply",
         "tags": [
           "creator"
         ]
@@ -49160,7 +49824,8 @@
                 "relevance",
                 "newest",
                 "price_asc",
-                "price_desc"
+                "price_desc",
+                "rating"
               ],
               "type": "string"
             }
@@ -49240,6 +49905,108 @@
           }
         },
         "summary": "One course on sale, by its slug",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/courses/{slug}/reviews": {
+      "get": {
+        "description": "No sign-in. Visible reviews only, newest first unless sorted; the summary counts every visible review whatever the filters (S4-API-34).",
+        "operationId": "listMarketCourseReviews",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based. Defaults to 1.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Defaults to 20.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Words to search for.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only these stars, comma separated.",
+            "in": "query",
+            "name": "stars",
+            "required": false,
+            "schema": {
+              "example": "4,5",
+              "maximum": 5,
+              "minimum": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Defaults to newest.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "oldest",
+                "highest",
+                "lowest"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only reviews with words.",
+            "in": "query",
+            "name": "withWords",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicReviewPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course, or it is not on sale."
+          }
+        },
+        "summary": "A course’s reviews, with its rating summary",
         "tags": [
           "marketplace"
         ]
@@ -50935,6 +51702,126 @@
         ]
       }
     },
+    "/v1/open/purchases/{purchaseId}/review": {
+      "delete": {
+        "operationId": "removeCourseReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchaseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "404": {
+            "description": "No such purchase, or no review on it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take the review down",
+        "tags": [
+          "open learning"
+        ]
+      },
+      "get": {
+        "operationId": "getMyCourseReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchaseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyReview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such purchase of this account."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "This purchase’s review, if written, and whether one may be",
+        "tags": [
+          "open learning"
+        ]
+      },
+      "put": {
+        "description": "One per purchase. Changing it keeps the creator’s reply and marks it edited.",
+        "operationId": "writeCourseReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchaseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteReviewDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnReview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such purchase of this account."
+          },
+          "409": {
+            "description": "The purchase was refunded."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Rate the course: write the review, or change it",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
     "/v1/open/shorts/{id}/reports": {
       "post": {
         "operationId": "reportMarketShort",
@@ -51810,6 +52697,242 @@
           }
         ],
         "summary": "The report was not borne out; the course stays",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/reviews": {
+      "get": {
+        "operationId": "listPlatformReviews",
+        "parameters": [
+          {
+            "description": "1-based. Defaults to 1.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Defaults to 20.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Words to search for.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only these stars, comma separated.",
+            "in": "query",
+            "name": "stars",
+            "required": false,
+            "schema": {
+              "example": "4,5",
+              "maximum": 5,
+              "minimum": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Defaults to newest.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "oldest",
+                "highest",
+                "lowest"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "One course (its catalogue entry).",
+            "in": "query",
+            "name": "entryId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: replied to; false: waiting for a reply.",
+            "in": "query",
+            "name": "replied",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Written on or after, India time.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Written on or before, India time.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Defaults to all.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "visible",
+                "hidden",
+                "all"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformReviewPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No R on market_moderation in the platform tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every course review: filtered, paged, counted",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/reviews/{id}/hide": {
+      "post": {
+        "operationId": "hideCourseReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideReviewDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformReview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such review."
+          },
+          "409": {
+            "description": "Hidden already."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Hide a review with a reason: it leaves the course page and the average",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/reviews/{id}/show": {
+      "post": {
+        "operationId": "showCourseReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformReview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such review."
+          },
+          "409": {
+            "description": "Not hidden."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Show a hidden review again",
         "tags": [
           "platform"
         ]

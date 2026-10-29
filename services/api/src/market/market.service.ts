@@ -3,6 +3,7 @@ import { DatabaseService } from '../database/database.service';
 import { OpenTenant } from '../open/open-tenant';
 import { saleAmounts } from '../payments/sale-split';
 import { FileStore, tenantOf } from '../storage/storage.service';
+import { ratingAverage } from './reviews.service';
 import type { ObjectStream } from '../storage/storage.service';
 import type {
   MarketCategoryList,
@@ -21,7 +22,7 @@ import type {
 const PUBLIC_COLUMNS = `
   e.id, e.slug, e.title, e.summary, e.class_label, e.subject_label, e.category_slug,
   e.language, e.lesson_count, e.price_paise, e.gst_rate_bp, e.seller_name, e.seller_slug,
-  e.listed_at`;
+  e.listed_at, e.rating_count, e.rating_total`;
 
 interface Row {
   id: string;
@@ -38,6 +39,8 @@ interface Row {
   seller_name: string;
   seller_slug: string;
   listed_at: Date;
+  rating_count: number;
+  rating_total: number;
 }
 
 const DEFAULT_LIMIT = 20;
@@ -67,6 +70,8 @@ function toCourse(row: Row): MarketCourse {
     totalPaise: one.totalPaise,
     seller: { name: row.seller_name, slug: row.seller_slug },
     listedAt: row.listed_at.toISOString(),
+    ratingAverage: ratingAverage(row.rating_count, row.rating_total),
+    ratingCount: row.rating_count,
   };
 }
 
@@ -138,9 +143,11 @@ export class MarketService {
         ? 'e.price_paise ASC, e.listed_at DESC'
         : sort === 'price_desc'
           ? 'e.price_paise DESC, e.listed_at DESC'
-          : sort === 'relevance' && q
-            ? 'rank DESC, e.listed_at DESC'
-            : 'e.listed_at DESC';
+          : sort === 'rating'
+            ? '(e.rating_total::numeric / NULLIF(e.rating_count, 0)) DESC NULLS LAST, e.rating_count DESC, e.listed_at DESC'
+            : sort === 'relevance' && q
+              ? 'rank DESC, e.listed_at DESC'
+              : 'e.listed_at DESC';
 
     const rows = await this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<Row>(

@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { OpenLearningModule } from '../open/open.module';
 import { MarketController } from './market.controller';
 import { MarketService } from './market.service';
+import { CreatorReviewsController, PlatformReviewsController, PurchaseReviewController } from './reviews.controller';
+import { ReviewsService } from './reviews.service';
 
 /**
  * The signed-out marketplace catalogue (S4-API-17, ADR-0020): browse, search,
@@ -9,7 +11,7 @@ import { MarketService } from './market.service';
  */
 @Module({
   imports: [OpenLearningModule],
-  controllers: [MarketController],
-  providers: [MarketService],
+  controllers: [MarketController, PurchaseReviewController, CreatorReviewsController, PlatformReviewsController],
+  providers: [MarketService, ReviewsService],
 })
 export class MarketModule {}
