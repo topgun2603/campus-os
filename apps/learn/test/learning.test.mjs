@@ -391,3 +391,47 @@ test('a picture shows; slides and documents are a download card', () => {
   assert.match(pptx, /download="Slides {1,2}week 1\.pptx"/, 'the colon a file name cannot hold is gone');
   assert.doesNotMatch(pptx, /<iframe/);
 });
+
+// -------------------------------------------------------- text lessons (S4-PUB-14)
+
+const { LessonText } = await import('../dist-test/learning/lesson-text.js');
+const PIC = 'cccccccc-0000-4000-8000-000000000001';
+
+test('a text lesson is typeset: headings, a table, formulas by KaTeX, its own picture, no HTML', () => {
+  const body = [
+    '# Roots',
+    'For $b^2 - 4ac < 0$ there are none.',
+    '| a | b |\n| --- | --- |\n| 1 | 2 |',
+    `![Graph](image:${PIC})`,
+    '<script>alert(1)</script>',
+    '[NCERT](https://ncert.nic.in)',
+  ].join('\n\n');
+  const out = html(createElement(LessonText, { body, images: { [PIC]: '/v1/learning/media/g.9' } }));
+  assert.match(out, /<h1[^>]*>Roots<\/h1>/);
+  assert.match(out, /class="katex"/, 'the formula is drawn by KaTeX');
+  assert.match(out, /<table/);
+  assert.match(out, /<img[^>]*src="\/api\/learning\/media\/g\.9"[^>]*alt="Graph"|<img[^>]*alt="Graph"[^>]*src="\/api\/learning\/media\/g\.9"/);
+  assert.doesNotMatch(out, /<script/);
+  assert.match(out, /href="https:\/\/ncert\.nic\.in"[^>]*target="_blank"|target="_blank"[^>]*href="https:\/\/ncert\.nic\.in"/);
+});
+
+test('a picture with no link is left out, not drawn broken', () => {
+  const out = html(createElement(LessonText, { body: `![Lost](image:${PIC})`, images: {} }));
+  assert.doesNotMatch(out, /<img/);
+});
+
+test('the learner\'s text lesson comes through with its pictures served by this site', async () => {
+  const purchase = 'dddddddd-0000-4000-8000-000000000001';
+  const lesson = 'eeeeeeee-0000-4000-8000-000000000001';
+  const ctx = {
+    baseUrl: 'http://api.test',
+    fetch: async (url) => {
+      assert.equal(new URL(url).pathname, `/v1/open/purchases/${purchase}/lessons/${lesson}/text`);
+      return new Response(JSON.stringify({ contentItemId: lesson, body: '# Hi', version: 2, wordCount: 1, images: [{ id: PIC, url: '/v1/learning/media/eyJ0IjoiYSJ9.c2lnbmF0dXJlX3NpZ25hdHVyZQ' }], secret: 'x' }), { status: 200, headers: { 'content-type': 'application/json' } });
+    },
+  };
+  const session = { access: `${Buffer.from('{}').toString('base64url')}.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 900 })).toString('base64url')}.s`, refresh: 'r', who: { name: 'Asha', kind: 'learner' } };
+  const r = await bff.lessonText(purchase, lesson, session, ctx);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body, { body: '# Hi', version: 2, wordCount: 1, images: { [PIC]: '/api/learning/media/eyJ0IjoiYSJ9.c2lnbmF0dXJlX3NpZ25hdHVyZQ' } });
+});

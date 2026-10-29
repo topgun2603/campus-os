@@ -359,3 +359,60 @@ test('the API refusing the file comes back on the file, with the lesson it made'
   const learnerTry = await bff.startFileLesson(ID, 'Notes', new Blob(['%PDF'], { type: PDF }), 'n.pdf', learner(), fakeApi({}).ctx);
   assert.equal(learnerTry.status, 403);
 });
+
+// ----------------------------------------------------------- text lessons (S4-PUB-14)
+
+const TEXT_ID = 'bbbbbbbb-0000-4000-8000-000000000001';
+const IMG = 'cccccccc-0000-4000-8000-000000000001';
+
+test('a text lesson is made with its title and nothing written yet', async () => {
+  const api = fakeApi({
+    [`GET /v1/learning/courses/${ID}`]: () => json(course({ language: 'hi' })),
+    'POST /v1/learning/content': () => json({ id: TEXT_ID }, 201),
+  });
+  const r = await bff.startTextLesson(ID, ' The discriminant ', teacher(), api.ctx);
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.deepEqual(r.body, { contentItemId: TEXT_ID });
+  const made = api.sent('POST', '/v1/learning/content')[0].body;
+  assert.deepEqual([made.kind, made.title, made.language], ['text', 'The discriminant', 'hi']);
+  const untitled = await bff.startTextLesson(ID, '  ', teacher(), fakeApi({}).ctx);
+  assert.equal(untitled.body.fields.title, 'required');
+});
+
+test('saving a text lesson sends the body, approves it for the studio, and says what was removed', async () => {
+  const api = fakeApi({
+    [`PUT /v1/learning/content/${TEXT_ID}/text`]: () =>
+      json({ contentItemId: TEXT_ID, body: '# Hi', version: 3, wordCount: 1, images: [{ id: IMG, url: '/v1/learning/media/g.1' }], removed: { html: 2, images: 0, links: 1 } }),
+    [`POST /v1/learning/content/${TEXT_ID}/review`]: () => json({ message: 'already approved' }, 409),
+  });
+  const r = await bff.saveTextLesson(TEXT_ID, { body: '# Hi <script>x</script>' }, teacher(), api.ctx);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.text.version, 3);
+  assert.deepEqual(r.body.text.images, { [IMG]: '/api/learning/media/g.1' }, 'served through this site');
+  assert.deepEqual(r.body.removed, { html: 2, images: 0, links: 1 });
+  assert.equal(api.sent('PUT', `/v1/learning/content/${TEXT_ID}/text`)[0].body.body, '# Hi <script>x</script>');
+  assert.equal(api.sent('POST', `/v1/learning/content/${TEXT_ID}/review`)[0].body.decision, 'approve');
+});
+
+test('an empty or oversized body is refused before the API is asked; the API emptying it is said so', async () => {
+  const quiet = fakeApi({});
+  assert.equal((await bff.saveTextLesson(TEXT_ID, { body: '   ' }, teacher(), quiet.ctx)).body.fields.body, 'required');
+  assert.equal((await bff.saveTextLesson(TEXT_ID, { body: 'x'.repeat(100001) }, teacher(), quiet.ctx)).body.fields.body, 'long');
+  assert.equal(quiet.calls.length, 0);
+  const emptied = fakeApi({ [`PUT /v1/learning/content/${TEXT_ID}/text`]: () => json({ message: 'A text lesson needs some words.' }, 422) });
+  const r = await bff.saveTextLesson(TEXT_ID, { body: '<script></script>' }, teacher(), emptied.ctx);
+  assert.equal(r.status, 422);
+  assert.equal(r.body.fields.body, 'empty');
+});
+
+test('a picture for the body: checked here, passed through, answered with its Markdown', async () => {
+  const api = fakeApi({ [`POST /v1/learning/content/${TEXT_ID}/text/images`]: () => json({ id: IMG, url: '/v1/learning/media/g.2', markdown: 'x' }, 201) });
+  const r = await bff.uploadTextImage(TEXT_ID, new Blob([new Uint8Array(10)], { type: 'image/png' }), 'graph.png', teacher(), api.ctx);
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.deepEqual(r.body, { id: IMG, url: '/api/learning/media/g.2', markdown: `![](image:${IMG})` });
+  assert.equal(api.sent('POST', `/v1/learning/content/${TEXT_ID}/text/images`)[0].body.get('image').type, 'image/png');
+  const svg = await bff.uploadTextImage(TEXT_ID, new Blob(['<svg/>'], { type: 'image/svg+xml' }), 'x.svg', teacher(), fakeApi({}).ctx);
+  assert.equal(svg.body.fields.image, 'type');
+  const big = await bff.uploadTextImage(TEXT_ID, new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: 'image/png' }), 'big.png', teacher(), fakeApi({}).ctx);
+  assert.equal(big.body.fields.image, 'size');
+});

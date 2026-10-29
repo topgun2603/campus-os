@@ -27,6 +27,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  BookOpenText,
   CloudOff,
   Download,
   ExternalLink,
@@ -57,7 +58,8 @@ import { getJson, progressStore, recentCourses, rememberOpened, syncProgress } f
 import type { HlsInstance } from './hls.ts';
 import { loadHls, preferHlsJs } from './hls.ts';
 import { playerHref } from './library.tsx';
-import type { CourseLessons, GrantOutcome, Lesson, PlaybackGrant } from './model.ts';
+import type { CourseLessons, GrantOutcome, Lesson, LessonTextBody, PlaybackGrant } from './model.ts';
+import { LessonText } from './lesson-text.tsx';
 import {
   clock,
   continueLesson,
@@ -267,7 +269,7 @@ export function PlayerView({
       ) : (
         <div className="mx-auto max-w-[1680px] lg:grid lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
           <div className="min-w-0">
-            <div className="bg-ink">{stage ?? <div className="aspect-video w-full" />}</div>
+            <div className={lesson?.kind === 'text' ? 'bg-muted/40' : 'bg-ink'}>{stage ?? <div className="aspect-video w-full" />}</div>
             {lesson ? (
               <div className="px-4 pb-10 pt-6 sm:px-6 lg:px-10">
                 <p className="text-sm font-semibold text-muted-foreground">
@@ -440,8 +442,8 @@ export function Curriculum({ s, lessons, currentId, onSelect }: { s: LearnString
                               {lesson.title}
                             </span>
                             <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                              {lesson.kind === 'video' ? <PlayCircle className="size-3.5" aria-hidden="true" /> : <FileText className="size-3.5" aria-hidden="true" />}
-                              {len ?? (lesson.kind === 'video' ? '' : s.notesTitle)}
+                              {lesson.kind === 'video' ? <PlayCircle className="size-3.5" aria-hidden="true" /> : lesson.kind === 'text' ? <BookOpenText className="size-3.5" aria-hidden="true" /> : <FileText className="size-3.5" aria-hidden="true" />}
+                              {len ?? (lesson.kind === 'video' ? '' : lesson.kind === 'text' ? s.readingLabel : s.notesTitle)}
                             </span>
                           </span>
                         </button>
@@ -550,6 +552,20 @@ function Stage({
       </StageFrame>
     );
   }
+  if (lesson.kind === 'text') {
+    return (
+      <TextStage
+        s={s}
+        purchaseId={purchaseId}
+        lessonId={id}
+        done={Boolean(lesson.progress?.completedAt)}
+        onRead={() => {
+          queue.note(id, 0, 0, true);
+          onFinished(id);
+        }}
+      />
+    );
+  }
   if (!lesson.hasMedia) {
     return (
       <StageFrame>
@@ -601,6 +617,72 @@ function Stage({
       onFailed={(error) => setMedia({ state: 'failed', error })}
       onRenewed={(grant) => setMedia({ state: 'ready', grant })}
     />
+  );
+}
+
+type TextLoad = { state: 'loading' } | { state: 'ready'; text: LessonTextBody } | { state: 'failed'; error: LoadError };
+
+/**
+ * A text lesson (S4-PUB-14): the written page, typeset, on a light ground.
+ * Reading to the end - its last line on screen - finishes the lesson, once.
+ */
+function TextStage({ s, purchaseId, lessonId, done, onRead }: { s: LearnStrings; purchaseId: string; lessonId: string; done: boolean; onRead: () => void }) {
+  const [load, setLoad] = useState<TextLoad>({ state: 'loading' });
+  const end = useRef<HTMLDivElement>(null);
+  const sent = useRef(done);
+
+  const fetchText = useCallback(() => {
+    setLoad({ state: 'loading' });
+    void getJson<LessonTextBody>(`/api/learning/purchases/${purchaseId}/lessons/${lessonId}/text`).then((r) =>
+      setLoad(r.ok ? { state: 'ready', text: r.data } : { state: 'failed', error: r.error }),
+    );
+  }, [purchaseId, lessonId]);
+
+  useEffect(() => fetchText(), [fetchText]);
+
+  useEffect(() => {
+    const el = end.current;
+    if (load.state !== 'ready' || !el || sent.current || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting) && !sent.current) {
+        sent.current = true;
+        onRead();
+      }
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [load.state, onRead]);
+
+  if (load.state === 'failed') return <StageFailure s={s} error={load.error} onRetry={fetchText} />;
+  return (
+    <div data-state={load.state === 'loading' ? 'loading' : 'text'} className="bg-muted/40 px-4 py-8 sm:px-6 sm:py-12">
+      <article className="mx-auto max-w-[760px] rounded-card border bg-card px-5 py-8 shadow-soft sm:px-10 sm:py-12">
+        {load.state === 'loading' ? (
+          <div aria-busy="true" className="grid gap-3">
+            <span className="sr-only">{s.playerLoading}</span>
+            <Skeleton className="h-9" width="62%" />
+            <Skeleton className="mt-3 h-4" width="100%" />
+            <Skeleton className="h-4" width="96%" />
+            <Skeleton className="h-4" width="88%" />
+            <Skeleton className="mt-4 h-4" width="94%" />
+            <Skeleton className="h-4" width="72%" />
+          </div>
+        ) : load.text.body ? (
+          <>
+            <p className="mb-6 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+              <BookOpenText className="size-4 text-primary" aria-hidden="true" />
+              {s.readingTime(Math.max(1, Math.round(load.text.wordCount / 200)))}
+            </p>
+            <LessonText body={load.text.body} images={load.text.images} />
+          </>
+        ) : (
+          <p className="text-center text-muted-foreground" data-state="empty">
+            {s.textEmpty}
+          </p>
+        )}
+        <div ref={end} aria-hidden="true" className="h-px" />
+      </article>
+    </div>
   );
 }
 

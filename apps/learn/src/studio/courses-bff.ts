@@ -512,3 +512,123 @@ export async function withdrawCourse(id: unknown, session: SessionCookies, ctx: 
     return apiFailure(r);
   });
 }
+
+// ------------------------------------------------------------ text lessons
+
+/** A text lesson as its editor draws it (S4-PUB-14): the body, its version, and its pictures' links. */
+export interface StudioText {
+  contentItemId: string;
+  title: string;
+  body: string;
+  version: number;
+  wordCount: number;
+  images: Record<string, string>;
+}
+
+export const MAX_TEXT_CHARS = 100_000;
+export const TEXT_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+export const MAX_TEXT_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/** The API's /v1/learning/media/.. link as this site serves it. */
+const siteMedia = (url: string): string =>
+  url.startsWith('/v1/learning/media/') ? `/api/learning/media/${url.slice('/v1/learning/media/'.length)}` : url;
+
+function readText(raw: unknown, title: string): StudioText | null {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  if (!uuid(r['contentItemId'])) return null;
+  const images: Record<string, string> = {};
+  for (const img of Array.isArray(r['images']) ? (r['images'] as unknown[]) : []) {
+    const i = (img ?? {}) as Record<string, unknown>;
+    if (typeof i['id'] === 'string' && typeof i['url'] === 'string') images[i['id']] = siteMedia(i['url']);
+  }
+  return {
+    contentItemId: r['contentItemId'],
+    title,
+    body: typeof r['body'] === 'string' ? r['body'] : '',
+    version: typeof r['version'] === 'number' ? r['version'] : 0,
+    wordCount: typeof r['wordCount'] === 'number' ? r['wordCount'] : 0,
+    images,
+  };
+}
+
+/**
+ * A new text lesson: made in the library with its title and nothing written
+ * yet. Like a film or a file it is not in the playlist until `attachLesson`.
+ */
+export async function startTextLesson(id: unknown, title: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  const t = clean(title, 200);
+  if (!t) return refuse(422, 'fields', { fields: { title: 'required' } });
+  return asCreator(session, ctx, async (api) => {
+    const courseRes = await api('GET', `/v1/learning/courses/${id}`);
+    if (!courseRes?.ok) return apiFailure(courseRes);
+    const course = readCourseCore(await jsonOf(courseRes));
+    if (!course) return fail(502, 'server');
+    const made = await api('POST', '/v1/learning/content', { kind: 'text', title: t, branchId: course.branchId, language: course.language });
+    if (!made?.ok) return apiFailure(made);
+    const contentId = ((await jsonOf(made)) as { id?: unknown } | null)?.id;
+    if (!uuid(contentId)) return fail(502, 'server');
+    return result(201, { contentItemId: contentId });
+  });
+}
+
+/** The text lesson for its editor: the item's title, then its body. */
+export async function getTextLesson(contentId: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(contentId)) return refuse(404, 'missing');
+  return asCreator(session, ctx, async (api) => {
+    const item = await api('GET', `/v1/learning/content/${contentId}`);
+    if (!item?.ok) return apiFailure(item);
+    const meta = (await jsonOf(item)) as { title?: unknown; kind?: unknown } | null;
+    if (meta?.kind !== 'text') return refuse(404, 'missing');
+    const r = await api('GET', `/v1/learning/content/${contentId}/text`);
+    if (!r?.ok) return apiFailure(r);
+    const text = readText(await jsonOf(r), typeof meta.title === 'string' ? meta.title : '');
+    return text ? result(200, { text }) : fail(502, 'server');
+  });
+}
+
+/**
+ * Saves the body. An edit sends a reviewed lesson back to pending (the API),
+ * and a creator approves their own work for their own studio, as when a
+ * lesson is first added (`attachLesson`); a course already in the platform's
+ * review goes back to it on its own path. What sanitising removed comes back.
+ */
+export async function saveTextLesson(contentId: unknown, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(contentId)) return refuse(404, 'missing');
+  const body = (input as { body?: unknown } | null)?.body;
+  if (typeof body !== 'string' || !body.trim()) return refuse(422, 'fields', { fields: { body: 'required' } });
+  if (body.length > MAX_TEXT_CHARS) return refuse(422, 'fields', { fields: { body: 'long' } });
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('PUT', `/v1/learning/content/${contentId}/text`, { body });
+    if (r?.status === 422) return refuse(422, 'fields', { fields: { body: 'empty' } });
+    if (!r?.ok) return apiFailure(r);
+    const raw = (await jsonOf(r)) as Record<string, unknown> | null;
+    const approved = await api('POST', `/v1/learning/content/${contentId}/review`, { decision: 'approve' });
+    if (!approved?.ok && approved?.status !== 409) return apiFailure(approved);
+    const text = readText(raw, '');
+    if (!text) return fail(502, 'server');
+    const removed = (raw?.['removed'] ?? {}) as Record<string, unknown>;
+    return result(200, {
+      text,
+      removed: { html: Number(removed['html'] ?? 0), images: Number(removed['images'] ?? 0), links: Number(removed['links'] ?? 0) },
+    });
+  });
+}
+
+/** A picture for the body, passed through as multipart. The answer is its id, link and Markdown. */
+export async function uploadTextImage(contentId: unknown, file: Blob | null, name: string, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(contentId)) return refuse(404, 'missing');
+  if (!file || file.size === 0) return refuse(422, 'fields', { fields: { image: 'required' } });
+  if (!TEXT_IMAGE_TYPES.includes(file.type)) return refuse(422, 'fields', { fields: { image: 'type' } });
+  if (file.size > MAX_TEXT_IMAGE_BYTES) return refuse(422, 'fields', { fields: { image: 'size' } });
+  return asCreator(session, ctx, async (api) => {
+    const form = new FormData();
+    form.append('image', new Blob([await file.arrayBuffer()], { type: file.type }), name || 'picture');
+    const r = await api('POST', `/v1/learning/content/${contentId}/text/images`, form);
+    if (r?.status === 413 || r?.status === 422) return refuse(422, 'fields', { fields: { image: r.status === 413 ? 'size' : 'type' } });
+    if (!r?.ok) return apiFailure(r);
+    const raw = ((await jsonOf(r)) ?? {}) as Record<string, unknown>;
+    if (!uuid(raw['id']) || typeof raw['url'] !== 'string') return fail(502, 'server');
+    return result(201, { id: raw['id'], url: siteMedia(raw['url']), markdown: `![](image:${raw['id']})` });
+  });
+}

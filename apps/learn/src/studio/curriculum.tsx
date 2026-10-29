@@ -20,8 +20,8 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities';
 import { moveLessonTo, renameSection, reorderSections, runningTime } from '@ai-school/authoring';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Clock3, FileText, Film, Smartphone, FolderPlus, GripVertical, PencilLine, Plus, RotateCcw, Trash2, UploadCloud, WifiOff, X } from 'lucide-react';
-import { useId, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react';
+import { BookOpenText, Check, Clock3, FileText, Film, PencilRuler, Smartphone, FolderPlus, GripVertical, PencilLine, Plus, RotateCcw, Trash2, UploadCloud, WifiOff, X } from 'lucide-react';
+import { createContext, useContext, useId, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
 import { Dialog } from '../ui/dialog.tsx';
@@ -37,11 +37,11 @@ import { checkDocumentFile, checkVideoFile, DOCUMENT_ACCEPT, probeDuration, titl
 /** An upload on its way into the course. */
 export interface UploadItem {
   key: string;
-  /** A film to the video service, or a file through this site to the API (S4-PUB-13). */
-  kind: 'video' | 'file';
+  /** A film to the video service, a file through this site to the API (S4-PUB-13), or a lesson to write (S4-PUB-14). */
+  kind: 'video' | 'file' | 'text';
   title: string;
   section: string | null;
-  file: File;
+  file: File | null;
   durationSeconds: number;
   contentItemId: string | null;
   pct: number;
@@ -52,9 +52,10 @@ export interface UploadItem {
 }
 
 export interface NewLesson {
-  kind: 'video' | 'file';
+  kind: 'video' | 'file' | 'text';
   title: string;
-  file: File;
+  /** None for a text lesson: it is written after it is made. */
+  file: File | null;
   durationSeconds: number;
   section: string | null;
 }
@@ -87,7 +88,9 @@ export function Curriculum({
   onAddLesson,
   onRetryUpload,
   onCancelUpload,
+  courseId,
 }: {
+  courseId?: string | undefined;
   cs: CourseStrings;
   lessons: StudioLesson[];
   drafts: string[];
@@ -174,6 +177,7 @@ export function Curriculum({
   const time = runningTime(totalSeconds);
 
   return (
+    <CourseIdContext.Provider value={courseId}>
     <section aria-labelledby="curriculum-h" className="rounded-card border bg-card p-5 shadow-soft sm:p-7" data-tab="curriculum">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
@@ -276,6 +280,7 @@ export function Curriculum({
         }}
       />
     </section>
+    </CourseIdContext.Provider>
   );
 }
 
@@ -505,7 +510,11 @@ function SectionCard({
 
 // --------------------------------------------------------------- lessons
 
+/** The course a curriculum belongs to, for a text lesson's Write link (S4-PUB-14). */
+const CourseIdContext = createContext<string | undefined>(undefined);
+
 function LessonFace({ cs, lesson, label, handle, actions }: { cs: CourseStrings; lesson: StudioLesson; label: string; handle?: ReactNode; actions?: ReactNode }) {
+  const courseId = useContext(CourseIdContext);
   const length = clock(lesson.durationSeconds);
   return (
     <div className="flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-2.5">
@@ -516,7 +525,13 @@ function LessonFace({ cs, lesson, label, handle, actions }: { cs: CourseStrings;
           lesson.kind === 'video' ? 'bg-secondary text-secondary-foreground' : 'bg-highlight text-highlight-foreground',
         )}
       >
-        {lesson.kind === 'video' ? <Film className="size-[18px]" aria-hidden="true" /> : <FileText className="size-[18px]" aria-hidden="true" />}
+        {lesson.kind === 'video' ? (
+          <Film className="size-[18px]" aria-hidden="true" />
+        ) : lesson.kind === 'text' ? (
+          <BookOpenText className="size-[18px]" aria-hidden="true" />
+        ) : (
+          <FileText className="size-[18px]" aria-hidden="true" />
+        )}
       </span>
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 items-baseline gap-2">
@@ -540,7 +555,16 @@ function LessonFace({ cs, lesson, label, handle, actions }: { cs: CourseStrings;
           ) : null}
         </p>
       </div>
-      {lesson.kind !== 'video' ? (
+      {lesson.kind === 'text' ? (
+        <a
+          href={courseId ? `/studio/courses/${courseId}/lessons/${lesson.contentItemId}` : undefined}
+          data-part="write"
+          className="inline-flex flex-none items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-[13px] font-bold text-secondary-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+        >
+          <PencilRuler className="size-3.5" aria-hidden="true" />
+          {cs.writeLesson}
+        </a>
+      ) : lesson.kind !== 'video' ? (
         <span className="hidden flex-none items-center gap-1 rounded-full bg-highlight px-2.5 py-1 text-[12px] font-bold text-highlight-foreground sm:inline-flex" data-part="file">
           <FileText className="size-3.5" aria-hidden="true" />
           {cs.fileLesson}
@@ -627,7 +651,7 @@ function UploadRow({ cs, upload, onRetry, onCancel }: { cs: CourseStrings; uploa
           <p className="line-clamp-2 text-[15px] font-semibold leading-snug sm:line-clamp-1">{upload.title}</p>
           <p className={cn('mt-0.5 truncate text-[12px] font-semibold', failed ? 'text-destructive' : 'text-secondary-foreground')} role={failed ? 'alert' : 'status'}>
             {status}
-            <span className="font-normal text-muted-foreground"> · {fmtSize(upload.file.size)}</span>
+            {upload.file ? <span className="font-normal text-muted-foreground"> · {fmtSize(upload.file.size)}</span> : null}
           </p>
         </div>
         {failed ? (
@@ -728,8 +752,8 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
             type="submit"
             disabled={picked !== null && 'reading' in picked}
           >
-            <UploadCloud aria-hidden="true" />
-            {cs.upload}
+            {kind === 'text' ? <PencilRuler aria-hidden="true" /> : <UploadCloud aria-hidden="true" />}
+            {kind === 'text' ? cs.createAndWrite : cs.upload}
           </Button>
         </>
       }
@@ -740,16 +764,23 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
         onSubmit={(e) => {
           e.preventDefault();
           setTried(true);
+          if (kind === 'text') {
+            if (!title.trim()) return;
+            onAdd({ kind, title: title.trim(), file: null, durationSeconds: 0, section });
+            reset();
+            return;
+          }
           if (!title.trim() || !picked || !('file' in picked)) return;
           onAdd({ kind, title: title.trim(), file: picked.file, durationSeconds: picked.seconds, section });
           reset();
         }}
       >
-        <div role="radiogroup" aria-label={cs.lessonType} className="grid grid-cols-2 gap-2">
+        <div role="radiogroup" aria-label={cs.lessonType} className="grid gap-2 sm:grid-cols-3">
           {(
             [
               ['video', Film, cs.typeVideo, cs.typeVideoHint],
               ['file', FileText, cs.typeFile, cs.typeFileHint],
+              ['text', BookOpenText, cs.typeText, cs.typeTextHint],
             ] as const
           ).map(([k, Icon, label, hint]) => (
             <button
@@ -773,11 +804,17 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
               </span>
               <span className="min-w-0">
                 <span className="block font-bold">{label}</span>
-                <span className="block truncate text-[12px] text-muted-foreground">{hint}</span>
+                <span className="block text-[12px] leading-snug text-muted-foreground">{hint}</span>
               </span>
             </button>
           ))}
         </div>
+        {kind === 'text' ? (
+          <p data-part="text-note" className="flex items-start gap-3 rounded-[18px] border bg-secondary/50 px-4 py-3.5 text-sm leading-relaxed text-secondary-foreground">
+            <BookOpenText className="mt-0.5 size-[18px] flex-none" aria-hidden="true" />
+            {cs.textNote}
+          </p>
+        ) : (
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -836,7 +873,8 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
             }}
           />
         </div>
-        {fileProblem ? (
+        )}
+        {kind !== 'text' && fileProblem ? (
           <p className="-mt-3 text-[13px] font-medium text-destructive" role="alert">
             {fileProblem}
           </p>

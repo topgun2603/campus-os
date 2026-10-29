@@ -405,7 +405,14 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
 
       // 1-2 for a file (S4-PUB-13): the lesson and its file in one request
       // through this site to the API, which keeps it. A failed one starts again.
-      if (current.kind === 'file' && (current.stage === 'start' || current.stage === 'send')) {
+      // 1-2 for a text lesson (S4-PUB-14): made with its title; written after.
+      if (current.kind === 'text' && !current.contentItemId) {
+        patch({ phase: 'working', error: null, pct: 0, stage: 'start' });
+        const made = await postJson<{ contentItemId: string }>(`/api/studio/courses/${course.id}/texts`, { title: current.title });
+        if (!made.ok) return stopped(made.error, 'start');
+        patch({ contentItemId: made.data.contentItemId });
+      }
+      if (current.kind === 'file' && current.file && (current.stage === 'start' || current.stage === 'send')) {
         patch({ phase: 'working', error: null, pct: 0, stage: 'send', contentItemId: null });
         const token = await csrfToken();
         if (!token) return stopped('csrf', 'start');
@@ -451,6 +458,7 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
 
         // 2. The film, straight to the video service.
         patch({ stage: 'send' });
+        if (!current.file) return stopped('upload', 'start');
         const sending = sendFile(uploadUrl, current.file, (pct) => patch({ pct }));
         aborts.current.set(item.key, sending.abort);
         const end = await sending.done;
@@ -464,12 +472,12 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
       const lesson: StudioLesson = {
         contentItemId: current.contentItemId!,
         title: current.title,
-        kind: current.kind === 'file' ? 'notes' : 'video',
-        durationSeconds: current.kind === 'file' ? null : Math.round(current.durationSeconds),
+        kind: current.kind === 'file' ? 'notes' : current.kind === 'text' ? 'text' : 'video',
+        durationSeconds: current.kind === 'video' ? Math.round(current.durationSeconds) : null,
         isRequired: true,
         lockedUntilPreviousComplete: false,
         sectionTitle: current.section,
-        videoStatus: current.kind === 'file' ? null : 'processing',
+        videoStatus: current.kind === 'video' ? 'processing' : null,
         videoFailure: null,
         orientation: null,
       };
@@ -482,6 +490,8 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
       setCourse((c) => ({ ...c, lessons: lessonsRef.current }));
       setDrafts((d) => d.filter((t) => t !== current.section));
       setUploads((list) => list.filter((u) => u.key !== item.key));
+      // A text lesson is written next, on its own page.
+      if (current.kind === 'text') window.location.assign(`/studio/courses/${course.id}/lessons/${lesson.contentItemId}`);
     },
     [course.id, cs],
   );
@@ -668,6 +678,7 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
         <TabsContent value="curriculum">
           {tab === 'curriculum' ? (
             <Curriculum
+              courseId={course.id}
               cs={cs}
               lessons={course.lessons}
               drafts={drafts}

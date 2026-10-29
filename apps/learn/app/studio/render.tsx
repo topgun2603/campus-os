@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { StudioApp } from '../../src/studio/app';
 import { CourseBuilderApp, CoursesApp } from '../../src/studio/courses-app';
 import { SalesApp } from '../../src/studio/sales-app';
+import { TextEditorApp } from '../../src/studio/text-editor';
 import { ShortDetailApp, ShortsApp } from '../../src/studio/shorts-app';
 import { studioStrings } from '../../src/studio/strings';
 import type { StudioPage } from '../../src/studio/views';
@@ -18,6 +19,7 @@ const PATHS: Record<StudioPage, string> = {
   shorts: '/studio/shorts',
   short: '/studio/shorts',
   sales: '/studio/sales',
+  write: '/studio/courses',
 };
 
 /**
@@ -28,7 +30,7 @@ const PATHS: Record<StudioPage, string> = {
  */
 export async function renderStudio(page: StudioPage, courseId?: string, shortId?: string) {
   const [{ locale }, who] = await Promise.all([requestStrings(), currentWho()]);
-  const back = page === 'course' && courseId ? `/studio/courses/${courseId}` : page === 'short' && shortId ? `/studio/shorts/${shortId}` : PATHS[page];
+  const back = page === 'write' && courseId && shortId ? `/studio/courses/${courseId}/lessons/${shortId}` : page === 'course' && courseId ? `/studio/courses/${courseId}` : page === 'short' && shortId ? `/studio/shorts/${shortId}` : PATHS[page];
   if (!who) redirect(`/sign-in?as=teacher&next=${encodeURIComponent(back)}`);
   const s = studioStrings(locale);
   if (who.kind !== 'teacher') {
@@ -43,6 +45,8 @@ export async function renderStudio(page: StudioPage, courseId?: string, shortId?
     <StudioShell s={s} page={page} name={who.name}>
       {page === 'courses' ? (
         <CoursesApp locale={locale} />
+      ) : page === 'write' && courseId && shortId ? (
+        <TextEditorApp courseId={courseId} lessonId={shortId} />
       ) : page === 'sales' ? (
         <SalesApp />
       ) : page === 'shorts' ? (

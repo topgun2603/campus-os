@@ -17,7 +17,7 @@ import { apiBase } from '../market.ts';
 import type { BffContext, BffResult, SessionCookies } from '../auth/bff.ts';
 import { withSession } from '../auth/bff.ts';
 import type { CookieWrite } from '../auth/session.ts';
-import type { Child, CourseLessons, Lesson, LessonKind, PlaybackGrant, ProgressPacket, Purchase, PurchaseStatus } from './model.ts';
+import type { Child, CourseLessons, Lesson, LessonKind, LessonTextBody, PlaybackGrant, ProgressPacket, Purchase, PurchaseStatus } from './model.ts';
 import { isUuid } from './model.ts';
 
 /** What a learning page can be told went wrong. A closed set, each with words of the page's own. */
@@ -93,7 +93,7 @@ async function jsonOf(response: Response): Promise<unknown> {
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const STATUSES: readonly PurchaseStatus[] = ['pending', 'paid', 'failed', 'refunded'];
-const KINDS: readonly LessonKind[] = ['video', 'notes', 'question_bank', 'pack', 'checkpoint'];
+const KINDS: readonly LessonKind[] = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text'];
 
 /** Only the fields a page draws, so nothing the API adds later leaks to the browser by default. */
 function purchaseOf(raw: unknown): Purchase | null {
@@ -252,6 +252,29 @@ export async function playback(purchaseId: string, lessonId: string, session: Se
     provider: r['provider'] === 'mux' ? 'mux' : 'file',
   };
   return { status: 200, body: grant as unknown as Record<string, unknown>, cookies };
+}
+
+/**
+ * A text lesson's body and its pictures' links (S4-PUB-14), for the learner
+ * who bought the course. Only the fields the reader draws are passed on.
+ */
+export async function lessonText(purchaseId: string, lessonId: string, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!isUuid(purchaseId) || !isUuid(lessonId)) return fail(404, 'notOwned');
+  if (session.who && session.who.kind !== 'learner') return fail(403, 'forbidden');
+  const outcome = await withSession(session, ctx, (t) => call(ctx, 'GET', `/v1/open/purchases/${purchaseId}/lessons/${lessonId}/text`, t));
+  if (isResult(outcome)) return outcome;
+  const { response, cookies } = outcome;
+  if (!response || !response.ok) return refusal(response, cookies, 'notFound');
+  const r = ((await jsonOf(response)) ?? {}) as Record<string, unknown>;
+  const images: Record<string, string> = {};
+  for (const img of Array.isArray(r['images']) ? (r['images'] as unknown[]) : []) {
+    const i = (img ?? {}) as Record<string, unknown>;
+    const id = str(i['id']);
+    const url = playableUrl(str(i['url']) ?? '');
+    if (id && url) images[id] = url;
+  }
+  const text: LessonTextBody = { body: str(r['body']) ?? '', version: num(r['version'], 0), wordCount: num(r['wordCount'], 0), images };
+  return { status: 200, body: { ...text }, cookies };
 }
 
 // ------------------------------------------------------------- progress
