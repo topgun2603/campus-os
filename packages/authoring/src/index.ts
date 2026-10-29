@@ -19,7 +19,7 @@ export interface PlaylistItem {
   contentItemId: string;
   position: number;
   title: string;
-  kind: 'video' | 'notes' | 'question_bank' | 'pack' | 'checkpoint' | 'text' | 'quiz';
+  kind: 'video' | 'notes' | 'question_bank' | 'pack' | 'checkpoint' | 'text' | 'quiz' | 'assignment';
   durationSeconds?: number | null;
   isRequired: boolean;
   lockedUntilPreviousComplete: boolean;

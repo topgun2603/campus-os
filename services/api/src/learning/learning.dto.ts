@@ -32,7 +32,7 @@ import {
  */
 
 /** The five kinds the library's cards actually show, as 0034 constrains them. */
-export const CONTENT_KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text', 'quiz'] as const;
+export const CONTENT_KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text', 'quiz', 'assignment'] as const;
 export const CONTENT_ORIGINS = ['staff', 'student', 'ai', 'vendor'] as const;
 export const CONTENT_VISIBILITIES = ['school', 'network', 'premium'] as const;
 export const SCHOOL_REVIEW_STATES = ['pending', 'approved', 'rejected'] as const;
@@ -1583,4 +1583,133 @@ export class CourseQuizStats {
   @ApiProperty({ description: 'Every attempt: the school\'s own learners and the network\'s.' }) attempts!: number;
   @ApiProperty() passed!: number;
   @ApiProperty({ type: [CourseQuizQuestionStat] }) questions!: CourseQuizQuestionStat[];
+}
+
+// -------------------------------------------------------- course assignments
+
+export const SUBMISSION_STATES = ['submitted', 'needs_work', 'passed'] as const;
+
+export class SetCourseAssignment {
+  @ApiProperty({
+    maxLength: 20000,
+    description: 'What to do, as Markdown - sanitised as a text lesson is. Pictures are this lesson\'s own uploads.',
+  })
+  @IsString()
+  @MaxLength(20000)
+  brief!: string;
+
+  @ApiPropertyOptional({ default: true, description: 'A learner may hand in words.' })
+  @IsOptional()
+  @IsBoolean()
+  acceptsText?: boolean;
+
+  @ApiPropertyOptional({ default: true, description: 'A learner may hand in files: PDF, Word, PowerPoint or pictures, up to 5 of 20 MB.' })
+  @IsOptional()
+  @IsBoolean()
+  acceptsFiles?: boolean;
+
+  @ApiPropertyOptional({ nullable: true, minimum: 1, maximum: 365, description: 'A suggestion shown to the learner; never enforced.' })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  suggestedDays?: number | null;
+}
+
+export class CourseAssignmentImage {
+  @ApiProperty() id!: string;
+  @ApiProperty({ description: 'A short-lived link.' }) url!: string;
+}
+
+export class CourseAssignmentForAuthor {
+  @ApiProperty({ format: 'uuid' }) contentItemId!: string;
+  @ApiProperty({ description: '0 for an assignment nobody has written yet.' }) version!: number;
+  @ApiProperty() brief!: string;
+  @ApiProperty() acceptsText!: boolean;
+  @ApiProperty() acceptsFiles!: boolean;
+  @ApiPropertyOptional({ nullable: true }) suggestedDays!: number | null;
+  @ApiProperty({ type: [CourseAssignmentImage] }) images!: CourseAssignmentImage[];
+}
+
+export class AssignmentHandedFile {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() contentType!: string;
+  @ApiProperty() size!: number;
+  @ApiProperty({ description: 'A short-lived link.' }) url!: string;
+}
+
+/** One round of a learner's work, as the learner reads it. */
+export class AssignmentRound {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() round!: number;
+  @ApiProperty({ enum: SUBMISSION_STATES }) state!: (typeof SUBMISSION_STATES)[number];
+  @ApiPropertyOptional({ nullable: true }) body!: string | null;
+  @ApiProperty({ type: [AssignmentHandedFile] }) files!: AssignmentHandedFile[];
+  @ApiProperty({ format: 'date-time' }) submittedAt!: string;
+  @ApiPropertyOptional({ nullable: true }) feedback!: string | null;
+  @ApiPropertyOptional({ nullable: true }) scorePct!: number | null;
+  @ApiPropertyOptional({ nullable: true, format: 'date-time' }) reviewedAt!: string | null;
+}
+
+export class CourseAssignmentForLearner {
+  @ApiProperty({ format: 'uuid' }) contentItemId!: string;
+  @ApiProperty() brief!: string;
+  @ApiProperty({ type: [CourseAssignmentImage] }) images!: CourseAssignmentImage[];
+  @ApiProperty() acceptsText!: boolean;
+  @ApiProperty() acceptsFiles!: boolean;
+  @ApiPropertyOptional({ nullable: true }) suggestedDays!: number | null;
+  @ApiProperty({ enum: ['not_started', ...SUBMISSION_STATES], description: 'Where this learner is: the latest round\'s state.' })
+  state!: 'not_started' | (typeof SUBMISSION_STATES)[number];
+  @ApiProperty({ type: [AssignmentRound], description: 'Every round, latest first.' }) rounds!: AssignmentRound[];
+}
+
+/** A submission in a teacher's inbox. A network learner is their order's buyer reference, nothing more (C6). */
+export class AssignmentInboxItem {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: ['school', 'network'] }) source!: 'school' | 'network';
+  @ApiProperty({ format: 'uuid' }) assignmentId!: string;
+  @ApiProperty() assignmentTitle!: string;
+  @ApiProperty({ description: 'A school\'s own learner by name; a network buyer by the buyer reference.' }) learner!: string;
+  @ApiProperty() round!: number;
+  @ApiProperty({ enum: SUBMISSION_STATES }) state!: (typeof SUBMISSION_STATES)[number];
+  @ApiProperty() fileCount!: number;
+  @ApiProperty({ format: 'date-time' }) submittedAt!: string;
+  @ApiPropertyOptional({ nullable: true, format: 'date-time' }) reviewedAt!: string | null;
+}
+
+export class AssignmentInboxQuery {
+  @ApiPropertyOptional({ enum: ['waiting', 'reviewed'], description: 'Waiting for review, or reviewed. Both when left out.' })
+  @IsOptional()
+  @IsIn(['waiting', 'reviewed'])
+  state?: 'waiting' | 'reviewed';
+}
+
+export class AssignmentSubmissionDetail extends AssignmentInboxItem {
+  @ApiProperty() brief!: string;
+  @ApiPropertyOptional({ nullable: true }) body!: string | null;
+  @ApiProperty({ type: [AssignmentHandedFile] }) files!: AssignmentHandedFile[];
+  @ApiPropertyOptional({ nullable: true }) feedback!: string | null;
+  @ApiPropertyOptional({ nullable: true }) scorePct!: number | null;
+  @ApiPropertyOptional({ nullable: true }) reviewedBy!: string | null;
+}
+
+export class ReviewAssignmentSubmission {
+  @ApiProperty({ enum: ['passed', 'needs_work'] })
+  @IsIn(['passed', 'needs_work'])
+  decision!: 'passed' | 'needs_work';
+
+  @ApiPropertyOptional({ maxLength: 5000, description: 'Required when it needs work: what to change.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  feedback?: string;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 100 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  scorePct?: number;
 }

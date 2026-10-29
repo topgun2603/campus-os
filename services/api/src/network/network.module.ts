@@ -1,3 +1,5 @@
+import { AssignmentInboxService } from './assignment-inbox.service';
+import { AssignmentInboxController, NetworkAssignmentsController } from './assignments.controller';
 import { Module } from '@nestjs/common';
 import { LearningModule } from '../learning/learning.module';
 import { OpenLearningModule } from '../open/open.module';
@@ -46,6 +48,8 @@ import {
     MarketModerationController,
     CommissionRatesController,
     CommissionInvoicesPlatformController,
+    NetworkAssignmentsController,
+    AssignmentInboxController,
   ],
   providers: [
     CommissionInvoiceSweepService,
@@ -53,6 +57,7 @@ import {
     ModerationService,
     NetworkStoreService,
     NetworkPlaybackService,
+    AssignmentInboxService,
     NetworkPreviewService,
     NetworkRefundService,
     CommissionRatesService,

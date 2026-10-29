@@ -2343,3 +2343,89 @@ test('a quiz that cannot be is refused with the question named; an edit goes bac
   assert.equal((await get('rival', `/v1/learning/content/${approved}/quiz`)).status, 404, 'cross-tenant');
   assert.equal((await post('rival', `/v1/learning/content/${approved}/quiz/attempts`, { answers: {}, idempotencyKey: 'x' })).status, 404);
 });
+
+// ============================================== course assignments (S4-API-33)
+
+const handIn = async (who, id, { body, files = [], key }) => {
+  const form = new FormData();
+  if (body !== undefined) form.append('body', body);
+  form.append('idempotencyKey', key);
+  for (const [bytes, type, name] of files) form.append('files', new Blob([bytes], { type }), name);
+  const response = await fetch(`${base}/v1/learning/content/${id}/assignment/submissions`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token[who]}` },
+    body: form,
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+};
+
+async function assignmentLesson(title, over = {}) {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'assignment', title, branchId: school.branchId });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const saved = await put('teacherA', `/v1/learning/content/${made.body.id}/assignment`, { brief: '# Solve\n\nSolve the three equations and show your working.', ...over });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal((await post('principal', `/v1/learning/content/${made.body.id}/review`, { decision: 'approve' })).status, 201);
+  return made.body.id;
+}
+
+test('an assignment: the brief, a hand-in replaced before review, the inbox, needs work, round two, passed', async () => {
+  const id = await assignmentLesson('Homework: roots');
+  const seen = await get('parent', `/v1/learning/content/${id}/assignment`);
+  assert.equal(seen.status, 200, JSON.stringify(seen.body));
+  assert.equal(seen.body.state, 'not_started');
+  assert.match(seen.body.brief, /show your working/);
+
+  const PDF = Buffer.from('%PDF-1.4 tiny');
+  const first = await handIn('parent', id, { body: 'x = 2 and x = 3', files: [[PDF, 'application/pdf', 'working.pdf']], key: 'h-1' });
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  assert.equal(first.body.state, 'submitted');
+  assert.equal(first.body.rounds[0].files[0].name, 'working.pdf');
+  const replaced = await handIn('parent', id, { body: 'x = 2, x = 3 (checked)', key: 'h-2' });
+  assert.deepEqual([replaced.body.rounds.length, replaced.body.rounds[0].body, replaced.body.rounds[0].files.length], [1, 'x = 2, x = 3 (checked)', 0], 'replaced, not a second round');
+  const replay = await handIn('parent', id, { body: 'something else', key: 'h-2' });
+  assert.equal(replay.body.rounds[0].body, 'x = 2, x = 3 (checked)', 'a replayed key changes nothing');
+
+  const inbox = await get('teacherA', '/v1/learning/assignments/submissions?state=waiting');
+  assert.equal(inbox.status, 200, JSON.stringify(inbox.body));
+  const item = inbox.body.find((i) => i.assignmentId === id);
+  assert.equal(item.source, 'school');
+  assert.equal(item.assignmentTitle, 'Homework: roots');
+  assert.ok(item.learner.length > 0);
+
+  const vague = await post('teacherA', `/v1/learning/assignments/submissions/${item.id}/review`, { decision: 'needs_work' });
+  assert.equal(vague.status, 422, 'needs work says what');
+  const needs = await post('teacherA', `/v1/learning/assignments/submissions/${item.id}/review`, { decision: 'needs_work', feedback: 'Show the factorising step.' });
+  assert.equal(needs.status, 200, JSON.stringify(needs.body));
+  assert.equal(needs.body.state, 'needs_work');
+  assert.equal((await post('teacherA', `/v1/learning/assignments/submissions/${item.id}/review`, { decision: 'passed' })).status, 409, 'reviewed once');
+
+  const round2 = await handIn('parent', id, { body: '(x - 2)(x - 3) = 0, so x = 2 or 3', key: 'h-3' });
+  assert.deepEqual([round2.body.rounds.length, round2.body.rounds[0].round, round2.body.rounds[1].feedback], [2, 2, 'Show the factorising step.']);
+  const second = (await get('teacherA', '/v1/learning/assignments/submissions?state=waiting')).body.find((i) => i.assignmentId === id);
+  const passed = await post('teacherA', `/v1/learning/assignments/submissions/${second.id}/review`, { decision: 'passed', feedback: 'Well done.', scorePct: 90 });
+  assert.equal(passed.body.state, 'passed');
+  assert.equal((await handIn('parent', id, { body: 'more', key: 'h-4' })).status, 409, 'nothing to hand in after a pass');
+
+  const mine = await get('parent', `/v1/learning/content/${id}/assignment`);
+  assert.deepEqual([mine.body.state, mine.body.rounds[0].scorePct], ['passed', 90]);
+  const actions = (await owner.query("SELECT action FROM audit_event WHERE action LIKE 'assignment_submission.%' AND entity_id IN (SELECT id FROM assignment_submission WHERE assignment_content_id = $1) ORDER BY occurred_at", [id])).rows.map((r) => r.action);
+  assert.deepEqual(actions, ['assignment_submission.handed_in', 'assignment_submission.replaced', 'assignment_submission.reviewed', 'assignment_submission.handed_in', 'assignment_submission.reviewed']);
+});
+
+test('an assignment refuses what it does not take, and nobody else reviews or reads it', async () => {
+  const id = await assignmentLesson('Words only', { acceptsFiles: false });
+  assert.equal((await handIn('parent', id, { files: [[Buffer.from('x'), 'application/pdf', 'a.pdf']], key: 'w-1' })).status, 422);
+  assert.equal((await handIn('parent', id, { body: '   ', key: 'w-2' })).status, 422, 'nothing handed in');
+  const filesOnly = await assignmentLesson('Files only', { acceptsText: false });
+  assert.equal((await handIn('parent', filesOnly, { files: [[Buffer.from('<html>'), 'text/html', 'x.html']], key: 'w-3' })).status, 422, 'nothing that runs');
+  assert.equal((await put('teacherA', `/v1/learning/content/${id}/assignment`, { brief: 'x', acceptsText: false, acceptsFiles: false })).status, 422);
+
+  const ok = await handIn('parent', id, { body: 'Done', key: 'w-4' });
+  const sub = ok.body.rounds[0].id;
+  assert.equal((await post('parent', `/v1/learning/assignments/submissions/${sub}/review`, { decision: 'passed' })).status, 403, 'a reader cannot review');
+  assert.equal((await get('rival', `/v1/learning/assignments/submissions/${sub}`)).status, 404, 'cross-tenant');
+  assert.equal((await get('rival', `/v1/learning/content/${id}/assignment`)).status, 404);
+  const rivalInbox = await get('rival', '/v1/learning/assignments/submissions');
+  assert.ok(!rivalInbox.body.some((i) => i.id === sub));
+});

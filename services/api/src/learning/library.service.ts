@@ -1254,7 +1254,9 @@ export class LibraryService {
       return rows[0]?.kind;
     });
     if (!kind) throw new NotFoundException('No such library item.');
-    if (kind !== 'text') throw new UnprocessableEntityException('Only a text lesson takes pictures in its body.');
+    if (kind !== 'text' && kind !== 'assignment') {
+      throw new UnprocessableEntityException('Only a text lesson or an assignment brief takes pictures.');
+    }
     if (!(TEXT_IMAGE_TYPES as readonly string[]).includes(contentType)) {
       throw new UnprocessableEntityException('A picture is a PNG, JPEG, WebP or GIF.');
     }

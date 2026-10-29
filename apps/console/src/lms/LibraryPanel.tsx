@@ -222,6 +222,7 @@ const KIND_ICON = {
   checkpoint: Library,
   text: FileText,
   quiz: ListChecks,
+  assignment: FileText,
 } as const;
 
 const VISIBILITY_TONE = { network: 'paid', school: 'read', premium: 'pending' } as const;

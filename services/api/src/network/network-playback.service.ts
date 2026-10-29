@@ -8,9 +8,11 @@ import {
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
-import type { CourseQuizForLearner, CourseQuizResult, PlaybackGrant, SubmitCourseQuizAttempt, TextLesson } from '../learning/learning.dto';
+import type { CourseAssignmentForLearner, CourseQuizForLearner, CourseQuizResult, PlaybackGrant, SubmitCourseQuizAttempt, TextLesson } from '../learning/learning.dto';
 import type { AttemptPlace } from '../learning/quizzes.service';
 import { QuizzesService } from '../learning/quizzes.service';
+import type { HandIn, SubmissionPlace } from '../learning/assignments.service';
+import { AssignmentsService } from '../learning/assignments.service';
 import { orientationOf } from '../learning/learning.dto';
 import { LessonMedia, LibraryService } from '../learning/library.service';
 import { OpenTenant } from '../open/open-tenant';
@@ -83,6 +85,7 @@ export class NetworkPlaybackService {
     private readonly store: NetworkStoreService,
     private readonly library: LibraryService,
     private readonly quizzes: QuizzesService,
+    private readonly assignments: AssignmentsService,
   ) {}
 
   async lessons(userId: string, purchaseId: string): Promise<NetworkCourseLessons> {
@@ -133,6 +136,37 @@ export class NetworkPlaybackService {
       });
     }
     return result;
+  }
+
+  /**
+   * An assignment of a course this learner bought (S4-API-33): the seller's
+   * brief, and this learner's rounds, kept here in the open tenant; the
+   * seller sees them by the order's buyer reference alone.
+   */
+  async assignment(userId: string, purchaseId: string, contentItemId: string): Promise<CourseAssignmentForLearner> {
+    const { purchase, def, place } = await this.assignmentPlace(userId, purchaseId, contentItemId);
+    return this.assignments.viewAt(place, def, purchase.seller_tenant_id);
+  }
+
+  async handInAssignment(userId: string, purchaseId: string, contentItemId: string, input: HandIn): Promise<CourseAssignmentForLearner> {
+    const { purchase, def, place } = await this.assignmentPlace(userId, purchaseId, contentItemId);
+    await this.assignments.handInAt(place, def, input);
+    return this.assignments.viewAt(place, def, purchase.seller_tenant_id);
+  }
+
+  private async assignmentPlace(userId: string, purchaseId: string, contentItemId: string) {
+    const purchase = await this.held(userId, purchaseId);
+    const lesson = (await this.seat(purchase)).find((l) => l.content_item_id === contentItemId);
+    if (!lesson || lesson.kind !== 'assignment') throw new NotFoundException('That lesson is not an assignment in this course.');
+    const def = await this.assignments.definition(purchase.seller_tenant_id, contentItemId);
+    const { tenantId } = await this.open.ids();
+    const place: SubmissionPlace = {
+      tenantId,
+      learnerId: userId,
+      assignmentId: contentItemId,
+      purchase: { id: purchase.id, sellerTenantId: purchase.seller_tenant_id, buyerRef: purchase.buyer_ref },
+    };
+    return { purchase, def, place };
   }
 
   private async quizPlace(userId: string, purchaseId: string, contentItemId: string) {

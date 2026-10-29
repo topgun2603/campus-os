@@ -1996,6 +1996,238 @@
         ],
         "type": "object"
       },
+      "AssignmentHandedFile": {
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          },
+          "url": {
+            "description": "A short-lived link.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "contentType",
+          "size",
+          "url"
+        ],
+        "type": "object"
+      },
+      "AssignmentInboxItem": {
+        "properties": {
+          "assignmentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "assignmentTitle": {
+            "type": "string"
+          },
+          "fileCount": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "learner": {
+            "description": "A school's own learner by name; a network buyer by the buyer reference.",
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "round": {
+            "type": "number"
+          },
+          "source": {
+            "enum": [
+              "school",
+              "network"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "submitted",
+              "needs_work",
+              "passed"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "assignmentId",
+          "assignmentTitle",
+          "learner",
+          "round",
+          "state",
+          "fileCount",
+          "submittedAt"
+        ],
+        "type": "object"
+      },
+      "AssignmentRound": {
+        "properties": {
+          "body": {
+            "nullable": true,
+            "type": "string"
+          },
+          "feedback": {
+            "nullable": true,
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentHandedFile"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "round": {
+            "type": "number"
+          },
+          "scorePct": {
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "submitted",
+              "needs_work",
+              "passed"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "round",
+          "state",
+          "files",
+          "submittedAt"
+        ],
+        "type": "object"
+      },
+      "AssignmentSubmissionDetail": {
+        "properties": {
+          "assignmentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "assignmentTitle": {
+            "type": "string"
+          },
+          "body": {
+            "nullable": true,
+            "type": "string"
+          },
+          "brief": {
+            "type": "string"
+          },
+          "feedback": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fileCount": {
+            "type": "number"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentHandedFile"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "learner": {
+            "description": "A school's own learner by name; a network buyer by the buyer reference.",
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "round": {
+            "type": "number"
+          },
+          "scorePct": {
+            "nullable": true,
+            "type": "number"
+          },
+          "source": {
+            "enum": [
+              "school",
+              "network"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "submitted",
+              "needs_work",
+              "passed"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "assignmentId",
+          "assignmentTitle",
+          "learner",
+          "round",
+          "state",
+          "fileCount",
+          "submittedAt",
+          "brief",
+          "files"
+        ],
+        "type": "object"
+      },
       "AssignmentView": {
         "properties": {
           "branchId": {
@@ -7001,7 +7233,8 @@
               "pack",
               "checkpoint",
               "text",
-              "quiz"
+              "quiz",
+              "assignment"
             ],
             "type": "string"
           },
@@ -7435,7 +7668,8 @@
               "pack",
               "checkpoint",
               "text",
-              "quiz"
+              "quiz",
+              "assignment"
             ],
             "type": "string"
           },
@@ -7719,6 +7953,116 @@
           "accessionNo",
           "status",
           "pricePaise"
+        ],
+        "type": "object"
+      },
+      "CourseAssignmentForAuthor": {
+        "properties": {
+          "acceptsFiles": {
+            "type": "boolean"
+          },
+          "acceptsText": {
+            "type": "boolean"
+          },
+          "brief": {
+            "type": "string"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/CourseAssignmentImage"
+            },
+            "type": "array"
+          },
+          "suggestedDays": {
+            "nullable": true,
+            "type": "number"
+          },
+          "version": {
+            "description": "0 for an assignment nobody has written yet.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "version",
+          "brief",
+          "acceptsText",
+          "acceptsFiles",
+          "images"
+        ],
+        "type": "object"
+      },
+      "CourseAssignmentForLearner": {
+        "properties": {
+          "acceptsFiles": {
+            "type": "boolean"
+          },
+          "acceptsText": {
+            "type": "boolean"
+          },
+          "brief": {
+            "type": "string"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/CourseAssignmentImage"
+            },
+            "type": "array"
+          },
+          "rounds": {
+            "description": "Every round, latest first.",
+            "items": {
+              "$ref": "#/components/schemas/AssignmentRound"
+            },
+            "type": "array"
+          },
+          "state": {
+            "description": "Where this learner is: the latest round's state.",
+            "enum": [
+              "not_started",
+              "submitted",
+              "needs_work",
+              "passed"
+            ],
+            "type": "string"
+          },
+          "suggestedDays": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "brief",
+          "images",
+          "acceptsText",
+          "acceptsFiles",
+          "state",
+          "rounds"
+        ],
+        "type": "object"
+      },
+      "CourseAssignmentImage": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "description": "A short-lived link.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url"
         ],
         "type": "object"
       },
@@ -9600,7 +9944,8 @@
               "pack",
               "checkpoint",
               "text",
-              "quiz"
+              "quiz",
+              "assignment"
             ],
             "type": "string"
           },
@@ -16710,7 +17055,8 @@
               "pack",
               "checkpoint",
               "text",
-              "quiz"
+              "quiz",
+              "assignment"
             ],
             "type": "string"
           },
@@ -19238,7 +19584,8 @@
               "pack",
               "checkpoint",
               "text",
-              "quiz"
+              "quiz",
+              "assignment"
             ],
             "type": "string"
           },
@@ -22369,7 +22716,8 @@
               "pack",
               "checkpoint",
               "text",
-              "quiz"
+              "quiz",
+              "assignment"
             ],
             "type": "string"
           },
@@ -25263,6 +25611,31 @@
         },
         "type": "object"
       },
+      "ReviewAssignmentSubmission": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "passed",
+              "needs_work"
+            ],
+            "type": "string"
+          },
+          "feedback": {
+            "description": "Required when it needs work: what to change.",
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "scorePct": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
       "ReviseGradingScale": {
         "properties": {
           "bands": {
@@ -26705,6 +27078,36 @@
         },
         "required": [
           "given"
+        ],
+        "type": "object"
+      },
+      "SetCourseAssignment": {
+        "properties": {
+          "acceptsFiles": {
+            "default": true,
+            "description": "A learner may hand in files: PDF, Word, PowerPoint or pictures, up to 5 of 20 MB.",
+            "type": "boolean"
+          },
+          "acceptsText": {
+            "default": true,
+            "description": "A learner may hand in words.",
+            "type": "boolean"
+          },
+          "brief": {
+            "description": "What to do, as Markdown - sanitised as a text lesson is. Pictures are this lesson's own uploads.",
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "suggestedDays": {
+            "description": "A suggestion shown to the learner; never enforced.",
+            "maximum": 365,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "brief"
         ],
         "type": "object"
       },
@@ -44208,6 +44611,146 @@
         ]
       }
     },
+    "/v1/learning/assignments/submissions": {
+      "get": {
+        "description": "A school's own learners by name; a network buyer by their order's buyer reference alone (C6).",
+        "operationId": "listAssignmentSubmissions",
+        "parameters": [
+          {
+            "description": "Waiting for review, or reviewed. Both when left out.",
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "waiting",
+                "reviewed"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssignmentInboxItem"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Handed-in work to review: waiting first, oldest first; then reviewed",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/assignments/submissions/{id}": {
+      "get": {
+        "operationId": "getAssignmentSubmission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentSubmissionDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such submission, or not this teacher's."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One piece of work: the brief, the words, the files and any review",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/assignments/submissions/{id}/review": {
+      "post": {
+        "description": "Once per round. A pass finishes the lesson for the learner. Audited where the work is kept, and here.",
+        "operationId": "reviewAssignmentSubmission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewAssignmentSubmission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentSubmissionDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such submission, or not this teacher's."
+          },
+          "409": {
+            "description": "Already reviewed."
+          },
+          "422": {
+            "description": "\"Needs work\" without saying what."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Review work: passed, or needs work with what to change",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
     "/v1/learning/content": {
       "get": {
         "description": "Narrowed to the campuses this person works at, plus the school-wide items that belong to all of them. A caller with read access sees approved content only; pending and rejected items need write access, because reviewing is an authoring act - which is how a parent is kept away from the model’s unreviewed auto-notes without anything here naming a role.",
@@ -44236,7 +44779,8 @@
                 "pack",
                 "checkpoint",
                 "text",
-                "quiz"
+                "quiz",
+                "assignment"
               ],
               "type": "string"
             }
@@ -44469,6 +45013,208 @@
           }
         ],
         "summary": "Edit the description of a library item",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/assignment": {
+      "get": {
+        "operationId": "getCourseAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseAssignmentForLearner"
+                }
+              }
+            },
+            "description": ""
+          },
+          "402": {
+            "description": "A premium assignment in a course the caller does not hold."
+          },
+          "404": {
+            "description": "No such assignment, or nobody has written its brief yet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "An assignment: its brief, and the caller's rounds of work with feedback",
+        "tags": [
+          "learning"
+        ]
+      },
+      "put": {
+        "description": "The brief is sanitised as a text lesson is. Each change is a version; a reviewed assignment goes back to review. Audited.",
+        "operationId": "setCourseAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCourseAssignment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseAssignmentForAuthor"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "Not an assignment, an empty brief, or one that takes nothing."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Write or rewrite an assignment's brief and what it takes",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/assignment/edit": {
+      "get": {
+        "operationId": "getCourseAssignmentForAuthor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseAssignmentForAuthor"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The assignment as its author edits it",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/assignment/submissions": {
+      "post": {
+        "description": "Before review it replaces the current round; after \"needs work\" it starts the next. A replayed key changes nothing. Audited.",
+        "operationId": "handInCourseAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "body": {
+                    "description": "The learner's words, where the assignment takes them.",
+                    "maxLength": 20000,
+                    "type": "string"
+                  },
+                  "files": {
+                    "description": "Up to 5: PDF, Word, PowerPoint or pictures, 20 MB each.",
+                    "items": {
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "idempotencyKey": {
+                    "description": "Stable across retries of one hand-in.",
+                    "maxLength": 200,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "idempotencyKey"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseAssignmentForLearner"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Already passed."
+          },
+          "422": {
+            "description": "Nothing handed in, or what the assignment does not take."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Hand in work: words and files",
         "tags": [
           "learning"
         ]
@@ -49680,6 +50426,140 @@
           }
         ],
         "summary": "The lessons of a course this parent bought, with how far they got",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{id}/lessons/{lessonId}/assignment": {
+      "get": {
+        "operationId": "getNetworkCourseAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseAssignmentForLearner"
+                }
+              }
+            },
+            "description": ""
+          },
+          "402": {
+            "description": "Not paid yet, or refunded."
+          },
+          "404": {
+            "description": "No such purchase, no such assignment in it, or no brief yet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "An assignment of a course this learner bought: the brief and their rounds",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{id}/lessons/{lessonId}/assignment/submissions": {
+      "post": {
+        "description": "Kept here, in the open tenant; the seller sees it by the order's buyer reference alone. Audited.",
+        "operationId": "handInNetworkCourseAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "body": {
+                    "description": "The learner's words, where the assignment takes them.",
+                    "maxLength": 20000,
+                    "type": "string"
+                  },
+                  "files": {
+                    "description": "Up to 5: PDF, Word, PowerPoint or pictures, 20 MB each.",
+                    "items": {
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "idempotencyKey": {
+                    "description": "Stable across retries of one hand-in.",
+                    "maxLength": 200,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "idempotencyKey"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseAssignmentForLearner"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Already passed."
+          },
+          "422": {
+            "description": "Nothing handed in, or what the assignment does not take."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Hand in work for an assignment of a course this learner bought",
         "tags": [
           "open learning"
         ]

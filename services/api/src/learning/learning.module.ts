@@ -17,6 +17,8 @@ import { LessonNotesApplier } from './lesson-notes.applier';
 import { LessonNotesService } from './lesson-notes.service';
 import { AiModule } from '../ai/ai.module';
 import { OpenLearningModule } from '../open/open.module';
+import { AssignmentsController } from './assignments.controller';
+import { AssignmentsService } from './assignments.service';
 import { QuizzesController } from './quizzes.controller';
 import { QuizzesService } from './quizzes.service';
 import { PaymentsModule } from '../payments/payments.module';
@@ -72,10 +74,13 @@ import { HomeworkFilesService } from './homework-files.service';
     PracticeController,
     // Course quizzes (S4-API-32).
     QuizzesController,
+    // Course assignments (S4-API-33).
+    AssignmentsController,
   ],
   providers: [
     LibraryService,
     QuizzesService,
+    AssignmentsService,
     LessonVideoService,
     CoursesService,
     ProgressService,
@@ -97,6 +102,7 @@ import { HomeworkFilesService } from './homework-files.service';
     StoreService,
     PracticeService,
     QuizzesService,
+    AssignmentsService,
   ],
 })
 export class LearningModule {}
