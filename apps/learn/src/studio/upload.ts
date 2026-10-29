@@ -83,3 +83,72 @@ export function sendFile(url: string, file: File, onProgress: (pct: number) => v
   });
   return { done, abort: () => xhr.abort() };
 }
+
+// ------------------------------------------------------------ file lessons
+
+/**
+ * A file lesson (S4-PUB-13): a PDF, slides, a Word document or a picture, at
+ * most 50 MB - what the API keeps for notes. Checked here so a wrong file
+ * costs no upload.
+ */
+export const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
+export const DOCUMENT_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+};
+export const DOCUMENT_ACCEPT = Object.keys(DOCUMENT_TYPES)
+  .map((ext) => `.${ext}`)
+  .join(',');
+
+/** The type a document is sent as: the browser's word if it is one we keep, else the extension's. Null when neither. */
+export function documentType(file: { name: string; type: string }): string | null {
+  if (Object.values(DOCUMENT_TYPES).includes(file.type)) return file.type;
+  const ext = /\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase();
+  return ext ? (DOCUMENT_TYPES[ext] ?? null) : null;
+}
+
+export function checkDocumentFile(file: { name: string; type: string; size: number }): FileProblem | null {
+  if (!documentType(file)) return 'type';
+  if (file.size > MAX_DOCUMENT_BYTES || file.size === 0) return 'size';
+  return null;
+}
+
+export type FormEnd = { end: 'sent'; body: Record<string, unknown> } | { end: 'failed'; status: number; body: Record<string, unknown> } | { end: 'offline' } | { end: 'aborted' };
+
+/**
+ * POSTs a form to this site's own route with its CSRF token, reporting
+ * progress: a file lesson goes through this site to the API, which keeps it.
+ */
+export function sendForm(url: string, form: FormData, csrf: string, onProgress: (pct: number) => void): { done: Promise<FormEnd>; abort: () => void } {
+  const xhr = new XMLHttpRequest();
+  const parse = (): Record<string, unknown> => {
+    try {
+      return JSON.parse(xhr.responseText) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  };
+  const done = new Promise<FormEnd>((resolve) => {
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) onProgress(Math.min(99, Math.floor((e.loaded / e.total) * 100)));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(100);
+        resolve({ end: 'sent', body: parse() });
+      } else resolve({ end: 'failed', status: xhr.status, body: parse() });
+    };
+    xhr.onerror = () => resolve(typeof navigator !== 'undefined' && navigator.onLine === false ? { end: 'offline' } : { end: 'failed', status: 0, body: {} });
+    xhr.onabort = () => resolve({ end: 'aborted' });
+    xhr.open('POST', url);
+    xhr.setRequestHeader('x-csrf-token', csrf);
+    xhr.withCredentials = true;
+    xhr.send(form);
+  });
+  return { done, abort: () => xhr.abort() };
+}

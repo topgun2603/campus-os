@@ -23,6 +23,8 @@ import type { CookieWrite } from '../auth/session.ts';
 import type { Category, StudioCourse, StudioCourseCard } from './course.ts';
 import { checkPrice, isLanguage, readCategories, readCourseCore, readReview, MIN_SUMMARY } from './course.ts';
 import { readKyc } from './kyc.ts';
+import { apiBase } from '../market.ts';
+import { checkDocumentFile, documentType } from './upload.ts';
 
 export type CourseError =
   | AuthError
@@ -69,7 +71,7 @@ export async function asCreator(session: SessionCookies, ctx: BffContext, work: 
   let out: BffResult | null = null;
   const outcome = await withSession(session, ctx, async (token) => {
     const api: Api = async (method, path, body, headers) => {
-      const r = await call(ctx, method, path, body, token, headers);
+      const r = body instanceof FormData ? await callForm(ctx, method, path, body, token) : await call(ctx, method, path, body, token, headers);
       if (r?.status === 401) throw new Unauthorized(r);
       return r;
     };
@@ -86,6 +88,24 @@ export async function asCreator(session: SessionCookies, ctx: BffContext, work: 
   const cookies: CookieWrite[] = outcome.cookies;
   if (!done) return fail(502, 'unreachable', cookies);
   return { ...done, cookies: [...cookies, ...done.cookies] };
+}
+
+/** A multipart call: `call` sends JSON, and a file lesson's bytes are a form (S4-PUB-13). */
+async function callForm(ctx: BffContext, method: Method, path: string, form: FormData, bearer: string): Promise<Response | null> {
+  const doFetch = ctx.fetch ?? ((input: string, init?: RequestInit) => fetch(input, init));
+  const headers: Record<string, string> = { accept: 'application/json', authorization: `Bearer ${bearer}` };
+  if (ctx.forwardedFor) headers['x-forwarded-for'] = ctx.forwardedFor;
+  try {
+    return await doFetch(`${ctx.baseUrl ?? apiBase()}${path}`, {
+      method,
+      headers,
+      body: form,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(ctx.timeoutMs ?? 120_000),
+    });
+  } catch {
+    return null;
+  }
 }
 
 /** An API failure in the studio's words. 404 and 403 are "not yours", whichever it was. */
@@ -347,6 +367,40 @@ export async function startLesson(id: unknown, input: unknown, session: SessionC
     const url = await uploadUrl(api, contentId, site);
     if (isResult(url)) return url;
     return result(201, { contentItemId: contentId, uploadUrl: url.uploadUrl });
+  });
+}
+
+/**
+ * A file lesson (S4-PUB-13): made in the library as notes, then the file
+ * passed through to the API, which keeps it. Like a video it is not in the
+ * playlist yet; `attachLesson` puts it there. Checked here first, so a wrong
+ * or oversized file costs no round trip.
+ */
+export async function startFileLesson(id: unknown, title: unknown, file: Blob | null, name: string, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  const t = clean(title, 200);
+  const fields: Record<string, string> = {};
+  if (!t) fields['title'] = 'required';
+  const problem = file ? checkDocumentFile({ name, type: file.type, size: file.size }) : 'type';
+  if (problem) fields['file'] = problem;
+  if (Object.keys(fields).length > 0) return refuse(422, 'fields', { fields });
+  const type = documentType({ name, type: file!.type }) as string;
+
+  return asCreator(session, ctx, async (api) => {
+    const courseRes = await api('GET', `/v1/learning/courses/${id}`);
+    if (!courseRes?.ok) return apiFailure(courseRes);
+    const course = readCourseCore(await jsonOf(courseRes));
+    if (!course) return fail(502, 'server');
+    const made = await api('POST', '/v1/learning/content', { kind: 'notes', title: t, branchId: course.branchId, language: course.language });
+    if (!made?.ok) return apiFailure(made);
+    const contentId = ((await jsonOf(made)) as { id?: unknown } | null)?.id;
+    if (!uuid(contentId)) return fail(502, 'server');
+    const form = new FormData();
+    form.append('media', new Blob([await file!.arrayBuffer()], { type }), name);
+    const sent = await api('POST', `/v1/learning/content/${contentId}/media`, form);
+    if (sent?.status === 413 || sent?.status === 415 || sent?.status === 422) return refuse(422, 'fields', { fields: { file: sent.status === 413 ? 'size' : 'type' }, contentItemId: contentId });
+    if (!sent?.ok) return { ...apiFailure(sent), body: { ...apiFailure(sent).body, contentItemId: contentId } };
+    return result(201, { contentItemId: contentId, contentType: type });
   });
 }
 

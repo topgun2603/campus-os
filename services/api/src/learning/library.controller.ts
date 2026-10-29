@@ -179,7 +179,7 @@ export class LibraryController {
     operationId: 'uploadContentMedia',
     summary: 'Upload or replace the media behind a library item',
     description:
-      'MP4, WebM, QuickTime, MP3, M4A or PDF. Replacing the file behind approved content ' +
+      'A video lesson: MP4, WebM, QuickTime, MP3 or M4A. A file lesson (notes, a pack): PDF, PowerPoint, Word, PNG, JPEG or WebP, at most 50 MB. Replacing the file behind approved content ' +
       'sends it back to pending and clears the reviewer’s name: an approval is a person ' +
       'saying they watched this one, and swapping the film underneath that sentence is the ' +
       'exact move that would get unreviewed material in front of a class.',

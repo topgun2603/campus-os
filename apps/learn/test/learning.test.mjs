@@ -359,3 +359,35 @@ test('a lesson’s shape comes through from the API, and anything else reads as 
     ['vertical', 'horizontal', null, null],
   );
 });
+
+// -------------------------------------------------------- file lessons (S4-PUB-13)
+
+const { FileStage } = await import('../dist-test/learning/player.js');
+const fileGrant = (contentType) => ({
+  contentItemId: 'c1',
+  url: '/api/learning/media/g1',
+  expiresAt: '2026-10-29T10:00:00Z',
+  expiresInSeconds: 600,
+  contentType,
+  durationSeconds: null,
+  provider: 'file',
+});
+
+test('a PDF lesson reads inline, with open and download', () => {
+  const out = html(createElement(FileStage, { s: learnStrings('en'), title: 'Worksheet 4', grant: fileGrant('application/pdf') }));
+  assert.match(out, /data-file="pdf"/);
+  assert.match(out, /<iframe[^>]*src="\/api\/learning\/media\/g1"/);
+  assert.match(out, /download="Worksheet 4\.pdf"/);
+  assert.match(out, /Open in a new tab/);
+});
+
+test('a picture shows; slides and documents are a download card', () => {
+  const img = html(createElement(FileStage, { s: learnStrings('en'), title: 'Diagram', grant: fileGrant('image/png') }));
+  assert.match(img, /data-file="image"/);
+  assert.match(img, /<img[^>]*alt="Diagram"/);
+  const pptx = html(createElement(FileStage, { s: learnStrings('en'), title: 'Slides: week 1', grant: fileGrant('application/vnd.openxmlformats-officedocument.presentationml.presentation') }));
+  assert.match(pptx, /data-state="file"/);
+  assert.match(pptx, /A PPTX file to read/);
+  assert.match(pptx, /download="Slides {1,2}week 1\.pptx"/, 'the colon a file name cannot hold is gone');
+  assert.doesNotMatch(pptx, /<iframe/);
+});

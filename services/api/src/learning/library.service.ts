@@ -7,6 +7,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  PayloadTooLargeException,
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -95,15 +96,30 @@ export interface LessonMedia {
  */
 export const MAX_MEDIA_BYTES = Number(process.env['LMS_MAX_MEDIA_BYTES'] ?? 256 * 1024 * 1024);
 
-/** What a lesson's media may be. A page of notes is a PDF; a lesson is a film. */
-export const ALLOWED_MEDIA_TYPES = [
-  'video/mp4',
-  'video/webm',
-  'video/quicktime',
-  'audio/mpeg',
-  'audio/mp4',
+/** What a film lesson's media may be. */
+export const PLAYABLE_MEDIA_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'audio/mpeg', 'audio/mp4'] as const;
+
+/**
+ * What a file lesson - notes, a pack - may be (S4-PUB-13): a PDF, slides, a
+ * Word document or a picture. Nothing that runs: no HTML, no SVG, no archive.
+ */
+export const DOCUMENT_MEDIA_TYPES = [
   'application/pdf',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
 ] as const;
+
+/** A file lesson is a document, not a film: a smaller ceiling than MAX_MEDIA_BYTES. */
+export const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
+
+/** What a lesson's media may be. A page of notes is a document; a lesson is a film. */
+export const ALLOWED_MEDIA_TYPES = [...PLAYABLE_MEDIA_TYPES, ...DOCUMENT_MEDIA_TYPES] as const;
+
+/** The kinds that are a file to read rather than a film to watch. */
+const FILE_KINDS = ['notes', 'pack'];
 
 const RANK = { R: 1, W: 2, A: 3 } as const;
 
@@ -503,6 +519,27 @@ export class LibraryService {
     body: Buffer,
     contentType: string,
   ): Promise<ContentDetail> {
+    /*
+     * The file must suit the lesson, asked before a byte is stored: a film
+     * lesson takes a film, a file lesson a document (S4-PUB-13). A lesson
+     * that is not this tenant's is the NotFound below, as before.
+     */
+    const kind = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ kind: string }>('SELECT kind FROM content_item WHERE id = $1', [id]);
+      return rows[0]?.kind;
+    });
+    if (kind === 'video' && !(PLAYABLE_MEDIA_TYPES as readonly string[]).includes(contentType)) {
+      throw new UnprocessableEntityException('A video lesson takes a video or an audio file.');
+    }
+    if (kind && FILE_KINDS.includes(kind)) {
+      if (!(DOCUMENT_MEDIA_TYPES as readonly string[]).includes(contentType)) {
+        throw new UnprocessableEntityException('A file lesson takes a PDF, slides, a Word document or a picture.');
+      }
+      if (body.length > MAX_DOCUMENT_BYTES) {
+        throw new PayloadTooLargeException('A file lesson is at most 50 MB.');
+      }
+    }
+
     const key = objectKey(tenantId, 'lms-content', id);
     await this.files.put(key, body, contentType);
 

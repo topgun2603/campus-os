@@ -28,6 +28,7 @@ import {
   ChevronRight,
   Clock3,
   CloudOff,
+  Download,
   ExternalLink,
   FileText,
   Keyboard,
@@ -568,6 +569,9 @@ function Stage({
   }
   if (media.state === 'failed') return <StageFailure s={s} error={media.error} onRetry={fetchMedia} />;
 
+  if (lesson.kind !== 'video' && media.grant.provider === 'file') {
+    return <FileStage s={s} title={lesson.title} grant={media.grant} />;
+  }
   if (lesson.kind !== 'video' || (!media.grant.contentType.startsWith('video') && media.grant.provider !== 'mux')) {
     return (
       <StageFrame>
@@ -600,6 +604,76 @@ function Stage({
   );
 }
 
+/** A file lesson's extension, for the download's name and the card's label. */
+const EXTENSION: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+};
+
+/**
+ * A file lesson (S4-PUB-13): a PDF reads in the browser's own viewer on the
+ * page, a picture shows, and slides or a Word document download - each
+ * through the lesson's short-lived link, which only a learner who holds the
+ * course is given.
+ */
+export function FileStage({ s, title, grant }: { s: LearnStrings; title: string; grant: PlaybackGrant }) {
+  const ext = EXTENSION[grant.contentType] ?? 'file';
+  const name = `${title.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) || 'lesson'}.${ext}`;
+  const bar = (
+    <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5 text-white">
+      <p className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+        <FileText className="size-4 flex-none text-cta" aria-hidden="true" />
+        <span className="truncate">{title}</span>
+        <span className="flex-none rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide">{ext}</span>
+      </p>
+      <div className="flex flex-none gap-2">
+        <Button asChild size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white">
+          <a href={grant.url} target="_blank" rel="noopener">
+            <ExternalLink aria-hidden="true" /> <span className="hidden sm:inline">{s.openInTab}</span>
+          </a>
+        </Button>
+        <Button asChild size="sm" variant="cta">
+          <a href={grant.url} download={name}>
+            <Download aria-hidden="true" /> <span className="hidden sm:inline">{s.download}</span>
+          </a>
+        </Button>
+      </div>
+    </div>
+  );
+  if (ext === 'pdf') {
+    return (
+      <div data-state="file" data-file="pdf" className="mx-auto flex h-[calc(100dvh-160px)] min-h-[420px] w-full flex-col bg-ink">
+        {bar}
+        <iframe src={grant.url} title={title} className="min-h-0 w-full flex-1 bg-white" />
+      </div>
+    );
+  }
+  if (grant.contentType.startsWith('image/')) {
+    return (
+      <div data-state="file" data-file="image" className="mx-auto flex max-h-[calc(100dvh-160px)] w-full flex-col bg-ink">
+        {bar}
+        {/* The lesson's own picture through its signed link: next/image would cache what must not be. */}
+        <img src={grant.url} alt={title} className="mx-auto max-h-[calc(100dvh-220px)] w-auto max-w-full object-contain" />
+      </div>
+    );
+  }
+  return (
+    <StageFrame>
+      <StagePanel
+        icon={<FileText className="size-7" aria-hidden="true" />}
+        title={s.fileTitle(ext.toUpperCase())}
+        body={s.fileBody}
+        state="file"
+        action={{ label: s.download, href: grant.url, download: name }}
+      />
+    </StageFrame>
+  );
+}
+
 function StageFrame({ children }: { children: ReactNode }) {
   return <div className="relative mx-auto aspect-video max-h-[calc(100dvh-160px)] w-full bg-ink text-white">{children}</div>;
 }
@@ -615,7 +689,7 @@ export function StagePanel({
   title: string;
   body: string;
   state: string;
-  action?: { label: string; onClick?: () => void; href?: string; external?: boolean } | undefined;
+  action?: { label: string; onClick?: () => void; href?: string; external?: boolean; download?: string } | undefined;
 }) {
   return (
     <motion.div
@@ -631,7 +705,7 @@ export function StagePanel({
       {action ? (
         action.href ? (
           <Button asChild variant="cta" className="mt-6">
-            <a href={action.href} {...(action.external ? { target: '_blank', rel: 'noopener' } : {})}>
+            <a href={action.href} {...(action.external ? { target: '_blank', rel: 'noopener' } : {})} {...(action.download ? { download: action.download } : {})}>
               {action.label} {action.external ? <ExternalLink aria-hidden="true" /> : null}
             </a>
           </Button>

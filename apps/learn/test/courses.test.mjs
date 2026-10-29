@@ -30,7 +30,7 @@ function fakeApi(routes) {
   const calls = [];
   const fetch = async (url, init = {}) => {
     const path = new URL(url).pathname;
-    const body = init.body ? JSON.parse(init.body) : undefined;
+    const body = init.body instanceof FormData ? init.body : init.body ? JSON.parse(init.body) : undefined;
     calls.push({ method: init.method ?? 'GET', path, body, headers: init.headers ?? {} });
     const respond = routes[`${init.method ?? 'GET'} ${path}`];
     return respond ? respond(body, init) : json({ message: 'no route' }, 404);
@@ -302,4 +302,60 @@ test('every screen state draws: loading, empty, and the list', () => {
   assert.match(list, /₹299/);
   assert.match(list, /Hindi/);
   assert.match(list, /Languages/);
+});
+
+// ----------------------------------------------------------- file lessons
+
+const PDF = 'application/pdf';
+const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+
+test('a file lesson is made as notes and its file passed through as multipart (S4-PUB-13)', async () => {
+  const api = fakeApi({
+    [`GET /v1/learning/courses/${ID}`]: () => json(course({ language: 'ta' })),
+    'POST /v1/learning/content': () => json({ id: NEW }, 201),
+    [`POST /v1/learning/content/${NEW}/media`]: () => json({ id: NEW, hasMedia: true }, 201),
+  });
+  const file = new Blob([new Uint8Array(2048)], { type: '' });
+  const r = await bff.startFileLesson(ID, ' Worksheet 4 ', file, 'worksheet.pptx', teacher(), api.ctx);
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.deepEqual(r.body, { contentItemId: NEW, contentType: PPTX }, 'the type from the extension when the browser gives none');
+  const made = api.sent('POST', '/v1/learning/content')[0].body;
+  assert.deepEqual([made.kind, made.title, made.language], ['notes', 'Worksheet 4', 'ta']);
+  const sent = api.sent('POST', `/v1/learning/content/${NEW}/media`)[0].body;
+  assert.ok(sent instanceof FormData);
+  const media = sent.get('media');
+  assert.equal(media.type, PPTX);
+  assert.equal(media.name, 'worksheet.pptx');
+  assert.equal(media.size, 2048);
+});
+
+test('a file that cannot be a lesson is refused before the API is asked', async () => {
+  const api = fakeApi({});
+  const cases = [
+    [new Blob(['x'], { type: 'text/html' }), 'page.html', 'type'],
+    [new Blob(['x'], { type: 'application/zip' }), 'bundle.zip', 'type'],
+    [new Blob([new Uint8Array(0)], { type: PDF }), 'empty.pdf', 'size'],
+    [null, '', 'type'],
+  ];
+  for (const [file, name, why] of cases) {
+    const r = await bff.startFileLesson(ID, 'Notes', file, name, teacher(), api.ctx);
+    assert.equal(r.status, 422, name);
+    assert.equal(r.body.fields.file, why, name);
+  }
+  const untitled = await bff.startFileLesson(ID, '  ', new Blob(['%PDF'], { type: PDF }), 'n.pdf', teacher(), api.ctx);
+  assert.equal(untitled.body.fields.title, 'required');
+  assert.equal(api.calls.length, 0);
+});
+
+test('the API refusing the file comes back on the file, with the lesson it made', async () => {
+  const api = fakeApi({
+    [`GET /v1/learning/courses/${ID}`]: () => json(course()),
+    'POST /v1/learning/content': () => json({ id: NEW }, 201),
+    [`POST /v1/learning/content/${NEW}/media`]: () => json({ message: 'A file lesson takes a PDF...' }, 422),
+  });
+  const r = await bff.startFileLesson(ID, 'Notes', new Blob(['%PDF'], { type: PDF }), 'n.pdf', teacher(), api.ctx);
+  assert.equal(r.status, 422);
+  assert.equal(r.body.fields.file, 'type');
+  const learnerTry = await bff.startFileLesson(ID, 'Notes', new Blob(['%PDF'], { type: PDF }), 'n.pdf', learner(), fakeApi({}).ctx);
+  assert.equal(learnerTry.status, 403);
 });

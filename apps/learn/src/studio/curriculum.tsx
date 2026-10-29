@@ -20,7 +20,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities';
 import { moveLessonTo, renameSection, reorderSections, runningTime } from '@ai-school/authoring';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Clock3, Film, Smartphone, FolderPlus, GripVertical, PencilLine, Plus, RotateCcw, Trash2, UploadCloud, WifiOff, X } from 'lucide-react';
+import { Check, Clock3, FileText, Film, Smartphone, FolderPlus, GripVertical, PencilLine, Plus, RotateCcw, Trash2, UploadCloud, WifiOff, X } from 'lucide-react';
 import { useId, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
@@ -32,11 +32,13 @@ import type { CourseStrings } from './course-strings.ts';
 import type { StudioLesson, TreeSection } from './course.ts';
 import { checkSectionName, treeOf } from './course.ts';
 import { VideoChip } from './course-views.tsx';
-import { checkVideoFile, probeDuration, titleFromFile } from './upload.ts';
+import { checkDocumentFile, checkVideoFile, DOCUMENT_ACCEPT, probeDuration, titleFromFile } from './upload.ts';
 
 /** An upload on its way into the course. */
 export interface UploadItem {
   key: string;
+  /** A film to the video service, or a file through this site to the API (S4-PUB-13). */
+  kind: 'video' | 'file';
   title: string;
   section: string | null;
   file: File;
@@ -50,6 +52,7 @@ export interface UploadItem {
 }
 
 export interface NewLesson {
+  kind: 'video' | 'file';
   title: string;
   file: File;
   durationSeconds: number;
@@ -507,8 +510,13 @@ function LessonFace({ cs, lesson, label, handle, actions }: { cs: CourseStrings;
   return (
     <div className="flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-2.5">
       {handle}
-      <span className="hidden size-10 sm:flex flex-none items-center justify-center rounded-[12px] bg-secondary text-secondary-foreground">
-        <Film className="size-[18px]" aria-hidden="true" />
+      <span
+        className={cn(
+          'hidden size-10 flex-none items-center justify-center rounded-[12px] sm:flex',
+          lesson.kind === 'video' ? 'bg-secondary text-secondary-foreground' : 'bg-highlight text-highlight-foreground',
+        )}
+      >
+        {lesson.kind === 'video' ? <Film className="size-[18px]" aria-hidden="true" /> : <FileText className="size-[18px]" aria-hidden="true" />}
       </span>
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 items-baseline gap-2">
@@ -532,7 +540,12 @@ function LessonFace({ cs, lesson, label, handle, actions }: { cs: CourseStrings;
           ) : null}
         </p>
       </div>
-      {lesson.videoStatus === 'ready' || lesson.videoStatus === null ? (
+      {lesson.kind !== 'video' ? (
+        <span className="hidden flex-none items-center gap-1 rounded-full bg-highlight px-2.5 py-1 text-[12px] font-bold text-highlight-foreground sm:inline-flex" data-part="file">
+          <FileText className="size-3.5" aria-hidden="true" />
+          {cs.fileLesson}
+        </span>
+      ) : lesson.videoStatus === 'ready' || lesson.videoStatus === null ? (
         <span className="hidden flex-none sm:inline-flex">
           <VideoChip cs={cs} state="ready" />
         </span>
@@ -642,8 +655,10 @@ function UploadRow({ cs, upload, onRetry, onCancel }: { cs: CourseStrings; uploa
 // ---------------------------------------------------------- add a lesson
 
 type Picked = { file: File; seconds: number } | { problem: string } | { reading: true } | null;
+type LessonKind = NewLesson['kind'];
 
 function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseStrings; open: boolean; section: string | null; onOpenChange: (open: boolean) => void; onAdd: (lesson: NewLesson) => void }) {
+  const [kind, setKind] = useState<LessonKind>('video');
   const [title, setTitle] = useState('');
   const [picked, setPicked] = useState<Picked>(null);
   const [tried, setTried] = useState(false);
@@ -652,6 +667,7 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
   const id = useId();
 
   const reset = () => {
+    setKind('video');
     setTitle('');
     setPicked(null);
     setTried(false);
@@ -659,6 +675,16 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
 
   const choose = async (file: File | undefined) => {
     if (!file) return;
+    if (kind === 'file') {
+      const bad = checkDocumentFile(file);
+      if (bad) {
+        setPicked({ problem: cs.documentProblem[bad] ?? cs.documentProblem['type']! });
+        return;
+      }
+      if (!title.trim()) setTitle(titleFromFile(file.name));
+      setPicked({ file, seconds: 0 });
+      return;
+    }
     const problem = checkVideoFile(file);
     if (problem) {
       setPicked({ problem: cs.fileProblem[problem] ?? cs.fileProblem['type']! });
@@ -678,7 +704,9 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
 
   const ready = picked !== null && 'file' in picked;
   const titleProblem = tried && !title.trim() ? cs.field['required'] : null;
-  const fileProblem = picked && 'problem' in picked ? picked.problem : tried && !ready ? cs.fileProblem['required'] : null;
+  const problems = kind === 'file' ? cs.documentProblem : cs.fileProblem;
+  const fileProblem = picked && 'problem' in picked ? picked.problem : tried && !ready ? problems['required'] : null;
+  const KindIcon = kind === 'file' ? FileText : Film;
 
   return (
     <Dialog
@@ -713,10 +741,43 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
           e.preventDefault();
           setTried(true);
           if (!title.trim() || !picked || !('file' in picked)) return;
-          onAdd({ title: title.trim(), file: picked.file, durationSeconds: picked.seconds, section });
+          onAdd({ kind, title: title.trim(), file: picked.file, durationSeconds: picked.seconds, section });
           reset();
         }}
       >
+        <div role="radiogroup" aria-label={cs.lessonType} className="grid grid-cols-2 gap-2">
+          {(
+            [
+              ['video', Film, cs.typeVideo, cs.typeVideoHint],
+              ['file', FileText, cs.typeFile, cs.typeFileHint],
+            ] as const
+          ).map(([k, Icon, label, hint]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={kind === k}
+              data-kind={k}
+              onClick={() => {
+                if (k === kind) return;
+                setKind(k);
+                setPicked(null);
+              }}
+              className={cn(
+                'flex items-center gap-3 rounded-[16px] border-2 px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40',
+                kind === k ? 'border-primary bg-secondary' : 'border-border bg-card hover:border-primary/40',
+              )}
+            >
+              <span className={cn('flex size-10 flex-none items-center justify-center rounded-[12px]', kind === k ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground/70')}>
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-bold">{label}</span>
+                <span className="block truncate text-[12px] text-muted-foreground">{hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -732,12 +793,13 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
           {picked && 'file' in picked ? (
             <div className="flex w-full items-center gap-3 text-left">
               <span className="flex size-12 flex-none items-center justify-center rounded-[14px] bg-primary text-primary-foreground">
-                <Film className="size-6" aria-hidden="true" />
+                <KindIcon className="size-6" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{picked.file.name}</p>
                 <p className="text-[13px] text-muted-foreground">
-                  {fmtSize(picked.file.size)} · {clock(picked.seconds)}
+                  {fmtSize(picked.file.size)}
+                  {picked.seconds ? ` · ${clock(picked.seconds)}` : ''}
                 </p>
               </div>
               <Button type="button" size="sm" variant="outline" className="bg-card" onClick={() => input.current?.click()}>
@@ -754,17 +816,17 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
               <span className="mb-3 flex size-14 items-center justify-center rounded-[18px] bg-card text-primary shadow-soft">
                 <UploadCloud className="size-7" aria-hidden="true" />
               </span>
-              <p className="font-extrabold">{cs.dropTitle}</p>
-              <p className="mt-1 text-[13px] text-muted-foreground">{cs.dropBody}</p>
+              <p className="font-extrabold">{kind === 'file' ? cs.dropFileTitle : cs.dropTitle}</p>
+              <p className="mt-1 text-[13px] text-muted-foreground">{kind === 'file' ? cs.dropFileBody : cs.dropBody}</p>
               <Button type="button" size="sm" className="mt-4" onClick={() => input.current?.click()}>
-                {cs.chooseFile}
+                {kind === 'file' ? cs.chooseDocument : cs.chooseFile}
               </Button>
             </>
           )}
           <input
             ref={input}
             type="file"
-            accept="video/*"
+            accept={kind === 'file' ? DOCUMENT_ACCEPT : 'video/*'}
             className="sr-only"
             tabIndex={-1}
             aria-label={cs.chooseFile}

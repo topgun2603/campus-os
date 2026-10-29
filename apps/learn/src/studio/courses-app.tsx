@@ -13,7 +13,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, CheckCircle2, CloudOff, Globe2, Layers, Plus, Rocket, Send, ShieldCheck, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Locale } from '../i18n.ts';
-import { postJson } from '../auth/client.ts';
+import { csrfToken, postJson } from '../auth/client.ts';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
 import { Dialog } from '../ui/dialog.tsx';
@@ -31,7 +31,7 @@ import { BuilderSkeleton, ChecklistCard, CourseBadgeChip, CoursesEmpty, CoursesG
 import type { NewLesson, UploadItem } from './curriculum.tsx';
 import { Curriculum } from './curriculum.tsx';
 import { studioStrings } from './strings.ts';
-import { sendFile } from './upload.ts';
+import { sendFile, sendForm } from './upload.ts';
 import type { StudioStateKind } from './views.tsx';
 import { StudioState } from './views.tsx';
 
@@ -403,9 +403,39 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
         patch({ phase: error === 'offline' ? 'offline' : 'failed', stage, error: error === 'offline' ? null : (cs.err[error] ?? cs.uploadFailed) });
       };
 
+      // 1-2 for a file (S4-PUB-13): the lesson and its file in one request
+      // through this site to the API, which keeps it. A failed one starts again.
+      if (current.kind === 'file' && (current.stage === 'start' || current.stage === 'send')) {
+        patch({ phase: 'working', error: null, pct: 0, stage: 'send', contentItemId: null });
+        const token = await csrfToken();
+        if (!token) return stopped('csrf', 'start');
+        const form = new FormData();
+        form.append('title', current.title);
+        form.append('file', current.file, current.file.name);
+        const sending = sendForm(`/api/studio/courses/${course.id}/files`, form, token, (pct) => patch({ pct }));
+        aborts.current.set(item.key, sending.abort);
+        const end = await sending.done;
+        aborts.current.delete(item.key);
+        if (end.end === 'aborted') return;
+        if (end.end === 'offline') return stopped('offline', 'start');
+        if (end.end === 'failed') {
+          const fields = end.body['fields'] as Record<string, string> | undefined;
+          const why = fields?.['file'];
+          if (why) {
+            patch({ phase: 'failed', stage: 'start', error: cs.documentProblem[why] ?? cs.uploadFailed });
+            return;
+          }
+          const error = end.body['error'];
+          return stopped(typeof error === 'string' ? error : 'upload', 'start');
+        }
+        const made = end.body['contentItemId'];
+        if (typeof made !== 'string') return stopped('server', 'start');
+        patch({ contentItemId: made });
+      }
+
       // 1. The lesson, and an address to send its film to.
       let uploadUrl: string | null = null;
-      if (current.stage === 'start' || current.stage === 'send') {
+      if (current.kind === 'video' && (current.stage === 'start' || current.stage === 'send')) {
         patch({ phase: 'working', error: null, pct: 0 });
         const r = current.contentItemId
           ? await postJson<{ uploadUrl: string }>(`/api/studio/lessons/${current.contentItemId}/upload`, {})
@@ -434,12 +464,12 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
       const lesson: StudioLesson = {
         contentItemId: current.contentItemId!,
         title: current.title,
-        kind: 'video',
-        durationSeconds: Math.round(current.durationSeconds),
+        kind: current.kind === 'file' ? 'notes' : 'video',
+        durationSeconds: current.kind === 'file' ? null : Math.round(current.durationSeconds),
         isRequired: true,
         lockedUntilPreviousComplete: false,
         sectionTitle: current.section,
-        videoStatus: 'processing',
+        videoStatus: current.kind === 'file' ? null : 'processing',
         videoFailure: null,
         orientation: null,
       };
@@ -459,6 +489,7 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
   const addUpload = (lesson: NewLesson) => {
     const item: UploadItem = {
       key: `u${Date.now()}${Math.random().toString(36).slice(2, 7)}`,
+      kind: lesson.kind,
       title: lesson.title,
       section: lesson.section,
       file: lesson.file,

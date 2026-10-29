@@ -30,6 +30,12 @@ const nextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
+      {
+        // A file lesson's PDF reads inside the course player, on this site only
+        // (S4-PUB-13). The last matching header wins.
+        source: '/api/learning/media/:path*',
+        headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
+      },
     ];
   },
 };

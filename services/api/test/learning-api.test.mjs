@@ -2127,3 +2127,36 @@ test('an unauthenticated request reaches nothing but the media route', async () 
   // not unprotected: the grant in the path is the credential.
   assert.equal((await fetch(`${base}/v1/learning/media/nonsense`)).status, 404);
 });
+
+test('a file lesson takes a document and a film lesson takes a film; neither takes the other (S4-PUB-13)', async () => {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'notes', title: 'Worksheet 4', branchId: school.branchId });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const notes = made.body.id;
+  const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  for (const [type, name] of [
+    ['application/pdf', 'w.pdf'],
+    [PPTX, 'w.pptx'],
+    [DOCX, 'w.docx'],
+    ['image/png', 'w.png'],
+  ]) {
+    const r = await upload('teacherA', notes, MP4, type, name);
+    assert.equal(r.status, 201, `${type}: ${JSON.stringify(r.body)}`);
+  }
+  const film = await upload('teacherA', notes, MP4, 'video/mp4');
+  assert.equal(film.status, 422, 'a film is not a file lesson');
+  assert.match(film.body.message, /PDF, slides, a Word document or a picture/);
+  const html = await upload('teacherA', notes, MP4, 'text/html', 'x.html');
+  assert.equal(html.status, 415, 'nothing that runs');
+
+  const video = await post('teacherA', '/v1/learning/content', {
+    kind: 'video',
+    title: 'Film',
+    branchId: school.branchId,
+    durationSeconds: 60,
+  });
+  const doc = await upload('teacherA', video.body.id, MP4, 'application/pdf', 'x.pdf');
+  assert.equal(doc.status, 422, 'a document is not a film lesson');
+  const key = (await owner.query('SELECT media_content_type FROM content_item WHERE id = $1', [video.body.id])).rows[0];
+  assert.equal(key.media_content_type, null, 'nothing stored for a refused file');
+});

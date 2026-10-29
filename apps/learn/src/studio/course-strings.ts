@@ -122,7 +122,12 @@ const en = {
 
   // ------------------------------------------------------------ add a lesson
   lessonDialogTitle: 'Add a lesson',
-  lessonDialogBody: (section: string) => `Into “${section}”. Upload one video per lesson.`,
+  lessonDialogBody: (section: string) => `Into “${section}”. One video or one file per lesson.`,
+  lessonType: 'Lesson type',
+  typeVideo: 'Video',
+  typeFile: 'File',
+  typeFileHint: 'PDF, slides, Word, images',
+  typeVideoHint: 'MP4, MOV or WebM',
   lessonTitleLabel: 'Lesson title',
   lessonTitlePlaceholder: 'e.g. What is a quadratic equation?',
   dropTitle: 'Drop your video here',
@@ -137,6 +142,16 @@ const en = {
     required: 'Choose a video for this lesson.',
   } as Record<string, string>,
   upload: 'Upload lesson',
+  dropFileTitle: 'Drop your file here',
+  dropFileBody: 'or choose one - PDF, PowerPoint, Word, PNG or JPEG, up to 50 MB',
+  chooseDocument: 'Choose file',
+  documentProblem: {
+    type: 'That file cannot be a lesson. Choose a PDF, PowerPoint (.pptx), Word (.docx) or a picture.',
+    size: 'That file is over 50 MB. Make it smaller - a PDF export usually is - and try again.',
+    required: 'Choose a file for this lesson.',
+  } as Record<string, string>,
+  fileLesson: 'File',
+  sendingFile: (pct: number) => `Uploading the file - ${pct}%`,
 
   // --------------------------------------------------------------- pricing
   pricingTitle: 'Price',
