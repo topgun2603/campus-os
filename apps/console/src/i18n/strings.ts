@@ -27,6 +27,64 @@
  * who reads this repository, not for a school, and translating them would mean
  * maintaining Hindi for scaffolding.
  */
+/** Reviews and doubts, moderated by the platform (S4-WEB-23). */
+export interface CommunityModerationStrings {
+  title: string;
+  lead: string;
+  module: string;
+  sectionLabel: string;
+  sections: Record<'reports' | 'reviews', string>;
+  stats: { open: string; visible: string; hidden: string; waiting: string };
+  search: string;
+  reportStatusLabel: string;
+  reportStatus: Record<'open' | 'actioned' | 'dismissed' | 'all', string>;
+  reviewStatusLabel: string;
+  reviewStatus: Record<'all' | 'visible' | 'hidden', string>;
+  starsLabel: string;
+  stars: (n: number) => string;
+  repliedLabel: string;
+  replied: Record<'any' | 'yes' | 'no', string>;
+  col: {
+    reported: string;
+    reason: string;
+    when: string;
+    status: string;
+    stars: string;
+    review: string;
+    course: string;
+    written: string;
+    actions: string;
+  };
+  kind: Record<'doubt' | 'reply', string>;
+  reasons: Record<string, string>;
+  by: (name: string) => string;
+  courseOf: (title: string, seller: string) => string;
+  noWords: string;
+  reply: (seller: string) => string;
+  hiddenBecause: (reason: string, by: string) => string;
+  dismiss: string;
+  hideDoubt: string;
+  hideReply: string;
+  hide: string;
+  show: string;
+  showing: string;
+  dialog: Record<'dismiss' | 'hideDoubt' | 'hideReply' | 'hideReview', { title: string; lead: string; confirm: string }>;
+  reasonLabel: string;
+  reasonHint: string;
+  reasonShort: string;
+  cancel: string;
+  working: string;
+  done: Record<'dismissed' | 'hidden' | 'shown', string>;
+  stale: string;
+  offline: string;
+  failed: string;
+  offlineAction: string;
+  decideFailed: string;
+  emptyReports: Record<'open' | 'actioned' | 'dismissed' | 'all', string>;
+  emptyReviews: string;
+  emptyFiltered: string;
+  emptyAction: string;
+}
 /** The platform's shorts queue (S4-WEB-21, ADR-0024). */
 export interface ShortsReviewStrings {
   title: string;
@@ -744,6 +802,8 @@ export interface Strings {
   };
   /** The platform's shorts queue (S4-WEB-21). */
   shorts: ShortsReviewStrings;
+  /** Reviews and doubts, moderated by the platform (S4-WEB-23). */
+  community: CommunityModerationStrings;
   /** The platform's course review queue (S3-WEB-14). */
   reviews: {
     title: string;
@@ -3998,6 +4058,58 @@ const en: Strings = {
     noSchools: 'No schools on this deployment yet',
     noSchoolsAction: 'They appear here as they are created',
     failed: 'The list of schools could not be loaded.',
+  },
+  community: {
+    title: 'Reviews and doubts',
+    lead: 'What learners write on a course. Reported doubts and replies wait here for a decision; every review is listed, and one that breaks the rules can be hidden with a reason.',
+    module: 'Reviews and doubts',
+    sectionLabel: 'Show',
+    sections: { reports: 'Reported doubts', reviews: 'Reviews' },
+    stats: { open: 'Open reports', visible: 'Reviews on courses', hidden: 'Hidden reviews', waiting: 'Waiting for a teacher reply' },
+    search: 'Search the words, the course or the teacher',
+    reportStatusLabel: 'Reports that are',
+    reportStatus: { open: 'Open', actioned: 'Acted on', dismissed: 'Dismissed', all: 'All' },
+    reviewStatusLabel: 'Reviews that are',
+    reviewStatus: { all: 'All', visible: 'Visible', hidden: 'Hidden' },
+    starsLabel: 'Stars',
+    stars: (n) => `${n} ★`,
+    repliedLabel: 'Teacher reply',
+    replied: { any: 'Any', yes: 'Replied', no: 'Waiting' },
+    col: { reported: 'What was reported', reason: 'Why', when: 'Reported', status: 'Status', stars: 'Stars', review: 'Review', course: 'Course', written: 'Written', actions: '' },
+    kind: { doubt: 'Doubt', reply: 'Reply' },
+    reasons: { inappropriate: 'Inappropriate', spam: 'Spam', unsafe_for_children: 'Unsafe for children', off_topic: 'Off topic', other: 'Other' },
+    by: (name) => `by ${name}`,
+    courseOf: (title, seller) => `${title} · ${seller}`,
+    noWords: 'Stars only, no words',
+    reply: (seller) => `Reply from ${seller}`,
+    hiddenBecause: (reason, by) => `Hidden by ${by}: ${reason}`,
+    dismiss: 'Dismiss',
+    hideDoubt: 'Hide doubt',
+    hideReply: 'Hide reply',
+    hide: 'Hide',
+    show: 'Show again',
+    showing: 'Showing…',
+    dialog: {
+      dismiss: { title: 'Dismiss this report', lead: 'The doubt stays as it is. The reason is kept with the report.', confirm: 'Dismiss report' },
+      hideDoubt: { title: 'Hide this doubt', lead: 'The doubt and its replies leave the course. Every open report on it is closed as acted on.', confirm: 'Hide doubt' },
+      hideReply: { title: 'Hide this reply', lead: 'Only this reply leaves the thread. Every open report on it is closed as acted on.', confirm: 'Hide reply' },
+      hideReview: { title: 'Hide this review', lead: 'It leaves the course page and the course\'s rating. It can be shown again.', confirm: 'Hide review' },
+    },
+    reasonLabel: 'Reason',
+    reasonHint: 'Kept in the audit trail with your name.',
+    reasonShort: 'Write a reason of at least 3 characters.',
+    cancel: 'Cancel',
+    working: 'Saving…',
+    done: { dismissed: 'Report dismissed.', hidden: 'Hidden. It no longer shows to learners.', shown: 'The review shows again.' },
+    stale: 'Someone else decided this already. The list is refreshed.',
+    offline: 'This could not be loaded: you appear to be offline.',
+    failed: 'This could not be loaded.',
+    offlineAction: 'You appear to be offline. Nothing was changed.',
+    decideFailed: 'That did not save. Nothing was changed.',
+    emptyReports: { open: 'No open reports', actioned: 'No reports acted on yet', dismissed: 'No dismissed reports', all: 'No reports yet' },
+    emptyReviews: 'No reviews yet',
+    emptyFiltered: 'Nothing matches these filters',
+    emptyAction: 'When learners write or report, it shows here',
   },
   shorts: {
     title: 'Shorts review',
@@ -7567,6 +7679,58 @@ const hi: Strings = {
     noSchools: 'इस परिनियोजन पर अभी कोई स्कूल नहीं',
     noSchoolsAction: 'जैसे-जैसे बनेंगे, यहाँ दिखेंगे',
     failed: 'स्कूलों की सूची लोड नहीं हो सकी।',
+  },
+  community: {
+    title: 'समीक्षाएँ और शंकाएँ',
+    lead: 'शिक्षार्थी पाठ्यक्रम पर जो लिखते हैं। शिकायत की गई शंकाएँ और जवाब यहाँ निर्णय की प्रतीक्षा करते हैं; हर समीक्षा सूचीबद्ध है, और नियम तोड़ने वाली समीक्षा कारण के साथ छिपाई जा सकती है।',
+    module: 'समीक्षाएँ और शंकाएँ',
+    sectionLabel: 'दिखाएँ',
+    sections: { reports: 'शिकायत की गई शंकाएँ', reviews: 'समीक्षाएँ' },
+    stats: { open: 'खुली शिकायतें', visible: 'पाठ्यक्रमों पर समीक्षाएँ', hidden: 'छिपाई गई समीक्षाएँ', waiting: 'शिक्षक के जवाब की प्रतीक्षा' },
+    search: 'शब्द, पाठ्यक्रम या शिक्षक खोजें',
+    reportStatusLabel: 'ऐसी शिकायतें',
+    reportStatus: { open: 'खुली', actioned: 'कार्रवाई हुई', dismissed: 'खारिज', all: 'सभी' },
+    reviewStatusLabel: 'ऐसी समीक्षाएँ',
+    reviewStatus: { all: 'सभी', visible: 'दिखाई देने वाली', hidden: 'छिपाई गई' },
+    starsLabel: 'स्टार',
+    stars: (n) => `${n} ★`,
+    repliedLabel: 'शिक्षक का जवाब',
+    replied: { any: 'कोई भी', yes: 'जवाब दिया', no: 'प्रतीक्षा में' },
+    col: { reported: 'किसकी शिकायत', reason: 'क्यों', when: 'शिकायत', status: 'स्थिति', stars: 'स्टार', review: 'समीक्षा', course: 'पाठ्यक्रम', written: 'लिखी गई', actions: '' },
+    kind: { doubt: 'शंका', reply: 'जवाब' },
+    reasons: { inappropriate: 'अनुचित', spam: 'स्पैम', unsafe_for_children: 'बच्चों के लिए असुरक्षित', off_topic: 'विषय से हटकर', other: 'अन्य' },
+    by: (name) => `${name} द्वारा`,
+    courseOf: (title, seller) => `${title} · ${seller}`,
+    noWords: 'केवल स्टार, कोई शब्द नहीं',
+    reply: (seller) => `${seller} का जवाब`,
+    hiddenBecause: (reason, by) => `${by} ने छिपाया: ${reason}`,
+    dismiss: 'खारिज करें',
+    hideDoubt: 'शंका छिपाएँ',
+    hideReply: 'जवाब छिपाएँ',
+    hide: 'छिपाएँ',
+    show: 'फिर दिखाएँ',
+    showing: 'दिखा रहे हैं…',
+    dialog: {
+      dismiss: { title: 'यह शिकायत खारिज करें', lead: 'शंका जैसी है वैसी रहेगी। कारण शिकायत के साथ रखा जाता है।', confirm: 'शिकायत खारिज करें' },
+      hideDoubt: { title: 'यह शंका छिपाएँ', lead: 'शंका और उसके जवाब पाठ्यक्रम से हट जाते हैं। उस पर हर खुली शिकायत कार्रवाई के रूप में बंद होती है।', confirm: 'शंका छिपाएँ' },
+      hideReply: { title: 'यह जवाब छिपाएँ', lead: 'केवल यह जवाब चर्चा से हटता है। उस पर हर खुली शिकायत कार्रवाई के रूप में बंद होती है।', confirm: 'जवाब छिपाएँ' },
+      hideReview: { title: 'यह समीक्षा छिपाएँ', lead: 'यह पाठ्यक्रम पृष्ठ और रेटिंग से हट जाती है। इसे फिर दिखाया जा सकता है।', confirm: 'समीक्षा छिपाएँ' },
+    },
+    reasonLabel: 'कारण',
+    reasonHint: 'आपके नाम के साथ ऑडिट में रखा जाता है।',
+    reasonShort: 'कम से कम 3 अक्षरों का कारण लिखें।',
+    cancel: 'रद्द करें',
+    working: 'सहेज रहे हैं…',
+    done: { dismissed: 'शिकायत खारिज हुई।', hidden: 'छिपा दिया। अब शिक्षार्थियों को नहीं दिखता।', shown: 'समीक्षा फिर दिखती है।' },
+    stale: 'किसी और ने यह पहले ही तय कर दिया। सूची ताज़ा की गई।',
+    offline: 'यह लोड नहीं हो सका: आप ऑफ़लाइन लगते हैं।',
+    failed: 'यह लोड नहीं हो सका।',
+    offlineAction: 'आप ऑफ़लाइन लगते हैं। कुछ नहीं बदला।',
+    decideFailed: 'यह सहेजा नहीं गया। कुछ नहीं बदला।',
+    emptyReports: { open: 'कोई खुली शिकायत नहीं', actioned: 'अभी किसी शिकायत पर कार्रवाई नहीं', dismissed: 'कोई खारिज शिकायत नहीं', all: 'अभी कोई शिकायत नहीं' },
+    emptyReviews: 'अभी कोई समीक्षा नहीं',
+    emptyFiltered: 'इन फ़िल्टरों से कुछ नहीं मिला',
+    emptyAction: 'जब शिक्षार्थी लिखेंगे या शिकायत करेंगे, यहाँ दिखेगा',
   },
   shorts: {
     title: 'शॉर्ट्स समीक्षा',

@@ -21,6 +21,8 @@ import { ReviewsScreen } from '../platform/ReviewsScreen.js';
 import { apiReviewSource } from '../platform/reviews.source.js';
 import { ShortsReviewScreen } from '../platform/ShortsReviewScreen.js';
 import { apiShortsSource } from '../platform/shorts.source.js';
+import { CommunityScreen } from '../platform/CommunityScreen.js';
+import { apiCommunitySource } from '../platform/community.source.js';
 import { apiPreviewPlayerSource } from '../platform/preview.source.js';
 import { useStrings } from '../i18n/context.js';
 import { useMemo } from 'react';
@@ -723,6 +725,15 @@ const shortsReviewRoute = createRoute({
   component: () => <ShortsReviewScreen source={shortsSource} />,
 });
 
+const communitySource = apiCommunitySource(api);
+
+/** Reviews and reported doubts (S4-WEB-23), on the market_moderation cell. */
+const communityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/community',
+  component: () => <CommunityScreen source={communitySource} />,
+});
+
 
 const reviewsRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -1057,6 +1068,7 @@ export const routeTree = rootRoute.addChildren([
   opsRoute,
   reviewsRoute,
   shortsReviewRoute,
+  communityRoute,
   disputesRoute,
   reviewPreviewRoute,
   commissionRoute,

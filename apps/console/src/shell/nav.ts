@@ -359,6 +359,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Course reviews', to: '/platform/reviews', module: 'network_review', icon: 'review', hue: 'green' },
       /* Shorts creators send for the feed (S4-WEB-21), on the market_moderation cell. */
       { label: 'Shorts review', to: '/platform/shorts', module: 'market_moderation', icon: 'shorts', hue: 'rose' },
+      /* What learners write on a course: reviews and reported doubts (S4-WEB-23). */
+      { label: 'Reviews & doubts', to: '/platform/community', module: 'market_moderation', icon: 'community', hue: 'amber' },
       { label: 'Network commission', to: '/platform/commission', module: 'network_commission', icon: 'commission', hue: 'amber' },
       /* The Claude add-on switch per school (S4-WEB-12), on its own platform_ai_addon cell. */
       { label: 'Claude add-on switch', to: '/platform/claude-addon', module: 'platform_ai_addon', icon: 'sparkle', hue: 'purple' },

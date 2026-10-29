@@ -4835,7 +4835,7 @@
         "S4-API-34",
         "S4-API-35"
       ],
-      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The console already uses @tanstack/react-table. A reported review, doubt or comment joins the S4-API-19 queue with its course; hide or dismiss with a reason; a table of all reviews and doubts per course with the list contract's filters."
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The console already uses @tanstack/react-table. A reported review, doubt or comment joins the S4-API-19 queue with its course; hide or dismiss with a reason; a table of all reviews and doubts per course with the list contract's filters. Built 2026-10-29 as its own screen, /platform/community (Reviews & doubts) on the market_moderation cell, rather than inside the S4-API-19 flagged-course queue: doubts and reviews have their own APIs (S4-API-34, S4-API-35) and their own decisions (dismiss, hide the doubt or the one reply, hide or show a review), so one queue would have mixed three action sets. Reported doubts filter by status and search; reviews filter by status, stars and teacher reply with the server facets, sort by stars or date, and page. Follow-up: a per-course view and course filter (the API takes entryId)."
     },
     {
       "id": "S4-PUB-23",

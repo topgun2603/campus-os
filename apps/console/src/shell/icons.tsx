@@ -371,6 +371,14 @@ const PATHS = {
     </>
   ),
 
+  /* A speech bubble with a flag in it: what learners write, reported. */
+  community: (
+    <>
+      <path d="M5.6 4.8h12.8a1.6 1.6 0 0 1 1.6 1.6v8.8a1.6 1.6 0 0 1-1.6 1.6H11l-4.2 3.2v-3.2H5.6A1.6 1.6 0 0 1 4 15.2V6.4a1.6 1.6 0 0 1 1.6-1.6Z" />
+      <path d="M9.4 13.4V8.2m0 0h4.8l-1.1 1.5 1.1 1.5H9.4" />
+    </>
+  ),
+
   /* A coin with a slice taken: the platform's share. */
   commission: (
     <>
