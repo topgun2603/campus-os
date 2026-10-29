@@ -453,7 +453,9 @@ class _Stop extends StatelessWidget {
     final kind = switch (lesson.kind) {
       LessonKind.video => Icons.play_arrow_rounded,
       LessonKind.notes => Icons.description_rounded,
-      LessonKind.checkpoint => Icons.quiz_rounded,
+      LessonKind.checkpoint || LessonKind.quiz => Icons.quiz_rounded,
+      LessonKind.text => Icons.article_rounded,
+      LessonKind.assignment => Icons.assignment_rounded,
       _ => Icons.folder_rounded,
     };
     final line = look.mint;

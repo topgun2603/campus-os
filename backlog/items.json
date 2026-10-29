@@ -4718,7 +4718,7 @@
         "S4-API-32",
         "S4-API-33"
       ],
-      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. The lesson screen opens a PDF inline and other files in the phone's viewer, renders text lessons with formulas, takes quizzes (answers kept on the phone until submitted, safe to replay with an idempotency key), and hands in assignments with files from the phone or camera. Progress as on the website. Five screen states each; goldens. Tests per type, offline paths included."
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. The lesson screen opens a PDF inline and other files in the phone's viewer, renders text lessons with formulas, takes quizzes (answers kept on the phone until submitted, safe to replay with an idempotency key), and hands in assignments with files from the phone or camera. Progress as on the website. Five screen states each; goldens. Tests per type, offline paths included. Built (2026-10-29): text lessons render Markdown with maths and the lesson’s own pictures, finished by \"I’ve finished reading\" at the end; a file lesson opens in the phone’s own viewer (not inline - no PDF renderer added), and opening it finishes the lesson; quiz answers are kept in the screen until sent, and a failed send retries under the same idempotency key; an assignment hands in words, photos or a PDF, and the teacher’s pass finishes the lesson. Learn-app goldens for text, quiz and assignment."
     },
     {
       "id": "S4-PUB-17",

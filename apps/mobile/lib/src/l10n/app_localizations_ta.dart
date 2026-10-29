@@ -5314,4 +5314,207 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get shortsPlayFailed => 'இந்த ஷார்ட் இயங்கவில்லை.';
+
+  @override
+  String get lessonContentMissingTitle => 'இந்தப் பாடம் இன்னும் தயாராகவில்லை';
+
+  @override
+  String get lessonContentMissingBody =>
+      'ஆசிரியர் இதை இன்னும் முடிக்கவில்லை. முடிந்ததும் இங்கே திறக்கும்.';
+
+  @override
+  String get lessonTextEmptyTitle => 'இன்னும் எதுவும் எழுதப்படவில்லை';
+
+  @override
+  String get lessonTextEmptyBody =>
+      'ஆசிரியர் இந்தப் பாடத்தை இன்னும் எழுதவில்லை.';
+
+  @override
+  String lessonReadingTime(int minutes) {
+    return '$minutes நிமிட வாசிப்பு';
+  }
+
+  @override
+  String get lessonMarkRead => 'படித்து முடித்தேன்';
+
+  @override
+  String get lessonFileTitle => 'படிக்க ஒரு கோப்பு';
+
+  @override
+  String get lessonFileBody =>
+      'இது உங்கள் போனின் பார்வையாளரில் திறக்கும். திறந்ததும் இந்தப் பாடம் முடிந்ததாகக் குறிக்கப்படும்.';
+
+  @override
+  String get lessonFileOpen => 'கோப்பைத் திற';
+
+  @override
+  String get quizEmptyTitle => 'இன்னும் கேள்விகள் இல்லை';
+
+  @override
+  String get quizEmptyBody =>
+      'ஆசிரியர் இந்த வினாடி வினாவில் இன்னும் கேள்விகளைச் சேர்க்கவில்லை.';
+
+  @override
+  String quizPassMark(int pct) {
+    return 'தேர்ச்சி மதிப்பெண் $pct%';
+  }
+
+  @override
+  String quizAttemptsLeft(int count) {
+    return '$count முயற்சிகள் மீதம்';
+  }
+
+  @override
+  String quizBest(int pct) {
+    return 'உங்கள் சிறந்தது $pct%';
+  }
+
+  @override
+  String quizScore(int pct, int earned, int total) {
+    return 'நீங்கள் பெற்றது $pct% ($total இல் $earned)';
+  }
+
+  @override
+  String get quizPassed => 'தேர்ச்சி - இந்தப் பாடம் முடிந்தது.';
+
+  @override
+  String quizNotPassed(int pct) {
+    return 'தேர்ச்சிக்கு $pct% தேவை. விடைகளைப் பார்த்து மீண்டும் முயலுங்கள்.';
+  }
+
+  @override
+  String get quizNoAttempts => 'இந்த வினாடி வினாவில் முயற்சிகள் இல்லை.';
+
+  @override
+  String get quizSendFailed => 'உங்கள் விடைகள் சரிபார்க்கப்படவில்லை';
+
+  @override
+  String get quizAnswerAll => 'முதலில் எல்லாக் கேள்விகளுக்கும் விடையளியுங்கள்.';
+
+  @override
+  String get quizSubmit => 'என் விடைகளைச் சரிபார்';
+
+  @override
+  String get quizTryAgain => 'மீண்டும் முயல்க';
+
+  @override
+  String get quizTrue => 'சரி';
+
+  @override
+  String get quizFalse => 'தவறு';
+
+  @override
+  String get quizShortHint => 'உங்கள் விடையை எழுதுங்கள்';
+
+  @override
+  String quizAccepted(String answers) {
+    return 'விடை: $answers';
+  }
+
+  @override
+  String quizQuestionOf(int index, int count) {
+    return 'கேள்வி $index / $count';
+  }
+
+  @override
+  String get quizRight => 'சரி';
+
+  @override
+  String get quizWrong => 'சரியல்ல';
+
+  @override
+  String quizPoints(int count) {
+    return '$count புள்ளிகள்';
+  }
+
+  @override
+  String get quizPickAll => 'சரியான எல்லா விடைகளையும் தேர்ந்தெடுங்கள்.';
+
+  @override
+  String get quizNeedsAnswer => 'இதற்கு விடையளியுங்கள்.';
+
+  @override
+  String get assignmentBrief => 'ஒப்படைப்பு';
+
+  @override
+  String assignmentSuggestedDays(int count) {
+    return '$count நாட்கள்';
+  }
+
+  @override
+  String get assignmentPassed => 'தேர்ச்சி - இந்தப் பாடம் முடிந்தது.';
+
+  @override
+  String assignmentPassedScore(int pct) {
+    return '$pct% உடன் தேர்ச்சி - இந்தப் பாடம் முடிந்தது.';
+  }
+
+  @override
+  String get assignmentNeedsWork =>
+      'திருத்தம் தேவை - கருத்தைப் படித்து மீண்டும் ஒப்படையுங்கள்.';
+
+  @override
+  String get assignmentWaiting =>
+      'ஒப்படைக்கப்பட்டது. உங்கள் ஆசிரியர் சரிபார்ப்பார்.';
+
+  @override
+  String get assignmentYourWork => 'உங்கள் வேலை';
+
+  @override
+  String get assignmentHandInAgainTitle => 'மீண்டும் ஒப்படை';
+
+  @override
+  String get assignmentReplaces =>
+      'சரிபார்க்கும் வரை, புதிய ஒப்படைப்பு முந்தையதை மாற்றும்.';
+
+  @override
+  String get assignmentWordsHint =>
+      'உங்கள் விடை அல்லது தீர்வை இங்கே எழுதுங்கள்';
+
+  @override
+  String get assignmentRemoveFile => 'நீக்கு';
+
+  @override
+  String get assignmentAddPhoto => 'புகைப்படம் சேர்';
+
+  @override
+  String get assignmentAddFile => 'PDF சேர்';
+
+  @override
+  String get assignmentNothing =>
+      'முதலில் ஏதாவது எழுதுங்கள் அல்லது கோப்பைச் சேருங்கள்.';
+
+  @override
+  String get assignmentFileType => 'புகைப்படம் அல்லது PDF சேருங்கள்.';
+
+  @override
+  String get assignmentFileTooBig => 'இந்தக் கோப்பு 20 MB-க்கு மேல் உள்ளது.';
+
+  @override
+  String assignmentTooManyFiles(int count) {
+    return 'அதிகபட்சம் $count கோப்புகள்.';
+  }
+
+  @override
+  String get assignmentSendFailed => 'உங்கள் வேலை ஒப்படைக்கப்படவில்லை';
+
+  @override
+  String get assignmentHandIn => 'ஒப்படை';
+
+  @override
+  String assignmentRound(int round) {
+    return 'ஒப்படைப்பு $round';
+  }
+
+  @override
+  String get quizOfflineBody =>
+      'நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். உங்கள் விடைகள் இங்கே உள்ளன - இணைப்பு வந்ததும் சரிபாருங்கள்.';
+
+  @override
+  String get assignmentOfflineBody =>
+      'நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். உங்கள் வேலை இங்கே உள்ளது - இணைப்பு வந்ததும் ஒப்படையுங்கள்.';
+
+  @override
+  String get lessonContentOfflineBody =>
+      'இணைப்பு வந்ததும் இந்தப் பாடம் திறக்கும்.';
 }

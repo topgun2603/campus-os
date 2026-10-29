@@ -123,7 +123,16 @@ List<Course> filterCourses(Catalogue catalogue, StoreQuery query) {
   ];
 }
 
-enum LessonKind { video, notes, questionBank, pack, checkpoint }
+enum LessonKind {
+  video,
+  notes,
+  questionBank,
+  pack,
+  checkpoint,
+  text,
+  quiz,
+  assignment,
+}
 
 /// One item in a course's playlist.
 class Lesson {

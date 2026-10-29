@@ -5310,4 +5310,222 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortsPlayFailed => 'This short could not play.';
+
+  @override
+  String get lessonContentMissingTitle => 'This lesson is not ready yet';
+
+  @override
+  String get lessonContentMissingBody =>
+      'The teacher has not finished it. It will open here once they do.';
+
+  @override
+  String get lessonTextEmptyTitle => 'Nothing written yet';
+
+  @override
+  String get lessonTextEmptyBody =>
+      'The teacher has not written this lesson yet.';
+
+  @override
+  String lessonReadingTime(int minutes) {
+    return '$minutes min read';
+  }
+
+  @override
+  String get lessonMarkRead => 'I\'ve finished reading';
+
+  @override
+  String get lessonFileTitle => 'A file to read';
+
+  @override
+  String get lessonFileBody =>
+      'It opens in your phone\'s viewer. Opening it marks this lesson done.';
+
+  @override
+  String get lessonFileOpen => 'Open the file';
+
+  @override
+  String get quizEmptyTitle => 'No questions yet';
+
+  @override
+  String get quizEmptyBody =>
+      'The teacher has not added questions to this quiz.';
+
+  @override
+  String quizPassMark(int pct) {
+    return 'Pass mark $pct%';
+  }
+
+  @override
+  String quizAttemptsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attempts left',
+      one: '1 attempt left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quizBest(int pct) {
+    return 'Your best $pct%';
+  }
+
+  @override
+  String quizScore(int pct, int earned, int total) {
+    return 'You scored $pct% ($earned of $total)';
+  }
+
+  @override
+  String get quizPassed => 'Passed - this lesson is done.';
+
+  @override
+  String quizNotPassed(int pct) {
+    return 'You need $pct% to pass. Look at the answers, then try again.';
+  }
+
+  @override
+  String get quizNoAttempts => 'No attempts left on this quiz.';
+
+  @override
+  String get quizSendFailed => 'Your answers were not checked';
+
+  @override
+  String get quizAnswerAll => 'Answer every question first.';
+
+  @override
+  String get quizSubmit => 'Check my answers';
+
+  @override
+  String get quizTryAgain => 'Try again';
+
+  @override
+  String get quizTrue => 'True';
+
+  @override
+  String get quizFalse => 'False';
+
+  @override
+  String get quizShortHint => 'Type your answer';
+
+  @override
+  String quizAccepted(String answers) {
+    return 'Answer: $answers';
+  }
+
+  @override
+  String quizQuestionOf(int index, int count) {
+    return 'Question $index of $count';
+  }
+
+  @override
+  String get quizRight => 'Right';
+
+  @override
+  String get quizWrong => 'Not quite';
+
+  @override
+  String quizPoints(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points',
+      one: '1 point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quizPickAll => 'Pick every right answer.';
+
+  @override
+  String get quizNeedsAnswer => 'Answer this one.';
+
+  @override
+  String get assignmentBrief => 'Assignment';
+
+  @override
+  String assignmentSuggestedDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assignmentPassed => 'Passed - this lesson is done.';
+
+  @override
+  String assignmentPassedScore(int pct) {
+    return 'Passed with $pct% - this lesson is done.';
+  }
+
+  @override
+  String get assignmentNeedsWork =>
+      'Needs work - read the feedback and hand in again.';
+
+  @override
+  String get assignmentWaiting => 'Handed in. Your teacher will review it.';
+
+  @override
+  String get assignmentYourWork => 'Your work';
+
+  @override
+  String get assignmentHandInAgainTitle => 'Hand in again';
+
+  @override
+  String get assignmentReplaces =>
+      'Until it is reviewed, a new hand-in replaces the last one.';
+
+  @override
+  String get assignmentWordsHint => 'Write your answer or working here';
+
+  @override
+  String get assignmentRemoveFile => 'Remove';
+
+  @override
+  String get assignmentAddPhoto => 'Add a photo';
+
+  @override
+  String get assignmentAddFile => 'Add a PDF';
+
+  @override
+  String get assignmentNothing => 'Write something or add a file first.';
+
+  @override
+  String get assignmentFileType => 'Add a photo or a PDF.';
+
+  @override
+  String get assignmentFileTooBig => 'That file is over 20 MB.';
+
+  @override
+  String assignmentTooManyFiles(int count) {
+    return 'Up to $count files.';
+  }
+
+  @override
+  String get assignmentSendFailed => 'Your work was not handed in';
+
+  @override
+  String get assignmentHandIn => 'Hand in';
+
+  @override
+  String assignmentRound(int round) {
+    return 'Hand-in $round';
+  }
+
+  @override
+  String get quizOfflineBody =>
+      'You are offline. Your answers are kept here - check them when you are back online.';
+
+  @override
+  String get assignmentOfflineBody =>
+      'You are offline. Your work is kept here - hand it in when you are back online.';
+
+  @override
+  String get lessonContentOfflineBody =>
+      'This lesson opens when the connection is back.';
 }

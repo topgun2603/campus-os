@@ -19,6 +19,7 @@ import 'learn_models.dart';
 import 'learn_providers.dart';
 import 'learn_widgets.dart';
 import 'learner.dart';
+import 'lessons/lesson_views.dart';
 import 'lesson_video.dart';
 import 'progress_queue.dart';
 
@@ -125,11 +126,37 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     super.dispose();
   }
 
+  /// The lessons shown rather than played: they have nothing to stream.
+  static const _shown = {
+    LessonKind.text,
+    LessonKind.quiz,
+    LessonKind.assignment,
+  };
+
   Future<void> _load({Duration? resumeAt}) async {
     setState(() {
       _loading = true;
       _error = null;
     });
+    // The course says what kind of lesson this is. One that is read,
+    // answered or handed in has nothing to stream, so no grant is asked for.
+    // A course that cannot be read leaves the question to the grant.
+    final courseId = widget.courseId;
+    if (courseId != null) {
+      try {
+        final course = await ref.read(courseProvider(courseId).future);
+        final here = course.lessons.where(
+          (x) => x.contentItemId == widget.contentItemId,
+        );
+        if (here.isNotEmpty && _shown.contains(here.first.kind)) {
+          if (mounted) setState(() => _loading = false);
+          return;
+        }
+      } on Object {
+        // Asked of the grant below.
+      }
+      if (!mounted) return;
+    }
     final LessonVideo video;
     try {
       final grant = await ref
@@ -202,6 +229,38 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     }
     _wasPlaying = video.isPlaying;
     setState(() {});
+  }
+
+  /// A lesson finished on this screen without a film: read, passed, opened.
+  void _finish() {
+    if (!mounted || _completed) return;
+    setState(() => _completed = true);
+    _record(flush: true);
+  }
+
+  /// The lesson itself: the player, or the view of a lesson that is read,
+  /// answered or handed in (S4-MOB-09).
+  Widget _stage(BuildContext context, Lesson? lesson, String? seatId) {
+    final seat = widget.flavor == Flavor.learn ? seatId : null;
+    return switch (lesson?.kind) {
+      LessonKind.text => TextLessonView(
+        lessonId: widget.contentItemId,
+        seatId: seat,
+        done: _completed || lesson!.done,
+        onFinished: _finish,
+      ),
+      LessonKind.quiz => QuizLessonView(
+        lessonId: widget.contentItemId,
+        seatId: seat,
+        onPassed: _finish,
+      ),
+      LessonKind.assignment => AssignmentLessonView(
+        lessonId: widget.contentItemId,
+        seatId: seat,
+        onPassed: _finish,
+      ),
+      _ => _player(context, vertical: lesson?.vertical ?? false),
+    };
   }
 
   /// Hands the tally to the queue, and sends it when [flush].
@@ -280,7 +339,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _player(context, vertical: lesson?.vertical ?? false),
+                    _stage(context, lesson, course?.seatId),
                     const SizedBox(height: AisSpace.loose),
                     if (lesson != null)
                       Row(
@@ -432,7 +491,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                 ],
               ),
               const SizedBox(height: AisSpace.base),
-              _player(context, vertical: lesson?.vertical ?? false),
+              _stage(context, lesson, course?.seatId),
               const SizedBox(height: AisSpace.loose),
               Appear(
                 child: Column(
@@ -598,9 +657,17 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         ),
       );
     }
+    final grant = _grant;
+    if (video == null && grant != null && grant.url.isNotEmpty) {
+      // A file lesson - a PDF, slides - is opened, not played (S4-MOB-09).
+      return FileLessonCard(
+        url: grant.url,
+        contentType: grant.contentType,
+        onOpened: _finish,
+      );
+    }
     if (video == null) {
-      // A grant for something that is not a video: notes, a pack, a
-      // checkpoint.
+      // Nothing to open: a pack or a checkpoint.
       return StatePanel(
         state: ScreenState.empty,
         title: l.lessonNotVideoTitle,

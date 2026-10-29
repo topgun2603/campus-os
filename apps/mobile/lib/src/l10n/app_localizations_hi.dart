@@ -5307,4 +5307,201 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get shortsPlayFailed => 'यह शॉर्ट नहीं चल सका।';
+
+  @override
+  String get lessonContentMissingTitle => 'यह पाठ अभी तैयार नहीं है';
+
+  @override
+  String get lessonContentMissingBody =>
+      'शिक्षक ने इसे अभी पूरा नहीं किया है। पूरा होते ही यह यहाँ खुलेगा।';
+
+  @override
+  String get lessonTextEmptyTitle => 'अभी कुछ लिखा नहीं गया';
+
+  @override
+  String get lessonTextEmptyBody => 'शिक्षक ने यह पाठ अभी नहीं लिखा है।';
+
+  @override
+  String lessonReadingTime(int minutes) {
+    return '$minutes मिनट में पढ़ें';
+  }
+
+  @override
+  String get lessonMarkRead => 'मैंने पढ़ लिया';
+
+  @override
+  String get lessonFileTitle => 'पढ़ने के लिए एक फ़ाइल';
+
+  @override
+  String get lessonFileBody =>
+      'यह आपके फ़ोन के व्यूअर में खुलेगी। खोलते ही यह पाठ पूरा माना जाएगा।';
+
+  @override
+  String get lessonFileOpen => 'फ़ाइल खोलें';
+
+  @override
+  String get quizEmptyTitle => 'अभी कोई प्रश्न नहीं';
+
+  @override
+  String get quizEmptyBody =>
+      'शिक्षक ने इस क्विज़ में अभी प्रश्न नहीं जोड़े हैं।';
+
+  @override
+  String quizPassMark(int pct) {
+    return 'पास अंक $pct%';
+  }
+
+  @override
+  String quizAttemptsLeft(int count) {
+    return '$count प्रयास बाकी';
+  }
+
+  @override
+  String quizBest(int pct) {
+    return 'आपका सर्वश्रेष्ठ $pct%';
+  }
+
+  @override
+  String quizScore(int pct, int earned, int total) {
+    return 'आपके $pct% अंक ($total में से $earned)';
+  }
+
+  @override
+  String get quizPassed => 'पास - यह पाठ पूरा हुआ।';
+
+  @override
+  String quizNotPassed(int pct) {
+    return 'पास होने के लिए $pct% चाहिए। उत्तर देखें, फिर दोबारा कोशिश करें।';
+  }
+
+  @override
+  String get quizNoAttempts => 'इस क्विज़ में कोई प्रयास बाकी नहीं।';
+
+  @override
+  String get quizSendFailed => 'आपके उत्तर जाँचे नहीं गए';
+
+  @override
+  String get quizAnswerAll => 'पहले हर प्रश्न का उत्तर दें।';
+
+  @override
+  String get quizSubmit => 'मेरे उत्तर जाँचें';
+
+  @override
+  String get quizTryAgain => 'फिर कोशिश करें';
+
+  @override
+  String get quizTrue => 'सही';
+
+  @override
+  String get quizFalse => 'गलत';
+
+  @override
+  String get quizShortHint => 'अपना उत्तर लिखें';
+
+  @override
+  String quizAccepted(String answers) {
+    return 'उत्तर: $answers';
+  }
+
+  @override
+  String quizQuestionOf(int index, int count) {
+    return 'प्रश्न $index / $count';
+  }
+
+  @override
+  String get quizRight => 'सही';
+
+  @override
+  String get quizWrong => 'सही नहीं';
+
+  @override
+  String quizPoints(int count) {
+    return '$count अंक';
+  }
+
+  @override
+  String get quizPickAll => 'सभी सही उत्तर चुनें।';
+
+  @override
+  String get quizNeedsAnswer => 'इसका उत्तर दें।';
+
+  @override
+  String get assignmentBrief => 'असाइनमेंट';
+
+  @override
+  String assignmentSuggestedDays(int count) {
+    return '$count दिन';
+  }
+
+  @override
+  String get assignmentPassed => 'पास - यह पाठ पूरा हुआ।';
+
+  @override
+  String assignmentPassedScore(int pct) {
+    return '$pct% के साथ पास - यह पाठ पूरा हुआ।';
+  }
+
+  @override
+  String get assignmentNeedsWork =>
+      'सुधार चाहिए - टिप्पणी पढ़ें और फिर से जमा करें।';
+
+  @override
+  String get assignmentWaiting => 'जमा हो गया। शिक्षक इसे जाँचेंगे।';
+
+  @override
+  String get assignmentYourWork => 'आपका काम';
+
+  @override
+  String get assignmentHandInAgainTitle => 'फिर से जमा करें';
+
+  @override
+  String get assignmentReplaces => 'जाँच होने तक, नया जमा पिछले को बदल देगा।';
+
+  @override
+  String get assignmentWordsHint => 'अपना उत्तर या हल यहाँ लिखें';
+
+  @override
+  String get assignmentRemoveFile => 'हटाएँ';
+
+  @override
+  String get assignmentAddPhoto => 'फ़ोटो जोड़ें';
+
+  @override
+  String get assignmentAddFile => 'PDF जोड़ें';
+
+  @override
+  String get assignmentNothing => 'पहले कुछ लिखें या फ़ाइल जोड़ें।';
+
+  @override
+  String get assignmentFileType => 'फ़ोटो या PDF जोड़ें।';
+
+  @override
+  String get assignmentFileTooBig => 'यह फ़ाइल 20 MB से बड़ी है।';
+
+  @override
+  String assignmentTooManyFiles(int count) {
+    return 'अधिकतम $count फ़ाइलें।';
+  }
+
+  @override
+  String get assignmentSendFailed => 'आपका काम जमा नहीं हुआ';
+
+  @override
+  String get assignmentHandIn => 'जमा करें';
+
+  @override
+  String assignmentRound(int round) {
+    return 'जमा $round';
+  }
+
+  @override
+  String get quizOfflineBody =>
+      'आप ऑफ़लाइन हैं। आपके उत्तर यहीं रखे हैं - ऑनलाइन होते ही जाँचें।';
+
+  @override
+  String get assignmentOfflineBody =>
+      'आप ऑफ़लाइन हैं। आपका काम यहीं रखा है - ऑनलाइन होते ही जमा करें।';
+
+  @override
+  String get lessonContentOfflineBody => 'कनेक्शन लौटते ही यह पाठ खुलेगा।';
 }

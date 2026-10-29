@@ -265,7 +265,9 @@ void main() {
     expect(find.text('No video for this lesson yet'), findsOneWidget);
   });
 
-  testWidgets('notes are not played as a video', (tester) async {
+  testWidgets('notes are not played as a video, but offered to open', (
+    tester,
+  ) async {
     final learn = FakeLearnGateway()
       ..grant = PlaybackGrant(
         url: '/v1/learning/media/notes',
@@ -275,7 +277,8 @@ void main() {
     final videos = FakeVideos();
     await openLesson(tester, learn: learn, videos: videos);
     expect(videos.made, isEmpty);
-    expect(find.text('Not playable in the app yet'), findsOneWidget);
+    // S4-MOB-09: a file lesson opens in the phone's own viewer.
+    expect(find.text('Open the file'), findsOneWidget);
   });
 
   testWidgets('next goes to the following lesson', (tester) async {

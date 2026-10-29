@@ -142,6 +142,9 @@ class OpenLearnGateway implements LearnGateway {
     api.ListLibraryKindParameter.notes => LessonKind.notes,
     api.ListLibraryKindParameter.questionBank => LessonKind.questionBank,
     api.ListLibraryKindParameter.pack => LessonKind.pack,
+    api.ListLibraryKindParameter.text => LessonKind.text,
+    api.ListLibraryKindParameter.quiz => LessonKind.quiz,
+    api.ListLibraryKindParameter.assignment => LessonKind.assignment,
     _ => LessonKind.checkpoint,
   };
 

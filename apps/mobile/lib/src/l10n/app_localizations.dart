@@ -8193,6 +8193,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This short could not play.'**
   String get shortsPlayFailed;
+
+  /// No description provided for @lessonContentMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This lesson is not ready yet'**
+  String get lessonContentMissingTitle;
+
+  /// No description provided for @lessonContentMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The teacher has not finished it. It will open here once they do.'**
+  String get lessonContentMissingBody;
+
+  /// No description provided for @lessonTextEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing written yet'**
+  String get lessonTextEmptyTitle;
+
+  /// No description provided for @lessonTextEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The teacher has not written this lesson yet.'**
+  String get lessonTextEmptyBody;
+
+  /// No description provided for @lessonReadingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min read'**
+  String lessonReadingTime(int minutes);
+
+  /// No description provided for @lessonMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve finished reading'**
+  String get lessonMarkRead;
+
+  /// No description provided for @lessonFileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A file to read'**
+  String get lessonFileTitle;
+
+  /// No description provided for @lessonFileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It opens in your phone\'s viewer. Opening it marks this lesson done.'**
+  String get lessonFileBody;
+
+  /// No description provided for @lessonFileOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the file'**
+  String get lessonFileOpen;
+
+  /// No description provided for @quizEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No questions yet'**
+  String get quizEmptyTitle;
+
+  /// No description provided for @quizEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The teacher has not added questions to this quiz.'**
+  String get quizEmptyBody;
+
+  /// No description provided for @quizPassMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass mark {pct}%'**
+  String quizPassMark(int pct);
+
+  /// No description provided for @quizAttemptsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 attempt left} other{{count} attempts left}}'**
+  String quizAttemptsLeft(int count);
+
+  /// No description provided for @quizBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best {pct}%'**
+  String quizBest(int pct);
+
+  /// No description provided for @quizScore.
+  ///
+  /// In en, this message translates to:
+  /// **'You scored {pct}% ({earned} of {total})'**
+  String quizScore(int pct, int earned, int total);
+
+  /// No description provided for @quizPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed - this lesson is done.'**
+  String get quizPassed;
+
+  /// No description provided for @quizNotPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'You need {pct}% to pass. Look at the answers, then try again.'**
+  String quizNotPassed(int pct);
+
+  /// No description provided for @quizNoAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'No attempts left on this quiz.'**
+  String get quizNoAttempts;
+
+  /// No description provided for @quizSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers were not checked'**
+  String get quizSendFailed;
+
+  /// No description provided for @quizAnswerAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer every question first.'**
+  String get quizAnswerAll;
+
+  /// No description provided for @quizSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Check my answers'**
+  String get quizSubmit;
+
+  /// No description provided for @quizTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get quizTryAgain;
+
+  /// No description provided for @quizTrue.
+  ///
+  /// In en, this message translates to:
+  /// **'True'**
+  String get quizTrue;
+
+  /// No description provided for @quizFalse.
+  ///
+  /// In en, this message translates to:
+  /// **'False'**
+  String get quizFalse;
+
+  /// No description provided for @quizShortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your answer'**
+  String get quizShortHint;
+
+  /// No description provided for @quizAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer: {answers}'**
+  String quizAccepted(String answers);
+
+  /// No description provided for @quizQuestionOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {index} of {count}'**
+  String quizQuestionOf(int index, int count);
+
+  /// No description provided for @quizRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get quizRight;
+
+  /// No description provided for @quizWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Not quite'**
+  String get quizWrong;
+
+  /// No description provided for @quizPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 point} other{{count} points}}'**
+  String quizPoints(int count);
+
+  /// No description provided for @quizPickAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick every right answer.'**
+  String get quizPickAll;
+
+  /// No description provided for @quizNeedsAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer this one.'**
+  String get quizNeedsAnswer;
+
+  /// No description provided for @assignmentBrief.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment'**
+  String get assignmentBrief;
+
+  /// No description provided for @assignmentSuggestedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String assignmentSuggestedDays(int count);
+
+  /// No description provided for @assignmentPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed - this lesson is done.'**
+  String get assignmentPassed;
+
+  /// No description provided for @assignmentPassedScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed with {pct}% - this lesson is done.'**
+  String assignmentPassedScore(int pct);
+
+  /// No description provided for @assignmentNeedsWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs work - read the feedback and hand in again.'**
+  String get assignmentNeedsWork;
+
+  /// No description provided for @assignmentWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in. Your teacher will review it.'**
+  String get assignmentWaiting;
+
+  /// No description provided for @assignmentYourWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Your work'**
+  String get assignmentYourWork;
+
+  /// No description provided for @assignmentHandInAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand in again'**
+  String get assignmentHandInAgainTitle;
+
+  /// No description provided for @assignmentReplaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Until it is reviewed, a new hand-in replaces the last one.'**
+  String get assignmentReplaces;
+
+  /// No description provided for @assignmentWordsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your answer or working here'**
+  String get assignmentWordsHint;
+
+  /// No description provided for @assignmentRemoveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get assignmentRemoveFile;
+
+  /// No description provided for @assignmentAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo'**
+  String get assignmentAddPhoto;
+
+  /// No description provided for @assignmentAddFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a PDF'**
+  String get assignmentAddFile;
+
+  /// No description provided for @assignmentNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Write something or add a file first.'**
+  String get assignmentNothing;
+
+  /// No description provided for @assignmentFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo or a PDF.'**
+  String get assignmentFileType;
+
+  /// No description provided for @assignmentFileTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is over 20 MB.'**
+  String get assignmentFileTooBig;
+
+  /// No description provided for @assignmentTooManyFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} files.'**
+  String assignmentTooManyFiles(int count);
+
+  /// No description provided for @assignmentSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your work was not handed in'**
+  String get assignmentSendFailed;
+
+  /// No description provided for @assignmentHandIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand in'**
+  String get assignmentHandIn;
+
+  /// No description provided for @assignmentRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand-in {round}'**
+  String assignmentRound(int round);
+
+  /// No description provided for @quizOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. Your answers are kept here - check them when you are back online.'**
+  String get quizOfflineBody;
+
+  /// No description provided for @assignmentOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. Your work is kept here - hand it in when you are back online.'**
+  String get assignmentOfflineBody;
+
+  /// No description provided for @lessonContentOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This lesson opens when the connection is back.'**
+  String get lessonContentOfflineBody;
 }
 
 class _AppLocalizationsDelegate
