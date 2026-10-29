@@ -53,6 +53,20 @@ export function pageWindow(query: PageQuery): PageWindow {
   return { page, pageSize, limit: pageSize, offset: (page - 1) * pageSize };
 }
 
+/** "a,b" or ["a","b"] as ["a","b"]: a faceted filter's several values in a query. */
+export const commaList = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.split(',').map((v) => v.trim()).filter(Boolean) : value;
+
+/**
+ * One page of a list already in memory - for a list the API works out in code
+ * (an aggregate, a state derived from two columns, two tenants merged) rather
+ * than reads row by row. Still the server's paging: the browser gets one page.
+ */
+export function pageOfList<T>(items: T[], query: PageQuery): { items: T[]; total: number; page: number; pageSize: number } {
+  const w = pageWindow(query);
+  return { items: items.slice(w.offset, w.offset + w.limit), total: items.length, page: w.page, pageSize: w.pageSize };
+}
+
 /** A search box's words as an ILIKE pattern, with its wildcards escaped; null for none. */
 export function likePattern(q: string | undefined): string | null {
   const words = (q ?? '').trim().replace(/\s+/g, ' ');

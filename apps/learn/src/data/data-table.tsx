@@ -41,7 +41,7 @@ import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
 import { firstPage, isFiltered, type ListSpec, type ListState, type SortState } from './list-state.ts';
-import { DateFilter, FacetFilter, Pager, SearchBox, ViewMenu, type Density, type FacetOption } from './table-parts.tsx';
+import { DateFilter, FacetFilter, Pager, SearchBox, ViewMenu, type Density, type FacetOption, type Layout } from './table-parts.tsx';
 import { tableStrings, type TableStrings } from './table-strings.ts';
 import { ListError, useListState, usePagedList, useStoredSetting, type ListControls, type Page } from './use-list.ts';
 
@@ -84,8 +84,22 @@ export interface DataTableViewProps<T extends RowData, P extends Page<T>> {
   facets?: Facet<P>[] | undefined;
   dates?: boolean | undefined;
   searchPlaceholder?: string | undefined;
+  /** False for a list with nothing to search (payout lines). */
+  search?: boolean | undefined;
   /** A row drawn as a card on a phone. Without one, the table scrolls sideways. */
   card?: ((row: T) => ReactNode) | undefined;
+  /**
+   * A row drawn as a tile, for a list that reads best as pictures (shorts'
+   * posters). With one, the View menu offers Grid and Table; the grid is the
+   * default, and the choice is kept in this browser.
+   */
+  tile?: ((row: T) => ReactNode) | undefined;
+  /** The grid's columns, as classes. */
+  tileGrid?: string | undefined;
+  /** The skeleton tile while loading, in the tile's own shape. */
+  tileSkeleton?: ReactNode;
+  layout?: Layout | undefined;
+  onLayout?: ((l: Layout) => void) | undefined;
   onRow?: ((row: T) => void) | undefined;
   /** Nothing in the list at all, before any filter. */
   empty: { title: string; body: string; action?: ReactNode; view?: ReactNode };
@@ -138,7 +152,7 @@ export function DataTableView<T extends RowData, P extends Page<T>>(props: DataT
   const toolbar = (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between" data-part="toolbar">
       <div className="flex flex-1 flex-wrap items-center gap-2">
-        <SearchBox value={controls.typed} onChange={controls.setTyped} placeholder={props.searchPlaceholder ?? t.search} t={t} />
+        {props.search === false ? null : <SearchBox value={controls.typed} onChange={controls.setTyped} placeholder={props.searchPlaceholder ?? t.search} t={t} />}
         {props.facets?.map((f) => (
           <FacetFilter
             key={f.name}
@@ -174,6 +188,8 @@ export function DataTableView<T extends RowData, P extends Page<T>>(props: DataT
           onToggle={(id, show) => props.onHidden({ ...props.hidden, [id]: !show })}
           density={props.density}
           onDensity={props.onDensity}
+          layout={props.tile ? (props.layout ?? 'grid') : undefined}
+          onLayout={props.tile ? props.onLayout : undefined}
           t={t}
         />
       </div>
@@ -257,7 +273,32 @@ export function DataTableView<T extends RowData, P extends Page<T>>(props: DataT
             transition={{ duration: 1.4, ease: 'easeOut' }}
           />
         ) : null}
-        {body ?? (
+        {body ??
+          (props.tile && (props.layout ?? 'grid') === 'grid' ? (
+            <ul
+              className={cn('grid gap-4 p-4 transition-opacity sm:p-5', props.tileGrid ?? 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4', updating && 'opacity-60')}
+              aria-busy={loading || updating}
+              data-layout="grid"
+            >
+              {loading
+                ? Array.from({ length: Math.min(state.pageSize, 8) }, (_, i) => (
+                    <li key={i} data-state="loading">
+                      {props.tileSkeleton ?? <Skeleton className="aspect-[4/3] w-full rounded-[18px]" />}
+                    </li>
+                  ))
+                : rows.map((r) => (
+                    <motion.li
+                      key={props.rowId(r)}
+                      data-tile={props.rowId(r)}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25 }}
+                    >
+                      {props.tile!(r)}
+                    </motion.li>
+                  ))}
+            </ul>
+          ) : (
           <>
             {/* The table: on a phone too when there is no card. */}
             <div className={cn('overflow-x-auto', props.card && 'hidden md:block')} aria-busy={loading || updating}>
@@ -375,7 +416,7 @@ export function DataTableView<T extends RowData, P extends Page<T>>(props: DataT
               </ul>
             ) : null}
           </>
-        )}
+          ))}
       </div>
       {status.kind === 'ready' && data && data.total > 0 ? (
         <Pager
@@ -397,16 +438,19 @@ export function DataTableView<T extends RowData, P extends Page<T>>(props: DataT
 }
 
 export interface DataTableProps<T extends RowData, P extends Page<T>>
-  extends Omit<DataTableViewProps<T, P>, 'controls' | 'status' | 'data' | 'hidden' | 'onHidden' | 'density' | 'onDensity' | 'onRetry'> {
+  extends Omit<DataTableViewProps<T, P>, 'controls' | 'status' | 'data' | 'hidden' | 'onHidden' | 'density' | 'onDensity' | 'onRetry' | 'layout' | 'onLayout'> {
   /** Names this table's saved view and its queries. */
   id: string;
   /** This site's route handler for the list. */
   url: string;
+  /** Ask again every so often while the page says something is still changing. */
+  refetchEvery?: ((page: P) => number | false) | undefined;
 }
 
-function Wired<T extends RowData, P extends Page<T>>({ id, url, ...rest }: DataTableProps<T, P>) {
+function Wired<T extends RowData, P extends Page<T>>({ id, url, refetchEvery, ...rest }: DataTableProps<T, P>) {
   const controls = useListState(rest.spec);
-  const query = usePagedList<P>(id, url, rest.spec, controls.state);
+  const query = usePagedList<P>(id, url, rest.spec, controls.state, refetchEvery);
+  const [layout, setLayout] = useStoredSetting<Layout>(`table:${id}:layout`, 'grid');
   const [hidden, setHidden] = useStoredSetting<Record<string, boolean>>(
     `table:${id}:hidden`,
     Object.fromEntries(rest.columns.filter((c) => c.hiddenByDefault).map((c) => [c.id, true])),
@@ -433,6 +477,8 @@ function Wired<T extends RowData, P extends Page<T>>({ id, url, ...rest }: DataT
       onHidden={setHidden}
       density={density}
       onDensity={setDensity}
+      layout={layout}
+      onLayout={setLayout}
       onRetry={() => void query.refetch()}
     />
   );
@@ -443,7 +489,7 @@ function Wired<T extends RowData, P extends Page<T>>({ id, url, ...rest }: DataT
  * Next asks; the fallback is the table's own loading state, so it does not pop in.
  */
 export function DataTable<T extends RowData, P extends Page<T>>(props: DataTableProps<T, P>) {
-  const { id: _id, url: _url, ...rest } = props;
+  const { id: _id, url: _url, refetchEvery: _every, ...rest } = props;
   const fallback = (
     <DataTableView<T, P>
       {...rest}

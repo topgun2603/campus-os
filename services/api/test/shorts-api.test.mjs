@@ -278,7 +278,21 @@ test('creator vs creator: neither lists, reads, changes or links into the other'
   );
   const bCourse = course.rows[0].id;
 
-  assert.deepEqual((await call('GET', 'creator/shorts', { bearer: b.accessToken })).body, []);
+  const bList = (await call('GET', 'creator/shorts', { bearer: b.accessToken })).body;
+  assert.deepEqual([bList.items, bList.total], [[], 0]);
+
+  // S4-PUB-23: A's own list, searched, filtered by state with counts, sorted, paged.
+  const aList = await call('GET', 'creator/shorts', { bearer: a.accessToken });
+  assert.equal(aList.status, 200);
+  assert.ok(aList.body.items.some((x) => x.id === sa.id));
+  const st = aList.body.items.find((x) => x.id === sa.id).state;
+  assert.equal(aList.body.facets.state[st], aList.body.items.filter((x) => x.state === st).length);
+  const byState = await call('GET', `creator/shorts?states=${st}&pageSize=1&sort=oldest`, { bearer: a.accessToken });
+  assert.deepEqual([byState.body.pageSize, byState.body.items.every((x) => x.state === st)], [1, true]);
+  assert.deepEqual(byState.body.facets, aList.body.facets, 'counts ignore the state filter');
+  assert.equal((await call('GET', 'creator/shorts?q=zzzz-nothing', { bearer: a.accessToken })).body.total, 0);
+  assert.equal((await call('GET', 'creator/shorts?states=gone', { bearer: a.accessToken })).status, 400);
+  assert.equal((await call('GET', 'creator/shorts?sort=views', { bearer: a.accessToken })).status, 400);
   assert.equal((await call('GET', `creator/shorts/${sa.id}`, { bearer: b.accessToken })).status, 404);
   assert.equal((await call('PATCH', `creator/shorts/${sa.id}`, { bearer: b.accessToken, body: { caption: 'x' } })).status, 404);
   assert.equal((await call('POST', `creator/shorts/${sa.id}/submit`, { bearer: b.accessToken })).status, 404);
@@ -421,7 +435,7 @@ test('pending shorts are not on the feed; approved ones are, newest first, and p
   assert.match(play.body.url, /token=/);
 
   const studio = await call('GET', 'creator/shorts', { bearer: c.accessToken });
-  assert.equal(studio.body.find((s) => s.caption === 'First short').state, 'live');
+  assert.equal(studio.body.items.find((s) => s.caption === 'First short').state, 'live');
 });
 
 test('a rejected short tells its creator why; a reader cannot decide; a creator cannot reach the queue', async () => {
@@ -435,7 +449,7 @@ test('a rejected short tells its creator why; a reader cannot decide; a creator 
   const no = await call('POST', `platform/market/shorts/${id}/reject`, { bearer: p.mod, body: { reason: 'The board is unreadable.' } });
   assert.equal(no.body.status, 'rejected');
   assert.equal((await call('POST', `platform/market/shorts/${id}/approve`, { bearer: p.mod })).status, 409);
-  const studio = (await call('GET', 'creator/shorts', { bearer: c.accessToken })).body.find((s) => s.caption === 'Too blurry');
+  const studio = (await call('GET', 'creator/shorts', { bearer: c.accessToken })).body.items.find((s) => s.caption === 'Too blurry');
   assert.equal(studio.state, 'rejected');
   assert.equal(studio.reviewNote, 'The board is unreadable.');
   const audits = await owner.query("SELECT action FROM audit_event WHERE action IN ('market_short.rejected', 'short.rejected')");
@@ -465,7 +479,7 @@ test('an adult reports a live short once; delisting takes it off the feed, stops
   assert.ok(!(await call('GET', 'market/shorts')).body.items.some((i) => i.id === id));
   assert.equal((await call('GET', `market/shorts/${id}/playback`)).status, 404);
   assert.equal((await call('POST', `open/shorts/${id}/reports`, { bearer: priya, body: { reason: 'spam' } })).status, 404);
-  const studio = (await call('GET', 'creator/shorts', { bearer: c.accessToken })).body.find((s) => s.caption === 'Reported short');
+  const studio = (await call('GET', 'creator/shorts', { bearer: c.accessToken })).body.items.find((s) => s.caption === 'Reported short');
   assert.equal(studio.state, 'delisted');
 });
 

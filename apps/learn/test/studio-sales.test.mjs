@@ -223,3 +223,27 @@ test('the custom chip names the range in force, and is the one checked', () => {
   const preset = html(createElement(views.SalesView, { s, data: data() }));
   assert.match(preset, /Custom dates/);
 });
+
+// ------------------------------------------------ the tables (S4-PUB-23)
+
+test('the sales and payout tables ask the API only in known, checked keys, and pass on only what they draw', async () => {
+  assert.equal(
+    bff.salesCoursesQuery(new URLSearchParams('page=2&pageSize=10&sort=net_desc&q=%20frac%20&from=2026-10-01&to=bad&evil=1')).toString(),
+    'page=2&pageSize=10&sort=net_desc&q=frac&from=2026-10-01',
+  );
+  assert.equal(bff.payoutLinesQuery(new URLSearchParams('states=pending,failed&sort=oldest&from=2026-10-01')).toString(), 'sort=oldest&states=pending%2Cfailed&from=2026-10-01');
+  assert.equal(bff.payoutLinesQuery(new URLSearchParams('states=lost&sort=buyers')).toString(), '');
+
+  const api = fakeApi({
+    'GET /v1/creator/payouts/sales/courses': () => json({ items: [line()], total: 7, page: 1, pageSize: 10, buyerPhone: '+919800000000' }),
+    'GET /v1/creator/payouts/lines': () =>
+      json({ items: [{ state: 'pending', settlementRef: null, settledOn: null, orderCount: 2, salesPaise: 100, commissionPaise: 10, commissionTaxPaise: 2, refundsPaise: 0, netPaise: 88, settledPaise: null }], total: 1, page: 1, pageSize: 10, facets: { state: { pending: 1, settled: 4, failed: 0, reversed: 0 } } }),
+  });
+  const courses = await bff.salesCourses(new URLSearchParams(), teacher(), api.ctx);
+  assert.equal(courses.status, 200);
+  assert.equal(courses.body.total, 7);
+  assert.doesNotMatch(JSON.stringify(courses.body), /9800000000/);
+  const lines = await bff.payoutLines(new URLSearchParams(), teacher(), api.ctx);
+  assert.deepEqual(lines.body.facets.state, { pending: 1, settled: 4, failed: 0, reversed: 0 });
+  assert.equal(lines.body.items[0].netPaise, 88);
+});

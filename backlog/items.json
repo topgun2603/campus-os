@@ -4836,6 +4836,19 @@
         "S4-API-35"
       ],
       "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The console already uses @tanstack/react-table. A reported review, doubt or comment joins the S4-API-19 queue with its course; hide or dismiss with a reason; a table of all reviews and doubts per course with the list contract's filters."
+    },
+    {
+      "id": "S4-PUB-23",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1.5,
+      "title": "Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server",
+      "deps": [
+        "S4-PUB-22",
+        "S4-PUB-07",
+        "S4-PUB-10"
+      ],
+      "notes": "Owner 2026-10-29: \"do the sales and shorts\" (the rest of S4-PUB-22). API: GET /v1/creator/payouts/sales/courses (search, sort by sales, orders, net or title, paged) and GET /v1/creator/payouts/lines (states with counts, settled dates, sort, paged); GET /v1/creator/shorts now answers the list contract (search, states with counts, course, sort). Each is worked out in code (aggregates, a derived state), so the API filters and pages after - still the server. Website: Sales keeps its period chips and totals, with sales per course and payout lines as kit tables (prefixes c. and p.); Shorts is the kit with a poster grid by default and a table in View, polling while a clip processes. Kit gains a tile grid, a refetch interval and an optional search."
     }
   ]
 }

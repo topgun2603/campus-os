@@ -10,6 +10,7 @@ import type { FetchLike } from '../market.ts';
 import { withSession } from '../auth/bff.ts';
 import type { CookieWrite } from '../auth/session.ts';
 import { apiFailure, asCreator } from './courses-bff.ts';
+import { apiListQuery, isUuid, listOf } from '../data/api-query.ts';
 import type { UploadOrigin } from './courses-bff.ts';
 
 export const SHORT_MAX_SECONDS = 120;
@@ -100,13 +101,22 @@ async function shortOrFailure(r: Response | null, status = 200): Promise<BffResu
   return short ? result(status, { short }) : result(502, { error: 'server' });
 }
 
-export async function listShorts(session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+export const SHORT_SORTS = ['newest', 'oldest', 'caption_asc', 'caption_desc'] as const;
+const SHORT_STATES = ['awaiting_upload', 'processing', 'needs_fixing', 'ready', 'in_review', 'live', 'rejected', 'withdrawn', 'delisted'];
+export const shortsQuery = (input: URLSearchParams): URLSearchParams =>
+  apiListQuery(input, SHORT_SORTS, { states: listOf(...SHORT_STATES), courseId: isUuid });
+
+/** One page of the creator's shorts (S4-PUB-23), with how many shorts each state has. */
+export async function listShorts(input: URLSearchParams, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const q = shortsQuery(input);
   return asCreator(session, ctx, async (api) => {
-    const r = await api('GET', '/v1/creator/shorts');
+    const r = await api('GET', `/v1/creator/shorts?${q}`);
     if (!r?.ok) return apiFailure(r);
-    const raw = await jsonOf(r);
-    const shorts = Array.isArray(raw) ? raw.map(readShort).filter((s): s is StudioShort => s !== null) : [];
-    return result(200, { shorts });
+    const raw = ((await jsonOf(r)) ?? {}) as { items?: unknown[]; total?: unknown; page?: unknown; pageSize?: unknown; facets?: { state?: Record<string, unknown> } };
+    const items = (Array.isArray(raw.items) ? raw.items : []).map(readShort).filter((s): s is StudioShort => s !== null);
+    const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+    const state = Object.fromEntries(SHORT_STATES.map((k) => [k, n(raw.facets?.state?.[k])]));
+    return result(200, { items, total: n(raw.total), page: n(raw.page) || 1, pageSize: n(raw.pageSize) || 20, facets: { state } });
   });
 }
 

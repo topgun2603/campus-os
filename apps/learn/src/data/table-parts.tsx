@@ -14,10 +14,12 @@ import {
   ChevronsLeft,
   ChevronsRight,
   CirclePlus,
+  LayoutGrid,
   Rows2,
   Rows4,
   Search,
   Settings2,
+  Table2,
   X,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -225,6 +227,7 @@ export function DateFilter({
 // ----------------------------------------------------------------- view menu
 
 export type Density = 'comfortable' | 'compact';
+export type Layout = 'table' | 'grid';
 
 export function ViewMenu({
   columns,
@@ -232,6 +235,8 @@ export function ViewMenu({
   onToggle,
   density,
   onDensity,
+  layout,
+  onLayout,
   t,
 }: {
   columns: { id: string; label: string }[];
@@ -239,6 +244,9 @@ export function ViewMenu({
   onToggle: (id: string, visible: boolean) => void;
   density: Density;
   onDensity: (d: Density) => void;
+  /** Offered only when the page can draw both. */
+  layout?: Layout | undefined;
+  onLayout?: ((l: Layout) => void) | undefined;
   t: TableStrings;
 }) {
   return (
@@ -250,7 +258,32 @@ export function ViewMenu({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-60 p-1.5">
-        {columns.length ? (
+        {layout && onLayout ? (
+          <>
+            <p className="px-2 pb-1.5 pt-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">{t.layout}</p>
+            <div role="radiogroup" aria-label={t.layout} className="grid grid-cols-2 gap-1 p-1">
+              {(['grid', 'table'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  role="radio"
+                  aria-checked={layout === l}
+                  onClick={() => onLayout(l)}
+                  data-layout={l}
+                  className={cn(
+                    'flex items-center justify-center gap-1.5 rounded-[10px] border px-2 py-2 text-xs font-semibold [&_svg]:size-4',
+                    layout === l ? 'border-primary bg-accent text-primary' : 'border-transparent hover:bg-accent',
+                  )}
+                >
+                  {l === 'grid' ? <LayoutGrid aria-hidden="true" /> : <Table2 aria-hidden="true" />}
+                  {l === 'grid' ? t.layoutGrid : t.layoutTable}
+                </button>
+              ))}
+            </div>
+            <div className="my-1 h-px bg-border" />
+          </>
+        ) : null}
+        {layout !== 'grid' && columns.length ? (
           <>
             <p className="px-2 pb-1.5 pt-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">{t.columns}</p>
             <ul className="grid">

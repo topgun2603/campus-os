@@ -12,6 +12,7 @@ import { getJson } from './client.ts';
 import type { DayRange, Period, StudioSales } from './sales-bff.ts';
 import { salesStrings } from './sales-strings.ts';
 import { SalesSkeleton, SalesView } from './sales-views.tsx';
+import { CourseSalesTable, PayoutLinesTable } from './sales-tables.tsx';
 import { studioStrings } from './strings.ts';
 import type { StudioStateKind } from './views.tsx';
 import { StudioState } from './views.tsx';
@@ -65,6 +66,8 @@ export function SalesApp() {
     return <StudioState s={studio} kind={!online ? 'offline' : load.state} onRetry={() => void fetchSales(period, range)} />;
   }
   return <SalesView s={s} data={load.data} busy={load.busy} onPeriod={(p) => p !== period && setPeriod(p)}
+      coursesTable={<CourseSalesTable s={s} from={load.data.from} to={load.data.to} />}
+      payoutsTable={<PayoutLinesTable s={s} />}
       onRange={(r) => {
         setRange(r);
         setPeriod('custom');

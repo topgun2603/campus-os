@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { commaList, PageQuery } from '../common/paging';
 
 export const PAYOUT_STATES = ['pending', 'settled', 'failed', 'reversed'] as const;
 export type PayoutState = (typeof PAYOUT_STATES)[number];
@@ -155,6 +157,78 @@ export class CreatorSales {
 
   @ApiProperty({ type: CreatorCourseSales, description: 'Every course together; its courseId and title are empty.' })
   total!: CreatorCourseSales;
+}
+
+// ------------------------------------------------- the studio's tables (S4-PUB-23)
+
+export const COURSE_SALES_SORTS = ['sales_desc', 'sales_asc', 'orders_desc', 'orders_asc', 'net_desc', 'net_asc', 'title_asc', 'title_desc'] as const;
+
+export class CreatorCourseSalesQuery extends PageQuery {
+  @ApiPropertyOptional({ format: 'date', description: 'First day, India time, inclusive.' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'from must be a date, YYYY-MM-DD.' })
+  from?: string;
+
+  @ApiPropertyOptional({ format: 'date', description: 'Last day, India time, inclusive.' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'to must be a date, YYYY-MM-DD.' })
+  to?: string;
+
+  @ApiPropertyOptional({ enum: COURSE_SALES_SORTS, description: 'Defaults to most sold first.' })
+  @IsOptional()
+  @IsIn(COURSE_SALES_SORTS)
+  sort?: (typeof COURSE_SALES_SORTS)[number];
+}
+
+export class CreatorCourseSalesPage {
+  @ApiProperty({ type: [CreatorCourseSales] }) items!: CreatorCourseSales[];
+  @ApiProperty() total!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() pageSize!: number;
+}
+
+export const PAYOUT_LINE_SORTS = ['newest', 'oldest', 'net_desc', 'net_asc'] as const;
+
+export class CreatorPayoutLinesQuery extends PageQuery {
+  @ApiPropertyOptional({ type: String, example: 'pending,failed', description: 'Several states, comma separated.' })
+  @IsOptional()
+  @Transform(commaList)
+  @IsIn(PAYOUT_STATES, { each: true })
+  states?: PayoutState[];
+
+  @ApiPropertyOptional({ format: 'date', description: 'Settled on or after. A line not yet settled has no day, so a date leaves it out.' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'from must be a date, YYYY-MM-DD.' })
+  from?: string;
+
+  @ApiPropertyOptional({ format: 'date', description: 'Settled on or before.' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'to must be a date, YYYY-MM-DD.' })
+  to?: string;
+
+  @ApiPropertyOptional({ enum: PAYOUT_LINE_SORTS, description: 'Defaults to failed and pending first, then latest settled.' })
+  @IsOptional()
+  @IsIn(PAYOUT_LINE_SORTS)
+  sort?: (typeof PAYOUT_LINE_SORTS)[number];
+}
+
+export class PayoutStateCounts {
+  @ApiProperty() pending!: number;
+  @ApiProperty() settled!: number;
+  @ApiProperty() failed!: number;
+  @ApiProperty() reversed!: number;
+}
+
+export class PayoutLineFacets {
+  @ApiProperty({ type: PayoutStateCounts }) state!: PayoutStateCounts;
+}
+
+export class CreatorPayoutLinesPage {
+  @ApiProperty({ type: [CreatorPayoutLine] }) items!: CreatorPayoutLine[];
+  @ApiProperty() total!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() pageSize!: number;
+  @ApiProperty({ type: PayoutLineFacets, description: 'Each count with every filter but the state.' }) facets!: PayoutLineFacets;
 }
 
 export class CreatorPayoutRefresh {

@@ -74,7 +74,7 @@ test('a clip over two minutes, no caption or a bad course never reach the API', 
 
 test('a learner account has no studio shorts', async () => {
   const { ctx, calls } = fakeApi({});
-  assert.equal((await bff.listShorts(learner(), ctx)).status, 403);
+  assert.equal((await bff.listShorts(new URLSearchParams(), learner(), ctx)).status, 403);
   assert.equal(calls.length, 0);
 });
 

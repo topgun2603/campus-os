@@ -25,6 +25,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Skeleton } from '../ui/skeleton.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { getJson } from './client.ts';
+import { DataTable, type Column } from '../data/data-table.tsx';
+import type { ListSpec } from '../data/list-state.ts';
 import type { StudioCourseCard } from './course.ts';
 import type { ShortState, StudioShort } from './shorts-bff.ts';
 import { SHORT_MAX_SECONDS } from './shorts-bff.ts';
@@ -90,7 +92,7 @@ export function StateChip({ ss, state, className }: { ss: ShortsStrings; state: 
 const hasThumb = (s: StudioShort) => s.state !== 'awaiting_upload' && s.state !== 'processing' && !(s.state === 'needs_fixing' && s.problem === 'video_failed');
 
 /** A vertical 9:16 frame: the thumbnail when there is one, a placeholder otherwise. */
-function Poster({ ss, short, className, big = false }: { ss: ShortsStrings; short: StudioShort; className?: string; big?: boolean }) {
+function Poster({ ss, short, className, big = false, small = false }: { ss: ShortsStrings; short: StudioShort; className?: string; big?: boolean; small?: boolean }) {
   const [failed, setFailed] = useState(false);
   const show = hasThumb(short) && !failed;
   return (
@@ -105,10 +107,10 @@ function Poster({ ss, short, className, big = false }: { ss: ShortsStrings; shor
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-white/90">
           {short.state === 'processing' ? <Loader2 className={cn('animate-spin', big ? 'size-10' : 'size-7')} aria-hidden="true" /> : <Film className={big ? 'size-10' : 'size-7'} aria-hidden="true" />}
-          <span className={cn('font-semibold', big ? 'text-sm' : 'text-xs')}>{ss.stateLabel[short.state]}</span>
+          {small ? null : <span className={cn('font-semibold', big ? 'text-sm' : 'text-xs')}>{ss.stateLabel[short.state]}</span>}
         </div>
       )}
-      {short.durationSeconds ? (
+      {short.durationSeconds && !small ? (
         <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white">{ss.seconds(short.durationSeconds)}</span>
       ) : null}
     </div>
@@ -117,19 +119,94 @@ function Poster({ ss, short, className, big = false }: { ss: ShortsStrings; shor
 
 // ------------------------------------------------------------------ the list
 
+interface ShortsPage {
+  items: StudioShort[];
+  total: number;
+  page: number;
+  pageSize: number;
+  facets: { state: Record<string, number> };
+}
+
+export const SHORTS_SPEC: ListSpec = {
+  pageSizes: [12, 24, 48],
+  defaultPageSize: 12,
+  defaultSort: { id: 'createdAt', desc: true },
+  sorts: { createdAt: { asc: 'oldest', desc: 'newest' }, caption: { asc: 'caption_asc', desc: 'caption_desc' } },
+  filters: ['states'],
+};
+
+/** The order of the state filter: what needs the creator first. */
+const STATE_ORDER = ['needs_fixing', 'ready', 'in_review', 'live', 'rejected', 'processing', 'awaiting_upload', 'withdrawn', 'delisted'] as const;
+
+const shortDay = (iso: string): string => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'Asia/Kolkata' });
+};
+
+/**
+ * The creator's shorts (S4-PUB-23): posters in a grid by default, or a table,
+ * searched by caption or course, filtered by state (with counts), sorted by
+ * date or caption, and paged by the server. While a clip is still on its way
+ * through the video service, the page asks again every few seconds.
+ */
 export function ShortsApp() {
   const ss = shortsStrings();
-  const s = studioStrings('en');
-  const { load, refetch } = useLoad<{ shorts: StudioShort[] }>('/api/studio/shorts');
   const [open, setOpen] = useState(false);
+  const go = (x: StudioShort) => window.location.assign(`/studio/shorts/${x.id}`);
 
-  // While anything is on its way through the video service, look again quietly.
-  const busy = load.kind === 'ok' && load.data.shorts.some((x) => x.state === 'processing' || x.state === 'awaiting_upload');
-  useEffect(() => {
-    if (!busy) return;
-    const t = setInterval(() => void refetch(true), 5000);
-    return () => clearInterval(t);
-  }, [busy, refetch]);
+  const columns: Column<StudioShort>[] = [
+    {
+      id: 'caption',
+      header: ss.colShort,
+      accessorFn: (x) => x.caption,
+      enableHiding: false,
+      className: 'min-w-[260px]',
+      cell: (c) => (
+        <span className="flex items-center gap-3">
+          <Poster ss={ss} short={c.row.original} small className="w-12 flex-none rounded-[12px] shadow-none" />
+          <span className="line-clamp-2 font-semibold leading-snug">{c.row.original.caption}</span>
+        </span>
+      ),
+    },
+    { id: 'state', header: ss.colState, accessorFn: (x) => x.state, cell: (c) => <StateChip ss={ss} state={c.row.original.state} /> },
+    {
+      id: 'course',
+      header: ss.colCourse,
+      accessorFn: (x) => x.courseTitle,
+      cell: (c) => <span className="text-sm text-muted-foreground">{c.row.original.courseTitle ?? '–'}</span>,
+    },
+    {
+      id: 'length',
+      header: ss.colLength,
+      accessorFn: (x) => x.durationSeconds,
+      className: 'whitespace-nowrap',
+      cell: (c) => <span className="tabular-nums">{c.row.original.durationSeconds ? ss.seconds(c.row.original.durationSeconds) : '–'}</span>,
+    },
+    {
+      id: 'createdAt',
+      header: ss.colCreated,
+      accessorFn: (x) => x.createdAt,
+      className: 'whitespace-nowrap',
+      cell: (c) => <span className="tabular-nums text-muted-foreground">{shortDay(c.row.original.createdAt)}</span>,
+    },
+  ];
+
+  const tile = (short: StudioShort) => (
+    <a
+      href={`/studio/shorts/${short.id}`}
+      className="group block rounded-[24px] p-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25"
+      data-short={short.id}
+    >
+      <Poster ss={ss} short={short} className="transition-transform group-hover:scale-[1.01]" />
+      <div className="px-1 pb-1 pt-3">
+        <StateChip ss={ss} state={short.state} />
+        <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug">{short.caption}</p>
+        {short.courseTitle ? <p className="mt-1 truncate text-xs text-muted-foreground">{short.courseTitle}</p> : null}
+      </div>
+    </a>
+  );
 
   return (
     <div data-view="shorts">
@@ -138,53 +215,65 @@ export function ShortsApp() {
           <h1 className="text-[clamp(1.75rem,1.2rem+2vw,2.5rem)] font-extrabold leading-tight tracking-tight">{ss.title}</h1>
           <p className="mt-2 max-w-2xl text-pretty text-muted-foreground">{ss.body}</p>
         </div>
-        <Button onClick={() => setOpen(true)} data-action="new-short" disabled={load.kind !== 'ok'}>
+        <Button onClick={() => setOpen(true)} data-action="new-short">
           <Plus aria-hidden="true" />
           {ss.newShort}
         </Button>
       </div>
-
-      {load.kind === 'loading' ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4" data-state="loading">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i}>
-              <Skeleton className="aspect-[9/16] w-full rounded-[22px]" />
-              <Skeleton className="mt-3 h-4 w-3/4" />
-            </div>
-          ))}
-        </div>
-      ) : load.kind === 'state' ? (
-        <StudioState s={s} kind={load.state} onRetry={() => void refetch()} />
-      ) : load.data.shorts.length === 0 ? (
-        <Reveal>
-          <Card className="flex flex-col items-center px-6 py-14 text-center" data-state="empty">
-            <span className="flex size-16 items-center justify-center rounded-[22px] bg-secondary text-secondary-foreground">
-              <Smartphone className="size-8" aria-hidden="true" />
+      <DataTable<StudioShort, ShortsPage>
+        id="studio-shorts"
+        url="/api/studio/shorts"
+        label={ss.title}
+        spec={SHORTS_SPEC}
+        columns={columns}
+        rowId={(x) => x.id}
+        onRow={go}
+        searchPlaceholder={ss.search}
+        facets={[
+          {
+            name: 'states',
+            title: ss.colState,
+            options: STATE_ORDER.map((k) => ({ value: k, label: ss.stateLabel[k] ?? k })),
+            counts: (p) => p.facets.state,
+          },
+        ]}
+        tile={tile}
+        tileGrid="grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
+        tileSkeleton={
+          <div>
+            <Skeleton className="aspect-[9/16] w-full rounded-[22px]" />
+            <Skeleton className="mt-3 h-4 w-3/4" />
+          </div>
+        }
+        card={(x) => (
+          <span className="flex items-center gap-3">
+            <Poster ss={ss} short={x} small className="w-14 flex-none rounded-[12px] shadow-none" />
+            <span className="grid min-w-0 gap-1">
+              <span className="line-clamp-2 font-semibold leading-snug">{x.caption}</span>
+              <StateChip ss={ss} state={x.state} className="w-fit" />
             </span>
-            <h2 className="mt-5 text-xl font-extrabold tracking-tight">{ss.emptyTitle}</h2>
-            <p className="mt-2 max-w-md text-pretty text-muted-foreground">{ss.emptyBody}</p>
-            <Button className="mt-6" onClick={() => setOpen(true)}>
-              <Plus aria-hidden="true" />
-              {ss.newShort}
-            </Button>
-          </Card>
-        </Reveal>
-      ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
-          {load.data.shorts.map((short, i) => (
-            <motion.li key={short.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.03 }}>
-              <a href={`/studio/shorts/${short.id}`} className="group block rounded-[24px] p-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25" data-short={short.id}>
-                <Poster ss={ss} short={short} className="transition-transform group-hover:scale-[1.01]" />
-                <div className="px-1 pb-1 pt-3">
-                  <StateChip ss={ss} state={short.state} />
-                  <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug">{short.caption}</p>
-                  {short.courseTitle ? <p className="mt-1 truncate text-xs text-muted-foreground">{short.courseTitle}</p> : null}
-                </div>
-              </a>
-            </motion.li>
-          ))}
-        </ul>
-      )}
+          </span>
+        )}
+        refetchEvery={(p) => (p.items.some((x) => x.state === 'processing' || x.state === 'awaiting_upload') ? 5000 : false)}
+        empty={{
+          title: ss.emptyTitle,
+          body: ss.emptyBody,
+          view: (
+            <div className="flex flex-col items-center px-6 py-14 text-center" data-state="empty">
+              <span className="flex size-16 items-center justify-center rounded-[22px] bg-secondary text-secondary-foreground">
+                <Smartphone className="size-8" aria-hidden="true" />
+              </span>
+              <h2 className="mt-5 text-xl font-extrabold tracking-tight">{ss.emptyTitle}</h2>
+              <p className="mt-2 max-w-md text-pretty text-muted-foreground">{ss.emptyBody}</p>
+              <Button className="mt-6" onClick={() => setOpen(true)}>
+                <Plus aria-hidden="true" />
+                {ss.newShort}
+              </Button>
+            </div>
+          ),
+        }}
+        signInHref="/sign-in?as=teacher&next=%2Fstudio%2Fshorts"
+      />
       <NewShortDialog ss={ss} open={open} onOpenChange={setOpen} />
     </div>
   );

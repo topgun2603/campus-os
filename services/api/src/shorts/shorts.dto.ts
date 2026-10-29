@@ -1,4 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { commaList, PageQuery } from '../common/paging';
 import { IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 
 /** The longest a short may be: two minutes (ADR-0024, raised from 60 s by S4-API-28). */
@@ -18,6 +20,8 @@ export const SHORT_STATES = [
 export type ShortState = (typeof SHORT_STATES)[number];
 
 export const SHORT_PROBLEMS = ['not_vertical', 'too_long', 'video_failed'] as const;
+
+export const SHORT_SORTS = ['newest', 'oldest', 'caption_asc', 'caption_desc'] as const;
 export type ShortProblem = (typeof SHORT_PROBLEMS)[number];
 
 export class CreateShortDto {
@@ -200,4 +204,37 @@ export class ReportShortDto {
 
 export class ShortReportReceivedDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
+}
+
+// --------------------------------------------------- the studio's table (S4-PUB-23)
+
+export class CreatorShortsQuery extends PageQuery {
+  @ApiPropertyOptional({ type: String, example: 'live,in_review', description: 'Several states, comma separated.' })
+  @IsOptional()
+  @Transform(commaList)
+  @IsIn(SHORT_STATES, { each: true })
+  states?: ShortState[];
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Shorts linked to this course.' })
+  @IsOptional()
+  @IsUUID()
+  courseId?: string;
+
+  @ApiPropertyOptional({ enum: SHORT_SORTS, description: 'Defaults to newest.' })
+  @IsOptional()
+  @IsIn(SHORT_SORTS)
+  sort?: (typeof SHORT_SORTS)[number];
+}
+
+export class CreatorShortsPage {
+  @ApiProperty({ type: [CreatorShortDto] }) items!: CreatorShortDto[];
+  @ApiProperty() total!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() pageSize!: number;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'number' },
+    description: 'Shorts per state, with every filter but the state.',
+  })
+  facets!: { state: Record<ShortState, number> };
 }

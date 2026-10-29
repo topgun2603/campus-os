@@ -11345,6 +11345,32 @@
         ],
         "type": "object"
       },
+      "CreatorCourseSalesPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CreatorCourseSales"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "type": "object"
+      },
       "CreatorGstDto": {
         "properties": {
           "declarationText": {
@@ -11721,6 +11747,41 @@
         ],
         "type": "object"
       },
+      "CreatorPayoutLinesPage": {
+        "properties": {
+          "facets": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayoutLineFacets"
+              }
+            ],
+            "description": "Each count with every filter but the state."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CreatorPayoutLine"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "facets"
+        ],
+        "type": "object"
+      },
       "CreatorPayoutRefresh": {
         "properties": {
           "payouts": {
@@ -12068,6 +12129,40 @@
           "thumbnailSeconds",
           "hasCover",
           "thumbnailVersion"
+        ],
+        "type": "object"
+      },
+      "CreatorShortsPage": {
+        "properties": {
+          "facets": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Shorts per state, with every filter but the state.",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CreatorShortDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "facets"
         ],
         "type": "object"
       },
@@ -22109,6 +22204,17 @@
         ],
         "type": "object"
       },
+      "PayoutLineFacets": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/PayoutStateCounts"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
       "PayoutSchool": {
         "properties": {
           "buckets": {
@@ -22130,6 +22236,29 @@
           "schoolId",
           "schoolName",
           "buckets"
+        ],
+        "type": "object"
+      },
+      "PayoutStateCounts": {
+        "properties": {
+          "failed": {
+            "type": "number"
+          },
+          "pending": {
+            "type": "number"
+          },
+          "reversed": {
+            "type": "number"
+          },
+          "settled": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pending",
+          "settled",
+          "failed",
+          "reversed"
         ],
         "type": "object"
       },
@@ -39124,6 +39253,124 @@
         ]
       }
     },
+    "/v1/creator/payouts/lines": {
+      "get": {
+        "operationId": "listCreatorPayoutLines",
+        "parameters": [
+          {
+            "description": "1-based. Defaults to 1.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Defaults to 20.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Words to search for.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Several states, comma separated.",
+            "in": "query",
+            "name": "states",
+            "required": false,
+            "schema": {
+              "example": "pending,failed",
+              "items": {
+                "enum": [
+                  "pending",
+                  "settled",
+                  "failed",
+                  "reversed"
+                ],
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          {
+            "description": "Settled on or after. A line not yet settled has no day, so a date leaves it out.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Settled on or before.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Defaults to failed and pending first, then latest settled.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "oldest",
+                "net_desc",
+                "net_asc"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorPayoutLinesPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No creator_profile cell: not signed in to a creator tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The payout lines, as a table: by state and day settled, sorted, paged, with counts (S4-PUB-23)",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
     "/v1/creator/payouts/refresh": {
       "post": {
         "description": "The same import every school’s settlements go through, then the lines copied to the platform’s view. Safe to repeat. The daily settlement cycle does the same.",
@@ -39207,6 +39454,112 @@
           }
         ],
         "summary": "The creator’s sales per course in a period: refunds, commission, its GST and net",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/payouts/sales/courses": {
+      "get": {
+        "operationId": "listCreatorCourseSales",
+        "parameters": [
+          {
+            "description": "1-based. Defaults to 1.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Defaults to 20.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Words to search for.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day, India time, inclusive.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day, India time, inclusive.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Defaults to most sold first.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "sales_desc",
+                "sales_asc",
+                "orders_desc",
+                "orders_asc",
+                "net_desc",
+                "net_asc",
+                "title_asc",
+                "title_desc"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorCourseSalesPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No creator_profile cell: not signed in to a creator tenant."
+          },
+          "422": {
+            "description": "The period ends before it starts."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Sales per course in a period, as a table: searched, sorted, paged (S4-PUB-23)",
         "tags": [
           "creator"
         ]
@@ -39393,16 +39746,94 @@
     "/v1/creator/shorts": {
       "get": {
         "operationId": "listCreatorShorts",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "1-based. Defaults to 1.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Defaults to 20.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Words to search for.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Several states, comma separated.",
+            "in": "query",
+            "name": "states",
+            "required": false,
+            "schema": {
+              "example": "live,in_review",
+              "items": {
+                "enum": [
+                  "awaiting_upload",
+                  "processing",
+                  "needs_fixing",
+                  "ready",
+                  "in_review",
+                  "live",
+                  "rejected",
+                  "withdrawn",
+                  "delisted"
+                ],
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          {
+            "description": "Shorts linked to this course.",
+            "in": "query",
+            "name": "courseId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Defaults to newest.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "oldest",
+                "caption_asc",
+                "caption_desc"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/CreatorShortDto"
-                  },
-                  "type": "array"
+                  "$ref": "#/components/schemas/CreatorShortsPage"
                 }
               }
             },
@@ -39414,7 +39845,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "The creator’s shorts, newest first, with where each stands",
+        "summary": "The creator’s shorts with where each stands: searched, filtered by state and course, sorted, paged (S4-PUB-23)",
         "tags": [
           "creator"
         ]

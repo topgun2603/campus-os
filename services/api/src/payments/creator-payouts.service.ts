@@ -14,7 +14,11 @@ import { currentRequestId } from '../observability/request-context';
 import { OpenTenant } from '../open/open-tenant';
 import type {
   CreatorCourseSales,
+  CreatorCourseSalesPage,
+  CreatorCourseSalesQuery,
   CreatorPayoutLine,
+  CreatorPayoutLinesPage,
+  CreatorPayoutLinesQuery,
   CreatorPayoutRefresh,
   CreatorPayouts,
   CreatorSales,
@@ -23,6 +27,7 @@ import type {
   PlatformCreatorPayout,
   PlatformCreatorPayoutQuery,
 } from './creator-payouts.dto';
+import { pageOfList } from '../common/paging';
 import { SettlementsService } from './settlements.service';
 
 /** How far back a creator's own refresh asks the aggregator. */
@@ -129,6 +134,51 @@ export class CreatorPayoutsService {
         commissionTaxPaise: sum('commissionTaxPaise'),
         netPaise: sum('netPaise'),
       },
+    };
+  }
+
+  /** One page of the sales per course (S4-PUB-23): searched by title, sorted, paged. */
+  async salesPage(query: CreatorCourseSalesQuery): Promise<CreatorCourseSalesPage> {
+    const { courses } = await this.sales(query);
+    const words = (query.q ?? '').trim().toLowerCase();
+    const found = words ? courses.filter((c) => c.title.toLowerCase().includes(words)) : courses;
+    const sort = query.sort ?? 'sales_desc';
+    const [field, dir] = sort.split('_') as [string, 'asc' | 'desc'];
+    const key = (c: CreatorCourseSales): number | string =>
+      field === 'orders' ? c.orderCount : field === 'net' ? c.netPaise : field === 'title' ? c.title.toLowerCase() : c.salesPaise;
+    const sorted = [...found].sort((a, b) => {
+      const x = key(a);
+      const y = key(b);
+      const by = typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number);
+      return (dir === 'asc' ? by : -by) || a.title.localeCompare(b.title);
+    });
+    return pageOfList(sorted, query);
+  }
+
+  /** One page of the payout lines (S4-PUB-23): by state, by the day settled, sorted, with counts per state. */
+  async linesPage(query: CreatorPayoutLinesQuery): Promise<CreatorPayoutLinesPage> {
+    const { lines } = await this.statement();
+    const inDates = (l: CreatorPayoutLine): boolean =>
+      (!query.from && !query.to) ||
+      (l.settledOn !== null && (!query.from || l.settledOn >= query.from) && (!query.to || l.settledOn <= query.to));
+    const dated = lines.filter(inDates);
+    const matching = query.states?.length ? dated.filter((l) => query.states!.includes(l.state)) : dated;
+    if (query.sort) {
+      const s = query.sort;
+      matching.sort((a, b) =>
+        s === 'net_desc'
+          ? b.netPaise - a.netPaise
+          : s === 'net_asc'
+            ? a.netPaise - b.netPaise
+            : s === 'oldest'
+              ? (a.settledOn ?? '9999').localeCompare(b.settledOn ?? '9999')
+              : (b.settledOn ?? '9999').localeCompare(a.settledOn ?? '9999'),
+      );
+    }
+    const count = (state: PayoutState) => dated.filter((l) => l.state === state).length;
+    return {
+      ...pageOfList(matching, query),
+      facets: { state: { pending: count('pending'), settled: count('settled'), failed: count('failed'), reversed: count('reversed') } },
     };
   }
 

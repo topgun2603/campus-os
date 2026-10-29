@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   Req,
   Res,
   UnsupportedMediaTypeException,
@@ -33,7 +34,7 @@ import {
 import type { Request, Response } from 'express';
 import { memoryStorage } from 'multer';
 import { RequirePermission } from '../authz/permission.decorator';
-import { CreateShortDto, CreatorShortDto, ShortUploadDto, UpdateShortDto } from './shorts.dto';
+import { CreateShortDto, CreatorShortDto, CreatorShortsPage, CreatorShortsQuery, ShortUploadDto, UpdateShortDto } from './shorts.dto';
 import { ShortsService } from './shorts.service';
 import { sendThumbnail } from './thumbnail-response';
 
@@ -52,10 +53,13 @@ export class ShortsController {
 
   @Get()
   @RequirePermission({ module: 'smart_lms', level: 'R' })
-  @ApiOperation({ operationId: 'listCreatorShorts', summary: 'The creator’s shorts, newest first, with where each stands' })
-  @ApiOkResponse({ type: CreatorShortDto, isArray: true })
-  list(): Promise<CreatorShortDto[]> {
-    return this.shorts.list();
+  @ApiOperation({
+    operationId: 'listCreatorShorts',
+    summary: 'The creator’s shorts with where each stands: searched, filtered by state and course, sorted, paged (S4-PUB-23)',
+  })
+  @ApiOkResponse({ type: CreatorShortsPage })
+  list(@Query() query: CreatorShortsQuery): Promise<CreatorShortsPage> {
+    return this.shorts.page(query);
   }
 
   @Get(':id')

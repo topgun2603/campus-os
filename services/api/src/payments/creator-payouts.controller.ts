@@ -12,6 +12,10 @@ import {
 import { RequirePermission } from '../authz/permission.decorator';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
 import {
+  CreatorCourseSalesPage,
+  CreatorCourseSalesQuery,
+  CreatorPayoutLinesPage,
+  CreatorPayoutLinesQuery,
   CreatorPayoutRefresh,
   CreatorPayouts,
   CreatorSales,
@@ -56,6 +60,31 @@ export class CreatorPayoutsController {
   @ApiForbiddenResponse({ description: 'No creator_profile cell: not signed in to a creator tenant.' })
   sales(@Query() query: CreatorSalesQuery): Promise<CreatorSales> {
     return this.payouts.sales(query);
+  }
+
+  @Get('sales/courses')
+  @RequirePermission({ module: 'creator_profile', level: 'R' })
+  @ApiOperation({
+    operationId: 'listCreatorCourseSales',
+    summary: 'Sales per course in a period, as a table: searched, sorted, paged (S4-PUB-23)',
+  })
+  @ApiOkResponse({ type: CreatorCourseSalesPage })
+  @ApiUnprocessableEntityResponse({ description: 'The period ends before it starts.' })
+  @ApiForbiddenResponse({ description: 'No creator_profile cell: not signed in to a creator tenant.' })
+  salesPage(@Query() query: CreatorCourseSalesQuery): Promise<CreatorCourseSalesPage> {
+    return this.payouts.salesPage(query);
+  }
+
+  @Get('lines')
+  @RequirePermission({ module: 'creator_profile', level: 'R' })
+  @ApiOperation({
+    operationId: 'listCreatorPayoutLines',
+    summary: 'The payout lines, as a table: by state and day settled, sorted, paged, with counts (S4-PUB-23)',
+  })
+  @ApiOkResponse({ type: CreatorPayoutLinesPage })
+  @ApiForbiddenResponse({ description: 'No creator_profile cell: not signed in to a creator tenant.' })
+  linesPage(@Query() query: CreatorPayoutLinesQuery): Promise<CreatorPayoutLinesPage> {
+    return this.payouts.linesPage(query);
   }
 
   @Post('refresh')

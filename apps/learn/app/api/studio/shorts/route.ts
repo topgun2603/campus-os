@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  return respond(await listShorts(sessionOf(request), contextOf(request)));
+  return respond(await listShorts(request.nextUrl.searchParams, sessionOf(request), contextOf(request)));
 }
 
 export const POST = post((body, request) => startShort(body, sessionOf(request), contextOf(request), { origin: siteOriginOf(request) }));

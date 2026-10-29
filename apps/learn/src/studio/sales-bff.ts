@@ -8,6 +8,7 @@
  */
 import type { BffContext, BffResult, SessionCookies } from '../auth/bff.ts';
 import { apiFailure, asCreator } from './courses-bff.ts';
+import { apiListQuery, isDay, listOf } from '../data/api-query.ts';
 
 /** The ready-made periods, as buttons. "custom" is any two days the creator picks on the calendar. */
 export const PERIODS = ['month', '30d', 'fy', 'all'] as const;
@@ -223,5 +224,48 @@ export async function studioSales(
     for (const r of [sales, commission, payouts]) if (!r?.ok) return apiFailure(r);
     const body = readStudioSales(p, await jsonOf(sales), await jsonOf(commission), await jsonOf(payouts));
     return { status: 200, body: { ...body }, cookies: [] };
+  });
+}
+
+// ------------------------------------------------- the tables (S4-PUB-23)
+
+const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const pageMeta = (raw: Record<string, unknown>) => ({ total: n(raw['total']), page: n(raw['page']) || 1, pageSize: n(raw['pageSize']) || 20 });
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+
+export const COURSE_SALES_SORTS = ['sales_desc', 'sales_asc', 'orders_desc', 'orders_asc', 'net_desc', 'net_asc', 'title_asc', 'title_desc'] as const;
+export const salesCoursesQuery = (input: URLSearchParams): URLSearchParams => apiListQuery(input, COURSE_SALES_SORTS, { from: isDay, to: isDay });
+
+/** One page of sales per course in a period. */
+export async function salesCourses(input: URLSearchParams, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const q = salesCoursesQuery(input);
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('GET', `/v1/creator/payouts/sales/courses?${q}`);
+    if (r?.status === 422) return { status: 422, body: { error: 'fields' }, cookies: [] };
+    if (!r?.ok) return apiFailure(r);
+    const raw = obj(await jsonOf(r));
+    const items = (Array.isArray(raw['items']) ? raw['items'] : []).map(readCourseSales);
+    return { status: 200, body: { items, ...pageMeta(raw) }, cookies: [] };
+  });
+}
+
+export const PAYOUT_LINE_SORTS = ['newest', 'oldest', 'net_desc', 'net_asc'] as const;
+export const payoutLinesQuery = (input: URLSearchParams): URLSearchParams =>
+  apiListQuery(input, PAYOUT_LINE_SORTS, { states: listOf('pending', 'settled', 'failed', 'reversed'), from: isDay, to: isDay });
+
+/** One page of payout lines, with how many lines each state has. */
+export async function payoutLines(input: URLSearchParams, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const q = payoutLinesQuery(input);
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('GET', `/v1/creator/payouts/lines?${q}`);
+    if (!r?.ok) return apiFailure(r);
+    const raw = obj(await jsonOf(r));
+    const items = (Array.isArray(raw['items']) ? raw['items'] : []).map(readLine).filter((l): l is PayoutLine => l !== null);
+    const st = obj(obj(raw['facets'])['state']);
+    return {
+      status: 200,
+      body: { items, ...pageMeta(raw), facets: { state: { pending: n(st['pending']), settled: n(st['settled']), failed: n(st['failed']), reversed: n(st['reversed']) } } },
+      cookies: [],
+    };
   });
 }

@@ -145,7 +145,14 @@ export function useListState(spec: ListSpec): ListControls {
 }
 
 /** One page of a numbered list, the last one kept while the next loads. */
-export function usePagedList<P extends Page<unknown>>(key: string, url: string, spec: ListSpec, state: ListState) {
+export function usePagedList<P extends Page<unknown>>(
+  key: string,
+  url: string,
+  spec: ListSpec,
+  state: ListState,
+  /** Ask again every so often while the page says something is still changing (a clip processing). */
+  refetchEvery?: ((page: P) => number | false)  ,
+) {
   const query = toApiQuery(state, spec);
   return useQuery<P, Error>({
     queryKey: ['list', key, url, query.toString()],
@@ -153,6 +160,7 @@ export function usePagedList<P extends Page<unknown>>(key: string, url: string, 
     placeholderData: keepPreviousData,
     retry,
     staleTime: 20_000,
+    ...(refetchEvery ? { refetchInterval: (q: { state: { data: P | undefined } }) => (q.state.data ? refetchEvery(q.state.data) : false) } : {}),
   });
 }
 

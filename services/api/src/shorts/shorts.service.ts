@@ -1,3 +1,4 @@
+import { pageOfList } from '../common/paging';
 import {
   BadRequestException,
   ConflictException,
@@ -16,8 +17,8 @@ import { OpenTenant } from '../open/open-tenant';
 import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
 import type { ObjectStream } from '../storage/storage.service';
 import { VideoProvider } from '../video/video-provider';
-import type { CreateShortDto, CreatorShortDto, ShortProblem, ShortState, ShortUploadDto, UpdateShortDto } from './shorts.dto';
-import { SHORT_MAX_SECONDS } from './shorts.dto';
+import type { CreateShortDto, CreatorShortDto, CreatorShortsPage, CreatorShortsQuery, ShortProblem, ShortState, ShortUploadDto, UpdateShortDto } from './shorts.dto';
+import { SHORT_MAX_SECONDS, SHORT_STATES } from './shorts.dto';
 
 interface ShortRow {
   id: string;
@@ -133,9 +134,37 @@ export class ShortsService {
 
   async list(): Promise<CreatorShortDto[]> {
     return this.db.withCurrentTenant(async (client) => {
-      const { rows } = await client.query<ShortRow>(`${SELECT_SHORT} ORDER BY s.created_at DESC, s.id DESC LIMIT 200`);
+      const { rows } = await client.query<ShortRow>(`${SELECT_SHORT} ORDER BY s.created_at DESC, s.id DESC LIMIT 2000`);
       return rows.map(toDto);
     });
+  }
+
+  /**
+   * One page of the creator's shorts (S4-PUB-23). A short's state is worked
+   * out from its own status and its video's, so the list is read and then
+   * filtered, counted, sorted and paged here - the browser gets one page.
+   */
+  async page(query: CreatorShortsQuery): Promise<CreatorShortsPage> {
+    const all = await this.list();
+    const words = (query.q ?? '').trim().toLowerCase();
+    const scoped = all.filter(
+      (x) =>
+        (!query.courseId || x.courseId === query.courseId) &&
+        (!words || x.caption.toLowerCase().includes(words) || (x.courseTitle ?? '').toLowerCase().includes(words)),
+    );
+    const matching = query.states?.length ? scoped.filter((x) => query.states!.includes(x.state)) : scoped;
+    const sort = query.sort ?? 'newest';
+    matching.sort((a, b) =>
+      sort === 'oldest'
+        ? a.createdAt.localeCompare(b.createdAt)
+        : sort === 'caption_asc'
+          ? a.caption.localeCompare(b.caption)
+          : sort === 'caption_desc'
+            ? b.caption.localeCompare(a.caption)
+            : b.createdAt.localeCompare(a.createdAt),
+    );
+    const state = Object.fromEntries(SHORT_STATES.map((st) => [st, scoped.filter((x) => x.state === st).length])) as Record<ShortState, number>;
+    return { ...pageOfList(matching, query), facets: { state } };
   }
 
   async get(id: string): Promise<CreatorShortDto> {
@@ -156,7 +185,7 @@ export class ShortsService {
       kind: 'video',
       title: caption.slice(0, 300),
       durationSeconds: body.durationSeconds,
-    } as Parameters<LibraryService['create']>[2]);
+    });
 
     const id = await this.db.mutate(async (client, audit) => {
       const { rows } = await client.query<{ id: string; branch_id: string }>(

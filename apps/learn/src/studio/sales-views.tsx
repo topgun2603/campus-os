@@ -18,6 +18,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { cn } from '../lib/cn.ts';
 import { rupees } from '../market.ts';
 import { Badge } from '../ui/badge.tsx';
@@ -241,7 +242,7 @@ const LINE_LOOK: Record<PayoutLine['state'], { Icon: LucideIcon; tile: string; b
   reversed: { Icon: RotateCcw, tile: 'bg-destructive/10 text-destructive', badge: 'border-destructive/25 bg-destructive/10 text-destructive' },
 };
 
-function Payouts({ s, data }: { s: SalesStrings; data: StudioSales }) {
+function Payouts({ s, data, table }: { s: SalesStrings; data: StudioSales; table?: ReactNode }) {
   const p = data.payouts;
   return (
     <section aria-labelledby="payouts-h" className="rounded-card border bg-card p-5 shadow-soft sm:p-7" data-part="payouts">
@@ -274,7 +275,9 @@ function Payouts({ s, data }: { s: SalesStrings; data: StudioSales }) {
           </Button>
         </div>
       ) : null}
-      {p.lines.length ? (
+      {table ? (
+        <div className="mt-5">{table}</div>
+      ) : p.lines.length ? (
         <ul className="mt-5 grid gap-3">
           {p.lines.map((line) => {
             const look = LINE_LOOK[line.state];
@@ -318,12 +321,18 @@ export function SalesView({
   onPeriod,
   onRange,
   busy,
+  coursesTable,
+  payoutsTable,
 }: {
   s: SalesStrings;
   data: StudioSales;
   onPeriod?: ((p: Period) => void) | undefined;
   onRange?: ((r: DayRange) => void) | undefined;
   busy?: boolean | undefined;
+  /** The per-course table (S4-PUB-23), drawn in the browser; the plain list without one. */
+  coursesTable?: ReactNode;
+  /** The payout lines table (S4-PUB-23); the plain list without one. */
+  payoutsTable?: ReactNode;
 }) {
   const range = data.period === 'custom' && data.from && data.to ? { from: data.from, to: data.to } : null;
   const none = data.total.orderCount === 0;
@@ -334,13 +343,14 @@ export function SalesView({
         <Reveal>
           <Totals s={s} data={data} />
         </Reveal>
-        <Reveal delay={0.04}>{none ? <NoSales s={s} /> : <ByCourse s={s} data={data} />}</Reveal>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] xl:items-start">
+        <Reveal delay={0.04}>{none ? <NoSales s={s} /> : (coursesTable ?? <ByCourse s={s} data={data} />)}</Reveal>
+        {/* A payouts table needs the full width; the plain list sits beside the rates. */}
+        <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-6', !payoutsTable && 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] xl:items-start')}>
           <Reveal delay={0.08}>
             <Commission s={s} data={data} />
           </Reveal>
           <Reveal delay={0.1}>
-            <Payouts s={s} data={data} />
+            <Payouts s={s} data={data} table={payoutsTable} />
           </Reveal>
         </div>
       </div>

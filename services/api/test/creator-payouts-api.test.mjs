@@ -564,4 +564,29 @@ test('sales per course for a period: refunds, commission and its GST, net; no bu
   assert.equal((await call('GET', 'creator/payouts/sales?from=yesterday', { bearer: id.meera.bearer })).status, 400);
   assert.deepEqual((await call('GET', 'creator/payouts/sales', { bearer: id.ravi.bearer })).body.courses, [], 'cross-tenant: none of Meera’s');
   assert.equal((await call('GET', 'creator/payouts/sales', { bearer: token.asha })).status, 403);
+
+  // S4-PUB-23: the same, as a table - searched, sorted, paged.
+  const page = await call('GET', `creator/payouts/sales/courses?from=${today}&to=${today}&sort=net_desc`, { bearer: id.meera.bearer });
+  assert.equal(page.status, 200, page.text);
+  assert.deepEqual([page.body.total, page.body.page, page.body.items[0].title, page.body.items[0].netPaise], [1, 1, 'Fractions without fear', 2 * LEG]);
+  assert.equal((await call('GET', 'creator/payouts/sales/courses?q=FRACTIONS', { bearer: id.meera.bearer })).body.total, 1, 'search ignores case');
+  assert.equal((await call('GET', 'creator/payouts/sales/courses?q=nothing-like-it', { bearer: id.meera.bearer })).body.total, 0);
+  assert.equal((await call('GET', 'creator/payouts/sales/courses?sort=buyers', { bearer: id.meera.bearer })).status, 400);
+  assert.equal((await call('GET', 'creator/payouts/sales/courses', { bearer: id.ravi.bearer })).body.total, 0, 'cross-tenant');
+  assert.equal((await call('GET', 'creator/payouts/sales/courses', { bearer: token.asha })).status, 403);
+
+  // And the payout lines: by state, with counts that ignore the state filter.
+  const lines = await call('GET', 'creator/payouts/lines', { bearer: id.meera.bearer });
+  assert.equal(lines.status, 200, lines.text);
+  const states = lines.body.items.map((l) => l.state);
+  assert.equal(lines.body.total, states.length);
+  for (const st of ['pending', 'settled', 'failed', 'reversed']) {
+    assert.equal(lines.body.facets.state[st], states.filter((x) => x === st).length, st);
+  }
+  const settled = await call('GET', 'creator/payouts/lines?states=settled', { bearer: id.meera.bearer });
+  assert.ok(settled.body.items.every((l) => l.state === 'settled'));
+  assert.deepEqual(settled.body.facets, lines.body.facets);
+  const dated = await call('GET', `creator/payouts/lines?from=${tomorrow}`, { bearer: id.meera.bearer });
+  assert.equal(dated.body.total, 0, 'a date leaves out what is not settled, and nothing settled tomorrow');
+  assert.equal((await call('GET', 'creator/payouts/lines?states=lost', { bearer: id.meera.bearer })).status, 400);
 });
