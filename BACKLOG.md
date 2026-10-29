@@ -348,7 +348,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 105 items, 279.5 engineer-days
+Weeks 15-22 - 113 items, 299 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -459,3 +459,11 @@ Weeks 15-22 - 105 items, 279.5 engineer-days
 | `S4-MOB-07` | MOB | 4 | The Learn app as its own Flutter project, sharing a core package with the school apps | S4-MOB-03 |
 | `S4-MOB-08` | MOB | 1 | Explore courses: the school apps open the Learn app or its store page | S4-MOB-07 |
 | `S4-WEB-22` | WEB | 0.5 | Lesson players use hls.js first, so a Mux lesson plays in current Chrome | S4-PUB-04, S3-WEB-13 |
+| `S4-PUB-13` | PUB | 2 | File lessons: a teacher adds PDFs and slides to a course, and learners read or download them in the player | S4-PUB-06, S4-PUB-04 |
+| `S4-API-31` | API | 1.5 | Text lessons in the API: a written lesson with headings, images and formulas, read only by learners who hold the course | S4-API-14 |
+| `S4-PUB-14` | PUB | 2 | Text lessons on the website: a writing editor in the studio, and the lesson in the player | S4-API-31, S4-PUB-06 |
+| `S4-API-32` | API | 3 | Course quizzes in the API: questions, a pass mark, attempts, and marking on the server | S4-API-14, S3-API-16 |
+| `S4-PUB-15` | PUB | 3 | Quizzes on the website: a quiz builder in the studio, and taking a quiz in the player with the result | S4-API-32, S4-PUB-06 |
+| `S4-API-33` | API | 2.5 | Course assignments in the API: a brief, the learner hands in work, the teacher reviews it with feedback | S4-API-14, S4-API-31 |
+| `S4-PUB-16` | PUB | 2.5 | Assignments on the website: setting one in the studio with a review inbox, and handing in from the player | S4-API-33, S4-PUB-06 |
+| `S4-MOB-09` | MOB | 3 | The Learn app plays every lesson type: files, text, quizzes and assignments | S4-PUB-13, S4-API-31, S4-API-32, S4-API-33 |

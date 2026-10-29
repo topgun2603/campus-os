@@ -4622,6 +4622,103 @@
         "S3-WEB-13"
       ],
       "notes": "Found 2026-10-28 while building S4-WEB-21: current Chrome answers canPlayType(application/vnd.apple.mpegurl) yet failed a signed Mux stream natively (readyState 0, no duration); through hls.js the same URL played. The console lesson player and the marketplace player chose native whenever canPlayType said yes. Both now use hls.js wherever Media Source Extensions exist (MediaSource or ManagedMediaSource) and the browser's own player only where they do not (older iOS Safari)."
+    },
+    {
+      "id": "S4-PUB-13",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "File lessons: a teacher adds PDFs and slides to a course, and learners read or download them in the player",
+      "deps": [
+        "S4-PUB-06",
+        "S4-PUB-04"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. The API already stores notes and packs (content kinds notes and pack, uploadContentMedia); the studio and the player never offered them. Studio: \"Add a file\" beside \"Add a video\" in a section - PDF, PPTX, DOCX, images, size limit, upload progress and failure. Player: a PDF reads inline (pages, zoom, full screen), any other file downloads through a short-lived signed link, only for a learner who holds the course. A file lesson is complete when opened. Five screen states. Tests: wrong type and oversize refused, a learner without the course gets no link, upload failure."
+    },
+    {
+      "id": "S4-API-31",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Text lessons in the API: a written lesson with headings, images and formulas, read only by learners who hold the course",
+      "deps": [
+        "S4-API-14"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. A new content kind, text: a body stored as sanitised Markdown (headings, lists, tables, links, images from the lesson's own uploads, LaTeX formulas), length-limited, versioned on edit so a reviewed course does not change under review without going back to review. Read through the same entitlement as video playback (school seat or network purchase). Audited. Tests: script and remote images stripped, a learner without the course reads nothing, cross-tenant zero rows. Migrations take the next free numbers at build time."
+    },
+    {
+      "id": "S4-PUB-14",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "Text lessons on the website: a writing editor in the studio, and the lesson in the player",
+      "deps": [
+        "S4-API-31",
+        "S4-PUB-06"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. Studio: \"Write a lesson\" - an editor with headings, bold, lists, links, images and formulas, preview, autosave of the draft. Player: the lesson typeset for reading, formulas rendered, marked complete when read to the end. Five screen states. Tests: save failure keeps the draft, empty lesson cannot be added, formulas render."
+    },
+    {
+      "id": "S4-API-32",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Course quizzes in the API: questions, a pass mark, attempts, and marking on the server",
+      "deps": [
+        "S4-API-14",
+        "S3-API-16"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. A new content kind, quiz: questions of four types (one answer, several answers, true or false, a short typed answer matched exactly or from a list), optional explanation per question, a pass mark, an attempt limit, shuffling. The answer key never leaves the server before an attempt is submitted. A learner's attempts are recorded where their progress is (the open tenant for a network purchase, the school for a seat), marked on submit against the seller's key, and a pass completes the lesson. Editing a quiz on a reviewed course sends it back to review. Audited. Tests: the key is not in any learner response, attempt limit enforced, replayed submission counted once, cross-tenant zero rows. Migrations take the next free numbers at build time."
+    },
+    {
+      "id": "S4-PUB-15",
+      "slice": 4,
+      "area": "PUB",
+      "days": 3,
+      "title": "Quizzes on the website: a quiz builder in the studio, and taking a quiz in the player with the result",
+      "deps": [
+        "S4-API-32",
+        "S4-PUB-06"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. Studio: \"Add a quiz\" - add, reorder and edit questions of each type, mark the right answers, set the pass mark and attempts, preview as a learner, and see each question's pass rate. Player: one question at a time or all on one page, progress, submit, the score, which were right with explanations, and try again within the limit. Five screen states. Tests: a quiz with no right answer cannot be saved, submit offline keeps the answers, the result shows explanations."
+    },
+    {
+      "id": "S4-API-33",
+      "slice": 4,
+      "area": "API",
+      "days": 2.5,
+      "title": "Course assignments in the API: a brief, the learner hands in work, the teacher reviews it with feedback",
+      "deps": [
+        "S4-API-14",
+        "S4-API-31"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. A new content kind, assignment: a brief (text, optional files) and an optional due window. A learner who holds the course hands in text and files (types and size limited), once or again until reviewed; the teacher's review gives feedback and a grade (pass or needs work, optional score) and completes the lesson on pass. A creator never sees who a learner is (C6): learners appear by the network alias only. Submissions are stored with the learner's progress; the seller reads them through the network alias. Audited. Tests: a learner without the course cannot hand in, a teacher sees only their courses' submissions and no identity, resubmission after review refused, cross-tenant zero rows. Migrations take the next free numbers at build time."
+    },
+    {
+      "id": "S4-PUB-16",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2.5,
+      "title": "Assignments on the website: setting one in the studio with a review inbox, and handing in from the player",
+      "deps": [
+        "S4-API-33",
+        "S4-PUB-06"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. Studio: \"Add an assignment\" with the brief, and a Submissions inbox across courses (waiting, reviewed), each opened to read the work and give feedback and a grade. Player: the brief, hand in text and files, the state (handed in, needs work, passed) and the teacher's feedback. A creator never sees who a learner is (C6): learners appear by the network alias only. Five screen states. Tests: upload failure, feedback shows to the learner, the inbox shows no learner identity."
+    },
+    {
+      "id": "S4-MOB-09",
+      "slice": 4,
+      "area": "MOB",
+      "days": 3,
+      "title": "The Learn app plays every lesson type: files, text, quizzes and assignments",
+      "deps": [
+        "S4-PUB-13",
+        "S4-API-31",
+        "S4-API-32",
+        "S4-API-33"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. The lesson screen opens a PDF inline and other files in the phone's viewer, renders text lessons with formulas, takes quizzes (answers kept on the phone until submitted, safe to replay with an idempotency key), and hands in assignments with files from the phone or camera. Progress as on the website. Five screen states each; goldens. Tests per type, offline paths included."
     }
   ]
 }
