@@ -4,7 +4,7 @@
  * A course page carries a `Course` with its provider, offer and one online
  * instance - the fields Google's course rich result requires. Only what the
  * catalogue actually says goes in: no invented rating, no invented student
- * count. A rich result built on made-up numbers is a manual action waiting.
+ * count. The rating is learners' own (S4-API-34), and only once there is one. A rich result built on made-up numbers is a manual action waiting.
  */
 import type { MarketCourse, MarketCreator } from './market.ts';
 import { absolute, siteName } from './site.ts';
@@ -24,6 +24,17 @@ export function courseJsonLd(course: MarketCourse): Json {
     ...(course.subjectLabel ? { about: course.subjectLabel } : {}),
     ...(course.classLabel ? { educationalLevel: course.classLabel } : {}),
     numberOfLessons: course.lessonCount,
+    ...(course.ratingCount && course.ratingAverage
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: course.ratingAverage,
+            ratingCount: course.ratingCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
     datePublished: course.listedAt,
     provider: {
       '@type': 'Organization',

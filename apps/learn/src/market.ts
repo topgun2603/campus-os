@@ -32,6 +32,9 @@ export interface MarketCourse {
   totalPaise: number;
   seller: MarketSeller;
   listedAt: string;
+  /** Average stars to one decimal, and how many rated it (S4-API-34). Absent from an older API. */
+  ratingAverage?: number | null;
+  ratingCount?: number;
 }
 
 export interface MarketCoursePage {

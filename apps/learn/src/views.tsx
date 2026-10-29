@@ -26,11 +26,14 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { Strings } from './i18n.ts';
+import type { Locale, Strings } from './i18n.ts';
 import { languageName } from './i18n.ts';
 import { cn } from './lib/cn.ts';
 import type { FeedShort, Loaded, MarketCategory, MarketCategoryList, MarketCourse, MarketCoursePage, MarketCreator, SearchQuery } from './market.ts';
 import { EMPTY_QUERY, isFiltered, LANGUAGES, monogram, rupees, searchHref } from './market.ts';
+import { CourseReviews } from './reviews/course-reviews.tsx';
+import { Stars } from './reviews/stars.tsx';
+import { reviewStrings } from './reviews/strings.ts';
 import { breadcrumbJsonLd, courseJsonLd, courseListJsonLd, creatorJsonLd, websiteJsonLd } from './seo.ts';
 import { Badge } from './ui/badge.tsx';
 import { Button } from './ui/button.tsx';
@@ -646,7 +649,7 @@ const courseGrid = 'page-wrap grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_360px] x
 const courseBand =
   'relative isolate py-10 text-on-hero [--ring:var(--cta)] sm:py-12 lg:col-start-1 lg:row-start-1 lg:py-16 before:absolute before:inset-y-0 before:-inset-x-[100vmax] before:-z-10 before:bg-linear-to-b before:from-hero-from before:to-deep';
 
-export function CourseView({ data, t }: { data: CourseData; t: Strings }) {
+export function CourseView({ data, t, locale = 'en' }: { data: CourseData; t: Strings; locale?: Locale }) {
   if (data.course.kind !== 'ok') {
     const kind = failureKind(data.course);
     return (
@@ -700,6 +703,13 @@ export function CourseView({ data, t }: { data: CourseData; t: Strings }) {
                 </a>
               </p>
             </div>
+            {c.ratingCount && c.ratingAverage ? (
+              <a href="#reviews" className="mt-5 inline-flex items-center gap-2 text-sm text-white/90 hover:text-white" data-part="band-rating">
+                <span className="text-base font-extrabold tabular-nums text-cta">{c.ratingAverage.toFixed(1)}</span>
+                <Stars value={c.ratingAverage} size="sm" label={reviewStrings(locale).starsOf(c.ratingAverage)} />
+                <span className="underline decoration-white/30 underline-offset-4">{reviewStrings(locale).ratingCount(c.ratingCount)}</span>
+              </a>
+            ) : null}
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 text-sm font-medium text-white/85">
               {facts.map(([Glyph, text]) => (
                 <li key={text} className="flex items-center gap-2">
@@ -784,6 +794,17 @@ export function CourseView({ data, t }: { data: CourseData; t: Strings }) {
                 <p className={cn('max-w-prose whitespace-pre-line text-pretty text-[15px] leading-relaxed', c.summary ? 'text-foreground/85' : 'text-muted-foreground')}>
                   {c.summary ?? t.noSummary}
                 </p>
+              </CardContent>
+            </Card>
+          </Reveal>
+          <Reveal>
+            <Card id="reviews" className="scroll-mt-24">
+              <CardHeader>
+                <CardTitle>{reviewStrings(locale).reviewsTitle}</CardTitle>
+                <p className="text-sm text-muted-foreground">{reviewStrings(locale).reviewsBody}</p>
+              </CardHeader>
+              <CardContent>
+                <CourseReviews slug={c.slug} locale={locale} />
               </CardContent>
             </Card>
           </Reveal>

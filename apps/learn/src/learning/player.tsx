@@ -86,6 +86,7 @@ import {
 import { Panel, Ring } from './parts.tsx';
 import type { LearnStrings } from './strings.ts';
 import { learnStrings } from './strings.ts';
+import { RateCourse } from '../reviews/rate-course.tsx';
 
 export type CourseState = { kind: 'loading' } | { kind: 'ready'; course: CourseLessons } | { kind: 'failed'; error: LoadError };
 export type SaveState = 'idle' | 'saved' | 'queued' | 'refused';
@@ -226,7 +227,7 @@ export function Player({ locale, purchaseId, initialLesson }: { locale: Locale; 
       />
     ) : null;
 
-  return <PlayerView s={s} state={state} currentId={currentId} onSelect={select} onRetry={load} stage={stage} save={save} onMarkDone={(id) => {
+  return <PlayerView s={s} state={state} currentId={currentId} onSelect={select} onRetry={load} stage={stage} save={save} rate={<RateCourse purchaseId={purchaseId} locale={locale} />} onMarkDone={(id) => {
     queue.note(id, 0, 0, true);
     finished(id);
   }} />;
@@ -243,6 +244,7 @@ export function PlayerView({
   stage,
   save = 'idle',
   onMarkDone,
+  rate,
 }: {
   s: LearnStrings;
   state: CourseState;
@@ -252,6 +254,8 @@ export function PlayerView({
   stage?: ReactNode;
   save?: SaveState;
   onMarkDone?: (id: string) => void;
+  /** "Rate this course", in the top bar (S4-PUB-20). */
+  rate?: ReactNode;
 }) {
   if (state.kind === 'loading') return <PlayerSkeleton label={s.playerLoading} />;
   if (state.kind === 'failed') return <PlayerFailed s={s} error={state.error} onRetry={onRetry} />;
@@ -267,7 +271,7 @@ export function PlayerView({
 
   return (
     <div data-state="ready" className="bg-background">
-      <TopBar s={s} title={course.courseTitle} seller={course.sellerName} done={done} total={lessons.length} pct={pct} />
+      <TopBar s={s} title={course.courseTitle} seller={course.sellerName} done={done} total={lessons.length} pct={pct} rate={rate} />
       {lessons.length === 0 ? (
         <div className="page-wrap">
           <Panel kind="empty" title={s.emptyCourseTitle} body={s.emptyCourseBody} action={{ label: s.backToLibrary, href: '/my-learning' }} />
@@ -317,7 +321,7 @@ export function PlayerView({
   );
 }
 
-function TopBar({ s, title, seller, done, total, pct }: { s: LearnStrings; title: string; seller: string; done: number; total: number; pct: number }) {
+function TopBar({ s, title, seller, done, total, pct, rate }: { s: LearnStrings; title: string; seller: string; done: number; total: number; pct: number; rate?: ReactNode }) {
   return (
     <div className="border-b bg-card">
       <div className="mx-auto flex max-w-[1680px] items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6 lg:px-8">
@@ -336,6 +340,7 @@ function TopBar({ s, title, seller, done, total, pct }: { s: LearnStrings; title
           </p>
         </div>
         <div className="flex flex-none items-center gap-3">
+          {rate}
           <span className="text-right text-xs leading-tight max-sm:hidden">
             <span className="block font-bold tabular-nums">{s.lessonsDone(done, total)}</span>
             <span className="block text-muted-foreground tabular-nums">{s.percentDone(pct)}</span>
