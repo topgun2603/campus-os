@@ -1862,5 +1862,10 @@
   "welcomeHaveAccount": "I already have an account",
   "learnHaveAccount": "Already have an account? Sign in",
   "learnNoAccount": "New here? Create an account",
-  "learnMenu": "Menu"
+  "learnMenu": "Menu",
+  "shortsLike": "Like",
+  "shortsUnlike": "Liked",
+  "shortsLikeSignIn": "Sign in to like a short.",
+  "shortsLikeOffline": "You are offline. The like was not saved.",
+  "shortsLikeFailed": "The like did not save. Try again."
 }

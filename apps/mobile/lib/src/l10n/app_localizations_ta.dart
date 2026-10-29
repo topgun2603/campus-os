@@ -5733,4 +5733,21 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get learnMenu => 'பட்டியல்';
+
+  @override
+  String get shortsLike => 'விருப்பம்';
+
+  @override
+  String get shortsUnlike => 'விரும்பியது';
+
+  @override
+  String get shortsLikeSignIn => 'ஷார்ட்டை விரும்ப உள்நுழையுங்கள்.';
+
+  @override
+  String get shortsLikeOffline =>
+      'நீங்கள் இணைப்பில் இல்லை. விருப்பம் சேமிக்கப்படவில்லை.';
+
+  @override
+  String get shortsLikeFailed =>
+      'விருப்பம் சேமிக்கப்படவில்லை. மீண்டும் முயலுங்கள்.';
 }

@@ -4848,6 +4848,18 @@
       "notes": "Owner 2026-10-29: \"give shorts like button as well.\" A like is one row per account and short, set and cleared idempotently, audited; the feed carries likeCount and likedByMe for a signed-in viewer. Counts only, never who liked. Built 2026-10-29: market_short_like (migration 0203) in the open tenant under RLS, a new open_likes cell (W) on the open_adult preset; PUT and DELETE /v1/open/shorts/{id}/like answer {liked, likeCount} and write nothing when nothing changes; GET /v1/open/shorts/liked?ids= says which of up to 50 shorts this account likes; the public feed gains likeCount. A like can be cleared on a short that has left the feed, never set."
     },
     {
+      "id": "S4-MOB-12",
+      "slice": 4,
+      "area": "MOB",
+      "days": 0.5,
+      "title": "The Learn app: a like button on every short, with its count",
+      "deps": [
+        "S4-API-36",
+        "S4-MOB-11"
+      ],
+      "notes": "The heart on the Shorts rail above mute and report, filled when liked, with the count under it; a tap likes at once and undoes on failure; signed out it asks to sign in. Double-tap on the video likes too. Built 2026-10-29: the heart sits at the top of the rail with its count (999, 1.2K, 3.4M), filled rose when liked; the page on screen asks /v1/open/shorts/liked once loaded; a tap or a double tap shows the change at once and puts it back with a reason (offline, sign in, failed) if the server refuses; a double tap blooms a heart over the clip and only ever likes. The clip now takes taps over its whole area, not only where the picture is drawn."
+    },
+    {
       "id": "S4-WEB-23",
       "slice": 4,
       "area": "WEB",

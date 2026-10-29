@@ -348,7 +348,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 126 items, 323 engineer-days
+Weeks 15-22 - 127 items, 323.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -478,5 +478,6 @@ Weeks 15-22 - 126 items, 323 engineer-days
 | `S4-MOB-10` | MOB | 3 | The Learn app: rate a course, read its reviews, and ask and follow doubts, each list paged and filtered | S4-API-34, S4-API-35, S4-MOB-09 |
 | `S4-MOB-11` | MOB | 1.5 | The Learn app shell: a fixed top bar with the app drawer, a flat bottom nav, and a sign-in for returning learners | S4-MOB-10 |
 | `S4-API-36` | API | 1 | Like a short: one like per account, a count on the feed, and whether I liked it | S4-API-27 |
+| `S4-MOB-12` | MOB | 0.5 | The Learn app: a like button on every short, with its count | S4-API-36, S4-MOB-11 |
 | `S4-WEB-23` | WEB | 1.5 | Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables | S4-API-34, S4-API-35 |
 | `S4-PUB-23` | PUB | 1.5 | Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server | S4-PUB-22, S4-PUB-07, S4-PUB-10 |

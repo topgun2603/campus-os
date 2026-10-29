@@ -5755,4 +5755,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnMenu => 'Menu';
+
+  @override
+  String get shortsLike => 'Like';
+
+  @override
+  String get shortsUnlike => 'Liked';
+
+  @override
+  String get shortsLikeSignIn => 'Sign in to like a short.';
+
+  @override
+  String get shortsLikeOffline => 'You are offline. The like was not saved.';
+
+  @override
+  String get shortsLikeFailed => 'The like did not save. Try again.';
 }

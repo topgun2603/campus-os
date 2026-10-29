@@ -50,6 +50,11 @@ class _ShortsTabState extends ConsumerState<ShortsTab> {
   bool _muted = true;
   final _pager = PageController();
 
+  /// This account's likes and the counts, kept here so a swipe away and back
+  /// shows the heart as it was left (S4-MOB-12).
+  final _liked = <String>{};
+  final _counts = <String, int>{};
+
   @override
   void initState() {
     super.initState();
@@ -73,7 +78,11 @@ class _ShortsTabState extends ConsumerState<ShortsTab> {
           ..addAll(page.items);
         _cursor = page.nextCursor;
         _load = const _Ready();
+        _counts
+          ..clear()
+          ..addAll({for (final s in page.items) s.id: s.likeCount});
       });
+      _askLiked(page.items);
     } on ShortsFailure catch (f) {
       if (mounted) setState(() => _load = _Failed(f.kind == ShortsFailureKind.offline));
     }
@@ -89,11 +98,68 @@ class _ShortsTabState extends ConsumerState<ShortsTab> {
       setState(() {
         _items.addAll(page.items.where((p) => !_items.any((n) => n.id == p.id)));
         _cursor = page.nextCursor;
+        for (final s in page.items) {
+          _counts.putIfAbsent(s.id, () => s.likeCount);
+        }
       });
+      _askLiked(page.items);
     } on ShortsFailure {
       // The next swipe tries again.
     } finally {
       _more = false;
+    }
+  }
+
+  /// Which of a page this account likes. Signed out there is nothing to ask,
+  /// and a failure leaves the hearts empty rather than the feed broken.
+  Future<void> _askLiked(List<FeedShort> page) async {
+    if (ref.read(authControllerProvider).value == null || page.isEmpty) return;
+    try {
+      final mine = await ref.read(shortsGatewayProvider).liked([for (final s in page) s.id]);
+      if (mounted) setState(() => _liked.addAll(mine));
+    } on ShortsFailure {
+      // The hearts stay empty; a tap still works.
+    }
+  }
+
+  /// A tap on the heart, or a double tap on the clip: shown at once, sent,
+  /// and put back if the server says no.
+  Future<void> _like(FeedShort s, {bool? to}) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final want = to ?? !_liked.contains(s.id);
+    if (want == _liked.contains(s.id)) return;
+    if (ref.read(authControllerProvider).value == null) {
+      messenger?.showSnackBar(SnackBar(content: Text(l.shortsLikeSignIn)));
+      return;
+    }
+    final was = _counts[s.id] ?? s.likeCount;
+    setState(() {
+      want ? _liked.add(s.id) : _liked.remove(s.id);
+      _counts[s.id] = (was + (want ? 1 : -1)).clamp(0, 1 << 30);
+    });
+    try {
+      final answer = await ref.read(shortsGatewayProvider).setLike(s.id, like: want);
+      if (!mounted) return;
+      setState(() {
+        answer.liked ? _liked.add(s.id) : _liked.remove(s.id);
+        _counts[s.id] = answer.count;
+      });
+    } on ShortsFailure catch (f) {
+      if (!mounted) return;
+      setState(() {
+        want ? _liked.remove(s.id) : _liked.add(s.id);
+        _counts[s.id] = was;
+      });
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(switch (f.kind) {
+            ShortsFailureKind.offline => l.shortsLikeOffline,
+            ShortsFailureKind.signIn => l.shortsLikeSignIn,
+            _ => l.shortsLikeFailed,
+          }),
+        ),
+      );
     }
   }
 
@@ -149,6 +215,9 @@ class _ShortsTabState extends ConsumerState<ShortsTab> {
             active: widget.visible && i == _index,
             muted: _muted,
             onMute: (m) => setState(() => _muted = m),
+            liked: _liked.contains(_items[i].id),
+            likeCount: _counts[_items[i].id] ?? _items[i].likeCount,
+            onLike: ({bool? to}) => _like(_items[i], to: to),
           ),
         ),
       ),
@@ -163,12 +232,20 @@ class _ShortPage extends ConsumerStatefulWidget {
     required this.active,
     required this.muted,
     required this.onMute,
+    this.liked = false,
+    this.likeCount = 0,
+    this.onLike,
   });
 
   final FeedShort short;
   final bool active;
   final bool muted;
   final ValueChanged<bool> onMute;
+  final bool liked;
+  final int likeCount;
+
+  /// Toggles the like, or sets it to [to] (a double tap only ever likes).
+  final void Function({bool? to})? onLike;
 
   @override
   ConsumerState<_ShortPage> createState() => _ShortPageState();
@@ -179,6 +256,9 @@ class _ShortPageState extends ConsumerState<_ShortPage> {
   bool _failed = false;
   bool _paused = false;
   int _generation = 0;
+
+  /// The heart that blooms where the clip was double tapped.
+  int _burst = 0;
 
   @override
   void initState() {
@@ -255,6 +335,11 @@ class _ShortPageState extends ConsumerState<_ShortPage> {
     }
   }
 
+  void _doubleTap() {
+    widget.onLike?.call(to: true);
+    setState(() => _burst++);
+  }
+
   Future<void> _openCourse() async {
     final slug = widget.short.courseSlug;
     if (slug == null) return;
@@ -284,6 +369,9 @@ class _ShortPageState extends ConsumerState<_ShortPage> {
         if (playing)
           GestureDetector(
             onTap: _tap,
+            onDoubleTap: _doubleTap,
+            // The whole screen, not only where the picture is drawn.
+            behavior: HitTestBehavior.opaque,
             child: FittedBox(
               fit: BoxFit.cover,
               clipBehavior: Clip.hardEdge,
@@ -295,7 +383,35 @@ class _ShortPageState extends ConsumerState<_ShortPage> {
             ),
           )
         else
-          GestureDetector(onTap: _tap, behavior: HitTestBehavior.opaque),
+          GestureDetector(
+            onTap: _tap,
+            onDoubleTap: _doubleTap,
+            behavior: HitTestBehavior.opaque,
+          ),
+        if (_burst > 0)
+          IgnorePointer(
+            child: Center(
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(_burst),
+                tween: Tween(begin: 0, end: 1),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 700),
+                builder: (context, t, _) => Opacity(
+                  opacity: t < 0.6 ? 1 : (1 - (t - 0.6) / 0.4),
+                  child: Transform.scale(
+                    scale: 0.6 + 0.6 * Curves.easeOutBack.transform(t.clamp(0, 1)),
+                    child: const Icon(
+                      Icons.favorite_rounded,
+                      size: 120,
+                      color: Color(0xFFFF4D6D),
+                      shadows: [Shadow(blurRadius: 18, color: Colors.black38)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (widget.active && !playing && !_failed)
           const Center(child: CircularProgressIndicator(color: Colors.white)),
         if (_failed)
@@ -345,6 +461,13 @@ class _ShortPageState extends ConsumerState<_ShortPage> {
           bottom: 180,
           child: Column(
             children: [
+              _LikeButton(
+                liked: widget.liked,
+                count: widget.likeCount,
+                label: widget.liked ? l.shortsUnlike : l.shortsLike,
+                onTap: () => widget.onLike?.call(),
+              ),
+              const SizedBox(height: 12),
               _RoundButton(
                 key: const Key('short-mute'),
                 icon: widget.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
@@ -519,6 +642,78 @@ class _ShortPageState extends ConsumerState<_ShortPage> {
       };
     }
     messenger?.showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// The heart (S4-MOB-12): filled and rose when this account likes the short,
+/// with the count under it, as a short's rail draws it everywhere.
+class _LikeButton extends StatelessWidget {
+  const _LikeButton({
+    required this.liked,
+    required this.count,
+    required this.label,
+    required this.onTap,
+  });
+
+  final bool liked;
+  final int count;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      button: true,
+      toggled: liked,
+      label: '$label, $count',
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Material(
+            color: Colors.black45,
+            shape: const CircleBorder(),
+            child: InkWell(
+              key: const Key('short-like'),
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: AnimatedScale(
+                  scale: liked ? 1.12 : 1,
+                  duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
+                  curve: Curves.easeOutBack,
+                  child: Icon(
+                    liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                    color: liked ? const Color(0xFFFF4D6D) : Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _compact(count),
+            key: const Key('short-like-count'),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+              shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 999, 1.2K, 3.4M: the rail has room for four characters.
+  static String _compact(int n) {
+    if (n < 1000) return '$n';
+    if (n < 1000000) return '${(n / 1000).toStringAsFixed(n < 10000 ? 1 : 0)}K';
+    return '${(n / 1000000).toStringAsFixed(1)}M';
   }
 }
 

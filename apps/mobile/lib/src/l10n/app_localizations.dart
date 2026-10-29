@@ -8901,6 +8901,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Menu'**
   String get learnMenu;
+
+  /// No description provided for @shortsLike.
+  ///
+  /// In en, this message translates to:
+  /// **'Like'**
+  String get shortsLike;
+
+  /// No description provided for @shortsUnlike.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked'**
+  String get shortsUnlike;
+
+  /// No description provided for @shortsLikeSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to like a short.'**
+  String get shortsLikeSignIn;
+
+  /// No description provided for @shortsLikeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. The like was not saved.'**
+  String get shortsLikeOffline;
+
+  /// No description provided for @shortsLikeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The like did not save. Try again.'**
+  String get shortsLikeFailed;
 }
 
 class _AppLocalizationsDelegate

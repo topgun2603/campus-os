@@ -35,16 +35,19 @@ void main() {
     return (shorts: gateway, videos: videos);
   }
 
-  testWidgets('the Shorts tab sits in the bottom bar and plays the short on screen, muted', (tester) async {
-    final r = await boot(tester);
-    expect(find.byKey(const Key('shorts-feed')), findsOneWidget);
-    expect(find.text('The discriminant in 90 seconds'), findsOneWidget);
-    expect(find.text('Meera Iyer'), findsOneWidget);
-    expect(r.shorts.played, ['s1']);
-    expect(r.videos.last.url.toString(), contains('s1.m3u8'));
-    expect(r.videos.last.isPlaying, isTrue);
-    expect(find.byKey(const Key('short-unmute')), findsOneWidget);
-  });
+  testWidgets(
+    'the Shorts tab sits in the bottom bar and plays the short on screen, muted',
+    (tester) async {
+      final r = await boot(tester);
+      expect(find.byKey(const Key('shorts-feed')), findsOneWidget);
+      expect(find.text('The discriminant in 90 seconds'), findsOneWidget);
+      expect(find.text('Meera Iyer'), findsOneWidget);
+      expect(r.shorts.played, ['s1']);
+      expect(r.videos.last.url.toString(), contains('s1.m3u8'));
+      expect(r.videos.last.isPlaying, isTrue);
+      expect(find.byKey(const Key('short-unmute')), findsOneWidget);
+    },
+  );
 
   testWidgets('leaving the tab stops the clip', (tester) async {
     final r = await boot(tester);
@@ -54,7 +57,9 @@ void main() {
     expect(video.disposed, isTrue);
   });
 
-  testWidgets('View course opens the course the short points to', (tester) async {
+  testWidgets('View course opens the course the short points to', (
+    tester,
+  ) async {
     final r = await boot(tester);
     await tester.tap(find.byKey(const Key('short-course')));
     await settle(tester);
@@ -62,7 +67,10 @@ void main() {
   });
 
   testWidgets('a short with no course has no course card', (tester) async {
-    await boot(tester, shorts: FakeShortsGateway(items: [demoShort(courseSlug: null)]));
+    await boot(
+      tester,
+      shorts: FakeShortsGateway(items: [demoShort(courseSlug: null)]),
+    );
     expect(find.byKey(const Key('short-course')), findsNothing);
   });
 
@@ -78,10 +86,85 @@ void main() {
     expect(find.text('Thank you. Our team will look at it.'), findsOneWidget);
   });
 
+  testWidgets(
+    'the heart shows the count and whether I like it, asked for the page on screen',
+    (tester) async {
+      final shorts = FakeShortsGateway(items: [demoShort(likeCount: 41)])
+        ..likedIds = {'s1'};
+      final r = await boot(tester, shorts: shorts);
+      expect(r.shorts.likedAsked, [
+        ['s1'],
+      ]);
+      expect(find.text('41'), findsOneWidget);
+      expect(
+        find.byIcon(Icons.favorite_rounded),
+        findsOneWidget,
+        reason: 'liked already: filled',
+      );
+    },
+  );
+
+  testWidgets('a tap likes at once, and a second tap takes it back', (
+    tester,
+  ) async {
+    final r = await boot(
+      tester,
+      shorts: FakeShortsGateway(items: [demoShort(likeCount: 3)]),
+    );
+    expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+    await tester.tap(find.byKey(const Key('short-like')));
+    await settle(tester);
+    expect(r.shorts.likes, [('s1', true)]);
+    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+    expect(find.text('4'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('short-like')));
+    await settle(tester);
+    expect(r.shorts.likes.last, ('s1', false));
+    expect(find.text('3'), findsOneWidget);
+  });
+
+  testWidgets('a double tap on the clip likes it, and never unlikes', (
+    tester,
+  ) async {
+    final r = await boot(tester);
+    // High on the clip, clear of the caption and the rail.
+    final box = tester.getRect(find.byKey(const Key('shorts-feed')));
+    final at = Offset(box.left + box.width * 0.3, box.top + box.height * 0.35);
+    Future<void> twice() async {
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(at);
+      await settle(tester);
+    }
+
+    await twice();
+    expect(r.shorts.likes, [('s1', true)]);
+    await twice();
+    expect(r.shorts.likes, [
+      ('s1', true),
+    ], reason: 'already liked: nothing sent');
+  });
+
+  testWidgets('a like that fails is put back, and says why', (tester) async {
+    final shorts = FakeShortsGateway(items: [demoShort(likeCount: 7)])
+      ..likeFailure = const ShortsFailure(ShortsFailureKind.offline);
+    await boot(tester, shorts: shorts);
+    await tester.tap(find.byKey(const Key('short-like')));
+    await settle(tester);
+    expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(
+      find.text('You are offline. The like was not saved.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a second report says it was already made', (tester) async {
     await boot(
       tester,
-      shorts: FakeShortsGateway(reportFailure: const ShortsFailure(ShortsFailureKind.already)),
+      shorts: FakeShortsGateway(
+        reportFailure: const ShortsFailure(ShortsFailureKind.already),
+      ),
     );
     await tester.tap(find.byKey(const Key('short-report')));
     await settle(tester);
@@ -96,12 +179,22 @@ void main() {
   });
 
   testWidgets('offline says so, with a retry', (tester) async {
-    await boot(tester, shorts: FakeShortsGateway(failure: const ShortsFailure(ShortsFailureKind.offline)));
+    await boot(
+      tester,
+      shorts: FakeShortsGateway(
+        failure: const ShortsFailure(ShortsFailureKind.offline),
+      ),
+    );
     expect(find.byKey(const ValueKey('state-offline')), findsOneWidget);
   });
 
   testWidgets('a server failure says so', (tester) async {
-    await boot(tester, shorts: FakeShortsGateway(failure: const ShortsFailure(ShortsFailureKind.server)));
+    await boot(
+      tester,
+      shorts: FakeShortsGateway(
+        failure: const ShortsFailure(ShortsFailureKind.server),
+      ),
+    );
     expect(find.byKey(const ValueKey('state-error')), findsOneWidget);
   });
 }

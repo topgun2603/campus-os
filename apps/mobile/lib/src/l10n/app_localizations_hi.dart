@@ -5716,4 +5716,19 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get learnMenu => 'मेनू';
+
+  @override
+  String get shortsLike => 'पसंद करें';
+
+  @override
+  String get shortsUnlike => 'पसंद किया';
+
+  @override
+  String get shortsLikeSignIn => 'शॉर्ट पसंद करने के लिए साइन इन करें।';
+
+  @override
+  String get shortsLikeOffline => 'आप ऑफ़लाइन हैं। पसंद सहेजी नहीं गई।';
+
+  @override
+  String get shortsLikeFailed => 'पसंद सहेजी नहीं गई। फिर कोशिश करें।';
 }

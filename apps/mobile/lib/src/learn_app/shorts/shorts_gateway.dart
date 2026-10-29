@@ -18,6 +18,7 @@ class FeedShort {
     this.courseSlug,
     this.courseTitle,
     this.courseTotalPaise,
+    this.likeCount = 0,
   });
 
   factory FeedShort.fromJson(Map<String, dynamic> j) {
@@ -33,6 +34,7 @@ class FeedShort {
       courseSlug: course?['slug'] as String?,
       courseTitle: course?['title'] as String?,
       courseTotalPaise: (course?['totalPaise'] as num?)?.toInt(),
+      likeCount: (j['likeCount'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -45,6 +47,17 @@ class FeedShort {
   final String? courseSlug;
   final String? courseTitle;
   final int? courseTotalPaise;
+
+  /// How many accounts like it (S4-API-36). Who they are is never sent.
+  final int likeCount;
+}
+
+/// A like as the API answers it: whether this account likes it now, and the
+/// count after.
+class ShortLike {
+  const ShortLike({required this.liked, required this.count});
+  final bool liked;
+  final int count;
 }
 
 class ShortsPage {
@@ -93,6 +106,12 @@ abstract interface class ShortsGateway {
   Uri thumbnail(FeedShort short);
 
   Future<void> report(String id, String reason);
+
+  /// Likes the short, or stops liking it (S4-API-36). Idempotent.
+  Future<ShortLike> setLike(String id, {required bool like});
+
+  /// Which of [ids] this account likes: the feed itself is public.
+  Future<Set<String>> liked(List<String> ids);
 
   /// The id the course screen opens, from the slug the feed carries.
   Future<String> courseId(String slug);
@@ -156,5 +175,26 @@ class ApiShortsGateway implements ShortsGateway {
   @override
   Future<void> report(String id, String reason) => _guard(() async {
     await _signedIn.post<dynamic>('/v1/open/shorts/$id/reports', data: {'reason': reason});
+  });
+
+  @override
+  Future<ShortLike> setLike(String id, {required bool like}) => _guard(() async {
+    final path = '/v1/open/shorts/$id/like';
+    final r = like ? await _signedIn.put<dynamic>(path) : await _signedIn.delete<dynamic>(path);
+    final body = (r.data as Map).cast<String, dynamic>();
+    return ShortLike(
+      liked: body['liked'] as bool? ?? like,
+      count: (body['likeCount'] as num?)?.toInt() ?? 0,
+    );
+  });
+
+  @override
+  Future<Set<String>> liked(List<String> ids) => _guard(() async {
+    if (ids.isEmpty) return const <String>{};
+    final r = await _signedIn.get<dynamic>(
+      '/v1/open/shorts/liked',
+      queryParameters: {'ids': ids.take(50).join(',')},
+    );
+    return {for (final id in ((r.data as Map)['liked'] as List?) ?? const []) id as String};
   });
 }

@@ -11,6 +11,10 @@ class FakeShortsGateway implements ShortsGateway {
   final played = <String>[];
   final reports = <(String, String)>[];
   final courseLookups = <String>[];
+  final likes = <(String, bool)>[];
+  final likedAsked = <List<String>>[];
+  Set<String> likedIds = {};
+  ShortsFailure? likeFailure;
 
   @override
   Future<ShortsPage> feed({String? cursor}) async {
@@ -36,13 +40,29 @@ class FakeShortsGateway implements ShortsGateway {
   }
 
   @override
+  Future<ShortLike> setLike(String id, {required bool like}) async {
+    final f = likeFailure;
+    if (f != null) throw f;
+    likes.add((id, like));
+    like ? likedIds.add(id) : likedIds.remove(id);
+    final base = items.firstWhere((s) => s.id == id).likeCount;
+    return ShortLike(liked: like, count: base + (like ? 1 : 0));
+  }
+
+  @override
+  Future<Set<String>> liked(List<String> ids) async {
+    likedAsked.add(ids);
+    return likedIds.intersection(ids.toSet());
+  }
+
+  @override
   Future<String> courseId(String slug) async {
     courseLookups.add(slug);
     return 'course-for-$slug';
   }
 }
 
-FeedShort demoShort({String id = 's1', String? courseSlug = 'quadratics-abc123'}) => FeedShort(
+FeedShort demoShort({String id = 's1', String? courseSlug = 'quadratics-abc123', int likeCount = 0}) => FeedShort(
   id: id,
   caption: 'The discriminant in 90 seconds',
   durationSeconds: 87,
@@ -52,4 +72,5 @@ FeedShort demoShort({String id = 's1', String? courseSlug = 'quadratics-abc123'}
   courseSlug: courseSlug,
   courseTitle: courseSlug == null ? null : 'Quadratics made easy',
   courseTotalPaise: courseSlug == null ? null : 58882,
+  likeCount: likeCount,
 );

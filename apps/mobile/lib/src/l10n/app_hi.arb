@@ -1494,5 +1494,10 @@
   "welcomeHaveAccount": "मेरा खाता पहले से है",
   "learnHaveAccount": "पहले से खाता है? साइन इन करें",
   "learnNoAccount": "नए हैं? खाता बनाएँ",
-  "learnMenu": "मेनू"
+  "learnMenu": "मेनू",
+  "shortsLike": "पसंद करें",
+  "shortsUnlike": "पसंद किया",
+  "shortsLikeSignIn": "शॉर्ट पसंद करने के लिए साइन इन करें।",
+  "shortsLikeOffline": "आप ऑफ़लाइन हैं। पसंद सहेजी नहीं गई।",
+  "shortsLikeFailed": "पसंद सहेजी नहीं गई। फिर कोशिश करें।"
 }
