@@ -15,6 +15,7 @@ import { cn } from '../lib/cn.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
 import { Alert } from '../ui/form.tsx';
+import { Input, Textarea } from '../ui/input.tsx';
 import { Spinner, useOnline } from '../ui/motion.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
 import { getJson } from './client.ts';
@@ -263,19 +264,19 @@ export function SubmissionApp({ id }: { id: string }) {
               </div>
               <label className="grid gap-1.5">
                 <span className="text-sm font-bold">{t.feedback}</span>
-                <textarea
+                <Textarea
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value)}
                   placeholder={t.feedbackPlaceholder}
                   rows={5}
                   maxLength={5000}
-                  className={cn('resize-y rounded-[14px] border bg-card px-3.5 py-2.5 text-[15px] outline-none focus:border-primary', tried && needsWords && 'border-destructive')}
+                  className={cn('resize-y', tried && needsWords && 'border-destructive')}
                 />
                 {tried && needsWords ? <span className="text-[13px] font-semibold text-destructive">{t.feedbackRequired}</span> : null}
               </label>
               <label className="grid max-w-[160px] gap-1.5">
                 <span className="text-sm font-bold">{t.score}</span>
-                <input type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} className="h-11 rounded-[14px] border bg-card px-3.5 text-[15px]" />
+                <Input type="number" inputMode="numeric" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} />
               </label>
               {sending.kind === 'failed' ? <Alert tone="error">{sending.message}</Alert> : null}
               <Button onClick={() => void send()} disabled={!decision || sending.kind === 'sending'}>

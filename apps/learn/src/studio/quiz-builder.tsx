@@ -18,7 +18,10 @@ import { learnStrings } from '../learning/strings.ts';
 import { Button } from '../ui/button.tsx';
 import { Alert } from '../ui/form.tsx';
 import { Spinner, useOnline } from '../ui/motion.tsx';
+import { Checkbox } from '../ui/checkbox.tsx';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
+import { Slider } from '../ui/slider.tsx';
 import { getJson } from './client.ts';
 import type { QuizStrings } from './quiz-strings.ts';
 import { quizStrings } from './quiz-strings.ts';
@@ -220,40 +223,42 @@ function Builder({ t, courseId, lessonId, initial, online }: { t: QuizStrings; c
               {t.settings}
             </h2>
             <div className="mt-4 grid gap-5 sm:grid-cols-2">
-              <label className="grid gap-1.5">
+              <div className="grid gap-1.5">
                 <span className="text-sm font-bold">{t.passMark}</span>
-                <span className="flex items-center gap-3">
-                  <input
-                    type="range"
+                <span className="flex h-11 items-center gap-3">
+                  <Slider
                     min={0}
                     max={100}
                     step={5}
-                    value={quiz.passMarkPct}
-                    onChange={(e) => change({ ...quiz, passMarkPct: Number(e.target.value) })}
-                    className="w-full accent-[var(--color-primary,#15803d)]"
+                    value={[quiz.passMarkPct]}
+                    onValueChange={([v]) => change({ ...quiz, passMarkPct: v ?? quiz.passMarkPct })}
                     aria-label={t.passMark}
+                    data-field="pass-mark"
                   />
                   <span className="w-14 text-right text-lg font-extrabold tabular-nums">{quiz.passMarkPct}%</span>
                 </span>
                 <span className="text-[13px] text-muted-foreground">{t.passMarkHint}</span>
-              </label>
-              <label className="grid gap-1.5">
-                <span className="text-sm font-bold">{t.attempts}</span>
-                <select
-                  value={quiz.maxAttempts ?? 0}
-                  onChange={(e) => change({ ...quiz, maxAttempts: Number(e.target.value) || null })}
-                  className="h-11 rounded-[14px] border bg-card px-3 text-[15px]"
-                >
-                  <option value={0}>{t.attemptsAny}</option>
-                  {[1, 2, 3, 5, 10].map((n) => (
-                    <option key={n} value={n}>
-                      {t.attemptsN(n)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              </div>
+              <div className="grid content-start gap-1.5">
+                <span className="text-sm font-bold" id="quiz-attempts">
+                  {t.attempts}
+                </span>
+                <Select value={String(quiz.maxAttempts ?? 0)} onValueChange={(v) => change({ ...quiz, maxAttempts: Number(v) || null })}>
+                  <SelectTrigger aria-labelledby="quiz-attempts" className="h-11 w-full text-[15px]" data-field="attempts">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">{t.attemptsAny}</SelectItem>
+                    {[1, 2, 3, 5, 10].map((n) => (
+                      <SelectItem key={n} value={String(n)}>
+                        {t.attemptsN(n)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <label className="flex items-center gap-3 sm:col-span-2">
-                <input type="checkbox" checked={quiz.shuffle} onChange={(e) => change({ ...quiz, shuffle: e.target.checked })} className="size-5 accent-[var(--color-primary,#15803d)]" />
+                <Checkbox checked={quiz.shuffle} onCheckedChange={(c) => change({ ...quiz, shuffle: c === true })} />
                 <span className="text-[15px] font-semibold">{t.shuffle}</span>
               </label>
             </div>
@@ -353,26 +358,40 @@ function QuestionCard({
             className="min-h-[72px] resize-y rounded-[14px] border bg-card px-3.5 py-2.5 text-[15px] outline-none focus:border-primary"
           />
         </label>
-        <label className="grid content-start gap-1.5">
-          <span className="text-sm font-bold">{t.type}</span>
-          <select value={q.kind} onChange={(e) => onChange(retype(q, e.target.value as QuestionKind))} className="h-11 rounded-[14px] border bg-card px-3 text-[15px]">
-            {QUESTION_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {t.kind[k]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid content-start gap-1.5">
-          <span className="text-sm font-bold">{t.points}</span>
-          <select value={q.points} onChange={(e) => onChange({ ...q, points: Number(e.target.value) })} className="h-11 rounded-[14px] border bg-card px-3 text-[15px]">
-            {Array.from({ length: 10 }, (_, i) => i + 1).map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="grid content-start gap-1.5">
+          <span className="text-sm font-bold" id={`${q.id}-type`}>
+            {t.type}
+          </span>
+          <Select value={q.kind} onValueChange={(v) => onChange(retype(q, v as QuestionKind))}>
+            <SelectTrigger aria-labelledby={`${q.id}-type`} className="h-11 w-full text-[15px]" data-field="type">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {QUESTION_KINDS.map((k) => (
+                <SelectItem key={k} value={k}>
+                  {t.kind[k]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="grid content-start gap-1.5">
+          <span className="text-sm font-bold" id={`${q.id}-points`}>
+            {t.points}
+          </span>
+          <Select value={String(q.points)} onValueChange={(v) => onChange({ ...q, points: Number(v) })}>
+            <SelectTrigger aria-labelledby={`${q.id}-points`} className="h-11 w-full text-[15px]" data-field="points">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="min-w-[6rem]">
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((p) => (
+                <SelectItem key={p} value={String(p)}>
+                  {p}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {choice ? (

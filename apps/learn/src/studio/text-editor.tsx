@@ -37,6 +37,8 @@ import { LessonText } from '../learning/lesson-text.tsx';
 import { Button } from '../ui/button.tsx';
 import { Alert } from '../ui/form.tsx';
 import { Spinner, useOnline } from '../ui/motion.tsx';
+import { Checkbox } from '../ui/checkbox.tsx';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
 import { getJson } from './client.ts';
 import type { AssignmentSettings, StudioText } from './courses-bff.ts';
@@ -346,38 +348,40 @@ function Editor({
           <span className="text-sm font-bold">{t.takes}</span>
           {(['acceptsText', 'acceptsFiles'] as const).map((k) => (
             <label key={k} className="flex items-center gap-2 text-[15px] font-semibold">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={settings[k]}
-                onChange={(e) => {
-                  const next = { ...settings, [k]: e.target.checked };
+                onCheckedChange={(c) => {
+                  const next = { ...settings, [k]: c === true };
                   if (!next.acceptsText && !next.acceptsFiles) return;
                   setSettings(next);
                   if (status.kind !== 'saving') setStatus({ kind: 'dirty' });
                 }}
-                className="size-5 accent-[var(--color-primary,#15803d)]"
               />
               {k === 'acceptsText' ? t.takesWords : t.takesFiles}
             </label>
           ))}
-          <label className="flex items-center gap-2 text-[15px] font-semibold">
-            {t.suggestedDays}
-            <select
-              value={settings.suggestedDays ?? 0}
-              onChange={(e) => {
-                setSettings({ ...settings, suggestedDays: Number(e.target.value) || null });
+          <div className="flex items-center gap-2 text-[15px] font-semibold">
+            <span id="assignment-days">{t.suggestedDays}</span>
+            <Select
+              value={String(settings.suggestedDays ?? 0)}
+              onValueChange={(v) => {
+                setSettings({ ...settings, suggestedDays: Number(v) || null });
                 if (status.kind !== 'saving') setStatus({ kind: 'dirty' });
               }}
-              className="h-10 rounded-[12px] border bg-card px-2.5 text-[15px] font-normal"
             >
-              <option value={0}>{t.noSuggestion}</option>
-              {[1, 2, 3, 5, 7, 14, 30].map((d) => (
-                <option key={d} value={d}>
-                  {t.days(d)}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger aria-labelledby="assignment-days" className="min-w-[9rem]" data-field="suggested-days">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="0">{t.noSuggestion}</SelectItem>
+                {[1, 2, 3, 5, 7, 14, 30].map((d) => (
+                  <SelectItem key={d} value={String(d)}>
+                    {t.days(d)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </section>
       ) : null}
       {draft !== null ? (

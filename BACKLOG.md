@@ -348,7 +348,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 114 items, 299.25 engineer-days
+Weeks 15-22 - 115 items, 299.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -468,3 +468,4 @@ Weeks 15-22 - 114 items, 299.25 engineer-days
 | `S4-PUB-16` | PUB | 2.5 | Assignments on the website: setting one in the studio with a review inbox, and handing in from the player | S4-API-33, S4-PUB-06 |
 | `S4-MOB-09` | MOB | 3 | The Learn app plays every lesson type: files, text, quizzes and assignments | S4-PUB-13, S4-API-31, S4-API-32, S4-API-33 |
 | `S4-PUB-17` | PUB | 0.25 | The studio keeps text and quiz lessons: the course builder no longer drops them, so a playlist save cannot remove them | S4-PUB-14 |
+| `S4-PUB-18` | PUB | 0.25 | Studio form controls are shadcn: dropdowns, checkboxes, the pass-mark slider and the score field | S4-PUB-16 |
