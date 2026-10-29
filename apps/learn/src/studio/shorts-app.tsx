@@ -252,8 +252,8 @@ function NewShortDialog({ ss, open, onOpenChange }: { ss: ShortsStrings; open: b
 
   useEffect(() => {
     if (!open) return;
-    void getJson<{ courses: StudioCourseCard[] }>('/api/studio/courses').then((r) => {
-      if (r.ok) setCourses(r.data.courses);
+    void getJson<{ items: StudioCourseCard[] }>('/api/studio/courses?pageSize=100&sort=title_asc').then((r) => {
+      if (r.ok) setCourses(r.data.items);
     });
   }, [open]);
   useEffect(() => () => (preview ? URL.revokeObjectURL(preview) : undefined), [preview]);
@@ -434,8 +434,8 @@ export function ShortDetailApp({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void getJson<{ courses: StudioCourseCard[] }>('/api/studio/courses').then((r) => {
-      if (r.ok) setCourses(r.data.courses);
+    void getJson<{ items: StudioCourseCard[] }>('/api/studio/courses?pageSize=100&sort=title_asc').then((r) => {
+      if (r.ok) setCourses(r.data.items);
     });
   }, []);
 

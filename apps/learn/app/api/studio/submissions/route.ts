@@ -7,5 +7,5 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  return respond(await listSubmissions(request.nextUrl.searchParams.get('state'), sessionOf(request), contextOf(request)));
+  return respond(await listSubmissions(request.nextUrl.searchParams, sessionOf(request), contextOf(request)));
 }

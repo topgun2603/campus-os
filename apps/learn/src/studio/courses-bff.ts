@@ -28,6 +28,7 @@ import { checkDocumentFile, documentType } from './upload.ts';
 import { questionProblem, readDraftQuiz, toPayload } from '../learning/quiz-model.ts';
 import type { InboxItem } from '../learning/assignment-model.ts';
 import { readInboxItem, readSubmission } from '../learning/assignment-model.ts';
+import { apiListQuery, isDay, listOf, oneOf } from '../data/api-query.ts';
 
 export type CourseError =
   | AuthError
@@ -140,7 +141,7 @@ export function academicYearOf(now: Date): string {
   return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
 }
 
-async function categories(ctx: BffContext): Promise<Category[]> {
+export async function categories(ctx: BffContext): Promise<Category[]> {
   const r = await call(ctx, 'GET', '/v1/market/categories');
   return r?.ok ? readCategories(await jsonOf(r)) : [];
 }
@@ -160,12 +161,30 @@ async function reviewOf(api: Api, id: string) {
 
 // ------------------------------------------------------------------- reads
 
-/** The studio's course list: each course with its price and where its review stands. */
-export async function listCourses(session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+/** The courses table's query (S4-PUB-22): the list contract and the course filters, checked. */
+export const COURSE_SORTS = ['newest', 'oldest', 'title_asc', 'title_desc', 'lessons'] as const;
+export function courseListQuery(input: URLSearchParams): URLSearchParams {
+  return apiListQuery(input, COURSE_SORTS, {
+    statuses: listOf('draft', 'published', 'archived'),
+    language: (v) => /^[a-z]{2,3}$/.test(v),
+    categorySlug: (v) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v) && v.length <= 60,
+  });
+}
+
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+/**
+ * The studio's course table: one page, filtered and sorted by the API, each
+ * course with its price and where its marketplace review stands, and the
+ * counts per status for the status filter.
+ */
+export async function listCourses(input: URLSearchParams, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const q = courseListQuery(input);
   return asCreator(session, ctx, async (api) => {
-    const r = await api('GET', '/v1/learning/courses?pageSize=100');
+    const r = await api('GET', `/v1/learning/courses?${q}`);
     if (!r?.ok) return r?.status === 403 ? fail(403, 'forbidden') : apiFailure(r);
-    const items = ((await jsonOf(r)) as { items?: unknown[] } | null)?.items ?? [];
+    const page = ((await jsonOf(r)) ?? {}) as { items?: unknown[]; total?: unknown; page?: unknown; pageSize?: unknown; facets?: { status?: Record<string, unknown> } };
+    const items = page.items ?? [];
     const cards = await Promise.all(
       items.map(async (raw): Promise<StudioCourseCard | null> => {
         const core = readCourseCore(raw);
@@ -184,7 +203,15 @@ export async function listCourses(session: SessionCookies, ctx: BffContext): Pro
         };
       }),
     );
-    return result(200, { courses: cards.filter((c) => c !== null), categories: await categories(ctx) });
+    const status = page.facets?.status ?? {};
+    return result(200, {
+      items: cards.filter((c) => c !== null),
+      total: num(page.total),
+      page: num(page.page) || 1,
+      pageSize: num(page.pageSize) || 20,
+      facets: { status: { draft: num(status['draft']), published: num(status['published']), archived: num(status['archived']) } },
+      categories: await categories(ctx),
+    });
   });
 }
 
@@ -792,14 +819,38 @@ export async function saveAssignmentLesson(contentId: unknown, input: unknown, s
 }
 
 /** The teacher's inbox: their school's learners and the network's, waiting or reviewed. */
-export async function listSubmissions(state: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
-  const s = state === 'waiting' || state === 'reviewed' ? state : null;
+/** The submissions table's query (S4-PUB-22): the list contract and the inbox filters, checked. */
+export const INBOX_SORTS = ['waiting_first', 'newest', 'oldest', 'title'] as const;
+export function inboxQuery(input: URLSearchParams): URLSearchParams {
+  return apiListQuery(input, INBOX_SORTS, {
+    state: oneOf('waiting', 'reviewed'),
+    states: listOf('submitted', 'needs_work', 'passed'),
+    source: oneOf('school', 'network'),
+    from: isDay,
+    to: isDay,
+  });
+}
+
+/** One page of the inbox, with counts per state and per source. */
+export async function listSubmissions(input: URLSearchParams, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const q = inboxQuery(input);
   return asCreator(session, ctx, async (api) => {
-    const r = await api('GET', `/v1/learning/assignments/submissions${s ? `?state=${s}` : ''}`);
+    const r = await api('GET', `/v1/learning/assignments/submissions?${q}`);
     if (!r?.ok) return apiFailure(r);
-    const raw = await jsonOf(r);
-    const items = (Array.isArray(raw) ? raw : []).map(readInboxItem).filter((x): x is InboxItem => x !== null);
-    return result(200, { items });
+    const raw = ((await jsonOf(r)) ?? {}) as { items?: unknown[]; total?: unknown; page?: unknown; pageSize?: unknown; facets?: { state?: Record<string, unknown>; source?: Record<string, unknown> } };
+    const items = (Array.isArray(raw.items) ? raw.items : []).map(readInboxItem).filter((x): x is InboxItem => x !== null);
+    const st = raw.facets?.state ?? {};
+    const so = raw.facets?.source ?? {};
+    return result(200, {
+      items,
+      total: num(raw.total),
+      page: num(raw.page) || 1,
+      pageSize: num(raw.pageSize) || 20,
+      facets: {
+        state: { submitted: num(st['submitted']), needs_work: num(st['needs_work']), passed: num(st['passed']) },
+        source: { school: num(so['school']), network: num(so['network']) },
+      },
+    });
   });
 }
 

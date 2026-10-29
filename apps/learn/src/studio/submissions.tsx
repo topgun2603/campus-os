@@ -20,6 +20,8 @@ import { Spinner, useOnline } from '../ui/motion.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
 import { getJson } from './client.ts';
 import { submissionStrings } from './submission-strings.ts';
+import { DataTable, type Column } from '../data/data-table.tsx';
+import type { ListSpec } from '../data/list-state.ts';
 import { studioStrings } from './strings.ts';
 import type { StudioStateKind } from './views.tsx';
 import { StudioState } from './views.tsx';
@@ -41,24 +43,108 @@ const expired = () => window.location.assign(`/sign-in?as=teacher&reason=expired
 
 // ------------------------------------------------------------------- inbox
 
+export const INBOX_SPEC: ListSpec = {
+  pageSizes: [10, 20, 50, 100],
+  defaultPageSize: 20,
+  defaultSort: null,
+  sorts: { submittedAt: { asc: 'oldest', desc: 'newest' } },
+  filters: ['states', 'source', 'from', 'to'],
+  single: ['source', 'from', 'to'],
+};
+
+interface InboxPage {
+  items: InboxItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  facets: { state: Record<'submitted' | 'needs_work' | 'passed', number>; source: Record<'school' | 'network', number> };
+}
+
+const shortDay = (iso: string): string => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'Asia/Kolkata' });
+};
+
+/**
+ * The inbox as a table (S4-PUB-22): waiting work first unless sorted, filtered
+ * by state, by where the learner came from and by the day it was handed in,
+ * searched by assignment or learner, and paged by the server. A row opens the
+ * work to review it.
+ */
 export function SubmissionsApp() {
   const t = submissionStrings();
-  const studio = studioStrings('en');
-  const online = useOnline();
-  const [tab, setTab] = useState<'waiting' | 'reviewed'>('waiting');
-  const [load, setLoad] = useState<{ kind: 'loading' } | { kind: 'ok'; items: InboxItem[] } | { kind: 'state'; state: StudioStateKind }>({ kind: 'loading' });
+  const open = (i: InboxItem) => window.location.assign(`/studio/submissions/${i.id}`);
 
-  const fetchItems = useCallback(async (state: 'waiting' | 'reviewed') => {
-    setLoad({ kind: 'loading' });
-    const r = await getJson<{ items: InboxItem[] }>(`/api/studio/submissions?state=${state}`);
-    if (r.ok) return setLoad({ kind: 'ok', items: r.data.items });
-    if (r.error === 'expired') return expired();
-    setLoad({ kind: 'state', state: stateOf(r.error, navigator.onLine) });
-  }, []);
-
-  useEffect(() => {
-    void fetchItems(tab);
-  }, [fetchItems, tab]);
+  const columns: Column<InboxItem>[] = [
+    {
+      id: 'assignment',
+      header: t.colAssignment,
+      accessorFn: (i) => i.assignmentTitle,
+      enableHiding: false,
+      className: 'min-w-[220px]',
+      cell: (c) => {
+        const i = c.row.original;
+        return (
+          <span className="flex items-center gap-3">
+            <span className="flex size-10 flex-none items-center justify-center rounded-[12px] bg-secondary text-secondary-foreground">
+              <FileText className="size-[18px]" aria-hidden="true" />
+            </span>
+            <span className="grid min-w-0">
+              <span className="truncate font-semibold">{i.assignmentTitle}</span>
+              <span className="text-xs text-muted-foreground">
+                {t.round(i.round)} · {t.files(i.fileCount)}
+              </span>
+            </span>
+          </span>
+        );
+      },
+    },
+    { id: 'learner', header: t.colLearner, accessorFn: (i) => i.learner, cell: (c) => <span className="text-[15px]">{c.row.original.learner}</span> },
+    {
+      id: 'source',
+      header: t.colSource,
+      accessorFn: (i) => i.source,
+      cell: (c) => (
+        <Badge variant="outline" className="px-2 py-0.5 text-[12px] font-semibold">
+          {c.row.original.source === 'network' ? t.network : t.school}
+        </Badge>
+      ),
+    },
+    {
+      id: 'state',
+      header: t.colState,
+      accessorFn: (i) => i.state,
+      cell: (c) => <Badge className={cn('px-2 py-0.5 text-[12px] font-bold', STATE_LOOK[c.row.original.state])}>{t.state[c.row.original.state]}</Badge>,
+    },
+    {
+      id: 'submittedAt',
+      header: t.colHandedIn,
+      accessorFn: (i) => i.submittedAt,
+      className: 'whitespace-nowrap',
+      cell: (c) => <span className="tabular-nums text-muted-foreground">{shortDay(c.row.original.submittedAt)}</span>,
+    },
+    {
+      id: 'reviewedAt',
+      header: t.colReviewed,
+      accessorFn: (i) => i.reviewedAt,
+      hiddenByDefault: true,
+      className: 'whitespace-nowrap',
+      cell: (c) => <span className="tabular-nums text-muted-foreground">{c.row.original.reviewedAt ? shortDay(c.row.original.reviewedAt) : '–'}</span>,
+    },
+    {
+      id: 'open',
+      header: '',
+      enableHiding: false,
+      className: 'w-[1%] text-right',
+      cell: (c) => (
+        <Button asChild size="sm" variant={c.row.original.state === 'submitted' ? 'outline' : 'ghost'} onClick={(e) => e.stopPropagation()}>
+          <a href={`/studio/submissions/${c.row.original.id}`}>{c.row.original.state === 'submitted' ? t.open : t.view}</a>
+        </Button>
+      ),
+    },
+  ];
 
   return (
     <div data-view="submissions">
@@ -66,66 +152,72 @@ export function SubmissionsApp() {
         <h1 className="text-balance text-[28px] font-extrabold leading-tight tracking-tight sm:text-[34px]">{t.title}</h1>
         <p className="mt-2 max-w-2xl text-pretty text-muted-foreground sm:text-[17px]">{t.body}</p>
       </header>
-      <div role="tablist" aria-label={t.title} className="mb-5 flex gap-2">
-        {(['waiting', 'reviewed'] as const).map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={tab === k}
-            data-tab={k}
-            onClick={() => setTab(k)}
-            className={cn(
-              'inline-flex h-10 items-center rounded-button border px-4 text-sm font-semibold',
-              tab === k ? 'border-ink bg-ink text-white' : 'border-border bg-card text-muted-foreground hover:border-primary/40',
-            )}
-          >
-            {k === 'waiting' ? t.waiting : t.reviewed}
-          </button>
-        ))}
-      </div>
-      {load.kind === 'loading' ? (
-        <div aria-busy="true" data-state="loading" className="grid gap-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-[92px] w-full rounded-card" />
-          ))}
-        </div>
-      ) : load.kind === 'state' ? (
-        <StudioState s={studio} kind={!online ? 'offline' : load.state} onRetry={() => void fetchItems(tab)} />
-      ) : load.items.length === 0 ? (
-        <div data-state="empty" className="flex flex-col items-center rounded-card border border-dashed bg-muted/50 px-6 py-12 text-center">
-          <span className="mb-4 flex size-14 items-center justify-center rounded-[18px] bg-secondary text-secondary-foreground">
-            <Inbox className="size-7" aria-hidden="true" />
+      <DataTable<InboxItem, InboxPage>
+        id="studio-submissions"
+        url="/api/studio/submissions"
+        label={t.title}
+        spec={INBOX_SPEC}
+        columns={columns}
+        rowId={(i) => i.id}
+        onRow={open}
+        searchPlaceholder={t.search}
+        dates
+        facets={[
+          {
+            name: 'states',
+            title: t.colState,
+            options: (['submitted', 'needs_work', 'passed'] as const).map((k) => ({ value: k, label: t.state[k] ?? k })),
+            counts: (p) => p.facets.state,
+          },
+          {
+            name: 'source',
+            title: t.colSource,
+            options: [
+              { value: 'school', label: t.school },
+              { value: 'network', label: t.network },
+            ],
+            counts: (p) => p.facets.source,
+          },
+        ]}
+        above={(p) => <InboxTiles t={t} page={p} />}
+        empty={{ title: t.emptyTitle, body: t.emptyWaiting }}
+        signInHref="/sign-in?as=teacher&next=%2Fstudio%2Fsubmissions"
+        card={(i) => (
+          <div className="grid gap-1.5">
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-semibold leading-snug">{i.assignmentTitle}</p>
+              <Badge className={cn('px-2 py-0 text-[12px] font-bold', STATE_LOOK[i.state])}>{t.state[i.state]}</Badge>
+            </div>
+            <p className="text-[13px] text-muted-foreground">
+              {i.learner} · {i.source === 'network' ? t.network : t.school} · {t.round(i.round)}
+            </p>
+            <p className="text-[13px] text-muted-foreground">{i.reviewedAt ? t.reviewedAt(i.reviewedAt) : t.handedIn(i.submittedAt)}</p>
+          </div>
+        )}
+      />
+    </div>
+  );
+}
+
+function InboxTiles({ t, page }: { t: ReturnType<typeof submissionStrings>; page: InboxPage | undefined }) {
+  const tiles: [LucideIcon, string, number | null, string][] = [
+    [Inbox, t.state['submitted'] ?? '', page ? page.facets.state.submitted : null, 'bg-highlight text-highlight-foreground'],
+    [RotateCcw, t.state['needs_work'] ?? '', page ? page.facets.state.needs_work : null, 'bg-cta/20 text-foreground'],
+    [Check, t.state['passed'] ?? '', page ? page.facets.state.passed : null, 'bg-secondary text-secondary-foreground'],
+  ];
+  return (
+    <div className="grid gap-4 sm:grid-cols-3" data-part="tiles">
+      {tiles.map(([Icon, label, n, tone]) => (
+        <div key={label} className="flex items-center gap-4 rounded-card border bg-card p-5 shadow-soft">
+          <span className={cn('grid size-12 flex-none place-items-center rounded-[16px] [&_svg]:size-6', tone)} aria-hidden="true">
+            <Icon />
           </span>
-          <p className="max-w-sm text-pretty text-muted-foreground">{tab === 'waiting' ? t.emptyWaiting : t.emptyReviewed}</p>
+          <div>
+            <p className="text-sm font-semibold text-muted-foreground">{label}</p>
+            <p className="text-2xl font-extrabold tabular-nums tracking-tight">{n === null ? '–' : n.toLocaleString('en-IN')}</p>
+          </div>
         </div>
-      ) : (
-        <ul className="grid gap-3">
-          {load.items.map((i) => (
-            <li key={i.id} data-submission={i.id}>
-              <a
-                href={`/studio/submissions/${i.id}`}
-                className="flex flex-wrap items-center gap-4 rounded-card border bg-card p-4 shadow-soft transition-colors hover:border-primary/40 sm:flex-nowrap sm:p-5"
-              >
-                <span className="flex size-11 flex-none items-center justify-center rounded-[14px] bg-secondary text-secondary-foreground">
-                  <FileText className="size-5" aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 font-bold">
-                    <span className="truncate">{i.assignmentTitle}</span>
-                    <Badge className={cn('px-2 py-0 text-[12px] font-bold', STATE_LOOK[i.state])}>{t.state[i.state]}</Badge>
-                  </p>
-                  <p className="mt-0.5 text-[13px] text-muted-foreground">
-                    {i.learner} · {i.source === 'network' ? t.network : t.school} · {t.round(i.round)} · {t.files(i.fileCount)}
-                  </p>
-                  <p className="text-[13px] text-muted-foreground">{i.reviewedAt ? t.reviewedAt(i.reviewedAt) : t.handedIn(i.submittedAt)}</p>
-                </div>
-                <span className="text-sm font-bold text-primary">{t.open} →</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      ))}
     </div>
   );
 }

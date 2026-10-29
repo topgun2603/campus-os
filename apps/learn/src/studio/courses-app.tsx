@@ -10,7 +10,7 @@
  */
 import { addLesson } from '@ai-school/authoring';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, CheckCircle2, CloudOff, Globe2, Layers, Plus, Rocket, Send, ShieldCheck, Undo2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, CloudOff, Film, Globe2, Layers, Plus, Rocket, Send, ShieldCheck, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Locale } from '../i18n.ts';
 import { csrfToken, postJson } from '../auth/client.ts';
@@ -19,15 +19,19 @@ import { Button } from '../ui/button.tsx';
 import { Dialog } from '../ui/dialog.tsx';
 import { Alert, Field } from '../ui/form.tsx';
 import { Input, Textarea } from '../ui/input.tsx';
-import { Reveal, Spinner, useOnline } from '../ui/motion.tsx';
+import { Spinner, useOnline } from '../ui/motion.tsx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { getJson } from './client.ts';
+import { useQuery } from '@tanstack/react-query';
+import { DataTable, type Column } from '../data/data-table.tsx';
+import type { ListSpec } from '../data/list-state.ts';
+import { fetchPage } from '../data/use-list.ts';
 import type { BuilderTab, Category, Check, StudioCourse, StudioCourseCard, StudioLesson, StudioReview } from './course.ts';
 import { badgeOf, canSubmitFrom, canWithdrawFrom, checkPrice, LANGUAGES, languageName, MIN_PRICE_PAISE, MIN_SUMMARY, priceText, readiness } from './course.ts';
 import type { CourseStrings } from './course-strings.ts';
 import { courseStrings } from './course-strings.ts';
-import { BuilderSkeleton, ChecklistCard, CourseBadgeChip, CoursesEmpty, CoursesGrid, CoursesHead, CoursesSkeleton, FeePreviewCard, ReviewerNote, ReviewStatusCard, StudioCover } from './course-views.tsx';
+import { BuilderSkeleton, ChecklistCard, CourseBadgeChip, CoursesEmpty, CoursesHead, FeePreviewCard, ReviewerNote, ReviewStatusCard, StudioCover } from './course-views.tsx';
 import type { NewLesson, UploadItem } from './curriculum.tsx';
 import { Curriculum } from './curriculum.tsx';
 import { studioStrings } from './strings.ts';
@@ -132,41 +136,166 @@ function Toast({ text, onDone }: { text: string | null; onDone: () => void }) {
 
 // ================================================================ the list
 
-interface CourseList {
-  courses: StudioCourseCard[];
-  categories: Category[];
+interface CoursePage {
+  items: StudioCourseCard[];
+  total: number;
+  page: number;
+  pageSize: number;
+  facets: { status: Record<'draft' | 'published' | 'archived', number> };
 }
 
-export function CoursesApp({ locale }: { locale: Locale }) {
-  const s = studioStrings(locale);
-  const cs = courseStrings(locale);
-  const { load, online, refetch } = useStudioLoad<CourseList>('/api/studio/courses');
-  const [open, setOpen] = useState(false);
+export const COURSES_SPEC: ListSpec = {
+  pageSizes: [10, 20, 50],
+  defaultPageSize: 20,
+  defaultSort: null,
+  sorts: { title: { asc: 'title_asc', desc: 'title_desc' } },
+  filters: ['statuses', 'language', 'categorySlug'],
+  single: ['language', 'categorySlug'],
+};
 
-  if (load.kind === 'loading') return <CoursesSkeleton cs={cs} />;
-  if (load.kind === 'state') {
-    if (load.state === 'missing') return <MissingCourse cs={cs} />;
-    return <StudioState s={s} kind={!online ? 'offline' : load.state} onRetry={() => void refetch()} />;
-  }
-  const { courses, categories } = load.data;
+/**
+ * The studio's courses as a table (S4-PUB-22): searched, filtered by status,
+ * language and category, sorted by title or lessons, and paged by the
+ * server. Each row carries the course's face, its marketplace state and its
+ * price; on a phone the rows are the course cards they were.
+ */
+export function CoursesApp({ locale }: { locale: Locale }) {
+  const cs = courseStrings(locale);
+  const online = useOnline();
+  const [open, setOpen] = useState(false);
+  const cats = useQuery<{ categories: Category[] }>({
+    queryKey: ['studio-categories'],
+    queryFn: ({ signal }) => fetchPage<{ categories: Category[] }>('/api/studio/categories', new URLSearchParams(), signal),
+    staleTime: 5 * 60_000,
+  });
+  const categories = cats.data?.categories ?? [];
+  const categoryName = (slug: string | null) => categories.find((c) => c.slug === slug)?.name ?? null;
+
   const newButton = (big = false) => (
     <Button variant="cta" size={big ? 'lg' : 'default'} onClick={() => setOpen(true)} disabled={!online}>
       <Plus aria-hidden="true" />
       {big ? cs.emptyCta : cs.newCourse}
     </Button>
   );
+
+  const columns: Column<StudioCourseCard>[] = [
+    {
+      id: 'title',
+      header: cs.colCourse,
+      accessorFn: (c) => c.title,
+      enableHiding: false,
+      className: 'min-w-[240px]',
+      cell: (x) => {
+        const c = x.row.original;
+        return (
+          <span className="flex items-center gap-3">
+            <StudioCover id={c.id} title={c.title} className="h-11 w-16 flex-none rounded-[12px]" />
+            <span className="grid min-w-0">
+              <span className="line-clamp-2 font-semibold leading-snug">{c.title}</span>
+              {categoryName(c.categorySlug) ? <span className="truncate text-xs text-muted-foreground">{categoryName(c.categorySlug)}</span> : null}
+            </span>
+          </span>
+        );
+      },
+    },
+    {
+      id: 'marketplace',
+      header: cs.colMarketplace,
+      accessorFn: (c) => c.review,
+      cell: (x) => <CourseBadgeChip cs={cs} badge={badgeOf(x.row.original.review)} className="px-2.5 py-0.5 text-[12px]" />,
+    },
+    {
+      id: 'status',
+      header: cs.colStatus,
+      accessorFn: (c) => c.status,
+      hiddenByDefault: true,
+      cell: (x) => <span className="text-sm text-muted-foreground">{cs.courseStatus[x.row.original.status] ?? x.row.original.status}</span>,
+    },
+    {
+      id: 'lessons',
+      header: cs.colLessons,
+      accessorFn: (c) => c.lessonCount,
+      className: 'whitespace-nowrap',
+      cell: (x) => (
+        <span className="inline-flex items-center gap-1.5 tabular-nums">
+          <Film className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          {x.row.original.lessonCount}
+        </span>
+      ),
+    },
+    {
+      id: 'language',
+      header: cs.colLanguage,
+      accessorFn: (c) => c.language,
+      cell: (x) => <span className="text-sm">{languageName(x.row.original.language)}</span>,
+    },
+    {
+      id: 'price',
+      header: cs.colPrice,
+      accessorFn: (c) => c.pricePaise,
+      className: 'whitespace-nowrap',
+      cell: (x) =>
+        x.row.original.pricePaise !== null ? (
+          <span className="font-bold tabular-nums">{priceText(x.row.original.pricePaise)}</span>
+        ) : (
+          <span className="text-sm text-muted-foreground">{cs.noPriceYet}</span>
+        ),
+    },
+    {
+      id: 'open',
+      header: '',
+      enableHiding: false,
+      className: 'w-[1%] text-right',
+      cell: (x) => (
+        <Button asChild size="sm" variant="ghost" onClick={(e) => e.stopPropagation()}>
+          <a href={`/studio/courses/${x.row.original.id}`}>
+            {cs.open}
+            <ArrowRight aria-hidden="true" />
+          </a>
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <div data-view="courses">
-      <CoursesHead cs={cs} action={courses.length > 0 ? newButton() : null} />
-      {courses.length > 0 ? (
-        <Reveal>
-          <CoursesGrid cs={cs} courses={courses} categories={categories} />
-        </Reveal>
-      ) : (
-        <Reveal>
-          <CoursesEmpty cs={cs} action={newButton(true)} />
-        </Reveal>
-      )}
+      <CoursesHead cs={cs} action={newButton()} />
+      <DataTable<StudioCourseCard, CoursePage>
+        id="studio-courses"
+        url="/api/studio/courses"
+        label={cs.colCourse}
+        spec={COURSES_SPEC}
+        columns={columns}
+        rowId={(c) => c.id}
+        onRow={(c) => window.location.assign(`/studio/courses/${c.id}`)}
+        searchPlaceholder={cs.searchCourses}
+        facets={[
+          {
+            name: 'statuses',
+            title: cs.colStatus,
+            options: (['published', 'draft', 'archived'] as const).map((k) => ({ value: k, label: cs.courseStatus[k] ?? k })),
+            counts: (p) => p.facets.status,
+          },
+          { name: 'language', title: cs.colLanguage, options: LANGUAGES.map((l) => ({ value: l.code, label: l.name })) },
+          ...(categories.length ? [{ name: 'categorySlug', title: cs.colCategory, options: categories.map((c) => ({ value: c.slug, label: c.name })) }] : []),
+        ]}
+        empty={{ title: cs.emptyTitle, body: cs.emptyBody, view: <CoursesEmpty cs={cs} action={newButton(true)} /> }}
+        signInHref="/sign-in?as=teacher&next=%2Fstudio%2Fcourses"
+        card={(c) => (
+          <a href={`/studio/courses/${c.id}`} className="flex items-center gap-3" data-course={c.id}>
+            <StudioCover id={c.id} title={c.title} className="h-14 w-20 flex-none rounded-[14px]" />
+            <span className="grid min-w-0 flex-1 gap-1">
+              <span className="line-clamp-2 font-semibold leading-snug">{c.title}</span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                <CourseBadgeChip cs={cs} badge={badgeOf(c.review)} className="px-2 py-0 text-[11px]" />
+                <span>{cs.lessons(c.lessonCount)}</span>
+                <span>· {languageName(c.language)}</span>
+              </span>
+              <span className="text-sm font-bold tabular-nums">{c.pricePaise !== null ? priceText(c.pricePaise) : <span className="font-medium text-muted-foreground">{cs.noPriceYet}</span>}</span>
+            </span>
+          </a>
+        )}
+      />
       <NewCourseDialog cs={cs} open={open} onOpenChange={setOpen} categories={categories} />
     </div>
   );

@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
+import { PageQuery } from '../common/paging';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
@@ -931,6 +932,16 @@ export class OpenCourseDiscussion {
   topic?: string;
 }
 
+export class CourseStatusCounts {
+  @ApiProperty() draft!: number;
+  @ApiProperty() published!: number;
+  @ApiProperty() archived!: number;
+}
+
+export class CourseFacets {
+  @ApiProperty({ type: CourseStatusCounts }) status!: CourseStatusCounts;
+}
+
 export class CoursePage {
   @ApiProperty({ type: [CourseSummary] })
   items!: CourseSummary[];
@@ -943,7 +954,15 @@ export class CoursePage {
 
   @ApiProperty({ example: 12 })
   total!: number;
+
+  @ApiPropertyOptional({
+    type: CourseFacets,
+    description: 'How many courses each status would leave, with every other filter applied (S4-PUB-22).',
+  })
+  facets?: CourseFacets;
 }
+
+export const COURSE_SORTS = ['newest', 'oldest', 'title_asc', 'title_desc', 'lessons'] as const;
 
 export class CourseListQuery {
   @ApiPropertyOptional({ format: 'uuid' })
@@ -980,6 +999,43 @@ export class CourseListQuery {
   @Min(1)
   @Max(200)
   pageSize?: number;
+
+  @ApiPropertyOptional({
+    type: String,
+    example: 'draft,published',
+    description: 'Several statuses, comma separated (S4-PUB-22). With status, both apply.',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.split(',').map((v) => v.trim()).filter(Boolean) : value,
+  )
+  @IsIn(COURSE_STATUSES, { each: true })
+  statuses?: (typeof COURSE_STATUSES)[number][];
+
+  @ApiPropertyOptional({ example: 'en', description: 'The language the course is taught in.' })
+  @IsOptional()
+  @Matches(/^[a-z]{2,3}$/)
+  language?: string;
+
+  @ApiPropertyOptional({ example: 'school-subjects' })
+  @IsOptional()
+  @Matches(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+  @MaxLength(60)
+  categorySlug?: string;
+
+  @ApiPropertyOptional({ maxLength: 100, description: 'Words in the title or summary.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  @ApiPropertyOptional({
+    enum: COURSE_SORTS,
+    description: 'Without one: published first, then newest - the catalogue a teacher opens.',
+  })
+  @IsOptional()
+  @IsIn(COURSE_SORTS)
+  sort?: (typeof COURSE_SORTS)[number];
 }
 
 // --------------------------------------------------------------- the enrolment
@@ -1679,11 +1735,65 @@ export class AssignmentInboxItem {
   @ApiPropertyOptional({ nullable: true, format: 'date-time' }) reviewedAt!: string | null;
 }
 
-export class AssignmentInboxQuery {
+export const INBOX_SORTS = ['waiting_first', 'newest', 'oldest', 'title'] as const;
+
+export class AssignmentInboxQuery extends PageQuery {
   @ApiPropertyOptional({ enum: ['waiting', 'reviewed'], description: 'Waiting for review, or reviewed. Both when left out.' })
   @IsOptional()
   @IsIn(['waiting', 'reviewed'])
   state?: 'waiting' | 'reviewed';
+
+  @ApiPropertyOptional({ type: String, example: 'submitted,needs_work', description: 'Several states, comma separated (S4-PUB-22).' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.split(',').map((v) => v.trim()).filter(Boolean) : value,
+  )
+  @IsIn(SUBMISSION_STATES, { each: true })
+  states?: (typeof SUBMISSION_STATES)[number][];
+
+  @ApiPropertyOptional({ enum: ['school', 'network'], description: 'A school\'s own learners, or marketplace buyers.' })
+  @IsOptional()
+  @IsIn(['school', 'network'])
+  source?: 'school' | 'network';
+
+  @ApiPropertyOptional({ format: 'date', description: 'Handed in on or after, India time.' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  from?: string;
+
+  @ApiPropertyOptional({ format: 'date', description: 'Handed in on or before, India time.' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  to?: string;
+
+  @ApiPropertyOptional({ enum: INBOX_SORTS, description: 'Defaults to waiting first, oldest waiting first.' })
+  @IsOptional()
+  @IsIn(INBOX_SORTS)
+  sort?: (typeof INBOX_SORTS)[number];
+}
+
+export class InboxStateCounts {
+  @ApiProperty() submitted!: number;
+  @ApiProperty() needs_work!: number;
+  @ApiProperty() passed!: number;
+}
+
+export class InboxSourceCounts {
+  @ApiProperty() school!: number;
+  @ApiProperty() network!: number;
+}
+
+export class InboxFacets {
+  @ApiProperty({ type: InboxStateCounts }) state!: InboxStateCounts;
+  @ApiProperty({ type: InboxSourceCounts }) source!: InboxSourceCounts;
+}
+
+export class AssignmentInboxPage {
+  @ApiProperty({ type: [AssignmentInboxItem] }) items!: AssignmentInboxItem[];
+  @ApiProperty() total!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() pageSize!: number;
+  @ApiProperty({ type: InboxFacets, description: 'Each count with every filter but its own.' }) facets!: InboxFacets;
 }
 
 export class AssignmentSubmissionDetail extends AssignmentInboxItem {

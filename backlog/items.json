@@ -4806,11 +4806,11 @@
       "slice": 4,
       "area": "PUB",
       "days": 2,
-      "title": "The studio lists page and filter on the server: courses, submissions, sales and shorts on the data-table kit",
+      "title": "The studio lists page and filter on the server: courses and submissions on the data-table kit",
       "deps": [
         "S4-PUB-19"
       ],
-      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The studio's existing lists read whole arrays. Their API endpoints take the list contract (S4-API-34 notes) - courses (status, category, search), assignment submissions (state, course, search), sales (date range, course, refunded), shorts (status) - and the pages move onto <DataTable>."
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The studio's existing lists read whole arrays. Their API endpoints take the list contract (S4-API-34 notes) - courses (status, category, search), assignment submissions (state, course, search), sales (date range, course, refunded), shorts (status) - and the pages move onto <DataTable>. Built (2026-10-29, owner: \"the table filtering, sorting is missing in the submissions and courses page\"): courses - search, status (with counts), language, category, sort by title, paged by the API; submissions - state and source (with counts), dates, search, sort by hand-in date, waiting first by default. The inbox reads two tenants (a school's own learners and marketplace buyers), so the API merges them and then filters, counts, sorts and pages - still the server's work. Sales and shorts are not done here: a follow-up item."
     },
     {
       "id": "S4-MOB-10",

@@ -692,7 +692,7 @@ test('an assignment of the course: the buyer hands in, the seller reviews by buy
     // The seller's inbox: the work, by buyer reference, and nothing that names the learner.
     const inbox = await get('seller', 'learning/assignments/submissions?state=waiting');
     assert.equal(inbox.status, 200, JSON.stringify(inbox.body));
-    const item = inbox.body.find((i) => i.assignmentId === task);
+    const item = inbox.body.items.find((i) => i.assignmentId === task);
     assert.equal(item.source, 'network');
     assert.match(item.learner, /^Buyer /);
     const detail = await get('seller', `learning/assignments/submissions/${item.id}`);

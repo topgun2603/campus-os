@@ -474,6 +474,6 @@ Weeks 15-22 - 123 items, 319 engineer-days
 | `S4-PUB-20` | PUB | 2.5 | Reviews on the website: rate a course from My learning, read them on the course page, and answer them in the studio | S4-API-34, S4-PUB-19 |
 | `S4-API-35` | API | 3 | Course doubts in the API: a buyer asks on a course or a lesson, the creator and other buyers comment, and the creator marks it answered | S4-API-17, S4-API-19 |
 | `S4-PUB-21` | PUB | 3 | Doubts on the website: a Doubts tab in the player for the course and the lesson, and a studio inbox to answer them | S4-API-35, S4-PUB-19 |
-| `S4-PUB-22` | PUB | 2 | The studio lists page and filter on the server: courses, submissions, sales and shorts on the data-table kit | S4-PUB-19 |
+| `S4-PUB-22` | PUB | 2 | The studio lists page and filter on the server: courses and submissions on the data-table kit | S4-PUB-19 |
 | `S4-MOB-10` | MOB | 3 | The Learn app: rate a course, read its reviews, and ask and follow doubts, each list paged and filtered | S4-API-34, S4-API-35, S4-MOB-09 |
 | `S4-WEB-23` | WEB | 1.5 | Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables | S4-API-34, S4-API-35 |

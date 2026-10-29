@@ -2019,6 +2019,26 @@ test('another school’s course, playlist and progress report are all nothing', 
   const list = await get('principal', '/v1/learning/courses?pageSize=200');
   assert.ok(!list.body.items.some((c) => c.id === courseId));
 
+  // S4-PUB-22: search, several statuses, a sort, and status counts that ignore their own filter.
+  const all = list.body;
+  assert.equal(all.facets.status.draft + all.facets.status.published + all.facets.status.archived, all.total);
+  const drafts = await get('principal', '/v1/learning/courses?statuses=draft&pageSize=200');
+  assert.ok(drafts.body.items.every((c) => c.status === 'draft'));
+  assert.deepEqual(drafts.body.facets, all.facets, 'the status counts are taken without the status filter');
+  const titled = await get('principal', '/v1/learning/courses?sort=title_asc&pageSize=200');
+  const titles = titled.body.items.map((c) => c.title.toLowerCase());
+  assert.deepEqual(titles, [...titles].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+  if (all.items[0]) {
+    const word = all.items[0].title.split(' ')[0];
+    const found = await get('principal', `/v1/learning/courses?q=${encodeURIComponent(word.toUpperCase())}&pageSize=200`);
+    assert.ok(found.body.items.some((c) => c.id === all.items[0].id), 'search ignores case');
+  }
+  assert.equal((await get('principal', '/v1/learning/courses?q=zzzz-no-such-course')).body.total, 0);
+  const past = await get('principal', '/v1/learning/courses?page=999');
+  assert.deepEqual([past.body.items.length, past.body.total], [0, all.total], 'a page past the end still counts');
+  assert.equal((await get('principal', '/v1/learning/courses?statuses=lost')).status, 400);
+  assert.equal((await get('principal', '/v1/learning/courses?sort=price')).status, 400);
+
   // And the rival still sees it, so this is isolation rather than an empty
   // database.
   assert.equal((await get('rival', `/v1/learning/courses/${courseId}`)).status, 200);
@@ -2388,10 +2408,24 @@ test('an assignment: the brief, a hand-in replaced before review, the inbox, nee
 
   const inbox = await get('teacherA', '/v1/learning/assignments/submissions?state=waiting');
   assert.equal(inbox.status, 200, JSON.stringify(inbox.body));
-  const item = inbox.body.find((i) => i.assignmentId === id);
+  const item = inbox.body.items.find((i) => i.assignmentId === id);
   assert.equal(item.source, 'school');
   assert.equal(item.assignmentTitle, 'Homework: roots');
   assert.ok(item.learner.length > 0);
+  // S4-PUB-22: the list contract - a page, a total, counts per filter, and the filters themselves.
+  assert.deepEqual([inbox.body.page, inbox.body.pageSize], [1, 20]);
+  assert.ok(inbox.body.total >= 1);
+  assert.ok(inbox.body.facets.state.submitted >= 1);
+  assert.ok(inbox.body.facets.source.school >= 1);
+  const searched = await get('teacherA', '/v1/learning/assignments/submissions?q=ROOTS&states=submitted&source=school');
+  assert.ok(searched.body.items.some((i) => i.assignmentId === id), 'search ignores case');
+  assert.equal((await get('teacherA', '/v1/learning/assignments/submissions?q=zzzz-nothing')).body.total, 0);
+  assert.equal((await get('teacherA', '/v1/learning/assignments/submissions?source=network')).body.items.some((i) => i.assignmentId === id), false);
+  assert.equal((await get('teacherA', '/v1/learning/assignments/submissions?from=2000-01-01&to=2000-01-02')).body.total, 0);
+  const tiny = await get('teacherA', '/v1/learning/assignments/submissions?pageSize=1&sort=newest');
+  assert.deepEqual([tiny.body.items.length, tiny.body.pageSize], [1, 1]);
+  assert.equal((await get('teacherA', '/v1/learning/assignments/submissions?states=lost')).status, 400);
+  assert.equal((await get('teacherA', '/v1/learning/assignments/submissions?pageSize=101')).status, 400);
 
   const vague = await post('teacherA', `/v1/learning/assignments/submissions/${item.id}/review`, { decision: 'needs_work' });
   assert.equal(vague.status, 422, 'needs work says what');
@@ -2402,7 +2436,7 @@ test('an assignment: the brief, a hand-in replaced before review, the inbox, nee
 
   const round2 = await handIn('parent', id, { body: '(x - 2)(x - 3) = 0, so x = 2 or 3', key: 'h-3' });
   assert.deepEqual([round2.body.rounds.length, round2.body.rounds[0].round, round2.body.rounds[1].feedback], [2, 2, 'Show the factorising step.']);
-  const second = (await get('teacherA', '/v1/learning/assignments/submissions?state=waiting')).body.find((i) => i.assignmentId === id);
+  const second = (await get('teacherA', '/v1/learning/assignments/submissions?state=waiting')).body.items.find((i) => i.assignmentId === id);
   const passed = await post('teacherA', `/v1/learning/assignments/submissions/${second.id}/review`, { decision: 'passed', feedback: 'Well done.', scorePct: 90 });
   assert.equal(passed.body.state, 'passed');
   assert.equal((await handIn('parent', id, { body: 'more', key: 'h-4' })).status, 409, 'nothing to hand in after a pass');
@@ -2427,5 +2461,5 @@ test('an assignment refuses what it does not take, and nobody else reviews or re
   assert.equal((await get('rival', `/v1/learning/assignments/submissions/${sub}`)).status, 404, 'cross-tenant');
   assert.equal((await get('rival', `/v1/learning/content/${id}/assignment`)).status, 404);
   const rivalInbox = await get('rival', '/v1/learning/assignments/submissions');
-  assert.ok(!rivalInbox.body.some((i) => i.id === sub));
+  assert.ok(!rivalInbox.body.items.some((i) => i.id === sub));
 });

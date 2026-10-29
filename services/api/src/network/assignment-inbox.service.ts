@@ -3,7 +3,14 @@ import { DatabaseService } from '../database/database.service';
 import { currentContext, runInTenantContext } from '../database/tenant-context';
 import type { SubmissionRow } from '../learning/assignments.service';
 import { AssignmentsService, SUBMISSION_COLUMNS } from '../learning/assignments.service';
-import type { AssignmentInboxItem, AssignmentSubmissionDetail, ReviewAssignmentSubmission } from '../learning/learning.dto';
+import { pageWindow } from '../common/paging';
+import type {
+  AssignmentInboxItem,
+  AssignmentInboxPage,
+  AssignmentInboxQuery,
+  AssignmentSubmissionDetail,
+  ReviewAssignmentSubmission,
+} from '../learning/learning.dto';
 import { OpenTenant } from '../open/open-tenant';
 import { NetworkPlaybackService } from './network-playback.service';
 
@@ -31,6 +38,62 @@ export class AssignmentInboxService {
     private readonly playback: NetworkPlaybackService,
   ) {}
 
+  /**
+   * One page of the inbox (S4-PUB-22). The work lives in two tenants - a
+   * school's own learners in the teacher's, marketplace buyers in the open
+   * tenant - so the two are read, merged, and then filtered, counted, sorted
+   * and paged here: still the server's work, never the browser's. Each count
+   * is taken with every filter but its own, so a filter shows what choosing
+   * it would leave.
+   */
+  async page(query: AssignmentInboxQuery): Promise<AssignmentInboxPage> {
+    const all = await this.inbox(query.state);
+    const words = (query.q ?? '').trim().toLowerCase();
+    const day = (iso: string): string =>
+      new Date(new Date(iso).getTime() + 330 * 60_000).toISOString().slice(0, 10); // India time
+    const keep = (x: AssignmentInboxItem, skip: 'state' | 'source' | null): boolean =>
+      (skip === 'state' || !query.states?.length || query.states.includes(x.state)) &&
+      (skip === 'source' || !query.source || x.source === query.source) &&
+      (!query.from || day(x.submittedAt) >= query.from) &&
+      (!query.to || day(x.submittedAt) <= query.to) &&
+      (!words || x.assignmentTitle.toLowerCase().includes(words) || x.learner.toLowerCase().includes(words));
+
+    const matching = all.filter((x) => keep(x, null));
+    const byState = all.filter((x) => keep(x, 'state'));
+    const bySource = all.filter((x) => keep(x, 'source'));
+    const count = <T>(list: AssignmentInboxItem[], pick: (x: AssignmentInboxItem) => T, value: T) =>
+      list.filter((x) => pick(x) === value).length;
+
+    const sort = query.sort ?? 'waiting_first';
+    if (sort !== 'waiting_first') {
+      matching.sort((a, b) =>
+        sort === 'newest'
+          ? b.submittedAt.localeCompare(a.submittedAt)
+          : sort === 'oldest'
+            ? a.submittedAt.localeCompare(b.submittedAt)
+            : a.assignmentTitle.localeCompare(b.assignmentTitle) || b.submittedAt.localeCompare(a.submittedAt),
+      );
+    }
+    const w = pageWindow(query);
+    return {
+      items: matching.slice(w.offset, w.offset + w.limit),
+      total: matching.length,
+      page: w.page,
+      pageSize: w.pageSize,
+      facets: {
+        state: {
+          submitted: count(byState, (x) => x.state, 'submitted'),
+          needs_work: count(byState, (x) => x.state, 'needs_work'),
+          passed: count(byState, (x) => x.state, 'passed'),
+        },
+        source: {
+          school: count(bySource, (x) => x.source, 'school'),
+          network: count(bySource, (x) => x.source, 'network'),
+        },
+      },
+    };
+  }
+
   async inbox(state: 'waiting' | 'reviewed' | undefined): Promise<AssignmentInboxItem[]> {
     const me = caller();
     const stateSql = state === 'waiting' ? "AND s.state = 'submitted'" : state === 'reviewed' ? "AND s.state <> 'submitted'" : '';
@@ -43,7 +106,7 @@ export class AssignmentInboxService {
            LEFT JOIN app_user u ON u.id = s.learner_user_id
           WHERE s.purchase_id IS NULL ${stateSql}
           ORDER BY s.submitted_at DESC
-          LIMIT 500`,
+          LIMIT 5000`,
       );
       return rows;
     });
@@ -54,7 +117,7 @@ export class AssignmentInboxService {
            FROM assignment_submission s
           WHERE s.seller_tenant_id = $1 ${stateSql}
           ORDER BY s.submitted_at DESC
-          LIMIT 500`,
+          LIMIT 5000`,
         [me.tenantId],
       );
       return rows;

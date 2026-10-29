@@ -88,7 +88,7 @@ export interface DataTableViewProps<T extends RowData, P extends Page<T>> {
   card?: ((row: T) => ReactNode) | undefined;
   onRow?: ((row: T) => void) | undefined;
   /** Nothing in the list at all, before any filter. */
-  empty: { title: string; body: string; action?: ReactNode };
+  empty: { title: string; body: string; action?: ReactNode; view?: ReactNode };
   /** Above the toolbar: a summary drawn from the page (an average, totals). */
   above?: ((page: P | undefined) => ReactNode) | undefined;
   /** At the toolbar's end, before the view menu: an export, a "new" button. */
@@ -235,7 +235,7 @@ export function DataTableView<T extends RowData, P extends Page<T>>(props: DataT
           </Button>,
           'filtered',
         )
-      : panel(<Inbox />, props.empty.title, props.empty.body, props.empty.action, 'empty');
+      : (props.empty.view ?? panel(<Inbox />, props.empty.title, props.empty.body, props.empty.action, 'empty'));
   }
 
   const loading = status.kind === 'loading';

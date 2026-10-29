@@ -21,6 +21,17 @@ const en = {
   emptyStep1: 'Plan sections',
   emptyStep2: 'Upload lessons',
   emptyStep3: 'Price and submit',
+  // The courses table (S4-PUB-22).
+  colCourse: 'Course',
+  colMarketplace: 'Marketplace',
+  colStatus: 'Status',
+  colLessons: 'Lessons',
+  colLanguage: 'Language',
+  colCategory: 'Category',
+  colPrice: 'Price',
+  searchCourses: 'Search your courses',
+  courseStatus: { draft: 'Not published', published: 'Published', archived: 'Archived' } as Record<string, string>,
+  open: 'Open',
   badge: {
     draft: 'Draft',
     inReview: 'In review',

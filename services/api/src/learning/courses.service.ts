@@ -15,6 +15,7 @@ import type {
   CourseDetail,
   CourseDiscussion,
   CourseEnrolmentResult,
+  CourseFacets,
   CourseListQuery,
   CoursePage,
   CourseProgressReport,
@@ -101,8 +102,28 @@ export class CoursesService {
     if (query.branchId) where.push(`c.branch_id = ${p(query.branchId)}`);
     if (query.classId) where.push(`c.class_id = ${p(query.classId)}`);
     if (query.academicYear) where.push(`c.academic_year = ${p(query.academicYear)}`);
+    if (query.language) where.push(`c.language = ${p(query.language)}`);
+    if (query.categorySlug) where.push(`c.category_slug = ${p(query.categorySlug)}`);
+    const words = (query.q ?? '').trim().replace(/\s+/g, ' ');
+    if (words) {
+      const like = p(`%${words.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`);
+      where.push(`(c.title ILIKE ${like} OR c.summary ILIKE ${like})`);
+    }
+    // Everything but the status, for the status counts; then the status.
+    const beforeStatus = [...where];
+    const statusParams = [...params];
     if (query.status) where.push(`c.status = ${p(query.status)}`);
+    if (query.statuses?.length) where.push(`c.status = ANY(${p(query.statuses)}::text[])`);
+    const order = {
+      newest: 'c.created_at DESC',
+      oldest: 'c.created_at ASC',
+      title_asc: 'lower(c.title) ASC',
+      title_desc: 'lower(c.title) DESC',
+      lessons: '(SELECT count(*) FROM course_item ci WHERE ci.course_id = c.id) DESC, c.created_at DESC',
+    }[query.sort ?? 'newest'];
+    const ordered = query.sort ? order : "(c.status = 'published') DESC, c.created_at DESC";
 
+    let facets: CourseFacets = { status: { draft: 0, published: 0, archived: 0 } };
     const rows = await this.db.withTenant(tenantId, async (client) => {
       const args = [...params, pageSize, (page - 1) * pageSize];
       const { rows: found } = await client.query<CourseRow>(
@@ -117,18 +138,42 @@ export class CoursesService {
           WHERE ${where.join(' AND ')}
           -- Published first, then newest. The catalogue a teacher opens is the
           -- live courses; a draft is work in progress and belongs below them.
-          ORDER BY (c.status = 'published') DESC, c.created_at DESC, c.id DESC
+          ORDER BY ${ordered}, c.id DESC
           LIMIT $${args.length - 1} OFFSET $${args.length}`,
         args,
       );
+      const { rows: counted } = await client.query<{ status: string; n: number }>(
+        `SELECT c.status, count(*)::int AS n FROM course c WHERE ${beforeStatus.join(' AND ')} GROUP BY c.status`,
+        statusParams,
+      );
+      facets = {
+        status: {
+          draft: counted.find((r) => r.status === 'draft')?.n ?? 0,
+          published: counted.find((r) => r.status === 'published')?.n ?? 0,
+          archived: counted.find((r) => r.status === 'archived')?.n ?? 0,
+        },
+      };
       return found;
     });
+
+    // A page past the end has no rows to carry the total: count it.
+    let total = rows.length ? Number(rows[0]!.total) : 0;
+    if (!rows.length && page > 1) {
+      total = await this.db.withTenant(tenantId, async (client) => {
+        const { rows: n } = await client.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM course c WHERE ${where.join(' AND ')}`,
+          params,
+        );
+        return n[0]?.n ?? 0;
+      });
+    }
 
     return {
       items: rows.map((row) => this.summary(row)),
       page,
       pageSize,
-      total: rows.length ? Number(rows[0]!.total) : 0,
+      total,
+      facets,
     };
   }
 

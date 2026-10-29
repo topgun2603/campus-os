@@ -17,7 +17,7 @@ import { RequirePermission } from '../authz/permission.decorator';
 import { currentContext } from '../database/tenant-context';
 import { HAND_IN_BODY, handInFiles, readHandIn } from '../learning/assignments.controller';
 import {
-  AssignmentInboxItem,
+  AssignmentInboxPage,
   AssignmentInboxQuery,
   AssignmentSubmissionDetail,
   CourseAssignmentForLearner,
@@ -80,12 +80,14 @@ export class AssignmentInboxController {
   @RequirePermission({ module: 'smart_lms', level: 'W' })
   @ApiOperation({
     operationId: 'listAssignmentSubmissions',
-    summary: 'Handed-in work to review: waiting first, oldest first; then reviewed',
-    description: 'A school\'s own learners by name; a network buyer by their order\'s buyer reference alone (C6).',
+    summary: 'Handed-in work to review: filtered, sorted and paged, waiting first by default',
+    description:
+      'A school\'s own learners by name; a network buyer by their order\'s buyer reference alone (C6). ' +
+      'The list contract (page, pageSize, q, sort and filters), with counts per filter (S4-PUB-22).',
   })
-  @ApiOkResponse({ type: AssignmentInboxItem, isArray: true })
-  list(@Query() query: AssignmentInboxQuery): Promise<AssignmentInboxItem[]> {
-    return this.inbox.inbox(query.state);
+  @ApiOkResponse({ type: AssignmentInboxPage })
+  list(@Query() query: AssignmentInboxQuery): Promise<AssignmentInboxPage> {
+    return this.inbox.page(query);
   }
 
   @Get('submissions/:id')

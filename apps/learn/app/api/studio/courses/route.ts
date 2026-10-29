@@ -11,7 +11,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  return respond(await listCourses(sessionOf(request), contextOf(request)));
+  return respond(await listCourses(request.nextUrl.searchParams, sessionOf(request), contextOf(request)));
 }
 
 export const POST = post((body, request) => createCourse(body, sessionOf(request), contextOf(request)));

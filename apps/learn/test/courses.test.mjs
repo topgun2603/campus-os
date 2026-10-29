@@ -254,7 +254,7 @@ test("another creator's course is missing, and a learner account is refused with
 
   const none = fakeApi({});
   for (const run of [
-    () => bff.listCourses(learner(), none.ctx),
+    () => bff.listCourses(new URLSearchParams(), learner(), none.ctx),
     () => bff.getCourse(ID, learner(), none.ctx),
     () => bff.submitCourse(ID, learner(), none.ctx),
   ]) {
@@ -543,11 +543,14 @@ test('saving a brief: checked here, sent with what it takes, self-approved', asy
 test('the inbox and a submission come through with only the fields drawn', async () => {
   const item = { id: SUB_ID, source: 'network', assignmentId: ASSIGN_ID, assignmentTitle: 'Your turn', learner: 'Buyer NB-7Q2K', round: 1, state: 'submitted', fileCount: 1, submittedAt: '2026-10-29T10:00:00Z', reviewedAt: null, buyerPhone: '+919800000000' };
   const api = fakeApi({
-    'GET /v1/learning/assignments/submissions': () => json([item]),
+    'GET /v1/learning/assignments/submissions': () =>
+      json({ items: [item], total: 41, page: 3, pageSize: 20, facets: { state: { submitted: 1, needs_work: 4, passed: 36 }, source: { school: 0, network: 41 } } }),
     [`GET /v1/learning/assignments/submissions/${SUB_ID}`]: () => json({ ...item, brief: 'Do it', body: 'Done', files: [{ id: 'f1', name: 'w.pdf', contentType: 'application/pdf', size: 10, url: '/v1/learning/media/g.2' }], feedback: null, scorePct: null, reviewedBy: null }),
   });
-  const list = await bff.listSubmissions('waiting', teacher(), api.ctx);
+  const list = await bff.listSubmissions(new URLSearchParams('page=3'), teacher(), api.ctx);
   assert.equal(list.status, 200);
+  assert.deepEqual([list.body.total, list.body.page, list.body.pageSize], [41, 3, 20]);
+  assert.deepEqual(list.body.facets, { state: { submitted: 1, needs_work: 4, passed: 36 }, source: { school: 0, network: 41 } });
   assert.equal(list.body.items[0].learner, 'Buyer NB-7Q2K');
   assert.doesNotMatch(JSON.stringify(list.body), /9800000000/, 'nothing the page does not draw is passed on');
   const one = await bff.getSubmission(SUB_ID, teacher(), api.ctx);
@@ -563,4 +566,35 @@ test('a review: needs work says what, before the API is asked; a second review i
   const again = await bff.reviewSubmission(SUB_ID, { decision: 'passed', scorePct: 80 }, teacher(), api.ctx);
   assert.equal(again.status, 409);
   assert.deepEqual(api.sent('POST', `/v1/learning/assignments/submissions/${SUB_ID}/review`)[0].body, { decision: 'passed', scorePct: 80 });
+});
+
+// ------------------------------------------------------- the studio's tables (S4-PUB-22)
+
+test('the tables ask the API only in known, checked keys', () => {
+  const inbox = bff.inboxQuery(new URLSearchParams('page=2&pageSize=50&sort=newest&q=%20roots%20&states=submitted,passed,submitted&source=network&from=2026-10-01&to=nope&evil=1&state=waiting'));
+  assert.equal(inbox.toString(), 'page=2&pageSize=50&sort=newest&q=roots&state=waiting&states=submitted%2Cpassed&source=network&from=2026-10-01');
+  assert.equal(bff.inboxQuery(new URLSearchParams('states=submitted,lost&source=moon&pageSize=500&sort=price')).toString(), '');
+  const courses = bff.courseListQuery(new URLSearchParams('sort=title_desc&statuses=draft,published&language=ta&categorySlug=school-subjects&q=algebra'));
+  assert.equal(courses.toString(), 'sort=title_desc&q=algebra&statuses=draft%2Cpublished&language=ta&categorySlug=school-subjects');
+  assert.equal(bff.courseListQuery(new URLSearchParams('statuses=gone&language=English&categorySlug=Bad Slug')).toString(), '');
+});
+
+test('the courses table: one page from the API, each course with its price and review, and the status counts', async () => {
+  const seen = [];
+  const api = fakeApi({
+    'GET /v1/learning/courses': (_b, init) => {
+      seen.push(init);
+      return json({ items: [course({ itemCount: 3 })], total: 23, page: 2, pageSize: 20, facets: { status: { draft: 5, published: 17, archived: 1 } } });
+    },
+    [`GET /v1/learning/courses/${ID}/listing`]: () => json({ pricePaise: 49900 }),
+    [`GET /v1/learning/courses/${ID}/listing/network`]: () => json({ decision: 'approved' }),
+    'GET /v1/market/categories': () => json({ items: [{ slug: 'languages', name: 'Languages', courseCount: 1 }] }),
+  });
+  const r = await bff.listCourses(new URLSearchParams('page=2&statuses=published'), teacher(), api.ctx);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.total, r.body.page, r.body.pageSize], [23, 2, 20]);
+  assert.deepEqual(r.body.facets.status, { draft: 5, published: 17, archived: 1 });
+  assert.equal(r.body.items[0].pricePaise, 49900);
+  assert.equal(r.body.items[0].lessonCount, 3);
+  assert.equal(r.body.categories[0].slug, 'languages');
 });

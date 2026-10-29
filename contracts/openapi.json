@@ -2086,6 +2086,41 @@
         ],
         "type": "object"
       },
+      "AssignmentInboxPage": {
+        "properties": {
+          "facets": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InboxFacets"
+              }
+            ],
+            "description": "Each count with every filter but its own."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentInboxItem"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "facets"
+        ],
+        "type": "object"
+      },
       "AssignmentRound": {
         "properties": {
           "body": {
@@ -8348,6 +8383,17 @@
         ],
         "type": "object"
       },
+      "CourseFacets": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/CourseStatusCounts"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
       "CourseListing": {
         "properties": {
           "courseId": {
@@ -8413,6 +8459,14 @@
       },
       "CoursePage": {
         "properties": {
+          "facets": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CourseFacets"
+              }
+            ],
+            "description": "How many courses each status would leave, with every other filter applied (S4-PUB-22)."
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/CourseSummary"
@@ -9265,6 +9319,25 @@
           "items",
           "creatorHeldPaise",
           "creatorOwedPaise"
+        ],
+        "type": "object"
+      },
+      "CourseStatusCounts": {
+        "properties": {
+          "archived": {
+            "type": "number"
+          },
+          "draft": {
+            "type": "number"
+          },
+          "published": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "draft",
+          "published",
+          "archived"
         ],
         "type": "object"
       },
@@ -16435,6 +16508,55 @@
         },
         "required": [
           "rows"
+        ],
+        "type": "object"
+      },
+      "InboxFacets": {
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/InboxSourceCounts"
+          },
+          "state": {
+            "$ref": "#/components/schemas/InboxStateCounts"
+          }
+        },
+        "required": [
+          "state",
+          "source"
+        ],
+        "type": "object"
+      },
+      "InboxSourceCounts": {
+        "properties": {
+          "network": {
+            "type": "number"
+          },
+          "school": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "school",
+          "network"
+        ],
+        "type": "object"
+      },
+      "InboxStateCounts": {
+        "properties": {
+          "needs_work": {
+            "type": "number"
+          },
+          "passed": {
+            "type": "number"
+          },
+          "submitted": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "submitted",
+          "needs_work",
+          "passed"
         ],
         "type": "object"
       },
@@ -45277,9 +45399,40 @@
     },
     "/v1/learning/assignments/submissions": {
       "get": {
-        "description": "A school's own learners by name; a network buyer by their order's buyer reference alone (C6).",
+        "description": "A school's own learners by name; a network buyer by their order's buyer reference alone (C6). The list contract (page, pageSize, q, sort and filters), with counts per filter (S4-PUB-22).",
         "operationId": "listAssignmentSubmissions",
         "parameters": [
+          {
+            "description": "1-based. Defaults to 1.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Defaults to 20.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Words to search for.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
           {
             "description": "Waiting for review, or reviewed. Both when left out.",
             "in": "query",
@@ -45292,6 +45445,72 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "Several states, comma separated (S4-PUB-22).",
+            "in": "query",
+            "name": "states",
+            "required": false,
+            "schema": {
+              "example": "submitted,needs_work",
+              "items": {
+                "enum": [
+                  "submitted",
+                  "needs_work",
+                  "passed"
+                ],
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          {
+            "description": "A school's own learners, or marketplace buyers.",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "enum": [
+                "school",
+                "network"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Handed in on or after, India time.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Handed in on or before, India time.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Defaults to waiting first, oldest waiting first.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "waiting_first",
+                "newest",
+                "oldest",
+                "title"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -45299,10 +45518,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AssignmentInboxItem"
-                  },
-                  "type": "array"
+                  "$ref": "#/components/schemas/AssignmentInboxPage"
                 }
               }
             },
@@ -45314,7 +45530,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Handed-in work to review: waiting first, oldest first; then reviewed",
+        "summary": "Handed-in work to review: filtered, sorted and paged, waiting first by default",
         "tags": [
           "learning"
         ]
@@ -46658,6 +46874,72 @@
               "maximum": 200,
               "minimum": 1,
               "type": "number"
+            }
+          },
+          {
+            "description": "Several statuses, comma separated (S4-PUB-22). With status, both apply.",
+            "in": "query",
+            "name": "statuses",
+            "required": false,
+            "schema": {
+              "example": "draft,published",
+              "items": {
+                "enum": [
+                  "draft",
+                  "published",
+                  "archived"
+                ],
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          {
+            "description": "The language the course is taught in.",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "example": "en",
+              "pattern": "^[a-z]{2,3}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categorySlug",
+            "required": false,
+            "schema": {
+              "example": "school-subjects",
+              "maxLength": 60,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Words in the title or summary.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Without one: published first, then newest - the catalogue a teacher opens.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "oldest",
+                "title_asc",
+                "title_desc",
+                "lessons"
+              ],
+              "type": "string"
             }
           }
         ],
