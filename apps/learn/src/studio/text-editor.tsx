@@ -39,7 +39,7 @@ import { Alert } from '../ui/form.tsx';
 import { Spinner, useOnline } from '../ui/motion.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
 import { getJson } from './client.ts';
-import type { StudioText } from './courses-bff.ts';
+import type { AssignmentSettings, StudioText } from './courses-bff.ts';
 import { MAX_TEXT_CHARS, MAX_TEXT_IMAGE_BYTES, TEXT_IMAGE_TYPES } from './courses-bff.ts';
 import { studioStrings } from './strings.ts';
 import type { TextStrings } from './text-strings.ts';
@@ -47,7 +47,13 @@ import { textStrings } from './text-strings.ts';
 import type { StudioStateKind } from './views.tsx';
 import { StudioState } from './views.tsx';
 
-type Load = { kind: 'loading' } | { kind: 'ok'; text: StudioText } | { kind: 'state'; state: StudioStateKind | 'notFound' };
+type Load = { kind: 'loading' } | { kind: 'ok'; text: StudioText; settings: AssignmentSettings | null } | { kind: 'state'; state: StudioStateKind | 'notFound' };
+
+/**
+ * An assignment's brief is written in the same editor (S4-PUB-16), with a
+ * strip for what the assignment takes; its words are the brief.
+ */
+type Mode = 'text' | 'assignment';
 type Removed = { html: number; images: number; links: number };
 
 const draftKey = (id: string) => `learn.textDraft.${id}`;
@@ -67,7 +73,7 @@ const writeDraft = (id: string, body: string | null) => {
   }
 };
 
-export function TextEditorApp({ courseId, lessonId }: { courseId: string; lessonId: string }) {
+export function TextEditorApp({ courseId, lessonId, mode = 'text' }: { courseId: string; lessonId: string; mode?: Mode }) {
   const t = textStrings();
   const studio = studioStrings('en');
   const online = useOnline();
@@ -75,8 +81,8 @@ export function TextEditorApp({ courseId, lessonId }: { courseId: string; lesson
 
   const fetchText = useCallback(async () => {
     setLoad({ kind: 'loading' });
-    const r = await getJson<{ text: StudioText }>(`/api/studio/lessons/${lessonId}/text`);
-    if (r.ok) return setLoad({ kind: 'ok', text: r.data.text });
+    const r = await getJson<{ text: StudioText; settings?: AssignmentSettings }>(`/api/studio/lessons/${lessonId}/${mode === 'assignment' ? 'assignment' : 'text'}`);
+    if (r.ok) return setLoad({ kind: 'ok', text: r.data.text, settings: r.data.settings ?? null });
     if (r.error === 'expired') {
       window.location.assign(`/sign-in?as=teacher&reason=expired&next=${encodeURIComponent(location.pathname)}`);
       return;
@@ -85,7 +91,7 @@ export function TextEditorApp({ courseId, lessonId }: { courseId: string; lesson
       kind: 'state',
       state: r.error === 'forbidden' ? 'learner' : r.error === 'offline' ? 'offline' : r.error === 'missing' ? 'notFound' : r.error === 'busy' ? 'busy' : 'error',
     });
-  }, [lessonId]);
+  }, [lessonId, mode]);
 
   useEffect(() => {
     void fetchText();
@@ -105,15 +111,31 @@ export function TextEditorApp({ courseId, lessonId }: { courseId: string; lesson
     }
     return <StudioState s={studio} kind={!online ? 'offline' : load.state} onRetry={() => void fetchText()} />;
   }
-  return <Editor t={t} courseId={courseId} initial={load.text} online={online} />;
+  return <Editor t={t} courseId={courseId} initial={load.text} initialSettings={load.settings} mode={mode} online={online} />;
 }
 
 // ------------------------------------------------------------------ editor
 
 type Status = { kind: 'clean'; at: Date | null } | { kind: 'dirty' } | { kind: 'saving' } | { kind: 'failed'; offline: boolean };
 
-function Editor({ t, courseId, initial, online }: { t: TextStrings; courseId: string; initial: StudioText; online: boolean }) {
+function Editor({
+  t,
+  courseId,
+  initial,
+  initialSettings,
+  mode,
+  online,
+}: {
+  t: TextStrings;
+  courseId: string;
+  initial: StudioText;
+  initialSettings: AssignmentSettings | null;
+  mode: Mode;
+  online: boolean;
+}) {
   const id = initial.contentItemId;
+  const [settings, setSettings] = useState<AssignmentSettings>(initialSettings ?? { acceptsText: true, acceptsFiles: true, suggestedDays: null });
+  const [savedSettings, setSavedSettings] = useState(JSON.stringify(initialSettings ?? settings));
   const [body, setBody] = useState(initial.body);
   const [saved, setSaved] = useState(initial.body);
   const [images, setImages] = useState(initial.images);
@@ -138,7 +160,7 @@ function Editor({ t, courseId, initial, online }: { t: TextStrings; courseId: st
     return () => clearTimeout(timer);
   }, [id, body, saved]);
 
-  const dirty = body !== saved;
+  const dirty = body !== saved || (mode === 'assignment' && JSON.stringify(settings) !== savedSettings);
   const empty = !body.trim();
   const tooLong = body.length > MAX_TEXT_CHARS;
 
@@ -146,7 +168,10 @@ function Editor({ t, courseId, initial, online }: { t: TextStrings; courseId: st
     if (empty || tooLong || status.kind === 'saving') return;
     setStatus({ kind: 'saving' });
     writeDraft(id, body);
-    const r = await postJson<{ text: StudioText; removed: Removed }>(`/api/studio/lessons/${id}/text`, { body });
+    const r = await postJson<{ text: StudioText; removed: Removed }>(
+      `/api/studio/lessons/${id}/${mode === 'assignment' ? 'assignment' : 'text'}`,
+      mode === 'assignment' ? { body, ...settings } : { body },
+    );
     if (!r.ok) {
       if (r.error === 'expired') {
         window.location.assign(`/sign-in?as=teacher&reason=expired&next=${encodeURIComponent(location.pathname)}`);
@@ -158,12 +183,13 @@ function Editor({ t, courseId, initial, online }: { t: TextStrings; courseId: st
     const kept = r.data.text.body;
     setBody(kept);
     setSaved(kept);
+    setSavedSettings(JSON.stringify(settings));
     setImages(r.data.text.images);
     writeDraft(id, null);
     const lost = r.data.removed;
     setRemoved(lost.html + lost.images + lost.links > 0 ? lost : null);
     setStatus({ kind: 'clean', at: new Date() });
-  }, [body, empty, id, status.kind, tooLong]);
+  }, [body, empty, id, status.kind, tooLong, mode, settings]);
 
   // Ctrl/Cmd + S saves, as every editor does.
   useEffect(() => {
@@ -295,7 +321,7 @@ function Editor({ t, courseId, initial, online }: { t: TextStrings; courseId: st
       </a>
       <header className="mb-5 mt-4 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">{t.kicker}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">{mode === 'assignment' ? t.assignmentKicker : t.kicker}</p>
           <h1 className="mt-1 text-balance text-[26px] font-extrabold leading-tight tracking-tight sm:text-[32px]">{initial.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {t.words(words)} · {t.readTime(Math.max(1, Math.round(words / 200)))}
@@ -315,6 +341,45 @@ function Editor({ t, courseId, initial, online }: { t: TextStrings; courseId: st
         </div>
       </header>
 
+      {mode === 'assignment' ? (
+        <section aria-label={t.takes} className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-card border bg-card px-5 py-4 shadow-soft" data-part="assignment-settings">
+          <span className="text-sm font-bold">{t.takes}</span>
+          {(['acceptsText', 'acceptsFiles'] as const).map((k) => (
+            <label key={k} className="flex items-center gap-2 text-[15px] font-semibold">
+              <input
+                type="checkbox"
+                checked={settings[k]}
+                onChange={(e) => {
+                  const next = { ...settings, [k]: e.target.checked };
+                  if (!next.acceptsText && !next.acceptsFiles) return;
+                  setSettings(next);
+                  if (status.kind !== 'saving') setStatus({ kind: 'dirty' });
+                }}
+                className="size-5 accent-[var(--color-primary,#15803d)]"
+              />
+              {k === 'acceptsText' ? t.takesWords : t.takesFiles}
+            </label>
+          ))}
+          <label className="flex items-center gap-2 text-[15px] font-semibold">
+            {t.suggestedDays}
+            <select
+              value={settings.suggestedDays ?? 0}
+              onChange={(e) => {
+                setSettings({ ...settings, suggestedDays: Number(e.target.value) || null });
+                if (status.kind !== 'saving') setStatus({ kind: 'dirty' });
+              }}
+              className="h-10 rounded-[12px] border bg-card px-2.5 text-[15px] font-normal"
+            >
+              <option value={0}>{t.noSuggestion}</option>
+              {[1, 2, 3, 5, 7, 14, 30].map((d) => (
+                <option key={d} value={d}>
+                  {t.days(d)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </section>
+      ) : null}
       {draft !== null ? (
         <Alert tone="info" title={t.restoreTitle} className="mb-4">
           <span className="flex flex-wrap items-center justify-between gap-3">

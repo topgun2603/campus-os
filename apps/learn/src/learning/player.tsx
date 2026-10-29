@@ -61,6 +61,7 @@ import type { HlsInstance } from './hls.ts';
 import { loadHls, preferHlsJs } from './hls.ts';
 import { playerHref } from './library.tsx';
 import type { CourseLessons, GrantOutcome, Lesson, LessonTextBody, PlaybackGrant } from './model.ts';
+import { AssignmentStage } from './assignment-stage.tsx';
 import { LessonText } from './lesson-text.tsx';
 import type { LearnerQuiz, QuizAnswer, QuizResult } from './quiz-model.ts';
 import { answeredAll } from './quiz-model.ts';
@@ -274,7 +275,7 @@ export function PlayerView({
       ) : (
         <div className="mx-auto max-w-[1680px] lg:grid lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
           <div className="min-w-0">
-            <div className={lesson?.kind === 'text' || lesson?.kind === 'quiz' ? 'bg-muted/40' : 'bg-ink'}>{stage ?? <div className="aspect-video w-full" />}</div>
+            <div className={lesson?.kind === 'text' || lesson?.kind === 'quiz' || lesson?.kind === 'assignment' ? 'bg-muted/40' : 'bg-ink'}>{stage ?? <div className="aspect-video w-full" />}</div>
             {lesson ? (
               <div className="px-4 pb-10 pt-6 sm:px-6 lg:px-10">
                 <p className="text-sm font-semibold text-muted-foreground">
@@ -448,7 +449,7 @@ export function Curriculum({ s, lessons, currentId, onSelect }: { s: LearnString
                             </span>
                             <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                               {lesson.kind === 'video' ? <PlayCircle className="size-3.5" aria-hidden="true" /> : lesson.kind === 'text' ? <BookOpenText className="size-3.5" aria-hidden="true" /> : lesson.kind === 'quiz' ? <ListChecks className="size-3.5" aria-hidden="true" /> : <FileText className="size-3.5" aria-hidden="true" />}
-                              {len ?? (lesson.kind === 'video' ? '' : lesson.kind === 'text' ? s.readingLabel : lesson.kind === 'quiz' ? s.quizLabel : s.notesTitle)}
+                              {len ?? (lesson.kind === 'video' ? '' : lesson.kind === 'text' ? s.readingLabel : lesson.kind === 'quiz' ? s.quizLabel : lesson.kind === 'assignment' ? s.assignmentLabel : s.notesTitle)}
                             </span>
                           </span>
                         </button>
@@ -556,6 +557,9 @@ function Stage({
         />
       </StageFrame>
     );
+  }
+  if (lesson.kind === 'assignment') {
+    return <AssignmentStage s={s} purchaseId={purchaseId} lessonId={id} onPassed={() => onFinished(id)} Failure={({ error, onRetry }) => <StageFailure s={s} error={error} onRetry={onRetry} />} />;
   }
   if (lesson.kind === 'quiz') {
     // The server finishes the lesson on the first pass; the page only catches up.

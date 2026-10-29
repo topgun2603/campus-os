@@ -2,6 +2,13 @@
 const en = {
   back: 'Back to the course',
   kicker: 'Text lesson',
+  assignmentKicker: 'Assignment - the brief',
+  takes: 'Learners hand in',
+  takesWords: 'Words',
+  takesFiles: 'Files',
+  suggestedDays: 'Suggested time',
+  noSuggestion: 'None',
+  days: (n: number) => (n === 1 ? '1 day' : n + ' days'),
   write: 'Write',
   preview: 'Preview',
   placeholder:

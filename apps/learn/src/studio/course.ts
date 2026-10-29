@@ -96,7 +96,7 @@ const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (t
 const STATUSES = ['draft', 'published', 'archived'] as const;
 // Text (S4-PUB-14) and quiz (S4-PUB-15) lessons too: a kind missing here is dropped from the
 // builder, and the next playlist save would take it out of the course.
-const KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text', 'quiz'] as const;
+const KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text', 'quiz', 'assignment'] as const;
 
 /** The API's playlist, in position order, with each lesson's film. Unknown kinds are dropped, not guessed. */
 export function readLessons(raw: unknown): StudioLesson[] {

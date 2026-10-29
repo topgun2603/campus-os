@@ -509,3 +509,46 @@ test('the learner quiz and a hand-in go through the BFF; out of attempts is said
   const none = await bff.submitQuiz(purchase, lesson, { answers: {}, idempotencyKey: 'k-2' }, session, ctx(409, { message: 'used' }));
   assert.deepEqual([none.status, none.body.error], [409, 'noAttempts']);
 });
+
+// -------------------------------------------------------- assignments (S4-PUB-16)
+
+test('handing in: checked here, passed through as multipart, a passed assignment refused', async () => {
+  const purchase = 'dddddddd-0000-4000-8000-000000000001';
+  const lesson = 'eeeeeeee-0000-4000-8000-000000000003';
+  const exp = Math.floor(Date.now() / 1000) + 900;
+  const session = { access: `${Buffer.from('{}').toString('base64url')}.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.s`, refresh: 'r', who: { name: 'Asha', kind: 'learner' } };
+  const sent = [];
+  const ctx = (status, body) => ({
+    baseUrl: 'http://api.test',
+    fetch: async (url, init = {}) => {
+      sent.push({ path: new URL(url).pathname, body: init.body, headers: init.headers });
+      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    },
+  });
+  const pdf = new Blob(['%PDF'], { type: '' });
+  const quiet = ctx(200, {});
+  const cases = [
+    [{ body: ' ', files: [], idempotencyKey: 'k' }, 'empty'],
+    [{ body: null, files: [{ blob: new Blob(['x'], { type: 'text/html' }), name: 'x.html' }], idempotencyKey: 'k' }, 'type'],
+    [{ body: null, files: Array.from({ length: 6 }, (_, i) => ({ blob: pdf, name: `${i}.pdf` })), idempotencyKey: 'k' }, 'tooMany'],
+  ];
+  for (const [input, field] of cases) {
+    const r = await bff.handInAssignment(purchase, lesson, input, session, quiet);
+    assert.deepEqual([r.status, r.body.field], [422, field]);
+  }
+  assert.equal(sent.length, 0, 'nothing sent for a refusal');
+
+  const ok = await bff.handInAssignment(purchase, lesson, { body: ' x = 3 ', files: [{ blob: pdf, name: 'work.pdf' }], idempotencyKey: 'k-1' }, session, ctx(201, { brief: 'Do', state: 'submitted', rounds: [{ id: 'r1', round: 1, state: 'submitted', body: 'x = 3', files: [{ id: 'f', name: 'work.pdf', contentType: 'application/pdf', size: 4, url: '/v1/learning/media/g.5' }], submittedAt: '2026-10-29T10:00:00Z' }] }));
+  assert.equal(ok.status, 201, JSON.stringify(ok.body));
+  const last = sent.at(-1);
+  assert.equal(last.path, `/v1/open/purchases/${purchase}/lessons/${lesson}/assignment/submissions`);
+  assert.ok(last.body instanceof FormData);
+  assert.equal(last.body.get('body'), 'x = 3');
+  assert.equal(last.body.get('idempotencyKey'), 'k-1');
+  assert.equal(last.body.get('files').type, 'application/pdf', 'the type from the extension');
+  assert.equal(last.headers['content-type'], undefined, 'the form sets its own boundary');
+  assert.equal(ok.body.rounds[0].files[0].url, '/api/learning/media/g.5');
+
+  const done = await bff.handInAssignment(purchase, lesson, { body: 'more', files: [], idempotencyKey: 'k-2' }, session, ctx(409, { message: 'passed' }));
+  assert.deepEqual([done.status, done.body.error], [409, 'passed']);
+});

@@ -122,7 +122,7 @@ const en = {
 
   // ------------------------------------------------------------ add a lesson
   lessonDialogTitle: 'Add a lesson',
-  lessonDialogBody: (section: string) => `Into “${section}”. A video, a file, a written lesson or a quiz.`,
+  lessonDialogBody: (section: string) => `Into “${section}”. A video, a file, a written lesson, a quiz or an assignment.`,
   lessonType: 'Lesson type',
   typeVideo: 'Video',
   typeFile: 'File',
@@ -131,6 +131,11 @@ const en = {
   typeTextHint: 'Write it here',
   typeQuiz: 'Quiz',
   typeQuizHint: 'Questions, auto-marked',
+  typeAssignment: 'Assignment',
+  typeAssignmentHint: 'Learners hand in work',
+  assignmentNote: 'Give it a title. You write the brief on the next screen; learners hand in words and files, and you review them in Submissions.',
+  createAndBrief: 'Create and write the brief',
+  editBrief: 'Brief',
   quizNote: 'Give it a title. You add the questions on the next screen - one answer, several, true or false, or a short typed answer.',
   createAndBuild: 'Create and add questions',
   editQuiz: 'Questions',

@@ -17,6 +17,7 @@ import {
   Clock3,
   ExternalLink,
   FilePenLine,
+  Inbox,
   Hourglass,
   Landmark,
   LayoutDashboard,
@@ -44,13 +45,14 @@ import type { StudioStrings } from './strings.ts';
 import { StudioAvatar } from './profile.tsx';
 import { STUDIO_SIGN_IN, TEACH_SIGN_UP } from './teach.tsx';
 
-export type StudioPage = 'dashboard' | 'kyc' | 'profile' | 'courses' | 'course' | 'shorts' | 'short' | 'sales' | 'write' | 'quiz';
+export type StudioPage = 'dashboard' | 'kyc' | 'profile' | 'courses' | 'course' | 'shorts' | 'short' | 'sales' | 'write' | 'quiz' | 'assignment' | 'submissions' | 'submission';
 
 // ------------------------------------------------------------------ shell
 
-const NAV: { page: StudioPage | null; key: 'navDashboard' | 'navCourses' | 'navShorts' | 'navPayouts' | 'navSales' | 'navProfile'; href: string | null; Icon: LucideIcon }[] = [
+const NAV: { page: StudioPage | null; key: 'navDashboard' | 'navCourses' | 'navSubmissions' | 'navShorts' | 'navPayouts' | 'navSales' | 'navProfile'; href: string | null; Icon: LucideIcon }[] = [
   { page: 'dashboard', key: 'navDashboard', href: '/studio', Icon: LayoutDashboard },
   { page: 'courses', key: 'navCourses', href: '/studio/courses', Icon: BookOpen },
+  { page: 'submissions', key: 'navSubmissions', href: '/studio/submissions', Icon: Inbox },
   { page: 'shorts', key: 'navShorts', href: '/studio/shorts', Icon: Clapperboard },
   { page: 'kyc', key: 'navPayouts', href: '/studio/kyc', Icon: Landmark },
   { page: 'sales', key: 'navSales', href: '/studio/sales', Icon: ReceiptIndianRupee },
@@ -77,7 +79,7 @@ export function StudioShell({ s, page, name, children }: { s: StudioStrings; pag
           <nav aria-label={s.studio}>
             <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-1 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
               {NAV.map(({ page: p, key, href, Icon }) => {
-                const current = p === page || (p === 'courses' && (page === 'course' || page === 'write' || page === 'quiz')) || (p === 'shorts' && page === 'short');
+                const current = p === page || (p === 'courses' && (page === 'course' || page === 'write' || page === 'quiz' || page === 'assignment')) || (p === 'submissions' && page === 'submission') || (p === 'shorts' && page === 'short');
                 const label = s[key];
                 const inner = (
                   <>

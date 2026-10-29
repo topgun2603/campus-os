@@ -26,6 +26,8 @@ import { readKyc } from './kyc.ts';
 import { apiBase } from '../market.ts';
 import { checkDocumentFile, documentType } from './upload.ts';
 import { questionProblem, readDraftQuiz, toPayload } from '../learning/quiz-model.ts';
+import type { InboxItem } from '../learning/assignment-model.ts';
+import { readInboxItem, readSubmission } from '../learning/assignment-model.ts';
 
 export type CourseError =
   | AuthError
@@ -705,5 +707,131 @@ export async function saveQuizLesson(contentId: unknown, input: unknown, session
     const approved = await api('POST', `/v1/learning/content/${contentId}/review`, { decision: 'approve' });
     if (!approved?.ok && approved?.status !== 409) return apiFailure(approved);
     return result(200, { quiz: saved });
+  });
+}
+
+// ------------------------------------------------------- assignment lessons
+
+/** A new assignment lesson: made with its title and no brief yet (S4-PUB-16). */
+export async function startAssignmentLesson(id: unknown, title: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  const t = clean(title, 200);
+  if (!t) return refuse(422, 'fields', { fields: { title: 'required' } });
+  return asCreator(session, ctx, async (api) => {
+    const courseRes = await api('GET', `/v1/learning/courses/${id}`);
+    if (!courseRes?.ok) return apiFailure(courseRes);
+    const course = readCourseCore(await jsonOf(courseRes));
+    if (!course) return fail(502, 'server');
+    const made = await api('POST', '/v1/learning/content', { kind: 'assignment', title: t, branchId: course.branchId, language: course.language });
+    if (!made?.ok) return apiFailure(made);
+    const contentId = ((await jsonOf(made)) as { id?: unknown } | null)?.id;
+    if (!uuid(contentId)) return fail(502, 'server');
+    return result(201, { contentItemId: contentId });
+  });
+}
+
+export interface AssignmentSettings {
+  acceptsText: boolean;
+  acceptsFiles: boolean;
+  suggestedDays: number | null;
+}
+
+/** The brief for its editor, in the text editor's shape, with what the assignment takes. */
+export async function getAssignmentLesson(contentId: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(contentId)) return refuse(404, 'missing');
+  return asCreator(session, ctx, async (api) => {
+    const item = await api('GET', `/v1/learning/content/${contentId}`);
+    if (!item?.ok) return apiFailure(item);
+    const meta = (await jsonOf(item)) as { title?: unknown; kind?: unknown } | null;
+    if (meta?.kind !== 'assignment') return refuse(404, 'missing');
+    const r = await api('GET', `/v1/learning/content/${contentId}/assignment/edit`);
+    if (!r?.ok) return apiFailure(r);
+    return result(200, assignmentOut(await jsonOf(r), contentId, typeof meta.title === 'string' ? meta.title : ''));
+  });
+}
+
+function assignmentOut(raw: unknown, contentId: string, title: string): { text: StudioText; settings: AssignmentSettings } {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const images: Record<string, string> = {};
+  for (const img of Array.isArray(r['images']) ? (r['images'] as unknown[]) : []) {
+    const i = (img ?? {}) as Record<string, unknown>;
+    if (typeof i['id'] === 'string' && typeof i['url'] === 'string') images[i['id']] = siteMedia(i['url']);
+  }
+  const brief = typeof r['brief'] === 'string' ? r['brief'] : '';
+  return {
+    text: { contentItemId: contentId, title, body: brief, version: typeof r['version'] === 'number' ? r['version'] : 0, wordCount: 0, images },
+    settings: {
+      acceptsText: r['acceptsText'] !== false,
+      acceptsFiles: r['acceptsFiles'] !== false,
+      suggestedDays: typeof r['suggestedDays'] === 'number' ? r['suggestedDays'] : null,
+    },
+  };
+}
+
+/** Saves the brief and what the assignment takes; then the creator approves their own work. */
+export async function saveAssignmentLesson(contentId: unknown, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(contentId)) return refuse(404, 'missing');
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const brief = raw['body'];
+  if (typeof brief !== 'string' || !brief.trim()) return refuse(422, 'fields', { fields: { body: 'required' } });
+  if (brief.length > 20_000) return refuse(422, 'fields', { fields: { body: 'long' } });
+  const acceptsText = raw['acceptsText'] !== false;
+  const acceptsFiles = raw['acceptsFiles'] !== false;
+  if (!acceptsText && !acceptsFiles) return refuse(422, 'fields', { fields: { settings: 'nothing' } });
+  const days = raw['suggestedDays'];
+  const suggestedDays = typeof days === 'number' && Number.isInteger(days) && days >= 1 && days <= 365 ? days : null;
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('PUT', `/v1/learning/content/${contentId}/assignment`, { brief, acceptsText, acceptsFiles, suggestedDays });
+    if (r?.status === 422) return refuse(422, 'fields', { fields: { body: 'empty' } });
+    if (!r?.ok) return apiFailure(r);
+    const saved = await jsonOf(r);
+    const approved = await api('POST', `/v1/learning/content/${contentId}/review`, { decision: 'approve' });
+    if (!approved?.ok && approved?.status !== 409) return apiFailure(approved);
+    return result(200, { ...assignmentOut(saved, contentId, ''), removed: { html: 0, images: 0, links: 0 } });
+  });
+}
+
+/** The teacher's inbox: their school's learners and the network's, waiting or reviewed. */
+export async function listSubmissions(state: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const s = state === 'waiting' || state === 'reviewed' ? state : null;
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('GET', `/v1/learning/assignments/submissions${s ? `?state=${s}` : ''}`);
+    if (!r?.ok) return apiFailure(r);
+    const raw = await jsonOf(r);
+    const items = (Array.isArray(raw) ? raw : []).map(readInboxItem).filter((x): x is InboxItem => x !== null);
+    return result(200, { items });
+  });
+}
+
+export async function getSubmission(id: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('GET', `/v1/learning/assignments/submissions/${id}`);
+    if (!r?.ok) return apiFailure(r);
+    const submission = readSubmission(await jsonOf(r));
+    return submission ? result(200, { submission }) : fail(502, 'server');
+  });
+}
+
+/** A review: passed, or needs work with what to change; checked here first. */
+export async function reviewSubmission(id: unknown, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const decision = raw['decision'] === 'passed' || raw['decision'] === 'needs_work' ? raw['decision'] : null;
+  const feedback = typeof raw['feedback'] === 'string' ? raw['feedback'].trim().slice(0, 5000) : '';
+  const score = raw['scorePct'];
+  const scorePct = typeof score === 'number' && Number.isInteger(score) && score >= 0 && score <= 100 ? score : undefined;
+  if (!decision) return refuse(422, 'fields', { fields: { decision: 'required' } });
+  if (decision === 'needs_work' && !feedback) return refuse(422, 'fields', { fields: { feedback: 'required' } });
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('POST', `/v1/learning/assignments/submissions/${id}/review`, {
+      decision,
+      ...(feedback ? { feedback } : {}),
+      ...(scorePct !== undefined ? { scorePct } : {}),
+    });
+    if (r?.status === 409) return refuse(409, 'already');
+    if (!r?.ok) return apiFailure(r);
+    const submission = readSubmission(await jsonOf(r));
+    return submission ? result(200, { submission }) : fail(502, 'server');
   });
 }

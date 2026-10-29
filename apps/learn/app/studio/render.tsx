@@ -3,6 +3,7 @@ import { StudioApp } from '../../src/studio/app';
 import { CourseBuilderApp, CoursesApp } from '../../src/studio/courses-app';
 import { SalesApp } from '../../src/studio/sales-app';
 import { QuizBuilderApp } from '../../src/studio/quiz-builder';
+import { SubmissionApp, SubmissionsApp } from '../../src/studio/submissions';
 import { TextEditorApp } from '../../src/studio/text-editor';
 import { ShortDetailApp, ShortsApp } from '../../src/studio/shorts-app';
 import { studioStrings } from '../../src/studio/strings';
@@ -22,6 +23,9 @@ const PATHS: Record<StudioPage, string> = {
   sales: '/studio/sales',
   write: '/studio/courses',
   quiz: '/studio/courses',
+  assignment: '/studio/courses',
+  submissions: '/studio/submissions',
+  submission: '/studio/submissions',
 };
 
 /**
@@ -32,7 +36,7 @@ const PATHS: Record<StudioPage, string> = {
  */
 export async function renderStudio(page: StudioPage, courseId?: string, shortId?: string) {
   const [{ locale }, who] = await Promise.all([requestStrings(), currentWho()]);
-  const back = page === 'quiz' && courseId && shortId ? `/studio/courses/${courseId}/quizzes/${shortId}` : page === 'write' && courseId && shortId ? `/studio/courses/${courseId}/lessons/${shortId}` : page === 'course' && courseId ? `/studio/courses/${courseId}` : page === 'short' && shortId ? `/studio/shorts/${shortId}` : PATHS[page];
+  const back = page === 'submission' && shortId ? `/studio/submissions/${shortId}` : page === 'assignment' && courseId && shortId ? `/studio/courses/${courseId}/assignments/${shortId}` : page === 'quiz' && courseId && shortId ? `/studio/courses/${courseId}/quizzes/${shortId}` : page === 'write' && courseId && shortId ? `/studio/courses/${courseId}/lessons/${shortId}` : page === 'course' && courseId ? `/studio/courses/${courseId}` : page === 'short' && shortId ? `/studio/shorts/${shortId}` : PATHS[page];
   if (!who) redirect(`/sign-in?as=teacher&next=${encodeURIComponent(back)}`);
   const s = studioStrings(locale);
   if (who.kind !== 'teacher') {
@@ -47,6 +51,12 @@ export async function renderStudio(page: StudioPage, courseId?: string, shortId?
     <StudioShell s={s} page={page} name={who.name}>
       {page === 'courses' ? (
         <CoursesApp locale={locale} />
+      ) : page === 'submissions' ? (
+        <SubmissionsApp />
+      ) : page === 'submission' && shortId ? (
+        <SubmissionApp id={shortId} />
+      ) : page === 'assignment' && courseId && shortId ? (
+        <TextEditorApp courseId={courseId} lessonId={shortId} mode="assignment" />
       ) : page === 'quiz' && courseId && shortId ? (
         <QuizBuilderApp courseId={courseId} lessonId={shortId} />
       ) : page === 'write' && courseId && shortId ? (

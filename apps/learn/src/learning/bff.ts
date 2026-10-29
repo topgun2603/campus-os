@@ -19,6 +19,7 @@ import { withSession } from '../auth/bff.ts';
 import type { CookieWrite } from '../auth/session.ts';
 import type { Child, CourseLessons, Lesson, LessonKind, LessonTextBody, PlaybackGrant, ProgressPacket, Purchase, PurchaseStatus } from './model.ts';
 import { readLearnerQuiz, readQuizResult } from './quiz-model.ts';
+import { handedInType, MAX_HANDED_IN_BYTES, MAX_HANDED_IN_CHARS, MAX_HANDED_IN_FILES, readLearnerAssignment } from './assignment-model.ts';
 import { isUuid } from './model.ts';
 
 /** What a learning page can be told went wrong. A closed set, each with words of the page's own. */
@@ -38,7 +39,9 @@ const fail = (status: number, error: LearnError, cookies: CookieWrite[] = []): B
 async function call(ctx: BffContext, method: 'GET' | 'POST', path: string, token: string, body?: unknown): Promise<Response | null> {
   const doFetch: FetchLike = ctx.fetch ?? ((input, init) => fetch(input, init));
   const headers: Record<string, string> = { accept: 'application/json', authorization: `Bearer ${token}` };
-  if (body !== undefined) headers['content-type'] = 'application/json';
+  // A form (an assignment's files, S4-PUB-16) goes as it is, with its own boundary and longer to send.
+  const form = body instanceof FormData;
+  if (body !== undefined && !form) headers['content-type'] = 'application/json';
   if (ctx.forwardedFor) headers['x-forwarded-for'] = ctx.forwardedFor;
   if (ctx.userAgent) headers['user-agent'] = ctx.userAgent.slice(0, 300);
   try {
@@ -46,8 +49,8 @@ async function call(ctx: BffContext, method: 'GET' | 'POST', path: string, token
       method,
       headers,
       cache: 'no-store',
-      signal: AbortSignal.timeout(ctx.timeoutMs ?? 8000),
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      signal: AbortSignal.timeout(ctx.timeoutMs ?? (form ? 120_000 : 8000)),
+      ...(body === undefined ? {} : { body: form ? body : JSON.stringify(body) }),
     });
   } catch {
     return null;
@@ -94,7 +97,7 @@ async function jsonOf(response: Response): Promise<unknown> {
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const STATUSES: readonly PurchaseStatus[] = ['pending', 'paid', 'failed', 'refunded'];
-const KINDS: readonly LessonKind[] = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text', 'quiz'];
+const KINDS: readonly LessonKind[] = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text', 'quiz', 'assignment'];
 
 /** Only the fields a page draws, so nothing the API adds later leaks to the browser by default. */
 function purchaseOf(raw: unknown): Purchase | null {
@@ -394,4 +397,55 @@ export async function media(grant: string, range: string | null, ctx: BffContext
   out.set('cache-control', 'private, no-store');
   out.set('x-content-type-options', 'nosniff');
   return new Response(upstream.body, { status: upstream.status, headers: out });
+}
+
+// ------------------------------------------------------------- assignments
+
+/** An assignment of a bought course: the brief and this learner's rounds (S4-PUB-16). */
+export async function lessonAssignment(purchaseId: string, lessonId: string, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!isUuid(purchaseId) || !isUuid(lessonId)) return fail(404, 'notOwned');
+  if (session.who && session.who.kind !== 'learner') return fail(403, 'forbidden');
+  const outcome = await withSession(session, ctx, (t) => call(ctx, 'GET', `/v1/open/purchases/${purchaseId}/lessons/${lessonId}/assignment`, t));
+  if (isResult(outcome)) return outcome;
+  const { response, cookies } = outcome;
+  if (!response || !response.ok) return refusal(response, cookies, 'notFound');
+  return { status: 200, body: { ...readLearnerAssignment(await jsonOf(response)) }, cookies };
+}
+
+/**
+ * Hands work in: words and files, checked here as the API checks them so a
+ * wrong file costs no upload, then passed through as multipart.
+ */
+export async function handInAssignment(
+  purchaseId: string,
+  lessonId: string,
+  input: { body: string | null; files: { blob: Blob; name: string }[]; idempotencyKey: string },
+  session: SessionCookies,
+  ctx: BffContext,
+): Promise<BffResult> {
+  if (!isUuid(purchaseId) || !isUuid(lessonId)) return fail(404, 'notOwned');
+  if (session.who && session.who.kind !== 'learner') return fail(403, 'forbidden');
+  const key = input.idempotencyKey.trim();
+  const body = input.body?.trim() ? input.body.trim() : null;
+  if (!key || key.length > 200) return fail(422, 'fields');
+  if (!body && input.files.length === 0) return { status: 422, body: { error: 'fields', field: 'empty' }, cookies: [] };
+  if ((body?.length ?? 0) > MAX_HANDED_IN_CHARS) return { status: 422, body: { error: 'fields', field: 'long' }, cookies: [] };
+  if (input.files.length > MAX_HANDED_IN_FILES) return { status: 422, body: { error: 'fields', field: 'tooMany' }, cookies: [] };
+  for (const f of input.files) {
+    if (!handedInType({ name: f.name, type: f.blob.type })) return { status: 422, body: { error: 'fields', field: 'type' }, cookies: [] };
+    if (f.blob.size === 0 || f.blob.size > MAX_HANDED_IN_BYTES) return { status: 422, body: { error: 'fields', field: 'size' }, cookies: [] };
+  }
+  const form = new FormData();
+  if (body) form.append('body', body);
+  form.append('idempotencyKey', key);
+  for (const f of input.files) {
+    form.append('files', new Blob([await f.blob.arrayBuffer()], { type: handedInType({ name: f.name, type: f.blob.type }) as string }), f.name.slice(0, 200));
+  }
+  const outcome = await withSession(session, ctx, (t) => call(ctx, 'POST', `/v1/open/purchases/${purchaseId}/lessons/${lessonId}/assignment/submissions`, t, form));
+  if (isResult(outcome)) return outcome;
+  const { response, cookies } = outcome;
+  if (response?.status === 409) return { status: 409, body: { error: 'passed' }, cookies };
+  if (response?.status === 422) return { status: 422, body: { error: 'fields', field: 'refused' }, cookies };
+  if (!response || !response.ok) return refusal(response, cookies, 'notFound');
+  return { status: 201, body: { ...readLearnerAssignment(await jsonOf(response)) }, cookies };
 }

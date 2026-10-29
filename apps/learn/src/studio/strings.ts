@@ -57,6 +57,7 @@ const en = {
   navPayouts: 'KYC & bank',
   navProfile: 'Profile',
   navSales: 'Sales & payouts',
+  navSubmissions: 'Submissions',
   soon: 'Soon',
   viewMarketplace: 'View marketplace',
   studioOf: (name: string) => `${name}’s studio`,

@@ -504,3 +504,63 @@ test('the quiz model: each problem has its name, and a retype keeps what still f
   const short = quizModel.retype(q, 'short');
   assert.equal(quizModel.questionProblem(short), 'accepted');
 });
+
+// ------------------------------------------------------- assignment lessons (S4-PUB-16)
+
+const ASSIGN_ID = 'bbbbbbbb-0000-4000-8000-000000000003';
+const SUB_ID = 'cccccccc-0000-4000-8000-000000000009';
+
+test('an assignment lesson is made as kind assignment, and the builder keeps it', async () => {
+  const api = fakeApi({
+    [`GET /v1/learning/courses/${ID}`]: () => json(course()),
+    'POST /v1/learning/content': () => json({ id: ASSIGN_ID }, 201),
+  });
+  const r = await bff.startAssignmentLesson(ID, 'Your turn', teacher(), api.ctx);
+  assert.equal(r.status, 201);
+  assert.equal(api.sent('POST', '/v1/learning/content')[0].body.kind, 'assignment');
+  const kept = model.readLessons([{ contentItemId: ASSIGN_ID, position: 1, title: 'Your turn', kind: 'assignment', isRequired: true, lockedUntilPreviousComplete: false }]);
+  assert.equal(kept[0].kind, 'assignment');
+});
+
+test('saving a brief: checked here, sent with what it takes, self-approved', async () => {
+  const quiet = fakeApi({});
+  assert.equal((await bff.saveAssignmentLesson(ASSIGN_ID, { body: '  ' }, teacher(), quiet.ctx)).body.fields.body, 'required');
+  assert.equal((await bff.saveAssignmentLesson(ASSIGN_ID, { body: 'Do it', acceptsText: false, acceptsFiles: false }, teacher(), quiet.ctx)).body.fields.settings, 'nothing');
+  assert.equal(quiet.calls.length, 0);
+
+  const api = fakeApi({
+    [`PUT /v1/learning/content/${ASSIGN_ID}/assignment`]: (body) => json({ contentItemId: ASSIGN_ID, version: 2, ...body, images: [{ id: 'img1', url: '/v1/learning/media/g.1' }] }),
+    [`POST /v1/learning/content/${ASSIGN_ID}/review`]: () => json({}, 201),
+  });
+  const r = await bff.saveAssignmentLesson(ASSIGN_ID, { body: '# Solve', acceptsText: true, acceptsFiles: false, suggestedDays: 3 }, teacher(), api.ctx);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(api.sent('PUT', `/v1/learning/content/${ASSIGN_ID}/assignment`)[0].body, { brief: '# Solve', acceptsText: true, acceptsFiles: false, suggestedDays: 3 });
+  assert.deepEqual(r.body.settings, { acceptsText: true, acceptsFiles: false, suggestedDays: 3 });
+  assert.equal(r.body.text.images.img1, '/api/learning/media/g.1');
+  assert.equal(api.sent('POST', `/v1/learning/content/${ASSIGN_ID}/review`).length, 1);
+});
+
+test('the inbox and a submission come through with only the fields drawn', async () => {
+  const item = { id: SUB_ID, source: 'network', assignmentId: ASSIGN_ID, assignmentTitle: 'Your turn', learner: 'Buyer NB-7Q2K', round: 1, state: 'submitted', fileCount: 1, submittedAt: '2026-10-29T10:00:00Z', reviewedAt: null, buyerPhone: '+919800000000' };
+  const api = fakeApi({
+    'GET /v1/learning/assignments/submissions': () => json([item]),
+    [`GET /v1/learning/assignments/submissions/${SUB_ID}`]: () => json({ ...item, brief: 'Do it', body: 'Done', files: [{ id: 'f1', name: 'w.pdf', contentType: 'application/pdf', size: 10, url: '/v1/learning/media/g.2' }], feedback: null, scorePct: null, reviewedBy: null }),
+  });
+  const list = await bff.listSubmissions('waiting', teacher(), api.ctx);
+  assert.equal(list.status, 200);
+  assert.equal(list.body.items[0].learner, 'Buyer NB-7Q2K');
+  assert.doesNotMatch(JSON.stringify(list.body), /9800000000/, 'nothing the page does not draw is passed on');
+  const one = await bff.getSubmission(SUB_ID, teacher(), api.ctx);
+  assert.equal(one.body.submission.files[0].url, '/api/learning/media/g.2');
+});
+
+test('a review: needs work says what, before the API is asked; a second review is refused', async () => {
+  const quiet = fakeApi({});
+  assert.equal((await bff.reviewSubmission(SUB_ID, { decision: 'needs_work', feedback: ' ' }, teacher(), quiet.ctx)).body.fields.feedback, 'required');
+  assert.equal((await bff.reviewSubmission(SUB_ID, { decision: 'maybe' }, teacher(), quiet.ctx)).body.fields.decision, 'required');
+  assert.equal(quiet.calls.length, 0);
+  const api = fakeApi({ [`POST /v1/learning/assignments/submissions/${SUB_ID}/review`]: () => json({ message: 'reviewed' }, 409) });
+  const again = await bff.reviewSubmission(SUB_ID, { decision: 'passed', scorePct: 80 }, teacher(), api.ctx);
+  assert.equal(again.status, 409);
+  assert.deepEqual(api.sent('POST', `/v1/learning/assignments/submissions/${SUB_ID}/review`)[0].body, { decision: 'passed', scorePct: 80 });
+});

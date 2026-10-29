@@ -39,7 +39,7 @@ export interface Library {
   children: Child[];
 }
 
-export type LessonKind = 'video' | 'notes' | 'question_bank' | 'pack' | 'checkpoint' | 'text' | 'quiz';
+export type LessonKind = 'video' | 'notes' | 'question_bank' | 'pack' | 'checkpoint' | 'text' | 'quiz' | 'assignment';
 
 /** A text lesson's body as the reader draws it (S4-PUB-14): picture ids to their links. */
 export interface LessonTextBody {
