@@ -427,3 +427,80 @@ test('the builder keeps every lesson kind, so saving the playlist never drops a 
   );
   assert.deepEqual(lessons.map((l) => l.kind), ['video', 'text', 'quiz']);
 });
+
+// ------------------------------------------------------------- quiz lessons (S4-PUB-15)
+
+const quizModel = await import('../dist-test/learning/quiz-model.js');
+const QUIZ_ID = 'bbbbbbbb-0000-4000-8000-000000000002';
+const goodQuiz = () => ({
+  passMarkPct: 60,
+  maxAttempts: 3,
+  shuffle: false,
+  questions: [
+    { id: 'q1', kind: 'single', prompt: 'The discriminant of x² - 5x + 6?', explanation: '25 - 24', options: ['1', '25'], correctOptions: [0], correctAnswer: null, acceptedAnswers: [], points: 1 },
+    { id: 'q2', kind: 'short', prompt: 'Name it.', explanation: '', options: [], correctOptions: [], correctAnswer: null, acceptedAnswers: ['Discriminant', ' '], points: 2 },
+  ],
+});
+
+test('a quiz lesson is made as kind quiz', async () => {
+  const api = fakeApi({
+    [`GET /v1/learning/courses/${ID}`]: () => json(course()),
+    'POST /v1/learning/content': () => json({ id: QUIZ_ID }, 201),
+  });
+  const r = await bff.startQuizLesson(ID, 'Check yourself', teacher(), api.ctx);
+  assert.equal(r.status, 201);
+  assert.equal(api.sent('POST', '/v1/learning/content')[0].body.kind, 'quiz');
+});
+
+test('a quiz with a faulty question is refused here, the question named, before the API is asked', async () => {
+  const api = fakeApi({});
+  const bad = goodQuiz();
+  bad.questions[0].correctOptions = [];
+  const r = await bff.saveQuizLesson(QUIZ_ID, bad, teacher(), api.ctx);
+  assert.equal(r.status, 422);
+  assert.deepEqual(r.body.faults, { 0: 'noRight' });
+  assert.equal(api.calls.length, 0);
+  assert.equal((await bff.saveQuizLesson(QUIZ_ID, { ...goodQuiz(), questions: [] }, teacher(), api.ctx)).body.fields.questions, 'none');
+});
+
+test('saving sends the API its shape, trims, self-approves, and returns the saved quiz', async () => {
+  const api = fakeApi({
+    [`PUT /v1/learning/content/${QUIZ_ID}/quiz`]: (body) => json({ contentItemId: QUIZ_ID, version: 4, ...body }),
+    [`POST /v1/learning/content/${QUIZ_ID}/review`]: () => json({}, 201),
+  });
+  const r = await bff.saveQuizLesson(QUIZ_ID, goodQuiz(), teacher(), api.ctx);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const sent = api.sent('PUT', `/v1/learning/content/${QUIZ_ID}/quiz`)[0].body;
+  assert.deepEqual(sent.questions[1].acceptedAnswers, ['Discriminant'], 'empty accepted answers dropped');
+  assert.equal(sent.questions[0].acceptedAnswers, undefined, 'a choice question sends no accepted answers');
+  assert.equal(sent.questions[1].explanation, null);
+  assert.equal(r.body.quiz.version, 4);
+  assert.equal(api.sent('POST', `/v1/learning/content/${QUIZ_ID}/review`).length, 1);
+});
+
+test('the API refusing a quiz comes back with its words', async () => {
+  const api = fakeApi({ [`PUT /v1/learning/content/${QUIZ_ID}/quiz`]: () => json({ message: 'Question 2: mark the right answer.' }, 422) });
+  const r = await bff.saveQuizLesson(QUIZ_ID, goodQuiz(), teacher(), api.ctx);
+  assert.equal(r.status, 422);
+  assert.equal(r.body.message, 'Question 2: mark the right answer.');
+});
+
+test('the quiz model: each problem has its name, and a retype keeps what still fits', () => {
+  const q = quizModel.blankQuestion('single');
+  assert.equal(quizModel.questionProblem(q), 'prompt');
+  q.prompt = 'x';
+  assert.equal(quizModel.questionProblem(q), 'options');
+  q.options = ['a', 'b'];
+  assert.equal(quizModel.questionProblem(q), 'noRight');
+  q.correctOptions = [0, 1];
+  assert.equal(quizModel.questionProblem(q), 'oneRight');
+  const multi = quizModel.retype(q, 'multiple');
+  assert.deepEqual([multi.prompt, multi.options, multi.correctOptions], ['x', ['a', 'b'], [0, 1]]);
+  assert.equal(quizModel.questionProblem(multi), null);
+  const back = quizModel.retype(multi, 'single');
+  assert.deepEqual(back.correctOptions, [0], 'one answer keeps the first');
+  const tf = quizModel.retype(q, 'true_false');
+  assert.deepEqual([tf.options, tf.correctAnswer], [[], true]);
+  const short = quizModel.retype(q, 'short');
+  assert.equal(quizModel.questionProblem(short), 'accepted');
+});

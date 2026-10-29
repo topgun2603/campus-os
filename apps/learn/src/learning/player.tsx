@@ -33,6 +33,7 @@ import {
   ExternalLink,
   FileText,
   Keyboard,
+  ListChecks,
   Lock,
   Maximize,
   Minimize,
@@ -52,6 +53,7 @@ import type { Locale } from '../i18n.ts';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
+import { postJson } from '../auth/client.ts';
 import { Spinner } from '../ui/motion.tsx';
 import type { LoadError } from './client.ts';
 import { getJson, progressStore, recentCourses, rememberOpened, syncProgress } from './client.ts';
@@ -60,6 +62,9 @@ import { loadHls, preferHlsJs } from './hls.ts';
 import { playerHref } from './library.tsx';
 import type { CourseLessons, GrantOutcome, Lesson, LessonTextBody, PlaybackGrant } from './model.ts';
 import { LessonText } from './lesson-text.tsx';
+import type { LearnerQuiz, QuizAnswer, QuizResult } from './quiz-model.ts';
+import { answeredAll } from './quiz-model.ts';
+import { QuizQuestions, QuizResultView } from './quiz-view.tsx';
 import {
   clock,
   continueLesson,
@@ -269,7 +274,7 @@ export function PlayerView({
       ) : (
         <div className="mx-auto max-w-[1680px] lg:grid lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
           <div className="min-w-0">
-            <div className={lesson?.kind === 'text' ? 'bg-muted/40' : 'bg-ink'}>{stage ?? <div className="aspect-video w-full" />}</div>
+            <div className={lesson?.kind === 'text' || lesson?.kind === 'quiz' ? 'bg-muted/40' : 'bg-ink'}>{stage ?? <div className="aspect-video w-full" />}</div>
             {lesson ? (
               <div className="px-4 pb-10 pt-6 sm:px-6 lg:px-10">
                 <p className="text-sm font-semibold text-muted-foreground">
@@ -442,8 +447,8 @@ export function Curriculum({ s, lessons, currentId, onSelect }: { s: LearnString
                               {lesson.title}
                             </span>
                             <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                              {lesson.kind === 'video' ? <PlayCircle className="size-3.5" aria-hidden="true" /> : lesson.kind === 'text' ? <BookOpenText className="size-3.5" aria-hidden="true" /> : <FileText className="size-3.5" aria-hidden="true" />}
-                              {len ?? (lesson.kind === 'video' ? '' : lesson.kind === 'text' ? s.readingLabel : s.notesTitle)}
+                              {lesson.kind === 'video' ? <PlayCircle className="size-3.5" aria-hidden="true" /> : lesson.kind === 'text' ? <BookOpenText className="size-3.5" aria-hidden="true" /> : lesson.kind === 'quiz' ? <ListChecks className="size-3.5" aria-hidden="true" /> : <FileText className="size-3.5" aria-hidden="true" />}
+                              {len ?? (lesson.kind === 'video' ? '' : lesson.kind === 'text' ? s.readingLabel : lesson.kind === 'quiz' ? s.quizLabel : s.notesTitle)}
                             </span>
                           </span>
                         </button>
@@ -552,6 +557,10 @@ function Stage({
       </StageFrame>
     );
   }
+  if (lesson.kind === 'quiz') {
+    // The server finishes the lesson on the first pass; the page only catches up.
+    return <QuizStage s={s} purchaseId={purchaseId} lessonId={id} onPassed={() => onFinished(id)} />;
+  }
   if (lesson.kind === 'text') {
     return (
       <TextStage
@@ -617,6 +626,148 @@ function Stage({
       onFailed={(error) => setMedia({ state: 'failed', error })}
       onRenewed={(grant) => setMedia({ state: 'ready', grant })}
     />
+  );
+}
+
+type QuizLoad =
+  | { state: 'loading' }
+  | { state: 'ready'; quiz: LearnerQuiz }
+  | { state: 'empty' }
+  | { state: 'failed'; error: LoadError };
+
+type Handing = { state: 'idle' } | { state: 'sending' } | { state: 'kept' } | { state: 'failed' };
+type KeptAnswers = { answers: Record<string, QuizAnswer>; attemptKey: string };
+
+const answersKey = (purchaseId: string, lessonId: string) => `learn.quiz.${purchaseId}.${lessonId}`;
+function keep(key: string, value: KeptAnswers | null): void {
+  try {
+    if (value) window.localStorage.setItem(key, JSON.stringify(value));
+    else window.localStorage.removeItem(key);
+  } catch {
+    // Private mode: the answers live only in this tab.
+  }
+}
+function keptAnswers(key: string): KeptAnswers | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as KeptAnswers) : null;
+  } catch {
+    return null;
+  }
+}
+const newAttemptKey = (): string =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `a${Date.now()}${Math.random().toString(36).slice(2)}`;
+
+/**
+ * A quiz (S4-PUB-15): every question on one page, handed in once, marked on
+ * the server. The answers and this attempt's key are kept on the device
+ * until the result comes back, so a dropped connection loses nothing and a
+ * retry is the same attempt, counted once.
+ */
+function QuizStage({ s, purchaseId, lessonId, onPassed }: { s: LearnStrings; purchaseId: string; lessonId: string; onPassed: () => void }) {
+  const storeKey = answersKey(purchaseId, lessonId);
+  const [load, setLoad] = useState<QuizLoad>({ state: 'loading' });
+  const [answers, setAnswers] = useState<Record<string, QuizAnswer>>({});
+  const [attemptKey, setAttemptKey] = useState('');
+  const [handing, setHanding] = useState<Handing>({ state: 'idle' });
+  const [result, setResult] = useState<QuizResult | null>(null);
+
+  const fetchQuiz = useCallback(() => {
+    setLoad({ state: 'loading' });
+    void getJson<LearnerQuiz>(`/api/learning/purchases/${purchaseId}/lessons/${lessonId}/quiz`).then((r) => {
+      if (r.ok) setLoad({ state: 'ready', quiz: r.data });
+      else setLoad(r.error === 'notFound' ? { state: 'empty' } : { state: 'failed', error: r.error });
+    });
+  }, [purchaseId, lessonId]);
+
+  useEffect(() => {
+    const saved = keptAnswers(storeKey);
+    setAnswers(saved?.answers ?? {});
+    setAttemptKey(saved?.attemptKey ?? newAttemptKey());
+    fetchQuiz();
+  }, [fetchQuiz, storeKey]);
+
+  const answer = (qid: string, a: QuizAnswer) =>
+    setAnswers((now) => {
+      const next = { ...now, [qid]: a };
+      keep(storeKey, { answers: next, attemptKey });
+      return next;
+    });
+
+  const handIn = async () => {
+    setHanding({ state: 'sending' });
+    keep(storeKey, { answers, attemptKey });
+    const r = await postJson<QuizResult>(`/api/learning/purchases/${purchaseId}/lessons/${lessonId}/quiz/attempts`, { answers, idempotencyKey: attemptKey });
+    if (!r.ok) {
+      if (r.error === 'offline') return setHanding({ state: 'kept' });
+      if ((r.error as string) === 'noAttempts') {
+        setHanding({ state: 'idle' });
+        return fetchQuiz();
+      }
+      return setHanding({ state: 'failed' });
+    }
+    keep(storeKey, null);
+    setHanding({ state: 'idle' });
+    setResult(r.data);
+    if (r.data.passed) onPassed();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const again = () => {
+    setResult(null);
+    setAnswers({});
+    setAttemptKey(newAttemptKey());
+    keep(storeKey, null);
+    fetchQuiz();
+  };
+
+  if (load.state === 'failed') return <StageFailure s={s} error={load.error} onRetry={fetchQuiz} />;
+  const quiz = load.state === 'ready' ? load.quiz : null;
+  const noneLeft = quiz?.attemptsLeft === 0;
+  const complete = quiz ? answeredAll(quiz.questions, answers) : false;
+  return (
+    <div data-state={load.state === 'ready' ? (result ? 'result' : 'quiz') : load.state} className="bg-muted/40 px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mx-auto max-w-[760px]">
+        {load.state === 'loading' ? (
+          <div aria-busy="true" className="grid gap-4">
+            <span className="sr-only">{s.playerLoading}</span>
+            <Skeleton className="h-6" width="40%" />
+            <Skeleton className="h-[180px] w-full rounded-card" />
+            <Skeleton className="h-[180px] w-full rounded-card" />
+          </div>
+        ) : !quiz || quiz.questions.length === 0 ? (
+          <p className="rounded-card border bg-card px-6 py-12 text-center text-muted-foreground" data-state="empty">
+            {s.quizEmpty}
+          </p>
+        ) : result ? (
+          <QuizResultView t={s} questions={quiz.questions} result={result} passMarkPct={quiz.passMarkPct} onRetry={again} />
+        ) : (
+          <>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                <ListChecks className="size-4 text-primary" aria-hidden="true" />
+                {s.quizIntro(quiz.questions.length, quiz.passMarkPct)}
+                {quiz.attemptsLeft !== null ? ` · ${quiz.attemptsLeft > 0 ? s.quizAttemptsLeft(quiz.attemptsLeft) : s.quizNoAttempts}` : ''}
+              </p>
+              {quiz.best ? <p className="text-sm font-bold text-primary">{s.quizBest(quiz.best.scorePct, quiz.best.passed)}</p> : null}
+            </div>
+            <QuizQuestions t={s} questions={quiz.questions} answers={answers} onAnswer={answer} disabled={handing.state === 'sending' || noneLeft} />
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-card border bg-card p-4 shadow-soft">
+              <p
+                className={cn('text-sm', handing.state === 'kept' || handing.state === 'failed' ? 'font-semibold text-destructive' : 'text-muted-foreground')}
+                role="status"
+              >
+                {handing.state === 'kept' ? s.quizKept : handing.state === 'failed' ? s.quizFailed : noneLeft ? s.quizNoAttempts : complete ? '' : s.quizAnswerAll}
+              </p>
+              <Button onClick={() => void handIn()} disabled={noneLeft || handing.state === 'sending' || !complete}>
+                {handing.state === 'sending' ? <Spinner className="[&_svg]:size-4" /> : <Check aria-hidden="true" />}
+                {handing.state === 'sending' ? s.quizSubmitting : s.quizSubmit}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 

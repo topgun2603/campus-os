@@ -435,3 +435,77 @@ test('the learner\'s text lesson comes through with its pictures served by this 
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual(r.body, { body: '# Hi', version: 2, wordCount: 1, images: { [PIC]: '/api/learning/media/eyJ0IjoiYSJ9.c2lnbmF0dXJlX3NpZ25hdHVyZQ' } });
 });
+
+// -------------------------------------------------------- quizzes (S4-PUB-15)
+
+const { QuizQuestions, QuizResultView } = await import('../dist-test/learning/quiz-view.js');
+const qs = [
+  { id: 'q1', kind: 'single', prompt: 'Pick one', options: [{ id: 'a', text: 'One' }, { id: 'b', text: 'Two' }], points: 1 },
+  { id: 'q2', kind: 'multiple', prompt: 'Pick some', options: [{ id: 'a', text: 'Red' }, { id: 'b', text: 'Blue' }], points: 2 },
+  { id: 'q3', kind: 'true_false', prompt: 'Sky is blue', options: [], points: 1 },
+  { id: 'q4', kind: 'short', prompt: 'Name it', options: [], points: 1 },
+];
+
+test('a quiz draws every kind, the chosen answers checked, and nothing of a key', () => {
+  const out = html(createElement(QuizQuestions, { t: learnStrings('en'), questions: qs, answers: { q1: 'b', q2: ['a'], q3: false, q4: 'x' } }));
+  assert.match(out, /Question 1 of 4/);
+  assert.match(out, /role="radio" aria-checked="true" data-option="b"/);
+  assert.match(out, /role="checkbox" aria-checked="true" data-option="a"/);
+  assert.match(out, /aria-checked="true" data-option="false"/);
+  assert.match(out, /value="x"/);
+  assert.match(out, /Choose every right answer/);
+});
+
+test('the result says the score, each question right or wrong, the key and the explanation', () => {
+  const result = {
+    attemptId: 'a1',
+    scorePct: 40,
+    earned: 2,
+    total: 5,
+    passed: false,
+    attemptsLeft: 1,
+    questions: [
+      { id: 'q1', right: false, yourAnswer: 'b', correctOptions: ['a'], correctAnswer: null, acceptedAnswers: [], explanation: 'Because one.' },
+      { id: 'q2', right: true, yourAnswer: ['a'], correctOptions: ['a'], correctAnswer: null, acceptedAnswers: [], explanation: null },
+      { id: 'q3', right: false, yourAnswer: null, correctOptions: [], correctAnswer: true, acceptedAnswers: [], explanation: null },
+      { id: 'q4', right: false, yourAnswer: 'y', correctOptions: [], correctAnswer: null, acceptedAnswers: ['Name', 'the name'], explanation: null },
+    ],
+  };
+  const out = html(createElement(QuizResultView, { t: learnStrings('en'), questions: qs, result, passMarkPct: 60, onRetry: () => {} }));
+  assert.match(out, /You scored 40%/);
+  assert.match(out, /Not passed yet. 60% passes/);
+  assert.match(out, /1 attempt left/);
+  assert.match(out, /data-reveal="q1" data-right="false"/);
+  assert.match(out, /Right answer:[^]*?One/);
+  assert.match(out, /Because one\./);
+  assert.match(out, /No answer/);
+  assert.match(out, /Name \/ the name/);
+  assert.match(out, /Try again/);
+});
+
+test('the learner quiz and a hand-in go through the BFF; out of attempts is said so', async () => {
+  const purchase = 'dddddddd-0000-4000-8000-000000000001';
+  const lesson = 'eeeeeeee-0000-4000-8000-000000000002';
+  const exp = Math.floor(Date.now() / 1000) + 900;
+  const session = { access: `${Buffer.from('{}').toString('base64url')}.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.s`, refresh: 'r', who: { name: 'Asha', kind: 'learner' } };
+  const sent = [];
+  const ctx = (status, body) => ({
+    baseUrl: 'http://api.test',
+    fetch: async (url, init = {}) => {
+      sent.push({ path: new URL(url).pathname, body: init.body ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    },
+  });
+  const quiz = await bff.lessonQuiz(purchase, lesson, session, ctx(200, { version: 1, passMarkPct: 60, maxAttempts: null, attemptsUsed: 0, attemptsLeft: null, best: null, questions: qs }));
+  assert.equal(quiz.status, 200);
+  assert.equal(quiz.body.questions.length, 4);
+  assert.equal(sent.at(-1).path, `/v1/open/purchases/${purchase}/lessons/${lesson}/quiz`);
+
+  const noKey = await bff.submitQuiz(purchase, lesson, { answers: {} }, session, ctx(200, {}));
+  assert.equal(noKey.status, 422, 'an attempt needs its key');
+  const done = await bff.submitQuiz(purchase, lesson, { answers: { q1: 'a' }, idempotencyKey: 'k-1' }, session, ctx(200, { attemptId: 'x', scorePct: 100, earned: 1, total: 1, passed: true, attemptsLeft: null, questions: [] }));
+  assert.equal(done.status, 200);
+  assert.deepEqual(sent.at(-1).body, { answers: { q1: 'a' }, idempotencyKey: 'k-1' });
+  const none = await bff.submitQuiz(purchase, lesson, { answers: {}, idempotencyKey: 'k-2' }, session, ctx(409, { message: 'used' }));
+  assert.deepEqual([none.status, none.body.error], [409, 'noAttempts']);
+});

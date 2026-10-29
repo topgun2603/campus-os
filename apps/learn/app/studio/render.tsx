@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { StudioApp } from '../../src/studio/app';
 import { CourseBuilderApp, CoursesApp } from '../../src/studio/courses-app';
 import { SalesApp } from '../../src/studio/sales-app';
+import { QuizBuilderApp } from '../../src/studio/quiz-builder';
 import { TextEditorApp } from '../../src/studio/text-editor';
 import { ShortDetailApp, ShortsApp } from '../../src/studio/shorts-app';
 import { studioStrings } from '../../src/studio/strings';
@@ -20,6 +21,7 @@ const PATHS: Record<StudioPage, string> = {
   short: '/studio/shorts',
   sales: '/studio/sales',
   write: '/studio/courses',
+  quiz: '/studio/courses',
 };
 
 /**
@@ -30,7 +32,7 @@ const PATHS: Record<StudioPage, string> = {
  */
 export async function renderStudio(page: StudioPage, courseId?: string, shortId?: string) {
   const [{ locale }, who] = await Promise.all([requestStrings(), currentWho()]);
-  const back = page === 'write' && courseId && shortId ? `/studio/courses/${courseId}/lessons/${shortId}` : page === 'course' && courseId ? `/studio/courses/${courseId}` : page === 'short' && shortId ? `/studio/shorts/${shortId}` : PATHS[page];
+  const back = page === 'quiz' && courseId && shortId ? `/studio/courses/${courseId}/quizzes/${shortId}` : page === 'write' && courseId && shortId ? `/studio/courses/${courseId}/lessons/${shortId}` : page === 'course' && courseId ? `/studio/courses/${courseId}` : page === 'short' && shortId ? `/studio/shorts/${shortId}` : PATHS[page];
   if (!who) redirect(`/sign-in?as=teacher&next=${encodeURIComponent(back)}`);
   const s = studioStrings(locale);
   if (who.kind !== 'teacher') {
@@ -45,6 +47,8 @@ export async function renderStudio(page: StudioPage, courseId?: string, shortId?
     <StudioShell s={s} page={page} name={who.name}>
       {page === 'courses' ? (
         <CoursesApp locale={locale} />
+      ) : page === 'quiz' && courseId && shortId ? (
+        <QuizBuilderApp courseId={courseId} lessonId={shortId} />
       ) : page === 'write' && courseId && shortId ? (
         <TextEditorApp courseId={courseId} lessonId={shortId} />
       ) : page === 'sales' ? (

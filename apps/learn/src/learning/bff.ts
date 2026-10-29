@@ -18,6 +18,7 @@ import type { BffContext, BffResult, SessionCookies } from '../auth/bff.ts';
 import { withSession } from '../auth/bff.ts';
 import type { CookieWrite } from '../auth/session.ts';
 import type { Child, CourseLessons, Lesson, LessonKind, LessonTextBody, PlaybackGrant, ProgressPacket, Purchase, PurchaseStatus } from './model.ts';
+import { readLearnerQuiz, readQuizResult } from './quiz-model.ts';
 import { isUuid } from './model.ts';
 
 /** What a learning page can be told went wrong. A closed set, each with words of the page's own. */
@@ -93,7 +94,7 @@ async function jsonOf(response: Response): Promise<unknown> {
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const STATUSES: readonly PurchaseStatus[] = ['pending', 'paid', 'failed', 'refunded'];
-const KINDS: readonly LessonKind[] = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text'];
+const KINDS: readonly LessonKind[] = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text', 'quiz'];
 
 /** Only the fields a page draws, so nothing the API adds later leaks to the browser by default. */
 function purchaseOf(raw: unknown): Purchase | null {
@@ -275,6 +276,39 @@ export async function lessonText(purchaseId: string, lessonId: string, session: 
   }
   const text: LessonTextBody = { body: str(r['body']) ?? '', version: num(r['version'], 0), wordCount: num(r['wordCount'], 0), images };
   return { status: 200, body: { ...text }, cookies };
+}
+
+/** A quiz of a bought course, without its key (S4-PUB-15). */
+export async function lessonQuiz(purchaseId: string, lessonId: string, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!isUuid(purchaseId) || !isUuid(lessonId)) return fail(404, 'notOwned');
+  if (session.who && session.who.kind !== 'learner') return fail(403, 'forbidden');
+  const outcome = await withSession(session, ctx, (t) => call(ctx, 'GET', `/v1/open/purchases/${purchaseId}/lessons/${lessonId}/quiz`, t));
+  if (isResult(outcome)) return outcome;
+  const { response, cookies } = outcome;
+  if (!response || !response.ok) return refusal(response, cookies, 'notFound');
+  return { status: 200, body: { ...readLearnerQuiz(await jsonOf(response)) }, cookies };
+}
+
+/**
+ * Hands in an attempt. The idempotency key comes from the page, made once per
+ * attempt, so a retry after a dropped connection is the same attempt.
+ */
+export async function submitQuiz(purchaseId: string, lessonId: string, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!isUuid(purchaseId) || !isUuid(lessonId)) return fail(404, 'notOwned');
+  if (session.who && session.who.kind !== 'learner') return fail(403, 'forbidden');
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const key = typeof raw['idempotencyKey'] === 'string' ? raw['idempotencyKey'].trim() : '';
+  const answers = raw['answers'] && typeof raw['answers'] === 'object' && !Array.isArray(raw['answers']) ? raw['answers'] : null;
+  if (!key || key.length > 200 || !answers) return fail(422, 'fields');
+  const outcome = await withSession(session, ctx, (t) =>
+    call(ctx, 'POST', `/v1/open/purchases/${purchaseId}/lessons/${lessonId}/quiz/attempts`, t, { answers, idempotencyKey: key }),
+  );
+  if (isResult(outcome)) return outcome;
+  const { response, cookies } = outcome;
+  if (response?.status === 409) return { status: 409, body: { error: 'noAttempts' }, cookies };
+  if (!response || !response.ok) return refusal(response, cookies, 'notFound');
+  const result = readQuizResult(await jsonOf(response));
+  return result ? { status: 200, body: { ...result }, cookies } : fail(502, 'server', cookies);
 }
 
 // ------------------------------------------------------------- progress

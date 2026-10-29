@@ -20,7 +20,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities';
 import { moveLessonTo, renameSection, reorderSections, runningTime } from '@ai-school/authoring';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpenText, Check, Clock3, FileText, Film, PencilRuler, Smartphone, FolderPlus, GripVertical, PencilLine, Plus, RotateCcw, Trash2, UploadCloud, WifiOff, X } from 'lucide-react';
+import { BookOpenText, Check, ListChecks, Clock3, FileText, Film, PencilRuler, Smartphone, FolderPlus, GripVertical, PencilLine, Plus, RotateCcw, Trash2, UploadCloud, WifiOff, X } from 'lucide-react';
 import { createContext, useContext, useId, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
@@ -38,7 +38,7 @@ import { checkDocumentFile, checkVideoFile, DOCUMENT_ACCEPT, probeDuration, titl
 export interface UploadItem {
   key: string;
   /** A film to the video service, a file through this site to the API (S4-PUB-13), or a lesson to write (S4-PUB-14). */
-  kind: 'video' | 'file' | 'text';
+  kind: 'video' | 'file' | 'text' | 'quiz';
   title: string;
   section: string | null;
   file: File | null;
@@ -52,7 +52,7 @@ export interface UploadItem {
 }
 
 export interface NewLesson {
-  kind: 'video' | 'file' | 'text';
+  kind: 'video' | 'file' | 'text' | 'quiz';
   title: string;
   /** None for a text lesson: it is written after it is made. */
   file: File | null;
@@ -529,6 +529,8 @@ function LessonFace({ cs, lesson, label, handle, actions }: { cs: CourseStrings;
           <Film className="size-[18px]" aria-hidden="true" />
         ) : lesson.kind === 'text' ? (
           <BookOpenText className="size-[18px]" aria-hidden="true" />
+        ) : lesson.kind === 'quiz' ? (
+          <ListChecks className="size-[18px]" aria-hidden="true" />
         ) : (
           <FileText className="size-[18px]" aria-hidden="true" />
         )}
@@ -555,7 +557,16 @@ function LessonFace({ cs, lesson, label, handle, actions }: { cs: CourseStrings;
           ) : null}
         </p>
       </div>
-      {lesson.kind === 'text' ? (
+      {lesson.kind === 'quiz' ? (
+        <a
+          href={courseId ? `/studio/courses/${courseId}/quizzes/${lesson.contentItemId}` : undefined}
+          data-part="edit-quiz"
+          className="inline-flex flex-none items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-[13px] font-bold text-secondary-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+        >
+          <ListChecks className="size-3.5" aria-hidden="true" />
+          {cs.editQuiz}
+        </a>
+      ) : lesson.kind === 'text' ? (
         <a
           href={courseId ? `/studio/courses/${courseId}/lessons/${lesson.contentItemId}` : undefined}
           data-part="write"
@@ -752,8 +763,8 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
             type="submit"
             disabled={picked !== null && 'reading' in picked}
           >
-            {kind === 'text' ? <PencilRuler aria-hidden="true" /> : <UploadCloud aria-hidden="true" />}
-            {kind === 'text' ? cs.createAndWrite : cs.upload}
+            {kind === 'text' ? <PencilRuler aria-hidden="true" /> : kind === 'quiz' ? <ListChecks aria-hidden="true" /> : <UploadCloud aria-hidden="true" />}
+            {kind === 'text' ? cs.createAndWrite : kind === 'quiz' ? cs.createAndBuild : cs.upload}
           </Button>
         </>
       }
@@ -764,7 +775,7 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
         onSubmit={(e) => {
           e.preventDefault();
           setTried(true);
-          if (kind === 'text') {
+          if (kind === 'text' || kind === 'quiz') {
             if (!title.trim()) return;
             onAdd({ kind, title: title.trim(), file: null, durationSeconds: 0, section });
             reset();
@@ -775,12 +786,13 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
           reset();
         }}
       >
-        <div role="radiogroup" aria-label={cs.lessonType} className="grid gap-2 sm:grid-cols-3">
+        <div role="radiogroup" aria-label={cs.lessonType} className="grid grid-cols-2 gap-2">
           {(
             [
               ['video', Film, cs.typeVideo, cs.typeVideoHint],
               ['file', FileText, cs.typeFile, cs.typeFileHint],
               ['text', BookOpenText, cs.typeText, cs.typeTextHint],
+              ['quiz', ListChecks, cs.typeQuiz, cs.typeQuizHint],
             ] as const
           ).map(([k, Icon, label, hint]) => (
             <button
@@ -809,10 +821,10 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
             </button>
           ))}
         </div>
-        {kind === 'text' ? (
+        {kind === 'text' || kind === 'quiz' ? (
           <p data-part="text-note" className="flex items-start gap-3 rounded-[18px] border bg-secondary/50 px-4 py-3.5 text-sm leading-relaxed text-secondary-foreground">
             <BookOpenText className="mt-0.5 size-[18px] flex-none" aria-hidden="true" />
-            {cs.textNote}
+            {kind === 'quiz' ? cs.quizNote : cs.textNote}
           </p>
         ) : (
         <div
@@ -874,7 +886,7 @@ function LessonDialog({ cs, open, section, onOpenChange, onAdd }: { cs: CourseSt
           />
         </div>
         )}
-        {kind !== 'text' && fileProblem ? (
+        {kind !== 'text' && kind !== 'quiz' && fileProblem ? (
           <p className="-mt-3 text-[13px] font-medium text-destructive" role="alert">
             {fileProblem}
           </p>

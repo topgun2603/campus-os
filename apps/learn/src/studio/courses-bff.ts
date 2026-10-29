@@ -25,6 +25,7 @@ import { checkPrice, isLanguage, readCategories, readCourseCore, readReview, MIN
 import { readKyc } from './kyc.ts';
 import { apiBase } from '../market.ts';
 import { checkDocumentFile, documentType } from './upload.ts';
+import { questionProblem, readDraftQuiz, toPayload } from '../learning/quiz-model.ts';
 
 export type CourseError =
   | AuthError
@@ -630,5 +631,79 @@ export async function uploadTextImage(contentId: unknown, file: Blob | null, nam
     const raw = ((await jsonOf(r)) ?? {}) as Record<string, unknown>;
     if (!uuid(raw['id']) || typeof raw['url'] !== 'string') return fail(502, 'server');
     return result(201, { id: raw['id'], url: siteMedia(raw['url']), markdown: `![](image:${raw['id']})` });
+  });
+}
+
+// ------------------------------------------------------------- quiz lessons
+
+/** A new quiz lesson: made with its title and no questions yet (S4-PUB-15). */
+export async function startQuizLesson(id: unknown, title: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  const t = clean(title, 200);
+  if (!t) return refuse(422, 'fields', { fields: { title: 'required' } });
+  return asCreator(session, ctx, async (api) => {
+    const courseRes = await api('GET', `/v1/learning/courses/${id}`);
+    if (!courseRes?.ok) return apiFailure(courseRes);
+    const course = readCourseCore(await jsonOf(courseRes));
+    if (!course) return fail(502, 'server');
+    const made = await api('POST', '/v1/learning/content', { kind: 'quiz', title: t, branchId: course.branchId, language: course.language });
+    if (!made?.ok) return apiFailure(made);
+    const contentId = ((await jsonOf(made)) as { id?: unknown } | null)?.id;
+    if (!uuid(contentId)) return fail(502, 'server');
+    return result(201, { contentItemId: contentId });
+  });
+}
+
+/** The quiz for its builder: the title, the questions with their key, and how each has gone. */
+export async function getQuizLesson(contentId: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(contentId)) return refuse(404, 'missing');
+  return asCreator(session, ctx, async (api) => {
+    const item = await api('GET', `/v1/learning/content/${contentId}`);
+    if (!item?.ok) return apiFailure(item);
+    const meta = (await jsonOf(item)) as { title?: unknown; kind?: unknown } | null;
+    if (meta?.kind !== 'quiz') return refuse(404, 'missing');
+    const [edit, stats] = await Promise.all([
+      api('GET', `/v1/learning/content/${contentId}/quiz/edit`),
+      api('GET', `/v1/learning/content/${contentId}/quiz/stats`),
+    ]);
+    if (!edit?.ok) return apiFailure(edit);
+    const quiz = readDraftQuiz(await jsonOf(edit));
+    const s = stats?.ok ? ((await jsonOf(stats)) as Record<string, unknown> | null) : null;
+    const questionStats = Array.isArray(s?.['questions'])
+      ? (s['questions'] as Record<string, unknown>[]).map((q) => ({ id: typeof q['id'] === 'string' ? q['id'] : '', attempts: Number(q['attempts'] ?? 0), right: Number(q['right'] ?? 0) }))
+      : [];
+    return result(200, {
+      title: typeof meta.title === 'string' ? meta.title : '',
+      quiz,
+      stats: { attempts: Number(s?.['attempts'] ?? 0), passed: Number(s?.['passed'] ?? 0), questions: questionStats },
+    });
+  });
+}
+
+/**
+ * Saves the quiz, checked here as the API checks it so a fault is named on
+ * its question before a round trip; then the creator approves their own
+ * work for their studio, as on every lesson they add.
+ */
+export async function saveQuizLesson(contentId: unknown, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(contentId)) return refuse(404, 'missing');
+  const quiz = readDraftQuiz(input);
+  if (quiz.questions.length === 0) return refuse(422, 'fields', { fields: { questions: 'none' } });
+  const faults = quiz.questions.map((q, i) => [i, questionProblem(q)] as const).filter(([, p]) => p !== null);
+  if (faults.length) return refuse(422, 'fields', { fields: { questions: 'fault' }, faults: Object.fromEntries(faults.map(([i, p]) => [String(i), p])) });
+  if (quiz.passMarkPct < 0 || quiz.passMarkPct > 100 || (quiz.maxAttempts !== null && (quiz.maxAttempts < 1 || quiz.maxAttempts > 50))) {
+    return refuse(422, 'fields', { fields: { settings: 'range' } });
+  }
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('PUT', `/v1/learning/content/${contentId}/quiz`, toPayload(quiz));
+    if (r?.status === 422) {
+      const message = ((await jsonOf(r)) as { message?: unknown } | null)?.message;
+      return refuse(422, 'fields', { fields: { questions: 'fault' }, message: typeof message === 'string' ? message : null });
+    }
+    if (!r?.ok) return apiFailure(r);
+    const saved = readDraftQuiz(await jsonOf(r));
+    const approved = await api('POST', `/v1/learning/content/${contentId}/review`, { decision: 'approve' });
+    if (!approved?.ok && approved?.status !== 409) return apiFailure(approved);
+    return result(200, { quiz: saved });
   });
 }

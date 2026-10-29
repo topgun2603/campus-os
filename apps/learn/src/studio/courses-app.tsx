@@ -406,9 +406,9 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
       // 1-2 for a file (S4-PUB-13): the lesson and its file in one request
       // through this site to the API, which keeps it. A failed one starts again.
       // 1-2 for a text lesson (S4-PUB-14): made with its title; written after.
-      if (current.kind === 'text' && !current.contentItemId) {
+      if ((current.kind === 'text' || current.kind === 'quiz') && !current.contentItemId) {
         patch({ phase: 'working', error: null, pct: 0, stage: 'start' });
-        const made = await postJson<{ contentItemId: string }>(`/api/studio/courses/${course.id}/texts`, { title: current.title });
+        const made = await postJson<{ contentItemId: string }>(`/api/studio/courses/${course.id}/${current.kind === 'quiz' ? 'quizzes' : 'texts'}`, { title: current.title });
         if (!made.ok) return stopped(made.error, 'start');
         patch({ contentItemId: made.data.contentItemId });
       }
@@ -472,7 +472,7 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
       const lesson: StudioLesson = {
         contentItemId: current.contentItemId!,
         title: current.title,
-        kind: current.kind === 'file' ? 'notes' : current.kind === 'text' ? 'text' : 'video',
+        kind: current.kind === 'file' ? 'notes' : current.kind === 'text' || current.kind === 'quiz' ? current.kind : 'video',
         durationSeconds: current.kind === 'video' ? Math.round(current.durationSeconds) : null,
         isRequired: true,
         lockedUntilPreviousComplete: false,
@@ -492,6 +492,7 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
       setUploads((list) => list.filter((u) => u.key !== item.key));
       // A text lesson is written next, on its own page.
       if (current.kind === 'text') window.location.assign(`/studio/courses/${course.id}/lessons/${lesson.contentItemId}`);
+      if (current.kind === 'quiz') window.location.assign(`/studio/courses/${course.id}/quizzes/${lesson.contentItemId}`);
     },
     [course.id, cs],
   );
