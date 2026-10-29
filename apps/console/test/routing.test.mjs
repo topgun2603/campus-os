@@ -59,7 +59,8 @@ test('every link in the nav rail resolves to a route', async () => {
   // Thirty-four since Benchmarking opened the Group pillar (S4-GRP-01).
   // Thirty-seven since Support, the Support desk and Adoption health joined (S4-PLT-02).
   // Thirty-eight since Consolidated finance joined the Group pillar (S4-GRP-02).
-  assert.equal(NAV_PATHS.length, 38,'every destination in the rail');
+  // Thirty-nine since Shorts review joined the Platform pillar (S4-WEB-21).
+  assert.equal(NAV_PATHS.length, 39,'every destination in the rail');
   for (const path of NAV_PATHS) {
     const html = await at(path);
     assert.ok(!html.includes('No such page'), `${path} has no route`);

@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
-import type { PlaybackGrant } from '../learning/learning.dto';
+import type { PlaybackGrant, TextLesson } from '../learning/learning.dto';
 import { orientationOf } from '../learning/learning.dto';
 import { LessonMedia, LibraryService } from '../learning/library.service';
 import { OpenTenant } from '../open/open-tenant';
@@ -102,6 +102,18 @@ export class NetworkPlaybackService {
     // The seller's media under the seller's tenant id; the grant names the
     // buyer's number, which is all the seller would ever see of them.
     return this.library.mintGrant(purchase.seller_tenant_id, contentItemId, purchase.buyer_ref, lesson);
+  }
+
+  /**
+   * A text lesson of a course this learner bought (S4-API-31): its body, and
+   * links to its pictures, read under the seller's tenant id; the links name
+   * the buyer's number, as a playback grant does.
+   */
+  async text(userId: string, purchaseId: string, contentItemId: string): Promise<TextLesson> {
+    const purchase = await this.held(userId, purchaseId);
+    const lesson = (await this.seat(purchase)).find((l) => l.content_item_id === contentItemId);
+    if (!lesson || lesson.kind !== 'text') throw new NotFoundException('That lesson is not a text lesson in this course.');
+    return this.library.textOf(purchase.seller_tenant_id, contentItemId, purchase.buyer_ref);
   }
 
   /**

@@ -6999,7 +6999,8 @@
               "notes",
               "question_bank",
               "pack",
-              "checkpoint"
+              "checkpoint",
+              "text"
             ],
             "type": "string"
           },
@@ -7431,7 +7432,8 @@
               "notes",
               "question_bank",
               "pack",
-              "checkpoint"
+              "checkpoint",
+              "text"
             ],
             "type": "string"
           },
@@ -9247,7 +9249,8 @@
               "notes",
               "question_bank",
               "pack",
-              "checkpoint"
+              "checkpoint",
+              "text"
             ],
             "type": "string"
           },
@@ -16355,7 +16358,8 @@
               "notes",
               "question_bank",
               "pack",
-              "checkpoint"
+              "checkpoint",
+              "text"
             ],
             "type": "string"
           },
@@ -18881,7 +18885,8 @@
               "notes",
               "question_bank",
               "pack",
-              "checkpoint"
+              "checkpoint",
+              "text"
             ],
             "type": "string"
           },
@@ -22010,7 +22015,8 @@
               "notes",
               "question_bank",
               "pack",
-              "checkpoint"
+              "checkpoint",
+              "text"
             ],
             "type": "string"
           },
@@ -25429,6 +25435,66 @@
         ],
         "type": "object"
       },
+      "SavedTextLesson": {
+        "properties": {
+          "body": {
+            "description": "The sanitised Markdown. Empty for a lesson nobody has written yet.",
+            "type": "string"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "images": {
+            "description": "The pictures the body names, each with a link.",
+            "items": {
+              "$ref": "#/components/schemas/TextLessonImage"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "properties": {
+              "html": {
+                "type": "number"
+              },
+              "images": {
+                "type": "number"
+              },
+              "links": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "html",
+              "images",
+              "links"
+            ],
+            "type": "object"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "version": {
+            "description": "One more on every saved edit.",
+            "type": "number"
+          },
+          "wordCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "body",
+          "version",
+          "wordCount",
+          "images",
+          "updatedAt",
+          "removed"
+        ],
+        "type": "object"
+      },
       "ScheduleDebit": {
         "properties": {
           "amountPaise": {
@@ -26819,6 +26885,19 @@
         },
         "required": [
           "classIds"
+        ],
+        "type": "object"
+      },
+      "SetTextLesson": {
+        "properties": {
+          "body": {
+            "description": "Markdown: headings, lists, tables, emphasis, links, code, and LaTeX formulas between $ signs. Pictures are this lesson's own uploads, written ![alt](image:<id>). HTML, remote pictures and links other than http, https and mailto are removed.",
+            "maxLength": 100000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
         ],
         "type": "object"
       },
@@ -29458,6 +29537,86 @@
           "scheduled",
           "modules",
           "closedModules"
+        ],
+        "type": "object"
+      },
+      "TextImageUploaded": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "markdown": {
+            "description": "What to put in the body to show it.",
+            "example": "![](image:01a1...)",
+            "type": "string"
+          },
+          "url": {
+            "description": "A short-lived link to the picture, as for a lesson's media.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "markdown"
+        ],
+        "type": "object"
+      },
+      "TextLesson": {
+        "properties": {
+          "body": {
+            "description": "The sanitised Markdown. Empty for a lesson nobody has written yet.",
+            "type": "string"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "images": {
+            "description": "The pictures the body names, each with a link.",
+            "items": {
+              "$ref": "#/components/schemas/TextLessonImage"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "version": {
+            "description": "One more on every saved edit.",
+            "type": "number"
+          },
+          "wordCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "body",
+          "version",
+          "wordCount",
+          "images",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "TextLessonImage": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "url": {
+            "description": "A short-lived link to the picture, as for a lesson's media.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url"
         ],
         "type": "object"
       },
@@ -43657,7 +43816,8 @@
                 "notes",
                 "question_bank",
                 "pack",
-                "checkpoint"
+                "checkpoint",
+                "text"
               ],
               "type": "string"
             }
@@ -44091,6 +44251,143 @@
           }
         ],
         "summary": "Approve or turn down a library item",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/text": {
+      "get": {
+        "description": "Whoever may play the lesson may read it: the same gate as playback, the same 402 for a paid course.",
+        "operationId": "getTextLesson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextLesson"
+                }
+              }
+            },
+            "description": ""
+          },
+          "402": {
+            "description": "A premium lesson in a course the caller does not hold."
+          },
+          "404": {
+            "description": "No such item, or it is not a text lesson."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A text lesson: its body, and a short-lived link for each picture in it",
+        "tags": [
+          "learning"
+        ]
+      },
+      "put": {
+        "description": "Sanitised before it is kept: HTML, pictures that are not this lesson's uploads and links other than http, https and mailto are removed, and the answer says how many. Each change is a new version, and a reviewed lesson goes back to review. Audited.",
+        "operationId": "setTextLesson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTextLesson"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedTextLesson"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such item at this school."
+          },
+          "422": {
+            "description": "Not a text lesson, or nothing left to keep."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Write or rewrite a text lesson",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/text/images": {
+      "post": {
+        "description": "PNG, JPEG, WebP or GIF, at most 5 MB. The answer is the Markdown to put in the body. Audited.",
+        "operationId": "addTextLessonImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextImageUploaded"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No picture was sent."
+          },
+          "422": {
+            "description": "Not a text lesson, or not a picture."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Upload a picture for a text lesson's body",
         "tags": [
           "learning"
         ]
@@ -48797,6 +49094,56 @@
           }
         ],
         "summary": "A short-lived URL for one lesson of a course this parent bought",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{id}/lessons/{lessonId}/text": {
+      "get": {
+        "operationId": "getNetworkTextLesson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextLesson"
+                }
+              }
+            },
+            "description": ""
+          },
+          "402": {
+            "description": "Not paid yet, or refunded."
+          },
+          "404": {
+            "description": "No such purchase, or no such text lesson in it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A text lesson of a course this learner bought: its body, and links to its pictures",
         "tags": [
           "open learning"
         ]

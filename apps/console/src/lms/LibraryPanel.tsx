@@ -220,6 +220,7 @@ const KIND_ICON = {
   question_bank: ListChecks,
   pack: Package,
   checkpoint: Library,
+  text: FileText,
 } as const;
 
 const VISIBILITY_TONE = { network: 'paid', school: 'read', premium: 'pending' } as const;

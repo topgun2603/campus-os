@@ -18,6 +18,7 @@ import { PermissionService } from '../authz/permission.service';
 import { ScopeService } from '../authz/scope.service';
 import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
 import { VideoNotConfiguredError, VideoProvider } from '../video/video-provider';
+import { imageRefs, MAX_BODY_CHARS, sanitiseLessonBody } from './text-lesson';
 import {
   playbackSecret,
   playbackTtlSeconds,
@@ -34,6 +35,9 @@ import type {
   LibraryQuery,
   PlaybackGrant,
   ReplaceTranscript,
+  SavedTextLesson,
+  TextImageUploaded,
+  TextLesson,
   TranscriptCue,
   UpdateContentItem,
 } from './learning.dto';
@@ -117,6 +121,10 @@ export const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
 
 /** What a lesson's media may be. A page of notes is a document; a lesson is a film. */
 export const ALLOWED_MEDIA_TYPES = [...PLAYABLE_MEDIA_TYPES, ...DOCUMENT_MEDIA_TYPES] as const;
+
+/** A picture in a text lesson's body (S4-API-31, 0198). */
+export const TEXT_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const;
+export const MAX_TEXT_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /** The kinds that are a file to read rather than a film to watch. */
 const FILE_KINDS = ['notes', 'pack'];
@@ -1079,6 +1087,183 @@ export class LibraryService {
     if (!reach.everyone && !reach.branchIds.includes(item.branch_id)) {
       throw new NotFoundException('No such library item.');
     }
+  }
+
+  // ------------------------------------------------------------ text lessons
+
+  /**
+   * A text lesson's body, for anybody who may play the lesson (S4-API-31):
+   * its author and reviewers, a learner of the school's own course, a buyer
+   * of a premium one. The same gate as playback, the same 402.
+   */
+  async lessonText(tenantId: string, userId: string, id: string): Promise<TextLesson> {
+    const item = await this.row(tenantId, userId, id);
+    await this.assertMayPlay(tenantId, userId, item);
+    if (item.kind !== 'text') throw new NotFoundException('That lesson is not a text lesson.');
+    if (item.visibility === 'premium' && !(await this.maySeeUnapproved(tenantId, userId))) {
+      const entitled = await this.db.withTenant(tenantId, async (client) => {
+        const { rows } = await client.query<{ ok: boolean }>('SELECT course_content_entitled($1, $2) AS ok', [id, userId]);
+        return rows[0]?.ok === true;
+      });
+      if (!entitled) {
+        throw new HttpException('That lesson is part of a paid course. Buy the course to read it.', HttpStatus.PAYMENT_REQUIRED);
+      }
+    }
+    return this.textOf(tenantId, id, userId);
+  }
+
+  /**
+   * The body with a short-lived link for each picture it names, for a reader
+   * already allowed to read it - the school's own (above) or a network
+   * buyer's, under the seller's tenant id (S3-API-52). `issuedTo` is recorded
+   * in each link, never trusted.
+   */
+  async textOf(tenantId: string, id: string, issuedTo: string): Promise<TextLesson> {
+    const { text, images } = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ body: string; version: number; word_count: number; updated_at: Date }>(
+        'SELECT body, version, word_count, updated_at FROM content_text WHERE content_item_id = $1',
+        [id],
+      );
+      const { rows: images } = await client.query<{ id: string; media_key: string; content_type: string }>(
+        'SELECT id, media_key, content_type FROM content_text_image WHERE content_item_id = $1',
+        [id],
+      );
+      return { text: rows[0], images };
+    });
+    const named = new Set(imageRefs(text?.body ?? ''));
+    return {
+      contentItemId: id,
+      body: text?.body ?? '',
+      version: text?.version ?? 0,
+      wordCount: text?.word_count ?? 0,
+      updatedAt: text?.updated_at.toISOString() ?? null,
+      images: images
+        .filter((img) => named.has(img.id) && tenantOf(img.media_key) === tenantId)
+        .map((img) => ({ id: img.id, url: this.signedUrl(tenantId, id, img.media_key, issuedTo) })),
+    };
+  }
+
+  /**
+   * Saves a text lesson's body, sanitised, as a new version. Like a new film
+   * behind a reviewed lesson, a changed body sends a reviewed lesson back to
+   * pending: the approval was of the words that were there.
+   */
+  async setText(tenantId: string, userId: string, id: string, raw: string): Promise<SavedTextLesson> {
+    // The same words again - an autosave, a double tap - change nothing and
+    // write nothing, so they are answered before a transaction opens.
+    const unchanged = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ body: string | null; images: string[] }>(
+        `SELECT t.body, ARRAY(SELECT i.id::text FROM content_text_image i WHERE i.content_item_id = ci.id) AS images
+           FROM content_item ci LEFT JOIN content_text t ON t.content_item_id = ci.id
+          WHERE ci.id = $1 AND ci.kind = 'text'`,
+        [id],
+      );
+      const row = rows[0];
+      if (!row?.body) return null;
+      const clean = sanitiseLessonBody(raw, new Set(row.images));
+      return clean.body === row.body ? clean.removed : null;
+    });
+    if (unchanged) return { ...(await this.textOf(tenantId, id, userId)), removed: unchanged };
+
+    const saved = await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ kind: string; title: string; branch_id: string | null; school_review_state: string }>(
+        'SELECT kind, title, branch_id, school_review_state FROM content_item WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      const item = rows[0];
+      if (!item) throw new NotFoundException('No such library item.');
+      if (item.kind !== 'text') throw new UnprocessableEntityException('Only a text lesson has a written body.');
+
+      const { rows: own } = await client.query<{ id: string }>('SELECT id FROM content_text_image WHERE content_item_id = $1', [id]);
+      const clean = sanitiseLessonBody(raw, new Set(own.map((r) => r.id)));
+      if (!clean.body) throw new UnprocessableEntityException('A text lesson needs some words.');
+      if (clean.body.length > MAX_BODY_CHARS) throw new PayloadTooLargeException('A text lesson is at most 100,000 characters.');
+
+      const { rows: before } = await client.query<{ body: string; version: number }>(
+        'SELECT body, version FROM content_text WHERE content_item_id = $1 FOR UPDATE',
+        [id],
+      );
+      const was = before[0];
+      if (was && was.body === clean.body) {
+        // Raced with an identical save: nothing changes, and the transaction says so.
+        audit({ action: 'content.text_unchanged', entityType: 'content_item', entityId: id, summary: `"${item.title}" saved with no change` });
+        return { version: was.version, removed: clean.removed, changed: false };
+      }
+
+      const { rows: after } = await client.query<{ version: number }>(
+        `INSERT INTO content_text (tenant_id, content_item_id, body, word_count, updated_by_user_id)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4)
+         ON CONFLICT (tenant_id, content_item_id) DO UPDATE
+            SET body = excluded.body, word_count = excluded.word_count,
+                updated_by_user_id = excluded.updated_by_user_id, version = content_text.version + 1
+         RETURNING version`,
+        [id, clean.body, clean.wordCount, userId],
+      );
+      const version = after[0]?.version ?? 1;
+
+      const wasReviewed = item.school_review_state !== 'pending';
+      if (wasReviewed) {
+        await client.query(
+          `UPDATE content_item
+              SET school_review_state = 'pending', school_reviewed_by = NULL, school_reviewed_at = NULL,
+                  school_review_note = NULL, network_review_state = 'not_submitted',
+                  visibility = CASE WHEN visibility = 'network' THEN 'school' ELSE visibility END
+            WHERE id = $1`,
+          [id],
+        );
+      }
+      audit({
+        action: was ? 'content.text_edited' : 'content.text_written',
+        entityType: 'content_item',
+        entityId: id,
+        branchId: item.branch_id ?? undefined,
+        summary: `"${item.title}", version ${version}: ${clean.wordCount} words`,
+        before: was ? { version: was.version } : undefined,
+        after: { version, wordCount: clean.wordCount, removed: clean.removed, backToReview: wasReviewed },
+      });
+      return { version, removed: clean.removed, changed: true };
+    });
+    return { ...(await this.textOf(tenantId, id, userId)), removed: saved.removed };
+  }
+
+  /** A picture for a text lesson's body: stored under the lesson, named in the body as image:<id>. */
+  async addTextImage(tenantId: string, userId: string, id: string, body: Buffer, contentType: string): Promise<TextImageUploaded> {
+    const kind = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ kind: string }>('SELECT kind FROM content_item WHERE id = $1', [id]);
+      return rows[0]?.kind;
+    });
+    if (!kind) throw new NotFoundException('No such library item.');
+    if (kind !== 'text') throw new UnprocessableEntityException('Only a text lesson takes pictures in its body.');
+    if (!(TEXT_IMAGE_TYPES as readonly string[]).includes(contentType)) {
+      throw new UnprocessableEntityException('A picture is a PNG, JPEG, WebP or GIF.');
+    }
+    if (body.length > MAX_TEXT_IMAGE_BYTES) throw new PayloadTooLargeException('A picture is at most 5 MB.');
+
+    const key = objectKey(tenantId, 'lms-text', id);
+    await this.files.put(key, body, contentType);
+    const imageId = await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO content_text_image (tenant_id, content_item_id, media_key, content_type, byte_size, created_by_user_id)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5)
+         RETURNING id`,
+        [id, key, contentType, body.length, userId],
+      );
+      const created = rows[0]?.id;
+      audit({
+        action: 'content.text_image_added',
+        entityType: 'content_item',
+        entityId: id,
+        summary: `A ${Math.max(1, Math.round(body.length / 1024))} KB picture for a text lesson`,
+        after: { imageId: created, contentType, bytes: body.length },
+      });
+      return created as string;
+    });
+    return { id: imageId, url: this.signedUrl(tenantId, id, key, userId), markdown: `![](image:${imageId})` };
+  }
+
+  private signedUrl(tenantId: string, contentItemId: string, mediaKey: string, issuedTo: string): string {
+    const expiresAt = Math.floor(Date.now() / 1000) + playbackTtlSeconds();
+    return `/v1/learning/media/${signPlaybackGrant({ tenantId, contentItemId, mediaKey, issuedTo, expiresAt }, playbackSecret())}`;
   }
 
   /** Best effort: an asset nobody points at costs storage, not correctness. */

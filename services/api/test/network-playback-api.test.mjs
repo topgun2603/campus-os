@@ -406,6 +406,40 @@ test('a lesson outside the course, or with nothing to play, gets no grant', asyn
   }
 });
 
+test('a text lesson of the course is read by its buyer, under the seller’s tenant; nothing else is (S4-API-31)', async () => {
+  const { tenantId, branchId, head, course } = id.seller;
+  const text = (
+    await owner.query(
+      `INSERT INTO content_item (tenant_id, branch_id, kind, title, origin, author_user_id, visibility,
+                                 school_review_state, school_reviewed_by, school_reviewed_at)
+       VALUES ($1, $2, 'text', 'Reading: roots', 'staff', $3, 'premium', 'approved', $3, now()) RETURNING id`,
+      [tenantId, branchId, head],
+    )
+  ).rows[0].id;
+  await owner.query(
+    "INSERT INTO content_text (tenant_id, content_item_id, body, word_count) VALUES ($1, $2, '# Roots\n\nTwo of them.', 4)",
+    [tenantId, text],
+  );
+  await owner.query(
+    `INSERT INTO course_item (tenant_id, course_id, content_item_id, position, section_title)
+     VALUES ($1, $2, $3, 99, 'Foundations')`,
+    [tenantId, course, text],
+  );
+  try {
+    const r = await get('learner', `open/purchases/${id.purchase}/lessons/${text}/text`);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.body, '# Roots\n\nTwo of them.');
+    assert.equal(r.body.wordCount, 4);
+    // Not a text lesson, not in the course, not this learner's purchase.
+    assert.equal((await get('learner', `open/purchases/${id.purchase}/lessons/${id.seller.first}/text`)).status, 404);
+    assert.equal((await get('learner', `open/purchases/${id.purchase}/lessons/${id.seller.outside}/text`)).status, 404);
+    assert.equal((await get('other', `open/purchases/${id.purchase}/lessons/${text}/text`)).status, 404);
+  } finally {
+    // The course goes back to what the rest of this file counts on.
+    await owner.query('DELETE FROM course_item WHERE content_item_id = $1', [text]);
+  }
+});
+
 test('another learner’s purchase gives nothing, and neither does a school user', async () => {
   assert.equal((await get('other', `open/purchases/${id.purchase}/lessons`)).status, 404);
   assert.equal((await get('other', `open/purchases/${id.purchase}/lessons/${id.seller.first}/playback`)).status, 404);

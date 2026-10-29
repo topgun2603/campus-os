@@ -31,7 +31,7 @@ import {
  */
 
 /** The five kinds the library's cards actually show, as 0034 constrains them. */
-export const CONTENT_KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint'] as const;
+export const CONTENT_KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text'] as const;
 export const CONTENT_ORIGINS = ['staff', 'student', 'ai', 'vendor'] as const;
 export const CONTENT_VISIBILITIES = ['school', 'network', 'premium'] as const;
 export const SCHOOL_REVIEW_STATES = ['pending', 'approved', 'rejected'] as const;
@@ -1374,4 +1374,60 @@ export class LearningStreak {
     description: 'The last `days` days, oldest first, the last being today: the streak card’s dots.',
   })
   days!: LearningStreakDay[];
+}
+
+// ------------------------------------------------------------- text lessons
+
+/** A text lesson's body, as its author sends it (S4-API-31). */
+export class SetTextLesson {
+  @ApiProperty({
+    maxLength: 100000,
+    description:
+      'Markdown: headings, lists, tables, emphasis, links, code, and LaTeX formulas between $ signs. ' +
+      'Pictures are this lesson\'s own uploads, written ![alt](image:<id>). HTML, remote pictures and ' +
+      'links other than http, https and mailto are removed.',
+  })
+  @IsString()
+  @MaxLength(100000)
+  body!: string;
+}
+
+export class TextLessonImage {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ description: 'A short-lived link to the picture, as for a lesson\'s media.' })
+  url!: string;
+}
+
+export class TextLesson {
+  @ApiProperty({ format: 'uuid' })
+  contentItemId!: string;
+
+  @ApiProperty({ description: 'The sanitised Markdown. Empty for a lesson nobody has written yet.' })
+  body!: string;
+
+  @ApiProperty({ description: 'One more on every saved edit.' })
+  version!: number;
+
+  @ApiProperty()
+  wordCount!: number;
+
+  @ApiProperty({ type: [TextLessonImage], description: 'The pictures the body names, each with a link.' })
+  images!: TextLessonImage[];
+
+  @ApiProperty({ format: 'date-time', nullable: true })
+  updatedAt!: string | null;
+}
+
+export class SavedTextLesson extends TextLesson {
+  @ApiProperty({
+    description: 'What sanitising took out of what was sent: HTML tags, pictures that are not this lesson\'s, unsafe links.',
+  })
+  removed!: { html: number; images: number; links: number };
+}
+
+export class TextImageUploaded extends TextLessonImage {
+  @ApiProperty({ example: '![](image:01a1...)', description: 'What to put in the body to show it.' })
+  markdown!: string;
 }

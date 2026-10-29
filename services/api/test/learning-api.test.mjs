@@ -2160,3 +2160,100 @@ test('a file lesson takes a document and a film lesson takes a film; neither tak
   const key = (await owner.query('SELECT media_content_type FROM content_item WHERE id = $1', [video.body.id])).rows[0];
   assert.equal(key.media_content_type, null, 'nothing stored for a refused file');
 });
+
+// ============================================== text lessons (S4-API-31)
+
+const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a5f30000000049454e44ae426082', 'hex');
+
+const uploadImage = async (who, id, bytes, type, filename = 'graph.png') => {
+  const form = new FormData();
+  form.append('image', new Blob([bytes], { type }), filename);
+  const response = await fetch(`${base}/v1/learning/content/${id}/text/images`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token[who]}` },
+    body: form,
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+};
+
+test('a text lesson is written, sanitised, versioned, and read with its own pictures', async () => {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'text', title: 'Reading: the discriminant', branchId: school.branchId });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const id = made.body.id;
+
+  const img = await uploadImage('teacherA', id, PNG, 'image/png');
+  assert.equal(img.status, 201, JSON.stringify(img.body));
+  assert.equal(img.body.markdown, `![](image:${img.body.id})`);
+  assert.match(img.body.url, /^\/v1\/learning\/media\//);
+
+  const body = [
+    '# The discriminant',
+    'For $ax^2 + bx + c = 0$, if $b^2 - 4ac < 0$ there are no real roots.',
+    `![Graph](image:${img.body.id})`,
+    '![Tracker](https://evil.example/p.png)',
+    '<script>alert(1)</script>',
+    '[NCERT](https://ncert.nic.in) and [bad](javascript:alert(1))',
+  ].join('\n\n');
+  const saved = await put('teacherA', `/v1/learning/content/${id}/text`, { body });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal(saved.body.version, 1);
+  assert.deepEqual(saved.body.removed, { html: 2, images: 1, links: 1 });
+  assert.match(saved.body.body, /\$b\^2 - 4ac < 0\$/, 'maths kept as written');
+  assert.doesNotMatch(saved.body.body, /script|evil\.example|javascript:/);
+  assert.deepEqual(saved.body.images.map((i) => i.id), [img.body.id]);
+
+  // The picture's link serves the bytes, with no session.
+  const bytes = await fetch(`${base}${saved.body.images[0].url}`);
+  assert.equal(bytes.status, 200);
+  assert.equal(bytes.headers.get('content-type'), 'image/png');
+  assert.equal(Buffer.from(await bytes.arrayBuffer()).equals(PNG), true);
+
+  // Approved, then edited: a new version, and back to review.
+  assert.equal((await post('principal', `/v1/learning/content/${id}/review`, { decision: 'approve' })).status, 201);
+  const again = await put('teacherA', `/v1/learning/content/${id}/text`, { body: '# The discriminant\n\nShorter now.' });
+  assert.equal(again.body.version, 2);
+  const state = await get('teacherA', `/v1/learning/content/${id}`);
+  assert.equal(state.body.schoolReviewState, 'pending', 'the approval was of the words that were there');
+  const same = await put('teacherA', `/v1/learning/content/${id}/text`, { body: '# The discriminant\n\nShorter now.' });
+  assert.equal(same.status, 200, JSON.stringify(same.body));
+  assert.equal(same.body.version, 2, 'saving the same words is not a new version');
+
+  const events = (await owner.query("SELECT action, after FROM audit_event WHERE entity_id = $1 AND action LIKE 'content.text%' ORDER BY occurred_at", [id])).rows;
+  assert.deepEqual(events.map((e) => e.action), ['content.text_image_added', 'content.text_written', 'content.text_edited']);
+  assert.equal(events[2].after.backToReview, true);
+
+  // Read by the author.
+  const read = await get('teacherA', `/v1/learning/content/${id}/text`);
+  assert.equal(read.status, 200);
+  assert.equal(read.body.wordCount, 4);
+});
+
+test('a text lesson refuses what does not belong in it, and another school reads nothing', async () => {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'text', title: 'Notes', branchId: school.branchId });
+  const id = made.body.id;
+  assert.equal((await put('teacherA', `/v1/learning/content/${id}/text`, { body: '<script></script><!-- x -->' })).status, 422, 'nothing left to keep');
+  assert.equal((await put('teacherA', `/v1/learning/content/${id}/text`, { body: 'x'.repeat(100001) })).status, 400);
+  assert.equal((await uploadImage('teacherA', id, PNG, 'image/svg+xml', 'x.svg')).status, 422, 'no SVG');
+  assert.equal((await put('parent', `/v1/learning/content/${id}/text`, { body: 'Hi' })).status, 403, 'a reader cannot write');
+
+  const video = await post('teacherA', '/v1/learning/content', { kind: 'video', title: 'Film', branchId: school.branchId, durationSeconds: 60 });
+  assert.equal((await put('teacherA', `/v1/learning/content/${video.body.id}/text`, { body: 'Words' })).status, 422);
+  assert.equal((await uploadImage('teacherA', video.body.id, PNG, 'image/png')).status, 422);
+  assert.equal((await get('teacherA', `/v1/learning/content/${video.body.id}/text`)).status, 404);
+
+  await put('teacherA', `/v1/learning/content/${id}/text`, { body: 'Our school only' });
+  assert.equal((await get('rival', `/v1/learning/content/${id}/text`)).status, 404, 'cross-tenant');
+  assert.equal((await put('rival', `/v1/learning/content/${id}/text`, { body: 'Mine now' })).status, 404);
+});
+
+test('a premium text lesson is read only by somebody who holds the course', async () => {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'text', title: 'Paid reading', branchId: school.branchId });
+  const id = made.body.id;
+  await put('teacherA', `/v1/learning/content/${id}/text`, { body: 'Paid words' });
+  await post('principal', `/v1/learning/content/${id}/review`, { decision: 'approve' });
+  await owner.query(`UPDATE content_item SET visibility = 'premium' WHERE id = $1`, [id]);
+  const parent = await get('parent', `/v1/learning/content/${id}/text`);
+  assert.equal(parent.status, 402, JSON.stringify(parent.body));
+  assert.equal((await get('teacherA', `/v1/learning/content/${id}/text`)).status, 200, 'its authors read it');
+});

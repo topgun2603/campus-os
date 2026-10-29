@@ -25,7 +25,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import { PlaybackGrant } from '../learning/learning.dto';
+import { PlaybackGrant, TextLesson } from '../learning/learning.dto';
 import { NetworkPlaybackService } from './network-playback.service';
 import type { Request } from 'express';
 import type { AccessTokenClaims } from '../auth/tokens.service';
@@ -456,6 +456,23 @@ export class NetworkStoreController {
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
   ): Promise<PlaybackGrant> {
     return this.playback.play(userId(), id, lessonId);
+  }
+
+  @RequireOpenCell({ module: 'open_progress', level: 'R' })
+  @Get('purchases/:id/lessons/:lessonId/text')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getNetworkTextLesson',
+    summary: 'A text lesson of a course this learner bought: its body, and links to its pictures',
+  })
+  @ApiOkResponse({ type: TextLesson })
+  @ApiNotFoundResponse({ description: 'No such purchase, or no such text lesson in it.' })
+  @ApiResponse({ status: 402, description: 'Not paid yet, or refunded.' })
+  text(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('lessonId', ParseUUIDPipe) lessonId: string,
+  ): Promise<TextLesson> {
+    return this.playback.text(userId(), id, lessonId);
   }
 
   @RequireOpenCell({ module: 'open_progress', level: 'W' })
