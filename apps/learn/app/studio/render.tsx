@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { StudioApp } from '../../src/studio/app';
 import { CourseBuilderApp, CoursesApp } from '../../src/studio/courses-app';
+import { SalesApp } from '../../src/studio/sales-app';
 import { ShortDetailApp, ShortsApp } from '../../src/studio/shorts-app';
 import { studioStrings } from '../../src/studio/strings';
 import type { StudioPage } from '../../src/studio/views';
@@ -16,6 +17,7 @@ const PATHS: Record<StudioPage, string> = {
   course: '/studio/courses',
   shorts: '/studio/shorts',
   short: '/studio/shorts',
+  sales: '/studio/sales',
 };
 
 /**
@@ -41,6 +43,8 @@ export async function renderStudio(page: StudioPage, courseId?: string, shortId?
     <StudioShell s={s} page={page} name={who.name}>
       {page === 'courses' ? (
         <CoursesApp locale={locale} />
+      ) : page === 'sales' ? (
+        <SalesApp />
       ) : page === 'shorts' ? (
         <ShortsApp />
       ) : page === 'short' && shortId ? (

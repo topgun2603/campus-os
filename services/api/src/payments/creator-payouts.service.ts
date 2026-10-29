@@ -1,4 +1,11 @@
-import { ConflictException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
@@ -6,9 +13,12 @@ import { rupees } from '../finance/finance.service';
 import { currentRequestId } from '../observability/request-context';
 import { OpenTenant } from '../open/open-tenant';
 import type {
+  CreatorCourseSales,
   CreatorPayoutLine,
   CreatorPayoutRefresh,
   CreatorPayouts,
+  CreatorSales,
+  CreatorSalesQuery,
   PayoutState,
   PlatformCreatorPayout,
   PlatformCreatorPayoutQuery,
@@ -46,6 +56,81 @@ export class CreatorPayoutsService {
   ) {}
 
   // ---------------------------------------------------------- the creator
+
+  /**
+   * The creator's sales per course in a period - by the day each was paid,
+   * India time - with refunds, the platform's commission and its GST, and
+   * the net. No buyer, not even the network's alias for one (C6).
+   */
+  async sales(query: CreatorSalesQuery): Promise<CreatorSales> {
+    const from = query.from ?? null;
+    const to = query.to ?? null;
+    if (from && to && from > to) throw new UnprocessableEntityException('The period ends before it starts.');
+    const rows = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{
+        course_id: string;
+        title: string;
+        order_count: number;
+        refunded_count: number;
+        sales_paise: string;
+        refunds_paise: string;
+        commission_paise: string;
+        commission_tax_paise: string;
+      }>(
+        `SELECT o.course_id, c.title,
+                count(*)::int AS order_count,
+                count(*) FILTER (WHERE o.status = 'refunded')::int AS refunded_count,
+                sum(o.total_paise) AS sales_paise,
+                coalesce(sum(o.total_paise) FILTER (WHERE o.status = 'refunded'), 0) AS refunds_paise,
+                coalesce(sum(o.commission_paise) FILTER (WHERE o.status = 'paid'), 0) AS commission_paise,
+                coalesce(sum(o.commission_tax_paise) FILTER (WHERE o.status = 'paid'), 0) AS commission_tax_paise
+           FROM course_order o
+           JOIN course c ON c.id = o.course_id
+          WHERE o.kind = 'network' AND o.status IN ('paid', 'refunded')
+            AND ($1::date IS NULL OR (o.paid_at AT TIME ZONE 'Asia/Kolkata')::date >= $1::date)
+            AND ($2::date IS NULL OR (o.paid_at AT TIME ZONE 'Asia/Kolkata')::date <= $2::date)
+          GROUP BY o.course_id, c.title
+          ORDER BY count(*) DESC, c.title`,
+        [from, to],
+      );
+      return rows;
+    });
+    const courses = rows.map((r): CreatorCourseSales => {
+      const salesPaise = Number(r.sales_paise);
+      const refundsPaise = Number(r.refunds_paise);
+      const commissionPaise = Number(r.commission_paise);
+      const commissionTaxPaise = Number(r.commission_tax_paise);
+      return {
+        courseId: r.course_id,
+        title: r.title,
+        orderCount: r.order_count,
+        refundedCount: r.refunded_count,
+        salesPaise,
+        refundsPaise,
+        commissionPaise,
+        commissionTaxPaise,
+        netPaise: salesPaise - refundsPaise - commissionPaise - commissionTaxPaise,
+      };
+    });
+    const sum = (k: Exclude<keyof CreatorCourseSales, 'courseId' | 'title'>): number =>
+      courses.reduce((n, c) => n + c[k], 0);
+    return {
+      from,
+      to,
+      courses,
+      total: {
+        courseId: '',
+        title: '',
+        orderCount: sum('orderCount'),
+        refundedCount: sum('refundedCount'),
+        salesPaise: sum('salesPaise'),
+        refundsPaise: sum('refundsPaise'),
+        commissionPaise: sum('commissionPaise'),
+        commissionTaxPaise: sum('commissionTaxPaise'),
+        netPaise: sum('netPaise'),
+      },
+    };
+  }
 
   /** The signed-in creator's statement, read in their own tenant. */
   async statement(): Promise<CreatorPayouts> {

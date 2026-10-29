@@ -295,10 +295,12 @@ test('the five screen states: loading, empty, offline, error, no-permission', ()
   assert.match(learner, /Sign in to your studio/);
 });
 
-test('the shell marks the current page and shows what is coming', () => {
+test('the shell marks the current page, and every page is open', () => {
   const out = html(createElement(views.StudioShell, { s, page: 'kyc', name: 'Meera', children: 'x' }));
   assert.match(out, /href="\/studio\/kyc" aria-current="page"/);
-  assert.match(out, /Soon/);
+  // Sales was the last page marked "soon" (S4-PUB-07).
+  assert.match(out, /href="\/studio\/sales"/);
+  assert.doesNotMatch(out, /Soon/);
   assert.match(out, /Meera’s studio/);
 });
 

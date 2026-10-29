@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
 
 export const PAYOUT_STATES = ['pending', 'settled', 'failed', 'reversed'] as const;
 export type PayoutState = (typeof PAYOUT_STATES)[number];
@@ -97,6 +97,64 @@ export class FlagCreatorPayout {
   @MinLength(3)
   @MaxLength(500)
   note!: string;
+}
+
+// ------------------------------------------------------------------ sales
+
+export class CreatorSalesQuery {
+  @ApiPropertyOptional({ format: 'date', description: 'First day, India time, inclusive. Every sale when left out.' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'from must be a date, YYYY-MM-DD.' })
+  from?: string;
+
+  @ApiPropertyOptional({ format: 'date', description: 'Last day, India time, inclusive.' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'to must be a date, YYYY-MM-DD.' })
+  to?: string;
+}
+
+/** One course's sales in a period. No buyer: a creator sells to the network, not to people they know (C6). */
+export class CreatorCourseSales {
+  @ApiProperty({ description: 'The creator’s course. Empty on the total.' })
+  courseId!: string;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty({ description: 'Sales paid in the period, refunded ones included.' })
+  orderCount!: number;
+
+  @ApiProperty({ description: 'Of those, refunded since.' })
+  refundedCount!: number;
+
+  @ApiProperty({ description: 'What learners paid, GST included.' })
+  salesPaise!: number;
+
+  @ApiProperty({ description: 'Paid back: the whole of each refunded sale.' })
+  refundsPaise!: number;
+
+  @ApiProperty({ description: 'The platform’s commission kept on sales not refunded.' })
+  commissionPaise!: number;
+
+  @ApiProperty({ description: 'GST on that commission.' })
+  commissionTaxPaise!: number;
+
+  @ApiProperty({ description: 'The creator’s: sales less refunds, commission and its GST.' })
+  netPaise!: number;
+}
+
+export class CreatorSales {
+  @ApiPropertyOptional({ nullable: true, format: 'date' })
+  from!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, format: 'date' })
+  to!: string | null;
+
+  @ApiProperty({ type: [CreatorCourseSales], description: 'Courses with a sale in the period, most sold first.' })
+  courses!: CreatorCourseSales[];
+
+  @ApiProperty({ type: CreatorCourseSales, description: 'Every course together; its courseId and title are empty.' })
+  total!: CreatorCourseSales;
 }
 
 export class CreatorPayoutRefresh {

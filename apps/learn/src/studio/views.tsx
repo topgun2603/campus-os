@@ -44,7 +44,7 @@ import type { StudioStrings } from './strings.ts';
 import { StudioAvatar } from './profile.tsx';
 import { STUDIO_SIGN_IN, TEACH_SIGN_UP } from './teach.tsx';
 
-export type StudioPage = 'dashboard' | 'kyc' | 'profile' | 'courses' | 'course' | 'shorts' | 'short';
+export type StudioPage = 'dashboard' | 'kyc' | 'profile' | 'courses' | 'course' | 'shorts' | 'short' | 'sales';
 
 // ------------------------------------------------------------------ shell
 
@@ -53,13 +53,13 @@ const NAV: { page: StudioPage | null; key: 'navDashboard' | 'navCourses' | 'navS
   { page: 'courses', key: 'navCourses', href: '/studio/courses', Icon: BookOpen },
   { page: 'shorts', key: 'navShorts', href: '/studio/shorts', Icon: Clapperboard },
   { page: 'kyc', key: 'navPayouts', href: '/studio/kyc', Icon: Landmark },
-  { page: null, key: 'navSales', href: null, Icon: ReceiptIndianRupee },
+  { page: 'sales', key: 'navSales', href: '/studio/sales', Icon: ReceiptIndianRupee },
   { page: 'profile', key: 'navProfile', href: '/studio/profile', Icon: UserRound },
 ];
 
 /**
  * The studio's frame: a sidebar on a wide screen, a row of tabs on a phone,
- * and the page beside or below. Courses and sales are shown, marked "soon",
+ * and the page beside or below. An entry with no page yet is shown, marked "soon",
  * so the studio's shape does not change under the creator later.
  */
 export function StudioShell({ s, page, name, children }: { s: StudioStrings; page: StudioPage; name: string; children: ReactNode }) {
@@ -325,7 +325,18 @@ export function DashboardView({ s, profile, kyc }: { s: StudioStrings; profile: 
             </Button>
           }
         />
-        <EmptyPanel id="sales-h" heading={s.salesTitle} Icon={ReceiptIndianRupee} title={s.salesEmptyTitle} body={s.salesEmptyBody} />
+        <EmptyPanel
+          id="sales-h"
+          heading={s.salesTitle}
+          Icon={ReceiptIndianRupee}
+          title={s.salesEmptyTitle}
+          body={s.salesEmptyBody}
+          action={
+            <Button asChild variant="outline" size="sm" className="mt-5">
+              <a href="/studio/sales">{s.openSales}</a>
+            </Button>
+          }
+        />
       </div>
     </div>
   );

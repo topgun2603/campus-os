@@ -10499,6 +10499,57 @@
         ],
         "type": "object"
       },
+      "CreatorCourseSales": {
+        "properties": {
+          "commissionPaise": {
+            "description": "The platform’s commission kept on sales not refunded.",
+            "type": "number"
+          },
+          "commissionTaxPaise": {
+            "description": "GST on that commission.",
+            "type": "number"
+          },
+          "courseId": {
+            "description": "The creator’s course. Empty on the total.",
+            "type": "string"
+          },
+          "netPaise": {
+            "description": "The creator’s: sales less refunds, commission and its GST.",
+            "type": "number"
+          },
+          "orderCount": {
+            "description": "Sales paid in the period, refunded ones included.",
+            "type": "number"
+          },
+          "refundedCount": {
+            "description": "Of those, refunded since.",
+            "type": "number"
+          },
+          "refundsPaise": {
+            "description": "Paid back: the whole of each refunded sale.",
+            "type": "number"
+          },
+          "salesPaise": {
+            "description": "What learners paid, GST included.",
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "courseId",
+          "title",
+          "orderCount",
+          "refundedCount",
+          "salesPaise",
+          "refundsPaise",
+          "commissionPaise",
+          "commissionTaxPaise",
+          "netPaise"
+        ],
+        "type": "object"
+      },
       "CreatorGstDto": {
         "properties": {
           "declarationText": {
@@ -10993,6 +11044,40 @@
           "bio",
           "subjects",
           "photoUpdatedAt"
+        ],
+        "type": "object"
+      },
+      "CreatorSales": {
+        "properties": {
+          "courses": {
+            "description": "Courses with a sale in the period, most sold first.",
+            "items": {
+              "$ref": "#/components/schemas/CreatorCourseSales"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "total": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreatorCourseSales"
+              }
+            ],
+            "description": "Every course together; its courseId and title are empty."
+          }
+        },
+        "required": [
+          "courses",
+          "total"
         ],
         "type": "object"
       },
@@ -37477,6 +37562,63 @@
           }
         ],
         "summary": "Ask the aggregator what it has settled in the last 30 days, and record it",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/payouts/sales": {
+      "get": {
+        "description": "By the day each sale was paid, India time. No buyer identity (C6).",
+        "operationId": "getCreatorSales",
+        "parameters": [
+          {
+            "description": "First day, India time, inclusive. Every sale when left out.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day, India time, inclusive.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorSales"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No creator_profile cell: not signed in to a creator tenant."
+          },
+          "422": {
+            "description": "The period ends before it starts."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The creator’s sales per course in a period: refunds, commission, its GST and net",
         "tags": [
           "creator"
         ]

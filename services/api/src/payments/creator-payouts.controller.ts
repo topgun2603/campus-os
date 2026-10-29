@@ -7,12 +7,15 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { RequirePermission } from '../authz/permission.decorator';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
 import {
   CreatorPayoutRefresh,
   CreatorPayouts,
+  CreatorSales,
+  CreatorSalesQuery,
   FlagCreatorPayout,
   PlatformCreatorPayout,
   PlatformCreatorPayoutQuery,
@@ -39,6 +42,20 @@ export class CreatorPayoutsController {
   @ApiForbiddenResponse({ description: 'No creator_profile cell: not signed in to a creator tenant.' })
   statement(): Promise<CreatorPayouts> {
     return this.payouts.statement();
+  }
+
+  @Get('sales')
+  @RequirePermission({ module: 'creator_profile', level: 'R' })
+  @ApiOperation({
+    operationId: 'getCreatorSales',
+    summary: 'The creator’s sales per course in a period: refunds, commission, its GST and net',
+    description: 'By the day each sale was paid, India time. No buyer identity (C6).',
+  })
+  @ApiOkResponse({ type: CreatorSales })
+  @ApiUnprocessableEntityResponse({ description: 'The period ends before it starts.' })
+  @ApiForbiddenResponse({ description: 'No creator_profile cell: not signed in to a creator tenant.' })
+  sales(@Query() query: CreatorSalesQuery): Promise<CreatorSales> {
+    return this.payouts.sales(query);
   }
 
   @Post('refresh')

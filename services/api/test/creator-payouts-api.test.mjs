@@ -544,3 +544,24 @@ test('the database refuses a copied line that does not add up, or a flag with no
     /market_creator_payout_state_known/,
   );
 });
+
+test('sales per course for a period: refunds, commission and its GST, net; no buyer; a period is checked', async () => {
+  const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+  const r = await call('GET', `creator/payouts/sales?from=${today}&to=${today}`, { bearer: id.meera.bearer });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(
+    r.body.courses.map((c) => [c.title, c.orderCount, c.refundedCount, c.salesPaise, c.refundsPaise, c.commissionPaise, c.commissionTaxPaise, c.netPaise]),
+    [['Fractions without fear', 3, 1, 3 * PRICE, PRICE, 2 * COMMISSION, 2 * COMMISSION_TAX, 2 * LEG]],
+  );
+  assert.equal(r.body.total.netPaise, 2 * LEG);
+  assert.doesNotMatch(r.text, /buyer|learner|phone|alias/i, 'no buyer identity of any kind');
+
+  const tomorrow = new Date(Date.now() + 5.5 * 3_600_000 + 86_400_000).toISOString().slice(0, 10);
+  const none = await call('GET', `creator/payouts/sales?from=${tomorrow}`, { bearer: id.meera.bearer });
+  assert.deepEqual(none.body.courses, []);
+  assert.equal(none.body.total.salesPaise, 0);
+  assert.equal((await call('GET', `creator/payouts/sales?from=${tomorrow}&to=${today}`, { bearer: id.meera.bearer })).status, 422);
+  assert.equal((await call('GET', 'creator/payouts/sales?from=yesterday', { bearer: id.meera.bearer })).status, 400);
+  assert.deepEqual((await call('GET', 'creator/payouts/sales', { bearer: id.ravi.bearer })).body.courses, [], 'cross-tenant: none of Meera’s');
+  assert.equal((await call('GET', 'creator/payouts/sales', { bearer: token.asha })).status, 403);
+});
