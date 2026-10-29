@@ -177,6 +177,8 @@ export class FeedShortDto {
   @ApiProperty({ format: 'date-time' }) listedAt!: string;
   @ApiProperty({ description: 'For /v1/market/shorts/{id}/thumbnail?v=…, so a new thumbnail is a new address.' })
   thumbnailVersion!: string;
+  @ApiProperty({ description: 'How many accounts like it. Who they are is never shown.' })
+  likeCount!: number;
 }
 
 export class FeedPageDto {
@@ -204,6 +206,24 @@ export class ReportShortDto {
 
 export class ShortReportReceivedDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
+}
+
+// ------------------------------------------------------------- likes (S4-API-36)
+
+export class ShortLikeDto {
+  @ApiProperty({ description: 'Whether this account likes the short now.' }) liked!: boolean;
+  @ApiProperty() likeCount!: number;
+}
+
+export class ShortLikedQuery {
+  @ApiProperty({ description: 'Shorts to ask about, comma separated: the page of the feed on screen. At most 50.' })
+  @IsString()
+  @MaxLength(50 * 37)
+  ids!: string;
+}
+
+export class ShortsLikedDto {
+  @ApiProperty({ type: [String], description: 'Which of the asked shorts this account likes.' }) liked!: string[];
 }
 
 // --------------------------------------------------- the studio's table (S4-PUB-23)

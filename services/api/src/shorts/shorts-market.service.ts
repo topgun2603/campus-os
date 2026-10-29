@@ -17,8 +17,10 @@ import type {
   FeedShortDto,
   PlatformShortDto,
   ReportShortDto,
+  ShortLikeDto,
   ShortPlaybackDto,
   ShortReportReceivedDto,
+  ShortsLikedDto,
 } from './shorts.dto';
 import { MARKET_SHORT_STATUSES } from './shorts.dto';
 
@@ -233,13 +235,15 @@ export class ShortsMarketService {
         thumbnail_seconds: string;
         cover_updated_at: Date | null;
         playback_id: string;
+        like_count: string;
       }>(
         `SELECT s.id, s.caption, s.duration_seconds, s.width, s.height, s.listed_at, s.seller_name,
                 s.thumbnail_seconds, s.cover_updated_at, s.playback_id,
                 (SELECT e.seller_slug FROM network_catalogue_entry e
                   WHERE e.seller_tenant_id = s.seller_tenant_id AND e.status = 'listed' LIMIT 1) AS seller_slug,
                 p.photo_key, p.photo_updated_at,
-                c.slug AS course_slug, c.title AS course_title, c.price_paise, c.gst_rate_bp
+                c.slug AS course_slug, c.title AS course_title, c.price_paise, c.gst_rate_bp,
+                (SELECT count(*) FROM market_short_like l WHERE l.short_id = s.id) AS like_count
            FROM market_short s
            LEFT JOIN market_seller_profile p ON p.seller_tenant_id = s.seller_tenant_id
            LEFT JOIN LATERAL (
@@ -284,6 +288,7 @@ export class ShortsMarketService {
               : null,
           listedAt: r.listed_at.toISOString(),
           thumbnailVersion: thumbnailVersion(r),
+          likeCount: Number(r.like_count),
         }),
       ),
       nextCursor: rows.length > FEED_PAGE && last ? encodeCursor(last.listed_at, last.id) : null,
@@ -371,6 +376,85 @@ export class ShortsMarketService {
     );
   }
 
+  // ---------------------------------------------------------------- likes
+
+  /**
+   * An adult likes a listed short, or stops liking it (S4-API-36). Setting
+   * what is already so writes nothing - no row, no audit - so a replayed tap
+   * is safe. Clearing works on a short that has since left the feed, so a
+   * like never gets stuck.
+   */
+  async setLike(userId: string, id: string, like: boolean): Promise<ShortLikeDto> {
+    if (!userId) throw new UnauthorizedException('Sign-in required.');
+    const open = await this.open.ids();
+    // Read first, outside any write: what is already so is answered without
+    // a transaction, because a mutation that records nothing is refused.
+    const now = await this.db.withTenant(open.tenantId, (client) => this.likeState(client, id, userId));
+    if (!now.status || (like && now.status !== 'listed')) throw new NotFoundException('No such short.');
+    if (now.liked === like) return { liked: like, likeCount: now.count };
+    try {
+      return await this.db.mutateAsTenant(
+        { tenantId: open.tenantId, actorLabel: currentContext()?.actorLabel ?? 'A learner', requestId: currentRequestId() },
+        async (client, audit) => {
+          const changed = like
+            ? await client.query(
+                `INSERT INTO market_short_like (tenant_id, branch_id, short_id, user_id)
+                 VALUES (app_current_tenant_id(), $1, $2, $3)
+                 ON CONFLICT DO NOTHING`,
+                [open.branchId, id, userId],
+              )
+            : await client.query('DELETE FROM market_short_like WHERE short_id = $1 AND user_id = $2', [id, userId]);
+          // Another tap got there between the read and this write.
+          if ((changed.rowCount ?? 0) === 0) throw new LikeUnchanged();
+          audit({
+            action: like ? 'market_short.liked' : 'market_short.unliked',
+            entityType: 'market_short',
+            entityId: id,
+            branchId: open.branchId,
+            summary: `Short "${now.caption.slice(0, 80)}" ${like ? 'liked' : 'no longer liked'}`,
+          });
+          const after = await this.likeState(client, id, userId);
+          return { liked: like, likeCount: after.count };
+        },
+      );
+    } catch (error) {
+      if (!(error instanceof LikeUnchanged)) throw error;
+      const after = await this.db.withTenant(open.tenantId, (client) => this.likeState(client, id, userId));
+      return { liked: after.liked, likeCount: after.count };
+    }
+  }
+
+  private async likeState(
+    client: PoolClient,
+    id: string,
+    userId: string,
+  ): Promise<{ status: string | null; caption: string; liked: boolean; count: number }> {
+    const { rows } = await client.query<{ status: string; caption: string; liked: boolean; n: string }>(
+      `SELECT s.status, s.caption,
+              EXISTS (SELECT 1 FROM market_short_like l WHERE l.short_id = s.id AND l.user_id = $2) AS liked,
+              (SELECT count(*) FROM market_short_like l WHERE l.short_id = s.id) AS n
+         FROM market_short s WHERE s.id = $1`,
+      [id, userId],
+    );
+    const r = rows[0];
+    return r ? { status: r.status, caption: r.caption, liked: r.liked, count: Number(r.n) } : { status: null, caption: '', liked: false, count: 0 };
+  }
+
+  /** Which of [ids] this account likes: the feed is public, so it asks for the page on screen. */
+  async liked(userId: string, ids: string[]): Promise<ShortsLikedDto> {
+    if (!userId) throw new UnauthorizedException('Sign-in required.');
+    if (ids.length === 0) return { liked: [] };
+    const { tenantId } = await this.open.ids();
+    const rows = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ short_id: string }>(
+        'SELECT short_id FROM market_short_like WHERE user_id = $1 AND short_id = ANY($2::uuid[])',
+        [userId, ids],
+      );
+      return rows;
+    });
+    return { liked: rows.map((r) => r.short_id) };
+  }
+
   // --------------------------------------------------------------- helpers
 
   private async sign(playbackId: string): Promise<ShortPlaybackDto> {
@@ -388,6 +472,9 @@ export class ShortsMarketService {
     return rows[0];
   }
 }
+
+/** A like raced another tap and there was nothing left to change. */
+class LikeUnchanged extends Error {}
 
 function requireLabel(): string {
   const context = currentContext();

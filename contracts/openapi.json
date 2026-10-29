@@ -15067,6 +15067,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "likeCount": {
+            "description": "How many accounts like it. Who they are is never shown.",
+            "type": "number"
+          },
           "listedAt": {
             "format": "date-time",
             "type": "string"
@@ -15091,7 +15095,8 @@
           "seller",
           "course",
           "listedAt",
-          "thumbnailVersion"
+          "thumbnailVersion",
+          "likeCount"
         ],
         "type": "object"
       },
@@ -29220,6 +29225,22 @@
         ],
         "type": "object"
       },
+      "ShortLikeDto": {
+        "properties": {
+          "likeCount": {
+            "type": "number"
+          },
+          "liked": {
+            "description": "Whether this account likes the short now.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "liked",
+          "likeCount"
+        ],
+        "type": "object"
+      },
       "ShortPlaybackDto": {
         "properties": {
           "expiresAt": {
@@ -29268,6 +29289,21 @@
           "shortId",
           "uploadUrl",
           "expiresAt"
+        ],
+        "type": "object"
+      },
+      "ShortsLikedDto": {
+        "properties": {
+          "liked": {
+            "description": "Which of the asked shorts this account likes.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "liked"
         ],
         "type": "object"
       },
@@ -53717,6 +53753,123 @@
           }
         ],
         "summary": "Rate the course: write the review, or change it",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/shorts/liked": {
+      "get": {
+        "description": "The feed is public and says only how many like a short; a signed-in app asks this for the page on screen.",
+        "operationId": "likedMarketShorts",
+        "parameters": [
+          {
+            "description": "Shorts to ask about, comma separated: the page of the feed on screen. At most 50.",
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "maxLength": 1850,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortsLikedDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Which of these shorts this account likes",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/shorts/{id}/like": {
+      "delete": {
+        "description": "Idempotent, and works on a short that has left the feed, so a like is never stuck.",
+        "operationId": "unlikeMarketShort",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortLikeDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such short."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Stop liking a short",
+        "tags": [
+          "open learning"
+        ]
+      },
+      "put": {
+        "description": "Idempotent: liking a short already liked changes nothing and writes no audit (S4-API-36).",
+        "operationId": "likeMarketShort",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortLikeDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such short on the feed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Like a short",
         "tags": [
           "open learning"
         ]

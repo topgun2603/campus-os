@@ -483,6 +483,77 @@ test('an adult reports a live short once; delisting takes it off the feed, stops
   assert.equal(studio.state, 'delisted');
 });
 
+test('a like is one per account: set twice is one, cleared twice is none, and only real changes are audited (S4-API-36)', async () => {
+  const p = await platformPeople();
+  const c = await creator('Liked Teacher');
+  const { marketId: id } = await submitted(c, 'Liked short');
+  await call('POST', `platform/market/shorts/${id}/approve`, { bearer: p.mod });
+  const likesOf = async () => (await call('GET', 'market/shorts')).body.items.find((i) => i.id === id).likeCount;
+  assert.equal(await likesOf(), 0);
+
+  const priya = await adult();
+  const arun = await adult();
+  const on = await call('PUT', `open/shorts/${id}/like`, { bearer: priya });
+  assert.equal(on.status, 200, JSON.stringify(on.body));
+  assert.deepEqual(on.body, { liked: true, likeCount: 1 });
+  // A replayed tap: the same answer, no second row, no second audit.
+  assert.deepEqual((await call('PUT', `open/shorts/${id}/like`, { bearer: priya })).body, { liked: true, likeCount: 1 });
+  assert.deepEqual((await call('PUT', `open/shorts/${id}/like`, { bearer: arun })).body, { liked: true, likeCount: 2 });
+  assert.equal(await likesOf(), 2);
+
+  const asked = await call('GET', `open/shorts/liked?ids=${id},${randomUUID()}`, { bearer: priya });
+  assert.equal(asked.status, 200, JSON.stringify(asked.body));
+  assert.deepEqual(asked.body.liked, [id]);
+  assert.equal((await call('GET', 'open/shorts/liked?ids=not-a-uuid', { bearer: priya })).status, 400);
+
+  assert.deepEqual((await call('DELETE', `open/shorts/${id}/like`, { bearer: priya })).body, { liked: false, likeCount: 1 });
+  assert.deepEqual((await call('DELETE', `open/shorts/${id}/like`, { bearer: priya })).body, { liked: false, likeCount: 1 });
+  assert.deepEqual((await call('GET', `open/shorts/liked?ids=${id}`, { bearer: priya })).body.liked, []);
+
+  const audits = await owner.query(
+    "SELECT action FROM audit_event WHERE entity_id = $1 AND action IN ('market_short.liked', 'market_short.unliked') ORDER BY occurred_at",
+    [id],
+  );
+  assert.deepEqual(audits.rows.map((r) => r.action), ['market_short.liked', 'market_short.liked', 'market_short.unliked']);
+
+  // No account, no like; a creator holds no open cell; who liked is never on the feed.
+  assert.equal((await call('PUT', `open/shorts/${id}/like`)).status, 401);
+  assert.equal((await call('PUT', `open/shorts/${id}/like`, { bearer: c.accessToken })).status, 403);
+  assert.equal((await call('PUT', `open/shorts/${randomUUID()}/like`, { bearer: priya })).status, 404);
+  const feedItem = (await call('GET', 'market/shorts')).body.items.find((i) => i.id === id);
+  assert.deepEqual(Object.keys(feedItem).filter((k) => /like/i.test(k)), ['likeCount']);
+
+  // Off the feed: no new likes, but an old one can still be cleared.
+  await call('POST', `platform/market/shorts/${id}/delist`, { bearer: p.mod, body: { reason: 'Taken down for the test.' } });
+  assert.equal((await call('PUT', `open/shorts/${id}/like`, { bearer: priya })).status, 404);
+  assert.deepEqual((await call('DELETE', `open/shorts/${id}/like`, { bearer: arun })).body, { liked: false, likeCount: 0 });
+});
+
+test('likes live in the open tenant only: another tenant reads none of them (S4-API-36)', async () => {
+  const p = await platformPeople();
+  const c = await creator('Tenant Teacher');
+  const { marketId: id } = await submitted(c, 'Isolated short');
+  await call('POST', `platform/market/shorts/${id}/approve`, { bearer: p.mod });
+  assert.equal((await call('PUT', `open/shorts/${id}/like`, { bearer: await adult() })).status, 200);
+  const openTenant = (await owner.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
+
+  const app = new pg.Client({ connectionString: appUrl.toString() });
+  await app.connect();
+  const seen = async (tenantId) => {
+    await app.query('BEGIN');
+    await app.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
+    const { rows } = await app.query('SELECT count(*)::int AS n FROM market_short_like WHERE short_id = $1', [id]);
+    await app.query('ROLLBACK');
+    return rows[0].n;
+  };
+  try {
+    assert.equal(await seen(openTenant), 1, 'the open tenant reads its like');
+    assert.equal(await seen(c.tenantId), 0, 'the creator tenant reads none');
+  } finally {
+    await app.end();
+  }
+});
+
 test('withdrawing a live short takes it off the feed at once', async () => {
   const p = await platformPeople();
   const c = await creator('Withdrawing Teacher');

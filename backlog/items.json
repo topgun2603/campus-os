@@ -4837,6 +4837,17 @@
       "notes": "Owner on the phone 2026-10-29: \"sign-in page is not available in mobile, the mobile nav is looking too ugly, and always keep the app top bar fixed, add app drawer always.\" Built: a top bar fixed over every tab (menu, the Learn mark, search to Explore, the face to You), dark over Shorts; an app drawer with who is signed in, every tab, Purchases, Family, Linked schools, Privacy, the language and Sign out; the bottom nav redrawn flat - a hairline top, a small mint pill under the current icon instead of the round sheet and the big sunflower lozenge - and dark under Shorts. Welcome gains \"I already have an account\", and each form links to the other: the returning path asks only for the phone and its code, through the school apps' OTP door on the open-learning tenant, so nothing is created and the 18+ declaration is not asked again. The \"courses are not loading\" report on the same phone was a stale local API build missing ratingCount, not the app."
     },
     {
+      "id": "S4-API-36",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Like a short: one like per account, a count on the feed, and whether I liked it",
+      "deps": [
+        "S4-API-27"
+      ],
+      "notes": "Owner 2026-10-29: \"give shorts like button as well.\" A like is one row per account and short, set and cleared idempotently, audited; the feed carries likeCount and likedByMe for a signed-in viewer. Counts only, never who liked. Built 2026-10-29: market_short_like (migration 0203) in the open tenant under RLS, a new open_likes cell (W) on the open_adult preset; PUT and DELETE /v1/open/shorts/{id}/like answer {liked, likeCount} and write nothing when nothing changes; GET /v1/open/shorts/liked?ids= says which of up to 50 shorts this account likes; the public feed gains likeCount. A like can be cleared on a short that has left the feed, never set."
+    },
+    {
       "id": "S4-WEB-23",
       "slice": 4,
       "area": "WEB",

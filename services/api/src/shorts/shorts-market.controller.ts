@@ -1,4 +1,20 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
 import {
   ApiBearerAuth,
@@ -24,8 +40,11 @@ import {
   PlatformShortQuery,
   ReportShortDto,
   ShortDecisionDto,
+  ShortLikeDto,
+  ShortLikedQuery,
   ShortPlaybackDto,
   ShortReportReceivedDto,
+  ShortsLikedDto,
 } from './shorts.dto';
 import { ShortsMarketService } from './shorts-market.service';
 import { sendThumbnail } from './thumbnail-response';
@@ -138,6 +157,11 @@ export class ShortsFeedController {
   }
 }
 
+/** A thumb tapping the heart on and off is not a flood; a script is. */
+const LIKE_LIMIT = 120;
+const LIKE_WINDOW_MS = 60_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** An adult reports a short. Children hold no account, so only an adult can. */
 @ApiTags('open learning')
 @Controller({ path: 'open/shorts', version: '1' })
@@ -157,4 +181,55 @@ export class ShortReportController {
   report(@Param('id', ParseUUIDPipe) id: string, @Body() body: ReportShortDto): Promise<ShortReportReceivedDto> {
     return this.shorts.report(currentContext()?.userId ?? '', id, body);
   }
+
+  @Put(':id/like')
+  @RequireOpenCell({ module: 'open_likes', level: 'W' })
+  @Throttle({ default: { limit: LIKE_LIMIT, ttl: LIKE_WINDOW_MS } })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'likeMarketShort',
+    summary: 'Like a short',
+    description: 'Idempotent: liking a short already liked changes nothing and writes no audit (S4-API-36).',
+  })
+  @ApiOkResponse({ type: ShortLikeDto })
+  @ApiNotFoundResponse({ description: 'No such short on the feed.' })
+  like(@Param('id', ParseUUIDPipe) id: string): Promise<ShortLikeDto> {
+    return this.shorts.setLike(currentContext()?.userId ?? '', id, true);
+  }
+
+  @Delete(':id/like')
+  @RequireOpenCell({ module: 'open_likes', level: 'W' })
+  @Throttle({ default: { limit: LIKE_LIMIT, ttl: LIKE_WINDOW_MS } })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'unlikeMarketShort',
+    summary: 'Stop liking a short',
+    description: 'Idempotent, and works on a short that has left the feed, so a like is never stuck.',
+  })
+  @ApiOkResponse({ type: ShortLikeDto })
+  @ApiNotFoundResponse({ description: 'No such short.' })
+  unlike(@Param('id', ParseUUIDPipe) id: string): Promise<ShortLikeDto> {
+    return this.shorts.setLike(currentContext()?.userId ?? '', id, false);
+  }
+
+  @Get('liked')
+  @RequireOpenCell({ module: 'open_likes', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'likedMarketShorts',
+    summary: 'Which of these shorts this account likes',
+    description: 'The feed is public and says only how many like a short; a signed-in app asks this for the page on screen.',
+  })
+  @ApiOkResponse({ type: ShortsLikedDto })
+  liked(@Query() query: ShortLikedQuery): Promise<ShortsLikedDto> {
+    const ids = query.ids
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (ids.length > 50 || ids.some((s) => !UUID.test(s))) {
+      throw new BadRequestException('ids must be at most 50 short ids, comma separated.');
+    }
+    return this.shorts.liked(currentContext()?.userId ?? '', ids);
+  }
 }
+
