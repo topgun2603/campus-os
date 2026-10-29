@@ -1845,6 +1845,37 @@
         ],
         "type": "object"
       },
+      "AskDoubtDto": {
+        "properties": {
+          "body": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Made once by the app, so a replay is the same doubt.",
+            "maxLength": 100,
+            "minLength": 8,
+            "type": "string"
+          },
+          "lessonId": {
+            "description": "The lesson it is about; a lesson of this course.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
       "AssetList": {
         "properties": {
           "items": {
@@ -6321,6 +6352,26 @@
           "collectedPercent",
           "invoices",
           "academicYear"
+        ],
+        "type": "object"
+      },
+      "CommentOnDoubtDto": {
+        "properties": {
+          "body": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Made once by the app, so a replay is the same comment.",
+            "maxLength": 100,
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "body",
+          "idempotencyKey"
         ],
         "type": "object"
       },
@@ -11371,6 +11422,112 @@
         ],
         "type": "object"
       },
+      "CreatorDoubt": {
+        "properties": {
+          "answered": {
+            "type": "boolean"
+          },
+          "authorName": {
+            "description": "The asker’s first name.",
+            "type": "string"
+          },
+          "body": {
+            "description": "The question, Markdown with maths as lessons are.",
+            "type": "string"
+          },
+          "commentCount": {
+            "type": "number"
+          },
+          "courseTitle": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "entryId": {
+            "description": "The catalogue entry.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lessonId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "lessonTitle": {
+            "nullable": true,
+            "type": "string"
+          },
+          "mine": {
+            "description": "This account asked it.",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "visible",
+              "hidden"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "authorName",
+          "mine",
+          "commentCount",
+          "answered",
+          "status",
+          "createdAt",
+          "lastActivityAt",
+          "entryId",
+          "courseTitle"
+        ],
+        "type": "object"
+      },
+      "CreatorDoubtPage": {
+        "properties": {
+          "facets": {
+            "$ref": "#/components/schemas/DoubtFacets"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CreatorDoubt"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "facets"
+        ],
+        "type": "object"
+      },
       "CreatorGstDto": {
         "properties": {
           "declarationText": {
@@ -13027,6 +13184,332 @@
           "pending",
           "receipts80g",
           "registrationValid"
+        ],
+        "type": "object"
+      },
+      "DoubtComment": {
+        "properties": {
+          "authorKind": {
+            "description": "The creator’s comments are marked as theirs.",
+            "enum": [
+              "buyer",
+              "creator"
+            ],
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isAnswer": {
+            "description": "The comment marked as the answer.",
+            "type": "boolean"
+          },
+          "mine": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "authorKind",
+          "authorName",
+          "mine",
+          "body",
+          "isAnswer",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "DoubtFacets": {
+        "properties": {
+          "answered": {
+            "type": "number"
+          },
+          "unanswered": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "answered",
+          "unanswered"
+        ],
+        "type": "object"
+      },
+      "DoubtPage": {
+        "properties": {
+          "facets": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DoubtFacets"
+              }
+            ],
+            "description": "With every filter but answered."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DoubtSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "facets"
+        ],
+        "type": "object"
+      },
+      "DoubtReport": {
+        "properties": {
+          "commentId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "courseTitle": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "details": {
+            "nullable": true,
+            "type": "string"
+          },
+          "doubtId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "dismissed",
+              "actioned"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "What was reported: the doubt’s title and words, or the comment.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "doubtId",
+          "courseTitle",
+          "sellerName",
+          "text",
+          "reason",
+          "status",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "DoubtReportPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DoubtReport"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "type": "object"
+      },
+      "DoubtSummary": {
+        "properties": {
+          "answered": {
+            "type": "boolean"
+          },
+          "authorName": {
+            "description": "The asker’s first name.",
+            "type": "string"
+          },
+          "body": {
+            "description": "The question, Markdown with maths as lessons are.",
+            "type": "string"
+          },
+          "commentCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lessonId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "lessonTitle": {
+            "nullable": true,
+            "type": "string"
+          },
+          "mine": {
+            "description": "This account asked it.",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "visible",
+              "hidden"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "authorName",
+          "mine",
+          "commentCount",
+          "answered",
+          "status",
+          "createdAt",
+          "lastActivityAt"
+        ],
+        "type": "object"
+      },
+      "DoubtThread": {
+        "properties": {
+          "answered": {
+            "type": "boolean"
+          },
+          "answeredCommentId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "authorName": {
+            "description": "The asker’s first name.",
+            "type": "string"
+          },
+          "body": {
+            "description": "The question, Markdown with maths as lessons are.",
+            "type": "string"
+          },
+          "commentCount": {
+            "type": "number"
+          },
+          "comments": {
+            "description": "Oldest first. Hidden comments are left out.",
+            "items": {
+              "$ref": "#/components/schemas/DoubtComment"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lessonId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "lessonTitle": {
+            "nullable": true,
+            "type": "string"
+          },
+          "mayMarkAnswer": {
+            "description": "Whether this person may mark the answer: the asker, or the creator.",
+            "type": "boolean"
+          },
+          "mine": {
+            "description": "This account asked it.",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "visible",
+              "hidden"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "authorName",
+          "mine",
+          "commentCount",
+          "answered",
+          "status",
+          "createdAt",
+          "lastActivityAt",
+          "comments",
+          "mayMarkAnswer"
         ],
         "type": "object"
       },
@@ -15799,6 +16282,19 @@
         ],
         "type": "object"
       },
+      "HideDoubtDto": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "HideReviewDto": {
         "properties": {
           "reason": {
@@ -18289,6 +18785,17 @@
           "dropAt",
           "pupils"
         ],
+        "type": "object"
+      },
+      "MarkAnswerDto": {
+        "properties": {
+          "commentId": {
+            "description": "The answering comment; null takes the mark off.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MarkChatDelivered": {
@@ -26129,6 +26636,33 @@
               "copyright",
               "unsafe_for_children",
               "spam",
+              "other"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ReportDoubtDto": {
+        "properties": {
+          "commentId": {
+            "description": "A comment in the thread, rather than the doubt itself.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "details": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "inappropriate",
+              "spam",
+              "unsafe_for_children",
+              "off_topic",
               "other"
             ],
             "type": "string"
@@ -38899,6 +39433,268 @@
           }
         ],
         "summary": "What the platform takes from a sale of each of the creator’s courses now, and why",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/doubts": {
+      "get": {
+        "operationId": "listCreatorDoubts",
+        "parameters": [
+          {
+            "description": "1-based. Defaults to 1.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Defaults to 20.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Words to search for.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "About this lesson.",
+            "in": "query",
+            "name": "lessonId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: answered; false: still waiting.",
+            "in": "query",
+            "name": "answered",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Defaults to recently active.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "newest",
+                "oldest",
+                "most_comments"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "One course (its catalogue entry).",
+            "in": "query",
+            "name": "entryId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Asked on or after, India time.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Asked on or before, India time.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorDoubtPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No creator_profile cell: not signed in to a creator tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Doubts on the creator’s courses: by course, lesson, answered, dates; searched, sorted, paged",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/doubts/{id}": {
+      "get": {
+        "operationId": "getCreatorDoubt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoubtThread"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such doubt on this creator’s courses."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One doubt on the creator’s course, with its comments",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/doubts/{id}/answer": {
+      "post": {
+        "operationId": "markCreatorDoubtAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkAnswerDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoubtThread"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Mark the comment that answered it, or take the mark off",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/doubts/{id}/comments": {
+      "post": {
+        "operationId": "commentOnCreatorDoubt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentOnDoubtDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoubtThread"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such doubt on this creator’s courses."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Answer in the thread, marked as the teacher",
         "tags": [
           "creator"
         ]
@@ -52415,6 +53211,382 @@
         ]
       }
     },
+    "/v1/open/purchases/{purchaseId}/doubts": {
+      "get": {
+        "description": "Every buyer of the course sees every doubt on it, and their own even when hidden.",
+        "operationId": "listCourseDoubts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchaseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based. Defaults to 1.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Defaults to 20.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Words to search for.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "About this lesson.",
+            "in": "query",
+            "name": "lessonId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: answered; false: still waiting.",
+            "in": "query",
+            "name": "answered",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Defaults to recently active.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "newest",
+                "oldest",
+                "most_comments"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the doubts this account asked.",
+            "in": "query",
+            "name": "mine",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoubtPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such paid purchase of this account."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The course’s doubts: by lesson, answered or not, mine; searched, sorted, paged",
+        "tags": [
+          "open learning"
+        ]
+      },
+      "post": {
+        "description": "Replayed under the same idempotency key, it answers the doubt the first one made.",
+        "operationId": "askCourseDoubt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchaseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskDoubtDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoubtThread"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such paid purchase, or the lesson is not in this course."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask a doubt on the course, or about one of its lessons",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{purchaseId}/doubts/{id}": {
+      "get": {
+        "operationId": "getCourseDoubt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchaseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoubtThread"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such doubt on this course."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One doubt and its comments, oldest first",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{purchaseId}/doubts/{id}/answer": {
+      "post": {
+        "operationId": "markCourseDoubtAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchaseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkAnswerDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoubtThread"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not the asker."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The asker marks the comment that answered it, or takes the mark off",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{purchaseId}/doubts/{id}/comments": {
+      "post": {
+        "operationId": "commentOnCourseDoubt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchaseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentOnDoubtDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoubtThread"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such doubt on this course."
+          },
+          "409": {
+            "description": "The doubt was taken down."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Comment on a doubt",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{purchaseId}/doubts/{id}/reports": {
+      "post": {
+        "operationId": "reportCourseDoubt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchaseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportDoubtDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Received."
+          },
+          "409": {
+            "description": "Reported by this person already."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Report a doubt, or a comment in it, to the platform",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
     "/v1/open/purchases/{purchaseId}/review": {
       "delete": {
         "operationId": "removeCourseReview",
@@ -53109,6 +54281,205 @@
           }
         ],
         "summary": "Suspend a creator: no new sales",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/doubt-reports": {
+      "get": {
+        "operationId": "listDoubtReports",
+        "parameters": [
+          {
+            "description": "1-based. Defaults to 1.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Defaults to 20.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Words to search for.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Defaults to open.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "dismissed",
+                "actioned",
+                "all"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoubtReportPage"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Reported doubts and comments, oldest first, paged",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/doubt-reports/{id}/dismiss": {
+      "post": {
+        "operationId": "dismissDoubtReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideDoubtDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Dismiss a report, with a reason",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/doubts/{id}/comments/{commentId}/hide": {
+      "post": {
+        "operationId": "hideDoubtComment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideDoubtDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take one comment down, with a reason",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/doubts/{id}/hide": {
+      "post": {
+        "operationId": "hideDoubt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideDoubtDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a doubt down, with a reason; its open reports are actioned",
         "tags": [
           "platform"
         ]

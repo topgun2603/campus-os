@@ -12,6 +12,8 @@ import { CommissionRatesService } from './commission-rates.service';
 import { CourseReportController, MarketModerationController } from './moderation.controller';
 import { ModerationService } from './moderation.service';
 import { NetworkPlaybackService } from './network-playback.service';
+import { CreatorDoubtsController, PlatformDoubtsController, PurchaseDoubtsController } from './doubts.controller';
+import { DoubtsService } from './doubts.service';
 import { NetworkPreviewService } from './network-preview.service';
 import { NetworkRefundService } from './network-refund.service';
 import { NetworkReviewService } from './network-review.service';
@@ -50,6 +52,9 @@ import {
     CommissionInvoicesPlatformController,
     NetworkAssignmentsController,
     AssignmentInboxController,
+    PurchaseDoubtsController,
+    CreatorDoubtsController,
+    PlatformDoubtsController,
   ],
   providers: [
     CommissionInvoiceSweepService,
@@ -58,6 +63,7 @@ import {
     NetworkStoreService,
     NetworkPlaybackService,
     AssignmentInboxService,
+    DoubtsService,
     NetworkPreviewService,
     NetworkRefundService,
     CommissionRatesService,
