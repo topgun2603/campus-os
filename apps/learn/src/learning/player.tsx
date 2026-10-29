@@ -87,6 +87,7 @@ import { Panel, Ring } from './parts.tsx';
 import type { LearnStrings } from './strings.ts';
 import { learnStrings } from './strings.ts';
 import { RateCourse } from '../reviews/rate-course.tsx';
+import { PlayerDoubts } from '../doubts/player-doubts.tsx';
 
 export type CourseState = { kind: 'loading' } | { kind: 'ready'; course: CourseLessons } | { kind: 'failed'; error: LoadError };
 export type SaveState = 'idle' | 'saved' | 'queued' | 'refused';
@@ -227,7 +228,13 @@ export function Player({ locale, purchaseId, initialLesson }: { locale: Locale; 
       />
     ) : null;
 
-  return <PlayerView s={s} state={state} currentId={currentId} onSelect={select} onRetry={load} stage={stage} save={save} rate={<RateCourse purchaseId={purchaseId} locale={locale} />} onMarkDone={(id) => {
+  // Doubts on this lesson or the whole course (S4-PUB-21), under the lesson.
+  const current = state.kind === 'ready' ? (state.course.lessons.find((l) => l.contentItemId === currentId) ?? null) : null;
+  const doubts = state.kind === 'ready' ? (
+    <PlayerDoubts purchaseId={purchaseId} lesson={current ? { id: current.contentItemId, title: current.title } : null} locale={locale} />
+  ) : null;
+
+  return <PlayerView s={s} state={state} currentId={currentId} onSelect={select} onRetry={load} stage={stage} save={save} rate={<RateCourse purchaseId={purchaseId} locale={locale} />} doubts={doubts} onMarkDone={(id) => {
     queue.note(id, 0, 0, true);
     finished(id);
   }} />;
@@ -245,6 +252,7 @@ export function PlayerView({
   save = 'idle',
   onMarkDone,
   rate,
+  doubts,
 }: {
   s: LearnStrings;
   state: CourseState;
@@ -256,6 +264,8 @@ export function PlayerView({
   onMarkDone?: (id: string) => void;
   /** "Rate this course", in the top bar (S4-PUB-20). */
   rate?: ReactNode;
+  /** The doubts section, under the lesson (S4-PUB-21). */
+  doubts?: ReactNode;
 }) {
   if (state.kind === 'loading') return <PlayerSkeleton label={s.playerLoading} />;
   if (state.kind === 'failed') return <PlayerFailed s={s} error={state.error} onRetry={onRetry} />;
@@ -309,6 +319,7 @@ export function PlayerView({
                     <p className="mt-2 whitespace-pre-line text-pretty leading-relaxed text-foreground/85">{lesson.description}</p>
                   </section>
                 ) : null}
+                {doubts}
               </div>
             ) : null}
           </div>

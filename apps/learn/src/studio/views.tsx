@@ -28,6 +28,7 @@ import {
   ShieldCheck,
   TriangleAlert,
   UserRound,
+  MessageCircleQuestion,
   Star,
   WifiOff,
   XCircle,
@@ -46,14 +47,15 @@ import type { StudioStrings } from './strings.ts';
 import { StudioAvatar } from './profile.tsx';
 import { STUDIO_SIGN_IN, TEACH_SIGN_UP } from './teach.tsx';
 
-export type StudioPage = 'dashboard' | 'kyc' | 'profile' | 'courses' | 'course' | 'shorts' | 'short' | 'sales' | 'write' | 'quiz' | 'assignment' | 'submissions' | 'submission' | 'reviews';
+export type StudioPage = 'dashboard' | 'kyc' | 'profile' | 'courses' | 'course' | 'shorts' | 'short' | 'sales' | 'write' | 'quiz' | 'assignment' | 'submissions' | 'submission' | 'reviews' | 'doubts';
 
 // ------------------------------------------------------------------ shell
 
-const NAV: { page: StudioPage | null; key: 'navDashboard' | 'navCourses' | 'navSubmissions' | 'navReviews' | 'navShorts' | 'navPayouts' | 'navSales' | 'navProfile'; href: string | null; Icon: LucideIcon }[] = [
+const NAV: { page: StudioPage | null; key: 'navDashboard' | 'navCourses' | 'navSubmissions' | 'navDoubts' | 'navReviews' | 'navShorts' | 'navPayouts' | 'navSales' | 'navProfile'; href: string | null; Icon: LucideIcon }[] = [
   { page: 'dashboard', key: 'navDashboard', href: '/studio', Icon: LayoutDashboard },
   { page: 'courses', key: 'navCourses', href: '/studio/courses', Icon: BookOpen },
   { page: 'submissions', key: 'navSubmissions', href: '/studio/submissions', Icon: Inbox },
+  { page: 'doubts', key: 'navDoubts', href: '/studio/doubts', Icon: MessageCircleQuestion },
   { page: 'reviews', key: 'navReviews', href: '/studio/reviews', Icon: Star },
   { page: 'shorts', key: 'navShorts', href: '/studio/shorts', Icon: Clapperboard },
   { page: 'kyc', key: 'navPayouts', href: '/studio/kyc', Icon: Landmark },

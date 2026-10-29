@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { StudioApp } from '../../src/studio/app';
 import { CourseBuilderApp, CoursesApp } from '../../src/studio/courses-app';
 import { ReviewsApp } from '../../src/reviews/studio-reviews';
+import { DoubtsApp } from '../../src/doubts/studio-doubts';
 import { SalesApp } from '../../src/studio/sales-app';
 import { QuizBuilderApp } from '../../src/studio/quiz-builder';
 import { SubmissionApp, SubmissionsApp } from '../../src/studio/submissions';
@@ -28,6 +29,7 @@ const PATHS: Record<StudioPage, string> = {
   submissions: '/studio/submissions',
   submission: '/studio/submissions',
   reviews: '/studio/reviews',
+  doubts: '/studio/doubts',
 };
 
 /**
@@ -63,6 +65,8 @@ export async function renderStudio(page: StudioPage, courseId?: string, shortId?
         <QuizBuilderApp courseId={courseId} lessonId={shortId} />
       ) : page === 'write' && courseId && shortId ? (
         <TextEditorApp courseId={courseId} lessonId={shortId} />
+      ) : page === 'doubts' ? (
+        <DoubtsApp />
       ) : page === 'reviews' ? (
         <ReviewsApp />
       ) : page === 'sales' ? (
