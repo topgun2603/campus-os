@@ -8,6 +8,7 @@ import {
   IsIn,
   IsInt,
   IsISO8601,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -31,7 +32,7 @@ import {
  */
 
 /** The five kinds the library's cards actually show, as 0034 constrains them. */
-export const CONTENT_KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text'] as const;
+export const CONTENT_KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text', 'quiz'] as const;
 export const CONTENT_ORIGINS = ['staff', 'student', 'ai', 'vendor'] as const;
 export const CONTENT_VISIBILITIES = ['school', 'network', 'premium'] as const;
 export const SCHOOL_REVIEW_STATES = ['pending', 'approved', 'rejected'] as const;
@@ -1430,4 +1431,156 @@ export class SavedTextLesson extends TextLesson {
 export class TextImageUploaded extends TextLessonImage {
   @ApiProperty({ example: '![](image:01a1...)', description: 'What to put in the body to show it.' })
   markdown!: string;
+}
+
+// ------------------------------------------------------------ course quizzes
+
+const QUESTION_KIND_VALUES = ['single', 'multiple', 'true_false', 'short'] as const;
+
+/** One question as its author sends and reads it (S4-API-32). Checked whole by quiz.ts. */
+export class CourseQuizQuestionInput {
+  @ApiPropertyOptional({ description: 'Kept across edits so per-question results follow it. Lowercase letters and digits.' })
+  id?: string;
+
+  @ApiProperty({ enum: QUESTION_KIND_VALUES, description: 'One right answer, several, true or false, or a short typed answer.' })
+  kind!: (typeof QUESTION_KIND_VALUES)[number];
+
+  @ApiProperty({ maxLength: 2000 })
+  prompt!: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 2000, description: 'Shown with the result, after an attempt.' })
+  explanation?: string | null;
+
+  @ApiPropertyOptional({ type: [String], description: 'single and multiple: 2 to 10 options.' })
+  options?: string[];
+
+  @ApiPropertyOptional({ type: [Number], description: 'single and multiple: the right options, by position from 0.' })
+  correctOptions?: number[];
+
+  @ApiPropertyOptional({ nullable: true, description: 'true_false: the answer.' })
+  correctAnswer?: boolean | null;
+
+  @ApiPropertyOptional({ type: [String], description: 'short: 1 to 20 accepted answers; case, spacing and a final full stop do not count.' })
+  acceptedAnswers?: string[];
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 10, default: 1 })
+  points?: number;
+}
+
+export class SetCourseQuiz {
+  @ApiProperty({ minimum: 0, maximum: 100, example: 60, description: 'The score that passes, in per cent.' })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  passMarkPct!: number;
+
+  @ApiPropertyOptional({ nullable: true, minimum: 1, maximum: 50, description: 'Attempts a learner has; none for as many as they like.' })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  maxAttempts?: number | null;
+
+  @ApiPropertyOptional({ default: false, description: 'Questions and options in a new order for each learner.' })
+  @IsOptional()
+  @IsBoolean()
+  shuffle?: boolean;
+
+  @ApiProperty({ type: [CourseQuizQuestionInput] })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(100)
+  questions!: CourseQuizQuestionInput[];
+}
+
+/** The quiz as its author edits it: the key included. */
+export class CourseQuizForAuthor {
+  @ApiProperty({ format: 'uuid' }) contentItemId!: string;
+  @ApiProperty({ description: '0 for a quiz nobody has written yet.' }) version!: number;
+  @ApiProperty() passMarkPct!: number;
+  @ApiPropertyOptional({ nullable: true }) maxAttempts!: number | null;
+  @ApiProperty() shuffle!: boolean;
+  @ApiProperty({ type: [CourseQuizQuestionInput] }) questions!: CourseQuizQuestionInput[];
+}
+
+export class CourseQuizOption {
+  @ApiProperty({ example: 'a' }) id!: string;
+  @ApiProperty() text!: string;
+}
+
+/** A question as a learner sees it: no key, no explanation. */
+export class CourseQuizLearnerQuestion {
+  @ApiProperty() id!: string;
+  @ApiProperty({ enum: QUESTION_KIND_VALUES }) kind!: (typeof QUESTION_KIND_VALUES)[number];
+  @ApiProperty() prompt!: string;
+  @ApiProperty({ type: [CourseQuizOption] }) options!: CourseQuizOption[];
+  @ApiProperty() points!: number;
+}
+
+export class CourseQuizBest {
+  @ApiProperty() scorePct!: number;
+  @ApiProperty() passed!: boolean;
+}
+
+export class CourseQuizForLearner {
+  @ApiProperty({ format: 'uuid' }) contentItemId!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty() passMarkPct!: number;
+  @ApiPropertyOptional({ nullable: true }) maxAttempts!: number | null;
+  @ApiProperty() attemptsUsed!: number;
+  @ApiPropertyOptional({ nullable: true, description: 'Null when there is no limit.' }) attemptsLeft!: number | null;
+  @ApiPropertyOptional({ type: CourseQuizBest, nullable: true }) best!: CourseQuizBest | null;
+  @ApiProperty({ type: [CourseQuizLearnerQuestion] }) questions!: CourseQuizLearnerQuestion[];
+}
+
+export class SubmitCourseQuizAttempt {
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    example: { q1: 'a', q2: ['a', 'c'], q3: true, q4: 'photosynthesis' },
+    description: 'By question id: an option id, a list of them, true or false, or the typed answer.',
+  })
+  @IsObject()
+  answers!: Record<string, unknown>;
+
+  @ApiProperty({ maxLength: 200, description: 'Stable across retries: a replay is the same attempt, counted once.' })
+  @IsString()
+  @MaxLength(200)
+  @Matches(/\S/)
+  idempotencyKey!: string;
+}
+
+export class CourseQuizRevealed {
+  @ApiProperty() id!: string;
+  @ApiProperty() right!: boolean;
+  @ApiPropertyOptional({ nullable: true, description: 'What was handed in.' }) yourAnswer!: unknown;
+  @ApiProperty({ type: [String] }) correctOptions!: string[];
+  @ApiPropertyOptional({ nullable: true }) correctAnswer!: boolean | null;
+  @ApiProperty({ type: [String] }) acceptedAnswers!: string[];
+  @ApiPropertyOptional({ nullable: true }) explanation!: string | null;
+}
+
+export class CourseQuizResult {
+  @ApiProperty({ format: 'uuid' }) attemptId!: string;
+  @ApiProperty() scorePct!: number;
+  @ApiProperty() earned!: number;
+  @ApiProperty() total!: number;
+  @ApiProperty() passed!: boolean;
+  @ApiPropertyOptional({ nullable: true }) attemptsLeft!: number | null;
+  @ApiProperty({ type: [CourseQuizRevealed], description: 'Each question: right or not, the key and the explanation.' })
+  questions!: CourseQuizRevealed[];
+}
+
+export class CourseQuizQuestionStat {
+  @ApiProperty() id!: string;
+  @ApiProperty() prompt!: string;
+  @ApiProperty({ description: 'Attempts that included it.' }) attempts!: number;
+  @ApiProperty({ description: 'Of those, answered right.' }) right!: number;
+}
+
+export class CourseQuizStats {
+  @ApiProperty({ description: 'Every attempt: the school\'s own learners and the network\'s.' }) attempts!: number;
+  @ApiProperty() passed!: number;
+  @ApiProperty({ type: [CourseQuizQuestionStat] }) questions!: CourseQuizQuestionStat[];
 }

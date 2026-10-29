@@ -7000,7 +7000,8 @@
               "question_bank",
               "pack",
               "checkpoint",
-              "text"
+              "text",
+              "quiz"
             ],
             "type": "string"
           },
@@ -7433,7 +7434,8 @@
               "question_bank",
               "pack",
               "checkpoint",
-              "text"
+              "text",
+              "quiz"
             ],
             "type": "string"
           },
@@ -8290,6 +8292,353 @@
           "hsnSac",
           "supplierUnregistered",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "CourseQuizBest": {
+        "properties": {
+          "passed": {
+            "type": "boolean"
+          },
+          "scorePct": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "scorePct",
+          "passed"
+        ],
+        "type": "object"
+      },
+      "CourseQuizForAuthor": {
+        "properties": {
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxAttempts": {
+            "nullable": true,
+            "type": "number"
+          },
+          "passMarkPct": {
+            "type": "number"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/CourseQuizQuestionInput"
+            },
+            "type": "array"
+          },
+          "shuffle": {
+            "type": "boolean"
+          },
+          "version": {
+            "description": "0 for a quiz nobody has written yet.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "version",
+          "passMarkPct",
+          "shuffle",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "CourseQuizForLearner": {
+        "properties": {
+          "attemptsLeft": {
+            "description": "Null when there is no limit.",
+            "nullable": true,
+            "type": "number"
+          },
+          "attemptsUsed": {
+            "type": "number"
+          },
+          "best": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CourseQuizBest"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxAttempts": {
+            "nullable": true,
+            "type": "number"
+          },
+          "passMarkPct": {
+            "type": "number"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/CourseQuizLearnerQuestion"
+            },
+            "type": "array"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "version",
+          "passMarkPct",
+          "attemptsUsed",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "CourseQuizLearnerQuestion": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "single",
+              "multiple",
+              "true_false",
+              "short"
+            ],
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/CourseQuizOption"
+            },
+            "type": "array"
+          },
+          "points": {
+            "type": "number"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "prompt",
+          "options",
+          "points"
+        ],
+        "type": "object"
+      },
+      "CourseQuizOption": {
+        "properties": {
+          "id": {
+            "example": "a",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "CourseQuizQuestionInput": {
+        "properties": {
+          "acceptedAnswers": {
+            "description": "short: 1 to 20 accepted answers; case, spacing and a final full stop do not count.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "correctAnswer": {
+            "description": "true_false: the answer.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "correctOptions": {
+            "description": "single and multiple: the right options, by position from 0.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "explanation": {
+            "description": "Shown with the result, after an attempt.",
+            "maxLength": 2000,
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "Kept across edits so per-question results follow it. Lowercase letters and digits.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "One right answer, several, true or false, or a short typed answer.",
+            "enum": [
+              "single",
+              "multiple",
+              "true_false",
+              "short"
+            ],
+            "type": "string"
+          },
+          "options": {
+            "description": "single and multiple: 2 to 10 options.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "points": {
+            "default": 1,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "number"
+          },
+          "prompt": {
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "CourseQuizQuestionStat": {
+        "properties": {
+          "attempts": {
+            "description": "Attempts that included it.",
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "right": {
+            "description": "Of those, answered right.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "prompt",
+          "attempts",
+          "right"
+        ],
+        "type": "object"
+      },
+      "CourseQuizResult": {
+        "properties": {
+          "attemptId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "attemptsLeft": {
+            "nullable": true,
+            "type": "number"
+          },
+          "earned": {
+            "type": "number"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "questions": {
+            "description": "Each question: right or not, the key and the explanation.",
+            "items": {
+              "$ref": "#/components/schemas/CourseQuizRevealed"
+            },
+            "type": "array"
+          },
+          "scorePct": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "attemptId",
+          "scorePct",
+          "earned",
+          "total",
+          "passed",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "CourseQuizRevealed": {
+        "properties": {
+          "acceptedAnswers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "correctAnswer": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "correctOptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "explanation": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "right": {
+            "type": "boolean"
+          },
+          "yourAnswer": {
+            "description": "What was handed in.",
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "right",
+          "correctOptions",
+          "acceptedAnswers"
+        ],
+        "type": "object"
+      },
+      "CourseQuizStats": {
+        "properties": {
+          "attempts": {
+            "description": "Every attempt: the school's own learners and the network's.",
+            "type": "number"
+          },
+          "passed": {
+            "type": "number"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/CourseQuizQuestionStat"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "attempts",
+          "passed",
+          "questions"
         ],
         "type": "object"
       },
@@ -9250,7 +9599,8 @@
               "question_bank",
               "pack",
               "checkpoint",
-              "text"
+              "text",
+              "quiz"
             ],
             "type": "string"
           },
@@ -16359,7 +16709,8 @@
               "question_bank",
               "pack",
               "checkpoint",
-              "text"
+              "text",
+              "quiz"
             ],
             "type": "string"
           },
@@ -18886,7 +19237,8 @@
               "question_bank",
               "pack",
               "checkpoint",
-              "text"
+              "text",
+              "quiz"
             ],
             "type": "string"
           },
@@ -22016,7 +22368,8 @@
               "question_bank",
               "pack",
               "checkpoint",
-              "text"
+              "text",
+              "quiz"
             ],
             "type": "string"
           },
@@ -26418,6 +26771,42 @@
         ],
         "type": "object"
       },
+      "SetCourseQuiz": {
+        "properties": {
+          "maxAttempts": {
+            "description": "Attempts a learner has; none for as many as they like.",
+            "maximum": 50,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "passMarkPct": {
+            "description": "The score that passes, in per cent.",
+            "example": 60,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/CourseQuizQuestionInput"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "shuffle": {
+            "default": false,
+            "description": "Questions and options in a new order for each learner.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "passMarkPct",
+          "questions"
+        ],
+        "type": "object"
+      },
       "SetCreatorGstDto": {
         "properties": {
           "belowThreshold": {
@@ -28733,6 +29122,35 @@
         "required": [
           "date",
           "marks"
+        ],
+        "type": "object"
+      },
+      "SubmitCourseQuizAttempt": {
+        "properties": {
+          "answers": {
+            "additionalProperties": true,
+            "description": "By question id: an option id, a list of them, true or false, or the typed answer.",
+            "example": {
+              "q1": "a",
+              "q2": [
+                "a",
+                "c"
+              ],
+              "q3": true,
+              "q4": "photosynthesis"
+            },
+            "type": "object"
+          },
+          "idempotencyKey": {
+            "description": "Stable across retries: a replay is the same attempt, counted once.",
+            "maxLength": 200,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answers",
+          "idempotencyKey"
         ],
         "type": "object"
       },
@@ -43817,7 +44235,8 @@
                 "question_bank",
                 "pack",
                 "checkpoint",
-                "text"
+                "text",
+                "quiz"
               ],
               "type": "string"
             }
@@ -44198,6 +44617,227 @@
           }
         ],
         "summary": "A short-lived URL a <video> can load",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/quiz": {
+      "get": {
+        "operationId": "getCourseQuiz",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseQuizForLearner"
+                }
+              }
+            },
+            "description": ""
+          },
+          "402": {
+            "description": "A premium quiz in a course the caller does not hold."
+          },
+          "404": {
+            "description": "No such quiz, or nobody has written it yet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A quiz to take: its questions without the key, and the caller's attempts so far",
+        "tags": [
+          "learning"
+        ]
+      },
+      "put": {
+        "description": "Checked whole: a question with no right answer, a one-answer question with two, options out of range are refused with the question named. Each change is a new version and a reviewed quiz goes back to review. Audited.",
+        "operationId": "setCourseQuiz",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCourseQuiz"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseQuizForAuthor"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "Not a quiz lesson, or a question that cannot be."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Write or rewrite a quiz: questions, the pass mark, attempts and shuffling",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/quiz/attempts": {
+      "post": {
+        "description": "A replay with the same idempotency key is the same attempt, counted once. Audited.",
+        "operationId": "submitCourseQuizAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitCourseQuizAttempt"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseQuizResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "402": {
+            "description": "A premium quiz in a course the caller does not hold."
+          },
+          "409": {
+            "description": "Every attempt the quiz allows has been used."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Hand in an attempt: marked here, kept, and answered with the result and the key",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/quiz/edit": {
+      "get": {
+        "operationId": "getCourseQuizForAuthor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseQuizForAuthor"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not an author or reviewer."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The quiz as its author edits it, the key included",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/quiz/stats": {
+      "get": {
+        "operationId": "getCourseQuizStats",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseQuizStats"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not an author or reviewer."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "How each question went: attempts and right answers, over the school's learners and the network's",
         "tags": [
           "learning"
         ]
@@ -49094,6 +49734,117 @@
           }
         ],
         "summary": "A short-lived URL for one lesson of a course this parent bought",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{id}/lessons/{lessonId}/quiz": {
+      "get": {
+        "operationId": "getNetworkCourseQuiz",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseQuizForLearner"
+                }
+              }
+            },
+            "description": ""
+          },
+          "402": {
+            "description": "Not paid yet, or refunded."
+          },
+          "404": {
+            "description": "No such purchase, no such quiz in it, or nobody has written it yet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A quiz of a course this learner bought: its questions without the key, and their attempts",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{id}/lessons/{lessonId}/quiz/attempts": {
+      "post": {
+        "description": "Marked against the seller’s key and kept here, in the open tenant. A replay with the same key is the same attempt. The first pass finishes the lesson. Audited.",
+        "operationId": "submitNetworkCourseQuizAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitCourseQuizAttempt"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseQuizResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "402": {
+            "description": "Not paid yet, or refunded."
+          },
+          "409": {
+            "description": "Every attempt the quiz allows has been used."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Hand in an attempt at a quiz of a course this learner bought",
         "tags": [
           "open learning"
         ]

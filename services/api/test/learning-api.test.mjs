@@ -2257,3 +2257,89 @@ test('a premium text lesson is read only by somebody who holds the course', asyn
   assert.equal(parent.status, 402, JSON.stringify(parent.body));
   assert.equal((await get('teacherA', `/v1/learning/content/${id}/text`)).status, 200, 'its authors read it');
 });
+
+// ============================================== course quizzes (S4-API-32)
+
+const QUESTIONS = [
+  { id: 'q1', kind: 'single', prompt: 'b² - 4ac for x² - 5x + 6?', options: ['1', '25'], correctOptions: [0], explanation: '25 - 24' },
+  { id: 'q2', kind: 'true_false', prompt: 'Two equal roots when the discriminant is 0.', correctAnswer: true },
+];
+
+async function quizLesson(title, rules = {}) {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'quiz', title, branchId: school.branchId });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const saved = await put('teacherA', `/v1/learning/content/${made.body.id}/quiz`, { passMarkPct: 50, questions: QUESTIONS, ...rules });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal((await post('principal', `/v1/learning/content/${made.body.id}/review`, { decision: 'approve' })).status, 201);
+  return made.body.id;
+}
+
+test('a quiz is written, and a learner sees it without its key', async () => {
+  const id = await quizLesson('Check: discriminant');
+  const edit = await get('teacherA', `/v1/learning/content/${id}/quiz/edit`);
+  assert.equal(edit.status, 200);
+  assert.deepEqual(edit.body.questions.map((q) => q.id), ['q1', 'q2']);
+  assert.equal(edit.body.questions[0].correctOptions[0], 0);
+
+  const seen = await get('parent', `/v1/learning/content/${id}/quiz`);
+  assert.equal(seen.status, 200, JSON.stringify(seen.body));
+  assert.equal(seen.body.questions.length, 2);
+  assert.doesNotMatch(JSON.stringify(seen.body), /correct|explanation|25 - 24/, 'no key before an attempt');
+  assert.equal(seen.body.attemptsUsed, 0);
+  assert.equal((await get('parent', `/v1/learning/content/${id}/quiz/edit`)).status, 403, 'a reader gets no key');
+});
+
+test('an attempt is marked here, kept once per key, revealed after, and limited', async () => {
+  const id = await quizLesson('Check: limited', { maxAttempts: 2 });
+  const first = await post('parent', `/v1/learning/content/${id}/quiz/attempts`, { answers: { q1: 'b', q2: true }, idempotencyKey: 'try-1' });
+  assert.equal(first.status, 200, JSON.stringify(first.body));
+  assert.deepEqual([first.body.scorePct, first.body.passed, first.body.attemptsLeft], [50, true, 1]);
+  assert.equal(first.body.questions[0].right, false);
+  assert.deepEqual(first.body.questions[0].correctOptions, ['a']);
+  assert.equal(first.body.questions[0].explanation, '25 - 24');
+
+  const replay = await post('parent', `/v1/learning/content/${id}/quiz/attempts`, { answers: { q1: 'a', q2: true }, idempotencyKey: 'try-1' });
+  assert.equal(replay.body.attemptId, first.body.attemptId, 'a replay is the same attempt');
+  assert.equal(replay.body.scorePct, 50, 'answered as it was handed in');
+
+  const second = await post('parent', `/v1/learning/content/${id}/quiz/attempts`, { answers: { q1: 'a', q2: true }, idempotencyKey: 'try-2' });
+  assert.deepEqual([second.body.scorePct, second.body.attemptsLeft], [100, 0]);
+  const third = await post('parent', `/v1/learning/content/${id}/quiz/attempts`, { answers: {}, idempotencyKey: 'try-3' });
+  assert.equal(third.status, 409, 'every attempt used');
+
+  const view = await get('parent', `/v1/learning/content/${id}/quiz`);
+  assert.deepEqual([view.body.attemptsUsed, view.body.attemptsLeft, view.body.best.scorePct], [2, 0, 100]);
+  const events = (await owner.query("SELECT after FROM audit_event WHERE action = 'quiz_attempt.submitted' AND after->>'quizContentId' = $1", [id])).rows;
+  assert.equal(events.length, 2);
+
+  const stats = await get('teacherA', `/v1/learning/content/${id}/quiz/stats`);
+  assert.deepEqual([stats.body.attempts, stats.body.passed], [2, 2]);
+  assert.deepEqual(stats.body.questions.map((q) => [q.id, q.attempts, q.right]), [['q1', 2, 1], ['q2', 2, 2]]);
+  assert.equal((await get('parent', `/v1/learning/content/${id}/quiz/stats`)).status, 403);
+
+  await assert.rejects(owner.query("UPDATE quiz_attempt SET score_bp = 10000 WHERE quiz_content_id = $1", [id]), /not changed or removed/);
+});
+
+test('a quiz that cannot be is refused with the question named; an edit goes back to review; another school sees nothing', async () => {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'quiz', title: 'Bad', branchId: school.branchId });
+  const id = made.body.id;
+  const noRight = await put('teacherA', `/v1/learning/content/${id}/quiz`, {
+    passMarkPct: 50,
+    questions: [QUESTIONS[0], { kind: 'single', prompt: 'x', options: ['a', 'b'], correctOptions: [] }],
+  });
+  assert.equal(noRight.status, 422);
+  assert.match(noRight.body.message, /Question 2: mark the right answer/);
+  assert.equal((await put('teacherA', `/v1/learning/content/${id}/quiz`, { passMarkPct: 101, questions: QUESTIONS })).status, 400);
+  assert.equal((await get('parent', `/v1/learning/content/${id}/quiz`)).status, 404, 'nothing written, nothing to take');
+
+  const approved = await quizLesson('Check: edit');
+  await put('teacherA', `/v1/learning/content/${approved}/quiz`, { passMarkPct: 80, questions: QUESTIONS });
+  assert.equal((await get('teacherA', `/v1/learning/content/${approved}`)).body.schoolReviewState, 'pending');
+  const same = await put('teacherA', `/v1/learning/content/${approved}/quiz`, { passMarkPct: 80, questions: QUESTIONS });
+  assert.equal(same.body.version, 2, 'the same quiz again is not a new version');
+
+  const video = await post('teacherA', '/v1/learning/content', { kind: 'video', title: 'Film', branchId: school.branchId, durationSeconds: 60 });
+  assert.equal((await put('teacherA', `/v1/learning/content/${video.body.id}/quiz`, { passMarkPct: 50, questions: QUESTIONS })).status, 422);
+  assert.equal((await get('rival', `/v1/learning/content/${approved}/quiz`)).status, 404, 'cross-tenant');
+  assert.equal((await post('rival', `/v1/learning/content/${approved}/quiz/attempts`, { answers: {}, idempotencyKey: 'x' })).status, 404);
+});

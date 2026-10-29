@@ -1570,7 +1570,7 @@ export interface Strings {
     tabsLabel: string;
     tabs: { all: string; network: string; school: string; premium: string };
     search: string;
-    kinds: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string; text: string };
+    kinds: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string; text: string; quiz: string };
     visibility: { school: string; network: string; premium: string };
     aiNotes: string;
     awaitingReview: string;
@@ -2826,7 +2826,7 @@ export interface Strings {
       discard: string;
       split: (title: string) => string;
       readOnly: string;
-      kind: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string; text: string };
+      kind: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string; text: string; quiz: string };
     };
     add: {
       heading: string;
@@ -2980,7 +2980,7 @@ export interface Strings {
     done: string;
     inProgress: (pct: number) => string;
     required: string;
-    kindNames: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string; text: string };
+    kindNames: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string; text: string; quiz: string };
     notAVideo: (kind: string) => string;
     noMedia: string;
     hlsUnsupported: string;
@@ -4972,6 +4972,7 @@ const en: Strings = {
       pack: 'Pack',
       checkpoint: 'Checkpoint',
       text: 'Text',
+      quiz: 'Quiz',
     },
     visibility: { school: 'School only', network: 'Network', premium: 'Premium' },
     aiNotes: 'AI notes',
@@ -6353,7 +6354,7 @@ const en: Strings = {
       discard: 'Discard changes',
       split: (title) => `The section "${title}" is in two places. Keep its lessons together.`,
       readOnly: 'You can read this course. Changing it needs write access to Smart LMS.',
-      kind: { video: 'Video', notes: 'Notes', question_bank: 'Question bank', pack: 'Pack', checkpoint: 'Checkpoint', text: 'Text' },
+      kind: { video: 'Video', notes: 'Notes', question_bank: 'Question bank', pack: 'Pack', checkpoint: 'Checkpoint', text: 'Text', quiz: 'Quiz' },
     },
     add: {
       heading: 'Add a lesson from the library',
@@ -6507,7 +6508,7 @@ const en: Strings = {
     done: 'Finished',
     inProgress: (pct) => `${pct}% watched`,
     required: 'Required',
-    kindNames: { video: 'Video', notes: 'Notes', question_bank: 'Questions', pack: 'Pack', checkpoint: 'Checkpoint', text: 'Text' },
+    kindNames: { video: 'Video', notes: 'Notes', question_bank: 'Questions', pack: 'Pack', checkpoint: 'Checkpoint', text: 'Text', quiz: 'Quiz' },
     notAVideo: (kind) => `This chapter is a ${kind.toLowerCase()}, not a video, so there is nothing to play here.`,
     noMedia: 'This lesson has no video yet. It is still being uploaded or processed.',
     hlsUnsupported:
@@ -8548,6 +8549,7 @@ const hi: Strings = {
       pack: 'पैक',
       checkpoint: 'चेकपॉइंट',
       text: 'पाठ',
+      quiz: 'क्विज़',
     },
     visibility: { school: 'केवल स्कूल', network: 'नेटवर्क', premium: 'प्रीमियम' },
     aiNotes: 'AI नोट्स',
@@ -9929,7 +9931,7 @@ const hi: Strings = {
       discard: 'बदलाव छोड़ें',
       split: (title) => `अनुभाग "${title}" दो जगह है। इसके पाठ साथ रखें।`,
       readOnly: 'आप यह पाठ्यक्रम पढ़ सकते हैं। बदलने के लिए स्मार्ट LMS में लिखने की अनुमति चाहिए।',
-      kind: { video: 'वीडियो', notes: 'नोट्स', question_bank: 'प्रश्न बैंक', pack: 'पैक', checkpoint: 'जाँच-बिंदु', text: 'पाठ' },
+      kind: { video: 'वीडियो', notes: 'नोट्स', question_bank: 'प्रश्न बैंक', pack: 'पैक', checkpoint: 'जाँच-बिंदु', text: 'पाठ', quiz: 'क्विज़' },
     },
     add: {
       heading: 'लाइब्रेरी से पाठ जोड़ें',
@@ -10084,7 +10086,7 @@ const hi: Strings = {
     done: 'पूरा हुआ',
     inProgress: (pct) => `${pct}% देखा गया`,
     required: 'अनिवार्य',
-    kindNames: { video: 'वीडियो', notes: 'नोट्स', question_bank: 'प्रश्न', pack: 'पैक', checkpoint: 'चेकपॉइंट', text: 'पाठ' },
+    kindNames: { video: 'वीडियो', notes: 'नोट्स', question_bank: 'प्रश्न', pack: 'पैक', checkpoint: 'चेकपॉइंट', text: 'पाठ', quiz: 'क्विज़' },
     notAVideo: (kind) => `यह अध्याय ${kind} है, वीडियो नहीं, इसलिए यहाँ चलाने को कुछ नहीं है।`,
     noMedia: 'इस पाठ का वीडियो अभी नहीं है। वह अभी अपलोड या प्रोसेस हो रहा है।',
     hlsUnsupported:

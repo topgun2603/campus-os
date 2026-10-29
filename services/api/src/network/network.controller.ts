@@ -25,7 +25,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import { PlaybackGrant, TextLesson } from '../learning/learning.dto';
+import { CourseQuizForLearner, CourseQuizResult, PlaybackGrant, SubmitCourseQuizAttempt, TextLesson } from '../learning/learning.dto';
 import { NetworkPlaybackService } from './network-playback.service';
 import type { Request } from 'express';
 import type { AccessTokenClaims } from '../auth/tokens.service';
@@ -456,6 +456,42 @@ export class NetworkStoreController {
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
   ): Promise<PlaybackGrant> {
     return this.playback.play(userId(), id, lessonId);
+  }
+
+  @RequireOpenCell({ module: 'open_progress', level: 'R' })
+  @Get('purchases/:id/lessons/:lessonId/quiz')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getNetworkCourseQuiz',
+    summary: 'A quiz of a course this learner bought: its questions without the key, and their attempts',
+  })
+  @ApiOkResponse({ type: CourseQuizForLearner })
+  @ApiNotFoundResponse({ description: 'No such purchase, no such quiz in it, or nobody has written it yet.' })
+  @ApiResponse({ status: 402, description: 'Not paid yet, or refunded.' })
+  quiz(@Param('id', ParseUUIDPipe) id: string, @Param('lessonId', ParseUUIDPipe) lessonId: string): Promise<CourseQuizForLearner> {
+    return this.playback.quiz(userId(), id, lessonId);
+  }
+
+  @RequireOpenCell({ module: 'open_progress', level: 'W' })
+  @Post('purchases/:id/lessons/:lessonId/quiz/attempts')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'submitNetworkCourseQuizAttempt',
+    summary: 'Hand in an attempt at a quiz of a course this learner bought',
+    description:
+      'Marked against the seller’s key and kept here, in the open tenant. A replay with the same key is the same ' +
+      'attempt. The first pass finishes the lesson. Audited.',
+  })
+  @ApiOkResponse({ type: CourseQuizResult })
+  @ApiConflictResponse({ description: 'Every attempt the quiz allows has been used.' })
+  @ApiResponse({ status: 402, description: 'Not paid yet, or refunded.' })
+  submitQuiz(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('lessonId', ParseUUIDPipe) lessonId: string,
+    @Body() body: SubmitCourseQuizAttempt,
+  ): Promise<CourseQuizResult> {
+    return this.playback.submitQuiz(userId(), id, lessonId, body);
   }
 
   @RequireOpenCell({ module: 'open_progress', level: 'R' })

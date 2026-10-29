@@ -600,6 +600,63 @@ test('the progress rows are invisible to every tenant but the open one', async (
 
 // =========================================================== seller leaves
 
+test('a quiz of the course: the buyer takes it without the key, the attempt is kept here, and a pass finishes it (S4-API-32)', async () => {
+  const { tenantId, branchId, head, course } = id.seller;
+  const quiz = (
+    await owner.query(
+      `INSERT INTO content_item (tenant_id, branch_id, kind, title, origin, author_user_id, visibility,
+                                 school_review_state, school_reviewed_by, school_reviewed_at)
+       VALUES ($1, $2, 'quiz', 'Check yourself', 'staff', $3, 'premium', 'approved', $3, now()) RETURNING id`,
+      [tenantId, branchId, head],
+    )
+  ).rows[0].id;
+  const questions = [
+    { id: 'q1', kind: 'true_false', prompt: 'Two roots when D > 0.', explanation: null, options: [], correct: true, points: 1 },
+    { id: 'q2', kind: 'short', prompt: 'b² - 4ac is the…', explanation: 'It discriminates.', options: [], correct: ['discriminant'], points: 1 },
+  ];
+  await owner.query(
+    'INSERT INTO quiz_definition (tenant_id, content_item_id, questions, pass_mark_bp) VALUES ($1, $2, $3, 10000)',
+    [tenantId, quiz, JSON.stringify(questions)],
+  );
+  await owner.query(
+    `INSERT INTO course_item (tenant_id, course_id, content_item_id, position, section_title)
+     VALUES ($1, $2, $3, 98, 'Foundations')`,
+    [tenantId, course, quiz],
+  );
+  const watchedBefore = (await owner.query('SELECT watched_bp FROM network_purchase WHERE id = $1', [id.purchase])).rows[0].watched_bp;
+  try {
+    const base = `open/purchases/${id.purchase}/lessons/${quiz}/quiz`;
+    const seen = await get('learner', base);
+    assert.equal(seen.status, 200, JSON.stringify(seen.body));
+    assert.doesNotMatch(JSON.stringify(seen.body), /discriminant|explanation|correct/, 'no key');
+
+    const miss = await post('learner', `${base}/attempts`, { answers: { q1: true, q2: 'determinant' }, idempotencyKey: 'n-1' });
+    assert.equal(miss.status, 200, JSON.stringify(miss.body));
+    assert.deepEqual([miss.body.scorePct, miss.body.passed], [50, false]);
+    let lesson = (await get('learner', `open/purchases/${id.purchase}/lessons`)).body.lessons.find((l) => l.contentItemId === quiz);
+    assert.equal(lesson.progress?.completedAt ?? null, null, 'a fail finishes nothing');
+
+    const pass = await post('learner', `${base}/attempts`, { answers: { q1: true, q2: ' Discriminant ' }, idempotencyKey: 'n-2' });
+    assert.deepEqual([pass.body.scorePct, pass.body.passed], [100, true]);
+    assert.equal(pass.body.questions[1].explanation, 'It discriminates.');
+    lesson = (await get('learner', `open/purchases/${id.purchase}/lessons`)).body.lessons.find((l) => l.contentItemId === quiz);
+    assert.ok(lesson.progress?.completedAt, 'the first pass finishes the lesson');
+
+    // Kept in the open tenant, beside the progress; none at the seller.
+    const kept = await owner.query('SELECT tenant_id, seller_tenant_id FROM quiz_attempt WHERE quiz_content_id = $1', [quiz]);
+    assert.equal(kept.rows.length, 2);
+    assert.ok(kept.rows.every((r) => r.tenant_id === id.open && r.seller_tenant_id === tenantId));
+
+    assert.equal((await get('other', base)).status, 404, 'another learner\'s purchase');
+    assert.equal((await get('learner', `open/purchases/${id.purchase}/lessons/${id.seller.first}/quiz`)).status, 404, 'not a quiz');
+  } finally {
+    // The course and its progress go back to what the rest of this file counts on.
+    await owner.query('DELETE FROM course_item WHERE content_item_id = $1', [quiz]);
+    await owner.query('DELETE FROM network_lesson_progress WHERE seller_content_item_id = $1', [quiz]);
+    await owner.query('UPDATE network_purchase SET watched_bp = $2 WHERE id = $1', [id.purchase, watchedBefore]);
+  }
+});
+
 test('the seller withdraws the course and closes; the buyer still plays it (C8)', async () => {
   assert.equal((await post('seller', `learning/courses/${id.seller.course}/listing/network/withdraw`)).status, 200);
   await owner.query("UPDATE course SET status = 'archived' WHERE id = $1", [id.seller.course]);

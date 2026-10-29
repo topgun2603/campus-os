@@ -1089,6 +1089,27 @@ export class LibraryService {
     }
   }
 
+  /**
+   * The playback gate, for a lesson of another kind's own service (a quiz,
+   * S4-API-32): the item must be visible to the caller and in their reach,
+   * and a premium one held - unless the caller is an author or reviewer (W
+   * or better), which the answer says, so the service can show them more.
+   */
+  async mayOpen(tenantId: string, userId: string, id: string, kind: string): Promise<{ author: boolean; title: string; branchId: string | null }> {
+    const item = await this.row(tenantId, userId, id);
+    await this.assertMayPlay(tenantId, userId, item);
+    if (item.kind !== kind) throw new NotFoundException(`That lesson is not a ${kind} lesson.`);
+    const author = await this.maySeeUnapproved(tenantId, userId);
+    if (item.visibility === 'premium' && !author) {
+      const entitled = await this.db.withTenant(tenantId, async (client) => {
+        const { rows } = await client.query<{ ok: boolean }>('SELECT course_content_entitled($1, $2) AS ok', [id, userId]);
+        return rows[0]?.ok === true;
+      });
+      if (!entitled) throw new HttpException('That lesson is part of a paid course. Buy the course to open it.', HttpStatus.PAYMENT_REQUIRED);
+    }
+    return { author, title: item.title, branchId: item.branch_id };
+  }
+
   // ------------------------------------------------------------ text lessons
 
   /**

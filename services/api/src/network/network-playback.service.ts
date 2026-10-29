@@ -8,7 +8,9 @@ import {
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
-import type { PlaybackGrant, TextLesson } from '../learning/learning.dto';
+import type { CourseQuizForLearner, CourseQuizResult, PlaybackGrant, SubmitCourseQuizAttempt, TextLesson } from '../learning/learning.dto';
+import type { AttemptPlace } from '../learning/quizzes.service';
+import { QuizzesService } from '../learning/quizzes.service';
 import { orientationOf } from '../learning/learning.dto';
 import { LessonMedia, LibraryService } from '../learning/library.service';
 import { OpenTenant } from '../open/open-tenant';
@@ -80,6 +82,7 @@ export class NetworkPlaybackService {
     private readonly open: OpenTenant,
     private readonly store: NetworkStoreService,
     private readonly library: LibraryService,
+    private readonly quizzes: QuizzesService,
   ) {}
 
   async lessons(userId: string, purchaseId: string): Promise<NetworkCourseLessons> {
@@ -102,6 +105,49 @@ export class NetworkPlaybackService {
     // The seller's media under the seller's tenant id; the grant names the
     // buyer's number, which is all the seller would ever see of them.
     return this.library.mintGrant(purchase.seller_tenant_id, contentItemId, purchase.buyer_ref, lesson);
+  }
+
+  /**
+   * A quiz of a course this learner bought (S4-API-32): the seller's
+   * questions without the key, and this learner's attempts, which are kept
+   * here in the open tenant beside their progress.
+   */
+  async quiz(userId: string, purchaseId: string, contentItemId: string): Promise<CourseQuizForLearner> {
+    const { def, place } = await this.quizPlace(userId, purchaseId, contentItemId);
+    return this.quizzes.viewAt(place, def);
+  }
+
+  /**
+   * Hands in an attempt at the seller's quiz, marked against the seller's
+   * key. The first pass finishes the lesson, as watching a film to the end
+   * does, through the same progress record.
+   */
+  async submitQuiz(userId: string, purchaseId: string, contentItemId: string, body: SubmitCourseQuizAttempt): Promise<CourseQuizResult> {
+    const { def, place } = await this.quizPlace(userId, purchaseId, contentItemId);
+    const { firstPass, ...result } = await this.quizzes.submitAt(place, def, body);
+    if (firstPass) {
+      await this.record(userId, purchaseId, {
+        packets: [
+          { contentItemId, completed: true, clientTs: new Date().toISOString(), idempotencyKey: `quiz-pass:${result.attemptId}` },
+        ],
+      });
+    }
+    return result;
+  }
+
+  private async quizPlace(userId: string, purchaseId: string, contentItemId: string) {
+    const purchase = await this.held(userId, purchaseId);
+    const lesson = (await this.seat(purchase)).find((l) => l.content_item_id === contentItemId);
+    if (!lesson || lesson.kind !== 'quiz') throw new NotFoundException('That lesson is not a quiz in this course.');
+    const def = await this.quizzes.definition(purchase.seller_tenant_id, contentItemId);
+    const { tenantId } = await this.open.ids();
+    const place: AttemptPlace = {
+      tenantId,
+      learnerId: userId,
+      quizId: contentItemId,
+      purchase: { id: purchase.id, sellerTenantId: purchase.seller_tenant_id },
+    };
+    return { purchase, def, place };
   }
 
   /**
