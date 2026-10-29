@@ -30,6 +30,9 @@ import {
 
 interface EntryRow {
   id: string;
+  slug: string | null;
+  rating_count: number;
+  rating_total: number;
   seller_tenant_id: string;
   seller_name: string;
   seller_course_id: string;
@@ -502,7 +505,7 @@ export class NetworkStoreService {
 const ENTRY_SELECT = `
   SELECT e.id, e.seller_tenant_id, e.seller_name, e.seller_course_id, e.title, e.summary,
          e.class_label, e.subject_label, e.lesson_count, e.price_paise, e.gst_rate_bp, e.status,
-         e.seller_kind, e.category_slug,
+         e.seller_kind, e.category_slug, e.slug, e.rating_count, e.rating_total,
          EXISTS (SELECT 1 FROM network_purchase p
                   WHERE p.entry_id = e.id AND p.user_id = $1 AND p.status = 'paid') AS held
     FROM network_catalogue_entry e`;
@@ -538,6 +541,9 @@ function toCourse(row: EntryRow): NetworkCourse {
     status: row.status,
     held: row.held,
     refundPolicy: NETWORK_REFUND_POLICY,
+    slug: row.slug,
+    ratingAverage: row.rating_count ? Math.round((row.rating_total / row.rating_count) * 10) / 10 : null,
+    ratingCount: row.rating_count,
   };
 }
 

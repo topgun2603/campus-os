@@ -20363,12 +20363,26 @@
             "description": "Taxable value of one seat, in paise.",
             "type": "number"
           },
+          "ratingAverage": {
+            "description": "Average stars to one decimal; null with no reviews (S4-API-34).",
+            "nullable": true,
+            "type": "number"
+          },
+          "ratingCount": {
+            "description": "Visible reviews.",
+            "type": "number"
+          },
           "refundPolicy": {
             "description": "The refund promise, shown before paying.",
             "type": "string"
           },
           "sellerName": {
             "description": "Who sells it, and is the supplier on the tax invoice.",
+            "type": "string"
+          },
+          "slug": {
+            "description": "The public address of its page and its reviews (S4-MOB-10).",
+            "nullable": true,
             "type": "string"
           },
           "status": {
@@ -20411,7 +20425,8 @@
           "totalPaise",
           "status",
           "held",
-          "refundPolicy"
+          "refundPolicy",
+          "ratingCount"
         ],
         "type": "object"
       },

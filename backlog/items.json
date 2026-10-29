@@ -4823,7 +4823,7 @@
         "S4-API-35",
         "S4-MOB-09"
       ],
-      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" Course page: average, bars per star, reviews with star filter, paged as you scroll. Rate from the course once bought. Lesson page and course page: Doubts with answered and mine filters, a thread with comments, ask and comment queued offline under an idempotency key. Five states each, goldens, en/hi/ta."
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" Course page: average, bars per star, reviews with star filter, paged as you scroll. Rate from the course once bought. Lesson page and course page: Doubts with answered and mine filters, a thread with comments, ask and comment queued offline under an idempotency key. Five states each, goldens, en/hi/ta. Built (2026-10-29): the course page (learning app) shows the rating summary with a bar per star (tap to filter), reviews paged by Show more, and Rate this course for a buyer; doubts with Waiting / Answered / Mine and, on a lesson, This lesson; a thread page with replies, the teacher marked and the answer picked out. Ask, reply and rating go to the server at once and, offline, to the outbox under the same key. The API course for the app gains slug, ratingAverage and ratingCount. Owner 2026-10-29 supersedes C9 (no discussions for open learners at launch) for doubts on a course one holds."
     },
     {
       "id": "S4-WEB-23",

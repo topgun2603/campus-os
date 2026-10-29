@@ -12,6 +12,7 @@ import '../theme/ais_tokens.dart';
 import '../theme/learn_style.dart';
 import '../ui/kit.dart';
 import 'checkout.dart';
+import 'community/community_widgets.dart';
 import 'learn_failure.dart';
 import 'learn_models.dart';
 import 'learn_providers.dart';
@@ -234,9 +235,18 @@ class CourseScreen extends ConsumerWidget {
                     ),
                 ],
               ),
-              // Present and disabled, naming the item that builds it - except
-              // for an open learner, who does not join course discussions at
-              // launch (owner answer C9).
+              // The learning app: what learners say, and their doubts
+              // (S4-MOB-10, owner 2026-10-29 - superseding C9's "no
+              // discussions at launch" for doubts on a course one holds).
+              if (flavor == Flavor.learn && detail.course.slug != null)
+                CourseReviewsSection(
+                  slug: detail.course.slug!,
+                  seatId: detail.seatId,
+                ),
+              if (flavor == Flavor.learn && detail.seatId != null)
+                CourseDoubtsSection(seatId: detail.seatId!),
+              // Present and disabled, naming the item that builds it, in the
+              // school apps.
               if (flavor != Flavor.learn)
                 AisCard(
                   key: const Key('course-discussion'),

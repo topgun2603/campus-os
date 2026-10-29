@@ -8,6 +8,8 @@ import '../api.dart';
 import '../sync/local_database.dart';
 import '../sync/outbox.dart';
 import '../sync/sync_failure.dart';
+import 'community/community.dart';
+import 'community/community_outbox.dart';
 import 'homework/homework_gateway.dart';
 import 'homework/homework_models.dart';
 import 'learn_failure.dart';
@@ -235,6 +237,9 @@ List<OutboxHandler> learnOutboxHandlers(Ref ref) => [
   HomeworkCreateHandler(() => ref.read(homeworkGatewayProvider)),
   PracticeAttemptHandler(() => ref.read(practiceGatewayProvider)),
   CheckpointHandler(() => ref.read(apiProvider)),
+  DoubtAskHandler(() => ref.read(communityGatewayProvider)),
+  DoubtReplyHandler(() => ref.read(communityGatewayProvider)),
+  ReviewWriteHandler(() => ref.read(communityGatewayProvider)),
 ];
 
 /// What learning's screens call. Each queues the change and returns at once.

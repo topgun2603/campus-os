@@ -12,10 +12,20 @@ class Course {
     this.classId,
     this.subjectId,
     this.academicYear,
+    this.slug,
+    this.ratingAverage,
+    this.ratingCount = 0,
   });
 
   final String id;
   final String title;
+
+  /// The course page's public address, for its reviews (S4-MOB-10); open catalogue only.
+  final String? slug;
+
+  /// Learners' average stars and how many rated it (S4-API-34).
+  final double? ratingAverage;
+  final int ratingCount;
   final String? summary;
   final int lessonCount;
   final String? classId;

@@ -18,6 +18,7 @@ import 'learn_gateway.dart';
 import 'learn_models.dart';
 import 'learn_providers.dart';
 import 'learn_widgets.dart';
+import 'community/community_widgets.dart';
 import 'learner.dart';
 import 'lessons/lesson_views.dart';
 import 'lesson_video.dart';
@@ -545,6 +546,17 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                   label: l.lessonNext(next.title),
                   seed: seed,
                   onTap: () => open(next),
+                ),
+              ],
+              // Doubts on this lesson or the whole course (S4-MOB-10).
+              if (widget.flavor == Flavor.learn && course?.seatId != null) ...[
+                const SizedBox(height: AisSpace.section),
+                CourseDoubtsSection(
+                  key: ValueKey('doubts-${widget.contentItemId}'),
+                  seatId: course!.seatId!,
+                  lesson: lesson == null
+                      ? null
+                      : (id: lesson.contentItemId, title: lesson.title),
                 ),
               ],
               if (lessons.length > 1) ...[

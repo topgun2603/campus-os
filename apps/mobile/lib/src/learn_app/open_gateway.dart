@@ -64,6 +64,9 @@ class OpenLearnGateway implements LearnGateway {
     // The listing names its class and subject; the name is the filter.
     classId: c.classLabel,
     subjectId: c.subjectLabel,
+    slug: c.slug,
+    ratingAverage: c.ratingAverage?.toDouble(),
+    ratingCount: c.ratingCount.toInt(),
   );
 
   static List<NamedFilter> _labels(Iterable<String?> labels) {

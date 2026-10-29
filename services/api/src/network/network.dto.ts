@@ -124,6 +124,11 @@ export class NetworkCourse {
   @ApiProperty({ enum: NETWORK_ENTRY_STATUSES }) status!: (typeof NETWORK_ENTRY_STATUSES)[number];
   @ApiProperty({ description: 'Whether this learner already holds it.' }) held!: boolean;
   @ApiProperty({ description: 'The refund promise, shown before paying.' }) refundPolicy!: string;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'The public address of its page and its reviews (S4-MOB-10).' })
+  slug!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: Number, description: 'Average stars to one decimal; null with no reviews (S4-API-34).' })
+  ratingAverage!: number | null;
+  @ApiProperty({ description: 'Visible reviews.' }) ratingCount!: number;
 }
 
 export class NetworkBuy {

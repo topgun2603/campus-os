@@ -5517,4 +5517,201 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get lessonContentOfflineBody =>
       'இணைப்பு வந்ததும் இந்தப் பாடம் திறக்கும்.';
+
+  @override
+  String get communityJustNow => 'இப்போது';
+
+  @override
+  String communityMinutesAgo(int n) {
+    return '$n நிமி. முன்';
+  }
+
+  @override
+  String communityHoursAgo(int n) {
+    return '$n மணி முன்';
+  }
+
+  @override
+  String get communityOffline => 'இணைப்பு வந்ததும் இது ஏற்றப்படும்.';
+
+  @override
+  String get communityQueued =>
+      'இந்த போனில் சேமிக்கப்பட்டது. இணைப்பு வந்ததும் இடப்படும்.';
+
+  @override
+  String get communityFailed =>
+      'அனுப்ப முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயலுங்கள்.';
+
+  @override
+  String get reviewsTitle => 'மதிப்புரைகள்';
+
+  @override
+  String reviewsCount(int count) {
+    return '$count மதிப்பீடுகள்';
+  }
+
+  @override
+  String get reviewsAll => 'அனைத்து மதிப்புரைகளும்';
+
+  @override
+  String get reviewsEmpty =>
+      'இன்னும் மதிப்புரைகள் இல்லை. வாங்கியவர்கள் மதிப்பிடலாம்.';
+
+  @override
+  String get reviewsNoneLikeThat =>
+      'அந்த நட்சத்திரங்களுடன் மதிப்புரைகள் இல்லை.';
+
+  @override
+  String get reviewsMore => 'மேலும் மதிப்புரைகள்';
+
+  @override
+  String get reviewsError => 'மதிப்புரைகள் ஏற்றப்படவில்லை';
+
+  @override
+  String reviewReplyFrom(String name) {
+    return '$name இன் பதில்';
+  }
+
+  @override
+  String get reviewEdited => 'திருத்தப்பட்டது';
+
+  @override
+  String get rateCourse => 'இந்தப் பாடநெறியை மதிப்பிடு';
+
+  @override
+  String rateYours(int stars) {
+    return '$stars ★ உங்கள் மதிப்பீடு';
+  }
+
+  @override
+  String get rateTitle => 'இந்தப் பாடநெறி எப்படி இருந்தது?';
+
+  @override
+  String get rateBody =>
+      'உங்கள் முதல் பெயரும் மதிப்புரையும் பாடநெறிப் பக்கத்தில் காட்டப்படும்.';
+
+  @override
+  String get rateWords => 'மற்றவர்களுக்குச் சொல்லுங்கள் (விருப்பம்)';
+
+  @override
+  String get ratePost => 'மதிப்புரையை இடு';
+
+  @override
+  String get rateUpdate => 'மாற்றங்களைச் சேமி';
+
+  @override
+  String get rateRemove => 'மதிப்புரையை நீக்கு';
+
+  @override
+  String get rateHidden =>
+      'இந்த மதிப்புரையைத் தளம் மறைத்துள்ளது. நீங்கள் திருத்தலாம்.';
+
+  @override
+  String get rateStar1 => 'மோசம்';
+
+  @override
+  String get rateStar2 => 'சுமார்';
+
+  @override
+  String get rateStar3 => 'நன்று';
+
+  @override
+  String get rateStar4 => 'மிக நன்று';
+
+  @override
+  String get rateStar5 => 'சிறப்பு';
+
+  @override
+  String get doubtsTitle => 'சந்தேகங்கள்';
+
+  @override
+  String get doubtsCourse => 'முழுப் பாடநெறி';
+
+  @override
+  String get doubtsLesson => 'இந்தப் பாடம்';
+
+  @override
+  String get doubtsWaiting => 'காத்திருக்கிறது';
+
+  @override
+  String get doubtsAnswered => 'பதிலளிக்கப்பட்டது';
+
+  @override
+  String get doubtsMine => 'என்னுடையவை';
+
+  @override
+  String get doubtsEmpty =>
+      'இன்னும் சந்தேகங்கள் இல்லை. ஏதாவது புரியவில்லையா? கேளுங்கள் - ஆசிரியர் பார்ப்பார்.';
+
+  @override
+  String get doubtsMore => 'மேலும் சந்தேகங்கள்';
+
+  @override
+  String get doubtsError => 'சந்தேகங்கள் ஏற்றப்படவில்லை';
+
+  @override
+  String doubtReplies(int count) {
+    return '$count பதில்கள்';
+  }
+
+  @override
+  String doubtAbout(String lesson) {
+    return 'பாடம்: $lesson';
+  }
+
+  @override
+  String get doubtAsk => 'சந்தேகம் கேள்';
+
+  @override
+  String get doubtAskBody =>
+      'தெளிவாக எழுதுங்கள்: என்ன முயன்றீர்கள், எங்கே சிக்கினீர்கள். கணிதம் டாலர் குறிகளுக்கு இடையே, \$x^2\$ போல.';
+
+  @override
+  String get doubtFieldTitle => 'ஒரு வரியில் உங்கள் கேள்வி';
+
+  @override
+  String get doubtFieldBody => 'விவரங்கள்: என்ன முயன்றீர்கள்?';
+
+  @override
+  String doubtAboutLesson(String lesson) {
+    return 'இந்தப் பாடம் பற்றி: $lesson';
+  }
+
+  @override
+  String get doubtTitleShort => 'குறைந்தது 3 எழுத்துகள் எழுதுங்கள்.';
+
+  @override
+  String get doubtBodyRequired => 'இதைப் பற்றி சில வார்த்தைகள் எழுதுங்கள்.';
+
+  @override
+  String get doubtPost => 'சந்தேகத்தை இடு';
+
+  @override
+  String get doubtYou => 'நீங்கள்';
+
+  @override
+  String get doubtTeacher => 'ஆசிரியர்';
+
+  @override
+  String get doubtAnswer => 'பதில்';
+
+  @override
+  String get doubtMarkAnswer => 'பதிலாகக் குறி';
+
+  @override
+  String get doubtUnmark => 'பதில் அல்ல';
+
+  @override
+  String get doubtReplyHint => 'பதில் எழுதுங்கள்';
+
+  @override
+  String get doubtSend => 'பதிலளி';
+
+  @override
+  String get doubtNoReplies =>
+      'இன்னும் பதில் இல்லை. ஆசிரியருக்குத் தெரிவிக்கப்பட்டது.';
+
+  @override
+  String get doubtHiddenOwn =>
+      'இந்தச் சந்தேகத்தைத் தளம் நீக்கியது. நீங்கள் மட்டுமே பார்க்கலாம்.';
 }

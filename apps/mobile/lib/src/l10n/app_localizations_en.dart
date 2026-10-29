@@ -5528,4 +5528,212 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get lessonContentOfflineBody =>
       'This lesson opens when the connection is back.';
+
+  @override
+  String get communityJustNow => 'just now';
+
+  @override
+  String communityMinutesAgo(int n) {
+    return '$n min ago';
+  }
+
+  @override
+  String communityHoursAgo(int n) {
+    return '$n h ago';
+  }
+
+  @override
+  String get communityOffline => 'This will load when you are back online.';
+
+  @override
+  String get communityQueued =>
+      'Saved on this phone. It will post when you are back online.';
+
+  @override
+  String get communityFailed =>
+      'That did not go through. Try again in a moment.';
+
+  @override
+  String get reviewsTitle => 'Reviews';
+
+  @override
+  String reviewsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ratings',
+      one: '1 rating',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewsAll => 'All reviews';
+
+  @override
+  String get reviewsEmpty =>
+      'No reviews yet. Learners who buy this course can rate it.';
+
+  @override
+  String get reviewsNoneLikeThat => 'No reviews with those stars.';
+
+  @override
+  String get reviewsMore => 'Show more reviews';
+
+  @override
+  String get reviewsError => 'The reviews did not load';
+
+  @override
+  String reviewReplyFrom(String name) {
+    return 'Reply from $name';
+  }
+
+  @override
+  String get reviewEdited => 'edited';
+
+  @override
+  String get rateCourse => 'Rate this course';
+
+  @override
+  String rateYours(int stars) {
+    return '$stars ★ Your rating';
+  }
+
+  @override
+  String get rateTitle => 'How was this course?';
+
+  @override
+  String get rateBody =>
+      'Your first name and your review are shown on the course page.';
+
+  @override
+  String get rateWords => 'Tell other learners about it (optional)';
+
+  @override
+  String get ratePost => 'Post review';
+
+  @override
+  String get rateUpdate => 'Save changes';
+
+  @override
+  String get rateRemove => 'Remove review';
+
+  @override
+  String get rateHidden =>
+      'The platform has hidden this review. You can edit it.';
+
+  @override
+  String get rateStar1 => 'Poor';
+
+  @override
+  String get rateStar2 => 'Fair';
+
+  @override
+  String get rateStar3 => 'Good';
+
+  @override
+  String get rateStar4 => 'Very good';
+
+  @override
+  String get rateStar5 => 'Excellent';
+
+  @override
+  String get doubtsTitle => 'Doubts';
+
+  @override
+  String get doubtsCourse => 'Whole course';
+
+  @override
+  String get doubtsLesson => 'This lesson';
+
+  @override
+  String get doubtsWaiting => 'Waiting';
+
+  @override
+  String get doubtsAnswered => 'Answered';
+
+  @override
+  String get doubtsMine => 'Mine';
+
+  @override
+  String get doubtsEmpty =>
+      'No doubts here yet. Stuck on something? Ask - your teacher will see it.';
+
+  @override
+  String get doubtsMore => 'Show more doubts';
+
+  @override
+  String get doubtsError => 'The doubts did not load';
+
+  @override
+  String doubtReplies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count replies',
+      one: '1 reply',
+      zero: 'No replies yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String doubtAbout(String lesson) {
+    return 'About: $lesson';
+  }
+
+  @override
+  String get doubtAsk => 'Ask a doubt';
+
+  @override
+  String get doubtAskBody =>
+      'Be specific: what you tried, and where you got stuck. Maths between dollar signs works, like \$x^2\$.';
+
+  @override
+  String get doubtFieldTitle => 'Your question in one line';
+
+  @override
+  String get doubtFieldBody => 'Details: what did you try?';
+
+  @override
+  String doubtAboutLesson(String lesson) {
+    return 'About this lesson: $lesson';
+  }
+
+  @override
+  String get doubtTitleShort => 'Write at least 3 characters.';
+
+  @override
+  String get doubtBodyRequired => 'Add a few words about it.';
+
+  @override
+  String get doubtPost => 'Post doubt';
+
+  @override
+  String get doubtYou => 'You';
+
+  @override
+  String get doubtTeacher => 'Teacher';
+
+  @override
+  String get doubtAnswer => 'Answer';
+
+  @override
+  String get doubtMarkAnswer => 'Mark as answer';
+
+  @override
+  String get doubtUnmark => 'Not the answer';
+
+  @override
+  String get doubtReplyHint => 'Write a reply';
+
+  @override
+  String get doubtSend => 'Reply';
+
+  @override
+  String get doubtNoReplies => 'No replies yet. Your teacher has been told.';
+
+  @override
+  String get doubtHiddenOwn =>
+      'The platform took this doubt down. Only you can see it.';
 }

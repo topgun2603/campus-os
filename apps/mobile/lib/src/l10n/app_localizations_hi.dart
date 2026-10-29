@@ -5504,4 +5504,197 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get lessonContentOfflineBody => 'कनेक्शन लौटते ही यह पाठ खुलेगा।';
+
+  @override
+  String get communityJustNow => 'अभी';
+
+  @override
+  String communityMinutesAgo(int n) {
+    return '$n मिनट पहले';
+  }
+
+  @override
+  String communityHoursAgo(int n) {
+    return '$n घंटे पहले';
+  }
+
+  @override
+  String get communityOffline => 'ऑनलाइन होते ही यह लोड होगा।';
+
+  @override
+  String get communityQueued =>
+      'इस फ़ोन पर सहेजा गया। ऑनलाइन होते ही पोस्ट होगा।';
+
+  @override
+  String get communityFailed => 'नहीं हो सका। थोड़ी देर में फिर कोशिश करें।';
+
+  @override
+  String get reviewsTitle => 'समीक्षाएँ';
+
+  @override
+  String reviewsCount(int count) {
+    return '$count रेटिंग';
+  }
+
+  @override
+  String get reviewsAll => 'सभी समीक्षाएँ';
+
+  @override
+  String get reviewsEmpty =>
+      'अभी कोई समीक्षा नहीं। इस कोर्स को खरीदने वाले रेटिंग दे सकते हैं।';
+
+  @override
+  String get reviewsNoneLikeThat => 'इन स्टार वाली कोई समीक्षा नहीं।';
+
+  @override
+  String get reviewsMore => 'और समीक्षाएँ';
+
+  @override
+  String get reviewsError => 'समीक्षाएँ लोड नहीं हुईं';
+
+  @override
+  String reviewReplyFrom(String name) {
+    return '$name का जवाब';
+  }
+
+  @override
+  String get reviewEdited => 'संपादित';
+
+  @override
+  String get rateCourse => 'इस कोर्स को रेट करें';
+
+  @override
+  String rateYours(int stars) {
+    return '$stars ★ आपकी रेटिंग';
+  }
+
+  @override
+  String get rateTitle => 'यह कोर्स कैसा लगा?';
+
+  @override
+  String get rateBody => 'आपका पहला नाम और समीक्षा कोर्स पेज पर दिखेंगे।';
+
+  @override
+  String get rateWords => 'दूसरे शिक्षार्थियों को बताएँ (वैकल्पिक)';
+
+  @override
+  String get ratePost => 'समीक्षा पोस्ट करें';
+
+  @override
+  String get rateUpdate => 'बदलाव सहेजें';
+
+  @override
+  String get rateRemove => 'समीक्षा हटाएँ';
+
+  @override
+  String get rateHidden =>
+      'प्लेटफ़ॉर्म ने यह समीक्षा छिपा दी है। आप इसे बदल सकते हैं।';
+
+  @override
+  String get rateStar1 => 'खराब';
+
+  @override
+  String get rateStar2 => 'ठीक-ठाक';
+
+  @override
+  String get rateStar3 => 'अच्छा';
+
+  @override
+  String get rateStar4 => 'बहुत अच्छा';
+
+  @override
+  String get rateStar5 => 'शानदार';
+
+  @override
+  String get doubtsTitle => 'शंकाएँ';
+
+  @override
+  String get doubtsCourse => 'पूरा कोर्स';
+
+  @override
+  String get doubtsLesson => 'यह पाठ';
+
+  @override
+  String get doubtsWaiting => 'प्रतीक्षा में';
+
+  @override
+  String get doubtsAnswered => 'जवाब मिला';
+
+  @override
+  String get doubtsMine => 'मेरी';
+
+  @override
+  String get doubtsEmpty =>
+      'अभी कोई शंका नहीं। कुछ समझ नहीं आया? पूछें - शिक्षक देखेंगे।';
+
+  @override
+  String get doubtsMore => 'और शंकाएँ';
+
+  @override
+  String get doubtsError => 'शंकाएँ लोड नहीं हुईं';
+
+  @override
+  String doubtReplies(int count) {
+    return '$count जवाब';
+  }
+
+  @override
+  String doubtAbout(String lesson) {
+    return 'पाठ: $lesson';
+  }
+
+  @override
+  String get doubtAsk => 'शंका पूछें';
+
+  @override
+  String get doubtAskBody =>
+      'साफ़ लिखें: आपने क्या किया और कहाँ अटके। गणित डॉलर चिह्नों के बीच लिखें, जैसे \$x^2\$।';
+
+  @override
+  String get doubtFieldTitle => 'एक पंक्ति में आपका सवाल';
+
+  @override
+  String get doubtFieldBody => 'विवरण: आपने क्या किया?';
+
+  @override
+  String doubtAboutLesson(String lesson) {
+    return 'इस पाठ के बारे में: $lesson';
+  }
+
+  @override
+  String get doubtTitleShort => 'कम से कम 3 अक्षर लिखें।';
+
+  @override
+  String get doubtBodyRequired => 'इसके बारे में कुछ शब्द लिखें।';
+
+  @override
+  String get doubtPost => 'शंका पोस्ट करें';
+
+  @override
+  String get doubtYou => 'आप';
+
+  @override
+  String get doubtTeacher => 'शिक्षक';
+
+  @override
+  String get doubtAnswer => 'जवाब';
+
+  @override
+  String get doubtMarkAnswer => 'जवाब चुनें';
+
+  @override
+  String get doubtUnmark => 'जवाब नहीं';
+
+  @override
+  String get doubtReplyHint => 'जवाब लिखें';
+
+  @override
+  String get doubtSend => 'जवाब दें';
+
+  @override
+  String get doubtNoReplies => 'अभी कोई जवाब नहीं। शिक्षक को बता दिया गया है।';
+
+  @override
+  String get doubtHiddenOwn =>
+      'प्लेटफ़ॉर्म ने यह शंका हटा दी है। सिर्फ़ आप देख सकते हैं।';
 }
