@@ -5714,4 +5714,23 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get doubtHiddenOwn =>
       'இந்தச் சந்தேகத்தைத் தளம் நீக்கியது. நீங்கள் மட்டுமே பார்க்கலாம்.';
+
+  @override
+  String get learnSignInTitle => 'மீண்டும் வருக';
+
+  @override
+  String get learnSignInLead =>
+      'பதிவுசெய்த தொலைபேசி எண்ணுடன் உள்நுழையுங்கள். உங்களுக்கு ஒரு குறியீட்டை அனுப்புவோம்.';
+
+  @override
+  String get welcomeHaveAccount => 'எனக்கு ஏற்கனவே கணக்கு உள்ளது';
+
+  @override
+  String get learnHaveAccount => 'ஏற்கனவே கணக்கு உள்ளதா? உள்நுழையுங்கள்';
+
+  @override
+  String get learnNoAccount => 'புதியவரா? கணக்கை உருவாக்குங்கள்';
+
+  @override
+  String get learnMenu => 'பட்டியல்';
 }

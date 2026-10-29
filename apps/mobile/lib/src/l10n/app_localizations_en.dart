@@ -5736,4 +5736,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get doubtHiddenOwn =>
       'The platform took this doubt down. Only you can see it.';
+
+  @override
+  String get learnSignInTitle => 'Welcome back';
+
+  @override
+  String get learnSignInLead =>
+      'Sign in with the phone number you signed up with. We will text you a code.';
+
+  @override
+  String get welcomeHaveAccount => 'I already have an account';
+
+  @override
+  String get learnHaveAccount => 'Already have an account? Sign in';
+
+  @override
+  String get learnNoAccount => 'New here? Create an account';
+
+  @override
+  String get learnMenu => 'Menu';
 }

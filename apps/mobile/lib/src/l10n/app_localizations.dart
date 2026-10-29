@@ -8865,6 +8865,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The platform took this doubt down. Only you can see it.'**
   String get doubtHiddenOwn;
+
+  /// No description provided for @learnSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get learnSignInTitle;
+
+  /// No description provided for @learnSignInLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with the phone number you signed up with. We will text you a code.'**
+  String get learnSignInLead;
+
+  /// No description provided for @welcomeHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get welcomeHaveAccount;
+
+  /// No description provided for @learnHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get learnHaveAccount;
+
+  /// No description provided for @learnNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'New here? Create an account'**
+  String get learnNoAccount;
+
+  /// No description provided for @learnMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get learnMenu;
 }
 
 class _AppLocalizationsDelegate

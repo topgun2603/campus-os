@@ -1856,5 +1856,11 @@
   "doubtReplyHint": "Write a reply",
   "doubtSend": "Reply",
   "doubtNoReplies": "No replies yet. Your teacher has been told.",
-  "doubtHiddenOwn": "The platform took this doubt down. Only you can see it."
+  "doubtHiddenOwn": "The platform took this doubt down. Only you can see it.",
+  "learnSignInTitle": "Welcome back",
+  "learnSignInLead": "Sign in with the phone number you signed up with. We will text you a code.",
+  "welcomeHaveAccount": "I already have an account",
+  "learnHaveAccount": "Already have an account? Sign in",
+  "learnNoAccount": "New here? Create an account",
+  "learnMenu": "Menu"
 }

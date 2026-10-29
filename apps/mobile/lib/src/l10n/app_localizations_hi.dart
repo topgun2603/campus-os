@@ -5697,4 +5697,23 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get doubtHiddenOwn =>
       'प्लेटफ़ॉर्म ने यह शंका हटा दी है। सिर्फ़ आप देख सकते हैं।';
+
+  @override
+  String get learnSignInTitle => 'फिर से स्वागत है';
+
+  @override
+  String get learnSignInLead =>
+      'जिस फ़ोन नंबर से साइन अप किया था, उससे साइन इन करें। हम आपको एक कोड भेजेंगे।';
+
+  @override
+  String get welcomeHaveAccount => 'मेरा खाता पहले से है';
+
+  @override
+  String get learnHaveAccount => 'पहले से खाता है? साइन इन करें';
+
+  @override
+  String get learnNoAccount => 'नए हैं? खाता बनाएँ';
+
+  @override
+  String get learnMenu => 'मेनू';
 }

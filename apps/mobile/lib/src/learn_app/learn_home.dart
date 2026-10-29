@@ -12,6 +12,7 @@ import '../theme/ais_tokens.dart';
 import '../theme/learn_style.dart';
 import '../ui/kit.dart';
 import 'shorts/shorts_tab.dart';
+import 'learn_app_bar.dart';
 import 'learn_arrival.dart';
 import 'learn_course_parts.dart';
 import 'learn_kit.dart';
@@ -21,8 +22,9 @@ import 'learner_switch.dart';
 import 'open_providers.dart';
 import 'you_tab.dart';
 
-/// The learning app's shell (S3-MOB-20): three tabs over its own docked
-/// bottom navigation (S4-MOB-02), with no header band and no five-tab strip.
+/// The learning app's shell (S3-MOB-20): four tabs over its own docked
+/// bottom navigation (S4-MOB-02), under one fixed top bar with the app
+/// drawer behind its menu button (S4-MOB-11).
 /// The same learning screens as the student and parent apps behind it, in the
 /// learning app's own look; nothing from a school's day is reachable from
 /// here, and the route table says so.
@@ -71,6 +73,13 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
     final l = AppLocalizations.of(context);
     final destinations = destinationsFor(Flavor.learn, l);
     final arriving = ref.watch(learnArrivalProvider);
+    void choose(int i) {
+      _select(i);
+      // The address follows the tab, so a link to the tab the learner just
+      // left still moves them back to it.
+      GoRouter.maybeOf(context)?.go(i == 0 ? '/' : '/?tab=${learnTabs[i]}');
+    }
+
     return PopScope(
       canPop: _index == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -78,17 +87,21 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
       },
       child: Scaffold(
         key: const Key('learn-home'),
+        appBar: LearnAppBar(
+          dark: destinations[_index].id == 'shorts',
+          onSearch: () => choose(learnTabs.indexOf('explore')),
+          onYou: () => choose(learnTabs.indexOf('you')),
+        ),
+        drawer: LearnDrawer(
+          destinations: destinations,
+          index: _index,
+          onSelect: choose,
+        ),
         bottomNavigationBar: LearnNavBar(
           destinations: destinations,
           index: _index,
-          onSelect: (i) {
-            _select(i);
-            // The address follows the tab, so a link to the tab the learner
-            // just left still moves them back to it.
-            GoRouter.maybeOf(
-              context,
-            )?.go(i == 0 ? '/' : '/?tab=${learnTabs[i]}');
-          },
+          onSelect: choose,
+          dark: destinations[_index].id == 'shorts',
         ),
         body: Stack(
           children: [
@@ -355,24 +368,9 @@ class _Greeting extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
-    final look = LearnStyle.of(context).look;
+    // No face of its own: the top bar carries it (S4-MOB-11).
     return Row(
       children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [look.heroFrom, look.heroTo],
-            ),
-            shape: BoxShape.circle,
-            border: Border.all(color: look.cta, width: 3),
-          ),
-          child: Icon(Icons.face_rounded, color: look.onHero, size: 28),
-        ),
-        const SizedBox(width: AisSpace.base),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
