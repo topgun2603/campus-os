@@ -7,6 +7,7 @@ import { LOCALES, languageName } from '../src/i18n';
 import { siteName, siteOrigin } from '../src/site';
 import { Button } from '../src/ui/button';
 import { Input } from '../src/ui/input';
+import { QueryProvider } from '../src/data/query-provider';
 import { MotionProvider, OfflineBanner } from '../src/ui/motion';
 import { Logo } from '../src/ui/parts';
 import { Avatar } from '../src/auth/account';
@@ -64,6 +65,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </noscript>
       </head>
       <body className="min-h-dvh">
+        <QueryProvider>
         <MotionProvider>
           <a className="absolute -top-16 left-3 z-[60] rounded-button bg-cta px-4 py-2.5 font-bold text-cta-foreground focus:top-3" href="#main">
             {t.skip}
@@ -210,6 +212,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </div>
           </footer>
         </MotionProvider>
+        </QueryProvider>
       </body>
     </html>
   );
