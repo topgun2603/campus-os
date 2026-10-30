@@ -563,6 +563,11 @@ test('at 10% the order carries a second leg to the platform, and the learner pay
   assert.equal(Number(order.commission_paise), COMMISSION);
   assert.equal(Number(order.commission_tax_paise), COMMISSION_TAX);
   assert.equal(order.commission_account_ref, PLATFORM_ACCOUNT);
+  // The learner's record in the open tenant carries the same take, for the
+  // platform's analytics to read without opening the seller's tenant (S4-API-18).
+  const copy = (await owner.query('SELECT commission_paise, commission_tax_paise FROM network_purchase WHERE seller_order_id = $1', [id.order])).rows[0];
+  assert.equal(Number(copy.commission_paise), COMMISSION);
+  assert.equal(Number(copy.commission_tax_paise), COMMISSION_TAX);
   // The seller's invoice is untouched: its price, its GST.
   assert.equal(Number(order.price_paise), 49900);
   assert.equal(Number(order.tax_paise), 8982);

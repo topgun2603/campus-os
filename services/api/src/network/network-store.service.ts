@@ -182,9 +182,10 @@ export class NetworkStoreService {
         `INSERT INTO network_purchase
            (tenant_id, branch_id, user_id, learner_id, entry_id, alias_id, seller_tenant_id,
             seller_order_id, seller_payment_id, course_title, seller_name, price_paise, tax_paise,
-            total_paise, refund_days, refund_watch_limit_bp, idempotency_key)
+            total_paise, refund_days, refund_watch_limit_bp, idempotency_key, commission_paise,
+            commission_tax_paise)
          VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-                 $14, $15, $16)
+                 $14, $15, $16, $17, $18)
          ON CONFLICT (seller_tenant_id, seller_order_id) DO NOTHING
          RETURNING id`,
         [
@@ -204,6 +205,8 @@ export class NetworkStoreService {
           NETWORK_REFUND_DAYS,
           NETWORK_REFUND_WATCH_LIMIT_BP,
           `order:${checkout.purchaseId}`,
+          checkout.commissionPaise,
+          checkout.commissionTaxPaise,
         ],
       );
       const id =

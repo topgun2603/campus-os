@@ -50,6 +50,8 @@ export const PLATFORM_MODULES = {
     'Independent creators’ KYC: R reads the queue and a creator’s masked KYC and Route state, A approves, asks for information and rejects (reason required) and suspends (S4-PAY-01, migration 0160)',
   market_moderation:
     'Flagged marketplace content: R reads reports and opens one with the course’s review history, A dismisses, delists a course and suspends a creator (S4-API-19, migration 0171)',
+  marketplace_analytics:
+    'Marketplace analytics: R reads sales, commission, refunds, signups, top courses, completion and creators\' sales, from copies in the open tenant (S4-API-18, migration 0204)',
   creator_payouts:
     'Creators’ payouts: R reads every creator’s payout lines, copied into the open tenant; A flags a line for follow-up (S4-PAY-03, migration 0172)',
 } as const;
