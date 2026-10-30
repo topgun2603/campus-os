@@ -1,48 +1,32 @@
 /**
- * The hand-rolled family, as much of it as is still rendered.
+ * Where the five screen states, the skeletons and the paged table used to be.
  *
- * S1-WEB-02 built this; S1-WEB-25 built `src/ui` beside it; S1-WEB-30 moved
- * the dashboard, the roster, the register, admissions and roles onto that
- * layer and deleted what nothing drew any more - the KPI card, the ink panel,
- * the data row and the module tile.
+ * S4-WEB-28 moved all of it onto `src/ui` - the states and the frame are
+ * `ui/screen`, the skeletons `ui/skeleton`, the table `ui/data-table` - and
+ * deleted the hand-rolled `Button`, `Pill` and `Select` once the last screen
+ * that drew them had moved over. Nothing here draws anything any more.
  *
- * What is left divides in two.
- *
- * `Button`, `Pill` and `Select` have an equivalent in `src/ui` and are still
- * here only because eight screens outside that item render them. Nothing new
- * should import these three: `ui/Button`, `ui/Badge` and `ui/Select` are the
- * ones the converted screens use, and the day the last of those eight moves
- * over, these go.
- *
- * `Screen`, the screen states, the skeletons and `DataTable` are not a second
- * family. `src/ui` has no answer to "which of the five states is this screen
- * in" or "how does this list page", and those are composition rather than
- * appearance. `DataTable` draws itself out of `src/ui` now.
+ * This file is only the old import path, kept so the screens that item did not
+ * touch keep compiling: a screen that imports `Screen` from here gets the
+ * `ui/` one. Nothing new imports from here, and a screen that is edited for any
+ * other reason should switch its import to `../ui/index.js` while it is open.
+ * When the last import goes, so does this file.
  */
-export { Button } from './Button.js';
-export { Pill } from './Pill.js';
 export {
+  Screen,
+  EmptyPanel as EmptyState,
+  ErrorState,
+  NoPermissionState,
+  OfflineBanner,
+  TraceId,
   Skeleton,
   SkeletonRow,
   SkeletonKpi,
   SkeletonTable,
   SkeletonCards,
   LoadingLabel,
-} from './Skeleton.js';
-export {
-  EmptyState,
-  ErrorState,
-  NoPermissionState,
-  OfflineBanner,
-  TraceId,
-} from './ScreenState.js';
-export { Screen } from './Screen.js';
-export { DataTable, Pagination } from './DataTable.js';
-export { Select } from './Select.js';
+  DataTable,
+  Pagination,
+} from '../ui/index.js';
 
-export type { ButtonProps, ButtonVariant } from './Button.js';
-export type { PillTone } from './Pill.js';
-export type { Wrote } from './ScreenState.js';
-export type { ScreenProps, ScreenStatus } from './Screen.js';
-export type { Column, DataTableProps, Pager, Sort } from './DataTable.js';
-export type { SelectOption, SelectProps } from './Select.js';
+export type { ScreenProps, ScreenStatus, Wrote, Column, DataTableProps, Pager, Sort } from '../ui/index.js';

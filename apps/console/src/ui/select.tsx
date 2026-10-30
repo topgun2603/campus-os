@@ -21,6 +21,7 @@ export const SelectTrigger = forwardRef<
 >(({ className, children, ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
+    data-slot="select-trigger"
     className={cn(
       'flex h-9 w-full items-center justify-between gap-2 rounded-chip border border-input',
       'bg-card px-3 text-body text-foreground shadow-card',
@@ -114,6 +115,7 @@ export function Select({
   placeholder,
   clearable = false,
   disabled = false,
+  emptyLabel,
   className,
 }: {
   label: string;
@@ -123,9 +125,23 @@ export function Select({
   placeholder?: string | undefined;
   clearable?: boolean;
   disabled?: boolean;
+  /** Said when there is nothing to choose, which is not the same as choosing nothing. */
+  emptyLabel?: string | undefined;
   className?: string;
 }): React.ReactElement {
   const CLEARED = '__any__';
+  const nothing = options.length === 0 && emptyLabel !== undefined;
+  /*
+   * What the closed control says, decided here rather than left to Radix.
+   *
+   * Radix takes the value's text from the matching item, and the items live in
+   * a portal that does not exist until the menu opens - so a closed control
+   * can render as an empty pill. The shell's campus and term pickers were
+   * blank until clicked for exactly that reason (S1-WEB-25), so the label is
+   * passed in as the value's children.
+   */
+  const chosen = options.find((option) => option.value === value);
+  const shown = nothing ? emptyLabel : (chosen?.label ?? placeholder ?? label);
   return (
     <SelectRoot
       // Spread rather than `value={undefined}`: exactOptionalPropertyTypes is
@@ -134,10 +150,11 @@ export function Select({
       // shows the placeholder.
       {...(value === '' ? {} : { value })}
       onValueChange={(next) => onChange(next === CLEARED ? '' : next)}
-      disabled={disabled}
+      disabled={disabled || nothing}
     >
       <SelectTrigger className={className} aria-label={label}>
-        <SelectValue placeholder={placeholder ?? label} />
+        {/* With no value Radix draws the placeholder and ignores the children. */}
+        <SelectValue placeholder={nothing ? emptyLabel : (placeholder ?? label)}>{shown}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {clearable && placeholder ? <SelectItem value={CLEARED}>{placeholder}</SelectItem> : null}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Screen, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, Input, SectionLabel, Skeleton } from '../ui/index.js';
+import { Badge, Button, Card, Input, Screen, SectionLabel, SkeletonRow } from '../ui/index.js';
+import type { ScreenStatus } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -158,7 +158,7 @@ export function PermissionDesigner({
         skeleton={
           <div className={LIST}>
             {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className="h-14 w-full rounded-card" />
+              <SkeletonRow key={i} />
             ))}
           </div>
         }

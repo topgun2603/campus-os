@@ -43,6 +43,7 @@ import {
   SheetDescription,
   SheetTitle,
   StatCard,
+  StatCardSkeleton,
   StatRow,
   Table,
   TableBody,
@@ -189,35 +190,44 @@ export function StaffScreen({ source }: StaffScreenProps) {
         ) : null}
       </header>
 
+      {/* Skeletons until the register lands: a card with no value draws
+          "Unavailable", which says the number is not measured rather than
+          that it is on the way. */}
       <StatRow>
-        <StatCard
-          tint="blue"
-          icon={<Users />}
-          label={t.hr.statTotal}
-          value={loaded && overview.total !== null ? String(overview.total) : null}
-          note={overview.active !== null ? t.hr.statTotalNote(overview.active) : null}
-        />
-        <StatCard
-          tint="teal"
-          icon={<CalendarOff />}
-          label={t.hr.statOnLeave}
-          value={loaded && overview.onLeaveToday !== null ? String(overview.onLeaveToday) : null}
-          note={t.hr.statOnLeaveNote}
-        />
-        <StatCard
-          tint="amber"
-          icon={<Hourglass />}
-          label={t.hr.statLeaveWaiting}
-          value={loaded && overview.leaveWaiting !== null ? String(overview.leaveWaiting) : null}
-          note={t.hr.statLeaveWaitingNote}
-        />
-        <StatCard
-          tint="purple"
-          icon={<Landmark />}
-          label={t.hr.statLastRun}
-          value={loaded && run ? rupees(run.netPaise) : null}
-          note={run ? `${monthOf(run.period)} · ${t.hr.runStatus[run.status] ?? run.status}` : null}
-        />
+        {!loaded ? (
+          Array.from({ length: 4 }, (_, i) => <StatCardSkeleton key={i} />)
+        ) : (
+          <>
+            <StatCard
+              tint="blue"
+              icon={<Users />}
+              label={t.hr.statTotal}
+              value={loaded && overview.total !== null ? String(overview.total) : null}
+              note={overview.active !== null ? t.hr.statTotalNote(overview.active) : null}
+            />
+            <StatCard
+              tint="teal"
+              icon={<CalendarOff />}
+              label={t.hr.statOnLeave}
+              value={loaded && overview.onLeaveToday !== null ? String(overview.onLeaveToday) : null}
+              note={t.hr.statOnLeaveNote}
+            />
+            <StatCard
+              tint="amber"
+              icon={<Hourglass />}
+              label={t.hr.statLeaveWaiting}
+              value={loaded && overview.leaveWaiting !== null ? String(overview.leaveWaiting) : null}
+              note={t.hr.statLeaveWaitingNote}
+            />
+            <StatCard
+              tint="purple"
+              icon={<Landmark />}
+              label={t.hr.statLastRun}
+              value={loaded && run ? rupees(run.netPaise) : null}
+              note={run ? `${monthOf(run.period)} · ${t.hr.runStatus[run.status] ?? run.status}` : null}
+            />
+          </>
+        )}
       </StatRow>
 
       <Tabs

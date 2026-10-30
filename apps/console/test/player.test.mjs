@@ -433,11 +433,11 @@ test('loading draws the skeleton of the loaded layout, then the chapters', async
     },
   });
   const view = await mount(source);
-  assert.ok(view.q('.skeleton'), 'skeletons while the course loads');
+  assert.ok(view.q('[data-slot="skeleton"]'), 'skeletons while the course loads');
   assert.equal(view.all('[data-chapter]').length, 0);
   release();
   await settle();
-  assert.equal(view.q('.skeleton'), null);
+  assert.equal(view.q('[data-slot="skeleton"]'), null);
   assert.equal(view.all('[data-chapter]').length, 3);
   await view.unmount();
 });

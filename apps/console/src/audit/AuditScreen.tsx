@@ -1,9 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { DataTable, Screen, type Column, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Select, Skeleton } from '../ui/index.js';
+import {
+  Badge,
+  Button,
+  DataTable,
+  Screen,
+  Select,
+  SkeletonRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableWrapper,
+  type Column,
+  type ScreenStatus,
+} from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
+import type { Strings } from '../i18n/strings.js';
 import { api, baseUrl } from '../auth/session.js';
 import { GoLink } from '../lib/go.js';
 import type { components } from '@ai-school/api-client';
@@ -42,12 +58,17 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
   const [page, setPage] = useState<Page | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  const offline = useOffline();
 
   const run = useCallback(() => {
     setFailure(null);
     setPage(null);
     load(null, filters)
-      .then(setPage)
+      .then((loaded) => {
+        setPage(loaded);
+        setLoadedAt(new Date());
+      })
       .catch((error: unknown) => setFailure(error instanceof AuditError ? error.status : 0));
   }, [load, filters]);
 
@@ -79,7 +100,8 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
         id: 'what',
         header: t.audit.colWhat,
         cell: ({ row }) => (
-          <span className="audit-what ais-type-row-title">
+          // The one column read on every row, so it carries the weight.
+          <span className="text-row-title font-semibold tracking-row-title text-foreground">
             {row.original.summary ?? row.original.action}
           </span>
         ),
@@ -88,17 +110,22 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
         id: 'when',
         header: t.audit.colWhen,
         cell: ({ row }) => (
-          <span className="audit-when ais-type-meta">{when(row.original.occurredAt)}</span>
+          <span className="whitespace-nowrap font-mono text-meta font-medium text-muted-foreground">
+            {when(row.original.occurredAt)}
+          </span>
         ),
       },
       {
         id: 'who',
         header: t.audit.colWho,
         cell: ({ row }) => (
-          <span className="audit-who">
+          <span className="text-body">
             {row.original.actorLabel ?? row.original.actorKind}
             {row.original.actorRole ? (
-              <span className="audit-role ais-type-meta"> {row.original.actorRole}</span>
+              <span className="text-meta font-medium text-[var(--ais-color-text-faint)]">
+                {' '}
+                {row.original.actorRole}
+              </span>
             ) : null}
           </span>
         ),
@@ -108,47 +135,28 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
     [t],
   );
 
-  const dashboard = t.nav.items['Dashboard'] ?? 'Dashboard';
-
-  const status: ScreenStatus = failure
-    ? failure === 403
-      ? {
-          kind: 'noPermission',
-          module: t.audit.title.toLowerCase(),
-          roles: [...user.roles],
-          onRefused: () => undefined,
-        }
-      : {
-          kind: 'error',
-          what: t.audit.failed,
-          wrote: 'nothing',
-          traceId: `web_${Date.now().toString(36)}`,
-          onRetry: run,
-        }
-    : !page
-      ? { kind: 'loading' }
-      : page.items.length === 0
-        ? {
-            kind: 'empty',
-            what:
-              filters.entity || filters.actor ? t.audit.noMatch : t.audit.nothingYet,
-            action: filters.entity || filters.actor ? t.audit.clearFilters : dashboard,
-            onAction: () => setFilters({ entity: '', actor: '' }),
-          }
-        : { kind: 'ready' };
+  const status = auditStatus({
+    t,
+    page,
+    failure,
+    filters,
+    roles: user.roles,
+    onRetry: run,
+    onClear: () => setFilters({ entity: '', actor: '' }),
+  });
 
   return (
-    <div className="audit">
-      <header className="audit-head">
-        <h1 className="ais-type-page-title">{t.audit.title}</h1>
-        <p className="audit-lead ais-type-body">{t.audit.lead}</p>
+    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
+      <header>
+        <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.audit.title}</h1>
+        <p className="m-0 mt-1 max-w-[68ch] text-body text-muted-foreground">{t.audit.lead}</p>
       </header>
 
       <ExportPanel />
 
       <NotYet />
 
-      <div className="audit-filters">
+      <div className="flex flex-wrap gap-[var(--ais-space-tight)]">
         <Select
           label={t.audit.kind}
           value={filters.entity}
@@ -166,10 +174,15 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
 
       <Screen
         status={status}
+        // Offline is above the trail, not instead of it: what was read before
+        // the connection went is still true, and the banner says how old it is.
+        {...(offline && page && loadedAt ? { offline: { since: loadedAt } } : {})}
         skeleton={
-          <div className="audit-list">
+          // Rows, not a spinner: the trail is a list somebody walks down, and
+          // the loading state holds its place in the same shape.
+          <div className="flex flex-col gap-[var(--ais-space-tight)]">
             {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-14 w-full rounded-card" />
+              <SkeletonRow key={i} />
             ))}
           </div>
         }
@@ -207,6 +220,80 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
 }
 
 /**
+ * Which of the five states the trail is in.
+ *
+ * Kept apart from the component so the decisions in it can be tested:
+ * effects do not run under react-dom/server, so a render of the screen only
+ * ever reaches its loading state. A failure with no HTTP status - the request
+ * never reached us - is an error like any other, not a page left loading.
+ */
+export function auditStatus({
+  t,
+  page,
+  failure,
+  filters,
+  roles,
+  onRetry,
+  onClear,
+}: {
+  t: Strings;
+  page: Page | null;
+  failure: number | null;
+  filters: Filters;
+  roles: readonly string[];
+  onRetry: () => void;
+  onClear: () => void;
+}): ScreenStatus {
+  if (failure !== null) {
+    if (failure === 403) {
+      return {
+        kind: 'noPermission',
+        module: t.audit.title.toLowerCase(),
+        roles: [...roles],
+        onRefused: () => undefined,
+      };
+    }
+    return {
+      kind: 'error',
+      what: t.audit.failed,
+      // Reading the trail writes nothing, and saying so is free.
+      wrote: 'nothing',
+      traceId: `web_${Date.now().toString(36)}`,
+      onRetry,
+    };
+  }
+  if (!page) return { kind: 'loading' };
+  if (page.items.length === 0) {
+    const filtered = Boolean(filters.entity || filters.actor);
+    return {
+      kind: 'empty',
+      what: filtered ? t.audit.noMatch : t.audit.nothingYet,
+      action: filtered ? t.audit.clearFilters : (t.nav.items['Dashboard'] ?? 'Dashboard'),
+      onAction: onClear,
+    };
+  }
+  return { kind: 'ready' };
+}
+
+/** Whether the browser says it has no connection, kept current by its own events. */
+function useOffline(): boolean {
+  const [offline, setOffline] = useState(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false,
+  );
+  useEffect(() => {
+    const down = () => setOffline(true);
+    const up = () => setOffline(false);
+    window.addEventListener('offline', down);
+    window.addEventListener('online', up);
+    return () => {
+      window.removeEventListener('offline', down);
+      window.removeEventListener('online', up);
+    };
+  }, []);
+  return offline;
+}
+
+/**
  * Take everything, now.
  *
  * A non-negotiable: "a school must be able to take everything it has, at any
@@ -224,10 +311,14 @@ export function ExportPanel({ start = beginDownload }: { start?: () => void } = 
   const [asked, setAsked] = useState(false);
   const t = useStrings();
   return (
-    <section className="audit-export">
-      <div>
-        <h2 className="ais-type-card-title">{t.audit.exportTitle}</h2>
-        <p className="ais-type-meta">{t.audit.exportLead}</p>
+    // Above the trail, because taking a copy of everything is the thing an
+    // admin came here to be able to do, not something to find.
+    <section className="flex flex-wrap items-center justify-between gap-[var(--ais-space-loose)] rounded-card border border-border bg-card p-[var(--ais-space-loose)] shadow-card">
+      <div className="min-w-0">
+        <h2 className="m-0 text-card-title font-semibold tracking-card-title">{t.audit.exportTitle}</h2>
+        <p className="m-0 mt-1 max-w-[60ch] text-meta font-medium text-muted-foreground">
+          {t.audit.exportLead}
+        </p>
       </div>
       <Button
         done={asked}
@@ -258,10 +349,11 @@ function beginDownload(): void {
  */
 function NotYet() {
   return (
-    <div className="audit-notyet">
-      <p className="ais-type-meta">
+    <div className="rounded-inner border border-dashed border-border-strong px-[var(--ais-space-base)] py-[var(--ais-space-tight)]">
+      <p className="m-0 text-meta font-medium text-muted-foreground">
         <GoLink to="/governance/roles">Edit what each role may open</GoLink>. Approval chains
-        (<code>S2-WEB-05</code>) are not built yet.
+        (<code className="font-mono text-[var(--ais-color-text-secondary)]">S2-WEB-05</code>) are
+        not built yet.
       </p>
     </div>
   );
@@ -296,17 +388,19 @@ export function DetailPanel({ detail, onClose }: { detail: Detail; onClose: () =
   const t = useStrings();
   return (
     <motion.aside
-      className="audit-detail"
+      className="flex min-w-0 flex-col gap-[var(--ais-space-base)] rounded-card border border-border-strong bg-card p-[var(--ais-space-loose)] shadow-raised"
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.18 }}
       aria-label="Change detail"
     >
-      <header className="audit-detail-head">
-        <div>
-          <h2 className="ais-type-card-title">{detail.action}</h2>
-          <p className="audit-detail-meta ais-type-meta">
+      <header className="flex items-start justify-between gap-[var(--ais-space-base)]">
+        <div className="min-w-0">
+          <h2 className="m-0 break-words text-card-title font-semibold tracking-card-title">
+            {detail.action}
+          </h2>
+          <p className="m-0 mt-0.5 text-meta font-medium text-muted-foreground">
             {when(detail.occurredAt)} · {detail.actorLabel ?? detail.actorKind}
             {detail.actorRole ? ` (${detail.actorRole})` : ''}
           </p>
@@ -317,40 +411,50 @@ export function DetailPanel({ detail, onClose }: { detail: Detail; onClose: () =
       </header>
 
       {detail.reason ? (
-        <p className="audit-reason ais-type-body">
+        <p className="m-0 text-body text-muted-foreground">
           <strong>{t.audit.reasonGiven}</strong> {detail.reason}
         </p>
       ) : null}
 
       {!detail.valuesVisible ? (
-        <p className="audit-withheld ais-type-body">
+        <p className="m-0 text-body text-muted-foreground">
           {detail.withheldReason === 'no_permission' ? t.audit.noValues : t.audit.noReader}
         </p>
       ) : detail.changes.length === 0 ? (
-        <p className="audit-withheld ais-type-body">{t.audit.nothingRecorded}</p>
+        <p className="m-0 text-body text-muted-foreground">{t.audit.nothingRecorded}</p>
       ) : (
-        <table className="audit-diff">
-          <thead>
-            <tr>
-              <th className="ais-type-section-label">{t.audit.colField}</th>
-              <th className="ais-type-section-label">{t.audit.colBefore}</th>
-              <th className="ais-type-section-label">{t.audit.colAfter}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {detail.changes.map((change) => (
-              <tr key={change.field}>
-                <td className="ais-type-row-title">{change.field}</td>
-                <td className="audit-was ais-type-body">{show(change.before, t.audit.empty)}</td>
-                <td className="ais-type-body">{show(change.after, t.audit.empty)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        // A table for the diff: three columns of short values that line up.
+        // The wrapper scrolls on its own at phone width, so a long value
+        // never pushes the page sideways.
+        <TableWrapper className="shadow-none">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead scope="col">{t.audit.colField}</TableHead>
+                <TableHead scope="col">{t.audit.colBefore}</TableHead>
+                <TableHead scope="col">{t.audit.colAfter}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {detail.changes.map((change) => (
+                <TableRow key={change.field} className="hover:bg-transparent">
+                  <TableCell className="align-top text-row-title font-semibold">{change.field}</TableCell>
+                  {/* The old value is quieter than the new one: the eye should
+                      land on what it became, which is what somebody came here
+                      to find out. */}
+                  <TableCell className="align-top text-[var(--ais-color-text-faint)]">
+                    {show(change.before, t.audit.empty)}
+                  </TableCell>
+                  <TableCell className="align-top">{show(change.after, t.audit.empty)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableWrapper>
       )}
 
       {detail.withheldFields.length > 0 ? (
-        <p className="audit-withheld ais-type-meta">
+        <p className="m-0 text-meta font-medium text-muted-foreground">
           {t.audit.hidden(detail.withheldFields.join(', '), detail.withheldFields.length > 1)}
         </p>
       ) : null}

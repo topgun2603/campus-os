@@ -20,7 +20,7 @@ import { createElement as h } from 'react';
 globalThis.SVGElement = class SVGElement {};
 globalThis.HTMLElement = class HTMLElement {};
 
-const { Select } = await import('../dist-test/components/Select.js');
+const { Select } = await import('../dist-test/ui/select.js');
 
 const CAMPUSES = [
   { value: 'b1', label: 'Anna Nagar Campus', hint: 'MAIN' },

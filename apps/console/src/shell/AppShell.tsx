@@ -10,6 +10,7 @@ import { useRail } from './rail-state.js';
 import { Bell, CalendarDays, Check, ChevronDown, MapPin, Palette } from 'lucide-react';
 import { ACCENTS, DEFAULT_ACCENT, useAccent } from './accent.js';
 import { tintRail } from '../ui/tint.js';
+import { Select } from '../ui/select.js';
 import type { Tint } from '../ui/tint.js';
 import { GoLink } from '../lib/go.js';
 import type { Accent } from './accent.js';
@@ -20,7 +21,6 @@ import { ProfileMenu } from './ProfileMenu.js';
 import { useTenant } from './tenant-context.js';
 import { endInsideSchool, leaveSupport } from '../auth/session.js';
 import { useModules } from './modules-context.js';
-import { Select } from '../components/Select.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import { LOCALES, LOCALE_NAMES } from '../i18n/strings.js';
 import type { Locale } from '../i18n/strings.js';
@@ -110,6 +110,21 @@ export function AppShell({
   );
 }
 
+/*
+ * Across the whole top of the console, above the header, and it cannot be
+ * dismissed. Warning-coloured rather than danger-coloured on purpose: nothing
+ * has gone wrong, and a red bar that means "this is normal but be careful" is
+ * a red bar people learn to ignore.
+ */
+const SUPPORT_BAND =
+  'flex items-center gap-[var(--ais-space-base)] border-b border-border px-[var(--ais-space-loose)] py-[var(--ais-space-tight)] ' +
+  'bg-[var(--ais-pill-pending-bg)] text-[var(--ais-pill-pending-ink)]';
+
+/* Outlined in the band's own ink, so it reads as part of the band. */
+const SUPPORT_LEAVE =
+  'ais-type-meta shrink-0 cursor-pointer rounded-pill border border-current bg-transparent px-[var(--ais-space-base)] py-0.5 text-inherit ' +
+  'hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)]';
+
 /**
  * A platform operator is inside this school.
  *
@@ -138,20 +153,20 @@ export function SupportBand() {
   if (actingAs) {
     const until = new Date(actingAs.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     return (
-      <div className="shell-support" role="status" data-band="acting-as">
-        <span className="shell-support-mark" aria-hidden="true" />
-        <p className="shell-support-text ais-type-body">{t.actingAs.banner(user.name, school.name)}</p>
+      <div className={SUPPORT_BAND} role="status" data-band="acting-as">
+        <span className="size-2 shrink-0 rounded-pill bg-current" aria-hidden="true" />
+        <p className="ais-type-body m-0 min-w-0 flex-1">{t.actingAs.banner(user.name, school.name)}</p>
         {actingAs.readOnly ? (
-          <span className="shell-support-who ais-type-meta" data-part="read-only">
+          <span className="ais-type-meta shrink-0 opacity-85" data-part="read-only">
             {t.actingAs.bannerReadOnly}
           </span>
         ) : null}
-        <span className="shell-support-who ais-type-meta">
+        <span className="ais-type-meta shrink-0 opacity-85">
           {actingAs.operator} · {t.actingAs.bannerUntil(until)}
         </span>
         <button
           type="button"
-          className="shell-support-leave ais-type-meta"
+          className={SUPPORT_LEAVE}
           data-part="stop-acting"
           onClick={() => {
             void endInsideSchool().finally(() => modules?.reload?.());
@@ -164,13 +179,13 @@ export function SupportBand() {
   }
 
   return (
-    <div className="shell-support" role="status">
-      <span className="shell-support-mark" aria-hidden="true" />
-      <p className="shell-support-text ais-type-body">{t.shell.supportBand(school.name)}</p>
-      <span className="shell-support-who ais-type-meta">{impersonatedBy}</span>
+    <div className={SUPPORT_BAND} role="status">
+      <span className="size-2 shrink-0 rounded-pill bg-current" aria-hidden="true" />
+      <p className="ais-type-body m-0 min-w-0 flex-1">{t.shell.supportBand(school.name)}</p>
+      <span className="ais-type-meta shrink-0 opacity-85">{impersonatedBy}</span>
       <button
         type="button"
-        className="shell-support-leave ais-type-meta"
+        className={SUPPORT_LEAVE}
         onClick={() => {
           /*
            * Leaving puts the operator's own session back and re-reads
@@ -535,9 +550,8 @@ function ThemeSwitch() {
 function ContextPickers({ stacked = false }: { stacked?: boolean }) {
   const { branches, branch, setBranch, terms, term, setTerm } = useTenant();
   const t = useStrings();
-  // The legacy .select-trigger rule sets no width, so a utility can give it
-  // the row without a stylesheet of its own.
-  const picker = cn('header-picker', stacked && 'w-full [&_.select-trigger]:w-full');
+  // At rest each picker is as wide as what it says; stacked, it takes the row.
+  const picker = cn('header-picker', stacked && 'w-full');
 
   return (
     <>
@@ -551,6 +565,7 @@ function ContextPickers({ stacked = false }: { stacked?: boolean }) {
       <span className={picker}>
         <MapPin className="header-picker-icon" aria-hidden="true" />
         <Select
+          className={stacked ? 'w-full' : 'w-auto'}
           label={t.shell.campus}
           value={branch?.id ?? ''}
           onChange={(next) => setBranch(next || null)}
@@ -566,6 +581,7 @@ function ContextPickers({ stacked = false }: { stacked?: boolean }) {
       <span className={picker}>
         <CalendarDays className="header-picker-icon" aria-hidden="true" />
         <Select
+          className={stacked ? 'w-full' : 'w-auto'}
           label={t.shell.term}
           value={term?.id ?? ''}
           onChange={setTerm}
@@ -969,6 +985,7 @@ function Header({ alerts }: { alerts?: { count: number | null; to: string } | un
 
         {language ? (
           <Select
+            className="w-auto"
             label={t.shell.language}
             value={language.locale}
             onChange={(next) => language.setLocale(next as Locale)}

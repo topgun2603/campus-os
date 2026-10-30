@@ -7,14 +7,14 @@ import { TenantProvider } from './shell/tenant-context.js';
 import { ModulesProvider } from './shell/modules-context.js';
 import { AccentProvider, AccentScope } from './shell/accent.js';
 import { ThemeProvider } from './shell/theme.js';
-import { SignInScreen } from './auth/SignInScreen.js';
+import { SIGNIN_CARD, SIGNIN_PAGE, SignInScreen } from './auth/SignInScreen.js';
 import { couldResume, ensureSession, signOut } from './auth/session.js';
 import { loadContext } from './auth/context.js';
 import type { LoadedContext } from './auth/context.js';
 import { storeLocale, storedLocale } from './i18n/strings.js';
 import type { Locale } from './i18n/strings.js';
 import { LanguageProvider, useStrings } from './i18n/context.js';
-import { LoadingLabel, SkeletonKpi } from './components/index.js';
+import { LoadingLabel, SkeletonKpi } from './ui/index.js';
 /*
  * theme.css first, and it is not optional.
  *
@@ -30,18 +30,10 @@ import { LoadingLabel, SkeletonKpi } from './components/index.js';
  */
 import './theme.css';
 import './styles.css';
-import './components/components.css';
 import './gallery.css';
 import './app/routes.css';
-import './approvals/queue.css';
-import './fees/fees.css';
-import './platform/ops.css';
-import './finance/finance.css';
 import './staff/hr.css';
-import './certificates/certificates.css';
 import './attendance/register.css';
-import './audit/audit.css';
-import './auth/signin.css';
 
 /**
  * The console.
@@ -131,11 +123,15 @@ function Console({
 function ContextFailed({ onRetry }: { onRetry: () => void }) {
   const t = useStrings();
   return (
-    <div className="signin">
-      <main className="signin-card">
-        <h1 className="ais-type-page-title">{t.signIn.contextFailed}</h1>
-        <p className="signin-lead ais-type-body">{t.signIn.contextFailedLead}</p>
-        <button type="button" className="signin-switch ais-type-meta" onClick={onRetry}>
+    <div className={SIGNIN_PAGE}>
+      <main className={SIGNIN_CARD}>
+        <h1 className="ais-type-page-title m-0">{t.signIn.contextFailed}</h1>
+        <p className="ais-type-body m-0 text-muted-foreground">{t.signIn.contextFailedLead}</p>
+        <button
+          type="button"
+          className="ais-type-meta min-h-[var(--ais-layout-touch-target)] cursor-pointer border-0 bg-transparent p-0 text-left text-primary"
+          onClick={onRetry}
+        >
           {t.signIn.tryAgain}
         </button>
       </main>
@@ -146,8 +142,8 @@ function ContextFailed({ onRetry }: { onRetry: () => void }) {
 function Resuming() {
   const t = useStrings();
   return (
-    <div className="signin">
-      <main className="signin-card">
+    <div className={SIGNIN_PAGE}>
+      <main className={SIGNIN_CARD}>
         <SkeletonKpi />
         <LoadingLabel>{t.signIn.resuming}</LoadingLabel>
       </main>

@@ -147,13 +147,16 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
   useEffect(load, [load]);
 
   // The search box narrows the catalogue after a short pause; the rest of the screen stays put.
-  const first = useRef(true);
+  //
+  // Only a query that differs from the last one asked for reads. This was a
+  // first-run flag, and StrictMode runs a mount's effects twice: the second run
+  // found the flag spent, searched for '' 250ms later and took the token, so a
+  // first read slower than that was thrown away and the skeleton never left.
+  const searched = useRef('');
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return undefined;
-    }
+    if (query === searched.current) return undefined;
     const timer = setTimeout(() => {
+      searched.current = query;
       const mine = ++token.current;
       source
         .titles(query)

@@ -16,8 +16,15 @@ import { createElement as h } from 'react';
  * Rendered with react-dom/server, same as the shell tests: what is being
  * checked is structure and token use, and neither needs a browser.
  */
-const { Button } = await import('../dist-test/components/Button.js');
-const { Pill } = await import('../dist-test/components/Pill.js');
+/*
+ * The button and the badge are `src/ui`'s.
+ *
+ * S4-WEB-28 moved the last screens that drew the hand-rolled `Button` and
+ * `Pill` onto the shadcn layer and deleted both, so the rules they carried are
+ * held here against the components that carry them now.
+ */
+const { Button } = await import('../dist-test/ui/button.js');
+const { Badge } = await import('../dist-test/ui/badge.js');
 /*
  * The stat tile and the ink panel are `src/ui`'s now.
  *
@@ -37,27 +44,25 @@ const render = (type, props, ...children) =>
 
 test('a button is one element with its label inside it', () => {
   const html = render(Button, null, 'Save');
-  assert.match(html, /<button[^>]*class="btn btn--primary"/);
+  assert.equal((html.match(/<button/g) ?? []).length, 1);
+  assert.match(html, /<button[^>]*data-variant="default"/);
   assert.match(html, /Save/);
 });
 
-test('a destructive action is secondary, never a filled danger button', () => {
+/** A class standing on its own, not as the tail of `hover:` or a `/10` tint. */
+const bare = (name) => new RegExp(`(^|[\\s"])${name}(?=[\\s"])`);
+
+test('a destructive action is outlined, never a filled danger button', () => {
   // "Destructive actions are secondary, never red-filled." The fill is the
   // thing that makes a button the easiest one on the screen to hit by
   // accident, and Delete is the last button that should be.
-  const html = render(Button, { destructive: true }, 'Delete student');
-  assert.match(html, /btn--secondary/);
-  assert.ok(!html.includes('btn--primary'), 'a destructive button must not be the primary fill');
-  // The word carries the warning; the class only colours the text and border.
-  assert.match(html, /btn--destructive/);
-});
-
-test('a destructive button cannot be talked into being primary', () => {
-  // Passing variant explicitly must not win: the rule is not advice a caller
-  // gets to decline.
-  const html = render(Button, { destructive: true, variant: 'primary' }, 'Void invoice');
-  assert.match(html, /btn--secondary/);
-  assert.ok(!html.includes('btn--primary'));
+  const html = render(Button, { variant: 'destructive' }, 'Delete student');
+  assert.match(html, /data-variant="destructive"/);
+  assert.ok(!bare('bg-destructive').test(html), 'a destructive button is filled red');
+  assert.ok(!bare('bg-primary').test(html), 'a destructive button wears the primary fill');
+  // The word carries the warning; the variant only colours the text and border.
+  assert.ok(bare('text-destructive').test(html));
+  assert.ok(bare('bg-card').test(html));
 });
 
 test('a confirmed action becomes its own done state, in place', () => {
@@ -68,7 +73,7 @@ test('a confirmed action becomes its own done state, in place', () => {
 
   assert.match(done, /Approved/);
   assert.ok(!done.includes('Approve<'), 'the done state replaces the label rather than joining it');
-  assert.match(done, /btn--done/);
+  assert.match(done, /data-done="true"/);
   // Same element, same place: the confirmation is the button, not a sibling
   // that appeared beside it.
   assert.equal((done.match(/<button/g) ?? []).length, 1);
@@ -85,10 +90,12 @@ test('a done button cannot be pressed again', () => {
 
 // ------------------------------------------------------------------- pills
 
-test('each pill tone renders its own pair, and says which', () => {
+test('each badge tone renders its own pair, and says which', () => {
   for (const tone of ['paid', 'pending', 'highRisk', 'selected', 'read', 'skipped']) {
-    const html = render(Pill, { tone }, tone);
-    assert.match(html, new RegExp(`pill--${tone}`));
+    const html = render(Badge, { tone }, tone);
+    const token = tone.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+    assert.match(html, new RegExp(`--ais-pill-${token}-bg`));
+    assert.match(html, new RegExp(`--ais-pill-${token}-ink`));
     // data-tone so a screen can be checked for the meaning it displayed, not
     // just the colour it happened to render.
     assert.match(html, new RegExp(`data-tone="${tone}"`));
@@ -170,9 +177,7 @@ test('only the kinds that owe a confirmation wear lime', () => {
 
 // ------------------------------------------------------------- skeletons
 
-const { SkeletonRow, SkeletonKpi, LoadingLabel } = await import(
-  '../dist-test/components/Skeleton.js'
-);
+const { SkeletonRow, SkeletonKpi, LoadingLabel } = await import('../dist-test/ui/skeleton.js');
 
 test('a skeleton is the shape of the thing that is coming', () => {
   // "Skeletons mirror the final layout, so nothing shifts when data lands."
@@ -216,42 +221,52 @@ test('the wait is announced once, in words', () => {
 
 const css = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 
+/*
+ * The five states, the skeletons, the button and the badge, as source.
+ *
+ * components.css went with S4-WEB-28: every rule in it was the hand-rolled
+ * family's, and the shadcn layer draws the same things out of Tailwind names
+ * that theme.css points at tokens. So the rules that sheet was tested for are
+ * held on the files that carry them now.
+ */
+const LAYER = ['button.tsx', 'badge.tsx', 'screen.tsx', 'skeleton.tsx', 'data-table.tsx', 'tabs.tsx'].map((file) => ({
+  file,
+  text: css(`../src/ui/${file}`),
+}));
+
 test('the components hold no colours of their own', () => {
-  // The design system reaches these components through custom properties. A
-  // hex literal here is a colour that no token can ever change, and the first
+  // A hex literal is a colour that no token can ever change, and the first
   // one makes the second one look reasonable.
-  const sheet = css('../src/components/components.css');
-  const literals = sheet.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(/g) ?? [];
-  assert.deepEqual(literals, [], `literal colours in components.css: ${literals.join(', ')}`);
+  for (const { file, text } of [...LAYER, { file: 'gallery.css', text: css('../src/gallery.css') }]) {
+    const literals = text.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(/g) ?? [];
+    assert.deepEqual(literals, [], `literal colours in ${file}: ${literals.join(', ')}`);
+  }
 });
 
 test('every custom property the components use actually exists', () => {
   // Nothing warns about `var(--ais-colour-danger)`; it simply renders with no
-  // colour at all, which on an ink panel is invisible text.
-  // students.css is gone: S1-WEB-30 moved the roster onto the Tailwind layer
-  // and every rule in that file was either a layout the layer already names or
-  // a colour the tokens already hold. tokens-exist.test.mjs is what guards the
-  // `var(--ais-*)` names the screens now write inline.
-  const sheet = css('../src/components/components.css') + css('../src/gallery.css');
+  // colour at all. tokens-exist.test.mjs guards the names the screens write.
+  const text = LAYER.map((f) => f.text).join('\n') + css('../src/gallery.css');
   const tokens = new Set(
     (css('../../../packages/tokens/dist/tokens.css').match(/--ais-[a-z0-9-]+(?=\s*:)/g) ?? []),
   );
-  const used = new Set(sheet.match(/var\(\s*(--ais-[a-z0-9-]+)/g)?.map((m) => m.replace(/var\(\s*/, '')) ?? []);
-  assert.ok(used.size > 20, 'expected the components to be built from tokens');
+  const used = new Set(text.match(/var\(\s*(--ais-[a-z0-9-]+)/g)?.map((m) => m.replace(/var\(\s*/, '')) ?? []);
+  assert.ok(used.size > 10, 'expected the components to be built from tokens');
   const missing = [...used].filter((name) => !tokens.has(name));
   assert.deepEqual(missing, [], `custom properties with no token behind them: ${missing.join(', ')}`);
 });
 
 test('the touch target and the pill radius come from the tokens, not from a number', () => {
-  const sheet = css('../src/components/components.css');
-  // 44px is the floor for a row and a button; 20px is what makes a button a
-  // pill. Both are decisions recorded in the token file, so neither is retyped
-  // here where it could drift.
-  assert.match(sheet, /\.btn\s*\{[^}]*min-height:\s*var\(--ais-layout-touch-target\)/s);
-  assert.match(sheet, /\.btn\s*\{[^}]*border-radius:\s*var\(--ais-radius-pill\)/s);
-  // The row's own floor left this sheet with the data row. It is on the table
-  // row now, in the Tailwind layer, and still the token rather than a number.
-  const table = css('../src/components/DataTable.tsx');
+  // 20px is what makes a button a pill, and 44px is the floor for a row: both
+  // are decisions recorded in the token file, so neither is retyped here.
+  //
+  // The button itself is 36px in the console now (`h-9`), with `lg` at the
+  // mobile minimum - the dense-screen size the shadcn layer settled on in
+  // S1-WEB-25, where the whole table row is the hit target instead.
+  const button = css('../src/ui/button.tsx');
+  assert.match(button, /rounded-pill/);
+  assert.ok(!/rounded-\[\d/.test(button), 'a radius typed as a number');
+  const table = css('../src/ui/data-table.tsx');
   assert.match(table, /h-\[var\(--ais-layout-touch-target\)\]/);
 });
 
@@ -261,24 +276,24 @@ test('the primary button is the action colour, not the ink surface', () => {
    * dark theme ink is the raised surface, so the primary button was painted
    * the colour of the panels around it and stopped reading as a button.
    */
-  const sheet = css('../src/components/components.css');
-  const rule = sheet.match(/\.btn--primary\s*\{([^}]*)\}/)?.[1];
-  assert.ok(rule, 'components.css has a .btn--primary rule');
-  assert.match(rule, /background:\s*var\(--ais-color-accent-indigo\)/);
-  assert.match(rule, /color:\s*var\(--ais-color-text-on-accent\)/);
-  assert.doesNotMatch(rule, /surface-ink|text-on-ink/);
+  const variant = /default:\s*\n?\s*'([^']*)'/.exec(css('../src/ui/button.tsx'))?.[1];
+  assert.ok(variant, 'ui/button.tsx has a default variant');
+  assert.match(variant, /\bbg-primary\b/);
+  assert.match(variant, /\btext-primary-foreground\b/);
+  assert.doesNotMatch(variant, /ink/);
+  const theme = css('../src/theme.css');
+  assert.match(theme, /--color-primary:\s*var\(--ais-color-accent-indigo\)/);
+  assert.match(theme, /--color-primary-foreground:\s*var\(--ais-color-text-on-accent\)/);
 });
 
-test('every font size in components.css is a type step', () => {
+test('every font size in the layer is a type step', () => {
   /*
    * The same merge put fixed pixels back - 13px, 11px, 10.5px - where the
-   * type steps had been. Some of them happened to equal a token on the day
-   * and some did not: a Pill at 10.5px beside a Badge at the meta step is two
-   * component families disagreeing about one thing.
+   * type steps had been. A badge at 10.5px beside one at the meta step is two
+   * components disagreeing about one thing.
    */
-  const sheet = css('../src/components/components.css');
-  const sizes = [...sheet.matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1].trim());
-  assert.ok(sizes.length > 3, 'expected components.css to set font sizes');
-  const literal = sizes.filter((v) => !/^var\(--ais-type-[a-z-]+-size\)$/.test(v));
-  assert.deepEqual(literal, [], 'font sizes that are not a type step');
+  for (const { file, text } of LAYER) {
+    const literal = text.match(/\btext-\[\d[^\]]*\]/g) ?? [];
+    assert.deepEqual(literal, [], `font sizes that are not a type step in ${file}`);
+  }
 });

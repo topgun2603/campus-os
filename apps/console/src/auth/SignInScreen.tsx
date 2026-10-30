@@ -16,6 +16,7 @@ import { outcomeFor } from './outcome.js';
 import type { Step } from './outcome.js';
 import { LOCALES, LOCALE_NAMES, stringsFor, storeLocale } from '../i18n/strings.js';
 import type { Locale } from '../i18n/strings.js';
+import { cn } from '../lib/cn.js';
 
 /**
  * Sign in.
@@ -54,6 +55,67 @@ import type { Locale } from '../i18n/strings.js';
  */
 type Mode = 'password' | 'otp';
 
+/*
+ * The page behind the slab, as utilities on the shadcn layer (S4-WEB-28).
+ *
+ * The one screen with no shell around it, so it carries its own centring -
+ * top-aligned under 880px, because centring a tall form on a short screen puts
+ * the heading above the viewport and the person lands halfway down their own
+ * page. Section down the page and base across it: at 390px the side gutter is
+ * what stops the slab touching the edge, and 32px there would cost a tenth of
+ * the screen's width.
+ *
+ * A place behind the card rather than a colour. Two soft glows, both built from
+ * tokens an accent palette overrides - so a school that chose teal sees teal
+ * here, and nobody wrote teal down. The accent sits up and to the left,
+ * catching the card's top edge; the ink sits down and to the right, echoing the
+ * card's own brand half. Kept faint on purpose: this is a screen people open at
+ * seven in the morning to get past. oklab rather than srgb for the mix, because
+ * srgb mixes a saturated colour towards transparent through a muddy grey.
+ *
+ * Then an exercise book's ruled squares, faint, fading out before the edges -
+ * the one detail here that only a school would have. Drawn from the hairline
+ * token, so in dark it becomes faint light lines without a second set of
+ * values, and masked towards the edges because a grid that runs to the border
+ * reads as wallpaper. The mask only reads alpha, so its opaque stop is a token
+ * rather than a colour typed here.
+ *
+ * Exported because main.tsx's resuming and context-failed screens stand on the
+ * same page.
+ */
+const SIGNIN_PAGE =
+  'relative isolate flex min-h-screen items-start justify-center overflow-hidden bg-background ' +
+  'px-[var(--ais-space-base)] py-[var(--ais-space-loose)] ' +
+  'min-[880px]:items-center min-[880px]:py-[var(--ais-space-section)] ' +
+  'bg-[image:radial-gradient(ellipse_62%_58%_at_20%_16%,color-mix(in_oklab,var(--ais-color-accent-indigo)_22%,transparent),transparent_72%),radial-gradient(ellipse_58%_54%_at_84%_90%,color-mix(in_oklab,var(--ais-color-surface-ink)_19%,transparent),transparent_72%)] ' +
+  'before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:opacity-90 ' +
+  'before:bg-[image:linear-gradient(var(--ais-color-border-hairline)_1px,transparent_1px),linear-gradient(90deg,var(--ais-color-border-hairline)_1px,transparent_1px)] ' +
+  'before:bg-[size:28px_28px] before:bg-center ' +
+  'before:[mask-image:radial-gradient(ellipse_72%_68%_at_50%_46%,var(--ais-color-surface-card)_30%,transparent_80%)]';
+
+/*
+ * The mobile minimum, on every field. The shadcn input is 36px tall, which is
+ * right beside a table and wrong under a thumb.
+ */
+const FIELD = 'min-h-[var(--ais-layout-touch-target)]';
+
+/** One of the two ways in. Pressed is the selected pill, not a filled button. */
+const WAY =
+  'min-h-[var(--ais-layout-touch-target)] rounded-pill text-muted-foreground hover:bg-transparent ' +
+  'aria-pressed:bg-accent aria-pressed:text-accent-foreground';
+
+/*
+ * Resuming, and a context that would not load: the half-second before the
+ * console appears and the rare morning it does not. A plain centred card - the
+ * slab belongs to the form, and a skeleton inside a two-column identity panel
+ * is a loading state pretending to be a page.
+ */
+const SIGNIN_CARD =
+  'flex w-full max-w-[380px] flex-col gap-[var(--ais-space-base)] rounded-card ' +
+  'border border-border bg-card p-[var(--ais-space-section)] shadow-raised';
+
+export { SIGNIN_CARD, SIGNIN_PAGE };
+
 /**
  * A problem, and how loudly to say it.
  *
@@ -63,7 +125,7 @@ type Mode = 'password' | 'otp';
  * second is the no-permission state, and on this screen it is the only shape
  * it can take.
  */
-type Problem = { tone: 'error' | 'noPermission'; text: string };
+export type Problem = { tone: 'error' | 'noPermission'; text: string };
 
 export interface SignInScreenProps {
   onSignedIn: () => void;
@@ -197,10 +259,18 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
         : t.signIn.sendCode;
 
   return (
-    <div className="signin">
-      <div className="signin-stack">
+    <div className={SIGNIN_PAGE}>
+      {/* Wide enough for two readable columns and no wider. A sign-in page
+          that fills a 27-inch monitor is a sign-in page nobody can find the
+          form on. */}
+      <div className="flex w-full max-w-[460px] flex-col items-center gap-[var(--ais-space-base)] min-[880px]:max-w-[920px]">
         <motion.div
-          className="signin-slab"
+          /*
+           * One slab rather than a card on a field of grey, and the one
+           * raised thing on the page. One column under 880px. Its corners
+           * clip the ink half so that half needs none of its own.
+           */
+          className="grid w-full grid-cols-[minmax(0,1fr)] overflow-hidden rounded-section border border-border bg-card shadow-raised min-[880px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]"
           /*
            * It rises into place; it does not fade in from nothing. Same rule
            * as the screen states: a component whose resting style is
@@ -219,33 +289,48 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
             school sees its own colour, and it is the same colour the nav rail
             will be a second later.
           */}
-          <aside className="signin-brand">
-            <div className="signin-mark">
-              <span className="signin-wordmark ais-type-card-title">AI School</span>
-              <span className="signin-console ais-type-section-label">{t.signIn.console}</span>
+          <aside className="flex flex-col gap-[var(--ais-space-base)] bg-ink p-[var(--ais-space-loose)] text-ink-foreground min-[880px]:gap-[var(--ais-space-loose)] min-[880px]:p-[var(--ais-space-section)]">
+            <div className="flex flex-col gap-[var(--ais-space-tight)]">
+              {/* A step above its own subtitle and below the page's heading,
+                  which is the rank it has: this screen belongs to the school. */}
+              <span className="text-card-title font-black tracking-card-title">AI School</span>
+              <span className="ais-type-section-label text-ink-muted">{t.signIn.console}</span>
             </div>
 
-            <p className="signin-pitch ais-type-card-title">{t.signIn.pitch}</p>
+            {/* Pushed to the bottom of the panel, because everything stacked at
+                the top leaves a third of it empty and reads as a page that did
+                not finish loading. Balanced, so "it." is not orphaned. */}
+            <p className="ais-type-card-title mx-0 mb-0 mt-auto text-balance text-ink-foreground">
+              {t.signIn.pitch}
+            </p>
 
             {/*
               Three sentences, not a feature list. Each is something a school
               can hold us to, and the third is the product's own rule rather
-              than a claim about it.
+              than a claim about it. A rule between them rather than a bullet.
+              They step aside on a phone: somebody there came to sign in, and a
+              panel of copy between them and the first field is one they scroll
+              past every morning.
             */}
-            <ul className="signin-points">
+            <ul className="m-0 hidden list-none flex-col gap-[var(--ais-space-base)] p-0 text-ink-muted min-[880px]:flex">
               {[t.signIn.points.one, t.signIn.points.two, t.signIn.points.three].map((point) => (
-                <li key={point.lead} className="signin-point ais-type-meta">
-                  <strong className="signin-point-lead">{point.lead}</strong> {point.text}
+                <li
+                  key={point.lead}
+                  className="ais-type-meta border-t border-[var(--ais-color-border-on-ink)] pt-[var(--ais-space-base)]"
+                >
+                  <strong className="font-bold text-ink-foreground">{point.lead}</strong> {point.text}
                 </li>
               ))}
             </ul>
           </aside>
 
-          <main className="signin-panel">
-            <div className="signin-head">
+          <main className="flex min-w-0 flex-col gap-[var(--ais-space-loose)] bg-card p-[var(--ais-space-loose)] min-[880px]:p-[var(--ais-space-section)]">
+            <div className="flex flex-col items-start justify-between gap-[var(--ais-space-base)] min-[880px]:flex-row">
               <div>
-                <h1 className="ais-type-page-title">{t.signIn.title}</h1>
-                <p className="signin-lead ais-type-body">{t.signIn.lead}</p>
+                <h1 className="ais-type-page-title m-0">{t.signIn.title}</h1>
+                <p className="ais-type-body mx-0 mb-0 mt-[var(--ais-space-tight)] text-muted-foreground">
+                  {t.signIn.lead}
+                </p>
               </div>
 
               {/*
@@ -254,8 +339,8 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
                 it - and cannot read a label saying "Language" either, which is
                 why the globe is beside it.
               */}
-              <div className="signin-lang">
-                <Globe className="signin-lang-mark" aria-hidden="true" />
+              <div className="flex shrink-0 items-center gap-[var(--ais-space-tight)] text-[var(--ais-color-text-faint)]">
+                <Globe className="size-[var(--ais-type-body-size)]" aria-hidden="true" />
                 {/*
                   The primitives rather than the one-element `Select`, for one
                   reason: Radix fills its own `SelectValue` from the matching
@@ -272,7 +357,13 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
                     onLocale(next as Locale);
                   }}
                 >
-                  <SelectTrigger className="signin-lang-select" aria-label={t.signIn.languageLabel}>
+                  {/* Sized by its content: the names are short, and a
+                      full-width dropdown beside a heading reads as the main
+                      control. */}
+                  <SelectTrigger
+                    className="min-h-[var(--ais-layout-touch-target)] w-auto"
+                    aria-label={t.signIn.languageLabel}
+                  >
                     <SelectValue>{LOCALE_NAMES[locale]}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -293,32 +384,46 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
               thing is to say so before somebody types a password into it.
             */}
             {offline ? (
-              <p className="signin-notice ais-type-meta" data-state="offline" role="status">
+              <p
+                className="ais-type-meta m-0 rounded-inner bg-[var(--ais-state-offline-bg)] px-[var(--ais-space-base)] py-[var(--ais-space-tight)] text-[var(--ais-state-offline-ink)]"
+                data-state="offline"
+                role="status"
+              >
                 {t.signIn.offline}
               </p>
             ) : null}
 
-            <div className="signin-ways" role="group" aria-label={t.signIn.waysLabel}>
-              <button
-                type="button"
-                className="signin-way ais-type-body"
+            {/*
+              Password or a code, chosen before anything is typed. It was a
+              text link under the form; half the staff of an Indian school have
+              no school email address, and the way in that is theirs was the
+              small print beneath the way in that is not.
+            */}
+            <div
+              className="grid grid-cols-2 overflow-hidden rounded-pill border border-border bg-muted"
+              role="group"
+              aria-label={t.signIn.waysLabel}
+            >
+              <Button
+                variant="ghost"
+                className={WAY}
                 aria-pressed={mode === 'password'}
                 onClick={() => chooseWay('password')}
               >
                 {t.signIn.wayPassword}
-              </button>
-              <button
-                type="button"
-                className="signin-way ais-type-body"
+              </Button>
+              <Button
+                variant="ghost"
+                className={WAY}
                 aria-pressed={mode === 'otp'}
                 onClick={() => chooseWay('otp')}
               >
                 {t.signIn.wayCode}
-              </button>
+              </Button>
             </div>
 
             <form
-              className="signin-form"
+              className="flex flex-col gap-[var(--ais-space-base)]"
               onSubmit={(event) => {
                 // The handlers are async and a form's onSubmit is not, so the
                 // promise is deliberately not awaited here: everything it
@@ -334,7 +439,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
             >
               <Field label={t.signIn.school} hint={t.signIn.schoolHint}>
                 <Input
-                  className="signin-input"
+                  className={FIELD}
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   autoComplete="organization"
@@ -347,7 +452,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
                 <>
                   <Field label={t.signIn.email}>
                     <Input
-                      className="signin-input"
+                      className={FIELD}
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -361,23 +466,25 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
                       typed wrong, and the alternative to showing it is ten
                       attempts and a fifteen-minute lock.
                     */}
-                    <span className="signin-reveal-wrap">
+                    <span className="relative block">
+                      {/* Room for the eye, so a long password does not run
+                          under it: exactly one touch target. */}
                       <Input
-                        className="signin-input signin-input--reveal"
+                        className={cn(FIELD, 'pr-[var(--ais-layout-touch-target)]')}
                         type={reveal ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         autoComplete="current-password"
                         disabled={busy}
                       />
-                      <button
-                        type="button"
-                        className="signin-reveal"
+                      <Button
+                        variant="ghost"
+                        className="absolute inset-y-0 right-0 h-auto w-[var(--ais-layout-touch-target)] rounded-chip px-0 text-[var(--ais-color-text-faint)] hover:bg-transparent [&_svg]:size-[var(--ais-type-body-size)]"
                         onClick={() => setReveal(!reveal)}
                         aria-label={reveal ? t.signIn.hidePassword : t.signIn.showPassword}
                       >
                         {reveal ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                      </button>
+                      </Button>
                     </span>
                   </Field>
                 </>
@@ -385,7 +492,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
                 <>
                   <Field label={t.signIn.phone}>
                     <Input
-                      className="signin-input"
+                      className={FIELD}
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
@@ -398,11 +505,11 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
                     <Field label={t.signIn.code} hint={t.signIn.codeLate}>
                       {/* A span, not a paragraph: this sits inside the
                           field's own <label>, which takes phrasing content. */}
-                      <span className="signin-sent ais-type-meta" role="status">
+                      <span className="ais-type-meta text-success" role="status">
                         {t.signIn.codeSent}
                       </span>
                       <Input
-                        className="signin-input signin-input--code"
+                        className={cn(FIELD, 'font-mono tracking-label')}
                         inputMode="numeric"
                         value={code}
                         onChange={(e) => setCode(e.target.value)}
@@ -420,37 +527,31 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
                 red. A person who has just pressed a button looks where the
                 button is.
               */}
-              {problem ? (
-                <p
-                  className="signin-problem ais-type-body"
-                  data-state={problem.tone === 'error' ? 'error' : 'no-permission'}
-                  role="alert"
-                >
-                  {problem.text}
-                </p>
-              ) : null}
+              {problem ? <SignInProblem problem={problem} /> : null}
 
-              <Button type="submit" size="lg" disabled={busy} className="signin-submit">
+              <Button type="submit" size="lg" disabled={busy} className="w-full">
                 {submitLabel}
               </Button>
             </form>
 
-            <section className="signin-sso">
-              <h2 className="signin-or ais-type-section-label">{t.signIn.ssoTitle}</h2>
-              <div className="signin-sso-row">
+            <section className="flex flex-col gap-[var(--ais-space-tight)] border-t border-border pt-[var(--ais-space-loose)]">
+              <h2 className="ais-type-section-label m-0 text-[var(--ais-color-text-faint)]">
+                {t.signIn.ssoTitle}
+              </h2>
+              <div className="flex gap-[var(--ais-space-tight)]">
                 {/*
                   Present and disabled, not hidden. A school that was promised
                   Google sign-in should see that we know it is missing rather
                   than wonder whether they were sold something else.
                 */}
-                <Button variant="secondary" disabled className="signin-sso-button">
+                <Button variant="secondary" disabled className="flex-1">
                   Google
                 </Button>
-                <Button variant="secondary" disabled className="signin-sso-button">
+                <Button variant="secondary" disabled className="flex-1">
                   Microsoft
                 </Button>
               </div>
-              <p className="signin-note ais-type-meta">{t.signIn.ssoNotReady}</p>
+              <p className="ais-type-meta m-0 text-muted-foreground">{t.signIn.ssoNotReady}</p>
             </section>
           </main>
         </motion.div>
@@ -461,9 +562,36 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
           and the panel's three sentences are the part that gets out of the
           way at that width.
         */}
-        <p className="signin-help ais-type-meta">{t.signIn.help}</p>
+        <p className="ais-type-meta m-0 text-center text-muted-foreground">{t.signIn.help}</p>
       </div>
     </div>
+  );
+}
+
+/**
+ * What went wrong, beside the button that caused it.
+ *
+ * Three sentences arrive here and they are not the same fact: details that do
+ * not go together, an API that did not answer, and a login that works and
+ * opens nothing. The first two are the error state; the third is the
+ * no-permission state and is tinted as one, because grey-blue is the colour
+ * this product uses for a door rather than a mistake. Its own component so a
+ * test can render both tones without driving a form.
+ */
+export function SignInProblem({ problem }: { problem: Problem }) {
+  return (
+    <p
+      className={cn(
+        'ais-type-body m-0 rounded-inner px-[var(--ais-space-base)] py-[var(--ais-space-tight)]',
+        problem.tone === 'error'
+          ? 'bg-[var(--ais-state-error-bg)] text-[var(--ais-state-error-ink)]'
+          : 'bg-[var(--ais-state-no-permission-bg)] text-[var(--ais-state-no-permission-ink)]',
+      )}
+      data-state={problem.tone === 'error' ? 'error' : 'no-permission'}
+      role="alert"
+    >
+      {problem.text}
+    </p>
   );
 }
 

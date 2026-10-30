@@ -7,16 +7,8 @@ import {
 } from '@tanstack/react-table';
 import type { ColumnDef, RowData } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
-import {
-  Button,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableWrapper,
-} from '../ui/index.js';
+import { Button } from './button.js';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableWrapper } from './table.js';
 import { cn } from '../lib/cn.js';
 
 /*

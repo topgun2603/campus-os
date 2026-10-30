@@ -213,7 +213,7 @@ test('the loading state mirrors the table it is about to become', async () => {
    * header row used to arrive with the data and step the page down.
    */
   const html = render();
-  assert.match(html, /class="skeleton"/);
+  assert.match(html, /data-slot="skeleton"/);
   assert.match(html, /<th[^>]*>Student<\/th>/);
   assert.match(html, /<th[^>]*>Mark<\/th>/);
   assert.ok(!/spinner/i.test(html));

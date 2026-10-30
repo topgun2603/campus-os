@@ -1,12 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { DataTable, Screen, SkeletonTable } from '../components/index.js';
-import { Badge, Skeleton } from '../ui/index.js';
-import type { Column, ScreenStatus } from '../components/index.js';
-import { useTenant } from '../shell/tenant-context.js';
-import { useStrings } from '../i18n/context.js';
-import type { Strings } from '../i18n/strings.js';
-import { FinanceError } from './finance.source.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  Badge,
+  DataTable,
+  OfflineBanner,
+  Screen,
+  Skeleton,
+  SkeletonTable,
+} from "../ui/index.js";
+import type { Column, ScreenStatus } from "../ui/index.js";
+import { cn } from "../lib/cn.js";
+import { useTenant } from "../shell/tenant-context.js";
+import { useStrings } from "../i18n/context.js";
+import type { Strings } from "../i18n/strings.js";
+import { FinanceError } from "./finance.source.js";
 import type {
   CollectionSummary,
   FinanceScope,
@@ -15,7 +22,7 @@ import type {
   OutstandingRow,
   OutstandingSort,
   SettlementSummary,
-} from './finance.source.js';
+} from "./finance.source.js";
 
 /**
  * Money, in three questions.
@@ -42,6 +49,17 @@ import type {
  */
 const PAGE_SIZE = 10;
 
+/*
+ * Three panels: the donut and the settlement figures side by side, the
+ * outstanding list underneath at full width. The list is the working
+ * surface - somebody sits in it all day - so it gets the room, and the two
+ * summaries are the glance above it.
+ */
+const PANEL =
+  "flex min-w-0 flex-col gap-[var(--ais-space-tight)] rounded-card border border-border " +
+  "bg-card p-[var(--ais-space-loose)]";
+const PANEL_TITLE = "m-0 text-[var(--ais-color-text-faint)]";
+
 export interface FinanceScreenProps {
   source: FinanceSource;
 }
@@ -57,17 +75,31 @@ export function FinanceScreen({ source }: FinanceScreenProps) {
     }),
     [branch, term],
   );
+  const offlineSince = useOfflineSince();
 
   return (
-    <div className="finance">
-      <header className="finance-head">
-        <h1 className="ais-type-page-title">{t.finance.title}</h1>
-        <p className="finance-scope ais-type-body">
-          {t.finance.scope(branch?.name ?? t.finance.everyCampus, term?.academicYear ?? '—')}
+    <div className="flex flex-col gap-[var(--ais-space-section)]">
+      <header>
+        <h1 className="m-0 ais-type-page-title">{t.finance.title}</h1>
+        <p className="mt-1 mb-0 text-muted-foreground ais-type-body">
+          {t.finance.scope(
+            branch?.name ?? t.finance.everyCampus,
+            term?.academicYear ?? "—",
+          )}
         </p>
       </header>
 
-      <div className="finance-top">
+      {/*
+        One banner for the screen rather than one per panel: the connection
+        is the browser's, not a panel's, and three identical banners would
+        read as three problems. Each panel keeps whatever it last loaded
+        underneath, and this screen writes nothing, so nothing is queued.
+      */}
+      {offlineSince ? <OfflineBanner since={offlineSince} queued={0} /> : null}
+
+      {/* 320px is the narrowest a donut and its figures share a row; under
+          it the two summaries stack, so a phone never scrolls sideways. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-[var(--ais-space-base)]">
         <Collection source={source} scope={scope} roles={user.roles} />
         <Settlements source={source} scope={scope} roles={user.roles} />
       </div>
@@ -75,6 +107,33 @@ export function FinanceScreen({ source }: FinanceScreenProps) {
       <Outstanding source={source} scope={scope} roles={user.roles} />
     </div>
   );
+}
+
+/**
+ * When the connection dropped, or null while there is one.
+ *
+ * The figures on screen are no newer than that moment, which is what the
+ * banner's timestamp has to say.
+ */
+function useOfflineSince(): Date | null {
+  const [since, setSince] = useState<Date | null>(() =>
+    isOffline() ? new Date() : null,
+  );
+  useEffect(() => {
+    const down = () => setSince((was) => was ?? new Date());
+    const back = () => setSince(null);
+    window.addEventListener("offline", down);
+    window.addEventListener("online", back);
+    return () => {
+      window.removeEventListener("offline", down);
+      window.removeEventListener("online", back);
+    };
+  }, []);
+  return since;
+}
+
+function isOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
 }
 
 // ------------------------------------------------------------- collection
@@ -106,19 +165,29 @@ function Collection({
   useEffect(load, [load]);
 
   return (
-    <section className="finance-panel" aria-labelledby="finance-collection">
-      <h2 id="finance-collection" className="ais-type-section-label finance-panel-title">
+    <section className={PANEL} aria-labelledby="finance-collection">
+      <h2
+        id="finance-collection"
+        className={cn("ais-type-section-label", PANEL_TITLE)}
+      >
         {t.finance.collectionTitle}
       </h2>
       <Screen
-        status={panelStatus({ t, data, failure, roles, onRetry: load, what: t.finance.failedCollection })}
+        status={panelStatus({
+          t,
+          data,
+          failure,
+          roles,
+          onRetry: load,
+          what: t.finance.failedCollection,
+        })}
         skeleton={
-          <div className="donut-skeleton">
-            <Skeleton style={{ width: 148, height: 148 }} />
-            <div className="donut-legend">
-              <Skeleton style={{ width: '70%', height: 12 }} />
-              <Skeleton style={{ width: '60%', height: 12 }} />
-              <Skeleton style={{ width: '64%', height: 12 }} />
+          <div className={DONUT}>
+            <Skeleton className="size-[148px] shrink-0 rounded-pill" />
+            <div className={LEGEND}>
+              <Skeleton width="70%" height={12} />
+              <Skeleton width="60%" height={12} />
+              <Skeleton width="64%" height={12} />
             </div>
           </div>
         }
@@ -143,7 +212,17 @@ function Collection({
  * grey ring saying so, rather than an invisible arc that looks like a chart
  * that failed to draw.
  */
-export function CollectionDonut({ summary, t }: { summary: CollectionSummary; t: Strings }) {
+/** The ring beside its figures; the skeleton draws the same frame. */
+const DONUT = "flex flex-wrap items-center gap-[var(--ais-space-loose)]";
+const LEGEND = "m-0 flex min-w-0 flex-1 flex-col gap-1.5";
+
+export function CollectionDonut({
+  summary,
+  t,
+}: {
+  summary: CollectionSummary;
+  t: Strings;
+}) {
   const nothingBilled = summary.billed.paise === 0;
   const percent = Math.max(0, Math.min(100, summary.collectedPercent));
 
@@ -154,22 +233,34 @@ export function CollectionDonut({ summary, t }: { summary: CollectionSummary; t:
   const filled = (percent / 100) * circumference;
 
   return (
-    <div className="donut">
+    <div className={DONUT}>
       <svg
-        className="donut-svg"
+        className="size-[148px] flex-none"
         viewBox="0 0 140 140"
         role="img"
         aria-label={
           nothingBilled
             ? t.finance.nothingBilled
-            : t.finance.donutLabel(percent, summary.collected.display, summary.billed.display)
+            : t.finance.donutLabel(
+                percent,
+                summary.collected.display,
+                summary.billed.display,
+              )
         }
       >
         {/* The whole of what was billed. */}
-        <circle className="donut-track" cx="70" cy="70" r={r} fill="none" strokeWidth="16" />
+        <circle
+          className="stroke-[var(--ais-color-border-hairline)]"
+          cx="70"
+          cy="70"
+          r={r}
+          fill="none"
+          strokeWidth="16"
+        />
         {nothingBilled ? null : (
           <motion.circle
-            className="donut-fill"
+            data-arc="collected"
+            className="stroke-primary"
             cx="70"
             cy="70"
             r={r}
@@ -201,14 +292,21 @@ export function CollectionDonut({ summary, t }: { summary: CollectionSummary; t:
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           />
         )}
+        {/*
+          Set in the SVG rather than beside it: the percentage belongs in the
+          hole, and a number floating next to a ring is a caption, not a
+          reading. Size and weight come from ais-type-metric, because a type
+          style is four values that travel together; only the fill and the
+          figures are set beside it.
+        */}
         <text
-          className="donut-figure ais-type-metric"
+          className="fill-[var(--ais-color-text-primary)] tabular-nums ais-type-metric"
           x="70"
           y="70"
           textAnchor="middle"
           dominantBaseline="central"
         >
-          {nothingBilled ? '—' : `${percent.toFixed(1)}%`}
+          {nothingBilled ? "—" : `${percent.toFixed(1)}%`}
         </text>
       </svg>
 
@@ -216,15 +314,23 @@ export function CollectionDonut({ summary, t }: { summary: CollectionSummary; t:
         The figures, which are the part anybody acts on. Tabular, so billed
         and collected line up under one another the way a ledger does.
       */}
-      <dl className="donut-legend">
-        <Figure label={t.finance.billed} value={summary.billed.display} tone="billed" />
-        <Figure label={t.finance.collected} value={summary.collected.display} tone="collected" />
+      <dl className={LEGEND}>
+        <Figure
+          label={t.finance.billed}
+          value={summary.billed.display}
+          tone="billed"
+        />
+        <Figure
+          label={t.finance.collected}
+          value={summary.collected.display}
+          tone="collected"
+        />
         <Figure
           label={t.finance.outstanding}
           value={summary.outstanding.display}
           tone="outstanding"
         />
-        <div className="donut-note ais-type-meta">
+        <div className="pl-[calc(var(--ais-space-tight)+3px)] text-[var(--ais-color-text-faint)] ais-type-meta">
           {nothingBilled
             ? t.finance.nothingBilled
             : t.finance.invoiceCount(summary.invoices, summary.academicYear)}
@@ -234,11 +340,37 @@ export function CollectionDonut({ summary, t }: { summary: CollectionSummary; t:
   );
 }
 
-function Figure({ label, value, tone }: { label: string; value: string; tone: string }) {
+/*
+ * The swatch is the link between the figure and the arc. Only the two the
+ * ring is actually divided into get one; billed is the whole ring.
+ */
+const SWATCH: Record<string, string> = {
+  billed: "border-l-transparent",
+  collected: "border-l-primary",
+  outstanding: "border-l-border-strong",
+};
+
+function Figure({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone: string;
+}) {
   return (
-    <div className="donut-figure-row" data-tone={tone}>
-      <dt className="ais-type-meta">{label}</dt>
-      <dd className="ais-type-row-title">{value}</dd>
+    <div
+      className={cn(
+        "flex items-baseline justify-between gap-[var(--ais-space-base)] border-l-[3px] pl-[var(--ais-space-tight)]",
+        SWATCH[tone] ?? "border-l-transparent",
+      )}
+      data-tone={tone}
+    >
+      <dt className="m-0 text-muted-foreground ais-type-meta">{label}</dt>
+      <dd className="m-0 text-foreground tabular-nums ais-type-row-title">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -272,8 +404,11 @@ function Settlements({
   useEffect(load, [load]);
 
   return (
-    <section className="finance-panel" aria-labelledby="finance-settlements">
-      <h2 id="finance-settlements" className="ais-type-section-label finance-panel-title">
+    <section className={PANEL} aria-labelledby="finance-settlements">
+      <h2
+        id="finance-settlements"
+        className={cn("ais-type-section-label", PANEL_TITLE)}
+      >
         {t.finance.settlementsTitle}
       </h2>
       <Screen
@@ -286,10 +421,10 @@ function Settlements({
           what: t.finance.failedSettlements,
         })}
         skeleton={
-          <div className="settle-skeleton">
-            <Skeleton style={{ width: '54%', height: 20 }} />
-            <Skeleton style={{ width: '42%', height: 12 }} />
-            <Skeleton style={{ width: '68%', height: 12 }} />
+          <div className="flex flex-col gap-[var(--ais-space-base)]">
+            <Skeleton width="54%" height={20} />
+            <Skeleton width="42%" height={12} />
+            <Skeleton width="68%" height={12} />
           </div>
         }
       >
@@ -307,28 +442,54 @@ function Settlements({
  * statement: collected from parents, not yet in the school's account.
  * That number leads, and the breakdown by escrow state is underneath it.
  */
-export function SettlementPanel({ summary, t }: { summary: SettlementSummary; t: Strings }) {
+export function SettlementPanel({
+  summary,
+  t,
+}: {
+  summary: SettlementSummary;
+  t: Strings;
+}) {
   return (
-    <div className="settle">
-      <div className="settle-headline">
-        <span className="ais-type-meta">{t.finance.inEscrow}</span>
-        <span className="settle-amount ais-type-page-title">{summary.inEscrow.display}</span>
-        <span className="ais-type-meta">{t.finance.settledSoFar(summary.settled.display)}</span>
+    <div className="flex flex-col gap-[var(--ais-space-base)]">
+      <div className="flex flex-col gap-0.5">
+        <span className="text-muted-foreground ais-type-meta">
+          {t.finance.inEscrow}
+        </span>
+        <span
+          data-figure="in-escrow"
+          className="text-foreground tabular-nums ais-type-page-title"
+        >
+          {summary.inEscrow.display}
+        </span>
+        <span className="text-muted-foreground ais-type-meta">
+          {t.finance.settledSoFar(summary.settled.display)}
+        </span>
       </div>
 
       {summary.byState.length === 0 ? (
         // No payments at all is an ordinary state for a school in its first
         // week, and it is not the same as a failed request.
-        <p className="settle-none ais-type-body">{t.finance.noPayments}</p>
+        <p className="m-0 text-muted-foreground ais-type-body">
+          {t.finance.noPayments}
+        </p>
       ) : (
-        <ul className="settle-states">
+        <ul className="m-0 flex list-none flex-col gap-[var(--ais-space-tight)] p-0">
           {summary.byState.map((row) => (
-            <li key={row.escrowState} className="settle-state">
-              <Badge tone={escrowTone(row.escrowState)}>{escrowName(row.escrowState, t)}</Badge>
-              <span className="settle-state-amount ais-type-row-title">{row.amount.display}</span>
-              <span className="ais-type-meta">
+            <li
+              key={row.escrowState}
+              className="grid grid-cols-[auto_auto_1fr] items-center gap-[var(--ais-space-tight)]"
+            >
+              <Badge tone={escrowTone(row.escrowState)}>
+                {escrowName(row.escrowState, t)}
+              </Badge>
+              <span className="text-foreground tabular-nums ais-type-row-title">
+                {row.amount.display}
+              </span>
+              <span className="text-[var(--ais-color-text-faint)] ais-type-meta">
                 {t.finance.paymentCount(row.payments)}
-                {row.latestSettledOn ? ` · ${t.finance.latest(row.latestSettledOn)}` : ''}
+                {row.latestSettledOn
+                  ? ` · ${t.finance.latest(row.latestSettledOn)}`
+                  : ""}
               </span>
             </li>
           ))}
@@ -342,19 +503,23 @@ export function SettlementPanel({ summary, t }: { summary: SettlementSummary; t:
         honest rendering of that, and naming a provider we have not chosen
         would be the console answering a question the owner owns.
       */}
-      <p className="settle-provider ais-type-meta">
-        {summary.provider ? t.finance.through(summary.provider) : t.finance.noProviderYet}
+      <p className="m-0 text-[var(--ais-color-text-faint)] ais-type-meta">
+        {summary.provider
+          ? t.finance.through(summary.provider)
+          : t.finance.noProviderYet}
       </p>
     </div>
   );
 }
 
 /** 'settled' is done, 'failed' needs somebody, and the rest are in motion. */
-export function escrowTone(state: string): 'paid' | 'pending' | 'highRisk' | 'skipped' {
-  if (state === 'settled') return 'paid';
-  if (state === 'failed') return 'highRisk';
-  if (state === 'held' || state === 'settling') return 'pending';
-  return 'skipped';
+export function escrowTone(
+  state: string,
+): "paid" | "pending" | "highRisk" | "skipped" {
+  if (state === "settled") return "paid";
+  if (state === "failed") return "highRisk";
+  if (state === "held" || state === "settling") return "pending";
+  return "skipped";
 }
 
 export function escrowName(state: string, t: Strings): string {
@@ -374,7 +539,7 @@ function Outstanding({
 }) {
   const t = useStrings();
   const [page, setPage] = useState(1);
-  const [sort, setSort] = useState<OutstandingSort>('amount');
+  const [sort, setSort] = useState<OutstandingSort>("amount");
   const [data, setData] = useState<OutstandingPage | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
 
@@ -409,34 +574,40 @@ function Outstanding({
       {
         // The id is the API's sort key, not a name for the column: a header
         // that sent sort=student would be a 400 the moment anybody clicked.
-        id: 'name',
+        id: "name",
         header: t.finance.colStudent,
         cell: ({ row }) => (
-          <span className="owing-who">
-            <span className="ais-type-row-title">{row.original.studentName}</span>
-            <span className="owing-class ais-type-meta">
+          <span className="flex flex-col gap-px">
+            <span className="ais-type-row-title">
+              {row.original.studentName}
+            </span>
+            <span className="text-[var(--ais-color-text-faint)] ais-type-meta">
               {row.original.className ?? t.finance.unplaced}
             </span>
           </span>
         ),
       },
       {
-        id: 'amount',
+        id: "amount",
         header: t.finance.colOwed,
         cell: ({ row }) => (
-          <span className="owing-amount ais-type-row-title">{row.original.outstanding.display}</span>
+          <span className="tabular-nums ais-type-row-title">
+            {row.original.outstanding.display}
+          </span>
         ),
       },
       {
-        id: 'overdue',
+        id: "overdue",
         header: t.finance.colOverdue,
         cell: ({ row }) => <OverdueTag days={row.original.overdueDays} t={t} />,
       },
       {
-        id: 'invoices',
+        id: "invoices",
         header: t.finance.colInvoices,
         cell: ({ row }) => (
-          <span className="owing-invoices ais-type-body">{row.original.invoices}</span>
+          <span className="tabular-nums ais-type-body">
+            {row.original.invoices}
+          </span>
         ),
       },
     ],
@@ -446,13 +617,16 @@ function Outstanding({
   const total = data?.total ?? 0;
 
   return (
-    <section className="finance-panel finance-owing" aria-labelledby="finance-owing">
-      <header className="finance-owing-head">
-        <h2 id="finance-owing" className="ais-type-section-label finance-panel-title">
+    <section className={PANEL} aria-labelledby="finance-owing">
+      <header className="flex flex-wrap items-baseline justify-between gap-[var(--ais-space-base)]">
+        <h2
+          id="finance-owing"
+          className={cn("ais-type-section-label", PANEL_TITLE)}
+        >
           {t.finance.owingTitle}
         </h2>
         {data ? (
-          <span className="finance-owing-total ais-type-body">
+          <span className="text-[var(--ais-color-text-secondary)] tabular-nums ais-type-body">
             {t.finance.owedBy(data.totalOutstanding.display, total)}
           </span>
         ) : null}
@@ -461,23 +635,32 @@ function Outstanding({
       <Screen
         status={owingStatus({ t, data, failure, roles, onRetry: load })}
         skeleton={
-          <SkeletonTable columns={columns.map((c) => String(c.header))} rows={PAGE_SIZE} />
+          <SkeletonTable
+            columns={columns.map((c) => String(c.header))}
+            rows={PAGE_SIZE}
+          />
         }
       >
         <DataTable
           label={t.finance.owingTitle}
           columns={columns}
           data={data?.items ?? []}
-          pager={{ kind: 'pages', page, pageSize: PAGE_SIZE, total, onPage: setPage }}
+          pager={{
+            kind: "pages",
+            page,
+            pageSize: PAGE_SIZE,
+            total,
+            onPage: setPage,
+          }}
           sort={{
             by: sort,
             // The server orders biggest debt first and offers no direction,
             // so the headers choose the key and never the direction. A caret
             // that flipped nothing would be a lie wearing an arrow.
             descending: false,
-            sortable: ['name', 'amount', 'overdue'],
+            sortable: ["name", "amount", "overdue"],
             onSort: (by) => {
-              if (by === 'name' || by === 'amount' || by === 'overdue') {
+              if (by === "name" || by === "amount" || by === "overdue") {
                 setSort(by);
                 setPage(1);
               }
@@ -502,10 +685,18 @@ function Outstanding({
  * therefore gets no badge.
  */
 export function OverdueTag({ days, t }: { days: number; t: Strings }) {
-  if (days <= 0) return <span className="owing-ontime ais-type-meta">{t.finance.notYetDue}</span>;
+  // Not a badge: a badge on every ordinary row hides the one that is sixty
+  // days over.
+  if (days <= 0) {
+    return (
+      <span className="text-[var(--ais-color-text-faint)] ais-type-meta">
+        {t.finance.notYetDue}
+      </span>
+    );
+  }
   // Two months is the point at which a school stops sending reminders and
   // starts telephoning. Below that it is a reminder, not an emergency.
-  const tone = days >= 60 ? 'highRisk' : 'pending';
+  const tone = days >= 60 ? "highRisk" : "pending";
   return <Badge tone={tone}>{t.finance.daysLate(days)}</Badge>;
 }
 
@@ -530,15 +721,21 @@ export function panelStatus({
   if (failure !== null) {
     if (failure === 403) {
       return {
-        kind: 'noPermission',
+        kind: "noPermission",
         module: t.finance.title.toLowerCase(),
         roles: [...roles],
         onRefused: () => undefined,
       };
     }
-    return { kind: 'error', what, wrote: 'nothing', traceId: traceId(), onRetry };
+    return {
+      kind: "error",
+      what,
+      wrote: "nothing",
+      traceId: traceId(),
+      onRetry,
+    };
   }
-  return data ? { kind: 'ready' } : { kind: 'loading' };
+  return data ? { kind: "ready" } : { kind: "loading" };
 }
 
 /**
@@ -564,33 +761,33 @@ export function owingStatus({
   if (failure !== null) {
     if (failure === 403) {
       return {
-        kind: 'noPermission',
+        kind: "noPermission",
         module: t.finance.title.toLowerCase(),
         roles: [...roles],
         onRefused: () => undefined,
       };
     }
     return {
-      kind: 'error',
+      kind: "error",
       what: t.finance.failedOwing,
-      wrote: 'nothing',
+      wrote: "nothing",
       traceId: traceId(),
       onRetry,
     };
   }
 
-  if (!data) return { kind: 'loading' };
+  if (!data) return { kind: "loading" };
 
   if (data.items.length === 0) {
     return {
-      kind: 'empty',
+      kind: "empty",
       what: data.total === 0 ? t.finance.nobodyOwes : t.finance.pastTheEnd,
       action: t.finance.refresh,
       onAction: onRetry,
     };
   }
 
-  return { kind: 'ready' };
+  return { kind: "ready" };
 }
 
 /**

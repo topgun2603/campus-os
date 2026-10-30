@@ -95,7 +95,7 @@ import { PlayerScreen } from '../lms/PlayerScreen.js';
 import { apiPlayerSource } from '../lms/player.source.js';
 import { useGo } from '../lib/go.js';
 import { api, baseUrl, ensureSession, enterSupport } from '../auth/session.js';
-import { NoPermissionState } from '../components/index.js';
+import { NoPermissionState } from '../ui/index.js';
 import { useModules } from '../shell/modules-context.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useWaitingOnMe } from '../shell/alerts.js';

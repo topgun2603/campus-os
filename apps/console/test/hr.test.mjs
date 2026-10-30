@@ -436,3 +436,20 @@ test('Hindi has every key English has', () => {
   assert.equal(Object.keys(hi.hr.staffStatus).length, Object.keys(t.hr.staffStatus).length);
   assert.match(hi.hr.lop(2), /2/);
 });
+
+// ------------------------------------------------- the stat cards, loading
+
+const { StaffScreen } = await import('../dist-test/staff/StaffScreen.js');
+const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
+const { tenant } = await import('./fixture.mjs');
+
+test('while the register loads the stat cards are skeletons, not "Unavailable"', () => {
+  // S4-WEB-28's walk of the rail: the four cards were drawn with no value
+  // while the first read was out, and a card with no value says the number is
+  // not measured - which reads as a fault on every slow morning.
+  const pending = () => new Promise(() => undefined);
+  const source = { register: pending, leave: pending, runs: pending };
+  const html = renderToStaticMarkup(h(TenantProvider, { value: tenant() }, h(StaffScreen, { source })));
+  assert.equal((html.match(/data-skeleton="stat-card"/g) ?? []).length, 4);
+  assert.ok(!/Unavailable/.test(html), 'a loading card says it is unavailable');
+});

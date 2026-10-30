@@ -847,7 +847,7 @@ body {
 }
 
 /* Room for the icon, and the pill shape the rest of the chrome now uses. */
-.header-picker .select-trigger {
+.header-picker [data-slot='select-trigger'] {
   padding-left: 33px;
   border-radius: var(--ais-radius-pill);
 }
@@ -1094,4 +1094,28 @@ h2,
   outline: none;
   border-color: var(--page-hue-solid, var(--ais-color-accent-indigo));
   box-shadow: 0 0 0 3px var(--page-hue-bg, transparent);
+}
+
+/* ------------------------------------------------------------ placeholders */
+
+/*
+ * A placeholder is a hint, not content.
+ *
+ * Every input in the console sets `font: inherit` beside an
+ * `ais-type-body` class, so the hint was drawn at the same size and
+ * weight as the text somebody types into it - which reads as though the
+ * field is already filled in, and makes a search box look louder than
+ * the roster underneath it.
+ *
+ * Set once here rather than on each of the four search boxes, because
+ * that is what they had in common and why they were all wrong together.
+ *
+ * `opacity: 1` is not redundant: Firefox dims placeholders by default,
+ * and a dimmed faint grey is close to invisible.
+ */
+input::placeholder,
+textarea::placeholder {
+  font-size: var(--ais-type-meta-size);
+  color: var(--ais-color-text-faint);
+  opacity: 1;
 }
