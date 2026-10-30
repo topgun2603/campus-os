@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, DatePicker, Input, Label, Select, tintSolid } from '../ui/index.js';
+import type { Tint } from '../ui/index.js';
+import { MonthCalendar } from '../events/MonthCalendar.js';
+import { chipsFor, holidaysOn, monthOf, shiftMonth, todayLocal } from '../events/events.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
@@ -97,10 +100,15 @@ const KIND_TONE: Record<CalendarKind, 'highRisk' | 'pending' | 'selected' | 'pai
   event: 'selected',
 };
 
-const selectClass =
-  'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground disabled:opacity-60';
+/** The chip colours, shared with Events so a holiday looks the same on both. */
+const LEGEND: { kind: CalendarKind; tint: Tint }[] = [
+  { kind: 'holiday', tint: 'green' },
+  { kind: 'non_working', tint: 'rose' },
+  { kind: 'exam', tint: 'purple' },
+  { kind: 'event', tint: 'blue' },
+];
 
-export function CalendarScreen({ source }: { source: CalendarSource }) {
+export function CalendarScreen({ source, today }: { source: CalendarSource; today?: string }) {
   const t = useStrings();
   const locale = useLanguage()?.locale ?? 'en';
   const { user } = useTenant();
@@ -114,6 +122,10 @@ export function CalendarScreen({ source }: { source: CalendarSource }) {
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
   const [campusId, setCampusId] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
+  const now = today ?? todayLocal();
+  /** The month drawn. The calendar is read whole, so moving month asks nothing. */
+  const [month, setMonth] = useState(() => monthOf(now));
+  const [pickedDay, setPickedDay] = useState<string | null>(null);
 
   const token = useRef(0);
   const read = useCallback(
@@ -200,6 +212,7 @@ export function CalendarScreen({ source }: { source: CalendarSource }) {
               <EntryForm
                 mode="add"
                 campuses={calendar.campuses}
+                locale={locale}
                 t={t}
                 onSubmit={(f) =>
                   source
@@ -216,33 +229,91 @@ export function CalendarScreen({ source }: { source: CalendarSource }) {
               />
             ) : null}
 
-            <Card pad="default" className="flex flex-col gap-3" data-panel="entries">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <CardTitle>{t.calendar.title}</CardTitle>
-                  <CardDescription>{t.calendar.emptyLead}</CardDescription>
+            <Card pad="default" className="flex min-w-0 flex-col gap-3" data-panel="month">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    aria-label={t.events.previousMonth}
+                    data-action="month-previous"
+                    onClick={() => setMonth((m) => shiftMonth(m, -1))}
+                  >
+                    ‹
+                  </Button>
+                  <CardTitle className="min-w-[10ch] text-center" data-part="month-label">
+                    {monthLabel(month, locale)}
+                  </CardTitle>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    aria-label={t.events.nextMonth}
+                    data-action="month-next"
+                    onClick={() => setMonth((m) => shiftMonth(m, 1))}
+                  >
+                    ›
+                  </Button>
+                  {month !== monthOf(now) ? (
+                    <Button size="sm" variant="ghost" data-action="month-today" onClick={() => setMonth(monthOf(now))}>
+                      {t.events.thisMonth}
+                    </Button>
+                  ) : null}
                 </div>
                 {calendar.campuses.length > 1 ? (
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2">
                     <Label htmlFor="calendar-campus">{t.calendar.campus}</Label>
-                    <select
+                    <Select
                       id="calendar-campus"
-                      className={selectClass}
+                      label={t.calendar.campus}
+                      className="w-[12rem]"
                       value={campusId}
-                      onChange={(e) => {
-                        setCampusId(e.target.value);
+                      onChange={(next) => {
+                        setCampusId(next);
                         setEditing(null);
                       }}
-                    >
-                      <option value="">{t.calendar.allCampuses}</option>
-                      {calendar.campuses.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder={t.calendar.allCampuses}
+                      clearable
+                      options={calendar.campuses.map((c) => ({ value: c.id, label: c.name }))}
+                    />
                   </div>
                 ) : null}
+              </div>
+              <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-meta text-muted-foreground" data-part="legend">
+                {LEGEND.map((l) => (
+                  <li key={l.kind} className="flex items-center gap-1.5">
+                    <span aria-hidden="true" className={cn('size-2.5 rounded-full', tintSolid({ tint: l.tint }))} />
+                    {t.calendar.kinds[l.kind]}
+                  </li>
+                ))}
+              </ul>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={month}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.16, ease }}
+                >
+                  <MonthCalendar
+                    month={month}
+                    today={now}
+                    selected={pickedDay && monthOf(pickedDay) === month ? pickedDay : null}
+                    onSelect={setPickedDay}
+                    chipsOn={(day) => chipsFor([], shown, day)}
+                    locale={locale}
+                    moreLabel={t.calendarsUi.moreChips}
+                  />
+                </motion.div>
+              </AnimatePresence>
+              {pickedDay && monthOf(pickedDay) === month ? (
+                <DayList day={pickedDay} entries={holidaysOn(shown, pickedDay)} locale={locale} t={t} />
+              ) : null}
+            </Card>
+
+            <Card pad="default" className="flex flex-col gap-3" data-panel="entries">
+              <div>
+                <CardTitle>{t.calendar.title}</CardTitle>
+                <CardDescription>{t.calendar.emptyLead}</CardDescription>
               </div>
 
               {shown.length === 0 ? (
@@ -301,7 +372,31 @@ export function CalendarScreen({ source }: { source: CalendarSource }) {
   );
 }
 
-/** The form card and the list card, in grey, so nothing moves when the data lands. */
+/** What is on the day chosen in the month: its entries, by kind. */
+function DayList({ day, entries, locale, t }: { day: string; entries: readonly CalendarEntry[]; locale: string; t: Strings }) {
+  return (
+    <div className="flex flex-col gap-2 border-t border-border pt-3" data-part="day-list" data-day-list={day}>
+      <p className="m-0 text-row-title font-semibold">{dayLabel(day, locale)}</p>
+      {entries.length === 0 ? (
+        <p className="m-0 text-body text-muted-foreground" data-part="nothing-on-day">
+          {t.calendarsUi.nothingOnDay}
+        </p>
+      ) : (
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+          {entries.map((e) => (
+            <li key={e.id} className="flex items-center gap-2 rounded-inner border border-border bg-card px-3 py-2" data-day-entry={e.id}>
+              <span className="text-body font-semibold">{e.title}</span>
+              <Badge tone={KIND_TONE[e.kind]}>{t.calendar.kinds[e.kind]}</Badge>
+              {e.schoolClosed ? <span className="text-meta font-semibold text-destructive">{t.calendar.closed}</span> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The form card, the month and the list card, in grey, so nothing moves when the data lands. */
 function CalendarSkeleton() {
   return (
     <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
@@ -309,6 +404,10 @@ function CalendarSkeleton() {
         <Skeleton width="30%" height={18} />
         <Skeleton height={40} />
         <Skeleton width={140} height={36} />
+      </Card>
+      <Card pad="default" className="flex flex-col gap-3">
+        <Skeleton width="25%" height={18} />
+        <Skeleton height={320} />
       </Card>
       <Card pad="default" className="flex flex-col gap-3">
         <Skeleton width="25%" height={18} />
@@ -481,6 +580,7 @@ function EntryRow({
                 startsOn: entry.startsOn,
                 endsOn: one ? '' : entry.endsOn,
               }}
+              locale={locale}
               t={t}
               onSubmit={onSave}
               onCancel={onClose}
@@ -497,6 +597,7 @@ function EntryForm({
   mode,
   campuses,
   initial,
+  locale,
   t,
   onSubmit,
   onCancel,
@@ -504,6 +605,7 @@ function EntryForm({
   mode: 'add' | 'edit';
   campuses: readonly { id: string; name: string }[];
   initial?: FormValues;
+  locale: string;
   t: Strings;
   onSubmit: (f: FormValues) => Promise<unknown>;
   onCancel?: () => void;
@@ -574,34 +676,24 @@ function EntryForm({
         {mode === 'add' ? (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${idPrefix}-campus`}>{t.calendar.campus}</Label>
-            <select
+            <Select
               id={`${idPrefix}-campus`}
-              className={selectClass}
+              label={t.calendar.campus}
               value={values.branchId}
-              onChange={(e) => set('branchId', e.target.value)}
-            >
-              {campuses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => set('branchId', next)}
+              options={campuses.map((c) => ({ value: c.id, label: c.name }))}
+            />
           </div>
         ) : null}
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-kind`}>{t.calendar.kind}</Label>
-          <select
+          <Select
             id={`${idPrefix}-kind`}
-            className={selectClass}
+            label={t.calendar.kind}
             value={values.kind}
-            onChange={(e) => set('kind', e.target.value as CalendarKind)}
-          >
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {t.calendar.kinds[k]}
-              </option>
-            ))}
-          </select>
+            onChange={(next) => set('kind', next as CalendarKind)}
+            options={KINDS.map((k) => ({ value: k, label: t.calendar.kinds[k] }))}
+          />
         </div>
         <div className="flex flex-col gap-1.5 md:col-span-2">
           <Label htmlFor={`${idPrefix}-title`}>{t.calendar.entryTitle}</Label>
@@ -626,23 +718,25 @@ function EntryForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-starts`}>{t.calendar.startsOn}</Label>
-          <Input
+          <DatePicker
             id={`${idPrefix}-starts`}
-            type="date"
+            label={t.calendar.startsOn}
+            locale={locale}
+            placeholder={t.calendarsUi.pickDate}
             value={values.startsOn}
-            aria-invalid={touched && problem === 'start' ? true : undefined}
-            onChange={(e) => set('startsOn', e.target.value)}
+            onChange={(day) => set('startsOn', day)}
           />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-ends`}>{t.calendar.endsOn}</Label>
-          <Input
+          <DatePicker
             id={`${idPrefix}-ends`}
-            type="date"
+            label={t.calendar.endsOn}
+            locale={locale}
+            placeholder={t.calendarsUi.pickDate}
+            clearLabel={t.calendarsUi.clearDate}
             value={values.endsOn}
-            aria-describedby={`${idPrefix}-ends-hint`}
-            aria-invalid={touched && (problem === 'end' || problem === 'order' || problem === 'span') ? true : undefined}
-            onChange={(e) => set('endsOn', e.target.value)}
+            onChange={(day) => set('endsOn', day)}
           />
           <p id={`${idPrefix}-ends-hint`} className="m-0 text-meta text-muted-foreground">
             {t.calendar.endsHint}

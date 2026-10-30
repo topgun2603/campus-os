@@ -42,6 +42,9 @@ globalThis.ResizeObserver = window.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+window.HTMLElement.prototype.hasPointerCapture ??= () => false;
+window.HTMLElement.prototype.releasePointerCapture ??= () => {};
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let online = true;
@@ -59,6 +62,10 @@ const { NAV } = await import('../dist-test/shell/nav.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
 
 const t = stringsFor('en');
+const { pickers } = await import('./pick.mjs');
+const { pick, pickDay } = pickers({ act, window });
+/** The screen opens on this day's month: November 2026, where Diwali is. */
+const TODAY = '2026-11-05';
 const noop = () => undefined;
 
 // ------------------------------------------------------------------ data
@@ -123,7 +130,7 @@ async function mount(source, { modules, ctx, locale = 'en' } = {}) {
   const container = window.document.createElement('div');
   window.document.body.append(container);
   const root = createRoot(container);
-  const screen = h(LanguageProvider, { locale, setLocale: noop }, h(CalendarScreen, { source }));
+  const screen = h(LanguageProvider, { locale, setLocale: noop }, h(CalendarScreen, { source, today: TODAY }));
   await act(async () => {
     root.render(
       h(
@@ -228,7 +235,7 @@ test('loading: the skeleton mirrors the two cards, and nothing is offered yet', 
 
 test('ready: entries by month with kind, dates and whether the school is shut', async () => {
   const { $, $$, unmount } = await mount(fakeSource(), { modules: WRITER });
-  assert.deepEqual($$('[data-month]').map((m) => m.dataset.month), ['2026-11', '2026-12']);
+  assert.deepEqual($$('[data-panel="entries"] [data-month]').map((m) => m.dataset.month), ['2026-11', '2026-12']);
   const diwali = $('[data-entry="e1"]');
   assert.equal(diwali.querySelector('[data-part="title"]').textContent, 'Diwali');
   assert.match(diwali.querySelector('[data-part="when"]').textContent, /8 Nov.* to .*10 Nov/);
@@ -363,16 +370,58 @@ test('the route and the rail agree on the module the API files writing under', (
   assert.match(routes, /<Gated path="\/calendar">/);
 });
 
+// ------------------------------------------------------------- the month
+
+test('the month draws each entry as a coloured chip on every day it covers', async () => {
+  const { $, $$, unmount } = await mount(fakeSource(), { modules: READER });
+  assert.equal($('[data-part="month-label"]').textContent, 'November 2026');
+  for (const day of ['2026-11-08', '2026-11-09', '2026-11-10']) {
+    assert.equal($(`[data-panel="month"] [data-day="${day}"] [data-chip="holiday"]`).textContent, 'Diwali', day);
+  }
+  assert.equal($('[data-panel="month"] [data-day="2026-11-11"] [data-chip]'), null, 'and nowhere else');
+  assert.match($('[data-panel="month"] [data-day="2026-11-20"] [data-chip]').className, /purple/, 'an exam day is purple');
+  assert.equal($('[data-panel="month"] [data-day="2026-11-05"]').dataset.today, 'true');
+  assert.deepEqual($$('[data-part="legend"] li').map((n) => n.textContent), ['holiday', 'non_working', 'exam', 'event'].map((k) => t.calendar.kinds[k]));
+  await unmount();
+});
+
+test('moving month needs no request, and a chosen day lists what is on it', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: READER });
+  await click($('[data-action="month-next"]'));
+  await settleMotion();
+  assert.equal($('[data-part="month-label"]').textContent, 'December 2026');
+  assert.equal($('[data-panel="month"] [data-day="2026-12-02"] [data-chip="holiday"]').textContent, 'Sports day');
+  assert.equal(source.calls.read, 1, 'the calendar was read whole');
+  await click($('[data-panel="month"] [data-day="2026-12-02"] button'));
+  assert.equal($('[data-day-entry="e3"]').textContent.includes('Sports day'), true);
+  await click($('[data-panel="month"] [data-day="2026-12-03"] button'));
+  assert.equal($('[data-part="nothing-on-day"]').textContent, t.calendarsUi.nothingOnDay);
+  await click($('[data-action="month-today"]'));
+  await settleMotion();
+  assert.equal($('[data-part="month-label"]').textContent, 'November 2026');
+  await unmount();
+});
+
+test('the campus filter narrows the month as well as the list', async () => {
+  const { $, unmount } = await mount(fakeSource(), { modules: READER });
+  await pick($('#calendar-campus'), NORTH.name);
+  assert.equal($('[data-panel="month"] [data-day="2026-11-08"] [data-chip]'), null, 'Diwali is the main campus’s');
+  await pick($('#calendar-campus'), t.calendar.allCampuses);
+  assert.ok($('[data-panel="month"] [data-day="2026-11-08"] [data-chip]'), 'all campuses again');
+  await unmount();
+});
+
 // ------------------------------------------------------------- filtering
 
 test('one campus can be looked at alone, and an empty campus says so', async () => {
   const { $, $$, unmount } = await mount(fakeSource(), { modules: READER });
-  await type($('#calendar-campus'), NORTH.id);
+  await pick($('#calendar-campus'), NORTH.name);
   assert.equal($$('[data-part="entry"]').length, 1);
   assert.equal($('[data-entry="e3"] [data-part="title"]').textContent, 'Sports day');
   await unmount();
   const none = await mount(fakeSource({ read: { ...CAL, entries: [entry()] } }), { modules: READER });
-  await type(none.$('#calendar-campus'), NORTH.id);
+  await pick(none.$('#calendar-campus'), NORTH.name);
   assert.equal(none.$('[data-part="no-entries"]').textContent, t.calendar.filteredEmpty);
   await none.unmount();
 });
@@ -388,8 +437,8 @@ test('an invalid form never reaches the API and says which mistake it is', async
   await settleMotion();
   await submit($('[data-form="add"]'));
   assert.equal($('[data-part="problem"]').textContent, t.calendar.problems.start);
-  await type($('#add-starts'), '2026-11-10');
-  await type($('#add-ends'), '2026-11-09');
+  await pickDay($('#add-starts'), '2026-11-10');
+  await pickDay($('#add-ends'), '2026-11-09');
   await settleMotion();
   await submit($('[data-form="add"]'));
   assert.equal($('[data-part="problem"]').textContent, t.calendar.problems.order);
@@ -400,10 +449,10 @@ test('an invalid form never reaches the API and says which mistake it is', async
 test('adding sends the campus, kind, trimmed title, optional note and days, then reads the calendar again', async () => {
   const source = fakeSource();
   const { $, unmount } = await mount(source, { modules: WRITER });
-  await type($('#add-campus'), NORTH.id);
-  await type($('#add-kind'), 'non_working');
+  await pick($('#add-campus'), NORTH.name);
+  await pick($('#add-kind'), t.calendar.kinds.non_working);
   await type($('#add-title'), '  Heavy rain  ');
-  await type($('#add-starts'), '2026-11-12');
+  await pickDay($('#add-starts'), '2026-11-12');
   await submit($('[data-form="add"]'));
   await settle();
   assert.deepEqual(source.calls.create, [
@@ -412,12 +461,13 @@ test('adding sends the campus, kind, trimmed title, optional note and days, then
   assert.equal(source.calls.read, 2, 'the list is the server’s, not a guess');
   assert.equal($('[data-part="saved"]').textContent, t.calendar.saved);
   assert.equal($('#add-title').value, '', 'ready for the next');
-  assert.equal($('#add-campus').value, NORTH.id, 'the campus stays for the next one');
+  assert.equal($('#add-campus').textContent, NORTH.name, 'the campus stays for the next one');
+  assert.equal($('#add-starts').dataset.value, '', 'and the days are cleared');
 
   await type($('#add-title'), 'Sports meet');
   await type($('#add-note'), ' Bring water ');
-  await type($('#add-starts'), '2026-12-01');
-  await type($('#add-ends'), '2026-12-03');
+  await pickDay($('#add-starts'), '2026-12-01');
+  await pickDay($('#add-ends'), '2026-12-03');
   await submit($('[data-form="add"]'));
   await settle();
   assert.deepEqual(source.calls.create[1], {
@@ -436,7 +486,7 @@ test('a refusal is shown in the API’s own words, nothing is claimed saved, and
   const source = fakeSource({ create: new CalendarError(403, said) });
   const { $, unmount } = await mount(source, { modules: WRITER });
   await type($('#add-title'), 'Holiday');
-  await type($('#add-starts'), '2026-11-12');
+  await pickDay($('#add-starts'), '2026-11-12');
   await submit($('[data-form="add"]'));
   await settle();
   assert.equal($('[data-part="save-error"]').textContent, said);
@@ -458,7 +508,7 @@ test('a 500 and a dropped connection each say something true', async () => {
   const source = fakeSource({ create: new CalendarError(500) });
   const { $, unmount } = await mount(source, { modules: WRITER });
   await type($('#add-title'), 'Holiday');
-  await type($('#add-starts'), '2026-11-12');
+  await pickDay($('#add-starts'), '2026-11-12');
   await submit($('[data-form="add"]'));
   await settle();
   assert.equal($('[data-part="save-error"]').textContent, t.calendar.saveFailed);
@@ -473,12 +523,14 @@ test('editing sends the changed fields for that entry only; a cleared note is nu
   await click($('[data-entry="e1"] [data-action="edit-entry"]'));
   await settle();
   assert.equal($('#edit-title').value, 'Diwali');
-  assert.equal($('#edit-starts').value, '2026-11-08');
-  assert.equal($('#edit-ends').value, '2026-11-10');
+  assert.equal($('#edit-starts').dataset.value, '2026-11-08');
+  assert.equal($('#edit-ends').dataset.value, '2026-11-10');
   assert.equal($('#edit-campus'), null, 'the campus does not change');
   await type($('#edit-title'), 'Deepavali');
   await type($('#edit-note'), '');
-  await type($('#edit-ends'), '');
+  await click($('#edit-ends'));
+  await click($('[data-action="clear-date"]'));
+  assert.equal($('#edit-ends').dataset.value, '', 'an optional end can be cleared');
   await submit($('[data-form="edit"]'));
   await settle();
   assert.deepEqual(source.calls.update, [
@@ -609,7 +661,8 @@ test('Hindi: the whole screen is in Hindi, months and kinds included', async () 
   const { $, text, unmount } = await mount(fakeSource(), { modules: WRITER, locale: 'hi' });
   assert.match(text(), new RegExp(hi.calendar.title));
   assert.equal($('[data-entry="e1"] [data-part="kind"]').textContent, hi.calendar.kinds.holiday);
-  assert.match($('[data-month]').querySelector('h2').textContent, /[ऀ-ॿ]/);
+  assert.match($('[data-panel="entries"] [data-month]').querySelector('h2').textContent, /[ऀ-ॿ]/);
+  assert.match($('[data-part="month-label"]').textContent, /[ऀ-ॿ]/, 'the month above the grid too');
   await submit($('[data-form="add"]'));
   assert.equal($('[data-part="problem"]').textContent, hi.calendar.problems.title);
   await unmount();
