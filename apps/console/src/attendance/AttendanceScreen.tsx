@@ -1,12 +1,11 @@
 import {
-  CalendarDays,
   Clock,
   Search,
   UserRoundCheck,
   UserRoundX,
   Users,
 } from 'lucide-react';
-import { Avatar, Button, Input, ModuleTag, Select, StatTile, StatusDot } from '../ui/index.js';
+import { Avatar, Button, DatePicker, Input, ModuleTag, Select, StatTile, StatusDot } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { RemarkCell } from './RemarkCell.js';
 import type { SaveOutcome } from './remark-saver.js';
@@ -181,6 +180,19 @@ export function AttendanceScreen({
   const { user } = useTenant();
   const t = useStrings();
   const today = useMemo(() => localDay(), []);
+  /*
+   * The day this register is of. Today unless the teacher picks an earlier
+   * one to catch up on (owner, 2026-10-30). Never a later one: a register for
+   * a day that has not happened is a guess, so the picker offers no such day
+   * and `chooseDay` and the submit refuse one however it arrives.
+   */
+  const [day, setDay] = useState(today);
+  const chooseDay = useCallback(
+    (next: string) => {
+      if (next && next <= today) setDay(next);
+    },
+    [today],
+  );
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [roster, setRoster] = useState<Roster | null>(null);
   const [failure, setFailure] = useState<{ status: number; part: RosterPart } | null>(null);
@@ -267,19 +279,19 @@ export function AttendanceScreen({
     async (studentId: string, note: string): Promise<SaveOutcome> => {
       if (!latest.current.online()) return 'unreachable';
       const outcome = await latest.current
-        .saveNote(studentId, today, note)
+        .saveNote(studentId, day, note)
         .catch((): SaveOutcome => 'unreachable');
       if (outcome === 'sent') {
         savedRef.current = { ...savedRef.current, [studentId]: note.trim() ? note : '' };
       }
       return outcome;
     },
-    [today],
+    [day],
   );
 
   const load = useCallback(() => {
     setFailure(null);
-    loadRoster(sectionId, today)
+    loadRoster(sectionId, day)
       .then((next) => {
         setRoster(next);
         setMarks(openingMarks(next));
@@ -296,7 +308,7 @@ export function AttendanceScreen({
             : { status: 0, part: 'roster' },
         );
       });
-  }, [loadRoster, sectionId, today]);
+  }, [loadRoster, sectionId, day]);
 
   /*
    * A changed mark is an unsent register again.
@@ -326,9 +338,9 @@ export function AttendanceScreen({
   }, []);
 
   const submitRegister = async () => {
-    if (!roster) return;
+    if (!roster || day > today) return;
     const batch: Batch = {
-      date: today,
+      date: day,
       source: 'teacher',
       marks: roster.students.map((s) => ({
         studentId: s.id,
@@ -336,7 +348,7 @@ export function AttendanceScreen({
         clientTs: new Date().toISOString(),
         // Stable per student per day. A retry of this register is a replay,
         // not a second submission.
-        idempotencyKey: `${today}-${sectionId ?? 'all'}-${s.id}`,
+        idempotencyKey: `${day}-${sectionId ?? 'all'}-${s.id}`,
         // Blank is left out: the endpoint would read it as "leave the remark
         // alone" anyway, and sending it would only suggest it did something.
         ...(remarksRef.current[s.id]?.trim() ? { note: remarksRef.current[s.id] } : {}),
@@ -619,22 +631,26 @@ export function AttendanceScreen({
             the teacher counted them and meaning nobody has looked yet.
           */}
           {roster && roster.students.length > 0 ? (
-            <DayRecord marked={onFile} of={roster.students.length} />
+            <DayRecord marked={onFile} of={roster.students.length} past={day < today} />
           ) : null}
         </div>
 
         <div className="flex items-center gap-3">
           {/*
-            The day, as a chip rather than a line under the title.
+            The day, as a picker rather than a line under the title.
 
             A register is always OF a day, and the day is the single thing a
-            teacher checks before marking forty children. Beside the button
-            that starts the marking, it is read; under the heading, it was not.
+            teacher checks before marking forty children. It opens on today; a
+            missed day can be picked to catch up, a day still to come cannot.
           */}
-          <span className="inline-flex h-9 items-center gap-2 rounded-pill border border-border bg-card px-3 text-body font-semibold shadow-card">
-            <CalendarDays className="size-4 text-muted-foreground" />
-            {today}
-          </span>
+          <DatePicker
+            id="register-day"
+            className="w-[11rem] font-semibold"
+            label={t.register.registerDay}
+            value={day}
+            max={today}
+            onChange={chooseDay}
+          />
           {/*
             No "Take attendance" button here.
 
@@ -939,8 +955,19 @@ const ON: Record<State, string> = {
 const FILTER = 'w-auto rounded-pill data-[placeholder]:text-foreground';
 
 /** What is on file for the day, in one line. */
-export function DayRecord({ marked, of }: { marked: number; of: number }) {
+export function DayRecord({ marked, of, past = false }: { marked: number; of: number; past?: boolean }) {
   const t = useStrings();
+  if (past) {
+    return (
+      <p
+        className="mt-1 mb-0 text-meta font-semibold text-[var(--ais-color-text-secondary)]"
+        data-recorded={marked > 0 ? 'true' : 'false'}
+        data-past="true"
+      >
+        {marked === 0 ? t.register.pastNotTaken : t.register.pastRecorded(marked, of)}
+      </p>
+    );
+  }
   return (
     <p
       className="mt-1 mb-0 text-meta font-semibold text-[var(--ais-color-text-secondary)]"

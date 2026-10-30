@@ -1758,6 +1758,9 @@ export interface Strings {
     remarkHeld: string;
     /** What is already on file for the day, under the heading. */
     dayNotTaken: string;
+    pastNotTaken: string;
+    pastRecorded: (marked: number, of: number) => string;
+    registerDay: string;
     dayRecorded: (marked: number, of: number) => string;
     marksUnread: string;
     noneMatch: string;
@@ -5441,6 +5444,12 @@ const en: Strings = {
     remarkRetry: 'Try again',
     remarkHeld: 'Not marked yet, so this goes with the register when you submit it.',
     dayNotTaken: 'Not taken yet today. Everyone starts present.',
+    pastNotTaken: 'Not taken for this day. Everyone starts present.',
+    pastRecorded: (marked, of) =>
+      marked >= of
+        ? 'Taken for this day. This is the register as it was marked.'
+        : `Taken for ${marked} of ${of} on this day. The rest start present.`,
+    registerDay: 'Day of the register',
     dayRecorded: (marked, of) =>
       marked >= of
         ? 'Taken today. This is the register as it was marked.'
@@ -9327,6 +9336,12 @@ const hi: Strings = {
     remarkRetry: 'फिर से कोशिश करें',
     remarkHeld: 'हाज़िरी अभी दर्ज नहीं हुई, इसलिए यह रजिस्टर जमा करने पर उसके साथ जाएगी।',
     dayNotTaken: 'आज की हाज़िरी अभी नहीं ली गई। सभी उपस्थित से शुरू होते हैं।',
+    pastNotTaken: 'इस दिन की हाज़िरी नहीं ली गई। सभी उपस्थित से शुरू होते हैं।',
+    pastRecorded: (marked, of) =>
+      marked >= of
+        ? 'इस दिन की हाज़िरी ली जा चुकी है। यह वैसी ही है जैसी दर्ज की गई थी।'
+        : `इस दिन ${of} में से ${marked} की हाज़िरी ली गई। बाकी उपस्थित से शुरू होते हैं।`,
+    registerDay: 'रजिस्टर का दिन',
     dayRecorded: (marked, of) =>
       marked >= of
         ? 'आज की हाज़िरी ली जा चुकी है। यह वैसी ही है जैसी दर्ज की गई थी।'
