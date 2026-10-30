@@ -4232,6 +4232,17 @@
       "notes": "ADR-0020 (owner decisions 2026-10-28). Platform rail entry \"Creators\" on the creator_kyc cell: queue by state, a creator's profile, masked KYC facts and Route state, approve, ask for info and reject (reason required), suspend; the existing course review screen (S3-WEB-14) gains a seller-kind filter and the creator's KYC state beside a creator course. Five screen states. Tests: reason required, permission cell absent hides the entry. Parallel group C. Built (2026-10-30, LMS phase per META-79), finishing work an agent left uncommitted on 2026-10-28: Creators in the Platform rail on creator_kyc with its own icon; tinted stat cards for waiting, needs info, active and suspended; a tab per KYC state with counts; each creator a card with masked PAN, bank last four and Route's state; a profile with the KYC facts as stored (masked), Route's linked account and its last refusal, approve (asleep until Route activates the account, and says why), ask for info, reject and suspend with a reason the creator reads, and the creator's courses in the review queue. Course review gains All sellers / Schools / Creators and the creator's KYC state beside a creator course. A 409 reloads the profile rather than retrying."
     },
     {
+      "id": "S4-API-39",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Commission rules for the operators' screen: a name on every rule, pickers for what a rule can name, and a which-rate-applies preview",
+      "deps": [
+        "S4-PAY-02"
+      ],
+      "notes": "Found building S4-WEB-15 (LMS phase, META-79): rules held raw ids, nothing listed a course with its creator and category, and the preview the item asks for would have copied the precedence into the console. Built: scopeName on every rate and proposal (course title, creator, category name; null for the default or a target gone from the catalogue); GET /v1/platform/network/commission/targets?sellerKind&q - courses with entry id, seller tenant and category, creators with their course count, categories - at most 50 each; GET .../preview?entryId&at - the rule the checkout would take, by resolveCommission itself, and what each scope offers at that moment. Both on network_commission R; a school holding the same cell is refused."
+    },
+    {
       "id": "S4-WEB-15",
       "slice": 4,
       "area": "WEB",

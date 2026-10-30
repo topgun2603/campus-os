@@ -567,3 +567,95 @@ test('the database refuses a malformed rule beneath the API', async () => {
   await assert.rejects(insert(['school', 'category', 'maths', new Date()]), /network_commission_ends_after_it_starts/);
   await assert.rejects(insert(['vendor', 'default', null, null]), /network_commission_seller_kind_known/);
 });
+
+// ------------------------------------------- the operators' preview and pickers (S4-API-39)
+
+/** A creator with one course on the shelf in a category, and rules at every scope written beneath the API. */
+async function pricedCourse() {
+  const branch = (await owner.query("SELECT id FROM branch WHERE tenant_id = $1 AND code = 'OPEN'", [id.open])).rows[0].id;
+  const seller = (await owner.query("INSERT INTO tenant (slug, name, kind, creator_phone) VALUES ('meera-creator', 'Maths with Meera', 'creator', '+919812345670') RETURNING id")).rows[0].id;
+  const review = await owner.query(
+    `INSERT INTO network_review (tenant_id, branch_id, seller_tenant_id, seller_name, seller_listing_id,
+       seller_course_id, revision, course_title, lesson_count, submitted_by_label, decision, decided_at,
+       decided_by_label, seller_kind)
+     VALUES ($1, $2, $3, 'Maths with Meera', $4, $5, 1, 'Quadratics made easy', 3, 'x', 'approved', now(), 'Ravi', 'creator') RETURNING id`,
+    [id.open, branch, seller, randomUUID(), randomUUID()],
+  );
+  const entry = (
+    await owner.query(
+      `INSERT INTO network_catalogue_entry
+         (tenant_id, branch_id, seller_tenant_id, seller_name, seller_listing_id, seller_course_id, revision,
+          review_id, title, lesson_count, price_paise, gst_rate_bp, status, seller_kind, category_slug)
+       VALUES ($1, $2, $3, 'Maths with Meera', $4, $5, 1, $6, 'Quadratics made easy', 3, 49900, 0, 'listed', 'creator', 'coding-technology')
+       RETURNING id`,
+      [id.open, branch, seller, randomUUID(), randomUUID(), review.rows[0].id],
+    )
+  ).rows[0].id;
+  const rule = (rate, scope, ref, from, to = null, promo = null) =>
+    owner.query(
+      `INSERT INTO network_commission
+         (tenant_id, branch_id, rate_bp, gst_rate_bp, platform_account_ref, decided_by_label, effective_from,
+          seller_kind, scope, scope_ref, effective_to, promo_label)
+       VALUES ($1, $2, $3, 1800, $4, 'test', $5, 'creator', $6, $7, $8, $9) RETURNING id`,
+      [id.open, branch, rate, ACCOUNT, from, scope, ref, to, promo],
+    );
+  const ago = (days) => new Date(Date.now() - days * 86_400_000);
+  const ahead = (days) => new Date(Date.now() + days * 86_400_000);
+  await rule(2000, 'category', 'coding-technology', ago(20));
+  await rule(1000, 'course', entry, ago(10), ago(5), 'Launch week'); // a promotion that has ended
+  await rule(2500, 'creator', seller, ahead(10)); // scheduled
+  return { entry, seller, ahead };
+}
+
+test('the preview prices a course by the checkout’s own precedence, and shows what each scope offers', async () => {
+  const { entry, seller, ahead } = await pricedCourse();
+
+  const now = await call('reader', 'GET', `${PATH}/preview?entryId=${entry}`);
+  assert.equal(now.status, 200, now.text);
+  assert.equal(now.body.course.title, 'Quadratics made easy');
+  assert.equal(now.body.course.sellerKind, 'creator');
+  // The course promotion has ended and the creator rule has not started: the category wins.
+  assert.equal(now.body.applies.scope, 'category');
+  assert.equal(now.body.applies.rateBp, 2000);
+  // The default offered is whichever creator default is in force - the migrations seed one.
+  const creatorDefault = (await call('reader', 'GET', PATH)).body.creatorDefault;
+  assert.deepEqual(
+    now.body.chain.map((s) => [s.scope, s.rule?.rateBp ?? null]),
+    [['course', null], ['creator', null], ['category', 2000], ['default', creatorDefault.rateBp]],
+  );
+  assert.equal(now.body.chain.find((s) => s.scope === 'creator').scopeRef, seller);
+  assert.equal(now.body.chain.find((s) => s.scope === 'course').scopeName, 'Quadratics made easy');
+
+  // In eleven days the creator rule is in force and is more specific than the category.
+  const later = await call('reader', 'GET', `${PATH}/preview?entryId=${entry}&at=${encodeURIComponent(ahead(11).toISOString())}`);
+  assert.equal(later.body.applies.scope, 'creator');
+  assert.equal(later.body.applies.rateBp, 2500);
+  assert.equal(later.body.applies.scopeName, 'Maths with Meera');
+
+  assert.equal((await call('reader', 'GET', `${PATH}/preview?entryId=${randomUUID()}`)).status, 404);
+  assert.equal((await call('reader', 'GET', `${PATH}/preview?entryId=nope`)).status, 400);
+  assert.equal((await call('support', 'GET', `${PATH}/preview?entryId=${entry}`)).status, 403);
+  assert.equal((await call('head', 'GET', `${PATH}/preview?entryId=${entry}`)).status, 403);
+});
+
+test('the pickers list what a rule can name, and every rule in the overview carries a name', async () => {
+  const targets = await call('reader', 'GET', `${PATH}/targets?sellerKind=creator&q=quadratic`);
+  assert.equal(targets.status, 200, targets.text);
+  const course = targets.body.courses.find((c) => c.title === 'Quadratics made easy');
+  assert.ok(course, 'the course is found by its title');
+  assert.equal(course.categorySlug, 'coding-technology');
+  // q matches a creator by their own name, not by their courses' titles.
+  assert.ok(!targets.body.creators.some((c) => c.name === 'Maths with Meera'));
+  const byName = await call('reader', 'GET', `${PATH}/targets?sellerKind=creator&q=meera`);
+  assert.ok(byName.body.creators.some((c) => c.name === 'Maths with Meera' && c.courseCount === 1));
+  assert.ok(targets.body.categories.some((c) => c.slug === 'coding-technology'));
+  assert.equal((await call('reader', 'GET', `${PATH}/targets?sellerKind=school&q=quadratic`)).body.courses.length, 0);
+  assert.equal((await call('reader', 'GET', `${PATH}/targets?sellerKind=vendor`)).status, 400);
+
+  const overview = (await call('reader', 'GET', PATH)).body;
+  const named = (scope) => overview.rates.find((r) => r.scope === scope && r.sellerKind === 'creator');
+  assert.equal(named('course').scopeName, 'Quadratics made easy');
+  assert.equal(named('creator').scopeName, 'Maths with Meera');
+  assert.ok(named('category').scopeName && named('category').scopeName !== 'coding-technology', 'the category’s own name');
+  assert.equal(named('default').scopeName, null);
+});

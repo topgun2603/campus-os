@@ -6678,6 +6678,80 @@
         ],
         "type": "object"
       },
+      "CommissionPreview": {
+        "properties": {
+          "applies": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionRate"
+              }
+            ],
+            "description": "The rule the checkout would take: the most specific in force. Null when none is - the checkout refuses.",
+            "nullable": true,
+            "type": "object"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "categoryName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "chain": {
+            "description": "Each scope, most specific first, with what it offers: why the winner won.",
+            "items": {
+              "$ref": "#/components/schemas/CommissionPreviewStep"
+            },
+            "type": "array"
+          },
+          "course": {
+            "$ref": "#/components/schemas/CommissionTargetCourse"
+          }
+        },
+        "required": [
+          "course",
+          "at",
+          "chain"
+        ],
+        "type": "object"
+      },
+      "CommissionPreviewStep": {
+        "properties": {
+          "rule": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionRate"
+              }
+            ],
+            "description": "The rule of this scope in force at the moment, if there is one.",
+            "nullable": true,
+            "type": "object"
+          },
+          "scope": {
+            "enum": [
+              "course",
+              "creator",
+              "category",
+              "default"
+            ],
+            "type": "string"
+          },
+          "scopeName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "scopeRef": {
+            "description": "What this scope would match on the course.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "type": "object"
+      },
       "CommissionProposal": {
         "properties": {
           "canApprove": {
@@ -6744,6 +6818,11 @@
               "category",
               "default"
             ],
+            "type": "string"
+          },
+          "scopeName": {
+            "description": "What the scope names, in words (S4-API-39): the course title, the creator, or the category. Null for the default, and for a target that has since left the catalogue.",
+            "nullable": true,
             "type": "string"
           },
           "scopeRef": {
@@ -6836,6 +6915,11 @@
             ],
             "type": "string"
           },
+          "scopeName": {
+            "description": "What the scope names, in words (S4-API-39): the course title, the creator, or the category. Null for the default, and for a target that has since left the catalogue.",
+            "nullable": true,
+            "type": "string"
+          },
           "scopeRef": {
             "description": "What the scope names: a catalogue entry id (course), a seller tenant id (creator), a category slug (category). Null for the default.",
             "nullable": true,
@@ -6869,6 +6953,113 @@
           "effectiveFrom",
           "decidedBy",
           "status"
+        ],
+        "type": "object"
+      },
+      "CommissionTargetCategory": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "description": "What a category rule names.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "type": "object"
+      },
+      "CommissionTargetCourse": {
+        "properties": {
+          "categorySlug": {
+            "nullable": true,
+            "type": "string"
+          },
+          "entryId": {
+            "description": "The catalogue entry: what a course rule names.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "sellerKind": {
+            "enum": [
+              "school",
+              "creator"
+            ],
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "sellerTenantId": {
+            "description": "The seller’s tenant: what a creator rule names.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entryId",
+          "title",
+          "sellerKind",
+          "sellerName",
+          "sellerTenantId"
+        ],
+        "type": "object"
+      },
+      "CommissionTargetCreator": {
+        "properties": {
+          "courseCount": {
+            "description": "Their courses on the shelf.",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sellerTenantId": {
+            "description": "What a creator rule names.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sellerTenantId",
+          "name",
+          "courseCount"
+        ],
+        "type": "object"
+      },
+      "CommissionTargets": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CommissionTargetCategory"
+            },
+            "type": "array"
+          },
+          "courses": {
+            "description": "At most 50, matching q.",
+            "items": {
+              "$ref": "#/components/schemas/CommissionTargetCourse"
+            },
+            "type": "array"
+          },
+          "creators": {
+            "description": "At most 50, matching q. Creators only.",
+            "items": {
+              "$ref": "#/components/schemas/CommissionTargetCreator"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "courses",
+          "creators",
+          "categories"
         ],
         "type": "object"
       },
@@ -55536,6 +55727,59 @@
         ]
       }
     },
+    "/v1/platform/network/commission/preview": {
+      "get": {
+        "description": "By the checkout’s own resolver: course, then creator, then category, then the default; the latest started in force wins within a scope.",
+        "operationId": "previewCommission",
+        "parameters": [
+          {
+            "description": "The catalogue entry to price.",
+            "in": "query",
+            "name": "entryId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The moment of the sale. Now when left out.",
+            "in": "query",
+            "name": "at",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionPreview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course on the catalogue."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Which rule would price a sale of this course at this moment, and what each scope offers",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/network/commission/proposals": {
       "post": {
         "description": "Nothing changes until it is approved. Replaces a pending proposal. The other operators who may approve it are sent a notice.",
@@ -55665,6 +55909,60 @@
           }
         ],
         "summary": "Withdraw a pending proposal",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/commission/targets": {
+      "get": {
+        "operationId": "getCommissionTargets",
+        "parameters": [
+          {
+            "description": "Whose courses and creators. Both when left out.",
+            "in": "query",
+            "name": "sellerKind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "school",
+                "creator"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Words in a course title or a creator’s name.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionTargets"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding network_commission."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What a rule can name: courses, creators and categories, with the ids a rule stores",
         "tags": [
           "platform"
         ]

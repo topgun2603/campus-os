@@ -13,11 +13,16 @@ import { currentContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { OpenTenant } from '../open/open-tenant';
 import type { PlatformModule } from '../platform/platform-permission';
-import type { CommissionScope, SellerKind } from '../payments/commission-rule';
+import type { CommissionRule, CommissionScope, SellerKind } from '../payments/commission-rule';
+import { COMMISSION_SCOPES, resolveCommission } from '../payments/commission-rule';
+import { commissionRulesFor } from './commission-rules';
 import type {
   CommissionOverview,
+  CommissionPreview,
   CommissionProposal,
   CommissionRate,
+  CommissionTargetCourse,
+  CommissionTargets,
   ProposeCommissionRate,
 } from './commission-rates.dto';
 
@@ -86,7 +91,7 @@ export class CommissionRatesService {
 
   async overview(): Promise<CommissionOverview> {
     const open = await this.open.ids();
-    const { rates, proposals } = await this.db.withTenant(open.tenantId, async (client) => {
+    const { rates, proposals, names } = await this.db.withTenant(open.tenantId, async (client) => {
       const { rows: rates } = await client.query<RateRow>(
         `SELECT id, rate_bp, gst_rate_bp, platform_account_ref, effective_from, decided_by_label,
                 note, seller_kind, scope, scope_ref, effective_to, promo_label,
@@ -101,15 +106,15 @@ export class CommissionRatesService {
           ORDER BY p.proposed_at DESC, p.id DESC
           LIMIT 20`,
       );
-      return { rates, proposals };
+      return { rates, proposals, names: await namesOf(client, [...rates, ...proposals]) };
     });
 
     // The latest started rule of each key is the one that counts; it is in
     // force unless it has ended.
     const latest = new Map<string, string>();
     for (const r of rates) if (r.started && !latest.has(keyOf(r))) latest.set(keyOf(r), r.id);
-    const all = rates.map((r) => toRate(r, latest.get(keyOf(r))));
-    const mapped = proposals.map(toProposal);
+    const all = rates.map((r) => ({ ...toRate(r, latest.get(keyOf(r))), scopeName: names.get(nameKey(r)) ?? null }));
+    const mapped = proposals.map((p) => ({ ...toProposal(p), scopeName: names.get(nameKey(p)) ?? null }));
     const defaultOf = (kind: SellerKind) =>
       all.find((r) => r.sellerKind === kind && r.scope === 'default' && r.status === 'in_force') ?? null;
     return {
@@ -119,6 +124,94 @@ export class CommissionRatesService {
       pending: mapped.find((p) => p.state === 'pending') ?? null,
       proposals: mapped,
     };
+  }
+
+  /**
+   * What a rule can name (S4-API-39): courses on the shelf, creators who sell,
+   * and the categories - each with the id a rule stores. For the operators'
+   * pickers, so a rule is chosen by title rather than by pasted id.
+   */
+  async targets(sellerKind: SellerKind | undefined, q: string | undefined): Promise<CommissionTargets> {
+    const open = await this.open.ids();
+    const words = q?.trim() ? `%${q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
+    return this.db.withTenant(open.tenantId, async (client) => {
+      const courses = await client.query<EntryNameRow>(
+        `SELECT id, title, seller_kind, seller_name, seller_tenant_id, category_slug
+           FROM network_catalogue_entry
+          WHERE ($1::text IS NULL OR seller_kind = $1)
+            AND ($2::text IS NULL OR title ILIKE $2 OR seller_name ILIKE $2)
+          ORDER BY title
+          LIMIT 50`,
+        [sellerKind ?? null, words],
+      );
+      const creators =
+        sellerKind === 'school'
+          ? { rows: [] as { seller_tenant_id: string; name: string; n: string }[] }
+          : await client.query<{ seller_tenant_id: string; name: string; n: string }>(
+              `SELECT seller_tenant_id, max(seller_name) AS name, count(*) AS n
+                 FROM network_catalogue_entry
+                WHERE seller_kind = 'creator'
+                GROUP BY seller_tenant_id
+               HAVING $1::text IS NULL OR max(seller_name) ILIKE $1
+                ORDER BY max(seller_name)
+                LIMIT 50`,
+              [words],
+            );
+      const categories = await client.query<{ slug: string; name: string }>(
+        'SELECT slug, name FROM market_category ORDER BY ordinal, name',
+      );
+      return {
+        courses: courses.rows.map(toTargetCourse),
+        creators: creators.rows.map((r) => ({ sellerTenantId: r.seller_tenant_id, name: r.name, courseCount: Number(r.n) })),
+        categories: categories.rows,
+      };
+    });
+  }
+
+  /**
+   * Which rule would price a sale of [entryId] at [at] (S4-API-39), and what
+   * each scope offers, by the checkout's own resolver - so the console never
+   * keeps a second copy of the precedence.
+   */
+  async preview(entryId: string, at: Date): Promise<CommissionPreview> {
+    const open = await this.open.ids();
+    return this.db.withTenant(open.tenantId, async (client) => {
+      const entry = await client.query<EntryNameRow>(
+        `SELECT id, title, seller_kind, seller_name, seller_tenant_id, category_slug
+           FROM network_catalogue_entry WHERE id = $1`,
+        [entryId],
+      );
+      const row = entry.rows[0];
+      if (!row) throw new NotFoundException('No such course on the catalogue.');
+      const rules = await commissionRulesFor(client, row.seller_kind, [row.id, row.seller_tenant_id, row.category_slug]);
+      const subject = {
+        sellerKind: row.seller_kind,
+        courseRef: row.id,
+        creatorRef: row.seller_tenant_id,
+        categoryRef: row.category_slug,
+        at,
+      };
+      const category = row.category_slug
+        ? (await client.query<{ name: string }>('SELECT name FROM market_category WHERE slug = $1', [row.category_slug])).rows[0]?.name ?? null
+        : null;
+      const refOf = { course: row.id, creator: row.seller_kind === 'creator' ? row.seller_tenant_id : null, category: row.category_slug, default: null };
+      const nameOf = { course: row.title, creator: row.seller_kind === 'creator' ? row.seller_name : null, category, default: null };
+      const asRate = (rule: CommissionRule | null): CommissionRate | null =>
+        rule ? { ...ruleAsRate(rule), scopeName: nameOf[rule.scope] } : null;
+      return {
+        course: toTargetCourse(row),
+        categoryName: category,
+        at: at.toISOString(),
+        applies: asRate(resolveCommission(rules, subject)),
+        chain: COMMISSION_SCOPES.map((scope) => ({
+          scope,
+          scopeRef: refOf[scope],
+          scopeName: nameOf[scope],
+          // The resolver asked about one scope alone: what that scope would offer.
+          rule: scope !== 'default' && refOf[scope] === null ? null : asRate(resolveCommission(rules.filter((r) => r.scope === scope), subject)),
+        })),
+      };
+    });
   }
 
   async propose(body: ProposeCommissionRate): Promise<CommissionProposal> {
@@ -707,6 +800,94 @@ function toProposal(row: ProposalRow): CommissionProposal {
   };
 }
 
+interface EntryNameRow {
+  id: string;
+  title: string;
+  seller_kind: SellerKind;
+  seller_name: string;
+  seller_tenant_id: string;
+  category_slug: string | null;
+}
+
+function toTargetCourse(r: EntryNameRow): CommissionTargetCourse {
+  return {
+    entryId: r.id,
+    title: r.title,
+    sellerKind: r.seller_kind,
+    sellerName: r.seller_name,
+    sellerTenantId: r.seller_tenant_id,
+    categorySlug: r.category_slug,
+  };
+}
+
+/** A resolved rule as the overview draws a rate: in force, by construction, at the moment asked. */
+function ruleAsRate(rule: CommissionRule): CommissionRate {
+  return {
+    id: rule.id,
+    sellerKind: rule.sellerKind,
+    scope: rule.scope,
+    scopeRef: rule.scopeRef,
+    scopeName: null,
+    effectiveTo: rule.effectiveTo?.toISOString() ?? null,
+    promoLabel: rule.promoLabel,
+    rateBp: rule.rateBp,
+    gstRateBp: rule.gstRateBp,
+    platformAccountRef: rule.platformAccountRef,
+    effectiveFrom: rule.effectiveFrom.toISOString(),
+    decidedBy: '',
+    note: '',
+    // As of now, like every rate the overview lists - the preview may ask about another moment.
+    status:
+      rule.effectiveFrom.getTime() > Date.now()
+        ? 'scheduled'
+        : rule.effectiveTo && rule.effectiveTo.getTime() <= Date.now()
+          ? 'ended'
+          : 'in_force',
+  };
+}
+
+const nameKey = (r: { scope: CommissionScope; scope_ref: string | null }): string => `${r.scope}|${r.scope_ref ?? ''}`;
+
+/**
+ * The words for every target the rows name, in three reads: course titles,
+ * creators' names, category names. A target that has left the catalogue has
+ * no name, and the screen shows its id.
+ */
+async function namesOf(
+  client: PoolClient,
+  rows: readonly { scope: CommissionScope; scope_ref: string | null }[],
+): Promise<Map<string, string>> {
+  const refs = (scope: CommissionScope) => [...new Set(rows.filter((r) => r.scope === scope && r.scope_ref).map((r) => r.scope_ref as string))];
+  const names = new Map<string, string>();
+  const uuids = (ids: string[]) => ids.filter((id) => UUID.test(id));
+  const courses = uuids(refs('course'));
+  if (courses.length) {
+    const { rows: found } = await client.query<{ id: string; title: string }>(
+      'SELECT id, title FROM network_catalogue_entry WHERE id = ANY($1::uuid[])',
+      [courses],
+    );
+    for (const f of found) names.set(`course|${f.id}`, f.title);
+  }
+  const creators = uuids(refs('creator'));
+  if (creators.length) {
+    const { rows: found } = await client.query<{ seller_tenant_id: string; name: string }>(
+      `SELECT seller_tenant_id, max(seller_name) AS name FROM network_catalogue_entry
+        WHERE seller_tenant_id = ANY($1::uuid[]) GROUP BY seller_tenant_id`,
+      [creators],
+    );
+    for (const f of found) names.set(`creator|${f.seller_tenant_id}`, f.name);
+  }
+  const categories = refs('category');
+  if (categories.length) {
+    const { rows: found } = await client.query<{ slug: string; name: string }>(
+      'SELECT slug, name FROM market_category WHERE slug = ANY($1::text[])',
+      [categories],
+    );
+    for (const f of found) names.set(`category|${f.slug}`, f.name);
+  }
+  return names;
+}
+
 function target(row: {
   seller_kind: SellerKind;
   scope: CommissionScope;
@@ -720,5 +901,7 @@ function target(row: {
     scopeRef: row.scope_ref,
     effectiveTo: row.effective_to?.toISOString() ?? null,
     promoLabel: row.promo_label,
+    // The overview fills it in from the catalogue (S4-API-39).
+    scopeName: null as string | null,
   };
 }
