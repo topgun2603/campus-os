@@ -19491,7 +19491,7 @@
           "creators": {
             "description": "At most 20 creators, by what learners paid.",
             "items": {
-              "$ref": "#/components/schemas/CreatorSales"
+              "$ref": "#/components/schemas/MarketCreatorSales"
             },
             "type": "array"
           },
@@ -19741,6 +19741,34 @@
           "bio",
           "subjects",
           "photoVersion"
+        ],
+        "type": "object"
+      },
+      "MarketCreatorSales": {
+        "properties": {
+          "commissionPaise": {
+            "type": "number"
+          },
+          "grossPaise": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "number"
+          },
+          "sellerTenantId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sellerTenantId",
+          "name",
+          "orders",
+          "grossPaise",
+          "commissionPaise"
         ],
         "type": "object"
       },

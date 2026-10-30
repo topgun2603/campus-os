@@ -1050,6 +1050,54 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** The platform's marketplace numbers (S4-WEB-16). */
+  marketplace: {
+    title: string;
+    lead: string;
+    module: string;
+    rangeLabel: string;
+    ranges: Record<'d7' | 'd30' | 'd90' | 'year', string>;
+    periodLabel: string;
+    periods: Record<'day' | 'week' | 'month', string>;
+    kpi: Record<'gmv' | 'commission' | 'refunds' | 'orders', string>;
+    kpiNote: { gmv: (net: string) => string; commission: (gst: string) => string; refunds: (n: number) => string; orders: (school: number, creator: number) => string };
+    salesTitle: string;
+    seriesGmv: string;
+    seriesCommission: string;
+    seriesRefunds: string;
+    sellersTitle: string;
+    sellers: Record<'school' | 'creator', string>;
+    sellersCentre: string;
+    signupsTitle: string;
+    signups: Record<'adults' | 'children' | 'creators', string>;
+    withheld: string;
+    withheldNote: (n: number) => string;
+    completionTitle: string;
+    completionLabel: string;
+    completionNote: (learners: string) => string;
+    completionWithheld: string;
+    topSalesTitle: string;
+    topCompletionTitle: string;
+    orders: (n: number) => string;
+    completed: (pct: string) => string;
+    noCourses: string;
+    noCompletion: string;
+    refundsTitle: string;
+    refundPolicy: string;
+    refundDispute: string;
+    refundOpen: string;
+    refundDeclined: string;
+    creatorsTitle: string;
+    colCreator: string;
+    colOrders: string;
+    colSales: string;
+    colCommission: string;
+    noCreators: string;
+    emptyWhat: string;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+  };
   /** The school's Claude add-on: model and monthly cap (S4-WEB-12). */
   claudeAddon: {
     title: string;
@@ -4464,6 +4512,58 @@ const en: Strings = {
     failed: 'The dispute queue could not be loaded.',
     offline: 'You are offline, so the dispute queue could not be loaded.',
     module: 'network refund disputes',
+  },
+  marketplace: {
+    title: 'Marketplace',
+    lead: 'What learners paid on the marketplace, what the platform kept, refunds, who signed up, and which courses sell and get finished. Small counts of people are hidden so nobody can be picked out.',
+    module: 'marketplace analytics',
+    rangeLabel: 'Range',
+    ranges: { d7: 'Last 7 days', d30: 'Last 30 days', d90: 'Last 90 days', year: 'Last 12 months' },
+    periodLabel: 'By',
+    periods: { day: 'Day', week: 'Week', month: 'Month' },
+    kpi: { gmv: 'Learners paid (GMV)', commission: 'Platform commission', refunds: 'Refunded', orders: 'Orders' },
+    kpiNote: {
+      gmv: (net) => `${net} after refunds`,
+      commission: (gst) => `plus ${gst} GST, net of refunds`,
+      refunds: (n) => (n === 1 ? '1 refund' : `${n} refunds`),
+      orders: (school, creator) => `${school} from schools · ${creator} from creators`,
+    },
+    salesTitle: 'Sales by period',
+    seriesGmv: 'Learners paid (₹)',
+    seriesCommission: 'Commission (₹)',
+    seriesRefunds: 'Refunded (₹)',
+    sellersTitle: 'Who sold',
+    sellers: { school: 'Schools', creator: 'Creators' },
+    sellersCentre: 'Orders',
+    signupsTitle: 'Who signed up',
+    signups: { adults: 'Adults', children: 'Children added by parents', creators: 'New creators on the shelf' },
+    withheld: 'Hidden',
+    withheldNote: (n) => `Counts from 1 to ${n - 1} are hidden, so nobody can be picked out.`,
+    completionTitle: 'Finished the course',
+    completionLabel: 'watched 90% or more',
+    completionNote: (learners) => `of ${learners} learners who bought in this range`,
+    completionWithheld: 'Too few learners in this range to show.',
+    topSalesTitle: 'Top courses by sales',
+    topCompletionTitle: 'Most finished courses',
+    orders: (n) => (n === 1 ? '1 order' : `${n} orders`),
+    completed: (pct) => `${pct} finished`,
+    noCourses: 'No sales in this range.',
+    noCompletion: 'No course has 5 learners in this range yet.',
+    refundsTitle: 'Refund requests',
+    refundPolicy: 'Refunded at once (inside the promise)',
+    refundDispute: 'Sent to AI School (outside it)',
+    refundOpen: 'Waiting for a decision',
+    refundDeclined: 'Declined',
+    creatorsTitle: 'Creators by sales',
+    colCreator: 'Creator',
+    colOrders: 'Orders',
+    colSales: 'Learners paid',
+    colCommission: 'Commission',
+    noCreators: 'No creator sold anything in this range.',
+    emptyWhat: 'No marketplace activity in this range',
+    emptyAction: 'Try a longer range',
+    failed: 'The marketplace numbers could not be loaded.',
+    offline: 'The marketplace numbers could not be loaded: you appear to be offline.',
   },
   commission: {
     stats: { schools: 'Schools’ default', creators: 'Creators’ default', overrides: 'Overrides in force', promos: 'Promotions running' },
@@ -8221,6 +8321,58 @@ const hi: Strings = {
     failed: 'विवाद सूची लोड नहीं हो सकी।',
     offline: 'आप ऑफ़लाइन हैं, इसलिए विवाद सूची लोड नहीं हो सकी।',
     module: 'नेटवर्क धनवापसी विवाद',
+  },
+  marketplace: {
+    title: 'मार्केटप्लेस',
+    lead: 'शिक्षार्थियों ने मार्केटप्लेस पर कितना चुकाया, प्लेटफ़ॉर्म ने कितना रखा, रिफ़ंड, कौन जुड़ा, और कौन-से कोर्स बिकते और पूरे होते हैं। लोगों की छोटी गिनती छिपाई जाती है ताकि किसी की पहचान न हो।',
+    module: 'मार्केटप्लेस विश्लेषण',
+    rangeLabel: 'अवधि',
+    ranges: { d7: 'पिछले 7 दिन', d30: 'पिछले 30 दिन', d90: 'पिछले 90 दिन', year: 'पिछले 12 महीने' },
+    periodLabel: 'के अनुसार',
+    periods: { day: 'दिन', week: 'सप्ताह', month: 'महीना' },
+    kpi: { gmv: 'शिक्षार्थियों ने चुकाया (GMV)', commission: 'प्लेटफ़ॉर्म कमीशन', refunds: 'रिफ़ंड', orders: 'ऑर्डर' },
+    kpiNote: {
+      gmv: (net) => `रिफ़ंड के बाद ${net}`,
+      commission: (gst) => `साथ में ${gst} GST, रिफ़ंड घटाकर`,
+      refunds: (n) => `${n} रिफ़ंड`,
+      orders: (school, creator) => `स्कूलों से ${school} · क्रिएटरों से ${creator}`,
+    },
+    salesTitle: 'अवधि के अनुसार बिक्री',
+    seriesGmv: 'शिक्षार्थियों ने चुकाया (₹)',
+    seriesCommission: 'कमीशन (₹)',
+    seriesRefunds: 'रिफ़ंड (₹)',
+    sellersTitle: 'किसने बेचा',
+    sellers: { school: 'स्कूल', creator: 'क्रिएटर' },
+    sellersCentre: 'ऑर्डर',
+    signupsTitle: 'कौन जुड़ा',
+    signups: { adults: 'वयस्क', children: 'माता-पिता द्वारा जोड़े गए बच्चे', creators: 'नए क्रिएटर' },
+    withheld: 'छिपा',
+    withheldNote: (n) => `1 से ${n - 1} तक की गिनती छिपाई जाती है, ताकि किसी की पहचान न हो।`,
+    completionTitle: 'कोर्स पूरा किया',
+    completionLabel: '90% या अधिक देखा',
+    completionNote: (learners) => `इस अवधि में खरीदने वाले ${learners} शिक्षार्थियों में से`,
+    completionWithheld: 'इस अवधि में दिखाने लायक शिक्षार्थी नहीं।',
+    topSalesTitle: 'बिक्री में शीर्ष कोर्स',
+    topCompletionTitle: 'सबसे ज़्यादा पूरे हुए कोर्स',
+    orders: (n) => `${n} ऑर्डर`,
+    completed: (pct) => `${pct} पूरा`,
+    noCourses: 'इस अवधि में कोई बिक्री नहीं।',
+    noCompletion: 'इस अवधि में किसी कोर्स के 5 शिक्षार्थी नहीं।',
+    refundsTitle: 'रिफ़ंड अनुरोध',
+    refundPolicy: 'तुरंत रिफ़ंड (वादे के भीतर)',
+    refundDispute: 'AI School को भेजे गए (वादे के बाहर)',
+    refundOpen: 'निर्णय की प्रतीक्षा',
+    refundDeclined: 'अस्वीकृत',
+    creatorsTitle: 'बिक्री के अनुसार क्रिएटर',
+    colCreator: 'क्रिएटर',
+    colOrders: 'ऑर्डर',
+    colSales: 'शिक्षार्थियों ने चुकाया',
+    colCommission: 'कमीशन',
+    noCreators: 'इस अवधि में किसी क्रिएटर ने कुछ नहीं बेचा।',
+    emptyWhat: 'इस अवधि में मार्केटप्लेस पर कोई गतिविधि नहीं',
+    emptyAction: 'लंबी अवधि चुनें',
+    failed: 'मार्केटप्लेस के आँकड़े लोड नहीं हो सके।',
+    offline: 'मार्केटप्लेस के आँकड़े लोड नहीं हो सके: आप ऑफ़लाइन लगते हैं।',
   },
   commission: {
     stats: { schools: 'स्कूलों का डिफ़ॉल्ट', creators: 'क्रिएटरों का डिफ़ॉल्ट', overrides: 'लागू ओवरराइड', promos: 'चल रहे प्रमोशन' },

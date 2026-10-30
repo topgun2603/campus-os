@@ -388,6 +388,16 @@ const PATHS = {
     </>
   ),
 
+  /* Rising bars on a baseline: the marketplace, in numbers. */
+  analytics: (
+    <>
+      <path d="M4 20h16" />
+      <rect x="5.6" y="12.4" width="3" height="5.6" rx="0.8" />
+      <rect x="10.5" y="8.6" width="3" height="9.4" rx="0.8" />
+      <rect x="15.4" y="4.8" width="3" height="13.2" rx="0.8" />
+    </>
+  ),
+
   /* A coin with a slice taken: the platform's share. */
   commission: (
     <>

@@ -96,7 +96,7 @@ export class AnalyticsRefunds {
   @ApiProperty() declined!: number;
 }
 
-export class CreatorSales {
+export class MarketCreatorSales {
   @ApiProperty({ format: 'uuid' }) sellerTenantId!: string;
   @ApiProperty() name!: string;
   @ApiProperty() orders!: number;
@@ -116,5 +116,5 @@ export class MarketAnalytics {
   @ApiProperty({ type: [TopCourse], description: 'At most 10 with 5 learners or more, by completion.' }) topByCompletion!: TopCourse[];
   @ApiProperty({ type: AnalyticsCompletion }) completion!: AnalyticsCompletion;
   @ApiProperty({ type: AnalyticsRefunds }) refunds!: AnalyticsRefunds;
-  @ApiProperty({ type: [CreatorSales], description: 'At most 20 creators, by what learners paid.' }) creators!: CreatorSales[];
+  @ApiProperty({ type: [MarketCreatorSales], description: 'At most 20 creators, by what learners paid.' }) creators!: MarketCreatorSales[];
 }

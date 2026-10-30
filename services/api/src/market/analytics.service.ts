@@ -5,7 +5,7 @@ import { OpenTenant } from '../open/open-tenant';
 import type {
   AnalyticsPeriod,
   AnalyticsPoint,
-  CreatorSales,
+  MarketCreatorSales,
   MarketAnalytics,
   SignupPoint,
   TopCourse,
@@ -265,7 +265,7 @@ export class MarketAnalyticsService {
       },
       refunds: refundRoutes,
       creators: creators.rows.map(
-        (r): CreatorSales => ({
+        (r): MarketCreatorSales => ({
           sellerTenantId: r.seller_tenant_id,
           name: r.name,
           orders: num(r.n),
