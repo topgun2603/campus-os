@@ -720,3 +720,39 @@ test('titles and numbers are set in the display face, reading text in the UI fac
   for (const name of ['row-title', 'body', 'meta']) assert.equal(familyOf(name), 'ui', name);
   assert.equal(familyOf('section-label'), 'mono');
 });
+
+/*
+ * S4-WEB-29: the console takes the LMS site's shape and depth, but stays the
+ * school's product. Its corners step up from the school radii without
+ * reaching the LMS's, its shadows exist in both themes, and none of it
+ * reaches the phones.
+ */
+test("the console's look steps up from the school corners, in order, and stays a console", () => {
+  const order = ['chip', 'inner', 'card', 'section'];
+  const shape = tokens.console.shape;
+  for (const name of order) {
+    const value = parseInt(shape[name], 10);
+    assert.ok(value >= parseInt(tokens.radius[name], 10), `console.shape.${name} is below radius.${name}`);
+    assert.ok(value <= 32, `console.shape.${name} = ${shape[name]} is past 32px`);
+  }
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(parseInt(shape[order[i]], 10) > parseInt(shape[order[i - 1]], 10), `${order[i]} is not above ${order[i - 1]}`);
+  }
+  assert.ok(parseInt(shape.pill, 10) >= 999, 'a pill is round at any height');
+});
+
+test("the console's shadows are declared in both themes, and the phones never see them", () => {
+  for (const name of ['card', 'raised']) {
+    assert.ok(tokens.console.shadow[name], `console.shadow.${name}`);
+    assert.ok(tokens.dark.console.shadow[name], `dark.console.shadow.${name}`);
+  }
+  assert.match(css, /--ais-console-shadow-card\s*:/);
+  const dart = readFileSync(join(PKG, '..', '..', 'apps', 'mobile', 'lib', 'src', 'theme', 'ais_tokens.dart'), 'utf8');
+  assert.doesNotMatch(dart, /console-shadow|consoleShadow|console\.shape|consoleShape/);
+});
+
+test('the console reads in the face the LMS site does', () => {
+  assert.equal(tokens.font.ui, tokens.font.sans);
+  assert.equal(tokens.font.display, tokens.font.sans);
+  assert.equal(tokens.console.weight.heading, tokens.weight.black);
+});

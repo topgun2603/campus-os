@@ -41,7 +41,7 @@
   gap: var(--ais-space-base);
   padding: var(--ais-space-base);
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
+  border-radius: var(--ais-console-shape-card);
   background: var(--ais-color-surface-card);
 }
 
@@ -76,7 +76,7 @@
   gap: var(--ais-space-base);
   padding: var(--ais-space-loose);
   border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-card);
+  border-radius: var(--ais-console-shape-card);
   background: var(--ais-color-surface-card);
 }
 
@@ -95,7 +95,7 @@
 .ops-reason {
   padding: var(--ais-space-base);
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-inner);
+  border-radius: var(--ais-console-shape-inner);
   background: var(--ais-color-surface-paper);
   color: inherit;
   font: inherit;
@@ -110,7 +110,7 @@
 .ops-refused {
   margin: 0;
   padding: var(--ais-space-base);
-  border-radius: var(--ais-radius-inner);
+  border-radius: var(--ais-console-shape-inner);
   background: var(--ais-state-error-bg);
   color: var(--ais-state-error-ink);
 }
@@ -146,7 +146,7 @@
 .shell-support-mark {
   width: 8px;
   height: 8px;
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--ais-console-shape-pill);
   background: currentColor;
   flex-shrink: 0;
 }
@@ -166,7 +166,7 @@
   flex-shrink: 0;
   padding: 2px var(--ais-space-base);
   border: 1px solid currentColor;
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--ais-console-shape-pill);
   background: transparent;
   color: inherit;
   font: inherit;

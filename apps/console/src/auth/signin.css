@@ -101,8 +101,8 @@
   width: 100%;
   background: var(--ais-color-surface-card);
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-section);
-  box-shadow: var(--ais-shadow-raised);
+  border-radius: var(--ais-console-shape-section);
+  box-shadow: var(--ais-console-shadow-raised);
   /* So the ink half takes the slab's corners rather than needing its own. */
   overflow: hidden;
 }
@@ -235,7 +235,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--ais-console-shape-pill);
   background: var(--ais-color-surface-paper);
   overflow: hidden;
 }
@@ -244,7 +244,7 @@
   min-height: var(--ais-layout-touch-target);
   padding: 0 var(--ais-space-base);
   border: 0;
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--ais-console-shape-pill);
   background: transparent;
   color: var(--ais-color-text-muted);
   font: inherit;
@@ -333,7 +333,7 @@
 .signin-reveal:focus-visible {
   outline: 2px solid var(--ais-color-accent-indigo);
   outline-offset: -2px;
-  border-radius: var(--ais-radius-chip);
+  border-radius: var(--ais-console-shape-chip);
 }
 
 .signin-sent {
@@ -370,7 +370,7 @@
 .signin-notice {
   margin: 0;
   padding: var(--ais-space-tight) var(--ais-space-base);
-  border-radius: var(--ais-radius-inner);
+  border-radius: var(--ais-console-shape-inner);
 }
 
 .signin-problem[data-state='error'] {
@@ -491,8 +491,8 @@
   max-width: 380px;
   background: var(--ais-color-surface-card);
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
-  box-shadow: var(--ais-shadow-raised);
+  border-radius: var(--ais-console-shape-card);
+  box-shadow: var(--ais-console-shadow-raised);
   padding: var(--ais-space-section);
 }
 

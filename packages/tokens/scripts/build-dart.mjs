@@ -161,7 +161,12 @@ const darkOverrides = new Map([
 const known = new Set([...lightColors, ...lightShadows].map(([n]) => n));
 const orphans = [...darkOverrides.keys()].filter((n) => !known.has(n));
 if (orphans.length) fail(`the dark theme overrides names the light theme never declares: ${orphans.join(', ')}`);
-const unthemed = doc(dark).map(([k]) => k).filter((k) => !THEMED_COLOR.includes(k) && k !== THEMED_SHADOW);
+// The console's own look (S4-WEB-29) is web only: the phones never read it,
+// in either theme, so its dark half is skipped here rather than refused.
+const WEB_ONLY = ['console'];
+const unthemed = doc(dark)
+  .map(([k]) => k)
+  .filter((k) => !THEMED_COLOR.includes(k) && k !== THEMED_SHADOW && !WEB_ONLY.includes(k));
 if (unthemed.length) fail(`the dark theme overrides ${unthemed.join(', ')}, which the Dart emitter does not theme.`);
 
 const fields = [

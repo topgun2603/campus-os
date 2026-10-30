@@ -33,7 +33,7 @@
   flex-direction: column;
   gap: var(--ais-space-tight);
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
+  border-radius: var(--ais-console-shape-card);
   background: var(--ais-color-surface-card);
   padding: var(--ais-space-loose);
 }

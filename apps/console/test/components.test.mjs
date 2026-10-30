@@ -244,11 +244,12 @@ test('every custom property the components use actually exists', () => {
 
 test('the touch target and the pill radius come from the tokens, not from a number', () => {
   const sheet = css('../src/components/components.css');
-  // 44px is the floor for a row and a button; 20px is what makes a button a
-  // pill. Both are decisions recorded in the token file, so neither is retyped
-  // here where it could drift.
+  // 44px is the floor for a row and a button; the console's pill corner
+  // (console.shape.pill since S4-WEB-29) is what makes a button a pill. Both
+  // are decisions recorded in the token file, so neither is retyped here
+  // where it could drift.
   assert.match(sheet, /\.btn\s*\{[^}]*min-height:\s*var\(--ais-layout-touch-target\)/s);
-  assert.match(sheet, /\.btn\s*\{[^}]*border-radius:\s*var\(--ais-radius-pill\)/s);
+  assert.match(sheet, /\.btn\s*\{[^}]*border-radius:\s*var\(--ais-console-shape-pill\)/s);
   // The row's own floor left this sheet with the data row. It is on the table
   // row now, in the Tailwind layer, and still the token rather than a number.
   const table = css('../src/components/DataTable.tsx');

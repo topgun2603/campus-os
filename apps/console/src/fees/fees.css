@@ -39,7 +39,7 @@
 .fees-frozen {
   margin: 0;
   padding: var(--ais-space-base);
-  border-radius: var(--ais-radius-inner);
+  border-radius: var(--ais-console-shape-inner);
 }
 
 /*
@@ -67,7 +67,7 @@
 .fees-grid-scroll {
   overflow-x: auto;
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
+  border-radius: var(--ais-console-shape-card);
   background: var(--ais-color-surface-card);
 }
 
@@ -151,7 +151,7 @@
   width: 7rem;
   padding: var(--ais-space-tight);
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-inner);
+  border-radius: var(--ais-console-shape-inner);
   background: var(--ais-color-surface-paper);
   color: inherit;
   font: inherit;

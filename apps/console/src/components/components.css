@@ -11,7 +11,7 @@
 .btn {
   /* 20px, which is --ais-radius-pill. The design system calls buttons pills
      and that is the same radius the status pills use. */
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--ais-console-shape-pill);
   border: 1px solid transparent;
   min-height: var(--ais-layout-touch-target);
   padding: 0 var(--ais-space-loose);
@@ -100,7 +100,7 @@
 .pill {
   display: inline-flex;
   align-items: center;
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--ais-console-shape-pill);
   padding: 2px var(--ais-space-tight);
   font-family: var(--ais-font-sans);
   /* The same step the shadcn Badge uses, so the two component families do not
@@ -129,7 +129,7 @@
  */
 .skeleton {
   display: block;
-  border-radius: var(--ais-radius-chip);
+  border-radius: var(--ais-console-shape-chip);
   background: var(--ais-color-surface-paper);
 }
 
@@ -183,7 +183,7 @@
   /* A circle, not a rounded square. A tinted square with a glyph in it is
      the shape of a button, and the plus this used to hold was read as
      one. */
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--ais-console-shape-pill);
   flex: none;
 }
 
@@ -280,7 +280,7 @@ textarea::placeholder {
   font-size: var(--ais-type-meta-size);
   color: var(--ais-color-text-muted);
   background: var(--ais-color-surface-paper);
-  border-radius: var(--ais-radius-chip);
+  border-radius: var(--ais-console-shape-chip);
   padding: 4px var(--ais-space-tight);
   user-select: all;
 }
@@ -291,7 +291,7 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   gap: var(--ais-space-tight);
-  border-radius: var(--ais-radius-inner);
+  border-radius: var(--ais-console-shape-inner);
   padding: var(--ais-space-tight) var(--ais-space-base);
 }
 
@@ -303,7 +303,7 @@ textarea::placeholder {
 .banner-mark {
   width: 8px;
   height: 8px;
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--ais-console-shape-pill);
   background: currentColor;
   flex: none;
 }
@@ -331,7 +331,7 @@ textarea::placeholder {
   min-width: 0;
   padding: 0 var(--ais-space-tight) 0 var(--ais-space-base);
   border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--ais-console-shape-pill);
   background: var(--ais-color-surface-card);
   color: var(--ais-color-text-primary);
   font-family: var(--ais-font-sans);
@@ -371,7 +371,7 @@ textarea::placeholder {
   /* Never taller than the space it has: Radix measures, this obeys. */
   max-height: var(--radix-select-content-available-height);
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-inner);
+  border-radius: var(--ais-console-shape-inner);
   background: var(--ais-color-surface-card);
   box-shadow: var(--ais-shadow-modal);
   overflow: hidden;
@@ -394,7 +394,7 @@ textarea::placeholder {
   /* The 44px floor. A menu is used on a tablet in a corridor too. */
   min-height: var(--ais-layout-touch-target);
   padding: 0 var(--ais-space-tight);
-  border-radius: var(--ais-radius-chip);
+  border-radius: var(--ais-console-shape-chip);
   color: var(--ais-color-text-secondary);
   font-family: var(--ais-font-sans);
   font-size: var(--ais-type-body-size);

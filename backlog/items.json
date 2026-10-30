@@ -5058,6 +5058,17 @@
         "S4-WEB-20"
       ],
       "notes": "Owner, 2026-10-28: shadcn is not followed in many places. docs/design/README.md row 13: fees, finance (invoices), certificates, audit, approvals, platform ops and sign-in still render the old components/ family (Button, Pill, Select, Screen/ScreenState, Skeleton family, DataTable/Pagination). Move each onto apps/console/src/ui (shadcn: Button, Badge, Select, Table, Tabs, Dialog, Sheet, Skeleton), delete the old components nothing draws any more, and update row 13. Also open every screen in the rail as the principal and fix any that never leaves its loading skeleton (Library did on 2026-10-28) or shows an empty page where the seeded year has data. Registered as S4-WEB-24 on 2026-10-28 and renumbered on 2026-10-30, because main had meanwhile given S4-WEB-24 to other work."
+    },
+    {
+      "id": "S4-WEB-29",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "The console takes the LMS look: Plus Jakarta Sans, softer corners, wide tinted shadows and heavier headings, in the school's indigo",
+      "deps": [
+        "S4-WEB-20"
+      ],
+      "notes": "Owner, 2026-10-30: 'check the LMS portal design, we need that kind font and design for the school portal' - the staff console (apps/console), font and the whole look, keeping indigo. Reverses S4-WEB-20's Figtree and Lexend: font.ui and font.display become Plus Jakarta Sans, the LMS site's face. A web-only `console` token group carries the shape (12/16/24/pill/28px corners, up from radius.*), the heading weight (800, zero tracking - S4-WEB-20's real fix for 'cramped') and wide indigo-tinted shadows, with neutral dark-theme shadows. Nothing reaches the phones: radius.*, type.* and shadow.* are unchanged and build-dart skips the group. brand.learn's green and sunflower stay the LMS's own (ADR-0025). Built on the console redesign branch, after S4-WEB-27 and S4-WEB-28."
     }
   ]
 }

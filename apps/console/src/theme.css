@@ -67,29 +67,34 @@
   --color-ring: var(--ais-color-accent-indigo);
 
   /* ----------------------------------------------------------------- shape */
-  --radius-chip: var(--ais-radius-chip);
-  --radius-inner: var(--ais-radius-inner);
-  --radius-card: var(--ais-radius-card);
-  --radius-pill: var(--ais-radius-pill);
-  --radius-section: var(--ais-radius-section);
+  /*
+   * The console's own corners (S4-WEB-29): the LMS site's softer shape, a
+   * step up from radius.*, which the phones keep. tokens.json console.shape.
+   */
+  --radius-chip: var(--ais-console-shape-chip);
+  --radius-inner: var(--ais-console-shape-inner);
+  --radius-card: var(--ais-console-shape-card);
+  --radius-pill: var(--ais-console-shape-pill);
+  --radius-section: var(--ais-console-shape-section);
 
   /* ------------------------------------------------------------------ type */
   /*
-   * The console's reading face and its display face (S4-WEB-20). `sans` is
-   * the reading face here, so every `font-sans` in src/ui follows it; the
-   * tokens' own `font.sans` stays the phones' bundled family.
+   * The console's reading face and its display face - both Plus Jakarta
+   * Sans since S4-WEB-29, the LMS site's face. `sans` is the reading face
+   * here, so every `font-sans` in src/ui follows it.
    */
   --font-sans: var(--ais-font-ui);
   --font-display: var(--ais-font-display);
   --font-mono: var(--ais-font-mono);
 
   /*
-   * 800 is retired from the console (owner, 2026-10-28: the headings read
-   * cramped). Forty-odd screens write `font-extrabold` on their titles; this
-   * points that utility at the heaviest weight the type scale still uses,
-   * rather than editing every one of them and leaving the next to write 800.
+   * Forty-odd screens write `font-extrabold` on their titles; this points
+   * that utility at the console's heading weight rather than editing every
+   * one of them. 800 since S4-WEB-29, as the LMS site draws its headings
+   * (owner, 2026-10-30), with the zero tracking S4-WEB-20 brought in: it was
+   * the -0.8px squeeze, not the weight, that made the old titles cramped.
    */
-  --font-weight-extrabold: var(--ais-type-page-title-weight);
+  --font-weight-extrabold: var(--ais-console-weight-heading);
   --font-weight-black: var(--ais-weight-bold);
 
   /*
@@ -131,8 +136,9 @@
   --tracking-label: var(--ais-type-section-label-tracking);
 
   /* -------------------------------------------------------------- elevation */
-  --shadow-card: var(--ais-shadow-card);
-  --shadow-raised: var(--ais-shadow-raised);
+  /* Wide and indigo-tinted, as the LMS site's are green-tinted (S4-WEB-29). */
+  --shadow-card: var(--ais-console-shadow-card);
+  --shadow-raised: var(--ais-console-shadow-raised);
   --shadow-modal: var(--ais-shadow-modal);
 
   /* ---------------------------------------------------------------- motion */

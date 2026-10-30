@@ -15,7 +15,7 @@
   flex-direction: column;
   gap: var(--ais-space-tight);
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
+  border-radius: var(--ais-console-shape-card);
   background: var(--ais-color-surface-card);
   padding: var(--ais-space-loose);
 }
@@ -142,7 +142,7 @@
   box-sizing: border-box;
   resize: vertical;
   border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-inner);
+  border-radius: var(--ais-console-shape-inner);
   background: var(--ais-color-surface-paper);
   color: var(--ais-color-text-primary);
   padding: var(--ais-space-tight) var(--ais-space-base);

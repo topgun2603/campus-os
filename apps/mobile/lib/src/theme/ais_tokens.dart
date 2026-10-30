@@ -745,9 +745,9 @@ abstract final class AisFont {
   static const List<String> sansFallback = ['Noto Sans Devanagari', 'Noto Sans Tamil'];
   static const String mono = 'JetBrains Mono';
   static const List<String> monoFallback = ['Noto Sans Devanagari'];
-  static const String ui = 'Figtree';
+  static const String ui = 'Plus Jakarta Sans';
   static const List<String> uiFallback = ['Noto Sans Devanagari', 'Noto Sans Tamil'];
-  static const String display = 'Lexend';
+  static const String display = 'Plus Jakarta Sans';
   static const List<String> displayFallback = ['Noto Sans Devanagari', 'Noto Sans Tamil'];
 }
 

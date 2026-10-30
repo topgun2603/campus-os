@@ -23,7 +23,7 @@
 
 .audit-notyet {
   border: 1px dashed var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-inner);
+  border-radius: var(--ais-console-shape-inner);
   padding: var(--ais-space-tight) var(--ais-space-base);
 }
 
@@ -39,7 +39,7 @@
 
 .audit-select {
   border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-chip);
+  border-radius: var(--ais-console-shape-chip);
   background: var(--ais-color-surface-card);
   color: var(--ais-color-text-primary);
   font: inherit;
@@ -66,7 +66,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
+  border-radius: var(--ais-console-shape-card);
   overflow: hidden;
 }
 
@@ -75,9 +75,9 @@
   flex-direction: column;
   gap: var(--ais-space-base);
   border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-card);
+  border-radius: var(--ais-console-shape-card);
   background: var(--ais-color-surface-card);
-  box-shadow: var(--ais-shadow-raised);
+  box-shadow: var(--ais-console-shadow-raised);
   padding: var(--ais-space-loose);
 }
 
@@ -136,7 +136,7 @@
   gap: var(--ais-space-loose);
   flex-wrap: wrap;
   border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
+  border-radius: var(--ais-console-shape-card);
   background: var(--ais-color-surface-card);
   padding: var(--ais-space-loose);
 }
