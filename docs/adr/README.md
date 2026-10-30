@@ -45,3 +45,6 @@ worse than none, because it is read as complete.
 | [0021](0021-impersonation-extends-the-support-session.md) | Acting as a school's user extends the support session; it does not replace it | Accepted |
 | [0022](0022-marketplace-vendor-legs.md) | Marketplace orders settle to the vendor, held until shipped, with a commission leg | Accepted; TCS s.52 open with the CA |
 | [0023](0023-public-web-ui-on-tailwind-and-shadcn.md) | The public web UI is Tailwind CSS and shadcn/ui on the brand tokens, light by default; hand-written CSS rejected | Accepted |
+| [0024](0024-shorts.md) | Shorts - free vertical clips for discovery, and vertical lessons in courses | Accepted |
+| [0025](0025-lms-separate-product-shared-core.md) | The LMS is a separate product on a shared core | Accepted; "not sold separately" superseded by [0026](0026-five-products-sold-alone-or-bundled.md) |
+| [0026](0026-five-products-sold-alone-or-bundled.md) | Five products (ERP, LMS, Transport, Marketplace, Careers) sold alone or bundled, per student, on a shared school roster filled by import | Accepted |

@@ -2431,7 +2431,8 @@
       "title": "EMQX ingestion, Redis geo store, SSE fan-out to parent apps",
       "deps": [
         "S4-TRA-01"
-      ]
+      ],
+      "notes": "Re-scoped by ADR-0026 (owner 2026-10-30): the tracker is the crew's phone or iPad (S4-MOB-14), posting positions over HTTPS; no EMQX and no GPS device until a school brings devices. Redis geo store and SSE fan-out to parents stay."
     },
     {
       "id": "S4-TRA-03",
@@ -2442,7 +2443,8 @@
       "deps": [
         "S4-TRA-01",
         "S4-AI-01"
-      ]
+      ],
+      "notes": "ADR-0026: after Transport launches - live tracking, crew mode and safety alerts sell Transport; optimisation can follow."
     },
     {
       "id": "S4-TRA-04",
@@ -2486,7 +2488,8 @@
       "deps": [
         "S4-MKT-01",
         "S2-PAY-03"
-      ]
+      ],
+      "notes": "ADR-0026: the vendor catalogue is ours; a school holds the marketplace product to offer it to its parents."
     },
     {
       "id": "S4-MKT-04",
@@ -2541,7 +2544,8 @@
       "title": "Careers network and candidate portal across tenants",
       "deps": [
         "S4-PLT-01"
-      ]
+      ],
+      "notes": "ADR-0026 (owner 2026-10-30): the careers network is ours and a school pays to plug in; built last - \"not adding a big selling point\"."
     },
     {
       "id": "S4-PLT-05",
@@ -4858,6 +4862,113 @@
         "S4-MOB-11"
       ],
       "notes": "The heart on the Shorts rail above mute and report, filled when liked, with the count under it; a tap likes at once and undoes on failure; signed out it asks to sign in. Double-tap on the video likes too. Built 2026-10-29: the heart sits at the top of the rail with its count (999, 1.2K, 3.4M), filled rose when liked; the page on screen asks /v1/open/shorts/liked once loaded; a tap or a double tap shows the change at once and puts it back with a reason (offline, sign in, failed) if the server refuses; a double tap blooms a heart over the clip and only ever likes. The clip now takes taps over its whole area, not only where the picture is drawn."
+    },
+    {
+      "id": "S4-API-37",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Products: a named set of modules each, a school holds several from a date, and the gate is their union",
+      "deps": [
+        "S4-API-07"
+      ],
+      "notes": "ADR-0026. Five products - school_erp, lms, transport, marketplace, careers - each a list of module keys kept in code beside the module list; a test fails when a module belongs to no product or to two. tenant_product_change, insert-only, in the platform tenant beside tenant_plan_change: a school holds a product from a date. app_tenant_has_module becomes (the modules of the products held, or the plan's for a school that has none yet) AND modules_enabled. A per-student monthly list price on each product; MRR is the sum and says so. A school with no product rows behaves exactly as today."
+    },
+    {
+      "id": "S4-PLT-07",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2.5,
+      "title": "Console: sell products to a school - bundles and add-ons from a date, the per-student price, MRR by product",
+      "deps": [
+        "S4-API-37",
+        "S4-PLT-01"
+      ],
+      "notes": "ADR-0026. On Schools & plans: a school's products as tinted cards, add or end one from a date with a reason (audited), the student count and the monthly figure per product, MRR split by product. Ending a product lists the modules it closes and asks to acknowledge them, as plan changes do."
+    },
+    {
+      "id": "S4-API-38",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Roster import for a school on other software: guardians and staff beside students, and re-import that updates by external id",
+      "deps": [
+        "S4-API-37"
+      ],
+      "notes": "ADR-0026. The student import (all or nothing, dry run) gains guardians (name, phone, relation, the students they belong to) and staff (name, phone, role). Each row may carry the other system's id; a re-import matches on it and updates instead of adding, and reports added, changed and unchanged. Nobody is deleted by a missing row: leavers are marked by a status column. Cross-tenant zero rows by test; every write audited."
+    },
+    {
+      "id": "S4-WEB-24",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "Console onboarding for one product: the roster by spreadsheet, and only the setup the product uses",
+      "deps": [
+        "S4-API-38",
+        "S4-PLT-07"
+      ],
+      "notes": "ADR-0026. A school sold Transport or LMS alone lands on a short checklist: campuses, classes and sections, then students, guardians and staff by spreadsheet with a preview of every problem, then the product's own first step (a route; a course). Never a fee structure or a timetable. The five screen states, shadcn, screenshots against the reference look."
+    },
+    {
+      "id": "S4-MOB-13",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2,
+      "title": "The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else",
+      "deps": [
+        "S4-API-37"
+      ],
+      "notes": "ADR-0026. Parent, student and teacher apps: the tabs come from /v1/me/context's modules instead of a fixed list per app. Home stays; Bus with transport, Learn with lms, Fees with the ERP's fees, Messages with chat. Goldens for an ERP school, a Transport-only school and an LMS + Transport school."
+    },
+    {
+      "id": "S4-MOB-14",
+      "slice": 4,
+      "area": "MOB",
+      "days": 4,
+      "title": "Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings",
+      "deps": [
+        "S4-TRA-01",
+        "S4-TRA-02",
+        "S4-MOB-13"
+      ],
+      "notes": "ADR-0026. Owner 2026-10-30: crew carry a smartphone or an iPad; no GPS device. In the teacher app, for a person on transport_crew: today's trips, Start trip, location every few seconds while the trip runs (foreground service on Android, background location on iOS, with the OS prompts explained first), board and alight per pupil at each stop, End trip. Offline: positions and boardings queue with idempotency keys and replay safely. Battery and data use measured on a real phone."
+    },
+    {
+      "id": "S4-PAY-05",
+      "slice": 4,
+      "area": "PAY",
+      "days": 4,
+      "title": "Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay",
+      "deps": [
+        "S4-API-37"
+      ],
+      "parked": {
+        "reason": "Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.",
+        "unpark_when": "The owner sends the Razorpay test keys and the platform account id."
+      },
+      "notes": "ADR-0026. The platform's revenue, not a family's money, so ADR-0009's settlement rules do not apply. On the 1st: each school's products held, students counted on the day, the per-student prices, GST on the platform's own GSTIN, an invoice PDF and a Razorpay payment link or mandate. Dunning: reminders, then a banner, never a lock-out without the operator choosing it."
+    },
+    {
+      "id": "S4-PUB-24",
+      "slice": 4,
+      "area": "PUB",
+      "days": 3,
+      "title": "White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration",
+      "deps": [
+        "S4-API-37"
+      ],
+      "notes": "ADR-0026. A white-label customer is a tenant with a brand record: name, logo, the brand tokens' colours, a domain (verified, TLS by the host). The LMS site resolves the brand from the host it is asked on, light by default, shadcn on those tokens. Their catalogue is their own courses; the public marketplace is not shown unless they choose it."
+    },
+    {
+      "id": "S4-MOB-15",
+      "slice": 4,
+      "area": "MOB",
+      "days": 3,
+      "title": "White-label Learn app: a build per customer from configuration - name, icon, colours, API host - never a fork",
+      "deps": [
+        "S4-PUB-24"
+      ],
+      "notes": "ADR-0026. One script turns a brand record into an Android flavor and an iOS scheme (app id, name, icon, splash, tokens) and builds it; the code is the Learn app's. Each customer is its own store listing - ours or their developer account - so the item ends at a signed build and a checklist for the listing."
     },
     {
       "id": "S4-WEB-23",

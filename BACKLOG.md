@@ -348,7 +348,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 127 items, 323.5 engineer-days
+Weeks 15-22 - 136 items, 351 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -479,5 +479,14 @@ Weeks 15-22 - 127 items, 323.5 engineer-days
 | `S4-MOB-11` | MOB | 1.5 | The Learn app shell: a fixed top bar with the app drawer, a flat bottom nav, and a sign-in for returning learners | S4-MOB-10 |
 | `S4-API-36` | API | 1 | Like a short: one like per account, a count on the feed, and whether I liked it | S4-API-27 |
 | `S4-MOB-12` | MOB | 0.5 | The Learn app: a like button on every short, with its count | S4-API-36, S4-MOB-11 |
+| `S4-API-37` | API | 3 | Products: a named set of modules each, a school holds several from a date, and the gate is their union | S4-API-07 |
+| `S4-PLT-07` | PLT | 2.5 | Console: sell products to a school - bundles and add-ons from a date, the per-student price, MRR by product | S4-API-37, S4-PLT-01 |
+| `S4-API-38` | API | 3 | Roster import for a school on other software: guardians and staff beside students, and re-import that updates by external id | S4-API-37 |
+| `S4-WEB-24` | WEB | 3 | Console onboarding for one product: the roster by spreadsheet, and only the setup the product uses | S4-API-38, S4-PLT-07 |
+| `S4-MOB-13` | MOB | 2 | The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else | S4-API-37 |
+| `S4-MOB-14` | MOB | 4 | Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings | S4-TRA-01, S4-TRA-02, S4-MOB-13 |
+| `S4-PAY-05` | PAY | 4 | Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay **(parked: Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.)** | S4-API-37 |
+| `S4-PUB-24` | PUB | 3 | White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration | S4-API-37 |
+| `S4-MOB-15` | MOB | 3 | White-label Learn app: a build per customer from configuration - name, icon, colours, API host - never a fork | S4-PUB-24 |
 | `S4-WEB-23` | WEB | 1.5 | Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables | S4-API-34, S4-API-35 |
 | `S4-PUB-23` | PUB | 1.5 | Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server | S4-PUB-22, S4-PUB-07, S4-PUB-10 |
