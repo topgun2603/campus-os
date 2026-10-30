@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, Label, Textarea } from '../ui/index.js';
+import { Screen, type ScreenStatus } from '../components/index.js';
+import { Badge, Button, Card, CardTitle, Label, Skeleton, Textarea } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -76,12 +76,12 @@ export function DisputesScreen({ source }: DisputesScreenProps) {
             {Array.from({ length: 3 }, (_, i) => (
               <li key={i}>
                 <Card pad="default" className="flex flex-col gap-2">
-                  <Skeleton width="45%" height={18} />
-                  <Skeleton width="60%" height={14} />
-                  <Skeleton width="80%" height={40} />
+                  <Skeleton style={{ width: '45%', height: 18 }} />
+                  <Skeleton style={{ width: '60%', height: 14 }} />
+                  <Skeleton style={{ width: '80%', height: 40 }} />
                   <span className="flex justify-end gap-2">
-                    <Skeleton width={90} height={32} />
-                    <Skeleton width={90} height={32} />
+                    <Skeleton style={{ width: 90, height: 32 }} />
+                    <Skeleton style={{ width: 90, height: 32 }} />
                   </span>
                 </Card>
               </li>

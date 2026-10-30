@@ -16,6 +16,8 @@ export type LeaveRequest = components['schemas']['LeaveRequest'];
 export type LeaveType = components['schemas']['LeaveType'];
 export type SalaryComponent = components['schemas']['SalaryComponent'];
 export type StaffLogin = components['schemas']['StaffLogin'];
+export type CreateStaff = components['schemas']['CreateStaff'];
+export type UpdateStaff = components['schemas']['UpdateStaff'];
 
 /*
  * The statuses the contract actually declares, not a `string`.
@@ -48,6 +50,12 @@ export type LeaveVerdict = 'approved' | 'rejected';
 
 export interface StaffSource {
   register(query: StaffQuery): Promise<StaffPage>;
+  /** Adds somebody to the register (S3-API-61 reuses POST /v1/staff). */
+  addStaff(body: CreateStaff): Promise<void>;
+  /** Corrects a record, or marks somebody on leave or left. */
+  updateStaff(id: string, body: UpdateStaff): Promise<StaffMember>;
+  /** Deletes an entry made by mistake; 409 when records hang off it. */
+  deleteStaff(id: string, reason: string): Promise<void>;
   runs(branchId?: string): Promise<PayrollRun[]>;
   run(id: string): Promise<PayrollRunDetail>;
   /**
@@ -82,6 +90,13 @@ export function apiStaffSource(client: ApiClient): StaffSource {
     return data;
   };
 
+  /** The server's own sentence, which is the useful part of a 409 or a 422. */
+  const refusal = async (r: { response: { status: number }; error?: unknown }): Promise<StaffError> => {
+    const body = r.error as { message?: string | string[] } | undefined;
+    const message = Array.isArray(body?.message) ? body.message.join('. ') : (body?.message ?? '');
+    return new StaffError(r.response.status, message);
+  };
+
   return {
     async register({ branchId, status, q, page, pageSize }) {
       const r = await client.GET('/v1/staff', {
@@ -96,6 +111,25 @@ export function apiStaffSource(client: ApiClient): StaffSource {
         },
       });
       return ok(r.data, r.response);
+    },
+
+    async addStaff(body) {
+      const r = await client.POST('/v1/staff', { body });
+      if (!r.response.ok) throw await refusal(r);
+    },
+
+    async updateStaff(id, body) {
+      const r = await client.PATCH('/v1/staff/{id}', { params: { path: { id } }, body });
+      if (!r.response.ok || !r.data) throw await refusal(r);
+      return r.data;
+    },
+
+    async deleteStaff(id, reason) {
+      const r = await client.DELETE('/v1/staff/{id}', {
+        params: { path: { id } },
+        body: { reason },
+      });
+      if (!r.response.ok) throw await refusal(r);
     },
 
     async runs(branchId) {

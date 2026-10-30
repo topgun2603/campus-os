@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { DataTable, Pill, Screen, Skeleton, SkeletonTable } from '../components/index.js';
+import { DataTable, Screen, SkeletonTable } from '../components/index.js';
+import { Badge, Skeleton } from '../ui/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -113,11 +114,11 @@ function Collection({
         status={panelStatus({ t, data, failure, roles, onRetry: load, what: t.finance.failedCollection })}
         skeleton={
           <div className="donut-skeleton">
-            <Skeleton width={148} height={148} />
+            <Skeleton style={{ width: 148, height: 148 }} />
             <div className="donut-legend">
-              <Skeleton width="70%" />
-              <Skeleton width="60%" />
-              <Skeleton width="64%" />
+              <Skeleton style={{ width: '70%', height: 12 }} />
+              <Skeleton style={{ width: '60%', height: 12 }} />
+              <Skeleton style={{ width: '64%', height: 12 }} />
             </div>
           </div>
         }
@@ -286,9 +287,9 @@ function Settlements({
         })}
         skeleton={
           <div className="settle-skeleton">
-            <Skeleton width="54%" height={20} />
-            <Skeleton width="42%" />
-            <Skeleton width="68%" />
+            <Skeleton style={{ width: '54%', height: 20 }} />
+            <Skeleton style={{ width: '42%', height: 12 }} />
+            <Skeleton style={{ width: '68%', height: 12 }} />
           </div>
         }
       >
@@ -323,7 +324,7 @@ export function SettlementPanel({ summary, t }: { summary: SettlementSummary; t:
         <ul className="settle-states">
           {summary.byState.map((row) => (
             <li key={row.escrowState} className="settle-state">
-              <Pill tone={escrowTone(row.escrowState)}>{escrowName(row.escrowState, t)}</Pill>
+              <Badge tone={escrowTone(row.escrowState)}>{escrowName(row.escrowState, t)}</Badge>
               <span className="settle-state-amount ais-type-row-title">{row.amount.display}</span>
               <span className="ais-type-meta">
                 {t.finance.paymentCount(row.payments)}
@@ -505,7 +506,7 @@ export function OverdueTag({ days, t }: { days: number; t: Strings }) {
   // Two months is the point at which a school stops sending reminders and
   // starts telephoning. Below that it is a reminder, not an emergency.
   const tone = days >= 60 ? 'highRisk' : 'pending';
-  return <Pill tone={tone}>{t.finance.daysLate(days)}</Pill>;
+  return <Badge tone={tone}>{t.finance.daysLate(days)}</Badge>;
 }
 
 // --------------------------------------------------------------- the states

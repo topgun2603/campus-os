@@ -557,6 +557,66 @@ export interface Strings {
     outOfReach: string;
     runOutOfReach: string;
     runFailed: string;
+    addStaff: string;
+    editStaff: string;
+    markStatus: string;
+    deleteStaff: string;
+    rowActions: (name: string) => string;
+    addTitle: string;
+    addLead: string;
+    editTitle: (name: string) => string;
+    fldName: string;
+    fldEmpNo: string;
+    fldDesignation: string;
+    fldCategory: string;
+    fldDepartment: string;
+    fldPhone: string;
+    fldEmail: string;
+    fldJoined: string;
+    colDepartment: string;
+    categories: Record<string, string>;
+    save: string;
+    saving: string;
+    staffDuplicate: string;
+    staffInvalid: string;
+    markTitle: (name: string) => string;
+    markLead: string;
+    markNewStatus: string;
+    markLeftOn: string;
+    markReason: string;
+    markSave: string;
+    deleteTitle: (name: string) => string;
+    deleteBody: string;
+    deleteReason: string;
+    deleteConfirm: string;
+    noWrite: string;
+    statTotal: string;
+    statTotalNote: (n: number) => string;
+    statOnLeave: string;
+    statOnLeaveNote: string;
+    statLeaveWaiting: string;
+    statLeaveWaitingNote: string;
+    statLastRun: string;
+    leaveAll: string;
+    daysChip: (n: number) => string;
+    rejectTitle: (name: string) => string;
+    rejectReason: string;
+    noLeaveTitle: string;
+    noLeaveTitleAll: string;
+    colMonth: string;
+    colStaffCount: string;
+    colRunStatus: string;
+    openRunTitle: string;
+    openRunLead: string;
+    viewRun: string;
+    emptyRegisterTitle: string;
+    emptyRegisterLine: string;
+    emptyRunsTitle: string;
+    emptyRunsLine: string;
+    loginYes: string;
+    loginNo: string;
+    joinedOn: (name: string) => string;
+    tabCount: (n: number) => string;
   };
   admissions: {
     title: string;
@@ -1373,6 +1433,30 @@ export interface Strings {
     /** The hero, the panels and the quick actions. S1-WEB-25. */
     welcomeBack: string;
     tagline: string;
+    welcomeName: (name: string) => string;
+    yearLabel: (year: string) => string;
+    waitingClear: string;
+    waitingLeave: (name: string, days: number) => string;
+    waitingPayroll: (period: string) => string;
+    waitingLeaveKind: string;
+    waitingPayrollKind: string;
+    badgePending: string;
+    badgeDraft: string;
+    review: string;
+    feeTitle: string;
+    feeCollected: string;
+    feeBilled: string;
+    feeOutstanding: string;
+    feeInvoices: (n: number) => string;
+    eventsTitle: string;
+    noticesTitle: string;
+    admissionsTitle: string;
+    admissionsConversion: string;
+    admissionsNone: string;
+    attendanceSeries: string;
+    panelUnavailable: string;
+    panelRetry: string;
+    openAll: string;
     quote: string;
     liveAttendance: string;
     markAttendance: string;
@@ -1806,6 +1890,33 @@ export interface Strings {
     actionFailed: string;
   };
   /** Events and the calendar: publish to the parent and student apps (S4-WEB-05). */
+  /** Calendars and schedules: the date picker, day panel and timetable cells (S4-WEB-23). */
+  calendarsUi: {
+    pickDate: string;
+    clearDate: string;
+    dayPanel: string;
+    pickDay: string;
+    nothingOnDay: string;
+    addOnDay: string;
+    legend: { event: string; holiday: string; closure: string; exam: string };
+    daysOff: string;
+    forWhom: (who: string) => string;
+    moreChips: (n: number) => string;
+    tt: {
+      allSectionsHint: string;
+      drillDown: (label: string) => string;
+      lessonsInCell: (n: number) => string;
+      statLessons: string;
+      statSections: string;
+      statTeachers: string;
+      statGaps: string;
+      sectionsNote: string;
+      teachersNote: string;
+      gapsNote: string;
+      lessonsNote: string;
+      subjectLegend: string;
+    };
+  };
   events: {
     title: string;
     lead: string;
@@ -3801,6 +3912,66 @@ const en: Strings = {
       'That is on a campus your role does not cover, so nothing was changed. Your principal can widen the role.',
     runOutOfReach: 'This run is for a campus your role does not cover.',
     runFailed: 'This run could not be opened.',
+    addStaff: 'Add staff',
+    editStaff: 'Edit',
+    markStatus: 'Mark left or on leave',
+    deleteStaff: 'Delete entry',
+    rowActions: (name) => `Actions for ${name}`,
+    addTitle: 'Add a member of staff',
+    addLead: 'They join the register of the campus chosen in the header.',
+    editTitle: (name) => `Edit ${name}`,
+    fldName: 'Full name',
+    fldEmpNo: 'Employee number',
+    fldDesignation: 'Role / designation',
+    fldCategory: 'Category',
+    fldDepartment: 'Department',
+    fldPhone: 'Phone',
+    fldEmail: 'Email',
+    fldJoined: 'Joined on',
+    colDepartment: 'Department',
+    categories: { teaching: 'Teaching', administration: 'Administration', support: 'Support', transport: 'Transport' },
+    save: 'Save',
+    saving: 'Saving…',
+    staffDuplicate: 'That employee number is already on the register.',
+    staffInvalid: 'Check the highlighted details: a date or a reason is missing or wrong.',
+    markTitle: (name) => `Mark ${name}`,
+    markLead: 'A leaver stays on the register so past payroll keeps reconciling, and their app login ends.',
+    markNewStatus: 'New status',
+    markLeftOn: 'Left on',
+    markReason: 'Reason',
+    markSave: 'Record it',
+    deleteTitle: (name) => `Delete ${name}?`,
+    deleteBody: 'Only an entry made by mistake can be deleted, and only while no payslip, leave or timetable refers to it. Anyone else should be marked as left.',
+    deleteReason: 'Why is it being deleted?',
+    deleteConfirm: 'Delete the entry',
+    noWrite: 'Your role can read the register but not change it.',
+    statTotal: 'Total staff',
+    statTotalNote: (n) => `${n} active`,
+    statOnLeave: 'On leave today',
+    statOnLeaveNote: 'Approved leave covering today',
+    statLeaveWaiting: 'Leave waiting',
+    statLeaveWaitingNote: 'Requests to decide',
+    statLastRun: 'Last payroll run',
+    leaveAll: 'All',
+    daysChip: (n) => (n === 1 ? '1 day' : `${n} days`),
+    rejectTitle: (name) => `Reject ${name}'s leave`,
+    rejectReason: 'Reason, shown with the decision',
+    noLeaveTitle: 'Nothing is waiting on you',
+    noLeaveTitleAll: 'No leave requests',
+    colMonth: 'Month',
+    colStaffCount: 'Staff',
+    colRunStatus: 'Status',
+    openRunTitle: 'Run payroll',
+    openRunLead: 'Pick the month. One run per campus per month; you add payslips to it afterwards.',
+    viewRun: 'Open the run',
+    emptyRegisterTitle: 'Your register is empty',
+    emptyRegisterLine: 'Add the first member of staff to start payroll and leave.',
+    emptyRunsTitle: 'No payroll runs yet',
+    emptyRunsLine: 'Run payroll for a month to see it here.',
+    loginYes: 'Has an app login',
+    loginNo: 'No app login',
+    joinedOn: (date) => `Joined ${date}`,
+    tabCount: (n) => `${n} need action`,
   },
   admissions: {
     title: 'Admissions',
@@ -4708,6 +4879,30 @@ const en: Strings = {
     notBuilt: (item) => `Not built yet — ${item}.`,
     welcomeBack: 'Welcome back',
     tagline: 'Together for a brighter tomorrow',
+    welcomeName: (name) => `Welcome back, ${name}`,
+    yearLabel: (year) => `Academic year ${year}`,
+    waitingClear: 'Nothing is waiting on you.',
+    waitingLeave: (name, days) => `${name} asks for ${days === 1 ? '1 day' : `${days} days`} of leave`,
+    waitingPayroll: (period) => `Payroll run for ${period} is waiting for approval`,
+    waitingLeaveKind: 'Staff leave',
+    waitingPayrollKind: 'Payroll',
+    badgePending: 'Pending',
+    badgeDraft: 'Draft',
+    review: 'Review',
+    feeTitle: 'Fee collection',
+    feeCollected: 'Collected',
+    feeBilled: 'Billed',
+    feeOutstanding: 'Outstanding',
+    feeInvoices: (n) => `${n.toLocaleString()} invoices this year`,
+    eventsTitle: 'Upcoming events',
+    noticesTitle: 'Notices',
+    admissionsTitle: 'Admissions pipeline',
+    admissionsConversion: 'Conversion rate',
+    admissionsNone: 'No applications yet. Enquiries from the school website appear here.',
+    attendanceSeries: 'Attendance (%)',
+    panelUnavailable: 'Unavailable right now.',
+    panelRetry: 'Try again',
+    openAll: 'View all',
     quote: 'Small steps every day make a big difference.',
     liveAttendance: 'Attendance · Live',
     markAttendance: 'Mark attendance',
@@ -5983,6 +6178,32 @@ const en: Strings = {
       cancelBooking: 'Cancel',
       cancelling: 'Cancelling…',
       cancelled: (space) => `The booking of ${space} was cancelled.`,
+    },
+  },
+  calendarsUi: {
+    pickDate: 'Pick a date',
+    clearDate: 'Clear date',
+    dayPanel: 'On this day',
+    pickDay: 'Pick a day to see what is on it.',
+    nothingOnDay: 'Nothing is on this day.',
+    addOnDay: 'Add something on this day',
+    legend: { event: 'Event', holiday: 'Holiday', closure: 'Closure', exam: 'Exam day' },
+    daysOff: 'Day off',
+    forWhom: (who) => `For ${who}`,
+    moreChips: (n) => `+${n} more`,
+    tt: {
+      allSectionsHint: 'Showing every section. Pick a section or a teacher to see each lesson in full.',
+      drillDown: (label) => `Open ${label}`,
+      lessonsInCell: (n) => `${n} lessons`,
+      statLessons: 'Lessons a week',
+      statSections: 'Sections',
+      statTeachers: 'Teachers',
+      statGaps: 'Lessons without a teacher',
+      sectionsNote: 'With lessons in this timetable',
+      teachersNote: 'Teaching in this timetable',
+      gapsNote: 'Need a teacher assigned',
+      lessonsNote: 'Across the shown week',
+      subjectLegend: 'Subjects',
     },
   },
   events: {
@@ -7328,6 +7549,66 @@ const hi: Strings = {
       'यह ऐसे परिसर का है जो आपकी भूमिका में शामिल नहीं है, इसलिए कुछ नहीं बदला गया। आपके प्रधानाचार्य भूमिका का दायरा बढ़ा सकते हैं।',
     runOutOfReach: 'यह चक्र ऐसे परिसर का है जो आपकी भूमिका में शामिल नहीं है।',
     runFailed: 'यह चक्र खुल नहीं सका।',
+    addStaff: 'स्टाफ़ जोड़ें',
+    editStaff: 'संपादित करें',
+    markStatus: 'छोड़ा या छुट्टी पर चिह्नित करें',
+    deleteStaff: 'प्रविष्टि हटाएँ',
+    rowActions: (name) => `${name} की कार्रवाइयाँ`,
+    addTitle: 'स्टाफ़ सदस्य जोड़ें',
+    addLead: 'वे हेडर में चुने गए कैंपस के रजिस्टर में जुड़ेंगे।',
+    editTitle: (name) => `${name} संपादित करें`,
+    fldName: 'पूरा नाम',
+    fldEmpNo: 'कर्मचारी संख्या',
+    fldDesignation: 'भूमिका / पदनाम',
+    fldCategory: 'श्रेणी',
+    fldDepartment: 'विभाग',
+    fldPhone: 'फ़ोन',
+    fldEmail: 'ईमेल',
+    fldJoined: 'जुड़ने की तिथि',
+    colDepartment: 'विभाग',
+    categories: { teaching: 'शिक्षण', administration: 'प्रशासन', support: 'सहायक', transport: 'परिवहन' },
+    save: 'सहेजें',
+    saving: 'सहेज रहे हैं…',
+    staffDuplicate: 'यह कर्मचारी संख्या रजिस्टर में पहले से है।',
+    staffInvalid: 'विवरण जाँचें: कोई तिथि या कारण छूटा या गलत है।',
+    markTitle: (name) => `${name} को चिह्नित करें`,
+    markLead: 'छोड़ने वाला रजिस्टर में बना रहता है ताकि पुराना वेतन मिलता रहे, और उसका ऐप लॉगिन समाप्त हो जाता है।',
+    markNewStatus: 'नई स्थिति',
+    markLeftOn: 'छोड़ने की तिथि',
+    markReason: 'कारण',
+    markSave: 'दर्ज करें',
+    deleteTitle: (name) => `${name} को हटाएँ?`,
+    deleteBody: 'केवल गलती से बनी प्रविष्टि हटाई जा सकती है, और तब तक जब तक कोई वेतन पर्ची, छुट्टी या समय-सारणी उससे जुड़ी न हो। बाकी को छोड़ा हुआ चिह्नित करें।',
+    deleteReason: 'इसे क्यों हटाया जा रहा है?',
+    deleteConfirm: 'प्रविष्टि हटाएँ',
+    noWrite: 'आपकी भूमिका रजिस्टर देख सकती है, बदल नहीं सकती।',
+    statTotal: 'कुल स्टाफ़',
+    statTotalNote: (n) => `${n} सक्रिय`,
+    statOnLeave: 'आज छुट्टी पर',
+    statOnLeaveNote: 'आज की स्वीकृत छुट्टी',
+    statLeaveWaiting: 'प्रतीक्षित छुट्टी',
+    statLeaveWaitingNote: 'निर्णय हेतु अनुरोध',
+    statLastRun: 'पिछला वेतन चक्र',
+    leaveAll: 'सभी',
+    daysChip: (n) => (n === 1 ? '1 दिन' : `${n} दिन`),
+    rejectTitle: (name) => `${name} की छुट्टी अस्वीकार करें`,
+    rejectReason: 'कारण, निर्णय के साथ दिखेगा',
+    noLeaveTitle: 'आपके पास कुछ लंबित नहीं है',
+    noLeaveTitleAll: 'कोई छुट्टी अनुरोध नहीं',
+    colMonth: 'माह',
+    colStaffCount: 'स्टाफ़',
+    colRunStatus: 'स्थिति',
+    openRunTitle: 'वेतन चलाएँ',
+    openRunLead: 'माह चुनें। प्रति कैंपस प्रति माह एक चक्र; बाद में उसमें वेतन पर्चियाँ जोड़ें।',
+    viewRun: 'चक्र खोलें',
+    emptyRegisterTitle: 'आपका रजिस्टर खाली है',
+    emptyRegisterLine: 'वेतन और छुट्टी शुरू करने के लिए पहला स्टाफ़ सदस्य जोड़ें।',
+    emptyRunsTitle: 'अभी कोई वेतन चक्र नहीं',
+    emptyRunsLine: 'किसी माह का वेतन चलाएँ, वह यहाँ दिखेगा।',
+    loginYes: 'ऐप लॉगिन है',
+    loginNo: 'ऐप लॉगिन नहीं',
+    joinedOn: (date) => `जुड़े ${date}`,
+    tabCount: (n) => `${n} पर कार्रवाई चाहिए`,
   },
   admissions: {
     title: 'प्रवेश',
@@ -8242,6 +8523,30 @@ const hi: Strings = {
     notBuilt: (item) => `अभी बना नहीं — ${item}।`,
     welcomeBack: 'वापसी पर स्वागत है',
     tagline: 'एक बेहतर कल के लिए, साथ मिलकर',
+    welcomeName: (name) => `वापसी पर स्वागत, ${name}`,
+    yearLabel: (year) => `शैक्षणिक वर्ष ${year}`,
+    waitingClear: 'आपके निर्णय के लिए कुछ भी लंबित नहीं है।',
+    waitingLeave: (name, days) => `${name} ने ${days} दिन की छुट्टी माँगी है`,
+    waitingPayroll: (period) => `${period} की वेतन-सूची मंज़ूरी का इंतज़ार कर रही है`,
+    waitingLeaveKind: 'स्टाफ़ की छुट्टी',
+    waitingPayrollKind: 'वेतन',
+    badgePending: 'लंबित',
+    badgeDraft: 'मसौदा',
+    review: 'देखें',
+    feeTitle: 'फ़ीस वसूली',
+    feeCollected: 'वसूल',
+    feeBilled: 'बिल किया',
+    feeOutstanding: 'बकाया',
+    feeInvoices: (n) => `इस वर्ष ${n.toLocaleString()} चालान`,
+    eventsTitle: 'आगामी कार्यक्रम',
+    noticesTitle: 'सूचनाएँ',
+    admissionsTitle: 'प्रवेश प्रक्रिया',
+    admissionsConversion: 'रूपांतरण दर',
+    admissionsNone: 'अभी कोई आवेदन नहीं। स्कूल की वेबसाइट की पूछताछ यहाँ दिखेगी।',
+    attendanceSeries: 'उपस्थिति (%)',
+    panelUnavailable: 'अभी उपलब्ध नहीं।',
+    panelRetry: 'फिर कोशिश करें',
+    openAll: 'सब देखें',
     quote: 'हर दिन के छोटे कदम बड़ा अंतर लाते हैं।',
     liveAttendance: 'उपस्थिति · लाइव',
     markAttendance: 'उपस्थिति दर्ज करें',
@@ -9516,6 +9821,32 @@ const hi: Strings = {
       cancelBooking: 'रद्द करें',
       cancelling: 'रद्द कर रहे हैं…',
       cancelled: (space) => `${space} की बुकिंग रद्द हुई।`,
+    },
+  },
+  calendarsUi: {
+    pickDate: 'तारीख़ चुनें',
+    clearDate: 'तारीख़ हटाएँ',
+    dayPanel: 'इस दिन',
+    pickDay: 'किसी दिन को चुनें, उस दिन का ब्योरा दिखेगा।',
+    nothingOnDay: 'इस दिन कुछ नहीं है।',
+    addOnDay: 'इस दिन कुछ जोड़ें',
+    legend: { event: 'कार्यक्रम', holiday: 'छुट्टी', closure: 'बंदी', exam: 'परीक्षा का दिन' },
+    daysOff: 'अवकाश',
+    forWhom: (who) => `${who} के लिए`,
+    moreChips: (n) => `+${n} और`,
+    tt: {
+      allSectionsHint: 'सभी अनुभाग दिख रहे हैं। हर पाठ देखने के लिए अनुभाग या शिक्षक चुनें।',
+      drillDown: (label) => `${label} खोलें`,
+      lessonsInCell: (n) => `${n} पाठ`,
+      statLessons: 'प्रति सप्ताह पाठ',
+      statSections: 'अनुभाग',
+      statTeachers: 'शिक्षक',
+      statGaps: 'बिना शिक्षक के पाठ',
+      sectionsNote: 'जिनके पाठ इस समय-सारणी में हैं',
+      teachersNote: 'जो इस समय-सारणी में पढ़ाते हैं',
+      gapsNote: 'जिनमें शिक्षक तय करना है',
+      lessonsNote: 'दिख रहे सप्ताह में',
+      subjectLegend: 'विषय',
     },
   },
   events: {

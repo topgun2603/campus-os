@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsEmail,
   IsIn,
   IsInt,
   IsISO8601,
@@ -210,6 +211,24 @@ export class StaffMember {
 
   @ApiPropertyOptional({ nullable: true })
   leftOn!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Science' })
+  department!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '+919876543210' })
+  phone!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'meera@school.example' })
+  email!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Why somebody is on leave or has left, in the school’s words.',
+  })
+  statusNote!: string | null;
+
+  @ApiProperty({ format: 'uuid' })
+  branchId!: string;
 
   @ApiProperty({
     example: false,
@@ -486,6 +505,24 @@ export class CreateStaff {
   @MaxLength(80)
   designation?: string;
 
+  @ApiPropertyOptional({ example: 'Science' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  department?: string;
+
+  @ApiPropertyOptional({ example: '+919876543210' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  phone?: string;
+
+  @ApiPropertyOptional({ example: 'meera@school.example' })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(160)
+  email?: string;
+
   @ApiPropertyOptional({
     format: 'uuid',
     description: 'The login, where there is one. Most support staff have none.',
@@ -493,6 +530,78 @@ export class CreateStaff {
   @IsOptional()
   @IsUUID()
   userId?: string;
+}
+
+export class UpdateStaff {
+  @ApiPropertyOptional({ example: 'Meera Iyer' })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  fullName?: string;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Senior Teacher' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  designation?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'teaching' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  category?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Science' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  department?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '+919876543210' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  phone?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'meera@school.example' })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(160)
+  email?: string | null;
+
+  @ApiPropertyOptional({ example: '2020-06-01' })
+  @IsOptional()
+  @IsISO8601()
+  joinedOn?: string;
+
+  @ApiPropertyOptional({
+    enum: ['active', 'on_leave', 'suspended', 'left'],
+    description:
+      'Marking someone left needs leftOn and ends their login grants. Any other status clears leftOn.',
+  })
+  @IsOptional()
+  @IsIn(['active', 'on_leave', 'suspended', 'left'])
+  status?: string;
+
+  @ApiPropertyOptional({ example: '2026-10-28', description: 'Required with status left.' })
+  @IsOptional()
+  @IsISO8601()
+  leftOn?: string;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Why on leave or left. Required when left.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  statusNote?: string | null;
+}
+
+export class DeleteStaff {
+  @ApiProperty({ example: 'Entered twice by mistake' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(300)
+  reason!: string;
 }
 
 export class SalaryComponentRef {

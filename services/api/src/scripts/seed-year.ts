@@ -595,6 +595,34 @@ async function hrLookups(world: World, pool: Pool): Promise<void> {
   });
 }
 
+/**
+ * Gives each seeded staff member a designation, category and department
+ * (S3-API-61), so the register's Role column is not "Not recorded" for
+ * everybody. Fills only what is still empty, so a record the school has since
+ * edited is left as they have it and a second run changes nothing.
+ */
+async function staffRoles(world: World, pool: Pool): Promise<void> {
+  const named: Record<string, [string, string, string]> = {
+    'GW-PRINCIPAL': ['Principal', 'administration', 'Administration'],
+    'GW-HOD': ['Head of Science', 'teaching', 'Science'],
+    'GW-ACCOUNTS': ['Accounts Officer', 'administration', 'Accounts'],
+    'GW-TRANSPORT': ['Transport In-charge', 'support', 'Transport'],
+  };
+  await audited(pool, world, { userId: world.principalId, label: 'Lakshmi Raghavan', role: 'principal' }, async (client, audit) => {
+    const rows = (await client.query<{ id: string; employee_no: string; full_name: string }>(
+      'SELECT id, employee_no, full_name FROM staff WHERE tenant_id = $1 AND designation IS NULL', [world.tenantId])).rows;
+    for (const row of rows) {
+      const section = /^GW-T-[A-Z]+-(\d+[A-Z])$/.exec(row.employee_no)?.[1];
+      const [designation, category, department] = named[row.employee_no] ?? (section ? [`Class Teacher, ${section}`, 'teaching', 'Academics'] : ['Staff', 'support', 'Operations']);
+      await client.query(
+        `UPDATE staff SET designation = $2, category = COALESCE(category, $3), department = COALESCE(department, $4) WHERE id = $1`,
+        [row.id, designation, category, department],
+      );
+      audit({ action: 'staff.updated', entityType: 'staff', entityId: row.id, summary: `${row.full_name}: ${designation}`, after: { designation, category, department } });
+    }
+  });
+}
+
 /** Standing salaries, one payroll run per campus for last month (paid), and a pending leave request. */
 async function payrollAndLeave(world: World, pool: Pool): Promise<void> {
   const t = world.tokens.principal;
@@ -940,6 +968,7 @@ async function main(): Promise<void> {
     if (want('fees')) await fees(world, pool);
     if (want('hr')) {
       await hrLookups(world, pool);
+      await staffRoles(world, pool);
       await payrollAndLeave(world, pool);
     }
     if (want('exam')) await exam(world, subjects, pool);

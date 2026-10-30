@@ -4403,6 +4403,51 @@
         "S3-DAT-07"
       ],
       "notes": "Found by S3-DAT-07 (the sandbox year seed), opening each module as its role. POST /v1/platform/tenants/{id}/sandbox-reset (S4-API-22) restores the data of seedDemoSchool, which is people and classes. It deletes every tenant row and replays only the people, so after S3-DAT-07 a reset throws away the year (fees, invoices, attendance, exam, payroll, library, hostel, event) and the sandbox is back to empty screens until somebody remembers to run pnpm seed:year. The reset should replay the year as well. Move seed-year.ts behind the same shared module as demo-school.ts so both run from one place. seed-year drives the running API, so the reset needs either an in-process caller or the year steps rewritten on the services. Tests: reset then re-seed gives the same counts as a first run; a non-sandbox tenant is still refused."
+    },
+    {
+      "id": "S4-WEB-21",
+      "slice": 4,
+      "area": "WEB",
+      "days": 4,
+      "title": "Staff & payroll: add, edit, mark left or on leave, and delete a mistaken entry; role and status shown",
+      "deps": [
+        "S3-API-61",
+        "S4-WEB-20"
+      ],
+      "notes": "Owner, 2026-10-28, opening Staff & payroll: the register lists people but offers no create, edit or delete, Role reads Not recorded for everyone and Status is blank. Builds the console side of S3-API-61 (do that API first, in the same change): add-staff form, edit sheet, mark left or on leave, delete a mistaken entry with a reason, Role and Status columns filled, sandbox seed gives each staff member a designation. Every mutation audited; five screen states; no-permission state."
+    },
+    {
+      "id": "S4-WEB-22",
+      "slice": 4,
+      "area": "WEB",
+      "days": 4,
+      "title": "Dashboard: real content in the reference look, no stock photo or quote, waiting-on-you includes pending leave",
+      "deps": [
+        "S4-WEB-20"
+      ],
+      "notes": "Owner, 2026-10-28: after S4-WEB-20 the dashboard still opens on a stock school photo and a quote, and says Nothing is waiting on you while the seeded year has a pending leave request. Replace the hero with a compact welcome, keep the real KPI tiles, add the chart cards from S4-WEB-20 fed by real API data only (attendance by day, fee collection ring, admissions funnel if the data exists) plus upcoming events and notices; make Waiting on you list every approval the signed-in role can decide (leave, payroll, certificates, invoices). An unbuilt metric stays unavailable, never a zero or invented number."
+    },
+    {
+      "id": "S4-WEB-23",
+      "slice": 4,
+      "area": "WEB",
+      "days": 5,
+      "title": "Calendars and schedules on shadcn: school calendar, events, timetable and every date picker, showing real content",
+      "deps": [
+        "S4-WEB-20"
+      ],
+      "notes": "Owner, 2026-10-28: the calendars are ugly and shadcn is not followed. Events draws a hand-built month grid that shows no events and counts 0 published while the seeded year has one; Timetable shows 10 lessons in every cell instead of class, subject and teacher; native selects and native date inputs everywhere. Rebuild with shadcn Calendar (react-day-picker), Popover date picker, Select, Table, Badge, Tabs; events and holidays drawn on the calendar as coloured chips; timetable cells show the real lesson (subject colour, class, teacher) for the chosen section or teacher; Attendance, Exams and any other date field use the shared date picker. This item alone adds the react-day-picker dependency."
+    },
+    {
+      "id": "S4-WEB-24",
+      "slice": 4,
+      "area": "WEB",
+      "days": 6,
+      "title": "The legacy screens move to shadcn: fees, finance, certificates, audit, approvals, platform ops, sign-in; every rail screen loads real content",
+      "deps": [
+        "S4-WEB-20"
+      ],
+      "notes": "Owner, 2026-10-28: shadcn is not followed in many places. docs/design/README.md row 13: fees, finance (invoices), certificates, audit, approvals, platform ops and sign-in still render the old components/ family (Button, Pill, Select, Screen/ScreenState, Skeleton family, DataTable/Pagination). Move each onto apps/console/src/ui (shadcn: Button, Badge, Select, Table, Tabs, Dialog, Sheet, Skeleton), delete the old components nothing draws any more, and update row 13. Also open every screen in the rail as the principal and fix any that never leaves its loading skeleton (Library did on 2026-10-28) or shows an empty page where the seeded year has data."
     }
   ]
 }

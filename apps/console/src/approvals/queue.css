@@ -210,3 +210,10 @@
     justify-content: flex-start;
   }
 }
+
+/* Inside the dashboard Waiting-on-you card: the card is the frame. */
+.queue--bare {
+  border: 0;
+  padding: 0;
+  background: none;
+}

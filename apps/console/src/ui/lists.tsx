@@ -159,7 +159,7 @@ export function ListCard({
   icon?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
-  className?: string;
+  className?: string | undefined;
 }) {
   return (
     <Card className={cn('flex min-w-0 flex-col gap-[var(--ais-space-base)]', className)}>

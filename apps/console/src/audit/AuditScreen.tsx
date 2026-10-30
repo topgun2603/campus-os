@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  Button,
-  DataTable,
-  Pill,
-  Screen,
-  Select,
-  SkeletonRow,
-  type Column,
-  type ScreenStatus,
-} from '../components/index.js';
+import { DataTable, Screen, type Column, type ScreenStatus } from '../components/index.js';
+import { Badge, Button, Select, Skeleton } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import { api, baseUrl } from '../auth/session.js';
@@ -177,7 +169,7 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
         skeleton={
           <div className="audit-list">
             {Array.from({ length: 6 }, (_, i) => (
-              <SkeletonRow key={i} />
+              <Skeleton key={i} className="h-14 w-full rounded-card" />
             ))}
           </div>
         }
@@ -284,11 +276,11 @@ function NotYet() {
  */
 export function ActorPill({ entry }: { entry: Entry }) {
   const t = useStrings();
-  if (entry.impersonatedBy) return <Pill tone="highRisk">{t.audit.impersonated}</Pill>;
+  if (entry.impersonatedBy) return <Badge tone="highRisk">{t.audit.impersonated}</Badge>;
   // "AI" is left as it is. It is the same two letters in both languages, and
   // it is the one badge that has to be recognised at a glance in either.
-  if (entry.actorKind === 'ai') return <Pill tone="selected">AI</Pill>;
-  if (entry.actorKind === 'system') return <Pill tone="skipped">{t.audit.system}</Pill>;
+  if (entry.actorKind === 'ai') return <Badge tone="selected">AI</Badge>;
+  if (entry.actorKind === 'system') return <Badge tone="skipped">{t.audit.system}</Badge>;
   return null;
 }
 

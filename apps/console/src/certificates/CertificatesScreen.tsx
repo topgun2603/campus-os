@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Pill, Screen, Select, Skeleton } from '../components/index.js';
+import { Screen } from '../components/index.js';
+import { Badge, Button, Select, Skeleton } from '../ui/index.js';
 import type { ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -101,8 +102,8 @@ export function CertificatesScreen({ source, students }: CertificatesScreenProps
             <ul className="cert-list">
               {Array.from({ length: 3 }, (_, i) => (
                 <li key={i} className="cert-item">
-                  <Skeleton width="48%" />
-                  <Skeleton width="28%" />
+                  <Skeleton style={{ width: '48%', height: 12 }} />
+                  <Skeleton style={{ width: '28%', height: 12 }} />
                 </li>
               ))}
             </ul>
@@ -186,8 +187,8 @@ export function IssueForm({
   if (types === null) {
     return (
       <section className="cert-form">
-        <Skeleton width="60%" height={18} />
-        <Skeleton width="80%" />
+        <Skeleton style={{ width: '60%', height: 18 }} />
+        <Skeleton style={{ width: '80%', height: 12 }} />
       </section>
     );
   }
@@ -449,7 +450,7 @@ export function Document({
     <aside className="cert-doc" aria-label={t.certificates.documentLabel}>
       <header className="cert-doc-head">
         <span className="cert-doc-number ais-type-row-title">{certificate.number}</span>
-        {certificate.cancelled ? <Pill tone="highRisk">{t.certificates.cancelled}</Pill> : null}
+        {certificate.cancelled ? <Badge tone="highRisk">{t.certificates.cancelled}</Badge> : null}
       </header>
 
       {failed !== null ? (
@@ -457,7 +458,7 @@ export function Document({
           {documentFailureWords(failed, t)}
         </p>
       ) : html === null ? (
-        <Skeleton height={220} />
+        <Skeleton style={{ width: '100%', height: 220 }} />
       ) : (
         <Paper html={html} title={t.certificates.documentLabel} />
       )}
@@ -553,7 +554,7 @@ function RegisterRow({
               </p>
             ) : null}
             <div className="cert-buttons">
-              <Button type="submit" destructive disabled={!reason.trim()}>
+              <Button type="submit" variant="destructive" disabled={!reason.trim()}>
                 {t.certificates.confirmCancel}
               </Button>
               <Button variant="secondary" onClick={() => setAsking(false)}>
@@ -567,7 +568,7 @@ function RegisterRow({
               {t.certificates.view}
             </Button>
             {certificate.cancelled ? null : (
-              <Button destructive onClick={() => setAsking(true)}>
+              <Button variant="destructive" onClick={() => setAsking(true)}>
                 {t.certificates.cancelIt}
               </Button>
             )}

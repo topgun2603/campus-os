@@ -153,7 +153,7 @@ export function Panel({
   icon?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
-  className?: string;
+  className?: string | undefined;
 }) {
   return (
     <section

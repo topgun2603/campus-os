@@ -989,3 +989,109 @@ h2,
 .text-card-title {
   font-family: var(--ais-font-display);
 }
+
+/* ------------------------------------------------------------ page colour */
+/*
+ * Every page takes its section's colour (owner, 2026-10-28: "nothing colour is
+ * changed"). AppShell sets --page-hue-bg/-ink/-solid on .shell from the
+ * section's tint, the same one its icon wears in the rail. These rules read
+ * them, so a screen that draws its own markup is coloured too and no screen
+ * holds a colour of its own.
+ */
+.shell-main {
+  background:
+    radial-gradient(1200px 260px at 0% 0%, var(--page-hue-bg, transparent), transparent 70%),
+    linear-gradient(180deg, var(--page-hue-bg, transparent) 0, transparent 220px);
+}
+
+.header-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.header-title-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--page-hue-solid, var(--ais-color-accent));
+  color: var(--ais-color-text-on-ink, #fff);
+  box-shadow: 0 6px 14px -6px var(--page-hue-solid, transparent);
+}
+
+.header-title-tile svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The page's own heading carries the section's colour as a leading bar. */
+.shell-content h1:first-of-type {
+  position: relative;
+  padding-left: 16px;
+}
+
+.shell-content h1:first-of-type::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  bottom: 0.15em;
+  width: 5px;
+  border-radius: 999px;
+  background: var(--page-hue-solid, var(--ais-color-accent));
+}
+
+/* Table heads in the section's wash, whoever drew the table. */
+.shell-content thead th {
+  background: var(--page-hue-bg, var(--ais-color-muted));
+  color: var(--page-hue-ink, inherit);
+}
+
+/* The chosen tab, filled in the section's colour. */
+.shell-content [role='tab'][aria-selected='true'],
+.shell-content [role='tab'][data-state='active'] {
+  background: var(--page-hue-solid, var(--ais-color-accent));
+  color: var(--ais-color-text-on-ink, #fff);
+  box-shadow: 0 6px 14px -8px var(--page-hue-solid, transparent);
+}
+
+/*
+ * Native selects and date fields until each screen moves to the shadcn
+ * Select and DatePicker (S4-WEB-23, S4-WEB-24): the same height, radius and
+ * border as the shadcn Input, a drawn chevron, and the section's focus ring.
+ */
+.shell-content select,
+.shell-content input[type='date'] {
+  height: 40px;
+  border: 1px solid var(--ais-color-border);
+  border-radius: 10px;
+  background-color: var(--ais-color-card, #fff);
+  padding: 0 12px;
+  font: inherit;
+  color: inherit;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.shell-content select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+.shell-content select:hover,
+.shell-content input[type='date']:hover {
+  border-color: var(--page-hue-solid, var(--ais-color-accent));
+}
+
+.shell-content select:focus-visible,
+.shell-content input[type='date']:focus-visible {
+  outline: none;
+  border-color: var(--page-hue-solid, var(--ais-color-accent));
+  box-shadow: 0 0 0 3px var(--page-hue-bg, transparent);
+}

@@ -1,22 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import {
-  Badge,
-  Button,
-  Card,
-  CardTitle,
-  Field,
-  Input,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableWrapper,
-  Textarea,
-} from '../ui/index.js';
+import { Screen, type ScreenStatus } from '../components/index.js';
+import { Badge, Button, Card, CardTitle, Field, Input, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableWrapper, Textarea } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -109,8 +94,8 @@ export function PlatformAddonScreen({ source }: PlatformAddonScreenProps) {
         skeleton={
           <div className="flex flex-col gap-2" aria-hidden="true" data-skeleton="platform-addon">
             <Card pad="default" className="flex flex-col gap-2">
-              <Skeleton width="30%" height={18} />
-              <Skeleton width="100%" height={140} />
+              <Skeleton style={{ width: '30%', height: 18 }} />
+              <Skeleton style={{ width: '100%', height: 140 }} />
             </Card>
           </div>
         }
@@ -198,7 +183,7 @@ function SchoolRow({
       <TableCell>{school.name}</TableCell>
       <TableCell data-part="state">
         {loaded === undefined ? (
-          <Skeleton width={56} height={18} />
+          <Skeleton style={{ width: 56, height: 18 }} />
         ) : loaded === 'failed' ? (
           <span className="text-meta text-destructive">{t.platformAddon.rowFailed}</span>
         ) : (

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
@@ -93,8 +93,9 @@ export function AppShell({
    */
   alerts?: { count: number | null; to: string } | undefined;
 }) {
+  const hue = useSectionHue();
   return (
-    <div className="shell">
+    <div className="shell" style={hue}>
       <NavRail awaiting={awaiting} />
       <div className="shell-body">
         <SupportBand />
@@ -708,29 +709,62 @@ function ContextSummary() {
 function HeaderTitle() {
   const t = useStrings();
   const { school } = useTenant();
-  const path = useRouterState({ select: (state) => state.location.pathname });
+  const found = useCurrentSection();
 
-  // The longest nav path this one sits under: /lms/author beats /lms.
-  let found: { pillar: string; label: string } | null = null;
+  return (
+    <div className="header-title-row" data-part="header-title">
+      {found ? (
+        <span className="header-title-tile" aria-hidden="true">
+          <Icon name={found.item.icon} />
+        </span>
+      ) : null}
+      <div className="header-title">
+        <span className="header-title-pillar ais-type-section-label">
+          {found ? (t.nav.pillars[found.pillar] ?? found.pillar) : school.slug}
+        </span>
+        <span className="header-title-name">
+          {found ? (t.nav.items[found.item.label] ?? found.item.label) : school.name}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The nav section the current path sits under: the longest nav path this one
+ * sits under, so /lms/author beats /lms. Null off the rail (a profile page).
+ */
+function useCurrentSection(): { pillar: string; item: NavItem } | null {
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  let found: { pillar: string; item: NavItem } | null = null;
   let best = -1;
   for (const group of NAV) {
     for (const item of group.items) {
       const under = item.to === '/' ? path === '/' : path === item.to || path.startsWith(`${item.to}/`);
       if (under && item.to.length > best) {
         best = item.to.length;
-        found = { pillar: group.pillar, label: item.label };
+        found = { pillar: group.pillar, item };
       }
     }
   }
+  return found;
+}
 
-  return (
-    <div className="header-title" data-part="header-title">
-      <span className="header-title-pillar ais-type-section-label">
-        {found ? (t.nav.pillars[found.pillar] ?? found.pillar) : school.slug}
-      </span>
-      <span className="header-title-name">{found ? (t.nav.items[found.label] ?? found.label) : school.name}</span>
-    </div>
-  );
+/**
+ * The page takes its section's colour (owner, 2026-10-28): the same tint as
+ * the section's icon in the rail, as custom properties the page CSS reads -
+ * the wash behind the page head, the title's accent, table heads, the chosen
+ * tab. Custom properties pointing at tokens rather than classes, so a screen
+ * that draws its own markup is coloured too, and no screen holds a colour.
+ */
+function useSectionHue(): CSSProperties {
+  const found = useCurrentSection();
+  const hue = found?.item.hue ?? 'blue';
+  return {
+    ['--page-hue-bg' as string]: `var(--ais-tint-${hue}-bg)`,
+    ['--page-hue-ink' as string]: `var(--ais-tint-${hue}-ink)`,
+    ['--page-hue-solid' as string]: `var(--ais-tint-${hue}-solid)`,
+  };
 }
 
 /**

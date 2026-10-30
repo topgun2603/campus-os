@@ -87,3 +87,19 @@ export { NoticeList, EventList, DateChip, ListCard } from './lists.js';
 export type { Notice, UpcomingEvent } from './lists.js';
 export { EmptyState } from './empty-state.js';
 export { Skeleton, StatCardSkeleton, ChartCardSkeleton } from './skeleton.js';
+
+export {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from './dropdown-menu.js';
+export { Sheet, SheetTrigger, SheetClose, SheetContent, SheetTitle, SheetDescription } from './sheet.js';
+
+// Calendars (S4-WEB-23): the month calendar, the popover and the date picker
+// that replaces every native date input.
+export { Calendar, dayToDate, dateToDay } from './calendar.js';
+export type { DayButtonProps } from './calendar.js';
+export { Popover } from './popover.js';
+export { DatePicker } from './date-picker.js';

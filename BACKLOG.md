@@ -348,7 +348,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 86 items, 246 engineer-days
+Weeks 15-22 - 90 items, 265 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -440,3 +440,7 @@ Weeks 15-22 - 86 items, 246 engineer-days
 | `S4-MOB-04` | MOB | 1.5 | A parent sees and pays a child's 'Ask a parent to buy' request in the learning app **(parked: Dropped by the owner (2026-10-28, META-73): "always parent only signup for children". A child never has an account of their own, so there is no request to make; the parent buys from their own account (ADR-0020 sections 4-5 as amended).)** | S4-MOB-03, S4-API-16 |
 | `S4-API-21` | API | 0.5 | Transport crew list: drivers and attendants searchable for route assignment, behind the transport permission | S4-TRA-01 |
 | `S4-WEB-20` | WEB | 6 | The console takes the owner reference look: coloured shell, stat and chart cards, working empty states, selectable colour themes | S1-WEB-30 |
+| `S4-WEB-21` | WEB | 4 | Staff & payroll: add, edit, mark left or on leave, and delete a mistaken entry; role and status shown | S3-API-61, S4-WEB-20 |
+| `S4-WEB-22` | WEB | 4 | Dashboard: real content in the reference look, no stock photo or quote, waiting-on-you includes pending leave | S4-WEB-20 |
+| `S4-WEB-23` | WEB | 5 | Calendars and schedules on shadcn: school calendar, events, timetable and every date picker, showing real content | S4-WEB-20 |
+| `S4-WEB-24` | WEB | 6 | The legacy screens move to shadcn: fees, finance, certificates, audit, approvals, platform ops, sign-in; every rail screen loads real content | S4-WEB-20 |

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Button, Pill, Screen, Skeleton } from '../components/index.js';
+import { Screen } from '../components/index.js';
+import { Badge, Button, Skeleton } from '../ui/index.js';
 import type { ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -41,6 +42,15 @@ export interface ApprovalsQueueProps {
   source: ApprovalSource;
   /** How many to show before the panel says there are more. */
   limit?: number;
+  /**
+   * Drawn inside a card that already has the frame, the title and the count
+   * (the dashboard's Waiting-on-you card, S4-WEB-22): no border, no heading,
+   * and an empty queue says nothing, because the card says it once for every
+   * kind of request together.
+   */
+  bare?: boolean;
+  /** Told how many are waiting, or null while unknown or failed. */
+  onCount?: (count: number | null) => void;
 }
 
 /** A request, plus whatever this session has done to it. */
@@ -69,7 +79,7 @@ const DEFAULT_LIMIT = 5;
  */
 const SETTLE_MS = 1600;
 
-export function ApprovalsQueue({ source, limit = DEFAULT_LIMIT }: ApprovalsQueueProps) {
+export function ApprovalsQueue({ source, limit = DEFAULT_LIMIT, bare = false, onCount }: ApprovalsQueueProps) {
   const { user } = useTenant();
   const t = useStrings();
   const [entries, setEntries] = useState<Entry[] | null>(null);
@@ -87,6 +97,10 @@ export function ApprovalsQueue({ source, limit = DEFAULT_LIMIT }: ApprovalsQueue
   }, [source]);
 
   useEffect(load, [load]);
+
+  useEffect(() => {
+    onCount?.(entries ? entries.length : null);
+  }, [entries, onCount]);
 
   // Cleared on unmount: a timer that calls setState after the dashboard has
   // gone is a warning in the console and a leak in a long session.
@@ -146,12 +160,13 @@ export function ApprovalsQueue({ source, limit = DEFAULT_LIMIT }: ApprovalsQueue
   );
 
   const status = toStatus({ t, entries, failure, roles: user.roles, onRetry: load });
+  if (bare && status.kind === 'empty') return null;
   const shown = (entries ?? []).slice(0, limit);
   const more = Math.max(0, (entries?.length ?? 0) - shown.length);
 
   return (
-    <section className="queue" aria-labelledby="queue-title">
-      <header className="queue-head">
+    <section className={bare ? 'queue queue--bare' : 'queue'} aria-labelledby="queue-title">
+      <header className={bare ? 'queue-head sr-only' : 'queue-head'}>
         <h2 id="queue-title" className="ais-type-section-label queue-title">
           {t.approvals.title}
         </h2>
@@ -171,8 +186,8 @@ export function ApprovalsQueue({ source, limit = DEFAULT_LIMIT }: ApprovalsQueue
           <ul className="queue-list">
             {Array.from({ length: 3 }, (_, i) => (
               <li key={i} className="queue-item queue-item--skeleton">
-                <Skeleton width="62%" />
-                <Skeleton width="34%" />
+                <Skeleton style={{ width: '62%', height: 12 }} />
+                <Skeleton style={{ width: '34%', height: 12 }} />
               </li>
             ))}
           </ul>
@@ -313,7 +328,7 @@ function Resolution({
             rules out a red-filled button because it is the easiest one to
             hit by accident. The word does the warning.
           */}
-          <Button destructive onClick={() => onAsk('rejected')}>
+          <Button variant="destructive" onClick={() => onAsk('rejected')}>
             {t.approvals.reject}
           </Button>
         </div>
@@ -356,7 +371,7 @@ function Resolution({
             />
           </label>
           <div className="queue-buttons">
-            <Button type="submit" disabled={!ready} destructive={state.verdict === 'rejected'}>
+            <Button type="submit" disabled={!ready} variant={state.verdict === 'rejected' ? 'destructive' : 'default'}>
               {state.verdict === 'approved' ? t.approvals.confirmApprove : t.approvals.confirmReject}
             </Button>
             <Button variant="secondary" onClick={onCancel}>
@@ -390,9 +405,9 @@ function Resolution({
          * product means "something is wrong"; a head of school declining a
          * waiver has done their job.
          */
-        <Pill tone={state.verdict === 'approved' ? 'paid' : 'skipped'}>
+        <Badge tone={state.verdict === 'approved' ? 'paid' : 'skipped'}>
           {state.verdict === 'approved' ? t.approvals.approved : t.approvals.rejected}
-        </Pill>
+        </Badge>
       );
 
     case 'taken':

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Screen, Skeleton } from '../components/index.js';
+import { Screen } from '../components/index.js';
+import { Button, Skeleton } from '../ui/index.js';
 import type { ScreenStatus } from '../components/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -58,8 +59,8 @@ export function OpsScreen({ source, onOpened }: OpsScreenProps) {
           <ul className="ops-list">
             {Array.from({ length: 5 }, (_, i) => (
               <li key={i} className="ops-item">
-                <Skeleton width="42%" />
-                <Skeleton width="18%" />
+                <Skeleton style={{ width: '42%', height: 12 }} />
+                <Skeleton style={{ width: '18%', height: 12 }} />
               </li>
             ))}
           </ul>
@@ -168,7 +169,7 @@ export function OpsForm({
       <div className="ops-form-actions">
         <Button onClick={onCancel}>{t.ops.cancel}</Button>
         <Button
-          variant="primary"
+          variant="default"
           // Eight characters is the API's own floor. Checked here so the
           // button is plainly unavailable rather than pressable and refused.
           disabled={busy || reason.trim().length < 8}

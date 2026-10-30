@@ -17,18 +17,20 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { Button, InkPanel, SectionLabel, type StatTint } from '../ui/index.js';
+import { InkPanel, ListCard, SectionLabel, type StatTint } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { GoLink, useGo } from '../lib/go.js';
-import { KpiTile, Panel, PanelEmpty, QuickAction, TodayCard, WelcomeHero } from './DashboardParts.js';
+import { KpiTile, Panel, QuickAction } from './DashboardParts.js';
 import { Screen, SkeletonKpi, type ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { api } from '../auth/session.js';
-import { ApprovalsQueue } from '../approvals/ApprovalsQueue.js';
 import { apiApprovalSource } from '../approvals/approvals.source.js';
 import type { ApprovalSource } from '../approvals/approvals.source.js';
+import { apiPanelSource, type PanelSource } from './panels.source.js';
+import { AdmissionsCard, AttendanceCard, EventsCard, FeeCard, NoticesCard, WaitingOnYou, WelcomeStrip, holds } from './DashboardPanels.js';
+import { useModules } from '../shell/modules-context.js';
 import { RecentActivity, AUDIT_PATH } from './RecentActivity.js';
 import { apiActivitySource, type ActivitySource } from './activity.source.js';
 import type { components } from '@ai-school/api-client';
@@ -56,12 +58,15 @@ export function DashboardScreen({
   load = fetchSummary,
   approvals = defaultApprovals,
   activity = defaultActivity,
+  panels = defaultPanels,
 }: {
   load?: () => Promise<DashSummary>;
   /** The approval queue's own source. Separate, because it fails separately. */
   approvals?: ApprovalSource;
   /** Recent activity's own source, the audit trail. Separate for the same reason. */
   activity?: ActivitySource;
+  /** The cards beside the tiles - fees, events, notices, admissions, leave - each its own read. */
+  panels?: PanelSource;
 }) {
   const { user, school } = useTenant();
   const t = useStrings();
@@ -103,37 +108,15 @@ export function DashboardScreen({
           onRetry: run,
         };
 
+  const mods = useModules();
+  const canAddStudent = holds(mods, 'student_records', 'W');
+  const canAddStaff = holds(mods, 'staff_hr_payroll', 'W');
+  const today = data?.asOf ?? new Date().toISOString().slice(0, 10);
+
   return (
     <div className="flex flex-col gap-[var(--ais-space-section)]">
-      {/*
-        The banner and the date, side by side.
-
-        The date card is not decoration: the whole dashboard is "as at" a day,
-        and a screen of numbers with no date on it is a screen somebody will
-        screenshot and read again next week. It renders before the summary
-        arrives, saying simply "Today" until the server says which day it
-        answered for - a blank heading while loading looks like the console
-        lost the school.
-      */}
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <WelcomeHero eyebrow={t.dash.welcomeBack} title={school.name} tagline={t.dash.tagline} />
-        <TodayCard
-          weekday={data ? partOfDate(data.asOf, { weekday: 'long' }, dateLocale) : t.dash.today}
-          date={data ? partOfDate(data.asOf, { day: 'numeric', month: 'short', year: 'numeric' }, dateLocale) : t.dash.today}
-          quote={t.dash.quote}
-          icon={<CalendarCheck className="size-5" />}
-        />
-      </div>
-
-      {/*
-        Outside the Screen, deliberately.
-
-        A failed summary replaces the body with an error state, and that must
-        not take the decisions with it: the KPIs failing to load is no reason
-        to hide a fee waiver that has been waiting since Friday. The queue
-        loads, fails and empties on its own.
-      */}
-      <ApprovalsQueue source={approvals} />
+      {/* One compact strip: who, where, which day of which year. */}
+      <WelcomeStrip date={today} />
 
       <Screen
         status={status}
@@ -151,153 +134,116 @@ export function DashboardScreen({
         }
       >
         {data ? (
-          <div className="flex flex-col gap-5">
-            {/*
-              The tiles: what exists, then what does not.
-
-              The unavailable ones are drawn rather than left out, and they say
-              why. A dashboard with a card fewer looks finished; one with a zero
-              is read as a fact.
-            */}
-            <div className={KPI_GRID}>
-              {data.kpis.map((k: Kpi) => (
-                <KpiTile
-                  key={k.key}
-                  label={k.label}
-                  value={k.value}
-                  note={k.note}
-                  delta={k.delta}
-                  deltaTone={k.deltaTone}
-                  icon={lookOf(k.key).icon}
-                  tint={lookOf(k.key).tint}
-                />
-              ))}
-              {data.unavailable.map((panel: Missing) => (
-                <KpiTile
-                  key={panel.key}
-                  label={panel.label}
-                  // A dash, not a zero. Zero is a number somebody will act on.
-                  value="–"
-                  note={reasonFor(t, panel, data.attendance.at(-1)?.date ?? null, dateLocale)}
-                  action={
-                    panel.reason === 'not_marked_today' ? (
-                      <GoLink
-                        className="inline-flex items-center gap-1 font-semibold text-[var(--ais-color-accent-indigo)] hover:underline"
-                        to="/attendance"
-                      >
-                        {t.dash.markAttendance}
-                        <ArrowRight className="size-3.5" />
-                      </GoLink>
-                    ) : undefined
-                  }
-                  icon={lookOf(panel.key).icon}
-                  tint={lookOf(panel.key).tint}
-                  muted
-                />
-              ))}
-            </div>
-
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-              <div className="flex flex-col gap-5">
-                <Panel
-                  title={t.dash.liveAttendance}
-                  icon={<CircleDot className="size-4" />}
-                  action={
+          <div className={KPI_GRID}>
+            {data.kpis.map((k: Kpi) => (
+              <KpiTile
+                key={k.key}
+                label={k.label}
+                value={k.value}
+                note={k.note}
+                delta={k.delta}
+                deltaTone={k.deltaTone}
+                icon={lookOf(k.key).icon}
+                tint={lookOf(k.key).tint}
+              />
+            ))}
+            {/* What does not exist yet is drawn, with its reason: a dash, never a zero. */}
+            {data.unavailable.map((panel: Missing) => (
+              <KpiTile
+                key={panel.key}
+                label={panel.label}
+                value="–"
+                note={reasonFor(t, panel, data.attendance.at(-1)?.date ?? null, dateLocale)}
+                action={
+                  panel.reason === 'not_marked_today' ? (
                     <GoLink
-                      className="inline-flex items-center gap-1 text-meta font-semibold text-[var(--ais-color-accent-indigo)] hover:underline"
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--ais-color-accent-indigo)] hover:underline"
                       to="/attendance"
                     >
                       {t.dash.markAttendance}
                       <ArrowRight className="size-3.5" />
                     </GoLink>
-                  }
-                >
-                  {data.attendance.length > 0 ? (
-                    <AttendanceChart points={data.attendance} />
-                  ) : (
-                    <PanelEmpty
-                      icon={<ClipboardList className="size-5" />}
-                      title={t.dash.noRegisters}
-                      lead={t.dash.noRegistersLead}
-                      action={
-                        <Button
-                          onClick={() => go('/attendance')}
-                        >
-                          {t.dash.markAttendance}
-                        </Button>
-                      }
-                    />
-                  )}
-                </Panel>
-
-                <Panel
-                  title={t.dash.recentActivity}
-                  icon={<Clock className="size-4" />}
-                  action={
-                    <GoLink
-                      className="inline-flex items-center gap-1 text-meta font-semibold text-[var(--ais-color-accent-indigo)] hover:underline"
-                      to={AUDIT_PATH}
-                    >
-                      {t.dash.viewAll}
-                      <ArrowRight className="size-3.5" />
-                    </GoLink>
-                  }
-                >
-                  {/*
-                    The audit trail, newest first. It loads and fails on its
-                    own: a trail that cannot be read takes this panel's body
-                    and nothing else.
-                  */}
-                  <RecentActivity source={activity} />
-                </Panel>
-              </div>
-
-              <div className="flex flex-col gap-5">
-                <Panel title={t.dash.quickActions} icon={<Zap className="size-4" />}>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <QuickAction
-                      title={t.dash.addStudent}
-                      why={t.dash.addStudentWhy}
-                      icon={<UserPlus className="size-4" />}
-                      tint="academics"
-                      onClick={() => go('/students')}
-                    />
-                    <QuickAction
-                      title={t.dash.addStaff}
-                      why={t.dash.addStaffWhy}
-                      icon={<Users className="size-4" />}
-                      tint="exams"
-                      onClick={() => go('/staff')}
-                    />
-                    <QuickAction
-                      title={t.dash.generateReport}
-                      why={t.dash.generateReportWhy}
-                      icon={<FileText className="size-4" />}
-                      tint="operations"
-                      onClick={() => go('/governance')}
-                    />
-                    <QuickAction
-                      title={t.dash.schoolSettings}
-                      why={t.dash.schoolSettingsWhy}
-                      icon={<SlidersHorizontal className="size-4" />}
-                      tint="finance"
-                      onClick={() => go('/settings')}
-                    />
-                  </div>
-                </Panel>
-
-                <Panel title={t.dash.announcements} icon={<Megaphone className="size-4" />}>
-                  <PanelEmpty
-                    icon={<Megaphone className="size-5" />}
-                    title={t.dash.noAnnouncements}
-                    lead={t.dash.noAnnouncementsLead}
-                  />
-                </Panel>
-              </div>
-            </div>
+                  ) : undefined
+                }
+                icon={lookOf(panel.key).icon}
+                tint={lookOf(panel.key).tint}
+                muted
+              />
+            ))}
           </div>
         ) : null}
       </Screen>
+
+      {/*
+        Outside the Screen, deliberately.
+
+        A failed summary replaces the tiles with an error state, and that must
+        not take the decisions or the other cards with it: the KPIs failing to
+        load is no reason to hide a fee waiver that has been waiting since
+        Friday. Every card below loads, fails and empties on its own, and the
+        server's refusal removes a card rather than showing it empty.
+      */}
+      <div className="grid items-start gap-5 xl:grid-cols-3">
+        <WaitingOnYou approvals={approvals} panels={panels} className="xl:col-span-2" />
+        <EventsCard panels={panels} today={today} />
+
+        {data ? <AttendanceCard points={data.attendance} className="xl:col-span-2" /> : null}
+        <FeeCard panels={panels} />
+
+        <AdmissionsCard panels={panels} />
+        <NoticesCard panels={panels} />
+        <Panel
+          title={t.dash.recentActivity}
+          icon={<Clock className="size-4" />}
+          action={
+            <GoLink className="text-meta font-semibold text-primary hover:underline" to={AUDIT_PATH}>
+              {t.dash.viewAll}
+            </GoLink>
+          }
+        >
+          {/* The audit trail, newest first; it loads and fails on its own. */}
+          <RecentActivity source={activity} />
+        </Panel>
+
+        {canAddStudent || canAddStaff ? (
+          <ListCard title={t.dash.quickActions} icon={<Zap />} className="xl:col-span-3">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {canAddStudent ? (
+                <QuickAction
+                  title={t.dash.addStudent}
+                  why={t.dash.addStudentWhy}
+                  icon={<UserPlus className="size-4" />}
+                  tint="academics"
+                  onClick={() => go('/students')}
+                />
+              ) : null}
+              {canAddStaff ? (
+                <QuickAction
+                  title={t.dash.addStaff}
+                  why={t.dash.addStaffWhy}
+                  icon={<Users className="size-4" />}
+                  tint="exams"
+                  onClick={() => go('/staff')}
+                />
+              ) : null}
+              <QuickAction
+                title={t.dash.generateReport}
+                why={t.dash.generateReportWhy}
+                icon={<FileText className="size-4" />}
+                tint="operations"
+                onClick={() => go('/governance')}
+              />
+              <QuickAction
+                title={t.dash.schoolSettings}
+                why={t.dash.schoolSettingsWhy}
+                icon={<SlidersHorizontal className="size-4" />}
+                tint="finance"
+                onClick={() => go('/settings')}
+              />
+            </div>
+          </ListCard>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -481,6 +427,7 @@ export class DashError extends Error {
 
 const defaultApprovals = apiApprovalSource(api);
 const defaultActivity = apiActivitySource(api);
+const defaultPanels = apiPanelSource(api);
 
 async function fetchSummary(): Promise<DashSummary> {
   const { data, error, response } = await api.GET('/v1/dash/summary', {});
