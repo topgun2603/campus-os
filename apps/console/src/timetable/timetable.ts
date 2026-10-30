@@ -1,3 +1,5 @@
+import { TINTS } from '../ui/tint.js';
+import type { Tint } from '../ui/tint.js';
 import type { Period, TimetableEntry, TimetableProposal } from './timetable.source.js';
 
 /** Sunday off, as the calendar assumes for a campus nobody has set. */
@@ -100,4 +102,33 @@ export function proposalChange(proposal: TimetableProposal, current: readonly Ti
     gaps: proposal.entries.filter((e) => e.teacherStaffId === null).length,
     lessons: proposal.entries.length,
   };
+}
+
+/** Whose week the grid shows: one section's, or one teacher's. */
+export type WeekOf = 'section' | 'teacher';
+
+export interface Subject {
+  id: string;
+  name: string;
+  tint: Tint;
+}
+
+/**
+ * The subjects in the grid, each with its colour. Colours are dealt in name
+ * order across the whole campus, so Science is the same colour in every
+ * section's and every teacher's week; a seventh subject shares a colour with
+ * the first, and its name on the cell still tells them apart.
+ */
+export function subjectsOf(entries: readonly TimetableEntry[]): Subject[] {
+  const seen = new Map<string, string>();
+  for (const e of entries) if (e.subjectId) seen.set(e.subjectId, e.subjectName ?? '');
+  return [...seen]
+    .sort((a, b) => a[1].localeCompare(b[1], 'en') || a[0].localeCompare(b[0]))
+    .map(([id, name], i) => ({ id, name, tint: TINTS[i % TINTS.length] as Tint }));
+}
+
+/** One section's or one teacher's lessons. An empty pick is nobody's: no lessons. */
+export function weekOf(entries: readonly TimetableEntry[], of: WeekOf, id: string): TimetableEntry[] {
+  if (!id) return [];
+  return entries.filter((e) => (of === 'section' ? e.sectionId === id : e.teacherStaffId === id));
 }

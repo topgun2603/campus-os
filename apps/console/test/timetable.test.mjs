@@ -38,6 +38,9 @@ globalThis.ResizeObserver = window.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+window.HTMLElement.prototype.hasPointerCapture ??= () => false;
+window.HTMLElement.prototype.releasePointerCapture ??= () => {};
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let online = true;
@@ -46,7 +49,7 @@ Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { TimetableScreen, timetableStatus, failureText, atLeast } = await import('../dist-test/timetable/TimetableScreen.js');
-const { shownDays, gapsOf, byCell, sectionsOf, teachersOf, weekdayOf, dayName, todayIso, proposalChange, isTeaching } =
+const { shownDays, gapsOf, byCell, sectionsOf, teachersOf, subjectsOf, weekOf, weekdayOf, dayName, todayIso, proposalChange, isTeaching } =
   await import('../dist-test/timetable/timetable.js');
 const { apiTimetableSource, TimetableError } = await import('../dist-test/timetable/timetable.source.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
@@ -54,6 +57,8 @@ const { ModulesProvider } = await import('../dist-test/shell/modules-context.js'
 const { LanguageProvider } = await import('../dist-test/i18n/context.js');
 const { NAV } = await import('../dist-test/shell/nav.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
+const { pickers } = await import('./pick.mjs');
+const { pick, pickDay } = pickers({ act, window });
 
 const t = stringsFor('en');
 const noop = () => undefined;
@@ -236,14 +241,6 @@ const click = (el) =>
     el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
   });
 
-async function choose(el, value) {
-  const setValue = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
-  await act(async () => {
-    setValue.call(el, value);
-    el.dispatchEvent(new window.Event('change', { bubbles: true }));
-  });
-}
-
 /** Reads the grid; ranks and changes with roles_audit. */
 const WRITER = [
   { key: 'student_records', level: 'R' },
@@ -398,26 +395,71 @@ test('the week is drawn: bell rows, open days only, breaks as a band, gaps count
   assert.equal($$('tbody tr').length, 3);
   assert.ok($('tr[data-kind="break"] [data-part="band"]'), 'the break is a band');
   assert.equal($('tr[data-kind="break"] [data-cell]') === null, true, 'no lessons in a break');
-  assert.match($('[data-cell="1:p1"]').textContent, /2 lessons/);
-  assert.match($('[data-part="counts"]').textContent, /4 lessons · 1 gap/);
+  // The grid opens on the first section's week, never a count of lessons per cell.
+  assert.equal($('[data-cell="1:p1"] [data-entry="l1"] [data-part="subject"]').textContent, 'Science');
+  assert.equal($('[data-cell="1:p1"] [data-entry="l1"] [data-part="teacher"]').textContent, 'Ramesh Iyer');
+  assert.doesNotMatch($('[data-part="grid"]').textContent, /\d+ lessons/);
+  assert.equal($('[data-part="counts"]').textContent, '9-B · 2 lessons · 1 gap');
+  assert.equal($('#tt-section').textContent, '9-B');
+  assert.equal($$('[data-part="stat-value"]').map((n) => n.textContent).join(','), '4,2,2,1', 'lessons, sections, teachers, gaps across the campus');
   assert.equal($('[data-panel="gaps"] [data-gap="l2"]') !== null, true, 'the gap is listed');
   assert.match($('[data-panel="gaps"]').textContent, /9-B · Maths · Mon, Period 2/);
   assert.match(text(), /Period 1/);
   await unmount();
 });
 
-test('filtering to a section draws its lessons out, and a gap is marked', async () => {
+test('a section’s week: each lesson in its subject’s colour with its teacher, and a gap is marked', async () => {
   const { $, $$, unmount } = await mount(fakeSource(), { modules: WRITER });
-  await choose($('#tt-section'), 's9b');
-  assert.equal($$('[data-entry]').length, 2);
-  assert.match($('[data-entry="l1"]').textContent, /Science/);
-  assert.match($('[data-entry="l1"]').textContent, /Ramesh Iyer/);
+  assert.deepEqual($$('[data-entry]').map((n) => n.dataset.entry), ['l1', 'l2'], '9-B, the first section');
   assert.match($('[data-entry="l1"]').textContent, /Lab 2/);
   assert.equal($('[data-entry="l2"]').getAttribute('data-gap'), 'true');
   assert.match($('[data-entry="l2"]').textContent, new RegExp(t.timetable.gapBadge));
-  await choose($('#tt-teacher'), 'ramesh');
-  assert.equal($$('[data-entry]').length, 1, 'one teacher’s week of that section');
+  assert.equal($('[data-entry="l2"] [data-part="teacher"]'), null, 'a gap names nobody');
+  // The subject's colour is the same wherever the lesson is drawn, and the legend says which is which.
+  assert.deepEqual($$('[data-part="subject-legend"] [data-subject]').map((n) => n.textContent), ['Maths', 'Science']);
+
+  await pick($('#tt-section'), '9-C');
+  await settleMotion();
+  assert.deepEqual($$('[data-entry]').map((n) => n.dataset.entry).sort(), ['l3', 'l4']);
+  assert.equal($('[data-part="counts"]').textContent, '9-C · 2 lessons · 0 gaps');
   await unmount();
+});
+
+test('a teacher’s week names the class on each lesson, and switching back keeps the section', async () => {
+  const { $, $$, unmount } = await mount(fakeSource(), { modules: WRITER });
+  await click($('[data-tab="teacher"]'));
+  await settleMotion();
+  assert.equal($('[data-tab="teacher"]').getAttribute('aria-selected'), 'true');
+  assert.equal($('#tt-section'), null);
+  assert.equal($('#tt-teacher').textContent, 'Anita Nair', 'the first teacher by name');
+  assert.deepEqual($$('[data-entry]').map((n) => n.dataset.entry).sort(), ['l3', 'l4']);
+  assert.equal($('[data-entry="l3"] [data-part="class"]').textContent, '9-C');
+  assert.equal($('[data-entry="l3"] [data-part="teacher"]'), null, 'it is her own week');
+
+  await pick($('#tt-teacher'), 'Ramesh Iyer');
+  await settleMotion();
+  assert.deepEqual($$('[data-entry]').map((n) => n.dataset.entry), ['l1'], 'a gap is nobody’s lesson');
+  await click($('[data-tab="section"]'));
+  assert.equal($('#tt-section').textContent, '9-B');
+  await unmount();
+});
+
+test('the arrow keys move between the two tabs', async () => {
+  const { $, unmount } = await mount(fakeSource(), { modules: WRITER });
+  await act(async () => {
+    $('[data-tab="section"]').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  });
+  assert.equal($('[data-tab="teacher"]').getAttribute('aria-selected'), 'true');
+  assert.equal(window.document.activeElement, $('[data-tab="teacher"]'));
+  await unmount();
+});
+
+test('subjects are coloured in name order across the campus; a week is one section’s or one teacher’s', () => {
+  const subjects = subjectsOf(GRID.entries);
+  assert.deepEqual(subjects.map((x) => [x.id, x.tint]), [['mat', 'blue'], ['sci', 'green']]);
+  assert.deepEqual(weekOf(GRID.entries, 'section', 's9c').map((e) => e.id), ['l3', 'l4']);
+  assert.deepEqual(weekOf(GRID.entries, 'teacher', 'ramesh').map((e) => e.id), ['l1']);
+  assert.deepEqual(weekOf(GRID.entries, 'section', ''), [], 'nobody chosen is nobody’s week');
 });
 
 test('a grid with no gaps says so', async () => {
@@ -455,19 +497,17 @@ test('covers: the day’s covers are asked for the campus and the day, with thei
   await unmount();
 });
 
-test('covers: none that day says so; a day that does not exist is refused before a request', async () => {
+test('covers: none that day says so; another day is chosen on the date picker and asked for', async () => {
   const source = fakeSource({ covers: [] });
   const { $, unmount } = await mount(source, { modules: WRITER });
   assert.equal($('[data-part="no-covers"]').textContent, t.timetable.noCovers);
-  const before = source.calls.covers.length;
-  const day = $('#tt-cover-day');
-  const setValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-  await act(async () => {
-    setValue.call(day, '2026-02-30');
-    day.dispatchEvent(new window.Event('input', { bubbles: true }));
-  });
-  assert.equal($('[data-part="bad-day"]').textContent, t.timetable.coverBadDate);
-  assert.equal(source.calls.covers.length, before, 'no request for a day that is not');
+  const next = new Date();
+  next.setDate(next.getDate() + 3);
+  const day = todayIso(next);
+  await pickDay($('#tt-cover-day'), day);
+  await settle();
+  assert.equal(source.calls.covers.at(-1)[1], day);
+  assert.equal($('#tt-cover-day').dataset.value, day);
   await unmount();
 });
 

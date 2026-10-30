@@ -1,16 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { BookOpen, GraduationCap, UserRound, UserX, Users } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Card, CardDescription, CardTitle, Label } from '../ui/index.js';
+import {
+  Badge,
+  Card,
+  CardDescription,
+  CardTitle,
+  Label,
+  Select,
+  StatCard,
+  StatRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Tabs,
+  tintSolid,
+  tintWash,
+} from '../ui/index.js';
+import type { Tint } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
-import { byCell, dayName, gapsOf, isTeaching, sectionsOf, shownDays, teachersOf } from './timetable.js';
+import { byCell, dayName, gapsOf, isTeaching, sectionsOf, shownDays, subjectsOf, teachersOf, weekOf } from './timetable.js';
+import type { Subject, WeekOf } from './timetable.js';
 import { TimetableError } from './timetable.source.js';
 import type { Period, TimetableEntry, TimetableGrid, TimetableSource } from './timetable.source.js';
-import { ease, failureText, selectClass } from './shared.js';
+import { ease, failureText } from './shared.js';
 import { CoversPanel } from './CoversPanel.js';
 import { ResolvePanel } from './ResolvePanel.js';
 
@@ -104,6 +125,8 @@ export function TimetableScreen({ source }: { source: TimetableSource }) {
   const [failure, setFailure] = useState<number | null>(null);
   const [offline, setOffline] = useState(isOffline);
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  /** Whose week is drawn. A grid of every section at once could only count lessons, so one is always chosen. */
+  const [of, setOf] = useState<WeekOf>('section');
   const [sectionId, setSectionId] = useState('');
   const [teacherId, setTeacherId] = useState('');
   /** Bumped when a committed proposal has replaced the grid, so the side panels re-read. */
@@ -157,10 +180,18 @@ export function TimetableScreen({ source }: { source: TimetableSource }) {
   const entries = grid?.entries ?? [];
   const sections = sectionsOf(entries);
   const teachers = teachersOf(entries);
-  const shown = entries.filter(
-    (e) => (!sectionId || e.sectionId === sectionId) && (!teacherId || e.teacherStaffId === teacherId),
-  );
-  const gaps = gapsOf(shown);
+  const subjects = subjectsOf(entries);
+  // The pick falls back to the first in the list, so the grid opens on a real week, not an empty one.
+  const chosenSection = sections.some((x) => x.id === sectionId) ? sectionId : (sections[0]?.id ?? '');
+  const chosenTeacher = teachers.some((x) => x.id === teacherId) ? teacherId : (teachers[0]?.id ?? '');
+  const chosen = of === 'section' ? chosenSection : chosenTeacher;
+  const shown = weekOf(entries, of, chosen);
+  const chosenName =
+    of === 'section'
+      ? (sections.find((x) => x.id === chosen)?.label ?? '')
+      : (teachers.find((x) => x.id === chosen)?.name ?? '');
+  /** The campus's gaps, whoever's week is drawn: a gap in 9-C is not fixed by looking at 9-B. */
+  const gaps = gapsOf(entries);
   const periods = grid?.periods ?? [];
   const days = shownDays(offDays, entries);
 
@@ -191,66 +222,93 @@ export function TimetableScreen({ source }: { source: TimetableSource }) {
               </p>
             ) : null}
 
+            <StatRow>
+              <StatCard label={t.calendarsUi.tt.statLessons} value={entries.length.toLocaleString('en-IN')} note={t.calendarsUi.tt.lessonsNote} icon={<BookOpen />} tint="blue" />
+              <StatCard label={t.calendarsUi.tt.statSections} value={sections.length.toLocaleString('en-IN')} note={t.calendarsUi.tt.sectionsNote} icon={<Users />} tint="teal" />
+              <StatCard label={t.calendarsUi.tt.statTeachers} value={teachers.length.toLocaleString('en-IN')} note={t.calendarsUi.tt.teachersNote} icon={<GraduationCap />} tint="purple" />
+              <StatCard label={t.calendarsUi.tt.statGaps} value={gaps.length.toLocaleString('en-IN')} note={t.calendarsUi.tt.gapsNote} icon={<UserX />} tint={gaps.length > 0 ? 'rose' : 'green'} />
+            </StatRow>
+
             <Card pad="default" className="flex flex-col gap-3" data-panel="grid">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <CardTitle>{t.timetable.gridTitle}</CardTitle>
                   <CardDescription>{t.timetable.gridLead}</CardDescription>
                 </div>
-                <div className="flex flex-wrap gap-3">
-                  {tenant.branches.length > 1 ? (
-                    <Filter label={t.timetable.campus} id="tt-campus">
-                      <select
-                        id="tt-campus"
-                        className={selectClass}
-                        value={branchId}
-                        onChange={(e) => {
-                          setBranchId(e.target.value);
-                          setSectionId('');
-                          setTeacherId('');
-                        }}
-                      >
-                        {tenant.branches.map((b) => (
-                          <option key={b.id} value={b.id}>
-                            {b.name}
-                          </option>
-                        ))}
-                      </select>
-                    </Filter>
-                  ) : null}
+                {tenant.branches.length > 1 ? (
+                  <Filter label={t.timetable.campus} id="tt-campus">
+                    <Select
+                      id="tt-campus"
+                      label={t.timetable.campus}
+                      className="w-[12rem]"
+                      value={branchId}
+                      onChange={(next) => {
+                        setBranchId(next);
+                        setSectionId('');
+                        setTeacherId('');
+                      }}
+                      options={tenant.branches.map((b) => ({ value: b.id, label: b.name }))}
+                    />
+                  </Filter>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap items-end gap-3">
+                <Tabs
+                  label={t.calendarsUi.tt.weekOf}
+                  value={of}
+                  onChange={setOf}
+                  items={[
+                    { value: 'section', label: t.calendarsUi.tt.bySection, icon: <Users aria-hidden="true" /> },
+                    { value: 'teacher', label: t.calendarsUi.tt.byTeacher, icon: <UserRound aria-hidden="true" /> },
+                  ]}
+                />
+                {of === 'section' ? (
                   <Filter label={t.timetable.section} id="tt-section">
-                    <select id="tt-section" className={selectClass} value={sectionId} onChange={(e) => setSectionId(e.target.value)}>
-                      <option value="">{t.timetable.allSections}</option>
-                      {sections.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
+                    <Select
+                      id="tt-section"
+                      label={t.timetable.section}
+                      className="w-[12rem]"
+                      value={chosenSection}
+                      onChange={setSectionId}
+                      placeholder={t.calendarsUi.tt.pickSection}
+                      options={sections.map((x) => ({ value: x.id, label: x.label }))}
+                    />
                   </Filter>
+                ) : (
                   <Filter label={t.timetable.teacher} id="tt-teacher">
-                    <select id="tt-teacher" className={selectClass} value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
-                      <option value="">{t.timetable.allTeachers}</option>
-                      {teachers.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
+                    <Select
+                      id="tt-teacher"
+                      label={t.timetable.teacher}
+                      className="w-[14rem]"
+                      value={chosenTeacher}
+                      onChange={setTeacherId}
+                      placeholder={t.calendarsUi.tt.pickTeacher}
+                      options={teachers.map((x) => ({ value: x.id, label: x.name }))}
+                    />
                   </Filter>
-                </div>
+                )}
               </div>
               <p className="m-0 text-meta text-muted-foreground" data-part="counts">
-                {t.timetable.lessons(shown.length)} · {t.timetable.gaps(gaps.length)}
+                {chosenName ? `${chosenName} · ` : ''}
+                {t.timetable.lessons(shown.length)} · {t.timetable.gaps(gapsOf(shown).length)}
               </p>
-              <Grid
-                periods={periods}
-                days={days}
-                entries={shown}
-                detail={sectionId !== '' || teacherId !== ''}
-                locale={locale}
-                t={t}
-              />
+              {chosen && shown.length === 0 ? (
+                <p className="m-0 text-body text-muted-foreground" data-part="nothing-for">
+                  {t.calendarsUi.tt.nothingFor(chosenName)}
+                </p>
+              ) : null}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={`${of}:${chosen}`}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.16, ease }}
+                >
+                  <Grid periods={periods} days={days} entries={shown} of={of} subjects={subjects} locale={locale} t={t} />
+                </motion.div>
+              </AnimatePresence>
+              <SubjectLegend subjects={subjects} t={t} />
             </Card>
 
             <Card pad="default" className="flex flex-col gap-3" data-panel="gaps">
@@ -330,121 +388,148 @@ function Filter({ label, id, children }: { label: string; id: string; children: 
   );
 }
 
-/** Periods down, days across. A break is a band; a teaching period holds the lessons. */
+/** Which colour is which subject, under the week. */
+function SubjectLegend({ subjects, t }: { subjects: readonly Subject[]; t: Strings }) {
+  if (subjects.length === 0) return null;
+  return (
+    <ul className="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1 p-0 text-meta text-muted-foreground" aria-label={t.calendarsUi.tt.subjectLegend} data-part="subject-legend">
+      {subjects.map((s) => (
+        <li key={s.id} className="flex items-center gap-1.5" data-subject={s.id}>
+          <span aria-hidden="true" className={cn('size-2.5 rounded-full', tintSolid({ tint: s.tint }))} />
+          {s.name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Periods down, days across. A break is a band; a teaching period holds the lesson itself. */
 function Grid({
   periods,
   days,
   entries,
-  detail,
+  of,
+  subjects,
   locale,
   t,
 }: {
   periods: readonly Period[];
   days: readonly number[];
   entries: readonly TimetableEntry[];
-  /** One section's or one teacher's week: each lesson drawn out. Otherwise a count per cell. */
-  detail: boolean;
+  /** A section's week names the teacher on each lesson; a teacher's names the class. */
+  of: WeekOf;
+  subjects: readonly Subject[];
   locale: string;
   t: Strings;
 }) {
   const cells = byCell(entries);
+  const tintOf = (id: string | null | undefined): Tint | null => subjects.find((s) => s.id === id)?.tint ?? null;
   return (
-    <div className="overflow-x-auto" data-part="grid-scroll">
-      <table className="w-full min-w-[640px] border-collapse text-body" data-part="grid">
-        <thead>
-          <tr>
-            <th scope="col" className="w-[132px] border-b border-border p-2 text-left text-meta font-semibold text-muted-foreground" />
+    <div className="overflow-x-auto rounded-inner border border-border" data-part="grid-scroll">
+      <Table className="min-w-[720px] table-fixed" data-part="grid">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead scope="col" className="w-[128px]" />
             {days.map((d) => (
-              <th
-                key={d}
-                scope="col"
-                className="border-b border-border p-2 text-left text-meta font-semibold text-muted-foreground"
-                data-day={d}
-              >
+              <TableHead key={d} scope="col" data-day={d}>
                 {dayName(d, locale)}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {periods.map((p) => (
-            <tr key={p.id} data-period={p.id} data-kind={p.kind}>
-              <th scope="row" className="border-b border-border p-2 text-left align-top">
+            <TableRow key={p.id} data-period={p.id} data-kind={p.kind} className="hover:bg-transparent">
+              <th scope="row" className="border-r border-border p-2 text-left align-top">
                 <span className="block text-row-title font-semibold">{p.name}</span>
-                <span className="block text-meta text-muted-foreground">
+                <span className="block text-meta tabular-nums text-muted-foreground">
                   {p.startsAt}–{p.endsAt}
                 </span>
               </th>
               {isTeaching(p) ? (
-                days.map((d) => {
-                  const here = cells.get(`${d}:${p.id}`) ?? [];
-                  return (
-                    <td key={d} className="border-b border-border p-1.5 align-top" data-cell={`${d}:${p.id}`}>
-                      <Cell lessons={here} detail={detail} t={t} />
-                    </td>
-                  );
-                })
+                days.map((d) => (
+                  <TableCell key={d} className="p-1.5 align-top" data-cell={`${d}:${p.id}`}>
+                    <Cell lessons={cells.get(`${d}:${p.id}`) ?? []} of={of} tintOf={tintOf} t={t} />
+                  </TableCell>
+                ))
               ) : (
-                <td
+                <TableCell
                   colSpan={days.length}
-                  className="border-b border-border bg-[var(--ais-state-loading-bg)] p-2 text-meta text-muted-foreground"
+                  className="bg-[var(--ais-state-loading-bg)] p-2 text-center text-meta text-muted-foreground"
                   data-part="band"
                 >
                   {t.timetable.breakRow}
-                </td>
+                </TableCell>
               )}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
 
-function Cell({ lessons, detail, t }: { lessons: readonly TimetableEntry[]; detail: boolean; t: Strings }) {
+/**
+ * One period on one day: the lesson in its subject's colour, with the class
+ * and the teacher. A gap - no teacher - is rose and says so. Two lessons in one
+ * teacher's cell is a clash, and both are drawn.
+ */
+function Cell({
+  lessons,
+  of,
+  tintOf,
+  t,
+}: {
+  lessons: readonly TimetableEntry[];
+  of: WeekOf;
+  tintOf: (subjectId: string | null | undefined) => Tint | null;
+  t: Strings;
+}) {
   if (lessons.length === 0) {
-    return <span className="text-meta text-muted-foreground">{t.timetable.free}</span>;
-  }
-  const gaps = gapsOf(lessons).length;
-  if (!detail) {
-    return (
-      <motion.div
-        className="flex flex-wrap items-center gap-1.5"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.18 }}
-      >
-        <span className="text-meta">{t.timetable.lessons(lessons.length)}</span>
-        {gaps > 0 ? <Badge tone="highRisk">{t.timetable.gaps(gaps)}</Badge> : null}
-      </motion.div>
-    );
+    return <span className="block px-2 py-1.5 text-meta text-[var(--ais-color-text-faint)]">{t.timetable.free}</span>;
   }
   return (
-    <div className="flex flex-col gap-1.5">
-      {lessons.map((l) => (
-        <motion.div
-          key={l.id}
-          className={cn(
-            'rounded-inner border bg-card px-2 py-1.5',
-            l.teacherStaffId === null ? 'border-[var(--ais-pill-high-risk-ink)]' : 'border-border',
-          )}
-          initial={{ opacity: 0, y: 3 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.16, ease }}
-          data-entry={l.id}
-          data-gap={l.teacherStaffId === null ? 'true' : undefined}
-        >
-          <span className="block text-meta font-semibold">
-            {l.sectionLabel} · {l.subjectName ?? t.timetable.noSubject}
-          </span>
-          {l.teacherStaffId === null ? (
-            <Badge tone="highRisk">{t.timetable.gapBadge}</Badge>
-          ) : (
-            <span className="block text-meta text-muted-foreground">{l.teacherName}</span>
-          )}
-          {l.room ? <span className="block text-meta text-muted-foreground">{l.room}</span> : null}
-        </motion.div>
-      ))}
+    <div className="flex flex-col gap-1">
+      {lessons.map((l) => {
+        const gap = l.teacherStaffId === null;
+        const tint = tintOf(l.subjectId);
+        return (
+          <div
+            key={l.id}
+            className={cn(
+              'flex flex-col gap-0.5 rounded-inner px-2 py-1.5',
+              gap
+                ? cn(tintWash({ tint: 'rose' }), 'border border-dashed border-current')
+                : tint
+                  ? tintWash({ tint })
+                  : 'bg-muted',
+            )}
+            data-entry={l.id}
+            data-subject={l.subjectId ?? undefined}
+            data-gap={gap ? 'true' : undefined}
+          >
+            <span className="truncate text-meta font-bold" data-part="subject">
+              {l.subjectName ?? t.timetable.noSubject}
+            </span>
+            {/* A section's week already says which class; a teacher's needs it. */}
+            {of === 'teacher' ? (
+              <span className="truncate text-meta" data-part="class">
+                {l.sectionLabel}
+              </span>
+            ) : null}
+            {gap ? (
+              <Badge tone="highRisk" className="w-fit">
+                {t.timetable.gapBadge}
+              </Badge>
+            ) : of === 'section' ? (
+              <span className="truncate text-meta" data-part="teacher">
+                {l.teacherName}
+              </span>
+            ) : null}
+            {l.room ? <span className="truncate text-meta opacity-80">{l.room}</span> : null}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -453,6 +538,14 @@ function Cell({ lessons, detail, t }: { lessons: readonly TimetableEntry[]; deta
 export function TimetableSkeleton() {
   return (
     <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Card key={i} pad="default" className="flex flex-col gap-2">
+            <Skeleton width="50%" height={12} />
+            <Skeleton width="40%" height={26} />
+          </Card>
+        ))}
+      </div>
       <Card pad="default" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-2">

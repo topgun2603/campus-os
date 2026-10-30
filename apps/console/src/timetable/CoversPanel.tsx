@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Skeleton } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, DatePicker, Label } from '../ui/index.js';
 import type { Strings } from '../i18n/strings.js';
 import { dayName, todayIso, weekdayOf } from './timetable.js';
 import { ease, failureText } from './shared.js';
@@ -45,12 +45,10 @@ export function CoversPanel({
   const [day, setDay] = useState(todayIso);
   const [covers, setCovers] = useState<Substitution[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const valid = weekdayOf(day) !== null;
 
   const token = useRef(0);
   const load = useCallback(
     (quiet: boolean) => {
-      if (!valid) return;
       const mine = ++token.current;
       if (!quiet) {
         setCovers(null);
@@ -66,7 +64,7 @@ export function CoversPanel({
           setFailed(failureText(t, e, t.timetable.failed));
         });
     },
-    [source, branchId, day, valid, t],
+    [source, branchId, day, t],
   );
   // `gridVersion` is a dependency on purpose: a committed week can remove the lesson a cover was for.
   useEffect(() => load(false), [load, gridVersion]);
@@ -80,21 +78,21 @@ export function CoversPanel({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="tt-cover-day">{t.timetable.coversDate}</Label>
-          <Input
+          <DatePicker
             id="tt-cover-day"
-            type="date"
+            className="w-[12rem]"
+            label={t.timetable.coversDate}
+            locale={locale}
+            placeholder={t.calendarsUi.pickDate}
             value={day}
-            aria-invalid={valid ? undefined : true}
-            onChange={(e) => setDay(e.target.value)}
+            onChange={(next) => {
+              if (next) setDay(next);
+            }}
           />
         </div>
       </div>
 
-      {!valid ? (
-        <p role="alert" className="m-0 text-body text-destructive" data-part="bad-day">
-          {t.timetable.coverBadDate}
-        </p>
-      ) : failed ? (
+      {failed ? (
         <div className="flex flex-wrap items-center gap-3" data-part="covers-error">
           <p role="alert" className="m-0 text-body text-destructive">
             {offline ? t.timetable.offline : failed}

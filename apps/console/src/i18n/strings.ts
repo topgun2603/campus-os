@@ -2122,9 +2122,12 @@ export interface Strings {
     forWhom: (who: string) => string;
     moreChips: (n: number) => string;
     tt: {
-      allSectionsHint: string;
-      drillDown: (label: string) => string;
-      lessonsInCell: (n: number) => string;
+      weekOf: string;
+      bySection: string;
+      byTeacher: string;
+      pickSection: string;
+      pickTeacher: string;
+      nothingFor: (who: string) => string;
       statLessons: string;
       statSections: string;
       statTeachers: string;
@@ -3001,7 +3004,6 @@ export interface Strings {
     coversLead: string;
     coversDate: string;
     noCovers: string;
-    coverBadDate: string;
     coverOf: (absent: string) => string;
     status: { unassigned: string; assigned: string; cancelled: string };
     coveredBy: (name: string) => string;
@@ -6649,9 +6651,12 @@ const en: Strings = {
     forWhom: (who) => `For ${who}`,
     moreChips: (n) => `+${n} more`,
     tt: {
-      allSectionsHint: 'Showing every section. Pick a section or a teacher to see each lesson in full.',
-      drillDown: (label) => `Open ${label}`,
-      lessonsInCell: (n) => `${n} lessons`,
+      weekOf: 'Show the week of',
+      bySection: 'A section',
+      byTeacher: 'A teacher',
+      pickSection: 'Choose a section',
+      pickTeacher: 'Choose a teacher',
+      nothingFor: (who) => `${who} has no lessons in this timetable.`,
       statLessons: 'Lessons a week',
       statSections: 'Sections',
       statTeachers: 'Teachers',
@@ -6836,7 +6841,6 @@ const en: Strings = {
     coversLead: 'Lessons that need somebody to take them on one day. Approving a teacher’s leave raises the ones it leaves open.',
     coversDate: 'Day',
     noCovers: 'No covers are needed on this day.',
-    coverBadDate: 'Choose a day that exists.',
     coverOf: (absent) => `Covering for ${absent}`,
     status: { unassigned: 'Needs a cover', assigned: 'Covered', cancelled: 'Cancelled' },
     coveredBy: (name) => `Covered by ${name}`,
@@ -10530,9 +10534,12 @@ const hi: Strings = {
     forWhom: (who) => `${who} के लिए`,
     moreChips: (n) => `+${n} और`,
     tt: {
-      allSectionsHint: 'सभी अनुभाग दिख रहे हैं। हर पाठ देखने के लिए अनुभाग या शिक्षक चुनें।',
-      drillDown: (label) => `${label} खोलें`,
-      lessonsInCell: (n) => `${n} पाठ`,
+      weekOf: 'किसका सप्ताह दिखाएँ',
+      bySection: 'एक अनुभाग',
+      byTeacher: 'एक शिक्षक',
+      pickSection: 'अनुभाग चुनें',
+      pickTeacher: 'शिक्षक चुनें',
+      nothingFor: (who) => `${who} का इस समय-सारणी में कोई पाठ नहीं है।`,
       statLessons: 'प्रति सप्ताह पाठ',
       statSections: 'अनुभाग',
       statTeachers: 'शिक्षक',
@@ -10717,7 +10724,6 @@ const hi: Strings = {
     coversLead: 'वे कक्षाएँ जिन्हें एक दिन कोई और लेगा। शिक्षक की छुट्टी स्वीकार होने पर खुली रह गई कक्षाएँ यहाँ आ जाती हैं।',
     coversDate: 'दिन',
     noCovers: 'इस दिन किसी विकल्प की ज़रूरत नहीं है।',
-    coverBadDate: 'ऐसा दिन चुनें जो कैलेंडर में हो।',
     coverOf: (absent) => `${absent} की जगह`,
     status: { unassigned: 'विकल्प चाहिए', assigned: 'विकल्प तय', cancelled: 'रद्द' },
     coveredBy: (name) => `${name} लेंगे`,
