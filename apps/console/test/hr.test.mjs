@@ -383,7 +383,7 @@ test('a record is corrected, left, and deleted through the staff routes', async 
   assert.deepEqual(calls[1], ['DELETE', '/v1/staff/{id}', 'p1', { reason: 'Entered twice' }]);
 });
 
-test('a refused delete carries the server's own sentence, so the form can say why', async () => {
+test('a refused delete carries the server’s own sentence, so the form can say why', async () => {
   const client = {
     DELETE: () =>
       Promise.resolve({
