@@ -209,8 +209,8 @@ async function buildSchool() {
   // The rival is onboarded from the start; the school under test is not,
   // because the first thing tested is that it cannot collect.
   await owner.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-     VALUES ($1, 'razorpay', 'acc_rival', 'active')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', 'acc_rival', 'active', 'activated', 'acc_rival', now())`,
     [rival.tenant],
   );
 }
@@ -345,8 +345,8 @@ test('a school with no linked account can be invoiced and cannot collect', async
 
 test('an account the aggregator has not activated cannot collect either', async () => {
   await owner.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-     VALUES ($1, 'razorpay', 'acc_payschool', 'pending')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', 'acc_payschool', 'pending', 'activated', 'acc_payschool', now())`,
     [id.tenant],
   );
   const before = ordersSent();

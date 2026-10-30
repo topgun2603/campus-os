@@ -180,8 +180,8 @@ test('a school nobody has onboarded does not fail the cycle', async () => {
 
 test('once there is an account, a pass records what arrived', async () => {
   await owner.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-     VALUES ($1, 'razorpay', 'acc_cycle', 'active')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', 'acc_cycle', 'active', 'activated', 'acc_cycle', now())`,
     [id.tenant],
   );
   await collected(250000, 'order_one');

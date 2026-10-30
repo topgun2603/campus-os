@@ -274,7 +274,7 @@ async function buildRival() {
   const roleId = await role(id.rival.tenant, 'principal', { alumni: 'W', donations: 'A', invoicing_payments: 'A' });
   await q('INSERT INTO role_grant (tenant_id, user_id, role_id) VALUES ($1, $2, $3)', [id.rival.tenant, users.rival, roleId]);
   await q(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status) VALUES ($1, 'razorpay', 'acc_rival', 'active')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at) VALUES ($1, 'razorpay', 'acc_rival', 'active', 'activated', 'acc_rival', now())`,
     [id.rival.tenant],
   );
   id.rival.alumnus = (
@@ -565,7 +565,7 @@ test('an online donation opens an order to the school’s own linked account, wi
   assert.equal((await q("SELECT count(*)::int AS n FROM donation WHERE tenant_id = $1 AND mode = 'online'", [id.tenant])).n, 0);
 
   await q(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status) VALUES ($1, 'razorpay', 'acc_school', 'active')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at) VALUES ($1, 'razorpay', 'acc_school', 'active', 'activated', 'acc_school', now())`,
     [id.tenant],
   );
   const opened = await call('POST', 'donations/checkout', 'accounts', { body: body() });

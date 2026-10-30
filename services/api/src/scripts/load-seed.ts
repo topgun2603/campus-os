@@ -224,8 +224,10 @@ async function buildSchool(client: PoolClient, school: number): Promise<School> 
    * names nothing at any real aggregator.
    */
   await client.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, account_label, status)
-     VALUES ($1, 'razorpay', $2, $3, 'active')
+    // Synthetic, against the stub aggregator: its word is written with it (0205).
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, account_label, status,
+                                 aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', $2, $3, 'active', 'activated', $2, now())
      ON CONFLICT (tenant_id) DO NOTHING`,
     [tenantId, `acc_loadstub${pad(school, 4)}`, `${label} (synthetic)`],
   );

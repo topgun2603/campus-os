@@ -235,8 +235,8 @@ async function school(auth, slug, name, { gstin: registered, state, account, sup
   ).rows[0].id;
   await owner.query('UPDATE tenant SET gstin = $2, state_code = $3 WHERE id = $1', [tenantId, registered, state]);
   await owner.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-     VALUES ($1, 'razorpay', $2, 'active')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', $2, 'active', 'activated', $2, now())`,
     [tenantId, account],
   );
   await owner.query(

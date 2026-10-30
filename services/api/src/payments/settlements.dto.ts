@@ -40,10 +40,12 @@ export class SetPayoutAccount {
     enum: ['pending', 'active', 'suspended'],
     default: 'pending',
     description:
-      'Whether the aggregator has finished KYC and will actually pay out. Separate ' +
-      'from holding an id, because the gap between the two is days. Only an active ' +
-      'account collects: every order carries a transfer to it, and a school whose ' +
-      'account is pending or suspended can raise invoices but cannot open a payment.',
+      'Whether the account collects. Only an active account does: every order carries ' +
+      'a transfer to it, and a school whose account is pending or suspended can raise ' +
+      'invoices but cannot open a payment. Active is accepted only where Razorpay says ' +
+      'this linked account is activated - it is asked at the time, and its earlier word ' +
+      'stands when it cannot be - and is otherwise refused (409, or 503 when Razorpay ' +
+      'cannot be asked and has never said so). Pending and suspended are always accepted.',
   })
   @IsOptional()
   @IsIn(['pending', 'active', 'suspended'])
@@ -73,6 +75,20 @@ export class PayoutAccount {
       'open a payment at all.',
   })
   payingOut!: boolean;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'activated',
+    description:
+      'What Razorpay last said about this linked account - activated, under_review, ' +
+      'needs_clarification, suspended, rejected - from its account webhook or from ' +
+      'asking it. Null until it has said anything. The account is active only while ' +
+      'this is activated; anything else drops an active account to pending.',
+  })
+  aggregatorStatus!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, format: 'date-time' })
+  aggregatorStatusAt!: string | null;
 }
 
 /**

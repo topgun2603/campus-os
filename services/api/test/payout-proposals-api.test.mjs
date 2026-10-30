@@ -49,6 +49,13 @@ test.before(async () => {
     request.on('end', () => {
       stub.calls.push({ method: request.method, url: request.url, body });
       response.setHeader('content-type', 'application/json');
+      // Route's word about a linked account (S2-PAY-19): activated unless a
+      // test says otherwise for that account.
+      const asked = /^\/v2\/accounts\/(acc_[A-Za-z0-9_]+)$/.exec(request.url ?? '');
+      if (request.method === 'GET' && asked) {
+        response.end(JSON.stringify({ id: asked[1], status: stub.route?.[asked[1]] ?? 'activated' }));
+        return;
+      }
       if (request.method === 'POST' && request.url === '/orders') {
         const sent = JSON.parse(body);
         response.end(
@@ -149,8 +156,8 @@ async function buildSchool(auth, into, slug, account, people) {
   );
   into.feeHead = head.rows[0].id;
   await owner.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, account_label, status)
-     VALUES ($1, 'razorpay', $2, 'The old bank', 'active')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, account_label, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', $2, 'The old bank', 'active', 'activated', $2, now())`,
     [into.tenant, account],
   );
 
@@ -232,7 +239,10 @@ const reset = async () => {
       WHERE state = 'pending'`,
   );
   await owner.query(
-    "UPDATE payout_account SET provider_account_ref = $2, status = 'active' WHERE tenant_id = $1",
+    `UPDATE payout_account
+        SET provider_account_ref = $2, status = 'active',
+            aggregator_status = 'activated', aggregator_account_ref = $2, aggregator_status_at = now()
+      WHERE tenant_id = $1`,
     [school.tenant, OLD],
   );
 };

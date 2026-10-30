@@ -243,8 +243,8 @@ async function buildSchool() {
 
   // Onboarded with the aggregator, so it can collect (S2-PAY-05).
   await owner.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-     VALUES ($1, 'razorpay', 'acc_autopay', 'active')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', 'acc_autopay', 'active', 'activated', 'acc_autopay', now())`,
     [id.tenant],
   );
 

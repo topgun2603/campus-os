@@ -215,6 +215,24 @@ export class DatabaseService implements OnModuleDestroy {
   }
 
   /**
+   * A school's payout account from its linked account id, for Route's
+   * `account.*` webhook (S2-PAY-19, 0205): one opaque id in, a row and a
+   * school out. Creators' accounts are not answered; theirs are found through
+   * the platform's KYC queue.
+   */
+  async resolvePayoutAccountByRef(
+    provider: string,
+    ref: string,
+  ): Promise<{ id: string; tenantId: string } | null> {
+    const { rows } = await this.getPool().query<{ id: string; tenant_id: string }>(
+      'SELECT id, tenant_id FROM app_resolve_payout_account($1, $2)',
+      [provider, ref],
+    );
+    const row = rows[0];
+    return row ? { id: row.id, tenantId: row.tenant_id } : null;
+  }
+
+  /**
    * The same, from a captured attempt's id (`pay_...`) rather than the
    * order's, for a transfer webhook whose source names the attempt
    * (S2-PAY-07). The same SECURITY DEFINER shape: one opaque id in, a row

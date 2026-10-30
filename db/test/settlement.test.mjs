@@ -84,8 +84,8 @@ async function school() {
 
 const account = (s, over = {}) =>
   db.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, account_label, status)
-     VALUES ($1, 'razorpay', $2, $3, $4) RETURNING id`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, account_label, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', $2, $3, $4, 'activated', $2, now()) RETURNING id`,
     [
       s.tenant,
       'ref' in over ? over.ref : `acc_${randomUUID().slice(0, 12)}`,

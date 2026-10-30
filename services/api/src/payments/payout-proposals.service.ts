@@ -9,7 +9,9 @@ import { isImpersonated } from '../authz/scope.service';
 import { DatabaseService } from '../database/database.service';
 import type { AuditRecorder } from '../database/audit';
 import { currentContext } from '../database/tenant-context';
-import { SettlementsService } from './settlements.service';
+import { activationStands, refuseActivation, WORD_COLUMNS } from './payout-word';
+import type { Heard, WordRow } from './payout-word';
+import { SettlementsService, wordAbout, writeAccount } from './settlements.service';
 import type { PayoutAccount, PayoutAccountProposal, SetPayoutAccount } from './settlements.dto';
 
 const PROVIDER = 'razorpay';
@@ -186,13 +188,27 @@ export class PayoutProposalsService {
    * is locked next, so an order being opened against the old account
    * finishes first (its `FOR SHARE`) and names the account it was opened
    * under.
+   *
+   * Two people agreeing is still not the aggregator's word (S2-PAY-19): a
+   * proposal to make an account active asks Route first, and is approved
+   * only if Route says that linked account is activated. Otherwise it is
+   * refused and stays pending - propose it as pending instead, and it becomes
+   * active by itself when Route activates it.
    */
   async approve(id: string): Promise<PayoutAccount> {
     refuseSupportSession();
     const { userId, actorLabel } = caller();
 
+    // Asked before the transaction, never inside it: a slow aggregator must
+    // not hold the account's row lock.
+    const asked = await this.read(id);
+    const heard =
+      asked.state === 'pending' && asked.accountStatus === 'active'
+        ? await this.settlements.ask(asked.providerAccountRef)
+        : null;
+
     const outcome = await this.db
-      .mutate(async (client, audit): Promise<'approved' | 'lapsed'> => {
+      .mutate(async (client, audit): Promise<'approved' | 'lapsed' | Heard> => {
         const proposal = await this.locked(client, id);
 
         if (proposal.state !== 'pending') {
@@ -208,26 +224,28 @@ export class PayoutProposalsService {
           );
         }
 
-        const { rows } = await client.query<{ provider_account_ref: string; status: string }>(
-          'SELECT provider_account_ref, status FROM payout_account FOR UPDATE',
+        const { rows } = await client.query<WordRow>(
+          `SELECT ${WORD_COLUMNS} FROM payout_account FOR UPDATE`,
         );
         const before = rows[0] ?? null;
 
-        await client.query(
-          `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, account_label, status)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4)
-           ON CONFLICT (tenant_id) DO UPDATE
-              SET provider = excluded.provider,
-                  provider_account_ref = excluded.provider_account_ref,
-                  account_label = excluded.account_label,
-                  status = excluded.status`,
-          [
-            proposal.provider,
-            proposal.provider_account_ref,
-            proposal.account_label,
-            proposal.account_status,
-          ],
-        );
+        const word = wordAbout(rows[0], proposal.provider_account_ref, heard);
+        if (proposal.account_status === 'active') {
+          const otherwise = await activationStands(
+            client,
+            audit,
+            rows[0],
+            word,
+            heard ?? { kind: 'unreachable', detail: 'not asked' },
+          );
+          if (otherwise) return otherwise;
+        }
+        await writeAccount(client, {
+          ref: proposal.provider_account_ref,
+          label: proposal.account_label,
+          status: proposal.account_status,
+          word,
+        });
 
         await client.query(
           `UPDATE payout_account_proposal
@@ -268,6 +286,7 @@ export class PayoutProposalsService {
           after: {
             providerAccountRef: proposal.provider_account_ref,
             status: proposal.account_status,
+            aggregatorStatus: word?.status ?? null,
             proposal: id,
           },
         });
@@ -290,6 +309,8 @@ export class PayoutProposalsService {
         'That proposal lapsed: it was not approved within seven days. Propose it again.',
       );
     }
+    // Committed with Route's word, then refused; the proposal stays pending.
+    if (outcome !== 'approved') refuseActivation(outcome);
 
     const saved = await this.settlements.account();
     if (!saved) throw new NotFoundException('The payout account could not be saved.');

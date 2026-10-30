@@ -695,6 +695,18 @@ export class Razorpay {
     );
   }
 
+  /**
+   * What Route says of a linked account now (S2-PAY-19): `status` is its
+   * activation state - `activated` is the only word that lets a school's
+   * payout account be active. Like the onboarding calls above, the exact set
+   * of words has not been seen from a live account; anything but `activated`
+   * is read as "not yet".
+   */
+  async getLinkedAccount(accountId: string): Promise<{ id: string; status?: string }> {
+    const config = this.must();
+    return this.call(config, 'GET', `/accounts/${encodeURIComponent(accountId)}`, undefined, 'v2');
+  }
+
   private async call<T>(
     config: RazorpayConfig,
     method: 'GET' | 'POST' | 'PATCH',

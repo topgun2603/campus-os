@@ -65,6 +65,7 @@ const DEFINERS = [
   'app_platform_tenant()',
   'app_resolve_payment(text,text)',
   'app_resolve_payment_attempt(text,text)',
+  'app_resolve_payout_account(text,text)',
   'app_resolve_tenant(text)',
   'app_resolve_video(text,text,text)',
   'app_school_holds_data(uuid,text)',
@@ -191,6 +192,14 @@ async function school(t, slug) {
         WHERE id = $1`,
       [t.payment, t.attemptRef],
     );
+
+    // The school's linked account, as Route's account webhook finds it (S2-PAY-19).
+    t.linkedAccount = `acc_${stamp}`;
+    const payout = await db.query(
+      `INSERT INTO payout_account (tenant_id, provider, provider_account_ref) VALUES ($1, 'razorpay', $2) RETURNING id`,
+      [t.id, t.linkedAccount],
+    );
+    t.payoutAccount = payout.rows[0].id;
 
     const exam = await db.query(
       `INSERT INTO exam (tenant_id, class_id, academic_year, term_label, name, starts_on, ends_on)
@@ -575,6 +584,19 @@ test('a transfer webhook finds its payment by the captured attempt, and only tha
   const none = await app.query('SELECT * FROM app_resolve_payment_attempt($1, $2)', [
     'razorpay',
     'pay_nobody',
+  ]);
+  assert.deepEqual(none.rows, []);
+});
+
+test('an account webhook finds the school naming the linked account, and only that one', async () => {
+  const { rows } = await app.query('SELECT * FROM app_resolve_payout_account($1, $2)', [
+    'razorpay',
+    A.linkedAccount,
+  ]);
+  assert.deepEqual(rows, [{ id: A.payoutAccount, tenant_id: A.id }]);
+  const none = await app.query('SELECT * FROM app_resolve_payout_account($1, $2)', [
+    'razorpay',
+    'acc_nobody',
   ]);
   assert.deepEqual(none.rows, []);
 });

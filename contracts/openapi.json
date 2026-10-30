@@ -23004,6 +23004,17 @@
             "nullable": true,
             "type": "string"
           },
+          "aggregatorStatus": {
+            "description": "What Razorpay last said about this linked account - activated, under_review, needs_clarification, suspended, rejected - from its account webhook or from asking it. Null until it has said anything. The account is active only while this is activated; anything else drops an active account to pending.",
+            "example": "activated",
+            "nullable": true,
+            "type": "string"
+          },
+          "aggregatorStatusAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -29253,7 +29264,7 @@
           },
           "status": {
             "default": "pending",
-            "description": "Whether the aggregator has finished KYC and will actually pay out. Separate from holding an id, because the gap between the two is days. Only an active account collects: every order carries a transfer to it, and a school whose account is pending or suspended can raise invoices but cannot open a payment.",
+            "description": "Whether the account collects. Only an active account does: every order carries a transfer to it, and a school whose account is pending or suspended can raise invoices but cannot open a payment. Active is accepted only where Razorpay says this linked account is activated - it is asked at the time, and its earlier word stands when it cannot be - and is otherwise refused (409, or 503 when Razorpay cannot be asked and has never said so). Pending and suspended are always accepted.",
             "enum": [
               "pending",
               "active",
@@ -59395,7 +59406,7 @@
         ]
       },
       "put": {
-        "description": "The platform operators’ onboarding path: from a support session it records any account. A school’s own staff may only correct the label of the account already recorded, or lower its status; naming a different one, or making it active, needs a proposal and a second approver. The account itself is created by onboarding the school with the aggregator - KYC and paperwork, the same shape as registering a DLT sender - and this records the resulting id. No bank details are stored here; the aggregator holds those, and the label is for a person to recognise which account is meant. The audit event names the account before and after, because \"somebody changed the payout account\" is not an audit trail.",
+        "description": "The platform operators’ onboarding path: from a support session it records any account. A school’s own staff may only correct the label of the account already recorded, or lower its status; naming a different one, or making it active, needs a proposal and a second approver. Either way, active is accepted only where Razorpay says the linked account is activated. The account itself is created by onboarding the school with the aggregator - KYC and paperwork, the same shape as registering a DLT sender - and this records the resulting id. No bank details are stored here; the aggregator holds those, and the label is for a person to recognise which account is meant. The audit event names the account before and after, because \"somebody changed the payout account\" is not an audit trail.",
         "operationId": "setPayoutAccount",
         "parameters": [],
         "requestBody": {
@@ -59530,7 +59541,10 @@
             "description": "No such proposal."
           },
           "409": {
-            "description": "Already decided, lapsed, or the linked account is another school’s."
+            "description": "Already decided, lapsed, the linked account is another school’s, or the proposal makes it active and Razorpay says it is not activated."
+          },
+          "503": {
+            "description": "The proposal makes the account active and Razorpay could not be asked. Nothing changed."
           }
         },
         "security": [
@@ -59581,6 +59595,40 @@
           }
         ],
         "summary": "Withdraw a proposed payout account; the current one stays",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/settlements/account/refresh": {
+      "post": {
+        "description": "A pending account Razorpay has activated becomes active; an active one it no longer has activated drops to pending; a suspended one stays suspended. One person may do this, because it can only make the status what the aggregator says. Route’s account webhook does the same without being asked (S2-PAY-19).",
+        "operationId": "refreshPayoutAccount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccount"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "No payout account, or Razorpay does not know it."
+          },
+          "503": {
+            "description": "Razorpay could not be asked. Nothing changed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask Razorpay about the linked account, and follow its answer",
         "tags": [
           "payments"
         ]

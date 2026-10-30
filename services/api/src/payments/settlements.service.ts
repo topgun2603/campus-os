@@ -4,12 +4,26 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import type { PoolClient } from 'pg';
 import { isSupportSession } from '../authz/scope.service';
 import { DatabaseService } from '../database/database.service';
+import { currentRequestId } from '../observability/request-context';
 import { rupees } from '../finance/finance.service';
 import { CourseSalesService } from './course-sales.service';
+import {
+  activationStands,
+  askRoute,
+  recordedWord,
+  recordWord,
+  refuseActivation,
+  ROUTE_ACCOUNT_WORDS,
+  statusWord,
+  WORD_COLUMNS,
+} from './payout-word';
+import type { Heard, Word, WordRow } from './payout-word';
 import { Razorpay } from './razorpay';
 import type { RazorpaySettlement, RazorpayTransfer } from './razorpay';
 import type {
@@ -59,7 +73,9 @@ export class SettlementsService {
   async account(): Promise<PayoutAccount | null> {
     return this.db.withCurrentTenant(async (client) => {
       const { rows } = await client.query<AccountRow>(
-        `SELECT id, provider, provider_account_ref, account_label, status FROM payout_account`,
+        `SELECT id, provider, provider_account_ref, account_label, status, aggregator_status,
+                aggregator_status_at
+           FROM payout_account`,
       );
       const row = rows[0];
       return row ? toAccount(row) : null;
@@ -81,12 +97,21 @@ export class SettlementsService {
    * account - the first one included - takes two people: a proposal, and a
    * second approver (`PayoutProposalsService`). So does raising its status
    * to active (S1-API-29); lowering it does not.
+   *
+   * **And active only on the aggregator's word** (S2-PAY-19). Whoever asks
+   * for it - two people or an operator - Route is asked first, and the
+   * account becomes active only if Route says that linked account is
+   * activated (or said so before, when it cannot be asked now).
    */
   async setAccount(body: SetPayoutAccount): Promise<PayoutAccount> {
-    await this.db
-      .mutate(async (client, audit) => {
-      const { rows } = await client.query<{ provider_account_ref: string; status: string }>(
-        'SELECT provider_account_ref, status FROM payout_account FOR UPDATE',
+    const wanted = body.status ?? 'pending';
+    // Asked before the transaction, never inside it: a slow aggregator must
+    // not hold the account's row lock.
+    const heard = wanted === 'active' ? await askRoute(this.razorpay, body.providerAccountRef) : null;
+    const refused = await this.db
+      .mutate(async (client, audit): Promise<Heard | null> => {
+      const { rows } = await client.query<WordRow>(
+        `SELECT ${WORD_COLUMNS} FROM payout_account FOR UPDATE`,
       );
       const before = rows[0]?.provider_account_ref ?? null;
 
@@ -111,16 +136,17 @@ export class SettlementsService {
         );
       }
 
-      await client.query(
-        `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, account_label, status)
-         VALUES (app_current_tenant_id(), $1, $2, $3, $4)
-         ON CONFLICT (tenant_id) DO UPDATE
-            SET provider = excluded.provider,
-                provider_account_ref = excluded.provider_account_ref,
-                account_label = excluded.account_label,
-                status = excluded.status`,
-        [PROVIDER, body.providerAccountRef, body.accountLabel ?? null, body.status ?? 'pending'],
-      );
+      const word = wordAbout(rows[0], body.providerAccountRef, heard);
+      if (heard) {
+        const otherwise = await activationStands(client, audit, rows[0], word, heard);
+        if (otherwise) return otherwise;
+      }
+      await writeAccount(client, {
+        ref: body.providerAccountRef,
+        label: body.accountLabel ?? null,
+        status: wanted,
+        word,
+      });
 
       /*
        * The audit line names both, and that is deliberate. Changing
@@ -134,8 +160,13 @@ export class SettlementsService {
         entityType: 'payout_account',
         summary: `Fees settle to ${body.accountLabel ?? body.providerAccountRef}`,
         before: before ? { providerAccountRef: before } : undefined,
-        after: { providerAccountRef: body.providerAccountRef, status: body.status ?? 'pending' },
+        after: {
+          providerAccountRef: body.providerAccountRef,
+          status: wanted,
+          aggregatorStatus: word?.status ?? null,
+        },
       });
+      return null;
       })
       .catch((error: unknown) => {
         /*
@@ -152,10 +183,77 @@ export class SettlementsService {
         }
         throw error;
       });
+    if (refused) refuseActivation(refused);
 
     const saved = await this.account();
     if (!saved) throw new NotFoundException('The payout account could not be saved.');
     return saved;
+  }
+
+  // ------------------------------------------------- the aggregator's word
+
+  /** Route's answer about `ref`, for a person's request to make it active. Writes nothing. */
+  ask(ref: string): Promise<Heard> {
+    return askRoute(this.razorpay, ref);
+  }
+
+  /**
+   * Ask Route about the account in force and follow its answer: a pending
+   * account it has activated becomes active, an active one it no longer has
+   * drops to pending. One person may do this - it can only ever make the
+   * status what the aggregator says. When Route cannot be asked, nothing
+   * changes.
+   */
+  async refreshAccount(): Promise<PayoutAccount> {
+    const current = await this.account();
+    if (!current) {
+      throw new UnprocessableEntityException(
+        'This school has no payout account yet, so there is nothing to ask the aggregator about.',
+      );
+    }
+    const heard = await this.ask(current.providerAccountRef);
+    if (heard.kind === 'word') {
+      await this.db.mutate((client, audit) => recordWord(client, audit, heard.word, 'asked'));
+    } else if (heard.kind === 'unreachable') {
+      throw new ServiceUnavailableException(
+        'Razorpay could not be asked about this linked account just now. Nothing was changed; ' +
+          'what it last said still stands.',
+      );
+    } else {
+      throw new UnprocessableEntityException(
+        `Razorpay did not recognise this linked account (${heard.detail}). Check the id with the aggregator.`,
+      );
+    }
+    const saved = await this.account();
+    if (!saved) throw new NotFoundException('The payout account could not be read.');
+    return saved;
+  }
+
+  /**
+   * A Route `account.*` webhook about a school's linked account. The school is
+   * found by the account id we recorded (0205) - never by anything else the
+   * payload says - and `null` means no school names it, so the caller can try
+   * a creator's. Replay-safe: an older word, or the same word again, changes
+   * nothing.
+   */
+  async applyAccountWebhook(event: {
+    event: string;
+    account_id?: string;
+    created_at?: number;
+    payload?: { account?: { entity?: { id?: string } }; merchant_product?: { entity?: { merchant_id?: string } } };
+  }): Promise<'applied' | 'ignored' | 'unknown' | null> {
+    const status = statusWord(event.event.split('.').pop());
+    const ref =
+      event.payload?.account?.entity?.id ?? event.payload?.merchant_product?.entity?.merchant_id ?? event.account_id;
+    if (!status || !ROUTE_ACCOUNT_WORDS.has(status) || !ref || !/^acc_[A-Za-z0-9_]{1,40}$/.test(ref)) return null;
+
+    const school = await this.db.resolvePayoutAccountByRef(PROVIDER, ref);
+    if (!school) return null;
+    const at = Number.isSafeInteger(event.created_at) ? new Date((event.created_at as number) * 1000) : new Date();
+    return this.db.mutateAsTenant(
+      { tenantId: school.tenantId, actorLabel: 'Razorpay webhook', requestId: currentRequestId() },
+      (client, audit) => recordWord(client, audit, { status, ref, at }, 'webhook'),
+    );
   }
 
   // --------------------------------------------------- what actually landed
@@ -859,6 +957,49 @@ interface AccountRow {
   provider_account_ref: string;
   account_label: string | null;
   status: string;
+  aggregator_status: string | null;
+  aggregator_status_at: Date | null;
+}
+
+/** The word a write should carry: Route's fresh answer, else what it said before of this account. */
+export function wordAbout(row: WordRow | undefined, ref: string, heard: Heard | null): Word | null {
+  if (heard?.kind === 'word' && heard.word.ref === ref) return heard.word;
+  return recordedWord(row, ref);
+}
+
+/**
+ * The one write of a school's account, from the direct path and the
+ * approval alike. The aggregator's word goes with it - a word about a
+ * different account is not carried over - and 0205's trigger refuses an
+ * active status the word does not support.
+ */
+export async function writeAccount(
+  client: PoolClient,
+  input: { ref: string; label: string | null; status: string; word: Word | null },
+): Promise<void> {
+  await client.query(
+    `INSERT INTO payout_account
+       (tenant_id, provider, provider_account_ref, account_label, status,
+        aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7)
+     ON CONFLICT (tenant_id) DO UPDATE
+        SET provider = excluded.provider,
+            provider_account_ref = excluded.provider_account_ref,
+            account_label = excluded.account_label,
+            status = excluded.status,
+            aggregator_status = excluded.aggregator_status,
+            aggregator_account_ref = excluded.aggregator_account_ref,
+            aggregator_status_at = excluded.aggregator_status_at`,
+    [
+      PROVIDER,
+      input.ref,
+      input.label,
+      input.status,
+      input.word?.status ?? null,
+      input.word ? input.ref : null,
+      input.word?.at ?? null,
+    ],
+  );
 }
 
 function toAccount(row: AccountRow): PayoutAccount {
@@ -868,7 +1009,10 @@ function toAccount(row: AccountRow): PayoutAccount {
     providerAccountRef: row.provider_account_ref,
     accountLabel: row.account_label,
     status: row.status,
+    // 0205: an active school account always has Route's activated behind it.
     payingOut: row.status === 'active',
+    aggregatorStatus: row.aggregator_status,
+    aggregatorStatusAt: row.aggregator_status_at?.toISOString() ?? null,
   };
 }
 

@@ -34,6 +34,7 @@ import type { RouteAccountEvent } from './creator-kyc.service';
 import { PaymentsService } from './payments.service';
 import type { WebhookEvent } from './payments.service';
 import { Razorpay, signatureIsValid } from './razorpay';
+import { SettlementsService } from './settlements.service';
 import {
   PaymentOrder,
   PaymentRecord,
@@ -180,6 +181,7 @@ export class PaymentWebhookController {
     private readonly payments: PaymentsService,
     private readonly razorpay: Razorpay,
     private readonly creatorKyc: CreatorKycService,
+    private readonly settlements: SettlementsService,
   ) {}
 
   @Post('razorpay/webhook')
@@ -227,8 +229,11 @@ export class PaymentWebhookController {
       throw new BadRequestException('The request body was not JSON.');
     }
 
-    // A creator's linked account (S4-PAY-01): Route's onboarding events, not a payment's.
+    // A linked account: Route's onboarding events, not a payment's. A school's
+    // payout account first (S2-PAY-19), then a creator's (S4-PAY-01).
     if (/^(account|product\.route)\./.test(String(event.event))) {
+      const school = await this.settlements.applyAccountWebhook(event as unknown as RouteAccountEvent);
+      if (school) return { status: school };
       return { status: await this.creatorKyc.applyWebhook(event as unknown as RouteAccountEvent) };
     }
 

@@ -48,3 +48,4 @@ worse than none, because it is read as complete.
 | [0024](0024-shorts.md) | Shorts - free vertical clips for discovery, and vertical lessons in courses | Accepted |
 | [0025](0025-lms-separate-product-shared-core.md) | The LMS is a separate product on a shared core | Accepted; "not sold separately" superseded by [0026](0026-five-products-sold-alone-or-bundled.md) |
 | [0026](0026-five-products-sold-alone-or-bundled.md) | Five products (ERP, LMS, Transport, Marketplace, Careers) sold alone or bundled, per student, on a shared school roster filled by import | Accepted |
+| [0027](0027-payout-account-active-on-the-aggregators-word.md) | A school's payout account is active on the aggregator's word; when that word is stale or out of reach, the last one stands | Proposed; shipped as the conservative default (S2-PAY-19) |

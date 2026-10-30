@@ -184,8 +184,8 @@ async function school(auth, slug, name, { ready }) {
   }
   // KYC not finished: the aggregator has not activated the account.
   await owner.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-     VALUES ($1, 'razorpay', $2, $3)`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', $2, $3, 'activated', $2, now())`,
     [tenantId, `acc_${slug.replaceAll('-', '_')}`, ready ? 'active' : 'pending'],
   );
   await owner.query(

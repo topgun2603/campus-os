@@ -200,8 +200,8 @@ async function buildSchool(slug, domain) {
   // to pay (S2-PAY-05) and a GSTIN for the tax invoice (S3-API-19). Synthetic,
   // checksum-valid registrations, one per school.
   await owner.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-     VALUES ($1, 'razorpay', $2, 'active')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', $2, 'active', 'activated', $2, now())`,
     [tenantId, `acc_${slug.replaceAll('-', '_')}`],
   );
   await owner.query("UPDATE tenant SET gstin = $2, state_code = '33' WHERE id = $1", [

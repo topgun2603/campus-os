@@ -167,15 +167,15 @@ test('a second school cannot record a linked account another school holds', asyn
   const second = await school();
   await asSchool(first.tenant, () =>
     app.query(
-      `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-       VALUES ($1, 'razorpay', 'acc_shared_attempt', 'active')`,
+      `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+       VALUES ($1, 'razorpay', 'acc_shared_attempt', 'active', 'activated', 'acc_shared_attempt', now())`,
       [first.tenant],
     ),
   );
   // Rolled back above, so write it for real as the owner.
   await db.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-     VALUES ($1, 'razorpay', 'acc_shared', 'active')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', 'acc_shared', 'active', 'activated', 'acc_shared', now())`,
     [first.tenant],
   );
 
@@ -184,8 +184,8 @@ test('a second school cannot record a linked account another school holds', asyn
     assert.equal(visible.rows.length, 0, 'the second school can see the first school’s account');
     await assert.rejects(
       app.query(
-        `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-         VALUES ($1, 'razorpay', 'acc_shared', 'active')`,
+        `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+         VALUES ($1, 'razorpay', 'acc_shared', 'active', 'activated', 'acc_shared', now())`,
         [second.tenant],
       ),
       /payout_account_ref_one_school/,
@@ -197,13 +197,17 @@ test('a school changing its account to another school’s is refused too', async
   const first = await school();
   const second = await school();
   await db.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-     VALUES ($1, 'razorpay', $2, 'active'), ($3, 'razorpay', $4, 'active')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', $2, 'active', 'activated', $2, now()), ($3, 'razorpay', $4, 'active', 'activated', $4, now())`,
     [first.tenant, `acc_first_${first.stamp}`, second.tenant, `acc_second_${second.stamp}`],
   );
   await asSchool(second.tenant, () =>
     assert.rejects(
-      app.query('UPDATE payout_account SET provider_account_ref = $1', [`acc_first_${first.stamp}`]),
+      // Pending: an active account moved off the account Route activated is
+      // refused before the uniqueness check is reached (S2-PAY-19).
+      app.query("UPDATE payout_account SET provider_account_ref = $1, status = 'pending'", [
+        `acc_first_${first.stamp}`,
+      ]),
       /payout_account_ref_one_school/,
     ),
   );

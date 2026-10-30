@@ -57,6 +57,13 @@ test.before(async () => {
         response.end(JSON.stringify({ error: { description: 'the platform’s payouts were read' } }));
         return;
       }
+      // Route's word about a linked account (S2-PAY-19): activated unless a
+      // test says otherwise for that account.
+      const asked = /^\/v2\/accounts\/(acc_[A-Za-z0-9_]+)$/.exec(request.url ?? '');
+      if (request.method === 'GET' && asked) {
+        response.end(JSON.stringify({ id: asked[1], status: stub.route?.[asked[1]] ?? 'activated' }));
+        return;
+      }
       if (request.method === 'GET' && url.startsWith('/transfers?')) {
         // Route's transfer list, platform-wide, as the real one is: every
         // school's transfers, filtered by settlement only when asked.

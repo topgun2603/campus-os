@@ -11,8 +11,10 @@ import type { SchoolDestination } from './razorpay';
  * aggregator order calls it before the order exists - fees, mandate
  * registrations, mandate debits and course sales alike.
  *
- * **Only an active account collects.** `pending` means the aggregator has
- * not finished KYC, and `suspended` means somebody stopped it on purpose;
+ * **Only an active account collects**, and a school's account is active only
+ * while Razorpay's recorded word about it is `activated` (S2-PAY-19; 0205's
+ * trigger refuses it otherwise). `pending` means the aggregator has not
+ * finished KYC, and `suspended` means somebody stopped it on purpose;
  * whether Route would accept a transfer to either has not been checked
  * against a live account, and the cost of guessing wrong is a parent's
  * money with nowhere settled to go. Refusing is the conservative answer
@@ -30,8 +32,12 @@ import type { SchoolDestination } from './razorpay';
 export async function collectingDestination(client: PoolClient): Promise<SchoolDestination> {
   // A creator collects nothing until their KYC is active (S4-PAY-01, ADR-0020).
   await assertCreatorCanSell(client);
-  const { rows } = await client.query<{ provider_account_ref: string; status: string }>(
-    `SELECT provider_account_ref, status
+  const { rows } = await client.query<{
+    provider_account_ref: string;
+    status: string;
+    aggregator_status: string | null;
+  }>(
+    `SELECT provider_account_ref, status, aggregator_status
        FROM payout_account
       WHERE provider = 'razorpay'
       FOR SHARE`,
@@ -44,8 +50,11 @@ export async function collectingDestination(client: PoolClient): Promise<SchoolD
     );
   }
   if (row.status !== 'active') {
+    const said = row.aggregator_status
+      ? ` (Razorpay last said ${row.aggregator_status.replaceAll('_', ' ')})`
+      : '';
     throw new UnprocessableEntityException(
-      `This school’s linked account is ${row.status}, so it cannot collect payment until ` +
+      `This school’s linked account is ${row.status}${said}, so it cannot collect payment until ` +
         'the aggregator has activated it.',
     );
   }

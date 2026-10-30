@@ -21,9 +21,10 @@ import type { NetworkListingStatus, NetworkReview, NetworkReviewQuery } from './
  * C4), read inside the seller's own transaction.
  *
  *   gstin           the campus has a GSTIN, under ADR-0012's rule
- *   payout_account  the school's linked account is active - which the
- *                   aggregator allows only once its KYC is done, so this is
- *                   the KYC check too
+ *   payout_account  the school's linked account is active, and Razorpay's
+ *                   recorded word about that same account is activated - its
+ *                   KYC is done, so this is the KYC check too (S2-PAY-19:
+ *                   active is never a person's word alone; 0205 refuses it)
  *   invoice_series  a series for this supply in this financial year
  */
 export async function networkSellerGaps(
@@ -43,14 +44,16 @@ export async function networkSellerGaps(
   const campus = await campusGst(client, branchId);
   if (!campus.gstin) gaps.push('gstin');
 
-  const { rows } = await client.query<{ payout: string | null; series: boolean }>(
-    `SELECT (SELECT status FROM payout_account WHERE provider = 'razorpay' LIMIT 1) AS payout,
+  const { rows } = await client.query<{ payout: boolean | null; series: boolean }>(
+    `SELECT (SELECT status = 'active' AND aggregator_status = 'activated'
+                    AND aggregator_account_ref = provider_account_ref
+               FROM payout_account WHERE provider = 'razorpay' LIMIT 1) AS payout,
             EXISTS (SELECT 1 FROM invoice_series
                      WHERE branch_id = $1 AND supply = $2
                        AND financial_year = app_financial_year(now())) AS series`,
     [branchId, supply],
   );
-  if (rows[0]?.payout !== 'active') gaps.push('payout_account');
+  if (rows[0]?.payout !== true) gaps.push('payout_account');
   if (!rows[0]?.series) gaps.push('invoice_series');
   return gaps;
 }
@@ -60,7 +63,7 @@ const GAP_WORDS: Record<string, string> = {
   creator_gst: 'your GSTIN, or a declaration that your turnover is below the GST registration threshold',
   creator_gstin_to_charge_gst: 'a GSTIN to charge GST under - without one, price the course with no GST',
   gstin: 'a GSTIN for this campus',
-  payout_account: 'an active payout account with the aggregator, which needs its KYC finished',
+  payout_account: 'a payout account the aggregator has activated, which needs its KYC finished',
   invoice_series: 'an invoice series for this year',
 };
 

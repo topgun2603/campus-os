@@ -179,8 +179,8 @@ async function school(auth, slug, name) {
     await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id", [tenantId])
   ).rows[0].id;
   await owner.query(
-    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
-     VALUES ($1, 'razorpay', $2, 'active')`,
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status, aggregator_status, aggregator_account_ref, aggregator_status_at)
+     VALUES ($1, 'razorpay', $2, 'active', 'activated', $2, now())`,
     [tenantId, `acc_${slug.replaceAll('-', '_')}`],
   );
   await owner.query(

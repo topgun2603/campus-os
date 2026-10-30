@@ -17,6 +17,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -81,7 +82,8 @@ export class SettlementsController {
       'The platform operators’ onboarding path: from a support session it records any ' +
       'account. A school’s own staff may only correct the label of the account already ' +
       'recorded, or lower its status; naming a different one, or making it active, needs ' +
-      'a proposal and a second approver. ' +
+      'a proposal and a second approver. Either way, active is accepted only where ' +
+      'Razorpay says the linked account is activated. ' +
       'The account itself is created by onboarding the school with the aggregator - ' +
       'KYC and paperwork, the same shape as registering a DLT sender - and this ' +
       'records the resulting id. No bank details are stored here; the aggregator ' +
@@ -92,6 +94,26 @@ export class SettlementsController {
   @ApiOkResponse({ type: PayoutAccount })
   setAccount(@Body() body: SetPayoutAccount): Promise<PayoutAccount> {
     return this.settlements.setAccount(body);
+  }
+
+  @Post('account/refresh')
+  @HttpCode(200)
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'refreshPayoutAccount',
+    summary: 'Ask Razorpay about the linked account, and follow its answer',
+    description:
+      'A pending account Razorpay has activated becomes active; an active one it no ' +
+      'longer has activated drops to pending; a suspended one stays suspended. One ' +
+      'person may do this, because it can only make the status what the aggregator ' +
+      'says. Route’s account webhook does the same without being asked (S2-PAY-19).',
+  })
+  @ApiOkResponse({ type: PayoutAccount })
+  @ApiUnprocessableEntityResponse({ description: 'No payout account, or Razorpay does not know it.' })
+  @ApiServiceUnavailableResponse({ description: 'Razorpay could not be asked. Nothing changed.' })
+  refreshAccount(): Promise<PayoutAccount> {
+    return this.settlements.refreshAccount();
   }
 
   /*
@@ -152,7 +174,11 @@ export class SettlementsController {
   @ApiNotFoundResponse({ description: 'No such proposal.' })
   @ApiConflictResponse({
     description:
-      'Already decided, lapsed, or the linked account is another school’s.',
+      'Already decided, lapsed, the linked account is another school’s, or the proposal ' +
+      'makes it active and Razorpay says it is not activated.',
+  })
+  @ApiServiceUnavailableResponse({
+    description: 'The proposal makes the account active and Razorpay could not be asked. Nothing changed.',
   })
   approve(@Param('id', ParseUUIDPipe) id: string): Promise<PayoutAccount> {
     return this.proposals.approve(id);
