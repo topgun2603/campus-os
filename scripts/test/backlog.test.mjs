@@ -197,3 +197,74 @@ test('an item that shipped on origin/main is done, however old the local main is
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+/*
+ * The messages on main passed 1 MB on 2026-10-30. execSync throws past its
+ * default output limit, the log read fell back to nothing, and `status`
+ * reported 0 of 433 items shipped. This builds a history just over that size.
+ */
+test('a history over 1 MB still reads as shipped', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ai-school-big-'));
+  const git = (...args) =>
+    run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir });
+  try {
+    await git('init', '-q', '-b', 'main');
+    const { mkdir, copyFile } = await import('node:fs/promises');
+    await mkdir(join(dir, 'scripts'));
+    await mkdir(join(dir, 'backlog'));
+    await copyFile(TOOL, join(dir, 'scripts', 'backlog.mjs'));
+    await copyFile(join(ROOT, 'backlog', 'items.json'), join(dir, 'backlog', 'items.json'));
+    await git('add', '-A');
+    await git('commit', '-q', '-m', 'first\n\nItem: S1-INF-01');
+    const body = join(dir, '..', `${dir.split(/[\\/]/).pop()}-msg.txt`);
+    await writeFile(body, `second\n\n${'a long pull request body\n'.repeat(60_000)}\nItem: S1-INF-02\n`);
+    try {
+      await git('commit', '-q', '--allow-empty', '-F', body);
+    } finally {
+      await rm(body, { force: true });
+    }
+
+    const show = async (id) =>
+      (await run(process.execPath, [join(dir, 'scripts', 'backlog.mjs'), 'show', id], { cwd: dir }))
+        .stdout;
+    assert.match(await show('S1-INF-01'), /status\s+done/);
+    assert.match(await show('S1-INF-02'), /status\s+done/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+/*
+ * Cloud sessions start from a clone of the last fifty commits. Everything that
+ * shipped before them read as not started, and `start` refused ten of twelve
+ * unblocked items. The tool deepens a shallow clone before it reads.
+ */
+test('a shallow clone is deepened, so older items still read as shipped', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ai-school-shallow-'));
+  const origin = join(dir, 'origin');
+  const clone = join(dir, 'clone');
+  const git = (cwd, ...args) =>
+    run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd });
+  try {
+    const { mkdir, copyFile } = await import('node:fs/promises');
+    await mkdir(join(origin, 'scripts'), { recursive: true });
+    await mkdir(join(origin, 'backlog'));
+    await git(origin, 'init', '-q', '-b', 'main');
+    await copyFile(TOOL, join(origin, 'scripts', 'backlog.mjs'));
+    await copyFile(join(ROOT, 'backlog', 'items.json'), join(origin, 'backlog', 'items.json'));
+    await git(origin, 'add', '-A');
+    await git(origin, 'commit', '-q', '-m', 'first\n\nItem: S1-INF-01');
+    await git(origin, 'commit', '-q', '--allow-empty', '-m', 'second\n\nItem: S1-INF-02');
+    await git(dir, 'clone', '-q', '--depth', '1', `file://${origin.replace(/\\/g, '/')}`, clone);
+
+    const { stdout } = await run(process.execPath, [join(clone, 'scripts', 'backlog.mjs'), 'next'], {
+      cwd: clone,
+    });
+    // S1-INF-01 shipped before the one commit the clone holds.
+    assert.doesNotMatch(stdout, /S1-INF-01\s/);
+    const shallow = await git(clone, 'rev-parse', '--is-shallow-repository');
+    assert.equal(shallow.stdout.trim(), 'false');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
