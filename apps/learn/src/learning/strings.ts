@@ -182,6 +182,40 @@ const en = {
   by: 'by',
   emptyCourseTitle: 'No lessons yet',
   emptyCourseBody: 'The teacher is still adding lessons to this course. They appear here as soon as they are published.',
+
+  // A refund (S4-PUB-25).
+  courseActions: (title: string) => `More for ${title}`,
+  refundAsk: 'Request a refund',
+  refundTitle: 'Request a refund',
+  refundWatched: (pct: number) => `${pct}% watched`,
+  refundPolicyBody: (until: string) =>
+    `This is inside the refund promise the course was sold with (until ${until}). You will be refunded at once, to how you paid, and the course stops playing.`,
+  refundPolicyBodyNoDate: 'This is inside the refund promise the course was sold with. You will be refunded at once, to how you paid, and the course stops playing.',
+  refundWhyWindow: (until: string) => (until ? `The refund window closed on ${until}.` : 'The refund window has closed.'),
+  refundWhyWatched: (pct: number) => `${pct}% of the course has been watched.`,
+  refundWhyOther: 'This is outside the refund promise.',
+  refundDisputeBody: 'AI School will read your request and decide - not the teacher. We tell you what we decide.',
+  refundReasonLabel: 'Why are you asking?',
+  refundReasonPlaceholder: 'For example: the lessons are not what the course page described.',
+  refundReasonPrivate: 'Only AI School reads this. The teacher is not told who asked or why.',
+  refundReasonShort: 'Write a few words: at least 3 characters.',
+  refundSendPolicy: 'Refund me',
+  refundSendDispute: 'Send to AI School',
+  refundSentPolicy: 'Done. Your refund is on its way; it reaches you in 5-7 working days.',
+  refundSentDispute: 'Sent. AI School will look at it and tell you what it decides.',
+  refundOffline: 'You are offline. Nothing was sent.',
+  refundAlready: 'A refund was already asked for on this course.',
+  refundGateway: 'The payment provider did not complete the refund. Nothing was charged; try again in a moment.',
+  refundNotPaid: 'This course was never paid for, so there is nothing to refund.',
+  refundFailed: 'That did not go through. Nothing was sent; try again.',
+  refundStatusRefunding: 'Refund on its way',
+  refundStatusRefundingBody: 'It reaches you in 5-7 working days.',
+  refundStatusOpen: 'Refund requested',
+  refundStatusOpenBody: 'AI School is looking at it.',
+  refundStatusDeclined: 'Refund declined',
+  refundStatusDeclinedBody: 'AI School decided not to refund this course. It is still yours to learn from.',
+  refundStatusFailed: 'Refund did not go through',
+  refundStatusFailedBody: 'Nothing was taken. Write to support if it was meant to.',
 };
 
 export type LearnStrings = typeof en;
@@ -227,6 +261,14 @@ const ta: Partial<LearnStrings> = {
   offlineTitle: 'இணைய இணைப்பு இல்லை',
   browse: 'பாடங்களை உலாவுக',
   addChild: 'உங்கள் குழந்தையைச் சேர்க்கவும்',
+  refundAsk: 'பணத்தைத் திரும்பக் கேளுங்கள்',
+  refundTitle: 'பணத்தைத் திரும்பக் கேளுங்கள்',
+  refundReasonLabel: 'ஏன் கேட்கிறீர்கள்?',
+  refundSendPolicy: 'பணத்தைத் திருப்பித் தாருங்கள்',
+  refundSendDispute: 'AI School-க்கு அனுப்பு',
+  refundStatusOpen: 'பணத்திருப்பம் கோரப்பட்டது',
+  refundStatusRefunding: 'பணம் திரும்ப வருகிறது',
+  refundStatusDeclined: 'பணத்திருப்பம் மறுக்கப்பட்டது',
 };
 
 const hi: Partial<LearnStrings> = {
@@ -270,6 +312,14 @@ const hi: Partial<LearnStrings> = {
   offlineTitle: 'आप ऑफ़लाइन हैं',
   browse: 'कोर्स देखें',
   addChild: 'अपने बच्चे को जोड़ें',
+  refundAsk: 'रिफ़ंड माँगें',
+  refundTitle: 'रिफ़ंड माँगें',
+  refundReasonLabel: 'आप क्यों माँग रहे हैं?',
+  refundSendPolicy: 'रिफ़ंड करें',
+  refundSendDispute: 'AI School को भेजें',
+  refundStatusOpen: 'रिफ़ंड माँगा गया',
+  refundStatusRefunding: 'रिफ़ंड आ रहा है',
+  refundStatusDeclined: 'रिफ़ंड अस्वीकार हुआ',
 };
 
 const table: Record<Locale, Partial<LearnStrings>> = { en, ta, hi };

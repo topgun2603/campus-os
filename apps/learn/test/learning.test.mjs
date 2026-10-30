@@ -552,3 +552,73 @@ test('handing in: checked here, passed through as multipart, a passed assignment
   const done = await bff.handInAssignment(purchase, lesson, { body: 'more', files: [], idempotencyKey: 'k-2' }, session, ctx(409, { message: 'passed' }));
   assert.deepEqual([done.status, done.body.error], [409, 'passed']);
 });
+
+// ------------------------------------------------------------- a refund (S4-PUB-25)
+
+test('a refund: which way it would go, read from the purchase, and one request per purchase', async () => {
+  const read = (over) => model.refundOffer({ ...purchase(), refundable: false, refundableUntil: null, refundRefusal: null, refundRequestStatus: null, totalPaise: 49900, ...over });
+  assert.deepEqual(read({ refundable: true }), { kind: 'ask', route: 'policy' });
+  assert.deepEqual(read({ refundRefusal: 'window_closed' }), { kind: 'ask', route: 'dispute' });
+  assert.deepEqual(read({ refundRequestStatus: 'open' }), { kind: 'asked', status: 'open' });
+  assert.deepEqual(read({ status: 'pending', access: false }), { kind: 'none' });
+
+  // The library passes the refund fields through, and only the known words.
+  const { ctx } = fakeApi({
+    'GET /v1/open/purchases': () => json([purchase({ refundable: true, refundableUntil: '2026-10-27T10:00:00.000Z', totalPaise: 49900, refundRefusal: 'nonsense', refundRequestStatus: 'open' })]),
+    'GET /v1/open/family': () => json({ children: [] }),
+  });
+  const lib = await bff.library(session(), ctx);
+  const p = lib.body.purchases[0];
+  assert.equal(p.refundable, true);
+  assert.equal(p.totalPaise, 49900);
+  assert.equal(p.refundRefusal, null);
+  assert.equal(p.refundRequestStatus, 'open');
+});
+
+test('asking for a refund: the reason is checked here, sent once, and each refusal has its own word', async () => {
+  const sent = [];
+  const { ctx, calls } = fakeApi({
+    [`POST /v1/open/purchases/${P1}/refund`]: (init) => {
+      sent.push(JSON.parse(init.body));
+      return json({ id: 'r1', status: 'refunding', route: 'policy', purchaseId: P1 }, 201);
+    },
+  });
+  const short = await bff.askRefund(P1, { reason: ' a ' }, session(), ctx);
+  assert.equal(short.body.error, 'fields');
+  assert.equal(calls.length, 0, 'nothing sent for a reason that is too short');
+  assert.equal((await bff.askRefund('not-a-uuid', { reason: 'Not as described' }, session(), ctx)).body.error, 'notOwned');
+
+  const ok = await bff.askRefund(P1, { reason: '  Not as described  ' }, session(), ctx);
+  assert.equal(ok.status, 201);
+  assert.deepEqual(ok.body.request, { status: 'refunding', route: 'policy' });
+  assert.deepEqual(sent, [{ reason: 'Not as described' }]);
+
+  for (const [status, error] of [[409, 'already'], [422, 'notPaid'], [502, 'gateway'], [503, 'gateway'], [404, 'notOwned'], [500, 'server']]) {
+    const { ctx: c } = fakeApi({ [`POST /v1/open/purchases/${P1}/refund`]: () => json({ message: 'no' }, status) });
+    assert.equal((await bff.askRefund(P1, { reason: 'Not as described' }, session(), c)).body.error, error, `on ${status}`);
+  }
+  assert.equal((await bff.askRefund(P1, { reason: 'Not as described' }, session(), down)).body.error, 'unreachable');
+  const teacher = { ...session(), who: { name: 'T', kind: 'creator' } };
+  assert.equal((await bff.askRefund(P1, { reason: 'Not as described' }, teacher, ctx)).body.error, 'forbidden');
+});
+
+test('My learning offers a refund on a paid course, and shows where an asked one stands', () => {
+  const extra = { refundable: true, refundableUntil: null, refundRefusal: null, totalPaise: 49900 };
+  const ready = {
+    kind: 'ready',
+    library: {
+      purchases: [
+        purchase({ ...extra, refundRequestStatus: null }),
+        purchase({ ...extra, id: P2, courseId: 'c-2', courseTitle: 'Chemistry', refundRequestStatus: 'open' }),
+      ],
+      children: [],
+    },
+  };
+  const page = html(createElement(LibraryView, { s, state: ready, selfName: 'Priya', learner: 'self', cont: null, onRefundAsked: () => undefined }));
+  assert.equal((page.match(/data-action="course-menu"/g) ?? []).length, 1, 'only the course with no request yet');
+  assert.match(page, /data-refund="open"/);
+  assert.match(page, /Refund requested/);
+  assert.match(page, /AI School is looking at it/);
+  // Without a handler the page offers nothing, so a view in a test or a preview cannot send.
+  assert.doesNotMatch(html(createElement(LibraryView, { s, state: ready, selfName: 'Priya', learner: 'self', cont: null })), /course-menu/);
+});

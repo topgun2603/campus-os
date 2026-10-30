@@ -12,6 +12,12 @@
 
 export type PurchaseStatus = 'pending' | 'paid' | 'failed' | 'refunded';
 
+/** Where a refund request stands (S4-PUB-25): the API's own words. */
+export type RefundStatus = 'refunding' | 'open' | 'refunded' | 'declined' | 'failed';
+
+/** Why the refund policy alone would not refund it now: it then goes to AI School to decide. */
+export type RefundRefusal = 'not_paid' | 'window_closed' | 'watched_too_much';
+
 export interface Purchase {
   id: string;
   courseId: string;
@@ -26,6 +32,35 @@ export interface Purchase {
   /** Share of the course watched, in basis points (1250 is 12.5%). */
   watchedBp: number;
   createdAt: string;
+  /** What was paid, tax included, in paise. */
+  totalPaise: number;
+  /** Whether the refund promise alone would refund it now: at once, from the seller. */
+  refundable: boolean;
+  /** The end of the refund window it was sold with. */
+  refundableUntil: string | null;
+  refundRefusal: RefundRefusal | null;
+  /** This account's request, once one was made: one per purchase. */
+  refundRequestStatus: RefundStatus | null;
+}
+
+/** The shortest and longest reason the API takes. */
+export const REFUND_REASON_MIN = 3;
+export const REFUND_REASON_MAX = 1000;
+
+/**
+ * What My learning offers on a purchase (S4-PUB-25): a refund to ask for,
+ * which way it would go, or where an asked one stands. Only a paid purchase
+ * with no request yet can be asked about; one request per purchase.
+ */
+export type RefundOffer =
+  | { kind: 'none' }
+  | { kind: 'ask'; route: 'policy' | 'dispute' }
+  | { kind: 'asked'; status: RefundStatus };
+
+export function refundOffer(p: Purchase): RefundOffer {
+  if (p.refundRequestStatus) return { kind: 'asked', status: p.refundRequestStatus };
+  if (p.status !== 'paid') return { kind: 'none' };
+  return { kind: 'ask', route: p.refundable ? 'policy' : 'dispute' };
 }
 
 export interface Child {

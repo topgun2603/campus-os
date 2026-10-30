@@ -17,7 +17,20 @@ import { apiBase } from '../market.ts';
 import type { BffContext, BffResult, SessionCookies } from '../auth/bff.ts';
 import { withSession } from '../auth/bff.ts';
 import type { CookieWrite } from '../auth/session.ts';
-import type { Child, CourseLessons, Lesson, LessonKind, LessonTextBody, PlaybackGrant, ProgressPacket, Purchase, PurchaseStatus } from './model.ts';
+import type {
+  Child,
+  CourseLessons,
+  Lesson,
+  LessonKind,
+  LessonTextBody,
+  PlaybackGrant,
+  ProgressPacket,
+  Purchase,
+  PurchaseStatus,
+  RefundRefusal,
+  RefundStatus,
+} from './model.ts';
+import { REFUND_REASON_MAX, REFUND_REASON_MIN } from './model.ts';
 import { readLearnerQuiz, readQuizResult } from './quiz-model.ts';
 import { handedInType, MAX_HANDED_IN_BYTES, MAX_HANDED_IN_CHARS, MAX_HANDED_IN_FILES, readLearnerAssignment } from './assignment-model.ts';
 import { isUuid } from './model.ts';
@@ -31,6 +44,9 @@ export type LearnError =
   | 'processing' // the video is still being processed
   | 'fields' // a malformed request from the page
   | 'busy' // rate limited
+  | 'already' // a refund was already asked for, or it is refunded
+  | 'notPaid' // never paid for, so nothing to give back
+  | 'gateway' // the payment aggregator refused or did not answer; nothing was charged
   | 'unreachable' // the API did not answer
   | 'server'; // the API answered with a failure of its own
 
@@ -97,6 +113,8 @@ async function jsonOf(response: Response): Promise<unknown> {
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const STATUSES: readonly PurchaseStatus[] = ['pending', 'paid', 'failed', 'refunded'];
+const REFUND_STATUSES: readonly RefundStatus[] = ['refunding', 'open', 'refunded', 'declined', 'failed'];
+const REFUSALS: readonly RefundRefusal[] = ['not_paid', 'window_closed', 'watched_too_much'];
 const KINDS: readonly LessonKind[] = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text', 'quiz', 'assignment'];
 
 /** Only the fields a page draws, so nothing the API adds later leaks to the browser by default. */
@@ -116,6 +134,11 @@ function purchaseOf(raw: unknown): Purchase | null {
     paidAt: str(r['paidAt']),
     watchedBp: num(r['watchedBp']),
     createdAt: str(r['createdAt']) ?? new Date(0).toISOString(),
+    totalPaise: num(r['totalPaise']),
+    refundable: r['refundable'] === true,
+    refundableUntil: str(r['refundableUntil']),
+    refundRefusal: REFUSALS.find((x) => x === r['refundRefusal']) ?? null,
+    refundRequestStatus: REFUND_STATUSES.find((x) => x === r['refundRequestStatus']) ?? null,
   };
 }
 
@@ -184,6 +207,46 @@ export async function library(session: SessionCookies, ctx: BffContext): Promise
     if (Array.isArray(data?.children)) children = data.children.map(childOf).filter((c): c is Child => c !== null);
   }
   return { status: 200, body: { purchases, children }, cookies };
+}
+
+// ------------------------------------------------------------ a refund
+
+/**
+ * Ask for the money back on a course (S4-PUB-25). The API decides which way it
+ * goes: inside the promise it is refunded at once, from the seller; outside it,
+ * AI School decides. The reason goes to AI School only, never to the seller.
+ * Answers with where the request stands, for the page to show at once.
+ */
+export async function askRefund(purchaseId: string, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!isUuid(purchaseId)) return fail(404, 'notOwned');
+  if (session.who && session.who.kind !== 'learner') return fail(403, 'forbidden');
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const reason = typeof raw['reason'] === 'string' ? raw['reason'].trim() : '';
+  if (reason.length < REFUND_REASON_MIN || reason.length > REFUND_REASON_MAX) return fail(422, 'fields');
+  const outcome = await withSession(session, ctx, (t) => call(ctx, 'POST', `/v1/open/purchases/${purchaseId}/refund`, t, { reason }));
+  if (isResult(outcome)) return outcome;
+  const { response, cookies } = outcome;
+  if (!response || !response.ok) {
+    switch (response?.status) {
+      case 409:
+        return fail(409, 'already', cookies);
+      case 422:
+        return fail(422, 'notPaid', cookies);
+      case 502:
+      case 503:
+        return fail(502, 'gateway', cookies);
+      default:
+        return refusal(response, cookies);
+    }
+  }
+  const r = ((await jsonOf(response)) ?? {}) as Record<string, unknown>;
+  const status = REFUND_STATUSES.find((x) => x === r['status']);
+  if (!status) return fail(502, 'server', cookies);
+  return {
+    status: 201,
+    body: { request: { status, route: r['route'] === 'policy' ? 'policy' : 'dispute' } },
+    cookies,
+  };
 }
 
 // ------------------------------------------------------------- the course

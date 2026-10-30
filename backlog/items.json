@@ -4944,6 +4944,18 @@
       "notes": "ADR-0026. The platform's revenue, not a family's money, so ADR-0009's settlement rules do not apply. On the 1st: each school's products held, students counted on the day, the per-student prices, GST on the platform's own GSTIN, an invoice PDF and a Razorpay payment link or mandate. Dunning: reminders, then a banner, never a lock-out without the operator choosing it. META-79: integration phase, after the LMS and Transport are complete."
     },
     {
+      "id": "S4-PUB-25",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1,
+      "title": "Request a refund in My learning: says first whether it is refunded at once or goes to AI School, asks why, and shows where it stands",
+      "deps": [
+        "S4-PUB-04",
+        "S3-API-51"
+      ],
+      "notes": "Owner's LMS list, item 7 (2026-10-29); LMS phase per META-79. Built: a \"...\" menu over each paid course tile (beside its link, never inside it) with Request a refund; a dialog with the amount paid and the share watched that says before anything is sent which way it goes - inside the promise (the window and the watch limit), refunded at once to how they paid and the course stops playing; outside it, the reason it is outside and that AI School decides, not the teacher - and asks why (3 to 1000 characters; only AI School reads it). The tile then shows Refund on its way / Refund requested / Refund declined. One request per purchase. The BFF passes refundable, refundableUntil, refundRefusal, refundRequestStatus and totalPaise through, and maps 409 already, 422 never paid, 502/503 the payment provider (nothing charged). The API was already there (S3-API-51) and the Learn app already had it."
+    },
+    {
       "id": "S4-PUB-24",
       "slice": 4,
       "area": "PUB",

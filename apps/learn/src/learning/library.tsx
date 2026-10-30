@@ -32,8 +32,11 @@ import {
   SELF,
   shelfOrder,
   stageOf,
+  refundOffer,
 } from './model.ts';
 import { CourseCover, Initial, Panel, ProgressBar } from './parts.tsx';
+import type { RefundAnswer } from './refund.tsx';
+import { RefundMenu, refundLine } from './refund.tsx';
 import type { LearnStrings } from './strings.ts';
 import { learnStrings } from './strings.ts';
 
@@ -77,6 +80,25 @@ export function MyLearning({ locale, selfName }: { locale: Locale; selfName: str
 
   useEffect(load, [load]);
 
+  /** A refund just asked for: shown on the tile at once, without reloading the page (S4-PUB-25). */
+  const refunded = useCallback((id: string, a: RefundAnswer) => {
+    setState((st) =>
+      st.kind !== 'ready'
+        ? st
+        : {
+            ...st,
+            library: {
+              ...st.library,
+              purchases: st.library.purchases.map((p) =>
+                p.id !== id
+                  ? p
+                  : { ...p, refundRequestStatus: a.status, ...(a.status === 'refunded' ? { status: 'refunded' as const, access: false } : {}) },
+              ),
+            },
+          },
+    );
+  }, []);
+
   // Offline when the page opened: try again the moment the connection is back.
   const offline = state.kind === 'failed' && state.error === 'offline';
   useEffect(() => {
@@ -115,7 +137,7 @@ export function MyLearning({ locale, selfName }: { locale: Locale; selfName: str
     };
   }, [picked, recent]);
 
-  return <LibraryView s={s} state={state} selfName={selfName} learner={learner} onLearner={pick} recent={recent} cont={cont} onRetry={load} />;
+  return <LibraryView s={s} state={state} selfName={selfName} learner={learner} onLearner={pick} recent={recent} cont={cont} onRetry={load} onRefundAsked={refunded} />;
 }
 
 // --------------------------------------------------------------------- view
@@ -129,6 +151,7 @@ export function LibraryView({
   recent = {},
   cont,
   onRetry,
+  onRefundAsked,
 }: {
   s: LearnStrings;
   state: LibraryState;
@@ -138,6 +161,8 @@ export function LibraryView({
   recent?: Recent;
   cont: ContinueInfo | null;
   onRetry?: () => void;
+  /** A refund asked for on a tile (S4-PUB-25); without it the tiles offer none. */
+  onRefundAsked?: (id: string, a: RefundAnswer) => void;
 }) {
   if (state.kind === 'loading') return <LibrarySkeleton label={s.libraryLoading} />;
   if (state.kind === 'failed') return <LibraryFailed s={s} error={state.error} onRetry={onRetry} />;
@@ -179,8 +204,14 @@ export function LibraryView({
               variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.05 } } }}
             >
               {courses.map((p) => (
-                <motion.li key={p.id} className="min-w-0" variants={{ hidden: { opacity: 0, y: 16 }, shown: { opacity: 1, y: 0 } }} transition={{ ease: EASE }}>
+                <motion.li key={p.id} className="relative min-w-0" variants={{ hidden: { opacity: 0, y: 16 }, shown: { opacity: 1, y: 0 } }} transition={{ ease: EASE }}>
                   <CourseTile s={s} purchase={p} lastLesson={recent[p.id]?.lessonId ?? null} />
+                  {/* Beside the tile's link, over its cover's corner: never inside it. */}
+                  {onRefundAsked ? (
+                    <span className="absolute right-4 top-4 z-[1]">
+                      <RefundMenu s={s} purchase={p} onAsked={(a) => onRefundAsked(p.id, a)} />
+                    </span>
+                  ) : null}
                 </motion.li>
               ))}
             </motion.ul>
@@ -321,6 +352,8 @@ function CourseTile({ s, purchase: p, lastLesson }: { s: LearnStrings; purchase:
   const stage = stageOf(p);
   const pct = percent(p.watchedBp);
   const playable = stage === 'new' || stage === 'inProgress' || stage === 'complete';
+  const offer = refundOffer(p);
+  const asked = offer.kind === 'asked' ? offer : null;
   const body = (
     <>
       <CourseCover id={p.courseId} title={p.courseTitle} className={cn('aspect-[16/10] rounded-[20px]', !playable && 'grayscale-[0.6]')}>
@@ -336,6 +369,14 @@ function CourseTile({ s, purchase: p, lastLesson }: { s: LearnStrings; purchase:
           {s.by} <span className="font-semibold text-foreground/85">{p.sellerName}</span>
         </p>
         <div className="mt-auto pt-4">
+          {asked && asked.status !== 'refunded' ? (
+            <div className="mb-3 flex flex-col gap-1" data-part="refund-status" data-refund={asked.status}>
+              <Badge variant={refundLine(s, asked.status).tone} className="self-start">
+                {refundLine(s, asked.status).label}
+              </Badge>
+              <p className="text-xs text-muted-foreground">{refundLine(s, asked.status).body}</p>
+            </div>
+          ) : null}
           {playable ? (
             <>
               <ProgressBar value={pct} label={s.percentDone(pct)} className="h-1" />
