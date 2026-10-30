@@ -117,8 +117,8 @@ test('reaching nothing leaves a rail with the school still on it', async () => {
 
 // ------------------------------------------------------- the platform pillar
 
-const PLATFORM = ['platform_tenants', 'network_review', 'network_commission', 'network_disputes', 'platform_ai_addon', 'platform_support'];
-const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission', '/platform/disputes', '/platform/claude-addon', '/platform/support', '/platform/adoption'];
+const PLATFORM = ['platform_tenants', 'network_review', 'network_commission', 'network_disputes', 'platform_ai_addon', 'platform_support', 'creator_kyc'];
+const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission', '/platform/disputes', '/platform/claude-addon', '/platform/support', '/platform/adoption', '/platform/creators'];
 
 test('an operator sees a platform entry for each cell they hold', async () => {
   const html = await render(modulesFor(PLATFORM));
@@ -154,12 +154,28 @@ test('network_disputes alone opens only the disputes entry', async () => {
   assert.ok(!html.includes('href="/platform/commission"'));
 });
 
+test('creator_kyc opens the Creators entry, and without it the entry is gone', async () => {
+  const html = await render(modulesFor(['creator_kyc']));
+  assert.match(html, /href="\/platform\/creators"/);
+  assert.ok(!html.includes('href="/platform/reviews"'));
+  const without = await render(modulesFor(PLATFORM.filter((m) => m !== 'creator_kyc')));
+  assert.ok(!without.includes('href="/platform/creators"'), 'Creators shown without creator_kyc');
+  assert.match(without, /href="\/platform\/reviews"/);
+});
+
+test('/platform/creators without creator_kyc says so rather than opening', async () => {
+  const html = await at('/platform/creators', modulesFor(['network_review']));
+  assert.match(html, /You cannot open creator kyc/);
+  const profile = await at('/platform/creators/7f0c6c1e-0000-4000-8000-000000000001', modulesFor(['network_review']));
+  assert.match(profile, /You cannot open creator kyc/);
+});
+
 test('the platform pillar and its entries are translated into Hindi', async () => {
   const { stringsFor } = await import('../dist-test/i18n/strings.js');
   const hi = stringsFor('hi').nav;
   const en = stringsFor('en').nav;
   assert.notEqual(hi.pillars.Platform, en.pillars.Platform);
-  for (const label of ['Schools & plans', 'Course reviews', 'Network commission', 'Refund disputes', 'Claude add-on switch']) {
+  for (const label of ['Schools & plans', 'Course reviews', 'Network commission', 'Refund disputes', 'Claude add-on switch', 'Creators']) {
     assert.ok(hi.items[label] && hi.items[label] !== label, `${label} has no Hindi`);
   }
 });

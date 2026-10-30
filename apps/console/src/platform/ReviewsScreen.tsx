@@ -7,7 +7,9 @@ import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { NOTE_MIN, PREVIEW_MINUTES, ReviewError } from './reviews.source.js';
-import type { NetworkReview, ReviewDecision, ReviewSource } from './reviews.source.js';
+import type { NetworkReview, ReviewDecision, ReviewSource, SellerKind } from './reviews.source.js';
+import { KYC_TONE, kycByCreator } from './creators.source.js';
+import type { CreatorKycReview, CreatorKycSource } from './creators.source.js';
 import type { NetworkPreview } from './preview.source.js';
 
 /**
@@ -35,6 +37,14 @@ export interface ReviewsScreenProps {
   source: ReviewSource;
   /** Goes to the preview's player. Separate so a test can watch it. */
   onPreview: (preview: NetworkPreview, review: NetworkReview) => void;
+  /**
+   * The creator KYC queue (S4-WEB-14): a creator's KYC state beside their
+   * course. Absent, or refused for want of the creator_kyc cell, the row shows
+   * the seller kind alone.
+   */
+  kyc?: CreatorKycSource | undefined;
+  /** Goes to the creator's profile from their course. */
+  onCreator?: ((entry: CreatorKycReview) => void) | undefined;
 }
 
 type Open =
@@ -45,10 +55,16 @@ type Open =
 type Tab = 'pending' | 'approved' | 'rejected';
 const TABS: readonly Tab[] = ['pending', 'approved', 'rejected'];
 
-export function ReviewsScreen({ source, onPreview }: ReviewsScreenProps) {
+type Seller = 'all' | SellerKind;
+const SELLERS: readonly Seller[] = ['all', 'school', 'creator'];
+
+export function ReviewsScreen({ source, onPreview, kyc, onCreator }: ReviewsScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
   const [decision, setDecision] = useState<Tab>('pending');
+  const [seller, setSeller] = useState<Seller>('all');
+  // Undefined until asked; null when the caller may not read creator KYC.
+  const [kycOf, setKycOf] = useState<Map<string, CreatorKycReview> | null | undefined>(undefined);
   const [reviews, setReviews] = useState<NetworkReview[] | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
@@ -56,12 +72,12 @@ export function ReviewsScreen({ source, onPreview }: ReviewsScreenProps) {
   const token = useRef(0);
 
   const load = useCallback(
-    (which: Tab) => {
+    (which: Tab, kind: Seller) => {
       const mine = ++token.current;
       setFailure(null);
       setReviews(null);
       source
-        .queue(which)
+        .queue(which, kind === 'all' ? undefined : kind)
         .then((rows) => {
           if (mine === token.current) setReviews(rows);
         })
@@ -72,7 +88,24 @@ export function ReviewsScreen({ source, onPreview }: ReviewsScreenProps) {
     [source],
   );
 
-  useEffect(() => load(decision), [load, decision]);
+  useEffect(() => load(decision, seller), [load, decision, seller]);
+
+  // The KYC states, once, and only when a creator's course is on screen.
+  const hasCreator = (reviews ?? []).some((r) => r.sellerKind === 'creator');
+  useEffect(() => {
+    if (!kyc || !hasCreator || kycOf !== undefined) return;
+    let live = true;
+    kycByCreator(kyc)
+      .then((map) => {
+        if (live) setKycOf(map);
+      })
+      .catch(() => {
+        if (live) setKycOf(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [kyc, hasCreator, kycOf]);
 
   const status = reviewsStatus({
     t,
@@ -80,7 +113,7 @@ export function ReviewsScreen({ source, onPreview }: ReviewsScreenProps) {
     reviews,
     failure,
     roles: user.roles,
-    onRetry: () => load(decision),
+    onRetry: () => load(decision, seller),
   });
 
   return (
@@ -90,24 +123,50 @@ export function ReviewsScreen({ source, onPreview }: ReviewsScreenProps) {
         <p className="ais-type-body m-0 text-muted-foreground">{t.reviews.lead}</p>
       </header>
 
-      <div role="tablist" aria-label={t.reviews.filterLabel} className="flex gap-2">
-        {TABS.map((tab) => (
-          <Button
-            key={tab}
-            role="tab"
-            aria-selected={decision === tab}
-            variant={decision === tab ? 'default' : 'secondary'}
-            size="sm"
-            data-tab={tab}
-            onClick={() => {
-              setOpen(null);
-              setMessage(null);
-              setDecision(tab);
-            }}
-          >
-            {t.reviews.tabs[tab]}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="tablist" aria-label={t.reviews.filterLabel} className="flex flex-wrap gap-2">
+          {TABS.map((tab) => (
+            <Button
+              key={tab}
+              role="tab"
+              aria-selected={decision === tab}
+              variant={decision === tab ? 'default' : 'secondary'}
+              size="sm"
+              data-tab={tab}
+              onClick={() => {
+                setOpen(null);
+                setMessage(null);
+                setDecision(tab);
+              }}
+            >
+              {t.reviews.tabs[tab]}
+            </Button>
+          ))}
+        </div>
+        {/* Who is selling (S4-WEB-14): a school, an independent creator, or both. */}
+        <div
+          role="tablist"
+          aria-label={t.reviews.sellerFilterLabel}
+          className="flex rounded-pill border border-border bg-card p-0.5"
+        >
+          {SELLERS.map((kind) => (
+            <Button
+              key={kind}
+              role="tab"
+              aria-selected={seller === kind}
+              variant={seller === kind ? 'default' : 'ghost'}
+              size="sm"
+              data-seller={kind}
+              onClick={() => {
+                setOpen(null);
+                setMessage(null);
+                setSeller(kind);
+              }}
+            >
+              {t.reviews.sellerTabs[kind]}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {message ? (
@@ -149,6 +208,8 @@ export function ReviewsScreen({ source, onPreview }: ReviewsScreenProps) {
                 review={review}
                 t={t}
                 canDecide={review.decision === 'pending'}
+                kyc={review.sellerKind === 'creator' && kycOf ? kycOf.get(review.sellerTenantId) : undefined}
+                onCreator={onCreator}
                 onOpen={(kind) => {
                   setMessage(null);
                   setOpen({ kind, review });
@@ -177,7 +238,7 @@ export function ReviewsScreen({ source, onPreview }: ReviewsScreenProps) {
                         onStale={() => {
                           setOpen(null);
                           setMessage(t.reviews.previewClosed);
-                          load(decision);
+                          load(decision, seller);
                         }}
                       />
                     ) : (
@@ -190,7 +251,7 @@ export function ReviewsScreen({ source, onPreview }: ReviewsScreenProps) {
                         onDecided={(outcome) => {
                           setOpen(null);
                           setMessage(outcome === 'stale' ? t.reviews.stale : t.reviews.decided[outcome]);
-                          load(decision);
+                          load(decision, seller);
                         }}
                       />
                     )}
@@ -211,11 +272,15 @@ function ReviewRow({
   review,
   t,
   canDecide,
+  kyc,
+  onCreator,
   onOpen,
 }: {
   review: NetworkReview;
   t: Strings;
   canDecide: boolean;
+  kyc?: CreatorKycReview | undefined;
+  onCreator?: ((entry: CreatorKycReview) => void) | undefined;
   onOpen: (kind: Open['kind']) => void;
 }) {
   return (
@@ -223,7 +288,24 @@ function ReviewRow({
       <header className="flex flex-wrap items-start justify-between gap-2">
         <span className="flex min-w-0 flex-col">
           <CardTitle>{review.courseTitle}</CardTitle>
-          <span className="text-meta text-muted-foreground">{t.reviews.seller(review.sellerName)}</span>
+          <span className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
+            {t.reviews.seller(review.sellerName)}
+            {review.sellerKind === 'creator' ? (
+              <Badge tone="read" data-part="seller-kind">
+                {t.reviews.creatorBadge}
+              </Badge>
+            ) : null}
+            {kyc ? (
+              <Badge tone={KYC_TONE[kyc.state]} data-part="creator-kyc" title={t.reviews.kycHint}>
+                {t.reviews.kyc(t.creators.states[kyc.state])}
+              </Badge>
+            ) : null}
+            {kyc && onCreator ? (
+              <Button variant="link" size="sm" className="h-auto px-0" data-part="open-creator" onClick={() => onCreator(kyc)}>
+                {t.reviews.openCreator}
+              </Button>
+            ) : null}
+          </span>
         </span>
         <Badge tone={TONE[review.decision]} data-part="decision">
           {t.reviews.tabs[review.decision === 'superseded' ? 'rejected' : review.decision]}

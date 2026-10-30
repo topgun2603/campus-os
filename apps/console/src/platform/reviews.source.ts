@@ -13,6 +13,8 @@ import type { NetworkPreview } from './preview.source.js';
  */
 export type NetworkReview = components['schemas']['NetworkReview'];
 export type ReviewDecision = NetworkReview['decision'];
+/** Who is selling (S4-API-14): a school, or an independent creator (ADR-0020). */
+export type SellerKind = NetworkReview['sellerKind'];
 
 /** The minutes a preview lasts: well inside the API's sixty. */
 export const PREVIEW_MINUTES = 30;
@@ -21,7 +23,8 @@ export const PREVIEW_MINUTES = 30;
 export const NOTE_MIN = 3;
 
 export interface ReviewSource {
-  queue(decision: ReviewDecision): Promise<NetworkReview[]>;
+  /** One decision's rows; sellerKind narrows to schools or creators, absent is both. */
+  queue(decision: ReviewDecision, sellerKind?: SellerKind): Promise<NetworkReview[]>;
   approve(reviewId: string, note?: string): Promise<NetworkReview>;
   /** The note is required; the screen refuses before asking, and the API refuses after. */
   reject(reviewId: string, note: string): Promise<NetworkReview>;
@@ -58,9 +61,11 @@ async function reach<T>(call: () => Promise<T>): Promise<T> {
 
 export function apiReviewSource(client: ApiClient): ReviewSource {
   return {
-    async queue(decision) {
+    async queue(decision, sellerKind) {
       const { data, response } = await reach(() =>
-        client.GET('/v1/platform/network/reviews', { params: { query: { decision } } }),
+        client.GET('/v1/platform/network/reviews', {
+          params: { query: sellerKind ? { decision, sellerKind } : { decision } },
+        }),
       );
       if (!response.ok || !data) throw new ReviewError(response.status);
       return data;

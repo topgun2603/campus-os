@@ -379,6 +379,15 @@ const PATHS = {
     </>
   ),
 
+  /* An ID card with a face on it: a creator, and their KYC. */
+  creators: (
+    <>
+      <rect x="3.4" y="5.4" width="17.2" height="13.2" rx="2.2" />
+      <circle cx="9" cy="11" r="2.1" />
+      <path d="M5.9 16.2c.6-1.6 1.7-2.4 3.1-2.4s2.5.8 3.1 2.4M14.4 10h3.4M14.4 13.2h2.4" />
+    </>
+  ),
+
   /* A coin with a slice taken: the platform's share. */
   commission: (
     <>

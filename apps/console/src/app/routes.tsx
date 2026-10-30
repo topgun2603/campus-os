@@ -17,6 +17,8 @@ import { apiImpersonationSource } from '../platform/impersonation.source.js';
 import { apiPlatformSource } from '../platform/platform.source.js';
 import { DisputesScreen } from '../platform/DisputesScreen.js';
 import { apiDisputeSource } from '../platform/disputes.source.js';
+import { CreatorProfileScreen, CreatorsScreen } from '../platform/CreatorsScreen.js';
+import { apiCreatorKycSource } from '../platform/creators.source.js';
 import { ReviewsScreen } from '../platform/ReviewsScreen.js';
 import { apiReviewSource } from '../platform/reviews.source.js';
 import { ShortsReviewScreen } from '../platform/ShortsReviewScreen.js';
@@ -734,6 +736,7 @@ const communityRoute = createRoute({
   component: () => <CommunityScreen source={communitySource} />,
 });
 
+const creatorKycSource = apiCreatorKycSource(api);
 
 const reviewsRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -746,6 +749,8 @@ function Reviews() {
   return (
     <ReviewsScreen
       source={reviewSource}
+      kyc={creatorKycSource}
+      onCreator={(entry) => go(`/platform/creators/${entry.id}`)}
       onPreview={(_preview, review) => {
         // The reviewer's preview (S3-API-53), not a support session: the
         // console stays the platform's, and the learner's player opens on the
@@ -753,6 +758,48 @@ function Reviews() {
         go(`/platform/reviews/${review.id}/preview`);
       }}
     />
+  );
+}
+
+/**
+ * Creators and their KYC (S4-WEB-14): the platform's creator_kyc cell. The
+ * list reads every state; a profile is one queue entry, with that creator's
+ * courses from the review queue beside it.
+ */
+const creatorsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/creators',
+  component: () => <Creators />,
+});
+
+function Creators() {
+  const go = useGo();
+  return (
+    <Gated path="/platform/creators">
+      <CreatorsScreen source={creatorKycSource} onOpen={(creator) => go(`/platform/creators/${creator.id}`)} />
+    </Gated>
+  );
+}
+
+const creatorProfileRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/creators/$creatorId',
+  component: CreatorProfile,
+});
+
+function CreatorProfile() {
+  const { creatorId } = creatorProfileRoute.useParams();
+  const go = useGo();
+  return (
+    <Gated path="/platform/creators">
+      <CreatorProfileScreen
+        source={creatorKycSource}
+        id={creatorId}
+        reviews={reviewSource}
+        onBack={() => go('/platform/creators')}
+        onOpenReviews={() => go('/platform/reviews')}
+      />
+    </Gated>
   );
 }
 
@@ -1070,6 +1117,8 @@ export const routeTree = rootRoute.addChildren([
   shortsReviewRoute,
   communityRoute,
   disputesRoute,
+  creatorsRoute,
+  creatorProfileRoute,
   reviewPreviewRoute,
   commissionRoute,
   tenantsRoute,

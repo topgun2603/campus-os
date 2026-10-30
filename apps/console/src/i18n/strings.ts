@@ -854,6 +854,14 @@ export interface Strings {
     failed: string;
     offline: string;
     module: string;
+    /** The seller-kind filter (S4-WEB-14): schools, independent creators, or both. */
+    sellerFilterLabel: string;
+    sellerTabs: Record<'all' | 'school' | 'creator', string>;
+    creatorBadge: string;
+    /** A creator's KYC state beside their course, e.g. "KYC: active". */
+    kyc: (state: string) => string;
+    kycHint: string;
+    openCreator: string;
   };
   /** The platform's refund dispute queue (S3-WEB-16). */
   disputes: {
@@ -889,6 +897,74 @@ export interface Strings {
     failed: string;
     offline: string;
     module: string;
+  };
+  /** Creators and their KYC in the platform console (S4-WEB-14, ADR-0020). */
+  creators: {
+    title: string;
+    lead: string;
+    filterLabel: string;
+    states: Record<'draft' | 'submitted' | 'active' | 'needs_info' | 'rejected' | 'suspended', string>;
+    pan: string;
+    bank: string;
+    /** The bank account as the API returns it: its last four digits only. */
+    bankLast4: (last4: string) => string;
+    ifsc: string;
+    route: string;
+    routeNone: string;
+    submittedOn: (at: string) => string;
+    changedOn: (at: string) => string;
+    notYet: string;
+    openProfile: string;
+    canSell: string;
+    cannotSell: string;
+    emptyWhat: Record<'draft' | 'submitted' | 'active' | 'needs_info' | 'rejected' | 'suspended', string>;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+    module: string;
+    back: string;
+    profileLead: string;
+    factsTitle: string;
+    legalName: string;
+    stateCode: string;
+    revision: string;
+    submitted: string;
+    changed: string;
+    masked: string;
+    routeTitle: string;
+    routeAccount: string;
+    routeStatus: string;
+    routeError: string;
+    routeNotOpened: string;
+    routeReady: string;
+    routePending: string;
+    reasonIs: string;
+    actionsTitle: string;
+    noActions: (state: string) => string;
+    decisions: Record<'approve' | 'ask_for_info' | 'reject' | 'suspend', string>;
+    decisionTitle: Record<'approve' | 'ask_for_info' | 'reject' | 'suspend', (name: string) => string>;
+    reasonLabel: Record<'ask_for_info' | 'reject' | 'suspend', string>;
+    reasonHint: string;
+    reasonRequired: string;
+    approveHint: string;
+    approveNeedsRoute: string;
+    confirm: Record<'approve' | 'ask_for_info' | 'reject' | 'suspend', string>;
+    deciding: string;
+    cancel: string;
+    decided: Record<'approve' | 'ask_for_info' | 'reject' | 'suspend', string>;
+    stale: string;
+    decideFailed: string;
+    offlineAction: string;
+    coursesTitle: string;
+    coursesLead: string;
+    coursesEmpty: string;
+    coursesHidden: string;
+    coursesFailed: string;
+    openReviews: string;
+    notFound: string;
+    notFoundAction: string;
+    profileFailed: string;
+    profileOffline: string;
   };
   /** The network commission rate, set by two platform operators (S2-PAY-16). */
   commission: {
@@ -3450,6 +3526,7 @@ const en: Strings = {
       'Course reviews': 'Course reviews',
       'Network commission': 'Network commission',
       'Refund disputes': 'Refund disputes',
+      Creators: 'Creators',
       'Claude add-on': 'Claude add-on',
       'Claude add-on switch': 'Claude add-on switch',
     },
@@ -4155,7 +4232,7 @@ const en: Strings = {
   },
   reviews: {
     title: 'Course review',
-    lead: 'Courses schools have offered to sell on the network. Approving lists one for open learners; a rejection’s note is read by the school.',
+    lead: 'Courses schools and independent creators have offered to sell on the network. Approving lists one for open learners; a rejection’s note is read by the seller.',
     filterLabel: 'Requests',
     tabs: { pending: 'Waiting', approved: 'Approved', rejected: 'Rejected' },
     seller: (name) => name,
@@ -4207,6 +4284,111 @@ const en: Strings = {
     failed: 'The review queue could not be loaded.',
     offline: 'You are offline, so the review queue could not be loaded.',
     module: 'platform operations',
+    sellerFilterLabel: 'Seller',
+    sellerTabs: { all: 'All sellers', school: 'Schools', creator: 'Creators' },
+    creatorBadge: 'Independent creator',
+    kyc: (state) => `KYC: ${state}`,
+    kycHint: 'A creator’s course sells only once their KYC is active.',
+    openCreator: 'Creator profile',
+  },
+  creators: {
+    title: 'Creators',
+    lead: 'Independent teachers who sell on the marketplace. A creator goes on sale only when Route has activated their linked account and you approve their KYC; asking for information, rejecting and suspending need a reason the creator reads.',
+    filterLabel: 'KYC state',
+    states: {
+      submitted: 'Waiting',
+      needs_info: 'Needs info',
+      active: 'Active',
+      suspended: 'Suspended',
+      rejected: 'Rejected',
+      draft: 'Not submitted',
+    },
+    pan: 'PAN',
+    bank: 'Bank account',
+    bankLast4: (last4) => `•••• ${last4}`,
+    ifsc: 'IFSC',
+    route: 'Route',
+    routeNone: 'not opened',
+    submittedOn: (at) => `Submitted ${at}`,
+    changedOn: (at) => `Changed ${at}`,
+    notYet: '—',
+    openProfile: 'Open profile',
+    canSell: 'On sale',
+    cannotSell: 'Not on sale',
+    emptyWhat: {
+      submitted: 'No creators are waiting for a KYC decision',
+      needs_info: 'Nobody has been asked for more information',
+      active: 'No creator is active yet',
+      suspended: 'No creator is suspended',
+      rejected: 'No creator has been rejected',
+      draft: 'Every creator who signed up has submitted',
+    },
+    emptyAction: 'Creators appear here as they submit their PAN and bank account in the studio',
+    failed: 'The creator list could not be loaded.',
+    offline: 'You are offline, so the creator list could not be loaded.',
+    module: 'creator KYC',
+    back: 'All creators',
+    profileLead: 'What the creator submitted, as the API keeps it, and what Route says about their linked account.',
+    factsTitle: 'KYC',
+    legalName: 'Legal name',
+    stateCode: 'State code',
+    revision: 'Revision',
+    submitted: 'Submitted',
+    changed: 'State changed',
+    masked: 'Masked as stored. The full PAN and account number went to Route and are not kept here.',
+    routeTitle: 'Route linked account',
+    routeAccount: 'Account',
+    routeStatus: 'Route says',
+    routeError: 'Route’s last refusal',
+    routeNotOpened: 'No linked account yet. It opens when the creator submits.',
+    routeReady: 'Activated by Route',
+    routePending: 'Not activated by Route yet',
+    reasonIs: 'Reason the creator reads',
+    actionsTitle: 'Decision',
+    noActions: (state) => `Nothing to decide while the KYC is ${state.toLowerCase()}.`,
+    decisions: { approve: 'Approve', ask_for_info: 'Ask for info', reject: 'Reject', suspend: 'Suspend' },
+    decisionTitle: {
+      approve: (name) => `Approve ${name}`,
+      ask_for_info: (name) => `Ask ${name} for information`,
+      reject: (name) => `Reject ${name}`,
+      suspend: (name) => `Suspend ${name}`,
+    },
+    reasonLabel: {
+      ask_for_info: 'What the creator must send or correct',
+      reject: 'Why the KYC is rejected',
+      suspend: 'Why the creator is suspended',
+    },
+    reasonHint: 'Required. The creator reads this exactly as written.',
+    reasonRequired: 'This needs a reason the creator can read: a sentence, not a word.',
+    approveHint: 'Puts the creator on sale. Their courses still pass course review one by one.',
+    approveNeedsRoute: 'Route has not activated this creator’s linked account yet, so approving would be refused. Wait for Route, or ask the creator for information.',
+    confirm: {
+      approve: 'Approve and put on sale',
+      ask_for_info: 'Send the request',
+      reject: 'Reject with this reason',
+      suspend: 'Suspend with this reason',
+    },
+    deciding: 'Recording…',
+    cancel: 'Cancel',
+    decided: {
+      approve: 'Approved. The creator is on sale.',
+      ask_for_info: 'Sent. The creator is off sale until they resubmit.',
+      reject: 'Rejected, with your reason.',
+      suspend: 'Suspended. The creator is off sale.',
+    },
+    stale: 'This KYC changed since you opened it: the creator resubmitted or someone else decided. It has been reloaded. Nothing was recorded.',
+    decideFailed: 'That decision was not recorded. Please try again.',
+    offlineAction: 'You are offline. Deciding needs a connection; nothing was sent.',
+    coursesTitle: 'Courses in review',
+    coursesLead: 'This creator’s courses in the course review queue.',
+    coursesEmpty: 'This creator has not offered a course for review yet.',
+    coursesHidden: 'Course review is not one of your cells, so this creator’s courses are not shown.',
+    coursesFailed: 'The creator’s courses could not be loaded.',
+    openReviews: 'Open course review',
+    notFound: 'No such creator',
+    notFoundAction: 'The link may be old. Go back to the creator list.',
+    profileFailed: 'This creator could not be loaded.',
+    profileOffline: 'You are offline, so this creator could not be loaded.',
   },
   disputes: {
     title: 'Refund disputes',
@@ -7072,6 +7254,7 @@ const hi: Strings = {
       'Course reviews': 'पाठ्यक्रम समीक्षा',
       'Network commission': 'नेटवर्क कमीशन',
       'Refund disputes': 'धनवापसी विवाद',
+      Creators: 'क्रिएटर',
       'Claude add-on': 'Claude ऐड-ऑन',
       'Claude add-on switch': 'Claude ऐड-ऑन स्विच',
     },
@@ -7776,7 +7959,7 @@ const hi: Strings = {
   },
   reviews: {
     title: 'पाठ्यक्रम समीक्षा',
-    lead: 'विद्यालयों ने जो पाठ्यक्रम नेटवर्क पर बेचने के लिए प्रस्तुत किए हैं। स्वीकृति से वह खुले शिक्षार्थियों को दिखता है; अस्वीकृति का नोट विद्यालय पढ़ता है।',
+    lead: 'विद्यालयों और स्वतंत्र क्रिएटरों ने जो पाठ्यक्रम नेटवर्क पर बेचने के लिए प्रस्तुत किए हैं। स्वीकृति से वह खुले शिक्षार्थियों को दिखता है; अस्वीकृति का नोट विक्रेता पढ़ता है।',
     filterLabel: 'अनुरोध',
     tabs: { pending: 'प्रतीक्षारत', approved: 'स्वीकृत', rejected: 'अस्वीकृत' },
     seller: (name) => name,
@@ -7823,6 +8006,111 @@ const hi: Strings = {
     failed: 'समीक्षा सूची लोड नहीं हो सकी।',
     offline: 'आप ऑफ़लाइन हैं, इसलिए समीक्षा सूची लोड नहीं हो सकी।',
     module: 'प्लेटफ़ॉर्म संचालन',
+    sellerFilterLabel: 'विक्रेता',
+    sellerTabs: { all: 'सभी विक्रेता', school: 'विद्यालय', creator: 'क्रिएटर' },
+    creatorBadge: 'स्वतंत्र क्रिएटर',
+    kyc: (state) => `KYC: ${state}`,
+    kycHint: 'क्रिएटर का पाठ्यक्रम तभी बिकता है जब उनका KYC सक्रिय हो।',
+    openCreator: 'क्रिएटर प्रोफ़ाइल',
+  },
+  creators: {
+    title: 'क्रिएटर',
+    lead: 'मार्केटप्लेस पर बेचने वाले स्वतंत्र शिक्षक। क्रिएटर तभी बिक्री पर आता है जब Route उनका लिंक्ड खाता सक्रिय कर दे और आप उनका KYC स्वीकृत करें; जानकारी माँगने, अस्वीकृत करने और निलंबित करने के लिए ऐसा कारण चाहिए जिसे क्रिएटर पढ़ता है।',
+    filterLabel: 'KYC स्थिति',
+    states: {
+      submitted: 'प्रतीक्षारत',
+      needs_info: 'जानकारी चाहिए',
+      active: 'सक्रिय',
+      suspended: 'निलंबित',
+      rejected: 'अस्वीकृत',
+      draft: 'जमा नहीं किया',
+    },
+    pan: 'PAN',
+    bank: 'बैंक खाता',
+    bankLast4: (last4) => `•••• ${last4}`,
+    ifsc: 'IFSC',
+    route: 'Route',
+    routeNone: 'नहीं खुला',
+    submittedOn: (at) => `${at} को जमा किया`,
+    changedOn: (at) => `${at} को बदला`,
+    notYet: '—',
+    openProfile: 'प्रोफ़ाइल खोलें',
+    canSell: 'बिक्री पर',
+    cannotSell: 'बिक्री पर नहीं',
+    emptyWhat: {
+      submitted: 'कोई क्रिएटर KYC निर्णय की प्रतीक्षा में नहीं है',
+      needs_info: 'किसी से और जानकारी नहीं माँगी गई',
+      active: 'अभी कोई क्रिएटर सक्रिय नहीं है',
+      suspended: 'कोई क्रिएटर निलंबित नहीं है',
+      rejected: 'कोई क्रिएटर अस्वीकृत नहीं हुआ',
+      draft: 'साइन अप करने वाले हर क्रिएटर ने जमा कर दिया है',
+    },
+    emptyAction: 'क्रिएटर स्टूडियो में अपना PAN और बैंक खाता जमा करते ही यहाँ दिखेंगे',
+    failed: 'क्रिएटर सूची लोड नहीं हो सकी।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए क्रिएटर सूची लोड नहीं हो सकी।',
+    module: 'क्रिएटर KYC',
+    back: 'सभी क्रिएटर',
+    profileLead: 'क्रिएटर ने जो जमा किया, जैसा API रखता है, और Route उनके लिंक्ड खाते के बारे में क्या कहता है।',
+    factsTitle: 'KYC',
+    legalName: 'कानूनी नाम',
+    stateCode: 'राज्य कोड',
+    revision: 'संशोधन',
+    submitted: 'जमा किया',
+    changed: 'स्थिति बदली',
+    masked: 'जैसा रखा गया, छिपाकर। पूरा PAN और खाता संख्या Route के पास गए और यहाँ नहीं रखे जाते।',
+    routeTitle: 'Route लिंक्ड खाता',
+    routeAccount: 'खाता',
+    routeStatus: 'Route कहता है',
+    routeError: 'Route का पिछला इनकार',
+    routeNotOpened: 'अभी कोई लिंक्ड खाता नहीं। क्रिएटर के जमा करने पर खुलता है।',
+    routeReady: 'Route ने सक्रिय किया',
+    routePending: 'Route ने अभी सक्रिय नहीं किया',
+    reasonIs: 'क्रिएटर जो कारण पढ़ता है',
+    actionsTitle: 'निर्णय',
+    noActions: (state) => `KYC के ${state} रहते कोई निर्णय नहीं लेना है।`,
+    decisions: { approve: 'स्वीकृत करें', ask_for_info: 'जानकारी माँगें', reject: 'अस्वीकृत करें', suspend: 'निलंबित करें' },
+    decisionTitle: {
+      approve: (name) => `${name} को स्वीकृत करें`,
+      ask_for_info: (name) => `${name} से जानकारी माँगें`,
+      reject: (name) => `${name} को अस्वीकृत करें`,
+      suspend: (name) => `${name} को निलंबित करें`,
+    },
+    reasonLabel: {
+      ask_for_info: 'क्रिएटर को क्या भेजना या सुधारना है',
+      reject: 'KYC क्यों अस्वीकृत है',
+      suspend: 'क्रिएटर क्यों निलंबित है',
+    },
+    reasonHint: 'आवश्यक। क्रिएटर इसे जस का तस पढ़ता है।',
+    reasonRequired: 'इसके लिए ऐसा कारण चाहिए जिसे क्रिएटर पढ़ सके: एक वाक्य, एक शब्द नहीं।',
+    approveHint: 'क्रिएटर को बिक्री पर लाता है। उनके पाठ्यक्रम फिर भी एक-एक कर समीक्षा से गुज़रते हैं।',
+    approveNeedsRoute: 'Route ने अभी इस क्रिएटर का लिंक्ड खाता सक्रिय नहीं किया है, इसलिए स्वीकृति अस्वीकार होगी। Route की प्रतीक्षा करें, या क्रिएटर से जानकारी माँगें।',
+    confirm: {
+      approve: 'स्वीकृत करें और बिक्री पर लाएँ',
+      ask_for_info: 'अनुरोध भेजें',
+      reject: 'इस कारण से अस्वीकृत करें',
+      suspend: 'इस कारण से निलंबित करें',
+    },
+    deciding: 'दर्ज हो रहा है…',
+    cancel: 'रद्द करें',
+    decided: {
+      approve: 'स्वीकृत। क्रिएटर बिक्री पर है।',
+      ask_for_info: 'भेजा गया। दोबारा जमा करने तक क्रिएटर बिक्री पर नहीं है।',
+      reject: 'आपके कारण के साथ अस्वीकृत।',
+      suspend: 'निलंबित। क्रिएटर बिक्री पर नहीं है।',
+    },
+    stale: 'आपके खोलने के बाद यह KYC बदल गया: क्रिएटर ने दोबारा जमा किया या किसी और ने निर्णय लिया। इसे फिर से लोड किया गया है। कुछ दर्ज नहीं हुआ।',
+    decideFailed: 'निर्णय दर्ज नहीं हुआ। कृपया फिर प्रयास करें।',
+    offlineAction: 'आप ऑफ़लाइन हैं। निर्णय के लिए कनेक्शन चाहिए; कुछ भेजा नहीं गया।',
+    coursesTitle: 'समीक्षा में पाठ्यक्रम',
+    coursesLead: 'पाठ्यक्रम समीक्षा सूची में इस क्रिएटर के पाठ्यक्रम।',
+    coursesEmpty: 'इस क्रिएटर ने अभी समीक्षा के लिए कोई पाठ्यक्रम नहीं दिया है।',
+    coursesHidden: 'पाठ्यक्रम समीक्षा आपकी अनुमतियों में नहीं है, इसलिए इस क्रिएटर के पाठ्यक्रम नहीं दिखाए गए।',
+    coursesFailed: 'क्रिएटर के पाठ्यक्रम लोड नहीं हो सके।',
+    openReviews: 'पाठ्यक्रम समीक्षा खोलें',
+    notFound: 'ऐसा कोई क्रिएटर नहीं',
+    notFoundAction: 'लिंक पुराना हो सकता है। क्रिएटर सूची पर वापस जाएँ।',
+    profileFailed: 'यह क्रिएटर लोड नहीं हो सका।',
+    profileOffline: 'आप ऑफ़लाइन हैं, इसलिए यह क्रिएटर लोड नहीं हो सका।',
   },
   disputes: {
     title: 'धनवापसी विवाद',
