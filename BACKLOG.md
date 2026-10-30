@@ -432,7 +432,7 @@ Weeks 15-22 - 138 items, 353 engineer-days
 | `S4-PUB-09` | PUB | 1.5 | Creators edit their profile in the studio: display name, bio, subjects and a photo | S4-PUB-05 |
 | `S4-WEB-14` | WEB | 2 | Creators and KYC in the platform console: the KYC queue, creator profiles and creator courses in the review queue | S4-PAY-01, S4-API-14, S3-WEB-14, S4-PLT-05 |
 | `S4-API-39` | API | 1 | Commission rules for the operators' screen: a name on every rule, pickers for what a rule can name, and a which-rate-applies preview | S4-PAY-02 |
-| `S4-WEB-15` | WEB | 2 | Commission rules in the platform console: the creator default, category, creator, course and promo overrides | S4-PAY-02, S4-PLT-05 |
+| `S4-WEB-15` | WEB | 2 | Commission rules in the platform console: the creator default, category, creator, course and promo overrides | S4-PAY-02, S4-PLT-05, S4-API-39 |
 | `S4-WEB-16` | WEB | 2.5 | Marketplace analytics in the platform console: sales, GMV, commission, signups, top courses, completion and refunds | S4-API-18, S4-PLT-05 |
 | `S4-WEB-17` | WEB | 2 | Flagged content and creator payouts in the platform console | S4-API-19, S4-PAY-03, S4-PLT-05 |
 | `S4-WEB-19` | WEB | 2 | Lesson notes and quiz from content in the console: ask, review, confirm | S1-WEB-03, S4-AI-07 |

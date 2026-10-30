@@ -4250,9 +4250,10 @@
       "title": "Commission rules in the platform console: the creator default, category, creator, course and promo overrides",
       "deps": [
         "S4-PAY-02",
-        "S4-PLT-05"
+        "S4-PLT-05",
+        "S4-API-39"
       ],
-      "notes": "ADR-0020 (owner decisions 2026-10-28). Extends the existing Network commission screen (apps/console/src/platform/CommissionScreen.tsx): the creator default (30% to start), overrides per course, per creator, per category and promo windows, each with effective from and optional to; propose, second operator approves (S2-PAY-16 flow); the rule history; a \"which rate would apply\" preview for a course showing precedence course > creator > category > default. Five screen states. Tests: overlapping promo shown, proposer cannot approve own proposal, past sales unaffected message. Parallel group E."
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Extends the existing Network commission screen (apps/console/src/platform/CommissionScreen.tsx): the creator default (30% to start), overrides per course, per creator, per category and promo windows, each with effective from and optional to; propose, second operator approves (S2-PAY-16 flow); the rule history; a \"which rate would apply\" preview for a course showing precedence course > creator > category > default. Five screen states. Tests: overlapping promo shown, proposer cannot approve own proposal, past sales unaffected message. Parallel group E. Built (2026-10-30, LMS phase per META-79): tinted stat cards for the schools' and creators' defaults, overrides in force and promotions running; the pending proposal says whose sales and what it applies to; the propose form chooses whose sales (schools have no creator scope), the scope, and the course, creator or category by name (S4-API-39's pickers), with an optional end and promotion name, and says past sales keep their rate; a which-rate-applies preview for any course and moment, by the API's own resolver, with the winning scope marked; every rule in a TanStack table filtered by kind, scope and status, paged, named in words, with overlapping promotions flagged."
     },
     {
       "id": "S4-WEB-16",

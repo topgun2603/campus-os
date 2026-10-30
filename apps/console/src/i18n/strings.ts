@@ -1000,7 +1000,44 @@ export interface Strings {
     startHint: string;
     noteLabel: string;
     propose: string;
-    problems: Record<'rate' | 'gst' | 'account' | 'needsAccount' | 'start' | 'note', string>;
+    problems: Record<'rate' | 'gst' | 'account' | 'needsAccount' | 'start' | 'note' | 'target' | 'end', string>;
+    // Rules beyond the default (S4-WEB-15).
+    stats: Record<'schools' | 'creators' | 'overrides' | 'promos', string>;
+    statNone: string;
+    kindLabel: string;
+    kinds: Record<'school' | 'creator', string>;
+    scopeLabel: string;
+    scopes: Record<'default' | 'category' | 'creator' | 'course', string>;
+    scopeShort: Record<'default' | 'category' | 'creator' | 'course', string>;
+    defaultName: (kind: 'school' | 'creator') => string;
+    targetLabel: string;
+    targetSearch: string;
+    targetPick: string;
+    targetNone: string;
+    targetFailed: string;
+    endLabel: string;
+    endHint: string;
+    promoLabel: string;
+    pastSales: string;
+    colAppliesTo: string;
+    colUntil: string;
+    runsOn: string;
+    overlaps: string;
+    filterAll: string;
+    filterScope: string;
+    filterStatus: string;
+    previewTitle: string;
+    previewLead: string;
+    previewCourse: string;
+    previewAt: string;
+    previewAtHint: string;
+    previewWins: string;
+    previewOffers: string;
+    previewNothing: string;
+    previewNone: string;
+    previewFailed: string;
+    previewPick: string;
+
     historyTitle: string;
     colRate: string;
     colFrom: string;
@@ -4429,6 +4466,41 @@ const en: Strings = {
     module: 'network refund disputes',
   },
   commission: {
+    stats: { schools: 'Schools’ default', creators: 'Creators’ default', overrides: 'Overrides in force', promos: 'Promotions running' },
+    statNone: 'Not set',
+    kindLabel: 'Whose sales',
+    kinds: { school: 'Schools', creator: 'Creators' },
+    scopeLabel: 'Applies to',
+    scopes: { default: 'Everyone (the default)', category: 'One category', creator: 'One creator', course: 'One course' },
+    scopeShort: { default: 'Default', category: 'Category', creator: 'Creator', course: 'Course' },
+    defaultName: (kind) => (kind === 'creator' ? 'Every creator' : 'Every school'),
+    targetLabel: 'Which one',
+    targetSearch: 'Search by title or name',
+    targetPick: 'Choose one',
+    targetNone: 'Nothing matches',
+    targetFailed: 'The list could not be loaded.',
+    endLabel: 'Ends (optional)',
+    endHint: 'For a promotion. When it ends, whatever was in force under it applies again.',
+    promoLabel: 'Promotion name (optional)',
+    pastSales: 'Only orders opened from its start take it. Past sales, their refunds and invoices keep the rate they were sold at.',
+    colAppliesTo: 'Applies to',
+    colUntil: 'Until',
+    runsOn: 'Runs on',
+    overlaps: 'Overlaps another',
+    filterAll: 'All',
+    filterScope: 'Scope',
+    filterStatus: 'Status',
+    previewTitle: 'Which rate would apply',
+    previewLead: 'Pick a course, and a moment if not now. The most specific rule in force wins: the course, then its creator, then its category, then the default.',
+    previewCourse: 'Course',
+    previewAt: 'At',
+    previewAtHint: 'Leave empty for now.',
+    previewWins: 'Applies',
+    previewOffers: 'In force here',
+    previewNothing: 'Nothing here',
+    previewNone: 'No rule is in force for this course: the checkout would refuse the sale.',
+    previewFailed: 'The preview could not be loaded.',
+    previewPick: 'Choose a course to see the rate a sale of it would take.',
     title: 'Network commission',
     lead: 'What the platform takes from a network course sale. One operator proposes a rate from a later moment and a different one approves it. Orders already opened keep the rate they were opened under.',
     inForce: 'In force for new orders',
@@ -4468,7 +4540,7 @@ const en: Strings = {
       needsAccount: 'A rate above 0% needs the platform’s linked account.',
       start: 'A new rate starts later than now.',
       note: 'Say why, in a few words: the approver reads it.',
-    },
+     target: 'Choose the category, creator or course it applies to.', end: 'The end must come after the start, and the default never ends.' },
     historyTitle: 'Every rate',
     colRate: 'Rate',
     colFrom: 'From',
@@ -8151,6 +8223,41 @@ const hi: Strings = {
     module: 'नेटवर्क धनवापसी विवाद',
   },
   commission: {
+    stats: { schools: 'स्कूलों का डिफ़ॉल्ट', creators: 'क्रिएटरों का डिफ़ॉल्ट', overrides: 'लागू ओवरराइड', promos: 'चल रहे प्रमोशन' },
+    statNone: 'तय नहीं',
+    kindLabel: 'किसकी बिक्री',
+    kinds: { school: 'स्कूल', creator: 'क्रिएटर' },
+    scopeLabel: 'किस पर लागू',
+    scopes: { default: 'सभी (डिफ़ॉल्ट)', category: 'एक श्रेणी', creator: 'एक क्रिएटर', course: 'एक कोर्स' },
+    scopeShort: { default: 'डिफ़ॉल्ट', category: 'श्रेणी', creator: 'क्रिएटर', course: 'कोर्स' },
+    defaultName: (kind) => (kind === 'creator' ? 'हर क्रिएटर' : 'हर स्कूल'),
+    targetLabel: 'कौन-सा',
+    targetSearch: 'शीर्षक या नाम से खोजें',
+    targetPick: 'एक चुनें',
+    targetNone: 'कुछ नहीं मिला',
+    targetFailed: 'सूची लोड नहीं हो सकी।',
+    endLabel: 'समाप्ति (वैकल्पिक)',
+    endHint: 'प्रमोशन के लिए। समाप्त होने पर, उसके नीचे जो लागू था वही फिर लागू होता है।',
+    promoLabel: 'प्रमोशन का नाम (वैकल्पिक)',
+    pastSales: 'केवल इसकी शुरुआत से खुले ऑर्डर इसे लेते हैं। पिछली बिक्री, उनके रिफ़ंड और इनवॉइस उसी दर पर रहते हैं जिस पर बिके थे।',
+    colAppliesTo: 'किस पर लागू',
+    colUntil: 'तक',
+    runsOn: 'चलता रहता है',
+    overlaps: 'दूसरे से टकराता है',
+    filterAll: 'सभी',
+    filterScope: 'दायरा',
+    filterStatus: 'स्थिति',
+    previewTitle: 'कौन-सी दर लागू होगी',
+    previewLead: 'एक कोर्स चुनें, और अभी नहीं तो एक समय। लागू सबसे विशिष्ट नियम जीतता है: कोर्स, फिर उसका क्रिएटर, फिर उसकी श्रेणी, फिर डिफ़ॉल्ट।',
+    previewCourse: 'कोर्स',
+    previewAt: 'समय',
+    previewAtHint: 'अभी के लिए खाली छोड़ें।',
+    previewWins: 'लागू',
+    previewOffers: 'यहाँ लागू',
+    previewNothing: 'यहाँ कुछ नहीं',
+    previewNone: 'इस कोर्स पर कोई नियम लागू नहीं: चेकआउट बिक्री से इनकार करेगा।',
+    previewFailed: 'पूर्वावलोकन लोड नहीं हो सका।',
+    previewPick: 'कोर्स चुनें और देखें कि उसकी बिक्री कौन-सी दर लेगी।',
     title: 'नेटवर्क कमीशन',
     lead: 'नेटवर्क पर पाठ्यक्रम की बिक्री से प्लेटफ़ॉर्म जो लेता है। एक संचालक किसी आगे के समय से दर प्रस्तावित करता है और कोई दूसरा उसे स्वीकृत करता है। पहले से खुले ऑर्डर अपनी दर पर ही रहते हैं।',
     inForce: 'नए ऑर्डरों पर लागू',
@@ -8190,7 +8297,7 @@ const hi: Strings = {
       needsAccount: '0% से ऊपर की दर के लिए प्लेटफ़ॉर्म का लिंक्ड खाता चाहिए।',
       start: 'नई दर अभी के बाद शुरू होती है।',
       note: 'कुछ शब्दों में कारण लिखें: स्वीकृत करने वाला इसे पढ़ता है।',
-    },
+     target: 'यह किस श्रेणी, क्रिएटर या कोर्स पर लागू है, चुनें।', end: 'समाप्ति शुरुआत के बाद होनी चाहिए, और डिफ़ॉल्ट कभी समाप्त नहीं होता।' },
     historyTitle: 'सभी दरें',
     colRate: 'दर',
     colFrom: 'से',
