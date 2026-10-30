@@ -5,6 +5,16 @@
  */
 @import '@ai-school/tokens/tokens.css';
 
+/*
+ * Page titles and big numbers at the console's heading weight (S4-WEB-29),
+ * as the LMS site draws its own. type.* stays 600 because the phones read it;
+ * this is the console's half of the decision, in tokens.json console.weight.
+ */
+.ais-type-page-title,
+.ais-type-metric {
+  font-weight: var(--ais-console-weight-heading);
+}
+
 *,
 *::before,
 *::after {

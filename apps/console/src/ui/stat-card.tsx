@@ -87,7 +87,7 @@ export function StatCard({
         <span className="text-meta font-semibold text-muted-foreground">{label}</span>
         <span
           className={cn(
-            'text-metric font-semibold tabular-nums',
+            'text-metric font-extrabold tabular-nums',
             missing && 'text-row-title text-[var(--ais-color-text-faint)]',
           )}
           data-part="stat-value"

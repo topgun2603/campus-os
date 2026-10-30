@@ -89,7 +89,7 @@ export function EmptyState({
         </motion.span>
       </div>
 
-      <h2 className="m-0 max-w-[40ch] text-page-title font-semibold [text-wrap:balance]">{title}</h2>
+      <h2 className="m-0 max-w-[40ch] text-page-title font-extrabold [text-wrap:balance]">{title}</h2>
       <p className="m-0 max-w-[52ch] text-body text-muted-foreground [text-wrap:pretty]">{line}</p>
       {action ? (
         <Button size="lg" className="mt-2" onClick={action.onClick} data-part="empty-action">
