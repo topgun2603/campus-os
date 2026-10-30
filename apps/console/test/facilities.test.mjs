@@ -46,6 +46,7 @@ globalThis.ResizeObserver = window.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let online = true;
@@ -53,6 +54,8 @@ Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () 
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
+const { pickers } = await import('./pick.mjs');
+const { pickDay } = pickers({ act, window });
 const { FacilitiesScreen, sectionStatus, writeFailure } = await import('../dist-test/facilities/FacilitiesScreen.js');
 const { initials, fitsBlock, bedLabels, instantOf, isActive, span } = await import('../dist-test/facilities/facilities.js');
 const { apiFacilitiesSource, FacilitiesError } = await import('../dist-test/facilities/facilities.source.js');
@@ -858,7 +861,7 @@ test('spaces loading, empty, error, no permission and offline', async () => {
 const fillBooking = async ($, { date = '2026-12-01', start = '10:00', end = '12:00', purpose = 'Rehearsal' } = {}) => {
   await click($('[data-action="book-open"]'));
   await settleMotion();
-  await type($('#book-date'), date);
+  await pickDay($('#book-date'), date);
   await type($('#book-start'), start);
   await type($('#book-end'), end);
   await type($('#book-purpose'), purpose);

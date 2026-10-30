@@ -37,6 +37,7 @@ globalThis.ResizeObserver = window.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let online = true;
@@ -44,6 +45,8 @@ Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () 
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
+const { pickers } = await import('./pick.mjs');
+const { pickDay } = pickers({ act, window });
 const { ConsentScreen, consentStatus, writeFailure } = await import('../dist-test/consent/ConsentScreen.js');
 const { decidedAtOf, todayOf, classOf, classesIn, newKey } = await import('../dist-test/consent/consent.js');
 const { apiConsentSource, ConsentError } = await import('../dist-test/consent/consent.source.js');
@@ -212,7 +215,7 @@ async function fillGrant(m, over = {}) {
   await type(m.$('#grant-relationship'), v.relationship);
   await type(m.$('#grant-evidence'), v.evidence);
   await type(m.$('#grant-notice'), v.notice);
-  await type(m.$('#grant-date'), v.date);
+  await pickDay(m.$('#grant-date'), v.date);
 }
 
 // ------------------------------------------------------------- helpers
@@ -440,7 +443,15 @@ test('a date the API refuses is shown in its own words and nothing is recorded; 
   const source = fakeSource({ grant: new ConsentError(422, 'decidedAt cannot be in the future') });
   const m = await mount(source, { modules: WRITER });
   await openPupil(m);
-  await fillGrant(m, { date: '2026-12-31' });
+  // The picker offers no day after today; the API's own refusal is still shown when it has one.
+  await click(m.$('#grant-date'));
+  const panel = window.document.getElementById(m.$('#grant-date').getAttribute('aria-controls'));
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const later = panel.querySelector(`[data-day="${todayOf(tomorrow)}"] button`);
+  assert.equal(later.disabled, true, 'tomorrow cannot be chosen');
+  await click(m.$('#grant-date'));
+  await fillGrant(m, { date: '2026-01-15' });
   await submit(m.$('[data-form="grant"]'));
   await settle();
   const alert = m.$('[data-part="form-error"]');

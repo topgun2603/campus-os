@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Button,
+  DatePicker,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -190,8 +191,13 @@ export function StaffSheet({
             <Field label={t.hr.fldPhone}>
               <Input value={form.phone} onChange={set('phone')} inputMode="tel" maxLength={32} />
             </Field>
-            <Field label={t.hr.fldJoined}>
-              <Input type="date" value={form.joinedOn} onChange={set('joinedOn')} required />
+            <Field label={t.hr.fldJoined} htmlFor="staff-joined-on">
+              <DatePicker
+                id="staff-joined-on"
+                label={t.hr.fldJoined}
+                value={form.joinedOn}
+                onChange={(day) => setForm((f) => ({ ...f, joinedOn: day }))}
+              />
             </Field>
           </div>
           <Field label={t.hr.fldEmail}>
@@ -291,8 +297,8 @@ export function MarkStatusDialog({
             />
           </Field>
           {status === 'left' ? (
-            <Field label={t.hr.markLeftOn}>
-              <Input type="date" value={leftOn} onChange={(e) => setLeftOn(e.target.value)} required />
+            <Field label={t.hr.markLeftOn} htmlFor="staff-left-on">
+              <DatePicker id="staff-left-on" label={t.hr.markLeftOn} value={leftOn} onChange={setLeftOn} />
             </Field>
           ) : null}
           {status !== 'active' ? (

@@ -1,6 +1,6 @@
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown } from 'lucide-react';
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 import { cn } from '../lib/cn.js';
 import { useLayerHost } from './layer-host.js';
 
@@ -135,8 +135,14 @@ export function Select({
   className?: string;
 }): React.ReactElement {
   const CLEARED = '__any__';
+  // Held here so Escape can close the menu itself: inside a Sheet, the
+  // Sheet's dismiss layer hears Escape first and has to swallow it (see
+  // layer-host), which would leave Radix's own close unrun.
+  const [open, setOpen] = useState(false);
   return (
     <SelectRoot
+      open={open}
+      onOpenChange={setOpen}
       // Spread rather than `value={undefined}`: exactOptionalPropertyTypes is
       // on, and Radix's prop is `value?: string`, which means "may be absent"
       // and not "may be undefined". Absent is what leaves it uncontrolled and
@@ -148,7 +154,11 @@ export function Select({
       <SelectTrigger {...(id ? { id } : {})} className={className} aria-label={label}>
         <SelectValue placeholder={placeholder ?? label} />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setOpen(false);
+        }}
+      >
         {clearable && placeholder ? <SelectItem value={CLEARED}>{placeholder}</SelectItem> : null}
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value} {...(option.hint ? { hint: option.hint } : {})}>

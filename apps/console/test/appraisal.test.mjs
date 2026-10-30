@@ -45,6 +45,7 @@ globalThis.ResizeObserver = window.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let online = true;
@@ -52,6 +53,8 @@ Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () 
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
+const { pickers } = await import('./pick.mjs');
+const { pickDay } = pickers({ act, window });
 const { AppraisalScreen, sectionStatus, writeFailure } = await import('../dist-test/appraisal/AppraisalScreen.js');
 const { COMPETENCIES, EVIDENCE_KEYS, percent, runningMean, scoreOf, dayLabel } = await import('../dist-test/appraisal/appraisal.js');
 const { apiAppraisalSource, AppraisalError } = await import('../dist-test/appraisal/appraisal.source.js');
@@ -384,11 +387,11 @@ test('opening a cycle is for appraisal A only, asks for options only then, and s
   assert.equal($('[data-part="no-login"]'), null);
   await type($('#open-appraiser'), 'u-hod');
   await type($('#open-title'), '  Annual appraisal 2026-27 ');
-  await type($('#open-from'), '2027-03-31');
-  await type($('#open-to'), '2026-04-01');
+  await pickDay($('#open-from'), '2027-03-31');
+  await pickDay($('#open-to'), '2026-04-01');
   assert.equal($('[data-action="open-save"]').disabled, true, 'a period that ends before it starts is not accepted');
-  await type($('#open-from'), '2026-04-01');
-  await type($('#open-to'), '2027-03-31');
+  await pickDay($('#open-from'), '2026-04-01');
+  await pickDay($('#open-to'), '2027-03-31');
   await submit($('[data-form="open"]'));
   await settleMotion();
   assert.deepEqual(source.calls.open, [
@@ -408,8 +411,8 @@ test('opening shows the API’s own sentence when it refuses', async () => {
   await type($('#open-teacher'), 'st-1');
   await type($('#open-appraiser'), 'u-hod');
   await type($('#open-title'), 'Again');
-  await type($('#open-from'), '2026-04-01');
-  await type($('#open-to'), '2027-03-31');
+  await pickDay($('#open-from'), '2026-04-01');
+  await pickDay($('#open-to'), '2027-03-31');
   await submit($('[data-form="open"]'));
   assert.equal($('[data-part="open-error"]').textContent, 'This teacher already has an appraisal for that period.');
   await unmount();

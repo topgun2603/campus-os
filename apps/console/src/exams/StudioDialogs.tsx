@@ -9,6 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DatePicker,
   Field,
   Input,
   Select,
@@ -125,11 +126,17 @@ export function ScheduleExamDialog({
             <Input value={termLabel} onChange={(e) => setTermLabel(e.target.value)} maxLength={60} name="term-label" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={t.exams.startsOn}>
-              <Input type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} required name="starts-on" />
+            <Field label={t.exams.startsOn} htmlFor="exam-starts-on">
+              <DatePicker id="exam-starts-on" label={t.exams.startsOn} value={startsOn} onChange={setStartsOn} />
             </Field>
-            <Field label={t.exams.endsOn}>
-              <Input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} required name="ends-on" />
+            <Field label={t.exams.endsOn} htmlFor="exam-ends-on">
+              <DatePicker
+                id="exam-ends-on"
+                label={t.exams.endsOn}
+                value={endsOn}
+                onChange={setEndsOn}
+                {...(startsOn ? { min: startsOn } : {})}
+              />
             </Field>
           </div>
           {ordered ? null : <p className="m-0 text-meta text-destructive">{t.exams.endsBeforeStarts}</p>}
@@ -350,8 +357,8 @@ export function SignOffDialog({
             onSave(date);
           }}
         >
-          <Field label={t.exams.sealedUntil} hint={t.exams.sealedHint}>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required name="sealed-until" />
+          <Field label={t.exams.sealedUntil} hint={t.exams.sealedHint} htmlFor="sealed-until">
+            <DatePicker id="sealed-until" label={t.exams.sealedUntil} value={date} onChange={setDate} />
           </Field>
           {gate.clear ? null : (
             <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-meta text-muted-foreground" data-part="gate">

@@ -40,9 +40,9 @@ export function pickers({ act, window }) {
     if (!trigger) throw new Error(`no date picker to pick ${day} from`);
     if (trigger.getAttribute('aria-expanded') !== 'true') await click(trigger);
     const panel = window.document.getElementById(trigger.getAttribute('aria-controls'));
-    const [y, m, d] = day.split('-').map(Number);
+    const [y, m] = day.split('-').map(Number);
     const want = y * 12 + (m - 1);
-    for (let i = 0; i < 48; i += 1) {
+    for (let i = 0; i < 1200; i += 1) {
       const shown = panel.querySelector('[data-month]')?.dataset.month;
       if (!shown) throw new Error('the picker does not say which month it shows');
       const [sy, sm] = shown.split('-').map(Number);

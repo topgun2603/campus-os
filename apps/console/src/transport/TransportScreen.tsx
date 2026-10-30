@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, DatePicker, Input, Label } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -1225,13 +1225,13 @@ function VehicleForm({ source, onDone, onCancel }: { source: TransportSource; on
           <Input id="veh-capacity" inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
         </Field>
         <Field id="veh-fitness" label={t.transport.vehicles.papers.fitness}>
-          <Input id="veh-fitness" type="date" value={fitness} onChange={(e) => setFitness(e.target.value)} />
+          <DatePicker id="veh-fitness" label={t.transport.vehicles.papers.fitness} value={fitness} onChange={setFitness} clearLabel={t.calendarsUi.clearDate} />
         </Field>
         <Field id="veh-permit" label={t.transport.vehicles.papers.permit}>
-          <Input id="veh-permit" type="date" value={permit} onChange={(e) => setPermit(e.target.value)} />
+          <DatePicker id="veh-permit" label={t.transport.vehicles.papers.permit} value={permit} onChange={setPermit} clearLabel={t.calendarsUi.clearDate} />
         </Field>
         <Field id="veh-insurance" label={t.transport.vehicles.papers.insurance}>
-          <Input id="veh-insurance" type="date" value={insurance} onChange={(e) => setInsurance(e.target.value)} />
+          <DatePicker id="veh-insurance" label={t.transport.vehicles.papers.insurance} value={insurance} onChange={setInsurance} clearLabel={t.calendarsUi.clearDate} />
         </Field>
       </div>
       <ErrorLine id="vehicle-error" message={error} />
@@ -1384,7 +1384,7 @@ function CrewForm({ source, onDone, onCancel }: { source: TransportSource; onDon
             <Input id="crew-licence" value={licenceNo} maxLength={30} autoComplete="off" onChange={(e) => setLicenceNo(e.target.value)} />
           </Field>
           <Field id="crew-licence-expiry" label={t.transport.crew.licenceExpiresOn}>
-            <Input id="crew-licence-expiry" type="date" value={licenceExpiresOn} onChange={(e) => setLicenceExpiresOn(e.target.value)} />
+            <DatePicker id="crew-licence-expiry" label={t.transport.crew.licenceExpiresOn} value={licenceExpiresOn} onChange={setLicenceExpiresOn} clearLabel={t.calendarsUi.clearDate} />
           </Field>
         </div>
       ) : null}

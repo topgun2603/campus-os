@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Loader2, Upload } from 'lucide-react';
 import {
   Button,
+  DatePicker,
+  dateToDay,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -320,11 +322,15 @@ export function StudentForm({
               </Field>
             ) : null}
 
-            <Field label={t.students.fieldDob}>
-              <Input
-                type="date"
+            <Field label={t.students.fieldDob} htmlFor="student-dob">
+              <DatePicker
+                id="student-dob"
+                label={t.students.fieldDob}
                 value={dateOfBirth}
-                onChange={(e) => setDateOfBirth(e.target.value)}
+                onChange={setDateOfBirth}
+                clearLabel={t.calendarsUi.clearDate}
+                max={dateToDay(new Date())}
+                years={{ from: new Date().getFullYear() - 25, to: new Date().getFullYear() }}
               />
             </Field>
 

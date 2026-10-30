@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardTitle, DatePicker, Input, Label } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -984,10 +984,10 @@ function CampaignForm({
           </select>
         </Field>
         <Field id="campaign-starts" label={g.startsOn}>
-          <Input id="campaign-starts" type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
+          <DatePicker id="campaign-starts" label={g.startsOn} value={startsOn} onChange={setStartsOn} />
         </Field>
         <Field id="campaign-ends" label={g.endsOn}>
-          <Input id="campaign-ends" type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+          <DatePicker id="campaign-ends" label={g.endsOn} value={endsOn} onChange={setEndsOn} {...(startsOn ? { min: startsOn } : {})} />
         </Field>
       </div>
       <Field id="campaign-purpose" label={g.purpose}>
@@ -1115,10 +1115,10 @@ function RegistrationCard({
             <Input id="reg-number" value={draft.registrationNo} maxLength={50} onChange={set('registrationNo')} />
           </Field>
           <Field id="reg-from" label={r.validFrom}>
-            <Input id="reg-from" type="date" value={draft.validFrom} onChange={set('validFrom')} />
+            <DatePicker id="reg-from" label={r.validFrom} value={draft.validFrom} onChange={(day) => setDraft((d) => ({ ...d, validFrom: day }))} />
           </Field>
           <Field id="reg-until" label={r.validUntil}>
-            <Input id="reg-until" type="date" value={draft.validUntil} onChange={set('validUntil')} />
+            <DatePicker id="reg-until" label={r.validUntil} value={draft.validUntil} onChange={(day) => setDraft((d) => ({ ...d, validUntil: day }))} />
           </Field>
           <ErrorLine id="registration-error" message={error} />
           <div className="flex gap-2">
@@ -1427,7 +1427,7 @@ function AlumnusRow({
               </select>
             </Field>
             <Field id={`gb-day-${alumnus.id}`} label={reg.giveBack.happenedOn}>
-              <Input id={`gb-day-${alumnus.id}`} type="date" value={day} max={todayInIndia()} onChange={(e) => setDay(e.target.value)} />
+              <DatePicker id={`gb-day-${alumnus.id}`} label={reg.giveBack.happenedOn} value={day} max={todayInIndia()} onChange={setDay} />
             </Field>
           </div>
           <Field id={`gb-note-${alumnus.id}`} label={reg.giveBack.note}>

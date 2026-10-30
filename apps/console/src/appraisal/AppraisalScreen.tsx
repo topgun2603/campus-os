@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label, Textarea } from '../ui/index.js';
+import {
+  Badge,
+  Button,
+  Card,
+  CardDescription,
+  CardTitle,
+  DatePicker,
+  Input,
+  Label,
+  Textarea,
+} from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -445,11 +455,11 @@ function OpenForm({
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="open-from">{t.appraisal.opening.from}</Label>
-          <Input id="open-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <DatePicker id="open-from" label={t.appraisal.opening.from} value={from} onChange={setFrom} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="open-to">{t.appraisal.opening.to}</Label>
-          <Input id="open-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <DatePicker id="open-to" label={t.appraisal.opening.to} value={to} onChange={setTo} />
         </div>
       </div>
       <ErrorLine id="open-error" message={error} />

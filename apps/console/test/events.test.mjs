@@ -622,6 +622,10 @@ test('the audience picker offers only the classes of the campus chosen', async (
   await settleMotion();
   await click($('[data-part="audience-picker"] [data-audience="class"]'));
   assert.deepEqual(await optionsOf($('#event-class')), ['Grade 8']);
+  // optionsOf closes the menu with Escape: that Escape is the menu's, and the
+  // form under it stays open (two Radix dismiss stacks once closed both).
+  assert.ok($('[data-form="event"]'), 'Escape in the menu leaves the sheet open');
+  assert.equal(window.document.querySelector('[role="listbox"]') === null, true, 'and the menu is closed');
   assert.equal($('#event-class').textContent, t.events.form.pickClass, 'nothing is chosen for them');
   await pick($('#event-campus'), 'Mogappair Campus');
   assert.equal($('#event-class'), null, 'changing campus resets the audience to the whole campus');

@@ -1060,12 +1060,12 @@ h2,
 }
 
 /*
- * Native selects and date fields until each screen moves to the shadcn
- * Select and DatePicker (S4-WEB-27, S4-WEB-28): the same height, radius and
- * border as the shadcn Input, a drawn chevron, and the section's focus ring.
+ * Native selects until each screen moves to the shadcn Select (S4-WEB-28):
+ * the same height, radius and border as the shadcn Input, a drawn chevron,
+ * and the section's focus ring. Every date field is the DatePicker now
+ * (S4-WEB-27).
  */
-.shell-content select,
-.shell-content input[type='date'] {
+.shell-content select {
   height: 40px;
   border: 1px solid var(--ais-color-border);
   border-radius: 10px;
@@ -1084,13 +1084,11 @@ h2,
   background-position: right 12px center;
 }
 
-.shell-content select:hover,
-.shell-content input[type='date']:hover {
+.shell-content select:hover {
   border-color: var(--page-hue-solid, var(--ais-color-accent));
 }
 
-.shell-content select:focus-visible,
-.shell-content input[type='date']:focus-visible {
+.shell-content select:focus-visible {
   outline: none;
   border-color: var(--page-hue-solid, var(--ais-color-accent));
   box-shadow: 0 0 0 3px var(--page-hue-bg, transparent);

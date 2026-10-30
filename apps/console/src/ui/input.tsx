@@ -87,14 +87,32 @@ export function Hint({
 export function Field({
   label,
   hint,
+  htmlFor,
   children,
   className,
 }: {
   label: string;
   hint?: string | undefined;
+  /**
+   * For a control that is not an input - a date picker, a Select - which a
+   * wrapping <label> would re-click on every tap inside its popover: the
+   * label then points at the control by id instead of wrapping it.
+   */
+  htmlFor?: string;
   children: React.ReactNode;
   className?: string;
 }): React.ReactElement {
+  if (htmlFor) {
+    return (
+      <div className={cn('flex flex-col gap-1.5', className)}>
+        <label htmlFor={htmlFor} className="text-body font-medium text-[var(--ais-color-text-secondary)]">
+          {label}
+        </label>
+        {children}
+        {hint ? <span className="text-meta text-muted-foreground">{hint}</span> : null}
+      </div>
+    );
+  }
   return (
     <label className={cn('flex flex-col gap-1.5', className)}>
       <span className="text-body font-medium text-[var(--ais-color-text-secondary)]">

@@ -40,6 +40,7 @@ globalThis.ResizeObserver = window.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let online = true;
@@ -47,6 +48,8 @@ Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () 
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
+const { pickers } = await import('./pick.mjs');
+const { pickDay } = pickers({ act, window });
 const { TransportScreen } = await import('../dist-test/transport/TransportScreen.js');
 const { inOrder, nextSeq, daysUntil, worstPaper, needingAttention, seatsLeft, isFull, stopFromForm, parseNumber, crewChoices, manifestCount } =
   await import('../dist-test/transport/transport.js');
@@ -653,9 +656,9 @@ test('adding a vehicle sends its dates', async () => {
   assert.equal($('[data-action="vehicle-save"]').disabled, true, 'dates are required');
   await type($('#veh-reg'), 'KA09ZZ0001');
   await type($('#veh-capacity'), '32');
-  await type($('#veh-fitness'), '2027-01-01');
-  await type($('#veh-permit'), '2027-02-01');
-  await type($('#veh-insurance'), '2027-03-01');
+  await pickDay($('#veh-fitness'), '2027-01-01');
+  await pickDay($('#veh-permit'), '2027-02-01');
+  await pickDay($('#veh-insurance'), '2027-03-01');
   await submit($('[data-form="vehicle"]'));
   await settle();
   assert.deepEqual(source.calls.addVehicle, [
@@ -677,7 +680,7 @@ test('crew: a driver needs a licence; the crew added is then offered on routes',
   await click($('[data-match="st-1"]'));
   assert.equal($('[data-action="crew-save"]').disabled, true, 'a driver with no licence');
   await type($('#crew-licence'), 'KA0120200001');
-  await type($('#crew-licence-expiry'), '2030-01-01');
+  await pickDay($('#crew-licence-expiry'), '2030-01-01');
   await submit($('[data-form="crew"]'));
   await settle();
   assert.deepEqual(source.calls.addCrew, [{ staffId: 'st-1', duty: 'driver', licenceNo: 'KA0120200001', licenceExpiresOn: '2030-01-01' }]);

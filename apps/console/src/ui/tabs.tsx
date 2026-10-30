@@ -83,17 +83,19 @@ export function Tabs<V extends string>({
               data-tab={item.value}
               data-state={on ? 'active' : 'inactive'}
               onClick={() => onChange(item.value)}
+              // The shell paints an active tab in the page's colour; here the
+              // moving pill carries that colour, so the button itself stays clear.
               className={cn(
                 'relative inline-flex h-8 items-center gap-1.5 rounded-chip px-3 text-body font-semibold',
-                'outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4',
-                on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+                '!bg-transparent !shadow-none outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4',
+                on ? 'text-[var(--ais-color-text-on-ink)]' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {on ? (
                 <motion.span
                   layoutId={`${id}-pill`}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-chip bg-card shadow-card"
+                  className="absolute inset-0 rounded-chip bg-[var(--page-hue-solid,var(--ais-color-accent-indigo))] shadow-card"
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                 />
               ) : null}

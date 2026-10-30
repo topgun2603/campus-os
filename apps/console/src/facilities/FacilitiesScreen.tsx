@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, DatePicker, Input, Label } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -1862,7 +1862,7 @@ function BookForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="book-date">{t.facilities.spaces.dateLabel}</Label>
-          <Input id="book-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <DatePicker id="book-date" label={t.facilities.spaces.dateLabel} value={date} onChange={setDate} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1.5">

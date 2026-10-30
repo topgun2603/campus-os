@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Calendar, dateToDay, dayToDate } from './calendar.js';
 import { Popover } from './popover.js';
 import { cn } from '../lib/cn.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
 
 /**
  * A date field: a button that shows the chosen day and opens a Calendar in a
@@ -20,8 +21,10 @@ export function DatePicker({
   placeholder,
   clearLabel,
   min,
+  max,
+  years,
   disabled = false,
-  locale = 'en',
+  locale: localeProp,
   className,
 }: {
   id?: string;
@@ -29,13 +32,21 @@ export function DatePicker({
   label: string;
   value: string;
   onChange: (day: string) => void;
-  placeholder: string;
+  /** What the field says when empty. "Pick a date" unless given. */
+  placeholder?: string;
   clearLabel?: string;
   min?: string;
+  /** The last day that can be chosen: today, for a date that has happened. */
+  max?: string;
+  /** A month and year dropdown over these years, for a date far from today (a date of birth). */
+  years?: { from: number; to: number };
   disabled?: boolean;
   locale?: string;
   className?: string;
 }) {
+  const t = useStrings();
+  const language = useLanguage();
+  const locale = localeProp ?? language?.locale ?? 'en';
   const [open, setOpen] = useState(false);
   const selected = value ? dayToDate(value) : undefined;
   const shown = selected
@@ -44,7 +55,7 @@ export function DatePicker({
         month: 'short',
         year: 'numeric',
       }).format(selected)
-    : placeholder;
+    : (placeholder ?? t.calendarsUi.pickDate);
   return (
     <Popover
       open={open}
@@ -76,9 +87,20 @@ export function DatePicker({
       )}
     >
       <Calendar
+        // Choosing the day already chosen keeps it: emptying a field is the
+        // clear button's job, never a side effect of a second tap.
+        required
         locale={locale}
+        {...(years ? { years } : {})}
         {...(selected ? { selected, defaultMonth: selected } : {})}
-        {...(min ? { disabled: { before: dayToDate(min) } } : {})}
+        {...(min || max
+          ? {
+              disabled: [
+                ...(min ? [{ before: dayToDate(min) }] : []),
+                ...(max ? [{ after: dayToDate(max) }] : []),
+              ],
+            }
+          : {})}
         onSelect={(date) => {
           onChange(date ? dateToDay(date) : '');
           setOpen(false);

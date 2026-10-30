@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, DatePicker, Input, Label } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -665,7 +665,7 @@ function GrantForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="grant-date">{t.consent.date}</Label>
-          <Input id="grant-date" type="date" value={date} max={todayOf()} onChange={(e) => setDate(e.target.value)} />
+          <DatePicker id="grant-date" label={t.consent.date} value={date} max={todayOf()} onChange={setDate} />
           <span className="text-meta text-muted-foreground">{t.consent.dateHint}</span>
         </div>
       </div>

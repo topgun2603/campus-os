@@ -47,6 +47,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
+const { pickers } = await import('./pick.mjs');
+const { pickDay } = pickers({ act, window });
 const { renderToStaticMarkup } = await import('react-dom/server');
 const { ExamStudioScreen, stepRows } = await import('../dist-test/exams/ExamStudioScreen.js');
 const { StepRail, ItemRow, MixCard, PaperItems } = await import('../dist-test/exams/StudioParts.js');
@@ -861,7 +863,7 @@ test('the HODâ€™s sign-off lists what stands in the way and shows the databaseâ€
   await click(q('[data-action="sign-off"]'));
   await quiet();
   const signing = dialog('sign-off');
-  assert.equal(signing.querySelector('input[name="sealed-until"]').value, '2026-11-18', 'the exam date by default');
+  assert.equal(signing.querySelector('#sealed-until').dataset.value, '2026-11-18', 'the exam date by default');
   const gate = signing.querySelector('[data-part="gate"]').textContent;
   assert.match(gate, /1 bank question not yet approved/);
   assert.match(gate, /7 marks short of the blueprint/);
@@ -910,8 +912,10 @@ test('no exams: the empty state schedules one, and the dialog sends it', async (
   await quiet();
   const form = dialog('schedule').querySelector('form');
   await type(form.querySelector('input[name="exam-name"]'), 'Unit Test 1');
-  await type(form.querySelector('input[name="starts-on"]'), '2026-12-01');
-  await type(form.querySelector('input[name="ends-on"]'), '2026-12-01');
+  await submit(form);
+  assert.equal(calls.find(([name]) => name === 'scheduleExam'), undefined, 'no dates, nothing sent');
+  await pickDay(form.querySelector('#exam-starts-on'), '2026-12-01');
+  await pickDay(form.querySelector('#exam-ends-on'), '2026-12-01');
   await submit(form);
   assert.deepEqual(calls.find(([name]) => name === 'scheduleExam'), [
     'scheduleExam',
