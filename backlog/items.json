@@ -2545,7 +2545,7 @@
       "deps": [
         "S4-PLT-01"
       ],
-      "notes": "ADR-0026 (owner 2026-10-30): the careers network is ours and a school pays to plug in; built last - \"not adding a big selling point\"."
+      "notes": "ADR-0026 (owner 2026-10-30): the careers network is ours and a school pays to plug in; built last - \"not adding a big selling point\". META-79: after the LMS, Transport and the marketplace."
     },
     {
       "id": "S4-PLT-05",
@@ -4872,7 +4872,7 @@
       "deps": [
         "S4-API-07"
       ],
-      "notes": "ADR-0026. Five products - school_erp, lms, transport, marketplace, careers - each a list of module keys kept in code beside the module list; a test fails when a module belongs to no product or to two. tenant_product_change, insert-only, in the platform tenant beside tenant_plan_change: a school holds a product from a date. app_tenant_has_module becomes (the modules of the products held, or the plan's for a school that has none yet) AND modules_enabled. A per-student monthly list price on each product; MRR is the sum and says so. A school with no product rows behaves exactly as today."
+      "notes": "ADR-0026. Five products - school_erp, lms, transport, marketplace, careers - each a list of module keys kept in code beside the module list; a test fails when a module belongs to no product or to two. tenant_product_change, insert-only, in the platform tenant beside tenant_plan_change: a school holds a product from a date. app_tenant_has_module becomes (the modules of the products held, or the plan's for a school that has none yet) AND modules_enabled. A per-student monthly list price on each product; MRR is the sum and says so. A school with no product rows behaves exactly as today. Order (owner 2026-10-30, META-79): each product is finished on its own first - the LMS, then Transport - in the one codebase, database and sign-in; Marketplace and Careers after; integration with the school SaaS (S4-API-37, S4-PLT-07, S4-PAY-05) last. A product is complete when every screen the design documents give it is built, works end to end on the phone and the web, and a new customer can be set up without a developer; anything beyond that is listed for after it ships."
     },
     {
       "id": "S4-PLT-07",
@@ -4884,7 +4884,7 @@
         "S4-API-37",
         "S4-PLT-01"
       ],
-      "notes": "ADR-0026. On Schools & plans: a school's products as tinted cards, add or end one from a date with a reason (audited), the student count and the monthly figure per product, MRR split by product. Ending a product lists the modules it closes and asks to acknowledge them, as plan changes do."
+      "notes": "ADR-0026. On Schools & plans: a school's products as tinted cards, add or end one from a date with a reason (audited), the student count and the monthly figure per product, MRR split by product. Ending a product lists the modules it closes and asks to acknowledge them, as plan changes do. META-79: integration phase, after the LMS and Transport are complete."
     },
     {
       "id": "S4-API-38",
@@ -4892,10 +4892,8 @@
       "area": "API",
       "days": 3,
       "title": "Roster import for a school on other software: guardians and staff beside students, and re-import that updates by external id",
-      "deps": [
-        "S4-API-37"
-      ],
-      "notes": "ADR-0026. The student import (all or nothing, dry run) gains guardians (name, phone, relation, the students they belong to) and staff (name, phone, role). Each row may carry the other system's id; a re-import matches on it and updates instead of adding, and reports added, changed and unchanged. Nobody is deleted by a missing row: leavers are marked by a status column. Cross-tenant zero rows by test; every write audited."
+      "deps": [],
+      "notes": "ADR-0026. The student import (all or nothing, dry run) gains guardians (name, phone, relation, the students they belong to) and staff (name, phone, role). Each row may carry the other system's id; a re-import matches on it and updates instead of adding, and reports added, changed and unchanged. Nobody is deleted by a missing row: leavers are marked by a status column. Cross-tenant zero rows by test; every write audited. META-79: pulled into the Transport phase and built once, so the LMS reuses it rather than growing its own import."
     },
     {
       "id": "S4-WEB-24",
@@ -4904,10 +4902,9 @@
       "days": 3,
       "title": "Console onboarding for one product: the roster by spreadsheet, and only the setup the product uses",
       "deps": [
-        "S4-API-38",
-        "S4-PLT-07"
+        "S4-API-38"
       ],
-      "notes": "ADR-0026. A school sold Transport or LMS alone lands on a short checklist: campuses, classes and sections, then students, guardians and staff by spreadsheet with a preview of every problem, then the product's own first step (a route; a course). Never a fee structure or a timetable. The five screen states, shadcn, screenshots against the reference look."
+      "notes": "ADR-0026. A school sold Transport or LMS alone lands on a short checklist: campuses, classes and sections, then students, guardians and staff by spreadsheet with a preview of every problem, then the product's own first step (a route; a course). Never a fee structure or a timetable. The five screen states, shadcn, screenshots against the reference look. META-79: pulled into the Transport phase; until S4-PLT-07 the operator switches a single-product school's modules on by hand."
     },
     {
       "id": "S4-MOB-13",
@@ -4915,10 +4912,8 @@
       "area": "MOB",
       "days": 2,
       "title": "The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else",
-      "deps": [
-        "S4-API-37"
-      ],
-      "notes": "ADR-0026. Parent, student and teacher apps: the tabs come from /v1/me/context's modules instead of a fixed list per app. Home stays; Bus with transport, Learn with lms, Fees with the ERP's fees, Messages with chat. Goldens for an ERP school, a Transport-only school and an LMS + Transport school."
+      "deps": [],
+      "notes": "ADR-0026. Parent, student and teacher apps: the tabs come from /v1/me/context's modules instead of a fixed list per app. Home stays; Bus with transport, Learn with lms, Fees with the ERP's fees, Messages with chat. Goldens for an ERP school, a Transport-only school and an LMS + Transport school. META-79: pulled into the Transport phase. It reads the modules /v1/me/context already returns, so it does not wait for S4-API-37."
     },
     {
       "id": "S4-MOB-14",
@@ -4946,7 +4941,7 @@
         "reason": "Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.",
         "unpark_when": "The owner sends the Razorpay test keys and the platform account id."
       },
-      "notes": "ADR-0026. The platform's revenue, not a family's money, so ADR-0009's settlement rules do not apply. On the 1st: each school's products held, students counted on the day, the per-student prices, GST on the platform's own GSTIN, an invoice PDF and a Razorpay payment link or mandate. Dunning: reminders, then a banner, never a lock-out without the operator choosing it."
+      "notes": "ADR-0026. The platform's revenue, not a family's money, so ADR-0009's settlement rules do not apply. On the 1st: each school's products held, students counted on the day, the per-student prices, GST on the platform's own GSTIN, an invoice PDF and a Razorpay payment link or mandate. Dunning: reminders, then a banner, never a lock-out without the operator choosing it. META-79: integration phase, after the LMS and Transport are complete."
     },
     {
       "id": "S4-PUB-24",

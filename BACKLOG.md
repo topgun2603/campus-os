@@ -481,9 +481,9 @@ Weeks 15-22 - 136 items, 351 engineer-days
 | `S4-MOB-12` | MOB | 0.5 | The Learn app: a like button on every short, with its count | S4-API-36, S4-MOB-11 |
 | `S4-API-37` | API | 3 | Products: a named set of modules each, a school holds several from a date, and the gate is their union | S4-API-07 |
 | `S4-PLT-07` | PLT | 2.5 | Console: sell products to a school - bundles and add-ons from a date, the per-student price, MRR by product | S4-API-37, S4-PLT-01 |
-| `S4-API-38` | API | 3 | Roster import for a school on other software: guardians and staff beside students, and re-import that updates by external id | S4-API-37 |
-| `S4-WEB-24` | WEB | 3 | Console onboarding for one product: the roster by spreadsheet, and only the setup the product uses | S4-API-38, S4-PLT-07 |
-| `S4-MOB-13` | MOB | 2 | The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else | S4-API-37 |
+| `S4-API-38` | API | 3 | Roster import for a school on other software: guardians and staff beside students, and re-import that updates by external id | - |
+| `S4-WEB-24` | WEB | 3 | Console onboarding for one product: the roster by spreadsheet, and only the setup the product uses | S4-API-38 |
+| `S4-MOB-13` | MOB | 2 | The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else | - |
 | `S4-MOB-14` | MOB | 4 | Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings | S4-TRA-01, S4-TRA-02, S4-MOB-13 |
 | `S4-PAY-05` | PAY | 4 | Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay **(parked: Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.)** | S4-API-37 |
 | `S4-PUB-24` | PUB | 3 | White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration | S4-API-37 |
