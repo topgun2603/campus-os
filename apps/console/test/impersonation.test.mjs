@@ -39,6 +39,9 @@ globalThis.ResizeObserver = window.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
+window.HTMLElement.prototype.hasPointerCapture ??= () => false;
+window.HTMLElement.prototype.releasePointerCapture ??= () => {};
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement: h } = await import('react');
@@ -75,6 +78,19 @@ async function type(el, value) {
     set.call(el, value);
     el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   });
+}
+
+/**
+ * Picks an option from one of the console's Radix selects: opened from the
+ * keyboard, as nothing in jsdom lays out a pointer target, and the option
+ * chosen from the portal it opens into.
+ */
+async function choose(scope, label, option) {
+  const trigger = scope.querySelector(`[role="combobox"][aria-label="${label}"]`);
+  await act(async () => {
+    trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  });
+  await click([...window.document.querySelectorAll('[role="option"]')].find((o) => o.textContent.startsWith(option)));
 }
 
 const plans = {
@@ -187,7 +203,7 @@ test('a good start sends login, reason and minutes, hands the session over, and 
   const form = await openForm(m);
   await type(form.querySelector('[data-field="login"]'), ' head@greenwood.example ');
   await type(form.querySelector('[data-field="reason"]'), 'Attendance screen empty, ticket 431.');
-  await type(form.querySelector('[data-field="minutes"]'), '60');
+  await choose(form, t.actingAs.minutesLabel, t.actingAs.minutes(60));
   await click(form.querySelector('[data-part="start-acting"]'));
   await settle();
   assert.deepEqual(calls.start, [
