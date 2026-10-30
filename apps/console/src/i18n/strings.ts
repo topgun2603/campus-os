@@ -27,6 +27,108 @@
  * who reads this repository, not for a school, and translating them would mean
  * maintaining Hindi for scaffolding.
  */
+/** Reviews and doubts, moderated by the platform (S4-WEB-23). */
+export interface CommunityModerationStrings {
+  title: string;
+  lead: string;
+  module: string;
+  sectionLabel: string;
+  sections: Record<'reports' | 'reviews', string>;
+  stats: { open: string; visible: string; hidden: string; waiting: string };
+  search: string;
+  reportStatusLabel: string;
+  reportStatus: Record<'open' | 'actioned' | 'dismissed' | 'all', string>;
+  reviewStatusLabel: string;
+  reviewStatus: Record<'all' | 'visible' | 'hidden', string>;
+  starsLabel: string;
+  stars: (n: number) => string;
+  repliedLabel: string;
+  replied: Record<'any' | 'yes' | 'no', string>;
+  col: {
+    reported: string;
+    reason: string;
+    when: string;
+    status: string;
+    stars: string;
+    review: string;
+    course: string;
+    written: string;
+    actions: string;
+  };
+  kind: Record<'doubt' | 'reply', string>;
+  reasons: Record<string, string>;
+  by: (name: string) => string;
+  courseOf: (title: string, seller: string) => string;
+  noWords: string;
+  reply: (seller: string) => string;
+  hiddenBecause: (reason: string, by: string) => string;
+  dismiss: string;
+  hideDoubt: string;
+  hideReply: string;
+  hide: string;
+  show: string;
+  showing: string;
+  dialog: Record<'dismiss' | 'hideDoubt' | 'hideReply' | 'hideReview', { title: string; lead: string; confirm: string }>;
+  reasonLabel: string;
+  reasonHint: string;
+  reasonShort: string;
+  cancel: string;
+  working: string;
+  done: Record<'dismissed' | 'hidden' | 'shown', string>;
+  stale: string;
+  offline: string;
+  failed: string;
+  offlineAction: string;
+  decideFailed: string;
+  emptyReports: Record<'open' | 'actioned' | 'dismissed' | 'all', string>;
+  emptyReviews: string;
+  emptyFiltered: string;
+  emptyAction: string;
+}
+/** The platform's shorts queue (S4-WEB-21, ADR-0024). */
+export interface ShortsReviewStrings {
+  title: string;
+  lead: string;
+  module: string;
+  filterLabel: string;
+  tabs: Record<'pending' | 'listed' | 'rejected' | 'delisted' | 'withdrawn', string>;
+  stats: { pending: string; live: string; reports: string; rejected: string; shown: string };
+  by: (name: string) => string;
+  course: (title: string) => string;
+  noCourse: string;
+  length: (seconds: number) => string;
+  reports: (n: number) => string;
+  submitted: (by: string, day: string) => string;
+  decided: (by: string, day: string) => string;
+  reasonIs: string;
+  watch: string;
+  approve: string;
+  reject: string;
+  delist: string;
+  cancel: string;
+  close: string;
+  rejectTitle: (caption: string) => string;
+  delistTitle: (caption: string) => string;
+  reasonLabel: string;
+  reasonHint: string;
+  reasonShort: string;
+  confirmReject: string;
+  confirmDelist: string;
+  approving: string;
+  rejecting: string;
+  delisting: string;
+  done: Record<'approved' | 'rejected' | 'delisted', string>;
+  stale: string;
+  offline: string;
+  failed: string;
+  offlineAction: string;
+  decideFailed: string;
+  watchFailed: string;
+  emptyWhat: Record<'pending' | 'listed' | 'rejected' | 'delisted' | 'withdrawn', string>;
+  emptyAction: string;
+  noThumb: string;
+}
+
 export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -758,6 +860,10 @@ export interface Strings {
     noSchoolsAction: string;
     failed: string;
   };
+  /** The platform's shorts queue (S4-WEB-21). */
+  shorts: ShortsReviewStrings;
+  /** Reviews and doubts, moderated by the platform (S4-WEB-23). */
+  community: CommunityModerationStrings;
   /** The platform's course review queue (S3-WEB-14). */
   reviews: {
     title: string;
@@ -808,6 +914,14 @@ export interface Strings {
     failed: string;
     offline: string;
     module: string;
+    /** The seller-kind filter (S4-WEB-14): schools, independent creators, or both. */
+    sellerFilterLabel: string;
+    sellerTabs: Record<'all' | 'school' | 'creator', string>;
+    creatorBadge: string;
+    /** A creator's KYC state beside their course, e.g. "KYC: active". */
+    kyc: (state: string) => string;
+    kycHint: string;
+    openCreator: string;
   };
   /** The platform's refund dispute queue (S3-WEB-16). */
   disputes: {
@@ -844,6 +958,74 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** Creators and their KYC in the platform console (S4-WEB-14, ADR-0020). */
+  creators: {
+    title: string;
+    lead: string;
+    filterLabel: string;
+    states: Record<'draft' | 'submitted' | 'active' | 'needs_info' | 'rejected' | 'suspended', string>;
+    pan: string;
+    bank: string;
+    /** The bank account as the API returns it: its last four digits only. */
+    bankLast4: (last4: string) => string;
+    ifsc: string;
+    route: string;
+    routeNone: string;
+    submittedOn: (at: string) => string;
+    changedOn: (at: string) => string;
+    notYet: string;
+    openProfile: string;
+    canSell: string;
+    cannotSell: string;
+    emptyWhat: Record<'draft' | 'submitted' | 'active' | 'needs_info' | 'rejected' | 'suspended', string>;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+    module: string;
+    back: string;
+    profileLead: string;
+    factsTitle: string;
+    legalName: string;
+    stateCode: string;
+    revision: string;
+    submitted: string;
+    changed: string;
+    masked: string;
+    routeTitle: string;
+    routeAccount: string;
+    routeStatus: string;
+    routeError: string;
+    routeNotOpened: string;
+    routeReady: string;
+    routePending: string;
+    reasonIs: string;
+    actionsTitle: string;
+    noActions: (state: string) => string;
+    decisions: Record<'approve' | 'ask_for_info' | 'reject' | 'suspend', string>;
+    decisionTitle: Record<'approve' | 'ask_for_info' | 'reject' | 'suspend', (name: string) => string>;
+    reasonLabel: Record<'ask_for_info' | 'reject' | 'suspend', string>;
+    reasonHint: string;
+    reasonRequired: string;
+    approveHint: string;
+    approveNeedsRoute: string;
+    confirm: Record<'approve' | 'ask_for_info' | 'reject' | 'suspend', string>;
+    deciding: string;
+    cancel: string;
+    decided: Record<'approve' | 'ask_for_info' | 'reject' | 'suspend', string>;
+    stale: string;
+    decideFailed: string;
+    offlineAction: string;
+    coursesTitle: string;
+    coursesLead: string;
+    coursesEmpty: string;
+    coursesHidden: string;
+    coursesFailed: string;
+    openReviews: string;
+    notFound: string;
+    notFoundAction: string;
+    profileFailed: string;
+    profileOffline: string;
+  };
   /** The network commission rate, set by two platform operators (S2-PAY-16). */
   commission: {
     title: string;
@@ -878,13 +1060,50 @@ export interface Strings {
     startHint: string;
     noteLabel: string;
     propose: string;
-    problems: Record<'rate' | 'gst' | 'account' | 'needsAccount' | 'start' | 'note', string>;
+    problems: Record<'rate' | 'gst' | 'account' | 'needsAccount' | 'start' | 'note' | 'target' | 'end', string>;
+    // Rules beyond the default (S4-WEB-15).
+    stats: Record<'schools' | 'creators' | 'overrides' | 'promos', string>;
+    statNone: string;
+    kindLabel: string;
+    kinds: Record<'school' | 'creator', string>;
+    scopeLabel: string;
+    scopes: Record<'default' | 'category' | 'creator' | 'course', string>;
+    scopeShort: Record<'default' | 'category' | 'creator' | 'course', string>;
+    defaultName: (kind: 'school' | 'creator') => string;
+    targetLabel: string;
+    targetSearch: string;
+    targetPick: string;
+    targetNone: string;
+    targetFailed: string;
+    endLabel: string;
+    endHint: string;
+    promoLabel: string;
+    pastSales: string;
+    colAppliesTo: string;
+    colUntil: string;
+    runsOn: string;
+    overlaps: string;
+    filterAll: string;
+    filterScope: string;
+    filterStatus: string;
+    previewTitle: string;
+    previewLead: string;
+    previewCourse: string;
+    previewAt: string;
+    previewAtHint: string;
+    previewWins: string;
+    previewOffers: string;
+    previewNothing: string;
+    previewNone: string;
+    previewFailed: string;
+    previewPick: string;
+
     historyTitle: string;
     colRate: string;
     colFrom: string;
     colStatus: string;
     colDecided: string;
-    rateStatus: Record<'scheduled' | 'in_force' | 'past', string>;
+    rateStatus: Record<'scheduled' | 'in_force' | 'ended' | 'past', string>;
     emptyWhat: string;
     emptyAction: string;
     failed: string;
@@ -1608,7 +1827,7 @@ export interface Strings {
     tabsLabel: string;
     tabs: { all: string; network: string; school: string; premium: string };
     search: string;
-    kinds: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string };
+    kinds: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string; text: string; quiz: string; assignment: string };
     visibility: { school: string; network: string; premium: string };
     aiNotes: string;
     awaitingReview: string;
@@ -1890,7 +2109,7 @@ export interface Strings {
     actionFailed: string;
   };
   /** Events and the calendar: publish to the parent and student apps (S4-WEB-05). */
-  /** Calendars and schedules: the date picker, day panel and timetable cells (S4-WEB-23). */
+  /** Calendars and schedules: the date picker, day panel and timetable cells (S4-WEB-27). */
   calendarsUi: {
     pickDate: string;
     clearDate: string;
@@ -2891,7 +3110,7 @@ export interface Strings {
       discard: string;
       split: (title: string) => string;
       readOnly: string;
-      kind: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string };
+      kind: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string; text: string; quiz: string; assignment: string };
     };
     add: {
       heading: string;
@@ -3045,7 +3264,7 @@ export interface Strings {
     done: string;
     inProgress: (pct: number) => string;
     required: string;
-    kindNames: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string };
+    kindNames: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string; text: string; quiz: string; assignment: string };
     notAVideo: (kind: string) => string;
     noMedia: string;
     hlsUnsupported: string;
@@ -3455,6 +3674,7 @@ const en: Strings = {
       'Course reviews': 'Course reviews',
       'Network commission': 'Network commission',
       'Refund disputes': 'Refund disputes',
+      Creators: 'Creators',
       'Claude add-on': 'Claude add-on',
       'Claude add-on switch': 'Claude add-on switch',
     },
@@ -4124,9 +4344,103 @@ const en: Strings = {
     noSchoolsAction: 'They appear here as they are created',
     failed: 'The list of schools could not be loaded.',
   },
+  community: {
+    title: 'Reviews and doubts',
+    lead: 'What learners write on a course. Reported doubts and replies wait here for a decision; every review is listed, and one that breaks the rules can be hidden with a reason.',
+    module: 'Reviews and doubts',
+    sectionLabel: 'Show',
+    sections: { reports: 'Reported doubts', reviews: 'Reviews' },
+    stats: { open: 'Open reports', visible: 'Reviews on courses', hidden: 'Hidden reviews', waiting: 'Waiting for a teacher reply' },
+    search: 'Search the words, the course or the teacher',
+    reportStatusLabel: 'Reports that are',
+    reportStatus: { open: 'Open', actioned: 'Acted on', dismissed: 'Dismissed', all: 'All' },
+    reviewStatusLabel: 'Reviews that are',
+    reviewStatus: { all: 'All', visible: 'Visible', hidden: 'Hidden' },
+    starsLabel: 'Stars',
+    stars: (n) => `${n} ★`,
+    repliedLabel: 'Teacher reply',
+    replied: { any: 'Any', yes: 'Replied', no: 'Waiting' },
+    col: { reported: 'What was reported', reason: 'Why', when: 'Reported', status: 'Status', stars: 'Stars', review: 'Review', course: 'Course', written: 'Written', actions: '' },
+    kind: { doubt: 'Doubt', reply: 'Reply' },
+    reasons: { inappropriate: 'Inappropriate', spam: 'Spam', unsafe_for_children: 'Unsafe for children', off_topic: 'Off topic', other: 'Other' },
+    by: (name) => `by ${name}`,
+    courseOf: (title, seller) => `${title} · ${seller}`,
+    noWords: 'Stars only, no words',
+    reply: (seller) => `Reply from ${seller}`,
+    hiddenBecause: (reason, by) => `Hidden by ${by}: ${reason}`,
+    dismiss: 'Dismiss',
+    hideDoubt: 'Hide doubt',
+    hideReply: 'Hide reply',
+    hide: 'Hide',
+    show: 'Show again',
+    showing: 'Showing…',
+    dialog: {
+      dismiss: { title: 'Dismiss this report', lead: 'The doubt stays as it is. The reason is kept with the report.', confirm: 'Dismiss report' },
+      hideDoubt: { title: 'Hide this doubt', lead: 'The doubt and its replies leave the course. Every open report on it is closed as acted on.', confirm: 'Hide doubt' },
+      hideReply: { title: 'Hide this reply', lead: 'Only this reply leaves the thread. Every open report on it is closed as acted on.', confirm: 'Hide reply' },
+      hideReview: { title: 'Hide this review', lead: 'It leaves the course page and the course\'s rating. It can be shown again.', confirm: 'Hide review' },
+    },
+    reasonLabel: 'Reason',
+    reasonHint: 'Kept in the audit trail with your name.',
+    reasonShort: 'Write a reason of at least 3 characters.',
+    cancel: 'Cancel',
+    working: 'Saving…',
+    done: { dismissed: 'Report dismissed.', hidden: 'Hidden. It no longer shows to learners.', shown: 'The review shows again.' },
+    stale: 'Someone else decided this already. The list is refreshed.',
+    offline: 'This could not be loaded: you appear to be offline.',
+    failed: 'This could not be loaded.',
+    offlineAction: 'You appear to be offline. Nothing was changed.',
+    decideFailed: 'That did not save. Nothing was changed.',
+    emptyReports: { open: 'No open reports', actioned: 'No reports acted on yet', dismissed: 'No dismissed reports', all: 'No reports yet' },
+    emptyReviews: 'No reviews yet',
+    emptyFiltered: 'Nothing matches these filters',
+    emptyAction: 'When learners write or report, it shows here',
+  },
+  shorts: {
+    title: 'Shorts review',
+    lead: 'Vertical clips creators send for the Shorts feed. Watch each one before it goes live; children watch this feed. A rejection’s reason is read by the creator.',
+    module: 'Shorts review',
+    filterLabel: 'Show shorts that are',
+    tabs: { pending: 'Waiting', listed: 'Live', rejected: 'Rejected', delisted: 'Taken down', withdrawn: 'Withdrawn' },
+    stats: { pending: 'Waiting for review', live: 'Live on the feed', reports: 'Open reports on live shorts', rejected: 'Rejected', shown: 'In this list' },
+    by: (name) => `by ${name}`,
+    course: (title) => `Links to “${title}”`,
+    noCourse: 'No linked course',
+    length: (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `0:${String(s).padStart(2, '0')}`),
+    reports: (n) => (n === 1 ? '1 open report' : `${n} open reports`),
+    submitted: (by, day) => `Sent by ${by} on ${day}`,
+    decided: (by, day) => `Decided by ${by} on ${day}`,
+    reasonIs: 'Reason given',
+    watch: 'Watch',
+    approve: 'Approve',
+    reject: 'Reject',
+    delist: 'Take down',
+    cancel: 'Cancel',
+    close: 'Close',
+    rejectTitle: (c) => `Reject “${c}”`,
+    delistTitle: (c) => `Take down “${c}”`,
+    reasonLabel: 'Reason the creator will read',
+    reasonHint: 'Say what to change, so they can fix it and send it again.',
+    reasonShort: 'Write a reason of at least 5 characters.',
+    confirmReject: 'Reject short',
+    confirmDelist: 'Take it down',
+    approving: 'Approving…',
+    rejecting: 'Rejecting…',
+    delisting: 'Taking down…',
+    done: { approved: 'Approved. It is on the Shorts feed.', rejected: 'Rejected. The creator sees your reason.', delisted: 'Taken down. Its open reports are closed.' },
+    stale: 'Someone else decided this short first, or its creator withdrew it. The list is refreshed.',
+    offline: 'The shorts could not be loaded: you appear to be offline.',
+    failed: 'The shorts could not be loaded.',
+    offlineAction: 'You are offline. Nothing was decided.',
+    decideFailed: 'That did not go through. Nothing was decided; try again.',
+    watchFailed: 'The video could not be played.',
+    emptyWhat: { pending: 'No shorts waiting for review', listed: 'No shorts live yet', rejected: 'No rejected shorts', delisted: 'No shorts taken down', withdrawn: 'No withdrawn shorts' },
+    emptyAction: 'New ones appear here as creators send them',
+    noThumb: 'No thumbnail',
+  },
   reviews: {
     title: 'Course review',
-    lead: 'Courses schools have offered to sell on the network. Approving lists one for open learners; a rejection’s note is read by the school.',
+    lead: 'Courses schools and independent creators have offered to sell on the network. Approving lists one for open learners; a rejection’s note is read by the seller.',
     filterLabel: 'Requests',
     tabs: { pending: 'Waiting', approved: 'Approved', rejected: 'Rejected' },
     seller: (name) => name,
@@ -4178,6 +4492,111 @@ const en: Strings = {
     failed: 'The review queue could not be loaded.',
     offline: 'You are offline, so the review queue could not be loaded.',
     module: 'platform operations',
+    sellerFilterLabel: 'Seller',
+    sellerTabs: { all: 'All sellers', school: 'Schools', creator: 'Creators' },
+    creatorBadge: 'Independent creator',
+    kyc: (state) => `KYC: ${state}`,
+    kycHint: 'A creator’s course sells only once their KYC is active.',
+    openCreator: 'Creator profile',
+  },
+  creators: {
+    title: 'Creators',
+    lead: 'Independent teachers who sell on the marketplace. A creator goes on sale only when Route has activated their linked account and you approve their KYC; asking for information, rejecting and suspending need a reason the creator reads.',
+    filterLabel: 'KYC state',
+    states: {
+      submitted: 'Waiting',
+      needs_info: 'Needs info',
+      active: 'Active',
+      suspended: 'Suspended',
+      rejected: 'Rejected',
+      draft: 'Not submitted',
+    },
+    pan: 'PAN',
+    bank: 'Bank account',
+    bankLast4: (last4) => `•••• ${last4}`,
+    ifsc: 'IFSC',
+    route: 'Route',
+    routeNone: 'not opened',
+    submittedOn: (at) => `Submitted ${at}`,
+    changedOn: (at) => `Changed ${at}`,
+    notYet: '—',
+    openProfile: 'Open profile',
+    canSell: 'On sale',
+    cannotSell: 'Not on sale',
+    emptyWhat: {
+      submitted: 'No creators are waiting for a KYC decision',
+      needs_info: 'Nobody has been asked for more information',
+      active: 'No creator is active yet',
+      suspended: 'No creator is suspended',
+      rejected: 'No creator has been rejected',
+      draft: 'Every creator who signed up has submitted',
+    },
+    emptyAction: 'Creators appear here as they submit their PAN and bank account in the studio',
+    failed: 'The creator list could not be loaded.',
+    offline: 'You are offline, so the creator list could not be loaded.',
+    module: 'creator KYC',
+    back: 'All creators',
+    profileLead: 'What the creator submitted, as the API keeps it, and what Route says about their linked account.',
+    factsTitle: 'KYC',
+    legalName: 'Legal name',
+    stateCode: 'State code',
+    revision: 'Revision',
+    submitted: 'Submitted',
+    changed: 'State changed',
+    masked: 'Masked as stored. The full PAN and account number went to Route and are not kept here.',
+    routeTitle: 'Route linked account',
+    routeAccount: 'Account',
+    routeStatus: 'Route says',
+    routeError: 'Route’s last refusal',
+    routeNotOpened: 'No linked account yet. It opens when the creator submits.',
+    routeReady: 'Activated by Route',
+    routePending: 'Not activated by Route yet',
+    reasonIs: 'Reason the creator reads',
+    actionsTitle: 'Decision',
+    noActions: (state) => `Nothing to decide while the KYC is ${state.toLowerCase()}.`,
+    decisions: { approve: 'Approve', ask_for_info: 'Ask for info', reject: 'Reject', suspend: 'Suspend' },
+    decisionTitle: {
+      approve: (name) => `Approve ${name}`,
+      ask_for_info: (name) => `Ask ${name} for information`,
+      reject: (name) => `Reject ${name}`,
+      suspend: (name) => `Suspend ${name}`,
+    },
+    reasonLabel: {
+      ask_for_info: 'What the creator must send or correct',
+      reject: 'Why the KYC is rejected',
+      suspend: 'Why the creator is suspended',
+    },
+    reasonHint: 'Required. The creator reads this exactly as written.',
+    reasonRequired: 'This needs a reason the creator can read: a sentence, not a word.',
+    approveHint: 'Puts the creator on sale. Their courses still pass course review one by one.',
+    approveNeedsRoute: 'Route has not activated this creator’s linked account yet, so approving would be refused. Wait for Route, or ask the creator for information.',
+    confirm: {
+      approve: 'Approve and put on sale',
+      ask_for_info: 'Send the request',
+      reject: 'Reject with this reason',
+      suspend: 'Suspend with this reason',
+    },
+    deciding: 'Recording…',
+    cancel: 'Cancel',
+    decided: {
+      approve: 'Approved. The creator is on sale.',
+      ask_for_info: 'Sent. The creator is off sale until they resubmit.',
+      reject: 'Rejected, with your reason.',
+      suspend: 'Suspended. The creator is off sale.',
+    },
+    stale: 'This KYC changed since you opened it: the creator resubmitted or someone else decided. It has been reloaded. Nothing was recorded.',
+    decideFailed: 'That decision was not recorded. Please try again.',
+    offlineAction: 'You are offline. Deciding needs a connection; nothing was sent.',
+    coursesTitle: 'Courses in review',
+    coursesLead: 'This creator’s courses in the course review queue.',
+    coursesEmpty: 'This creator has not offered a course for review yet.',
+    coursesHidden: 'Course review is not one of your cells, so this creator’s courses are not shown.',
+    coursesFailed: 'The creator’s courses could not be loaded.',
+    openReviews: 'Open course review',
+    notFound: 'No such creator',
+    notFoundAction: 'The link may be old. Go back to the creator list.',
+    profileFailed: 'This creator could not be loaded.',
+    profileOffline: 'You are offline, so this creator could not be loaded.',
   },
   disputes: {
     title: 'Refund disputes',
@@ -4218,6 +4637,41 @@ const en: Strings = {
     module: 'network refund disputes',
   },
   commission: {
+    stats: { schools: 'Schools’ default', creators: 'Creators’ default', overrides: 'Overrides in force', promos: 'Promotions running' },
+    statNone: 'Not set',
+    kindLabel: 'Whose sales',
+    kinds: { school: 'Schools', creator: 'Creators' },
+    scopeLabel: 'Applies to',
+    scopes: { default: 'Everyone (the default)', category: 'One category', creator: 'One creator', course: 'One course' },
+    scopeShort: { default: 'Default', category: 'Category', creator: 'Creator', course: 'Course' },
+    defaultName: (kind) => (kind === 'creator' ? 'Every creator' : 'Every school'),
+    targetLabel: 'Which one',
+    targetSearch: 'Search by title or name',
+    targetPick: 'Choose one',
+    targetNone: 'Nothing matches',
+    targetFailed: 'The list could not be loaded.',
+    endLabel: 'Ends (optional)',
+    endHint: 'For a promotion. When it ends, whatever was in force under it applies again.',
+    promoLabel: 'Promotion name (optional)',
+    pastSales: 'Only orders opened from its start take it. Past sales, their refunds and invoices keep the rate they were sold at.',
+    colAppliesTo: 'Applies to',
+    colUntil: 'Until',
+    runsOn: 'Runs on',
+    overlaps: 'Overlaps another',
+    filterAll: 'All',
+    filterScope: 'Scope',
+    filterStatus: 'Status',
+    previewTitle: 'Which rate would apply',
+    previewLead: 'Pick a course, and a moment if not now. The most specific rule in force wins: the course, then its creator, then its category, then the default.',
+    previewCourse: 'Course',
+    previewAt: 'At',
+    previewAtHint: 'Leave empty for now.',
+    previewWins: 'Applies',
+    previewOffers: 'In force here',
+    previewNothing: 'Nothing here',
+    previewNone: 'No rule is in force for this course: the checkout would refuse the sale.',
+    previewFailed: 'The preview could not be loaded.',
+    previewPick: 'Choose a course to see the rate a sale of it would take.',
     title: 'Network commission',
     lead: 'What the platform takes from a network course sale. One operator proposes a rate from a later moment and a different one approves it. Orders already opened keep the rate they were opened under.',
     inForce: 'In force for new orders',
@@ -4257,13 +4711,13 @@ const en: Strings = {
       needsAccount: 'A rate above 0% needs the platform’s linked account.',
       start: 'A new rate starts later than now.',
       note: 'Say why, in a few words: the approver reads it.',
-    },
+     target: 'Choose the category, creator or course it applies to.', end: 'The end must come after the start, and the default never ends.' },
     historyTitle: 'Every rate',
     colRate: 'Rate',
     colFrom: 'From',
     colStatus: 'Status',
     colDecided: 'Decided by',
-    rateStatus: { scheduled: 'Scheduled', in_force: 'In force', past: 'Past' },
+    rateStatus: { scheduled: 'Scheduled', in_force: 'In force', ended: 'Ended', past: 'Past' },
     emptyWhat: 'No commission terms are recorded',
     emptyAction: 'The terms are seeded by a migration; ask engineering',
     failed: 'The commission could not be loaded.',
@@ -5078,6 +5532,9 @@ const en: Strings = {
       question_bank: 'Question bank',
       pack: 'Pack',
       checkpoint: 'Checkpoint',
+      text: 'Text',
+      quiz: 'Quiz',
+      assignment: 'Assignment',
     },
     visibility: { school: 'School only', network: 'Network', premium: 'Premium' },
     aiNotes: 'AI notes',
@@ -6485,7 +6942,7 @@ const en: Strings = {
       discard: 'Discard changes',
       split: (title) => `The section "${title}" is in two places. Keep its lessons together.`,
       readOnly: 'You can read this course. Changing it needs write access to Smart LMS.',
-      kind: { video: 'Video', notes: 'Notes', question_bank: 'Question bank', pack: 'Pack', checkpoint: 'Checkpoint' },
+      kind: { video: 'Video', notes: 'Notes', question_bank: 'Question bank', pack: 'Pack', checkpoint: 'Checkpoint', text: 'Text', quiz: 'Quiz', assignment: 'Assignment' },
     },
     add: {
       heading: 'Add a lesson from the library',
@@ -6639,7 +7096,7 @@ const en: Strings = {
     done: 'Finished',
     inProgress: (pct) => `${pct}% watched`,
     required: 'Required',
-    kindNames: { video: 'Video', notes: 'Notes', question_bank: 'Questions', pack: 'Pack', checkpoint: 'Checkpoint' },
+    kindNames: { video: 'Video', notes: 'Notes', question_bank: 'Questions', pack: 'Pack', checkpoint: 'Checkpoint', text: 'Text', quiz: 'Quiz', assignment: 'Assignment' },
     notAVideo: (kind) => `This chapter is a ${kind.toLowerCase()}, not a video, so there is nothing to play here.`,
     noMedia: 'This lesson has no video yet. It is still being uploaded or processed.',
     hlsUnsupported:
@@ -7090,6 +7547,7 @@ const hi: Strings = {
       'Course reviews': 'पाठ्यक्रम समीक्षा',
       'Network commission': 'नेटवर्क कमीशन',
       'Refund disputes': 'धनवापसी विवाद',
+      Creators: 'क्रिएटर',
       'Claude add-on': 'Claude ऐड-ऑन',
       'Claude add-on switch': 'Claude ऐड-ऑन स्विच',
     },
@@ -7758,9 +8216,103 @@ const hi: Strings = {
     noSchoolsAction: 'जैसे-जैसे बनेंगे, यहाँ दिखेंगे',
     failed: 'स्कूलों की सूची लोड नहीं हो सकी।',
   },
+  community: {
+    title: 'समीक्षाएँ और शंकाएँ',
+    lead: 'शिक्षार्थी पाठ्यक्रम पर जो लिखते हैं। शिकायत की गई शंकाएँ और जवाब यहाँ निर्णय की प्रतीक्षा करते हैं; हर समीक्षा सूचीबद्ध है, और नियम तोड़ने वाली समीक्षा कारण के साथ छिपाई जा सकती है।',
+    module: 'समीक्षाएँ और शंकाएँ',
+    sectionLabel: 'दिखाएँ',
+    sections: { reports: 'शिकायत की गई शंकाएँ', reviews: 'समीक्षाएँ' },
+    stats: { open: 'खुली शिकायतें', visible: 'पाठ्यक्रमों पर समीक्षाएँ', hidden: 'छिपाई गई समीक्षाएँ', waiting: 'शिक्षक के जवाब की प्रतीक्षा' },
+    search: 'शब्द, पाठ्यक्रम या शिक्षक खोजें',
+    reportStatusLabel: 'ऐसी शिकायतें',
+    reportStatus: { open: 'खुली', actioned: 'कार्रवाई हुई', dismissed: 'खारिज', all: 'सभी' },
+    reviewStatusLabel: 'ऐसी समीक्षाएँ',
+    reviewStatus: { all: 'सभी', visible: 'दिखाई देने वाली', hidden: 'छिपाई गई' },
+    starsLabel: 'स्टार',
+    stars: (n) => `${n} ★`,
+    repliedLabel: 'शिक्षक का जवाब',
+    replied: { any: 'कोई भी', yes: 'जवाब दिया', no: 'प्रतीक्षा में' },
+    col: { reported: 'किसकी शिकायत', reason: 'क्यों', when: 'शिकायत', status: 'स्थिति', stars: 'स्टार', review: 'समीक्षा', course: 'पाठ्यक्रम', written: 'लिखी गई', actions: '' },
+    kind: { doubt: 'शंका', reply: 'जवाब' },
+    reasons: { inappropriate: 'अनुचित', spam: 'स्पैम', unsafe_for_children: 'बच्चों के लिए असुरक्षित', off_topic: 'विषय से हटकर', other: 'अन्य' },
+    by: (name) => `${name} द्वारा`,
+    courseOf: (title, seller) => `${title} · ${seller}`,
+    noWords: 'केवल स्टार, कोई शब्द नहीं',
+    reply: (seller) => `${seller} का जवाब`,
+    hiddenBecause: (reason, by) => `${by} ने छिपाया: ${reason}`,
+    dismiss: 'खारिज करें',
+    hideDoubt: 'शंका छिपाएँ',
+    hideReply: 'जवाब छिपाएँ',
+    hide: 'छिपाएँ',
+    show: 'फिर दिखाएँ',
+    showing: 'दिखा रहे हैं…',
+    dialog: {
+      dismiss: { title: 'यह शिकायत खारिज करें', lead: 'शंका जैसी है वैसी रहेगी। कारण शिकायत के साथ रखा जाता है।', confirm: 'शिकायत खारिज करें' },
+      hideDoubt: { title: 'यह शंका छिपाएँ', lead: 'शंका और उसके जवाब पाठ्यक्रम से हट जाते हैं। उस पर हर खुली शिकायत कार्रवाई के रूप में बंद होती है।', confirm: 'शंका छिपाएँ' },
+      hideReply: { title: 'यह जवाब छिपाएँ', lead: 'केवल यह जवाब चर्चा से हटता है। उस पर हर खुली शिकायत कार्रवाई के रूप में बंद होती है।', confirm: 'जवाब छिपाएँ' },
+      hideReview: { title: 'यह समीक्षा छिपाएँ', lead: 'यह पाठ्यक्रम पृष्ठ और रेटिंग से हट जाती है। इसे फिर दिखाया जा सकता है।', confirm: 'समीक्षा छिपाएँ' },
+    },
+    reasonLabel: 'कारण',
+    reasonHint: 'आपके नाम के साथ ऑडिट में रखा जाता है।',
+    reasonShort: 'कम से कम 3 अक्षरों का कारण लिखें।',
+    cancel: 'रद्द करें',
+    working: 'सहेज रहे हैं…',
+    done: { dismissed: 'शिकायत खारिज हुई।', hidden: 'छिपा दिया। अब शिक्षार्थियों को नहीं दिखता।', shown: 'समीक्षा फिर दिखती है।' },
+    stale: 'किसी और ने यह पहले ही तय कर दिया। सूची ताज़ा की गई।',
+    offline: 'यह लोड नहीं हो सका: आप ऑफ़लाइन लगते हैं।',
+    failed: 'यह लोड नहीं हो सका।',
+    offlineAction: 'आप ऑफ़लाइन लगते हैं। कुछ नहीं बदला।',
+    decideFailed: 'यह सहेजा नहीं गया। कुछ नहीं बदला।',
+    emptyReports: { open: 'कोई खुली शिकायत नहीं', actioned: 'अभी किसी शिकायत पर कार्रवाई नहीं', dismissed: 'कोई खारिज शिकायत नहीं', all: 'अभी कोई शिकायत नहीं' },
+    emptyReviews: 'अभी कोई समीक्षा नहीं',
+    emptyFiltered: 'इन फ़िल्टरों से कुछ नहीं मिला',
+    emptyAction: 'जब शिक्षार्थी लिखेंगे या शिकायत करेंगे, यहाँ दिखेगा',
+  },
+  shorts: {
+    title: 'शॉर्ट्स समीक्षा',
+    lead: 'रचनाकार शॉर्ट्स फ़ीड के लिए जो लंबवत क्लिप भेजते हैं। लाइव होने से पहले हर एक देखें; यह फ़ीड बच्चे देखते हैं। अस्वीकृति का कारण रचनाकार पढ़ता है।',
+    module: 'शॉर्ट्स समीक्षा',
+    filterLabel: 'ये शॉर्ट्स दिखाएँ',
+    tabs: { pending: 'प्रतीक्षा में', listed: 'लाइव', rejected: 'अस्वीकृत', delisted: 'हटाए गए', withdrawn: 'वापस लिए गए' },
+    stats: { pending: 'समीक्षा की प्रतीक्षा', live: 'फ़ीड पर लाइव', reports: 'लाइव शॉर्ट्स पर खुली शिकायतें', rejected: 'अस्वीकृत', shown: 'इस सूची में' },
+    by: (name) => `${name} द्वारा`,
+    course: (title) => `“${title}” से जुड़ा`,
+    noCourse: 'कोई पाठ्यक्रम नहीं जुड़ा',
+    length: (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `0:${String(s).padStart(2, '0')}`),
+    reports: (n) => `${n} खुली शिकायत`,
+    submitted: (by, day) => `${day} को ${by} ने भेजा`,
+    decided: (by, day) => `${day} को ${by} ने तय किया`,
+    reasonIs: 'दिया गया कारण',
+    watch: 'देखें',
+    approve: 'स्वीकृत करें',
+    reject: 'अस्वीकार करें',
+    delist: 'हटाएँ',
+    cancel: 'रद्द करें',
+    close: 'बंद करें',
+    rejectTitle: (c) => `“${c}” अस्वीकार करें`,
+    delistTitle: (c) => `“${c}” हटाएँ`,
+    reasonLabel: 'कारण, जो रचनाकार पढ़ेगा',
+    reasonHint: 'बताएँ क्या बदलना है, ताकि वे सुधार कर फिर भेज सकें।',
+    reasonShort: 'कम से कम 5 अक्षरों का कारण लिखें।',
+    confirmReject: 'शॉर्ट अस्वीकार करें',
+    confirmDelist: 'हटाएँ',
+    approving: 'स्वीकृत हो रहा है…',
+    rejecting: 'अस्वीकार हो रहा है…',
+    delisting: 'हटाया जा रहा है…',
+    done: { approved: 'स्वीकृत। यह शॉर्ट्स फ़ीड पर है।', rejected: 'अस्वीकृत। रचनाकार आपका कारण देखेगा।', delisted: 'हटाया गया। इसकी खुली शिकायतें बंद हो गईं।' },
+    stale: 'किसी और ने पहले तय कर दिया, या रचनाकार ने इसे वापस ले लिया। सूची ताज़ा कर दी गई।',
+    offline: 'शॉर्ट्स लोड नहीं हो सके: आप ऑफ़लाइन लगते हैं।',
+    failed: 'शॉर्ट्स लोड नहीं हो सके।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ तय नहीं हुआ।',
+    decideFailed: 'यह नहीं हुआ। कुछ तय नहीं हुआ; फिर कोशिश करें।',
+    watchFailed: 'वीडियो नहीं चल सका।',
+    emptyWhat: { pending: 'समीक्षा के लिए कोई शॉर्ट नहीं', listed: 'अभी कोई शॉर्ट लाइव नहीं', rejected: 'कोई अस्वीकृत शॉर्ट नहीं', delisted: 'कोई हटाया गया शॉर्ट नहीं', withdrawn: 'कोई वापस लिया गया शॉर्ट नहीं' },
+    emptyAction: 'रचनाकार जैसे भेजेंगे, नए यहाँ दिखेंगे',
+    noThumb: 'कोई थंबनेल नहीं',
+  },
   reviews: {
     title: 'पाठ्यक्रम समीक्षा',
-    lead: 'विद्यालयों ने जो पाठ्यक्रम नेटवर्क पर बेचने के लिए प्रस्तुत किए हैं। स्वीकृति से वह खुले शिक्षार्थियों को दिखता है; अस्वीकृति का नोट विद्यालय पढ़ता है।',
+    lead: 'विद्यालयों और स्वतंत्र क्रिएटरों ने जो पाठ्यक्रम नेटवर्क पर बेचने के लिए प्रस्तुत किए हैं। स्वीकृति से वह खुले शिक्षार्थियों को दिखता है; अस्वीकृति का नोट विक्रेता पढ़ता है।',
     filterLabel: 'अनुरोध',
     tabs: { pending: 'प्रतीक्षारत', approved: 'स्वीकृत', rejected: 'अस्वीकृत' },
     seller: (name) => name,
@@ -7807,6 +8359,111 @@ const hi: Strings = {
     failed: 'समीक्षा सूची लोड नहीं हो सकी।',
     offline: 'आप ऑफ़लाइन हैं, इसलिए समीक्षा सूची लोड नहीं हो सकी।',
     module: 'प्लेटफ़ॉर्म संचालन',
+    sellerFilterLabel: 'विक्रेता',
+    sellerTabs: { all: 'सभी विक्रेता', school: 'विद्यालय', creator: 'क्रिएटर' },
+    creatorBadge: 'स्वतंत्र क्रिएटर',
+    kyc: (state) => `KYC: ${state}`,
+    kycHint: 'क्रिएटर का पाठ्यक्रम तभी बिकता है जब उनका KYC सक्रिय हो।',
+    openCreator: 'क्रिएटर प्रोफ़ाइल',
+  },
+  creators: {
+    title: 'क्रिएटर',
+    lead: 'मार्केटप्लेस पर बेचने वाले स्वतंत्र शिक्षक। क्रिएटर तभी बिक्री पर आता है जब Route उनका लिंक्ड खाता सक्रिय कर दे और आप उनका KYC स्वीकृत करें; जानकारी माँगने, अस्वीकृत करने और निलंबित करने के लिए ऐसा कारण चाहिए जिसे क्रिएटर पढ़ता है।',
+    filterLabel: 'KYC स्थिति',
+    states: {
+      submitted: 'प्रतीक्षारत',
+      needs_info: 'जानकारी चाहिए',
+      active: 'सक्रिय',
+      suspended: 'निलंबित',
+      rejected: 'अस्वीकृत',
+      draft: 'जमा नहीं किया',
+    },
+    pan: 'PAN',
+    bank: 'बैंक खाता',
+    bankLast4: (last4) => `•••• ${last4}`,
+    ifsc: 'IFSC',
+    route: 'Route',
+    routeNone: 'नहीं खुला',
+    submittedOn: (at) => `${at} को जमा किया`,
+    changedOn: (at) => `${at} को बदला`,
+    notYet: '—',
+    openProfile: 'प्रोफ़ाइल खोलें',
+    canSell: 'बिक्री पर',
+    cannotSell: 'बिक्री पर नहीं',
+    emptyWhat: {
+      submitted: 'कोई क्रिएटर KYC निर्णय की प्रतीक्षा में नहीं है',
+      needs_info: 'किसी से और जानकारी नहीं माँगी गई',
+      active: 'अभी कोई क्रिएटर सक्रिय नहीं है',
+      suspended: 'कोई क्रिएटर निलंबित नहीं है',
+      rejected: 'कोई क्रिएटर अस्वीकृत नहीं हुआ',
+      draft: 'साइन अप करने वाले हर क्रिएटर ने जमा कर दिया है',
+    },
+    emptyAction: 'क्रिएटर स्टूडियो में अपना PAN और बैंक खाता जमा करते ही यहाँ दिखेंगे',
+    failed: 'क्रिएटर सूची लोड नहीं हो सकी।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए क्रिएटर सूची लोड नहीं हो सकी।',
+    module: 'क्रिएटर KYC',
+    back: 'सभी क्रिएटर',
+    profileLead: 'क्रिएटर ने जो जमा किया, जैसा API रखता है, और Route उनके लिंक्ड खाते के बारे में क्या कहता है।',
+    factsTitle: 'KYC',
+    legalName: 'कानूनी नाम',
+    stateCode: 'राज्य कोड',
+    revision: 'संशोधन',
+    submitted: 'जमा किया',
+    changed: 'स्थिति बदली',
+    masked: 'जैसा रखा गया, छिपाकर। पूरा PAN और खाता संख्या Route के पास गए और यहाँ नहीं रखे जाते।',
+    routeTitle: 'Route लिंक्ड खाता',
+    routeAccount: 'खाता',
+    routeStatus: 'Route कहता है',
+    routeError: 'Route का पिछला इनकार',
+    routeNotOpened: 'अभी कोई लिंक्ड खाता नहीं। क्रिएटर के जमा करने पर खुलता है।',
+    routeReady: 'Route ने सक्रिय किया',
+    routePending: 'Route ने अभी सक्रिय नहीं किया',
+    reasonIs: 'क्रिएटर जो कारण पढ़ता है',
+    actionsTitle: 'निर्णय',
+    noActions: (state) => `KYC के ${state} रहते कोई निर्णय नहीं लेना है।`,
+    decisions: { approve: 'स्वीकृत करें', ask_for_info: 'जानकारी माँगें', reject: 'अस्वीकृत करें', suspend: 'निलंबित करें' },
+    decisionTitle: {
+      approve: (name) => `${name} को स्वीकृत करें`,
+      ask_for_info: (name) => `${name} से जानकारी माँगें`,
+      reject: (name) => `${name} को अस्वीकृत करें`,
+      suspend: (name) => `${name} को निलंबित करें`,
+    },
+    reasonLabel: {
+      ask_for_info: 'क्रिएटर को क्या भेजना या सुधारना है',
+      reject: 'KYC क्यों अस्वीकृत है',
+      suspend: 'क्रिएटर क्यों निलंबित है',
+    },
+    reasonHint: 'आवश्यक। क्रिएटर इसे जस का तस पढ़ता है।',
+    reasonRequired: 'इसके लिए ऐसा कारण चाहिए जिसे क्रिएटर पढ़ सके: एक वाक्य, एक शब्द नहीं।',
+    approveHint: 'क्रिएटर को बिक्री पर लाता है। उनके पाठ्यक्रम फिर भी एक-एक कर समीक्षा से गुज़रते हैं।',
+    approveNeedsRoute: 'Route ने अभी इस क्रिएटर का लिंक्ड खाता सक्रिय नहीं किया है, इसलिए स्वीकृति अस्वीकार होगी। Route की प्रतीक्षा करें, या क्रिएटर से जानकारी माँगें।',
+    confirm: {
+      approve: 'स्वीकृत करें और बिक्री पर लाएँ',
+      ask_for_info: 'अनुरोध भेजें',
+      reject: 'इस कारण से अस्वीकृत करें',
+      suspend: 'इस कारण से निलंबित करें',
+    },
+    deciding: 'दर्ज हो रहा है…',
+    cancel: 'रद्द करें',
+    decided: {
+      approve: 'स्वीकृत। क्रिएटर बिक्री पर है।',
+      ask_for_info: 'भेजा गया। दोबारा जमा करने तक क्रिएटर बिक्री पर नहीं है।',
+      reject: 'आपके कारण के साथ अस्वीकृत।',
+      suspend: 'निलंबित। क्रिएटर बिक्री पर नहीं है।',
+    },
+    stale: 'आपके खोलने के बाद यह KYC बदल गया: क्रिएटर ने दोबारा जमा किया या किसी और ने निर्णय लिया। इसे फिर से लोड किया गया है। कुछ दर्ज नहीं हुआ।',
+    decideFailed: 'निर्णय दर्ज नहीं हुआ। कृपया फिर प्रयास करें।',
+    offlineAction: 'आप ऑफ़लाइन हैं। निर्णय के लिए कनेक्शन चाहिए; कुछ भेजा नहीं गया।',
+    coursesTitle: 'समीक्षा में पाठ्यक्रम',
+    coursesLead: 'पाठ्यक्रम समीक्षा सूची में इस क्रिएटर के पाठ्यक्रम।',
+    coursesEmpty: 'इस क्रिएटर ने अभी समीक्षा के लिए कोई पाठ्यक्रम नहीं दिया है।',
+    coursesHidden: 'पाठ्यक्रम समीक्षा आपकी अनुमतियों में नहीं है, इसलिए इस क्रिएटर के पाठ्यक्रम नहीं दिखाए गए।',
+    coursesFailed: 'क्रिएटर के पाठ्यक्रम लोड नहीं हो सके।',
+    openReviews: 'पाठ्यक्रम समीक्षा खोलें',
+    notFound: 'ऐसा कोई क्रिएटर नहीं',
+    notFoundAction: 'लिंक पुराना हो सकता है। क्रिएटर सूची पर वापस जाएँ।',
+    profileFailed: 'यह क्रिएटर लोड नहीं हो सका।',
+    profileOffline: 'आप ऑफ़लाइन हैं, इसलिए यह क्रिएटर लोड नहीं हो सका।',
   },
   disputes: {
     title: 'धनवापसी विवाद',
@@ -7847,6 +8504,41 @@ const hi: Strings = {
     module: 'नेटवर्क धनवापसी विवाद',
   },
   commission: {
+    stats: { schools: 'स्कूलों का डिफ़ॉल्ट', creators: 'क्रिएटरों का डिफ़ॉल्ट', overrides: 'लागू ओवरराइड', promos: 'चल रहे प्रमोशन' },
+    statNone: 'तय नहीं',
+    kindLabel: 'किसकी बिक्री',
+    kinds: { school: 'स्कूल', creator: 'क्रिएटर' },
+    scopeLabel: 'किस पर लागू',
+    scopes: { default: 'सभी (डिफ़ॉल्ट)', category: 'एक श्रेणी', creator: 'एक क्रिएटर', course: 'एक कोर्स' },
+    scopeShort: { default: 'डिफ़ॉल्ट', category: 'श्रेणी', creator: 'क्रिएटर', course: 'कोर्स' },
+    defaultName: (kind) => (kind === 'creator' ? 'हर क्रिएटर' : 'हर स्कूल'),
+    targetLabel: 'कौन-सा',
+    targetSearch: 'शीर्षक या नाम से खोजें',
+    targetPick: 'एक चुनें',
+    targetNone: 'कुछ नहीं मिला',
+    targetFailed: 'सूची लोड नहीं हो सकी।',
+    endLabel: 'समाप्ति (वैकल्पिक)',
+    endHint: 'प्रमोशन के लिए। समाप्त होने पर, उसके नीचे जो लागू था वही फिर लागू होता है।',
+    promoLabel: 'प्रमोशन का नाम (वैकल्पिक)',
+    pastSales: 'केवल इसकी शुरुआत से खुले ऑर्डर इसे लेते हैं। पिछली बिक्री, उनके रिफ़ंड और इनवॉइस उसी दर पर रहते हैं जिस पर बिके थे।',
+    colAppliesTo: 'किस पर लागू',
+    colUntil: 'तक',
+    runsOn: 'चलता रहता है',
+    overlaps: 'दूसरे से टकराता है',
+    filterAll: 'सभी',
+    filterScope: 'दायरा',
+    filterStatus: 'स्थिति',
+    previewTitle: 'कौन-सी दर लागू होगी',
+    previewLead: 'एक कोर्स चुनें, और अभी नहीं तो एक समय। लागू सबसे विशिष्ट नियम जीतता है: कोर्स, फिर उसका क्रिएटर, फिर उसकी श्रेणी, फिर डिफ़ॉल्ट।',
+    previewCourse: 'कोर्स',
+    previewAt: 'समय',
+    previewAtHint: 'अभी के लिए खाली छोड़ें।',
+    previewWins: 'लागू',
+    previewOffers: 'यहाँ लागू',
+    previewNothing: 'यहाँ कुछ नहीं',
+    previewNone: 'इस कोर्स पर कोई नियम लागू नहीं: चेकआउट बिक्री से इनकार करेगा।',
+    previewFailed: 'पूर्वावलोकन लोड नहीं हो सका।',
+    previewPick: 'कोर्स चुनें और देखें कि उसकी बिक्री कौन-सी दर लेगी।',
     title: 'नेटवर्क कमीशन',
     lead: 'नेटवर्क पर पाठ्यक्रम की बिक्री से प्लेटफ़ॉर्म जो लेता है। एक संचालक किसी आगे के समय से दर प्रस्तावित करता है और कोई दूसरा उसे स्वीकृत करता है। पहले से खुले ऑर्डर अपनी दर पर ही रहते हैं।',
     inForce: 'नए ऑर्डरों पर लागू',
@@ -7886,13 +8578,13 @@ const hi: Strings = {
       needsAccount: '0% से ऊपर की दर के लिए प्लेटफ़ॉर्म का लिंक्ड खाता चाहिए।',
       start: 'नई दर अभी के बाद शुरू होती है।',
       note: 'कुछ शब्दों में कारण लिखें: स्वीकृत करने वाला इसे पढ़ता है।',
-    },
+     target: 'यह किस श्रेणी, क्रिएटर या कोर्स पर लागू है, चुनें।', end: 'समाप्ति शुरुआत के बाद होनी चाहिए, और डिफ़ॉल्ट कभी समाप्त नहीं होता।' },
     historyTitle: 'सभी दरें',
     colRate: 'दर',
     colFrom: 'से',
     colStatus: 'स्थिति',
     colDecided: 'निर्णयकर्ता',
-    rateStatus: { scheduled: 'निर्धारित', in_force: 'लागू', past: 'पिछली' },
+    rateStatus: { scheduled: 'निर्धारित', in_force: 'लागू', ended: 'समाप्त', past: 'पिछली' },
     emptyWhat: 'कोई कमीशन शर्तें दर्ज नहीं हैं',
     emptyAction: 'शर्तें माइग्रेशन से आती हैं; इंजीनियरिंग से पूछें',
     failed: 'कमीशन लोड नहीं हो सका।',
@@ -8721,6 +9413,9 @@ const hi: Strings = {
       question_bank: 'प्रश्न बैंक',
       pack: 'पैक',
       checkpoint: 'चेकपॉइंट',
+      text: 'पाठ',
+      quiz: 'क्विज़',
+      assignment: 'असाइनमेंट',
     },
     visibility: { school: 'केवल स्कूल', network: 'नेटवर्क', premium: 'प्रीमियम' },
     aiNotes: 'AI नोट्स',
@@ -10128,7 +10823,7 @@ const hi: Strings = {
       discard: 'बदलाव छोड़ें',
       split: (title) => `अनुभाग "${title}" दो जगह है। इसके पाठ साथ रखें।`,
       readOnly: 'आप यह पाठ्यक्रम पढ़ सकते हैं। बदलने के लिए स्मार्ट LMS में लिखने की अनुमति चाहिए।',
-      kind: { video: 'वीडियो', notes: 'नोट्स', question_bank: 'प्रश्न बैंक', pack: 'पैक', checkpoint: 'जाँच-बिंदु' },
+      kind: { video: 'वीडियो', notes: 'नोट्स', question_bank: 'प्रश्न बैंक', pack: 'पैक', checkpoint: 'जाँच-बिंदु', text: 'पाठ', quiz: 'क्विज़', assignment: 'असाइनमेंट' },
     },
     add: {
       heading: 'लाइब्रेरी से पाठ जोड़ें',
@@ -10283,7 +10978,7 @@ const hi: Strings = {
     done: 'पूरा हुआ',
     inProgress: (pct) => `${pct}% देखा गया`,
     required: 'अनिवार्य',
-    kindNames: { video: 'वीडियो', notes: 'नोट्स', question_bank: 'प्रश्न', pack: 'पैक', checkpoint: 'चेकपॉइंट' },
+    kindNames: { video: 'वीडियो', notes: 'नोट्स', question_bank: 'प्रश्न', pack: 'पैक', checkpoint: 'चेकपॉइंट', text: 'पाठ', quiz: 'क्विज़', assignment: 'असाइनमेंट' },
     notAVideo: (kind) => `यह अध्याय ${kind} है, वीडियो नहीं, इसलिए यहाँ चलाने को कुछ नहीं है।`,
     noMedia: 'इस पाठ का वीडियो अभी नहीं है। वह अभी अपलोड या प्रोसेस हो रहा है।',
     hlsUnsupported:

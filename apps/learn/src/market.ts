@@ -32,6 +32,9 @@ export interface MarketCourse {
   totalPaise: number;
   seller: MarketSeller;
   listedAt: string;
+  /** Average stars to one decimal, and how many rated it (S4-API-34). Absent from an older API. */
+  ratingAverage?: number | null;
+  ratingCount?: number;
 }
 
 export interface MarketCoursePage {
@@ -54,6 +57,11 @@ export interface MarketCreator {
   slug: string;
   courseCount: number;
   courses: MarketCourse[];
+  /** S4-API-25: what the teacher chose to show. Absent from an older API, so optional. */
+  bio?: string | null;
+  subjects?: string[];
+  /** Null: no photograph. Otherwise the version for /creators/{slug}/photo. */
+  photoVersion?: string | null;
 }
 
 /**
@@ -250,3 +258,28 @@ export function monogram(text: string): string {
   const second = words[1];
   return (Array.from(first)[0] ?? '').toUpperCase() + (second ? (Array.from(second)[0] ?? '').toUpperCase() : '');
 }
+
+// ------------------------------------------------------------- shorts (S4-PUB-11)
+
+export interface FeedShort {
+  id: string;
+  caption: string;
+  durationSeconds: number;
+  width: number;
+  height: number;
+  seller: { name: string; slug: string | null; photoVersion: string | null };
+  course: { slug: string; title: string; totalPaise: number } | null;
+  listedAt: string;
+  thumbnailVersion: string;
+}
+
+export interface FeedPage {
+  items: FeedShort[];
+  nextCursor: string | null;
+}
+
+const CURSOR_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Approved shorts, newest first (ADR-0024). Fresh within half a minute. */
+export const listShorts = (cursor?: string | null, opts?: ApiOptions) =>
+  read<FeedPage>(`/v1/market/shorts${cursor && CURSOR_RE.test(cursor) ? `?cursor=${cursor}` : ''}`, { revalidate: 30, ...opts });

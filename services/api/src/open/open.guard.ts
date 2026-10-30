@@ -28,6 +28,7 @@ export const OPEN_MODULES = {
   open_progress: 'Lessons of a course held, and the progress kept on them (W)',
   open_discussion: 'Course discussions (W)',
   open_reports: 'Report a course in the marketplace (W)',
+  open_likes: 'Like a short on the feed (W)',
   open_family: 'The family, its children and its school links: R reads, W changes',
 } as const;
 

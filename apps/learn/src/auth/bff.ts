@@ -52,16 +52,23 @@ export interface BffContext {
   timeoutMs?: number;
 }
 
-const fail = (status: number, error: AuthError, cookies: CookieWrite[] = [], extra: Record<string, unknown> = {}): BffResult => ({
+export const fail = (status: number, error: AuthError, cookies: CookieWrite[] = [], extra: Record<string, unknown> = {}): BffResult => ({
   status,
   body: { error, ...extra },
   cookies,
 });
 
 /** A request to the API that never throws: null when it could not be reached. */
-async function call(ctx: BffContext, method: 'GET' | 'POST', path: string, body?: unknown, bearer?: string): Promise<Response | null> {
+export async function call(
+  ctx: BffContext,
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: unknown,
+  bearer?: string,
+  extra?: Record<string, string>,
+): Promise<Response | null> {
   const doFetch: FetchLike = ctx.fetch ?? ((input, init) => fetch(input, init));
-  const headers: Record<string, string> = { accept: 'application/json' };
+  const headers: Record<string, string> = { accept: 'application/json', ...extra };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (bearer) headers['authorization'] = `Bearer ${bearer}`;
   if (ctx.forwardedFor) headers['x-forwarded-for'] = ctx.forwardedFor;
@@ -80,7 +87,7 @@ async function call(ctx: BffContext, method: 'GET' | 'POST', path: string, body?
 }
 
 /** The API's refusals, in the page's terms. */
-function refusal(response: Response | null, cookies: CookieWrite[] = []): BffResult {
+export function refusal(response: Response | null, cookies: CookieWrite[] = []): BffResult {
   if (!response) return fail(502, 'unreachable', cookies);
   switch (response.status) {
     case 400:
@@ -154,9 +161,16 @@ export async function requestCode(input: unknown, ctx: BffContext): Promise<BffR
 // ---------------------------------------------------------------- sign in
 
 /**
- * A code for a learner or parent account. A number with no account gets the
- * same answer as a wrong code (the API will not say which), so the page
- * offers sign-up alongside "check the code".
+ * A code for whichever account the phone holds: the learner or parent
+ * account in open learning, or the teacher's own creator tenant (S4-PUB-05).
+ *
+ * The code was asked for in the open learning tenant. The API spends it there
+ * and only then looks up the phone's creator tenant, so this site never needs
+ * to know - and nobody can ask it - which teacher a number belongs to. A phone
+ * that holds both lands in the one the visitor came for (`as: 'teacher'` from
+ * the studio or the teach page); a phone that holds one lands in that one
+ * whatever it asked. A number with no account gets the same answer as a wrong
+ * code, so the page offers sign-up alongside "check the code".
  */
 export async function signIn(input: unknown, ctx: BffContext): Promise<BffResult> {
   const raw = (input ?? {}) as Record<string, unknown>;
@@ -164,13 +178,15 @@ export async function signIn(input: unknown, ctx: BffContext): Promise<BffResult
   if (!phone) return fail(422, 'phone');
   const otp = code(raw['code']);
   if (!otp) return fail(422, 'code');
+  const prefer = raw['as'] === 'teacher' ? 'creator' : 'learner';
 
-  const response = await call(ctx, 'POST', '/v1/auth/otp/verify', { tenantSlug: OPEN_TENANT_SLUG, phone, code: otp });
+  const response = await call(ctx, 'POST', '/v1/creator/signin', { phone, code: otp, prefer });
   if (!response || !response.ok) return refusal(response);
   const tokens = await tokensFrom(response);
   if (!tokens) return fail(502, 'server');
-  const who: Who = { name: firstName(peekClaims(tokens.accessToken)?.name ?? ''), kind: 'learner' };
-  return { status: 200, body: { signedIn: true, name: who.name }, cookies: sessionCookies(tokens, who) };
+  const kind: AccountKind = tokens['account'] === 'creator' ? 'teacher' : 'learner';
+  const who: Who = { name: firstName(peekClaims(tokens.accessToken)?.name ?? ''), kind };
+  return { status: 200, body: { signedIn: true, name: who.name, kind }, cookies: sessionCookies(tokens, who) };
 }
 
 // ---------------------------------------------------------------- sign up
@@ -267,7 +283,7 @@ export async function withSession(
   return { response, cookies: writes };
 }
 
-const isResult = (v: unknown): v is BffResult => typeof v === 'object' && v !== null && 'status' in v && 'body' in v;
+export const isResult = (v: unknown): v is BffResult => typeof v === 'object' && v !== null && 'status' in v && 'body' in v;
 
 /** Signing out: the API revokes the session, and the cookies go whatever it says. */
 export async function signOut(session: SessionCookies, ctx: BffContext): Promise<BffResult> {

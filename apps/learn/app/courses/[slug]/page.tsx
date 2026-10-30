@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 /** A course: what it is, who teaches it, what it costs. 404 when not on sale. */
 export default async function CoursePage({ params }: { params: Params }) {
   const { slug } = await params;
-  const [{ t }, data] = await Promise.all([requestStrings(), loadCourse(slug)]);
+  const [{ t, locale }, data] = await Promise.all([requestStrings(), loadCourse(slug)]);
   if (data.course.kind === 'notFound') notFound();
-  return <CourseView data={data} t={t} />;
+  return <CourseView data={data} t={t} locale={locale} />;
 }

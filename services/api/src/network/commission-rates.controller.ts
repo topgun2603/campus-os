@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -22,7 +23,15 @@ import {
 } from '@nestjs/swagger';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
 import { COMMISSION_MODULE, CommissionRatesService } from './commission-rates.service';
-import { CommissionOverview, CommissionProposal, ProposeCommissionRate } from './commission-rates.dto';
+import {
+  CommissionOverview,
+  CommissionPreview,
+  CommissionPreviewQuery,
+  CommissionProposal,
+  CommissionTargetQuery,
+  CommissionTargets,
+  ProposeCommissionRate,
+} from './commission-rates.dto';
 
 /**
  * The network commission rate, set by two platform operators (S2-PAY-16,
@@ -49,6 +58,33 @@ export class CommissionRatesController {
   @ApiForbiddenResponse({ description: 'Not a platform operator holding network_commission.' })
   overview(): Promise<CommissionOverview> {
     return this.rates.overview();
+  }
+
+  @Get('targets')
+  @RequirePlatformPermission({ module: COMMISSION_MODULE, level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getCommissionTargets',
+    summary: 'What a rule can name: courses, creators and categories, with the ids a rule stores',
+  })
+  @ApiOkResponse({ type: CommissionTargets })
+  @ApiForbiddenResponse({ description: 'Not a platform operator holding network_commission.' })
+  targets(@Query() query: CommissionTargetQuery): Promise<CommissionTargets> {
+    return this.rates.targets(query.sellerKind, query.q);
+  }
+
+  @Get('preview')
+  @RequirePlatformPermission({ module: COMMISSION_MODULE, level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'previewCommission',
+    summary: 'Which rule would price a sale of this course at this moment, and what each scope offers',
+    description: 'By the checkout’s own resolver: course, then creator, then category, then the default; the latest started in force wins within a scope.',
+  })
+  @ApiOkResponse({ type: CommissionPreview })
+  @ApiNotFoundResponse({ description: 'No such course on the catalogue.' })
+  preview(@Query() query: CommissionPreviewQuery): Promise<CommissionPreview> {
+    return this.rates.preview(query.entryId, query.at ? new Date(query.at) : new Date());
   }
 
   @Post('proposals')

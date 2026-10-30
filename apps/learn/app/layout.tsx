@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
-import { Compass, Search } from 'lucide-react';
+import { Clapperboard, Compass, GraduationCap, LayoutDashboard, Search } from 'lucide-react';
+import { learnStrings } from '../src/learning/strings';
 import { tokens } from '@ai-school/tokens';
 import { LOCALES, languageName } from '../src/i18n';
 import { siteName, siteOrigin } from '../src/site';
 import { Button } from '../src/ui/button';
 import { Input } from '../src/ui/input';
+import { QueryProvider } from '../src/data/query-provider';
 import { MotionProvider, OfflineBanner } from '../src/ui/motion';
 import { Logo } from '../src/ui/parts';
 import { Avatar } from '../src/auth/account';
@@ -63,6 +65,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </noscript>
       </head>
       <body className="min-h-dvh">
+        <QueryProvider>
         <MotionProvider>
           <a className="absolute -top-16 left-3 z-[60] rounded-button bg-cta px-4 py-2.5 font-bold text-cta-foreground focus:top-3" href="#main">
             {t.skip}
@@ -94,10 +97,35 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <Compass aria-hidden="true" /> {t.browse}
                   </a>
                 </Button>
+                <Button asChild variant="ghost" className="max-md:hidden">
+                  <a href="/shorts">
+                    <Clapperboard aria-hidden="true" /> {t.shortsNav}
+                  </a>
+                </Button>
+                {who?.kind === 'teacher' ? (
+                  <Button asChild variant="ghost" className="max-sm:hidden">
+                    <a href="/studio">
+                      <LayoutDashboard aria-hidden="true" /> {t.studio}
+                    </a>
+                  </Button>
+                ) : who ? null : (
+                  <Button asChild variant="ghost" className="max-lg:hidden">
+                    <a href="/teach">
+                      <GraduationCap aria-hidden="true" /> {t.teachOnLearn}
+                    </a>
+                  </Button>
+                )}
                 {who ? (
                   <>
+                    {who.kind === 'learner' ? (
+                      <Button asChild variant="ghost" className="max-md:w-11 max-md:px-0">
+                        <a href="/my-learning" aria-label={learnStrings(locale).myLearning}>
+                          <GraduationCap aria-hidden="true" /> <span className="max-md:hidden">{learnStrings(locale).myLearning}</span>
+                        </a>
+                      </Button>
+                    ) : null}
                     <Button asChild variant="ghost" className="gap-2.5 pl-2">
-                      <a href="/welcome" aria-label={`${t.account}: ${who.name}`}>
+                      <a href={who.kind === 'teacher' ? '/studio' : '/welcome'} aria-label={`${t.account}: ${who.name}`}>
                         <Avatar name={who.name} size="sm" />
                         <span className="max-w-[9rem] truncate max-[400px]:hidden">{who.name || t.account}</span>
                       </a>
@@ -136,6 +164,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     </a>
                   </li>
                   <li>
+                    <a className={footerLink} href="/shorts">
+                      {t.shortsNav}
+                    </a>
+                  </li>
+                  <li>
                     <a className={footerLink} href="/search?sort=newest">
                       {t.newest}
                     </a>
@@ -143,6 +176,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   <li>
                     <a className={footerLink} href="/search?price=free">
                       {t.priceFree}
+                    </a>
+                  </li>
+                  <li>
+                    <a className={footerLink} href="/teach">
+                      {t.teachOnLearn}
                     </a>
                   </li>
                 </ul>
@@ -174,6 +212,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </div>
           </footer>
         </MotionProvider>
+        </QueryProvider>
       </body>
     </html>
   );

@@ -148,6 +148,8 @@ test('no private field leaks', async () => {
   const allowed = new Set([
     'id', 'slug', 'title', 'summary', 'classLabel', 'subjectLabel', 'categorySlug', 'language',
     'lessonCount', 'pricePaise', 'gstRateBp', 'taxPaise', 'totalPaise', 'seller', 'listedAt',
+    // S4-API-34: the card's rating, from visible reviews.
+    'ratingAverage', 'ratingCount',
   ]);
   for (const item of body.items) {
     for (const key of Object.keys(item)) assert.ok(allowed.has(key), `unexpected field ${key}`);

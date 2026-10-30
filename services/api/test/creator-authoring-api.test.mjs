@@ -170,6 +170,10 @@ async function kycActive(c) {
       WHERE tenant_id = $1`,
     [c.tenantId, `acc_${c.tenantId.replaceAll('-', '').slice(0, 14)}`],
   );
+  // And a GST standing: these courses carry no GST, so the below-threshold
+  // declaration (S4-PAY-04) is enough to sell them.
+  const gst = await call('PUT', 'creator/gst', { bearer: c.bearer, body: { belowThreshold: true } });
+  assert.equal(gst.status, 200, JSON.stringify(gst.body));
 }
 const events = async (tenantId, action) =>
   (await owner.query('SELECT summary, after FROM audit_event WHERE tenant_id = $1 AND action = $2', [tenantId, action]))
@@ -357,4 +361,109 @@ test("approval puts the creator's course on the shelf in its category; a later c
   });
   const state = await call('GET', `learning/courses/${courseId}/listing/network`, { bearer: meera.bearer });
   assert.equal(state.body.reviewState, 'changed');
+});
+
+// ------------------------------------------------- S4-PUB-06: the studio's needs
+
+test('a course carries a language: set on create, changed by PATCH, audited', async () => {
+  const meera = await signUp();
+  const made = await newCourse(meera, { categorySlug: 'languages', language: 'hi', summary: 'Speak from day one' });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  assert.equal(made.body.language, 'hi');
+  // Unsaid is English, which is what the catalogue assumed before.
+  assert.equal((await newCourse(meera, { title: 'Another course' })).body.language, 'en');
+
+  const patched = await call('PATCH', `learning/courses/${made.body.id}`, {
+    bearer: meera.bearer,
+    body: { title: '  Spoken Hindi in 30 days ', summary: '', language: 'kn' },
+  });
+  assert.equal(patched.status, 200, JSON.stringify(patched.body));
+  assert.equal(patched.body.title, 'Spoken Hindi in 30 days');
+  assert.equal(patched.body.summary, null);
+  assert.equal(patched.body.language, 'kn');
+  const updated = await events(meera.tenantId, 'course.updated');
+  assert.equal(updated.length, 1);
+  assert.deepEqual(updated[0].after, { title: 'Spoken Hindi in 30 days', summary: null, language: 'kn' });
+
+  // The same values again write nothing, not even an audit row.
+  const again = await call('PATCH', `learning/courses/${made.body.id}`, {
+    bearer: meera.bearer,
+    body: { title: 'Spoken Hindi in 30 days', language: 'kn' },
+  });
+  assert.equal(again.status, 200);
+  assert.equal((await events(meera.tenantId, 'course.updated')).length, 1);
+
+  // So does the category it already has: a studio saving on change is not a 500.
+  const same = await call('PUT', `learning/courses/${made.body.id}/category`, {
+    bearer: meera.bearer,
+    body: { categorySlug: 'languages' },
+  });
+  assert.equal(same.status, 200, JSON.stringify(same.body));
+  assert.equal((await events(meera.tenantId, 'course.category_set')).length, 0);
+});
+
+test('a PATCH that is not a course change is refused, and nothing is written', async () => {
+  const meera = await signUp();
+  const made = await newCourse(meera);
+  for (const body of [{ title: '   ' }, { language: 'Hindi' }, { language: 'h' }, { title: 'x'.repeat(201) }]) {
+    const r = await call('PATCH', `learning/courses/${made.body.id}`, { bearer: meera.bearer, body });
+    assert.equal(r.status, 400, `${JSON.stringify(body)} -> ${r.status}`);
+  }
+  assert.equal((await newCourse(meera, { language: 'english' })).status, 400);
+  const row = (await owner.query('SELECT title, language FROM course WHERE id = $1', [made.body.id])).rows[0];
+  assert.deepEqual({ ...row }, { title: 'Quadratics in a week', language: 'en' });
+  assert.equal((await events(meera.tenantId, 'course.updated')).length, 0);
+
+  // Another creator's course is not there: zero rows, and it is unchanged.
+  const ravi = await signUp();
+  const theirs = await call('PATCH', `learning/courses/${made.body.id}`, {
+    bearer: ravi.bearer,
+    body: { title: 'Mine now' },
+  });
+  assert.equal(theirs.status, 404);
+  assert.equal(
+    (await owner.query('SELECT title FROM course WHERE id = $1', [made.body.id])).rows[0].title,
+    'Quadratics in a week',
+  );
+  assert.equal((await events(ravi.tenantId, 'course.updated')).length, 0);
+});
+
+test('the shelf takes the course language on approval, and a retitle sends it back for review', async () => {
+  const meera = await signUp();
+  const courseId = await readyCourse(meera, { categorySlug: 'languages', language: 'ta', title: 'Tamil for beginners' });
+  await kycActive(meera);
+  await call('POST', `learning/courses/${courseId}/listing/network`, { bearer: meera.bearer });
+  const queue = await call('GET', 'platform/network/reviews?sellerKind=creator', { bearer: token.operator });
+  const review = queue.body.find((r) => r.courseId === courseId);
+  const approved = await call('POST', `platform/network/reviews/${review.id}/approve`, {
+    bearer: token.operator,
+    body: {},
+  });
+  assert.equal(approved.status, 200, JSON.stringify(approved.body));
+  assert.equal(
+    (await owner.query('SELECT language FROM network_catalogue_entry WHERE seller_course_id = $1', [courseId])).rows[0]
+      .language,
+    'ta',
+  );
+
+  await call('PATCH', `learning/courses/${courseId}`, { bearer: meera.bearer, body: { title: 'Tamil, gently' } });
+  const state = await call('GET', `learning/courses/${courseId}/listing/network`, { bearer: meera.bearer });
+  assert.equal(state.body.reviewState, 'changed');
+});
+
+test('a playlist entry says where its film stands, and why it failed when it did', async () => {
+  const meera = await signUp();
+  const courseId = await readyCourse(meera);
+  const before = await call('GET', `learning/courses/${courseId}`, { bearer: meera.bearer });
+  // A lesson whose bytes are in our own store is not on the video service.
+  assert.equal(before.body.items[0].videoStatus, null);
+
+  await owner.query(
+    `INSERT INTO content_video (tenant_id, content_item_id, upload_id, status, failure_reason)
+     VALUES ($1, $2, 'up_test', 'errored', 'The file is not a video Mux can read')`,
+    [meera.tenantId, meera.lesson],
+  );
+  const after = await call('GET', `learning/courses/${courseId}`, { bearer: meera.bearer });
+  assert.equal(after.body.items[0].videoStatus, 'errored');
+  assert.equal(after.body.items[0].videoFailureReason, 'The file is not a video Mux can read');
 });

@@ -357,10 +357,21 @@ export const NAV: readonly NavGroup[] = [
        */
       { label: 'Schools & plans', to: '/platform/tenants', module: 'platform_tenants', icon: 'plans', hue: 'blue' },
       { label: 'Course reviews', to: '/platform/reviews', module: 'network_review', icon: 'review', hue: 'green' },
+      /* Shorts creators send for the feed (S4-WEB-21), on the market_moderation cell. */
+      { label: 'Shorts review', to: '/platform/shorts', module: 'market_moderation', icon: 'shorts', hue: 'rose' },
+      /* What learners write on a course: reviews and reported doubts (S4-WEB-23). */
+      { label: 'Reviews & doubts', to: '/platform/community', module: 'market_moderation', icon: 'community', hue: 'amber' },
       { label: 'Network commission', to: '/platform/commission', module: 'network_commission', icon: 'commission', hue: 'amber' },
       /* The Claude add-on switch per school (S4-WEB-12), on its own platform_ai_addon cell. */
       { label: 'Claude add-on switch', to: '/platform/claude-addon', module: 'platform_ai_addon', icon: 'sparkle', hue: 'purple' },
       { label: 'Refund disputes', to: '/platform/disputes', module: 'network_disputes', icon: 'dispute', hue: 'rose' },
+      /*
+       * Creators and their KYC (S4-WEB-14), on creator_kyc. The same cell name
+       * sits in a creator's own tenant for their own KYC; creators work in the
+       * marketplace studio (apps/learn), not here, and the API's platform
+       * guard refuses this queue to anyone outside the platform tenant.
+       */
+      { label: 'Creators', to: '/platform/creators', module: 'creator_kyc', icon: 'creators', hue: 'teal' },
       /* The support desk and adoption health (S4-PLT-02), each on its own cell. */
       { label: 'Support desk', to: '/platform/support', module: 'platform_support', icon: 'support', hue: 'teal' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },

@@ -2019,6 +2019,26 @@ test('another school’s course, playlist and progress report are all nothing', 
   const list = await get('principal', '/v1/learning/courses?pageSize=200');
   assert.ok(!list.body.items.some((c) => c.id === courseId));
 
+  // S4-PUB-22: search, several statuses, a sort, and status counts that ignore their own filter.
+  const all = list.body;
+  assert.equal(all.facets.status.draft + all.facets.status.published + all.facets.status.archived, all.total);
+  const drafts = await get('principal', '/v1/learning/courses?statuses=draft&pageSize=200');
+  assert.ok(drafts.body.items.every((c) => c.status === 'draft'));
+  assert.deepEqual(drafts.body.facets, all.facets, 'the status counts are taken without the status filter');
+  const titled = await get('principal', '/v1/learning/courses?sort=title_asc&pageSize=200');
+  const titles = titled.body.items.map((c) => c.title.toLowerCase());
+  assert.deepEqual(titles, [...titles].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+  if (all.items[0]) {
+    const word = all.items[0].title.split(' ')[0];
+    const found = await get('principal', `/v1/learning/courses?q=${encodeURIComponent(word.toUpperCase())}&pageSize=200`);
+    assert.ok(found.body.items.some((c) => c.id === all.items[0].id), 'search ignores case');
+  }
+  assert.equal((await get('principal', '/v1/learning/courses?q=zzzz-no-such-course')).body.total, 0);
+  const past = await get('principal', '/v1/learning/courses?page=999');
+  assert.deepEqual([past.body.items.length, past.body.total], [0, all.total], 'a page past the end still counts');
+  assert.equal((await get('principal', '/v1/learning/courses?statuses=lost')).status, 400);
+  assert.equal((await get('principal', '/v1/learning/courses?sort=price')).status, 400);
+
   // And the rival still sees it, so this is isolation rather than an empty
   // database.
   assert.equal((await get('rival', `/v1/learning/courses/${courseId}`)).status, 200);
@@ -2126,4 +2146,320 @@ test('an unauthenticated request reaches nothing but the media route', async () 
   // The media route is @Public because a <video> cannot send a header. It is
   // not unprotected: the grant in the path is the credential.
   assert.equal((await fetch(`${base}/v1/learning/media/nonsense`)).status, 404);
+});
+
+test('a file lesson takes a document and a film lesson takes a film; neither takes the other (S4-PUB-13)', async () => {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'notes', title: 'Worksheet 4', branchId: school.branchId });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const notes = made.body.id;
+  const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  for (const [type, name] of [
+    ['application/pdf', 'w.pdf'],
+    [PPTX, 'w.pptx'],
+    [DOCX, 'w.docx'],
+    ['image/png', 'w.png'],
+  ]) {
+    const r = await upload('teacherA', notes, MP4, type, name);
+    assert.equal(r.status, 201, `${type}: ${JSON.stringify(r.body)}`);
+  }
+  const film = await upload('teacherA', notes, MP4, 'video/mp4');
+  assert.equal(film.status, 422, 'a film is not a file lesson');
+  assert.match(film.body.message, /PDF, slides, a Word document or a picture/);
+  const html = await upload('teacherA', notes, MP4, 'text/html', 'x.html');
+  assert.equal(html.status, 415, 'nothing that runs');
+
+  const video = await post('teacherA', '/v1/learning/content', {
+    kind: 'video',
+    title: 'Film',
+    branchId: school.branchId,
+    durationSeconds: 60,
+  });
+  const doc = await upload('teacherA', video.body.id, MP4, 'application/pdf', 'x.pdf');
+  assert.equal(doc.status, 422, 'a document is not a film lesson');
+  const key = (await owner.query('SELECT media_content_type FROM content_item WHERE id = $1', [video.body.id])).rows[0];
+  assert.equal(key.media_content_type, null, 'nothing stored for a refused file');
+});
+
+// ============================================== text lessons (S4-API-31)
+
+const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a5f30000000049454e44ae426082', 'hex');
+
+const uploadImage = async (who, id, bytes, type, filename = 'graph.png') => {
+  const form = new FormData();
+  form.append('image', new Blob([bytes], { type }), filename);
+  const response = await fetch(`${base}/v1/learning/content/${id}/text/images`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token[who]}` },
+    body: form,
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+};
+
+test('a text lesson is written, sanitised, versioned, and read with its own pictures', async () => {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'text', title: 'Reading: the discriminant', branchId: school.branchId });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const id = made.body.id;
+
+  const img = await uploadImage('teacherA', id, PNG, 'image/png');
+  assert.equal(img.status, 201, JSON.stringify(img.body));
+  assert.equal(img.body.markdown, `![](image:${img.body.id})`);
+  assert.match(img.body.url, /^\/v1\/learning\/media\//);
+
+  const body = [
+    '# The discriminant',
+    'For $ax^2 + bx + c = 0$, if $b^2 - 4ac < 0$ there are no real roots.',
+    `![Graph](image:${img.body.id})`,
+    '![Tracker](https://evil.example/p.png)',
+    '<script>alert(1)</script>',
+    '[NCERT](https://ncert.nic.in) and [bad](javascript:alert(1))',
+  ].join('\n\n');
+  const saved = await put('teacherA', `/v1/learning/content/${id}/text`, { body });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal(saved.body.version, 1);
+  assert.deepEqual(saved.body.removed, { html: 2, images: 1, links: 1 });
+  assert.match(saved.body.body, /\$b\^2 - 4ac < 0\$/, 'maths kept as written');
+  assert.doesNotMatch(saved.body.body, /script|evil\.example|javascript:/);
+  assert.deepEqual(saved.body.images.map((i) => i.id), [img.body.id]);
+
+  // The picture's link serves the bytes, with no session.
+  const bytes = await fetch(`${base}${saved.body.images[0].url}`);
+  assert.equal(bytes.status, 200);
+  assert.equal(bytes.headers.get('content-type'), 'image/png');
+  assert.equal(Buffer.from(await bytes.arrayBuffer()).equals(PNG), true);
+
+  // Approved, then edited: a new version, and back to review.
+  assert.equal((await post('principal', `/v1/learning/content/${id}/review`, { decision: 'approve' })).status, 201);
+  const again = await put('teacherA', `/v1/learning/content/${id}/text`, { body: '# The discriminant\n\nShorter now.' });
+  assert.equal(again.body.version, 2);
+  const state = await get('teacherA', `/v1/learning/content/${id}`);
+  assert.equal(state.body.schoolReviewState, 'pending', 'the approval was of the words that were there');
+  const same = await put('teacherA', `/v1/learning/content/${id}/text`, { body: '# The discriminant\n\nShorter now.' });
+  assert.equal(same.status, 200, JSON.stringify(same.body));
+  assert.equal(same.body.version, 2, 'saving the same words is not a new version');
+
+  const events = (await owner.query("SELECT action, after FROM audit_event WHERE entity_id = $1 AND action LIKE 'content.text%' ORDER BY occurred_at", [id])).rows;
+  assert.deepEqual(events.map((e) => e.action), ['content.text_image_added', 'content.text_written', 'content.text_edited']);
+  assert.equal(events[2].after.backToReview, true);
+
+  // Read by the author.
+  const read = await get('teacherA', `/v1/learning/content/${id}/text`);
+  assert.equal(read.status, 200);
+  assert.equal(read.body.wordCount, 4);
+});
+
+test('a text lesson refuses what does not belong in it, and another school reads nothing', async () => {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'text', title: 'Notes', branchId: school.branchId });
+  const id = made.body.id;
+  assert.equal((await put('teacherA', `/v1/learning/content/${id}/text`, { body: '<script></script><!-- x -->' })).status, 422, 'nothing left to keep');
+  assert.equal((await put('teacherA', `/v1/learning/content/${id}/text`, { body: 'x'.repeat(100001) })).status, 400);
+  assert.equal((await uploadImage('teacherA', id, PNG, 'image/svg+xml', 'x.svg')).status, 422, 'no SVG');
+  assert.equal((await put('parent', `/v1/learning/content/${id}/text`, { body: 'Hi' })).status, 403, 'a reader cannot write');
+
+  const video = await post('teacherA', '/v1/learning/content', { kind: 'video', title: 'Film', branchId: school.branchId, durationSeconds: 60 });
+  assert.equal((await put('teacherA', `/v1/learning/content/${video.body.id}/text`, { body: 'Words' })).status, 422);
+  assert.equal((await uploadImage('teacherA', video.body.id, PNG, 'image/png')).status, 422);
+  assert.equal((await get('teacherA', `/v1/learning/content/${video.body.id}/text`)).status, 404);
+
+  await put('teacherA', `/v1/learning/content/${id}/text`, { body: 'Our school only' });
+  assert.equal((await get('rival', `/v1/learning/content/${id}/text`)).status, 404, 'cross-tenant');
+  assert.equal((await put('rival', `/v1/learning/content/${id}/text`, { body: 'Mine now' })).status, 404);
+});
+
+test('a premium text lesson is read only by somebody who holds the course', async () => {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'text', title: 'Paid reading', branchId: school.branchId });
+  const id = made.body.id;
+  await put('teacherA', `/v1/learning/content/${id}/text`, { body: 'Paid words' });
+  await post('principal', `/v1/learning/content/${id}/review`, { decision: 'approve' });
+  await owner.query(`UPDATE content_item SET visibility = 'premium' WHERE id = $1`, [id]);
+  const parent = await get('parent', `/v1/learning/content/${id}/text`);
+  assert.equal(parent.status, 402, JSON.stringify(parent.body));
+  assert.equal((await get('teacherA', `/v1/learning/content/${id}/text`)).status, 200, 'its authors read it');
+});
+
+// ============================================== course quizzes (S4-API-32)
+
+const QUESTIONS = [
+  { id: 'q1', kind: 'single', prompt: 'b² - 4ac for x² - 5x + 6?', options: ['1', '25'], correctOptions: [0], explanation: '25 - 24' },
+  { id: 'q2', kind: 'true_false', prompt: 'Two equal roots when the discriminant is 0.', correctAnswer: true },
+];
+
+async function quizLesson(title, rules = {}) {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'quiz', title, branchId: school.branchId });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const saved = await put('teacherA', `/v1/learning/content/${made.body.id}/quiz`, { passMarkPct: 50, questions: QUESTIONS, ...rules });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal((await post('principal', `/v1/learning/content/${made.body.id}/review`, { decision: 'approve' })).status, 201);
+  return made.body.id;
+}
+
+test('a quiz is written, and a learner sees it without its key', async () => {
+  const id = await quizLesson('Check: discriminant');
+  const edit = await get('teacherA', `/v1/learning/content/${id}/quiz/edit`);
+  assert.equal(edit.status, 200);
+  assert.deepEqual(edit.body.questions.map((q) => q.id), ['q1', 'q2']);
+  assert.equal(edit.body.questions[0].correctOptions[0], 0);
+
+  const seen = await get('parent', `/v1/learning/content/${id}/quiz`);
+  assert.equal(seen.status, 200, JSON.stringify(seen.body));
+  assert.equal(seen.body.questions.length, 2);
+  assert.doesNotMatch(JSON.stringify(seen.body), /correct|explanation|25 - 24/, 'no key before an attempt');
+  assert.equal(seen.body.attemptsUsed, 0);
+  assert.equal((await get('parent', `/v1/learning/content/${id}/quiz/edit`)).status, 403, 'a reader gets no key');
+});
+
+test('an attempt is marked here, kept once per key, revealed after, and limited', async () => {
+  const id = await quizLesson('Check: limited', { maxAttempts: 2 });
+  const first = await post('parent', `/v1/learning/content/${id}/quiz/attempts`, { answers: { q1: 'b', q2: true }, idempotencyKey: 'try-1' });
+  assert.equal(first.status, 200, JSON.stringify(first.body));
+  assert.deepEqual([first.body.scorePct, first.body.passed, first.body.attemptsLeft], [50, true, 1]);
+  assert.equal(first.body.questions[0].right, false);
+  assert.deepEqual(first.body.questions[0].correctOptions, ['a']);
+  assert.equal(first.body.questions[0].explanation, '25 - 24');
+
+  const replay = await post('parent', `/v1/learning/content/${id}/quiz/attempts`, { answers: { q1: 'a', q2: true }, idempotencyKey: 'try-1' });
+  assert.equal(replay.body.attemptId, first.body.attemptId, 'a replay is the same attempt');
+  assert.equal(replay.body.scorePct, 50, 'answered as it was handed in');
+
+  const second = await post('parent', `/v1/learning/content/${id}/quiz/attempts`, { answers: { q1: 'a', q2: true }, idempotencyKey: 'try-2' });
+  assert.deepEqual([second.body.scorePct, second.body.attemptsLeft], [100, 0]);
+  const third = await post('parent', `/v1/learning/content/${id}/quiz/attempts`, { answers: {}, idempotencyKey: 'try-3' });
+  assert.equal(third.status, 409, 'every attempt used');
+
+  const view = await get('parent', `/v1/learning/content/${id}/quiz`);
+  assert.deepEqual([view.body.attemptsUsed, view.body.attemptsLeft, view.body.best.scorePct], [2, 0, 100]);
+  const events = (await owner.query("SELECT after FROM audit_event WHERE action = 'quiz_attempt.submitted' AND after->>'quizContentId' = $1", [id])).rows;
+  assert.equal(events.length, 2);
+
+  const stats = await get('teacherA', `/v1/learning/content/${id}/quiz/stats`);
+  assert.deepEqual([stats.body.attempts, stats.body.passed], [2, 2]);
+  assert.deepEqual(stats.body.questions.map((q) => [q.id, q.attempts, q.right]), [['q1', 2, 1], ['q2', 2, 2]]);
+  assert.equal((await get('parent', `/v1/learning/content/${id}/quiz/stats`)).status, 403);
+
+  await assert.rejects(owner.query("UPDATE quiz_attempt SET score_bp = 10000 WHERE quiz_content_id = $1", [id]), /not changed or removed/);
+});
+
+test('a quiz that cannot be is refused with the question named; an edit goes back to review; another school sees nothing', async () => {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'quiz', title: 'Bad', branchId: school.branchId });
+  const id = made.body.id;
+  const noRight = await put('teacherA', `/v1/learning/content/${id}/quiz`, {
+    passMarkPct: 50,
+    questions: [QUESTIONS[0], { kind: 'single', prompt: 'x', options: ['a', 'b'], correctOptions: [] }],
+  });
+  assert.equal(noRight.status, 422);
+  assert.match(noRight.body.message, /Question 2: mark the right answer/);
+  assert.equal((await put('teacherA', `/v1/learning/content/${id}/quiz`, { passMarkPct: 101, questions: QUESTIONS })).status, 400);
+  assert.equal((await get('parent', `/v1/learning/content/${id}/quiz`)).status, 404, 'nothing written, nothing to take');
+
+  const approved = await quizLesson('Check: edit');
+  await put('teacherA', `/v1/learning/content/${approved}/quiz`, { passMarkPct: 80, questions: QUESTIONS });
+  assert.equal((await get('teacherA', `/v1/learning/content/${approved}`)).body.schoolReviewState, 'pending');
+  const same = await put('teacherA', `/v1/learning/content/${approved}/quiz`, { passMarkPct: 80, questions: QUESTIONS });
+  assert.equal(same.body.version, 2, 'the same quiz again is not a new version');
+
+  const video = await post('teacherA', '/v1/learning/content', { kind: 'video', title: 'Film', branchId: school.branchId, durationSeconds: 60 });
+  assert.equal((await put('teacherA', `/v1/learning/content/${video.body.id}/quiz`, { passMarkPct: 50, questions: QUESTIONS })).status, 422);
+  assert.equal((await get('rival', `/v1/learning/content/${approved}/quiz`)).status, 404, 'cross-tenant');
+  assert.equal((await post('rival', `/v1/learning/content/${approved}/quiz/attempts`, { answers: {}, idempotencyKey: 'x' })).status, 404);
+});
+
+// ============================================== course assignments (S4-API-33)
+
+const handIn = async (who, id, { body, files = [], key }) => {
+  const form = new FormData();
+  if (body !== undefined) form.append('body', body);
+  form.append('idempotencyKey', key);
+  for (const [bytes, type, name] of files) form.append('files', new Blob([bytes], { type }), name);
+  const response = await fetch(`${base}/v1/learning/content/${id}/assignment/submissions`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token[who]}` },
+    body: form,
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+};
+
+async function assignmentLesson(title, over = {}) {
+  const made = await post('teacherA', '/v1/learning/content', { kind: 'assignment', title, branchId: school.branchId });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const saved = await put('teacherA', `/v1/learning/content/${made.body.id}/assignment`, { brief: '# Solve\n\nSolve the three equations and show your working.', ...over });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal((await post('principal', `/v1/learning/content/${made.body.id}/review`, { decision: 'approve' })).status, 201);
+  return made.body.id;
+}
+
+test('an assignment: the brief, a hand-in replaced before review, the inbox, needs work, round two, passed', async () => {
+  const id = await assignmentLesson('Homework: roots');
+  const seen = await get('parent', `/v1/learning/content/${id}/assignment`);
+  assert.equal(seen.status, 200, JSON.stringify(seen.body));
+  assert.equal(seen.body.state, 'not_started');
+  assert.match(seen.body.brief, /show your working/);
+
+  const PDF = Buffer.from('%PDF-1.4 tiny');
+  const first = await handIn('parent', id, { body: 'x = 2 and x = 3', files: [[PDF, 'application/pdf', 'working.pdf']], key: 'h-1' });
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  assert.equal(first.body.state, 'submitted');
+  assert.equal(first.body.rounds[0].files[0].name, 'working.pdf');
+  const replaced = await handIn('parent', id, { body: 'x = 2, x = 3 (checked)', key: 'h-2' });
+  assert.deepEqual([replaced.body.rounds.length, replaced.body.rounds[0].body, replaced.body.rounds[0].files.length], [1, 'x = 2, x = 3 (checked)', 0], 'replaced, not a second round');
+  const replay = await handIn('parent', id, { body: 'something else', key: 'h-2' });
+  assert.equal(replay.body.rounds[0].body, 'x = 2, x = 3 (checked)', 'a replayed key changes nothing');
+
+  const inbox = await get('teacherA', '/v1/learning/assignments/submissions?state=waiting');
+  assert.equal(inbox.status, 200, JSON.stringify(inbox.body));
+  const item = inbox.body.items.find((i) => i.assignmentId === id);
+  assert.equal(item.source, 'school');
+  assert.equal(item.assignmentTitle, 'Homework: roots');
+  assert.ok(item.learner.length > 0);
+  // S4-PUB-22: the list contract - a page, a total, counts per filter, and the filters themselves.
+  assert.deepEqual([inbox.body.page, inbox.body.pageSize], [1, 20]);
+  assert.ok(inbox.body.total >= 1);
+  assert.ok(inbox.body.facets.state.submitted >= 1);
+  assert.ok(inbox.body.facets.source.school >= 1);
+  const searched = await get('teacherA', '/v1/learning/assignments/submissions?q=ROOTS&states=submitted&source=school');
+  assert.ok(searched.body.items.some((i) => i.assignmentId === id), 'search ignores case');
+  assert.equal((await get('teacherA', '/v1/learning/assignments/submissions?q=zzzz-nothing')).body.total, 0);
+  assert.equal((await get('teacherA', '/v1/learning/assignments/submissions?source=network')).body.items.some((i) => i.assignmentId === id), false);
+  assert.equal((await get('teacherA', '/v1/learning/assignments/submissions?from=2000-01-01&to=2000-01-02')).body.total, 0);
+  const tiny = await get('teacherA', '/v1/learning/assignments/submissions?pageSize=1&sort=newest');
+  assert.deepEqual([tiny.body.items.length, tiny.body.pageSize], [1, 1]);
+  assert.equal((await get('teacherA', '/v1/learning/assignments/submissions?states=lost')).status, 400);
+  assert.equal((await get('teacherA', '/v1/learning/assignments/submissions?pageSize=101')).status, 400);
+
+  const vague = await post('teacherA', `/v1/learning/assignments/submissions/${item.id}/review`, { decision: 'needs_work' });
+  assert.equal(vague.status, 422, 'needs work says what');
+  const needs = await post('teacherA', `/v1/learning/assignments/submissions/${item.id}/review`, { decision: 'needs_work', feedback: 'Show the factorising step.' });
+  assert.equal(needs.status, 200, JSON.stringify(needs.body));
+  assert.equal(needs.body.state, 'needs_work');
+  assert.equal((await post('teacherA', `/v1/learning/assignments/submissions/${item.id}/review`, { decision: 'passed' })).status, 409, 'reviewed once');
+
+  const round2 = await handIn('parent', id, { body: '(x - 2)(x - 3) = 0, so x = 2 or 3', key: 'h-3' });
+  assert.deepEqual([round2.body.rounds.length, round2.body.rounds[0].round, round2.body.rounds[1].feedback], [2, 2, 'Show the factorising step.']);
+  const second = (await get('teacherA', '/v1/learning/assignments/submissions?state=waiting')).body.items.find((i) => i.assignmentId === id);
+  const passed = await post('teacherA', `/v1/learning/assignments/submissions/${second.id}/review`, { decision: 'passed', feedback: 'Well done.', scorePct: 90 });
+  assert.equal(passed.body.state, 'passed');
+  assert.equal((await handIn('parent', id, { body: 'more', key: 'h-4' })).status, 409, 'nothing to hand in after a pass');
+
+  const mine = await get('parent', `/v1/learning/content/${id}/assignment`);
+  assert.deepEqual([mine.body.state, mine.body.rounds[0].scorePct], ['passed', 90]);
+  const actions = (await owner.query("SELECT action FROM audit_event WHERE action LIKE 'assignment_submission.%' AND entity_id IN (SELECT id FROM assignment_submission WHERE assignment_content_id = $1) ORDER BY occurred_at", [id])).rows.map((r) => r.action);
+  assert.deepEqual(actions, ['assignment_submission.handed_in', 'assignment_submission.replaced', 'assignment_submission.reviewed', 'assignment_submission.handed_in', 'assignment_submission.reviewed']);
+});
+
+test('an assignment refuses what it does not take, and nobody else reviews or reads it', async () => {
+  const id = await assignmentLesson('Words only', { acceptsFiles: false });
+  assert.equal((await handIn('parent', id, { files: [[Buffer.from('x'), 'application/pdf', 'a.pdf']], key: 'w-1' })).status, 422);
+  assert.equal((await handIn('parent', id, { body: '   ', key: 'w-2' })).status, 422, 'nothing handed in');
+  const filesOnly = await assignmentLesson('Files only', { acceptsText: false });
+  assert.equal((await handIn('parent', filesOnly, { files: [[Buffer.from('<html>'), 'text/html', 'x.html']], key: 'w-3' })).status, 422, 'nothing that runs');
+  assert.equal((await put('teacherA', `/v1/learning/content/${id}/assignment`, { brief: 'x', acceptsText: false, acceptsFiles: false })).status, 422);
+
+  const ok = await handIn('parent', id, { body: 'Done', key: 'w-4' });
+  const sub = ok.body.rounds[0].id;
+  assert.equal((await post('parent', `/v1/learning/assignments/submissions/${sub}/review`, { decision: 'passed' })).status, 403, 'a reader cannot review');
+  assert.equal((await get('rival', `/v1/learning/assignments/submissions/${sub}`)).status, 404, 'cross-tenant');
+  assert.equal((await get('rival', `/v1/learning/content/${id}/assignment`)).status, 404);
+  const rivalInbox = await get('rival', '/v1/learning/assignments/submissions');
+  assert.ok(!rivalInbox.body.items.some((i) => i.id === sub));
 });

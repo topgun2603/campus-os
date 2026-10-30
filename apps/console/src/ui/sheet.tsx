@@ -6,7 +6,7 @@ import { cn } from '../lib/cn.js';
 /**
  * A panel that slides in from the right: the shadcn Sheet, on the same Radix
  * Dialog the modal uses, so focus trap, Escape and focus return are Radix's.
- * For a form too long for a dialog and too short to be a page (S4-WEB-21).
+ * For a form too long for a dialog and too short to be a page (S4-WEB-25).
  */
 export const Sheet = DialogPrimitive.Root;
 export const SheetTrigger = DialogPrimitive.Trigger;

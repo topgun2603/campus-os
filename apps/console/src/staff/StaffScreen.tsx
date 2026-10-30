@@ -92,7 +92,7 @@ import type {
  * department can both see no conflict, both press approve, and one of them
  * has to be told, properly, that they lost.
  *
- * S4-WEB-21 gives it the owner's reference look: a row of stat cards, a
+ * S4-WEB-25 gives it the owner's reference look: a row of stat cards, a
  * segmented control with counts, and every list inside a card with an avatar
  * and a status badge, so nothing sits bare on the page background.
  */

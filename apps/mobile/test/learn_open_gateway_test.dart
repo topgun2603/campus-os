@@ -82,6 +82,7 @@ Map<String, Object?> networkCourse(
   'status': status,
   'held': false,
   'refundPolicy': 'Within 7 days, if under 20% is watched.',
+  'ratingCount': 0,
 };
 
 Map<String, Object?> purchaseJson(
@@ -288,6 +289,7 @@ void main() {
           'keyId': 'rzp_test_1',
           'sellerName': 'Meera Pillai',
           'refundPolicy': 'Within 7 days.',
+          'ratingCount': 0,
         },
       );
       final (gateway, http) = await storeOver((r) => answer);

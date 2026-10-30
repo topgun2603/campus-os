@@ -90,7 +90,11 @@ GoRouter buildRouter(
       GoRoute(
         path: '/sign-in',
         builder: (context, state) => flavor == Flavor.learn
-            ? const LearnSignInScreen()
+            ? LearnSignInScreen(
+                // A new key per mode, so switching forms starts the right one.
+                key: ValueKey(state.uri.queryParameters['returning']),
+                returning: state.uri.queryParameters['returning'] == '1',
+              )
             : SignInScreen(flavor: flavor),
       ),
       if (flavor == Flavor.learn) ...[

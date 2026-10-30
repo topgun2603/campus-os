@@ -24,8 +24,14 @@ import 'learn_motion.dart';
 /// one 18+ confirmation, then a code - and only the look is the learning
 /// app's. There is no age question and no child's path (S4-MOB-03, ADR-0020
 /// section 4 as amended): a parent signs up and adds their children after.
+///
+/// [returning] is the way back in for an account that exists (S4-MOB-11):
+/// "Welcome back", a phone and its code, and nothing else to fill. Each form
+/// links to the other, so a person on the wrong one is one tap from the right.
 class LearnSignInScreen extends ConsumerStatefulWidget {
-  const LearnSignInScreen({super.key});
+  const LearnSignInScreen({super.key, this.returning = false});
+
+  final bool returning;
 
   @override
   ConsumerState<LearnSignInScreen> createState() => _LearnSignInScreenState();
@@ -42,7 +48,11 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
     // After the first build has watched the controller, so it is alive to be
     // told: this app starts at its own form, not at "which school".
     Future.microtask(() {
-      if (mounted) ref.read(signInControllerProvider.notifier).beginOpen();
+      if (mounted) {
+        ref
+            .read(signInControllerProvider.notifier)
+            .beginOpen(returning: widget.returning);
+      }
     });
   }
 
@@ -127,6 +137,8 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                               child: Text(
                                 shown == SignInStep.code
                                     ? l.codeStepTitle
+                                    : widget.returning
+                                    ? l.learnSignInTitle
                                     : l.learnSignUpTitle,
                                 style: AisMobileType.headline.copyWith(
                                   color: t.colorTextPrimary,
@@ -134,6 +146,16 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                                 ),
                               ),
                             ),
+                            if (widget.returning &&
+                                shown == SignInStep.phone) ...[
+                              const SizedBox(height: AisSpace.tight),
+                              Text(
+                                l.learnSignInLead,
+                                style: AisMobileType.body.copyWith(
+                                  color: t.colorTextMuted,
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: AisSpace.loose),
                             Swap(
                               child: KeyedSubtree(
@@ -149,6 +171,29 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                                 key: const Key('sign-in-error'),
                                 message: signInErrorText(l, state.error!),
                                 offline: state.error == SignInError.offline,
+                              ),
+                            ],
+                            if (shown == SignInStep.phone) ...[
+                              const SizedBox(height: AisSpace.base),
+                              Center(
+                                child: TextButton(
+                                  key: const Key('sign-in-switch'),
+                                  onPressed: () => context.go(
+                                    widget.returning
+                                        ? '/sign-in'
+                                        : '/sign-in?returning=1',
+                                  ),
+                                  child: Text(
+                                    widget.returning
+                                        ? l.learnNoAccount
+                                        : l.learnHaveAccount,
+                                    textAlign: TextAlign.center,
+                                    style: AisMobileType.body.copyWith(
+                                      color: t.colorAccentIndigo,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ],
                           ],
@@ -317,22 +362,26 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final state = ref.watch(signInControllerProvider);
+    // Coming back: the number is the whole form.
+    final returning = state.returning;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: const Key('name-field'),
-          controller: _name,
-          enabled: !state.busy,
-          textCapitalization: TextCapitalization.words,
-          autofillHints: const [AutofillHints.name],
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: l.nameLabel,
-            prefixIcon: const Icon(Icons.person_rounded),
+        if (!returning) ...[
+          TextField(
+            key: const Key('name-field'),
+            controller: _name,
+            enabled: !state.busy,
+            textCapitalization: TextCapitalization.words,
+            autofillHints: const [AutofillHints.name],
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: l.nameLabel,
+              prefixIcon: const Icon(Icons.person_rounded),
+            ),
           ),
-        ),
-        const SizedBox(height: AisSpace.base),
+          const SizedBox(height: AisSpace.base),
+        ],
         TextField(
           key: const Key('phone-field'),
           controller: _phone,
@@ -345,18 +394,20 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
             labelText: l.phoneLabel,
             prefixText: '+91 ',
             prefixIcon: const Icon(Icons.phone_iphone_rounded),
-            helperText: l.phoneHelpOpen,
+            helperText: returning ? null : l.phoneHelpOpen,
             helperMaxLines: 2,
           ),
           onSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: AisSpace.base),
-        _AdultConfirm(
-          value: state.adultConfirmed,
-          onChanged: state.busy
-              ? null
-              : ref.read(signInControllerProvider.notifier).confirmAdult,
-        ),
+        if (!returning) ...[
+          const SizedBox(height: AisSpace.base),
+          _AdultConfirm(
+            value: state.adultConfirmed,
+            onChanged: state.busy
+                ? null
+                : ref.read(signInControllerProvider.notifier).confirmAdult,
+          ),
+        ],
         const SizedBox(height: AisSpace.loose),
         // Asleep until the confirmation is ticked: only adults sign up.
         AisButton(
@@ -366,7 +417,7 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           size: AisButtonSize.large,
           trailingIcon: Icons.arrow_forward_rounded,
           expand: true,
-          onPressed: state.adultConfirmed ? _submit : null,
+          onPressed: returning || state.adultConfirmed ? _submit : null,
         ),
       ],
     );

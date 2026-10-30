@@ -6,7 +6,7 @@ import { cn } from '../lib/cn.js';
 
 /**
  * The big month: shadcn's Calendar with tall cells that carry what is on each
- * day as coloured chips (S4-WEB-23). Shared by Events and the School calendar,
+ * day as coloured chips (S4-WEB-27). Shared by Events and the School calendar,
  * so a holiday looks the same on both.
  *
  * The chip's colour says the type, never the status alone: a holiday is green,

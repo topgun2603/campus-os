@@ -5,7 +5,7 @@ import { cn } from '../lib/cn.js';
 /**
  * The row action menu, on Radix: the shadcn DropdownMenu over the product's
  * tokens. A row's second and third actions live here so the row itself stays
- * calm (S4-WEB-21). Keyboard, typeahead and focus return come from Radix.
+ * calm (S4-WEB-25). Keyboard, typeahead and focus return come from Radix.
  */
 export const DropdownMenu = MenuPrimitive.Root;
 export const DropdownMenuTrigger = MenuPrimitive.Trigger;

@@ -73,6 +73,11 @@ dependencies:
   # values only and push is off when they are absent.
   firebase_core: ^4.0.0
   firebase_messaging: ^16.0.0
+  # Text lessons and assignment briefs (S4-MOB-09): Markdown, with LaTeX
+  # formulas between dollar signs drawn by flutter_math_fork.
+  flutter_markdown_plus: ^1.0.12
+  flutter_math_fork: ^0.7.4
+  markdown: ^7.3.0
 
 # The local database is encrypted at rest (S3-MOB-19, DPDP): package:sqlite3
 # bundles SQLite3MultipleCiphers in place of plain SQLite, on every platform

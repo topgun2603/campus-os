@@ -14,6 +14,7 @@ import { rupees } from '../finance/finance.service';
 import { CommissionInvoicesService } from './commission-invoices.service';
 import { CourseSalesService } from './course-sales.service';
 import { MandatesService } from './mandates.service';
+import { creatorKycBlock, creatorKycWords } from './creator-kyc-gate';
 import { collectingDestination } from './linked-account';
 import { ORDERLESS_LIVE_SECONDS, owedOn } from './owed';
 import type { Owed } from './owed';
@@ -331,7 +332,37 @@ export class PaymentsService {
       throw aggregatorError(error, 'order');
     }
 
-    return this.db.mutate(async (client, audit) => {
+    const placed = await this.db.mutate<PaymentOrder | { kycLapsed: string }>(async (client, audit) => {
+      /*
+       * A creator whose KYC lapsed while this order was being asked for
+       * (S4-PAY-04). The checkout read it active a moment ago; if it is not
+       * now, the order the aggregator just made is never handed out, so it is
+       * never paid, and the row closes as failed. Locked FOR SHARE: once this
+       * commits with the order written, a suspension is after it, not between.
+       */
+      const lapsed = await creatorKycBlock(client, true);
+      if (lapsed) {
+        const closed = await client.query<{ course_order_id: string | null }>(
+          `UPDATE payment
+              SET status = 'failed',
+                  provider_payload = coalesce(provider_payload, '{}'::jsonb) || $2::jsonb
+            WHERE id = $1 AND status = 'pending' AND provider_ref IS NULL
+            RETURNING course_order_id`,
+          [input.paymentId, JSON.stringify({ orderRefused: { creatorKyc: lapsed, unusedOrderId: order.id } })],
+        );
+        audit({
+          action: 'payment.order_refused_creator_kyc',
+          entityType: 'payment',
+          entityId: input.paymentId,
+          branchId: input.branchId,
+          summary: `The creator’s KYC is ${lapsed}, so the order was not handed out and nothing can be paid`,
+          after: { kycState: lapsed, unusedOrderId: order.id, closed: closed.rows.length > 0 },
+        });
+        const courseOrderId = closed.rows[0]?.course_order_id;
+        if (courseOrderId) await this.courseSales.failWithin(client, audit, courseOrderId);
+        return { kycLapsed: lapsed };
+      }
+
       const { rows } = await client.query<{ id: string }>(
         `UPDATE payment
             SET provider = $2, provider_ref = $3, provider_payload = $4, transfer_account_ref = $5
@@ -413,6 +444,16 @@ export class PaymentsService {
         keyId: this.publishableKey(),
       };
     });
+    if ('kycLapsed' in placed) {
+      throw new UnprocessableEntityException({
+        message:
+          `This creator’s KYC ${creatorKycWords(placed.kycLapsed)}, so nothing of theirs can be sold until it ` +
+          'is active again. Nothing was charged.',
+        code: 'creator_kyc_not_active',
+        kycState: placed.kycLapsed,
+      });
+    }
+    return placed;
   }
 
   /**

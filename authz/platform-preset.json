@@ -12,7 +12,8 @@
     "platform_support": "The support desk: R reads the queue and a thread, W assigns and replies, A closes a ticket (S4-API-22)",
     "platform_sandbox": "Sandbox schools: A resets a flagged demo school to its seed data (S4-API-22)",
     "market_moderation": "Flagged marketplace content: R reads reports and opens one with the course's review history, A dismisses, delists a course and suspends a creator (S4-API-19)",
-    "creator_kyc": "Independent creators' KYC: R reads the queue and a creator's masked KYC and Route state, A approves, asks for information and rejects (reason required) and suspends (S4-PAY-01)"
+    "creator_kyc": "Independent creators' KYC: R reads the queue and a creator's masked KYC and Route state, A approves, asks for information and rejects (reason required) and suspends (S4-PAY-01)",
+    "creator_payouts": "Creators' payouts: R reads every creator's payout lines, copied into the open tenant; A flags a line for follow-up (S4-PAY-03)"
   },
   "roles": {
     "platform_operator": {
@@ -28,7 +29,8 @@
       "platform_support": "A",
       "platform_sandbox": "A",
       "market_moderation": "A",
-      "creator_kyc": "A"
+      "creator_kyc": "A",
+      "creator_payouts": "A"
     },
     "vendor": {
       "$name": "Vendor",

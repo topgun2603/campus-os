@@ -1,4 +1,6 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { pipeline } from 'node:stream/promises';
+import { Controller, Get, Param, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
@@ -17,6 +19,8 @@ import {
   MarketCreator,
 } from './market.dto';
 import { MarketService } from './market.service';
+import { PublicReviewPage, PublicReviewQuery } from './reviews.dto';
+import { ReviewsService } from './reviews.service';
 
 /** Reads per address per window. Behind the trusted proxy count, so it is the visitor's address. */
 export const MARKET_LIMIT = Number(process.env['MARKET_BROWSE_LIMIT'] ?? 120);
@@ -37,7 +41,10 @@ const slugOrNothing = (slug: string): string => (SLUG_RE.test(slug) && slug.leng
 @Public()
 @Throttle({ default: { limit: MARKET_LIMIT, ttl: MARKET_WINDOW_MS } })
 export class MarketController {
-  constructor(private readonly market: MarketService) {}
+  constructor(
+    private readonly market: MarketService,
+    private readonly reviews: ReviewsService,
+  ) {}
 
   @Get('courses')
   @ApiOperation({
@@ -62,6 +69,20 @@ export class MarketController {
     return this.market.course(slugOrNothing(slug));
   }
 
+  @Get('courses/:slug/reviews')
+  @ApiOperation({
+    operationId: 'listMarketCourseReviews',
+    summary: 'A course’s reviews, with its rating summary',
+    description:
+      'No sign-in. Visible reviews only, newest first unless sorted; the summary counts every ' +
+      'visible review whatever the filters (S4-API-34).',
+  })
+  @ApiOkResponse({ type: PublicReviewPage })
+  @ApiNotFoundResponse({ description: 'No such course, or it is not on sale.' })
+  courseReviews(@Param('slug') slug: string, @Query() query: PublicReviewQuery): Promise<PublicReviewPage> {
+    return this.reviews.forCourse(slugOrNothing(slug), query);
+  }
+
   @Get('categories')
   @ApiOperation({
     operationId: 'listMarketCategories',
@@ -78,5 +99,35 @@ export class MarketController {
   @ApiNotFoundResponse({ description: 'No such seller, or nothing of theirs is on sale.' })
   creator(@Param('slug') slug: string): Promise<MarketCreator> {
     return this.market.creator(slugOrNothing(slug));
+  }
+
+  @Get('creators/:slug/photo')
+  @ApiOperation({
+    operationId: 'getMarketCreatorPhoto',
+    summary: 'A seller’s photograph, as shown on their teacher page',
+    description:
+      'Public, like the rest of the teacher page: a photograph the creator chose to show learners (S4-API-25). ' +
+      'Only for a seller with a course on sale. Cached for an hour; the page asks with the photo version, so a ' +
+      'new photograph is a new address.',
+  })
+  @ApiOkResponse({ description: 'The bytes.' })
+  @ApiNotFoundResponse({ description: 'No such seller, nothing on sale, or no photograph.' })
+  async creatorPhoto(@Param('slug') slug: string, @Req() request: Request, @Res() response: Response): Promise<void> {
+    const photo = await this.market.creatorPhoto(slugOrNothing(slug));
+    response.setHeader('content-type', photo.contentType);
+    response.setHeader('content-length', String(photo.size));
+    response.setHeader('cache-control', 'public, max-age=3600');
+    response.setHeader('etag', photo.etag);
+    response.setHeader('x-content-type-options', 'nosniff');
+    if (request.fresh) {
+      photo.body.destroy();
+      response.status(304).end();
+      return;
+    }
+    try {
+      await pipeline(photo.body, response);
+    } catch {
+      // The visitor went away mid-photograph.
+    }
   }
 }

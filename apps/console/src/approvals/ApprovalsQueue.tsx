@@ -44,7 +44,7 @@ export interface ApprovalsQueueProps {
   limit?: number;
   /**
    * Drawn inside a card that already has the frame, the title and the count
-   * (the dashboard's Waiting-on-you card, S4-WEB-22): no border, no heading,
+   * (the dashboard's Waiting-on-you card, S4-WEB-26): no border, no heading,
    * and an empty queue says nothing, because the card says it once for every
    * kind of request together.
    */

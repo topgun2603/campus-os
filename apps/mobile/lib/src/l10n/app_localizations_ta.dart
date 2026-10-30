@@ -5243,4 +5243,511 @@ class AppLocalizationsTa extends AppLocalizations {
   String learnWithdrawn(String name) {
     return '$name இன் சுயவிவரம் நீக்கப்பட்டது.';
   }
+
+  @override
+  String get navShorts => 'ஷார்ட்ஸ்';
+
+  @override
+  String get shortsEmptyTitle => 'இன்னும் ஷார்ட்ஸ் இல்லை';
+
+  @override
+  String get shortsEmptyBody =>
+      'ஆசிரியர்கள் தங்கள் முதல் ஷார்ட்ஸைப் பதிவு செய்கிறார்கள். விரைவில் மீண்டும் பாருங்கள்.';
+
+  @override
+  String get shortsErrorTitle => 'ஷார்ட்ஸ் ஏற்றப்படவில்லை';
+
+  @override
+  String get shortsOfflineBody =>
+      'ஷார்ட்ஸுக்கு இணைப்பு தேவை. இணைப்பு வந்ததும் இயங்கும்.';
+
+  @override
+  String get shortsViewCourse => 'பாடத்தைப் பார்';
+
+  @override
+  String get shortsTapUnmute => 'ஒலிக்குத் தட்டவும்';
+
+  @override
+  String get shortsReport => 'புகார்';
+
+  @override
+  String get shortsReportTitle => 'இந்த ஷார்ட்டைப் புகாரளி';
+
+  @override
+  String get shortsReportBody =>
+      'என்ன தவறு என்று சொல்லுங்கள். எங்கள் குழு ஒவ்வொரு புகாரையும் பார்க்கும்.';
+
+  @override
+  String get shortsReportSend => 'புகாரை அனுப்பு';
+
+  @override
+  String get shortsReportSent => 'நன்றி. எங்கள் குழு இதைப் பார்க்கும்.';
+
+  @override
+  String get shortsReportAlready =>
+      'இந்த ஷார்ட்டை ஏற்கெனவே புகாரளித்துவிட்டீர்கள்.';
+
+  @override
+  String get shortsReportSignIn => 'புகாரளிக்க உள்நுழைக.';
+
+  @override
+  String get shortsReportFailed =>
+      'புகார் அனுப்பப்படவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String get shortsReasonMisleading => 'தவறான தகவல்';
+
+  @override
+  String get shortsReasonInappropriate => 'பொருத்தமற்றது';
+
+  @override
+  String get shortsReasonCopyright => 'பதிப்புரிமை';
+
+  @override
+  String get shortsReasonUnsafe => 'குழந்தைகளுக்குப் பாதுகாப்பற்றது';
+
+  @override
+  String get shortsReasonSpam => 'ஸ்பேம்';
+
+  @override
+  String get shortsReasonOther => 'வேறு ஏதோ';
+
+  @override
+  String get shortsPlayFailed => 'இந்த ஷார்ட் இயங்கவில்லை.';
+
+  @override
+  String get lessonContentMissingTitle => 'இந்தப் பாடம் இன்னும் தயாராகவில்லை';
+
+  @override
+  String get lessonContentMissingBody =>
+      'ஆசிரியர் இதை இன்னும் முடிக்கவில்லை. முடிந்ததும் இங்கே திறக்கும்.';
+
+  @override
+  String get lessonTextEmptyTitle => 'இன்னும் எதுவும் எழுதப்படவில்லை';
+
+  @override
+  String get lessonTextEmptyBody =>
+      'ஆசிரியர் இந்தப் பாடத்தை இன்னும் எழுதவில்லை.';
+
+  @override
+  String lessonReadingTime(int minutes) {
+    return '$minutes நிமிட வாசிப்பு';
+  }
+
+  @override
+  String get lessonMarkRead => 'படித்து முடித்தேன்';
+
+  @override
+  String get lessonFileTitle => 'படிக்க ஒரு கோப்பு';
+
+  @override
+  String get lessonFileBody =>
+      'இது உங்கள் போனின் பார்வையாளரில் திறக்கும். திறந்ததும் இந்தப் பாடம் முடிந்ததாகக் குறிக்கப்படும்.';
+
+  @override
+  String get lessonFileOpen => 'கோப்பைத் திற';
+
+  @override
+  String get quizEmptyTitle => 'இன்னும் கேள்விகள் இல்லை';
+
+  @override
+  String get quizEmptyBody =>
+      'ஆசிரியர் இந்த வினாடி வினாவில் இன்னும் கேள்விகளைச் சேர்க்கவில்லை.';
+
+  @override
+  String quizPassMark(int pct) {
+    return 'தேர்ச்சி மதிப்பெண் $pct%';
+  }
+
+  @override
+  String quizAttemptsLeft(int count) {
+    return '$count முயற்சிகள் மீதம்';
+  }
+
+  @override
+  String quizBest(int pct) {
+    return 'உங்கள் சிறந்தது $pct%';
+  }
+
+  @override
+  String quizScore(int pct, int earned, int total) {
+    return 'நீங்கள் பெற்றது $pct% ($total இல் $earned)';
+  }
+
+  @override
+  String get quizPassed => 'தேர்ச்சி - இந்தப் பாடம் முடிந்தது.';
+
+  @override
+  String quizNotPassed(int pct) {
+    return 'தேர்ச்சிக்கு $pct% தேவை. விடைகளைப் பார்த்து மீண்டும் முயலுங்கள்.';
+  }
+
+  @override
+  String get quizNoAttempts => 'இந்த வினாடி வினாவில் முயற்சிகள் இல்லை.';
+
+  @override
+  String get quizSendFailed => 'உங்கள் விடைகள் சரிபார்க்கப்படவில்லை';
+
+  @override
+  String get quizAnswerAll => 'முதலில் எல்லாக் கேள்விகளுக்கும் விடையளியுங்கள்.';
+
+  @override
+  String get quizSubmit => 'என் விடைகளைச் சரிபார்';
+
+  @override
+  String get quizTryAgain => 'மீண்டும் முயல்க';
+
+  @override
+  String get quizTrue => 'சரி';
+
+  @override
+  String get quizFalse => 'தவறு';
+
+  @override
+  String get quizShortHint => 'உங்கள் விடையை எழுதுங்கள்';
+
+  @override
+  String quizAccepted(String answers) {
+    return 'விடை: $answers';
+  }
+
+  @override
+  String quizQuestionOf(int index, int count) {
+    return 'கேள்வி $index / $count';
+  }
+
+  @override
+  String get quizRight => 'சரி';
+
+  @override
+  String get quizWrong => 'சரியல்ல';
+
+  @override
+  String quizPoints(int count) {
+    return '$count புள்ளிகள்';
+  }
+
+  @override
+  String get quizPickAll => 'சரியான எல்லா விடைகளையும் தேர்ந்தெடுங்கள்.';
+
+  @override
+  String get quizNeedsAnswer => 'இதற்கு விடையளியுங்கள்.';
+
+  @override
+  String get assignmentBrief => 'ஒப்படைப்பு';
+
+  @override
+  String assignmentSuggestedDays(int count) {
+    return '$count நாட்கள்';
+  }
+
+  @override
+  String get assignmentPassed => 'தேர்ச்சி - இந்தப் பாடம் முடிந்தது.';
+
+  @override
+  String assignmentPassedScore(int pct) {
+    return '$pct% உடன் தேர்ச்சி - இந்தப் பாடம் முடிந்தது.';
+  }
+
+  @override
+  String get assignmentNeedsWork =>
+      'திருத்தம் தேவை - கருத்தைப் படித்து மீண்டும் ஒப்படையுங்கள்.';
+
+  @override
+  String get assignmentWaiting =>
+      'ஒப்படைக்கப்பட்டது. உங்கள் ஆசிரியர் சரிபார்ப்பார்.';
+
+  @override
+  String get assignmentYourWork => 'உங்கள் வேலை';
+
+  @override
+  String get assignmentHandInAgainTitle => 'மீண்டும் ஒப்படை';
+
+  @override
+  String get assignmentReplaces =>
+      'சரிபார்க்கும் வரை, புதிய ஒப்படைப்பு முந்தையதை மாற்றும்.';
+
+  @override
+  String get assignmentWordsHint =>
+      'உங்கள் விடை அல்லது தீர்வை இங்கே எழுதுங்கள்';
+
+  @override
+  String get assignmentRemoveFile => 'நீக்கு';
+
+  @override
+  String get assignmentAddPhoto => 'புகைப்படம் சேர்';
+
+  @override
+  String get assignmentAddFile => 'PDF சேர்';
+
+  @override
+  String get assignmentNothing =>
+      'முதலில் ஏதாவது எழுதுங்கள் அல்லது கோப்பைச் சேருங்கள்.';
+
+  @override
+  String get assignmentFileType => 'புகைப்படம் அல்லது PDF சேருங்கள்.';
+
+  @override
+  String get assignmentFileTooBig => 'இந்தக் கோப்பு 20 MB-க்கு மேல் உள்ளது.';
+
+  @override
+  String assignmentTooManyFiles(int count) {
+    return 'அதிகபட்சம் $count கோப்புகள்.';
+  }
+
+  @override
+  String get assignmentSendFailed => 'உங்கள் வேலை ஒப்படைக்கப்படவில்லை';
+
+  @override
+  String get assignmentHandIn => 'ஒப்படை';
+
+  @override
+  String assignmentRound(int round) {
+    return 'ஒப்படைப்பு $round';
+  }
+
+  @override
+  String get quizOfflineBody =>
+      'நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். உங்கள் விடைகள் இங்கே உள்ளன - இணைப்பு வந்ததும் சரிபாருங்கள்.';
+
+  @override
+  String get assignmentOfflineBody =>
+      'நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். உங்கள் வேலை இங்கே உள்ளது - இணைப்பு வந்ததும் ஒப்படையுங்கள்.';
+
+  @override
+  String get lessonContentOfflineBody =>
+      'இணைப்பு வந்ததும் இந்தப் பாடம் திறக்கும்.';
+
+  @override
+  String get communityJustNow => 'இப்போது';
+
+  @override
+  String communityMinutesAgo(int n) {
+    return '$n நிமி. முன்';
+  }
+
+  @override
+  String communityHoursAgo(int n) {
+    return '$n மணி முன்';
+  }
+
+  @override
+  String get communityOffline => 'இணைப்பு வந்ததும் இது ஏற்றப்படும்.';
+
+  @override
+  String get communityQueued =>
+      'இந்த போனில் சேமிக்கப்பட்டது. இணைப்பு வந்ததும் இடப்படும்.';
+
+  @override
+  String get communityFailed =>
+      'அனுப்ப முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயலுங்கள்.';
+
+  @override
+  String get reviewsTitle => 'மதிப்புரைகள்';
+
+  @override
+  String reviewsCount(int count) {
+    return '$count மதிப்பீடுகள்';
+  }
+
+  @override
+  String get reviewsAll => 'அனைத்து மதிப்புரைகளும்';
+
+  @override
+  String get reviewsEmpty =>
+      'இன்னும் மதிப்புரைகள் இல்லை. வாங்கியவர்கள் மதிப்பிடலாம்.';
+
+  @override
+  String get reviewsNoneLikeThat =>
+      'அந்த நட்சத்திரங்களுடன் மதிப்புரைகள் இல்லை.';
+
+  @override
+  String get reviewsMore => 'மேலும் மதிப்புரைகள்';
+
+  @override
+  String get reviewsError => 'மதிப்புரைகள் ஏற்றப்படவில்லை';
+
+  @override
+  String reviewReplyFrom(String name) {
+    return '$name இன் பதில்';
+  }
+
+  @override
+  String get reviewEdited => 'திருத்தப்பட்டது';
+
+  @override
+  String get rateCourse => 'இந்தப் பாடநெறியை மதிப்பிடு';
+
+  @override
+  String rateYours(int stars) {
+    return '$stars ★ உங்கள் மதிப்பீடு';
+  }
+
+  @override
+  String get rateTitle => 'இந்தப் பாடநெறி எப்படி இருந்தது?';
+
+  @override
+  String get rateBody =>
+      'உங்கள் முதல் பெயரும் மதிப்புரையும் பாடநெறிப் பக்கத்தில் காட்டப்படும்.';
+
+  @override
+  String get rateWords => 'மற்றவர்களுக்குச் சொல்லுங்கள் (விருப்பம்)';
+
+  @override
+  String get ratePost => 'மதிப்புரையை இடு';
+
+  @override
+  String get rateUpdate => 'மாற்றங்களைச் சேமி';
+
+  @override
+  String get rateRemove => 'மதிப்புரையை நீக்கு';
+
+  @override
+  String get rateHidden =>
+      'இந்த மதிப்புரையைத் தளம் மறைத்துள்ளது. நீங்கள் திருத்தலாம்.';
+
+  @override
+  String get rateStar1 => 'மோசம்';
+
+  @override
+  String get rateStar2 => 'சுமார்';
+
+  @override
+  String get rateStar3 => 'நன்று';
+
+  @override
+  String get rateStar4 => 'மிக நன்று';
+
+  @override
+  String get rateStar5 => 'சிறப்பு';
+
+  @override
+  String get doubtsTitle => 'சந்தேகங்கள்';
+
+  @override
+  String get doubtsCourse => 'முழுப் பாடநெறி';
+
+  @override
+  String get doubtsLesson => 'இந்தப் பாடம்';
+
+  @override
+  String get doubtsWaiting => 'காத்திருக்கிறது';
+
+  @override
+  String get doubtsAnswered => 'பதிலளிக்கப்பட்டது';
+
+  @override
+  String get doubtsMine => 'என்னுடையவை';
+
+  @override
+  String get doubtsEmpty =>
+      'இன்னும் சந்தேகங்கள் இல்லை. ஏதாவது புரியவில்லையா? கேளுங்கள் - ஆசிரியர் பார்ப்பார்.';
+
+  @override
+  String get doubtsMore => 'மேலும் சந்தேகங்கள்';
+
+  @override
+  String get doubtsError => 'சந்தேகங்கள் ஏற்றப்படவில்லை';
+
+  @override
+  String doubtReplies(int count) {
+    return '$count பதில்கள்';
+  }
+
+  @override
+  String doubtAbout(String lesson) {
+    return 'பாடம்: $lesson';
+  }
+
+  @override
+  String get doubtAsk => 'சந்தேகம் கேள்';
+
+  @override
+  String get doubtAskBody =>
+      'தெளிவாக எழுதுங்கள்: என்ன முயன்றீர்கள், எங்கே சிக்கினீர்கள். கணிதம் டாலர் குறிகளுக்கு இடையே, \$x^2\$ போல.';
+
+  @override
+  String get doubtFieldTitle => 'ஒரு வரியில் உங்கள் கேள்வி';
+
+  @override
+  String get doubtFieldBody => 'விவரங்கள்: என்ன முயன்றீர்கள்?';
+
+  @override
+  String doubtAboutLesson(String lesson) {
+    return 'இந்தப் பாடம் பற்றி: $lesson';
+  }
+
+  @override
+  String get doubtTitleShort => 'குறைந்தது 3 எழுத்துகள் எழுதுங்கள்.';
+
+  @override
+  String get doubtBodyRequired => 'இதைப் பற்றி சில வார்த்தைகள் எழுதுங்கள்.';
+
+  @override
+  String get doubtPost => 'சந்தேகத்தை இடு';
+
+  @override
+  String get doubtYou => 'நீங்கள்';
+
+  @override
+  String get doubtTeacher => 'ஆசிரியர்';
+
+  @override
+  String get doubtAnswer => 'பதில்';
+
+  @override
+  String get doubtMarkAnswer => 'பதிலாகக் குறி';
+
+  @override
+  String get doubtUnmark => 'பதில் அல்ல';
+
+  @override
+  String get doubtReplyHint => 'பதில் எழுதுங்கள்';
+
+  @override
+  String get doubtSend => 'பதிலளி';
+
+  @override
+  String get doubtNoReplies =>
+      'இன்னும் பதில் இல்லை. ஆசிரியருக்குத் தெரிவிக்கப்பட்டது.';
+
+  @override
+  String get doubtHiddenOwn =>
+      'இந்தச் சந்தேகத்தைத் தளம் நீக்கியது. நீங்கள் மட்டுமே பார்க்கலாம்.';
+
+  @override
+  String get learnSignInTitle => 'மீண்டும் வருக';
+
+  @override
+  String get learnSignInLead =>
+      'பதிவுசெய்த தொலைபேசி எண்ணுடன் உள்நுழையுங்கள். உங்களுக்கு ஒரு குறியீட்டை அனுப்புவோம்.';
+
+  @override
+  String get welcomeHaveAccount => 'எனக்கு ஏற்கனவே கணக்கு உள்ளது';
+
+  @override
+  String get learnHaveAccount => 'ஏற்கனவே கணக்கு உள்ளதா? உள்நுழையுங்கள்';
+
+  @override
+  String get learnNoAccount => 'புதியவரா? கணக்கை உருவாக்குங்கள்';
+
+  @override
+  String get learnMenu => 'பட்டியல்';
+
+  @override
+  String get shortsLike => 'விருப்பம்';
+
+  @override
+  String get shortsUnlike => 'விரும்பியது';
+
+  @override
+  String get shortsLikeSignIn => 'ஷார்ட்டை விரும்ப உள்நுழையுங்கள்.';
+
+  @override
+  String get shortsLikeOffline =>
+      'நீங்கள் இணைப்பில் இல்லை. விருப்பம் சேமிக்கப்படவில்லை.';
+
+  @override
+  String get shortsLikeFailed =>
+      'விருப்பம் சேமிக்கப்படவில்லை. மீண்டும் முயலுங்கள்.';
 }

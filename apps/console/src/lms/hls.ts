@@ -49,3 +49,19 @@ export function canPlayHls(): boolean {
   if (typeof document === 'undefined') return false;
   return document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== '';
 }
+
+/**
+ * Whether this browser can feed a stream through Media Source Extensions,
+ * which is what hls.js needs. Where it can, hls.js is used even if the
+ * browser also claims native HLS: current Chrome answers canPlayType for HLS
+ * yet fails some signed Mux streams on its own (S4-WEB-22). Older iOS Safari
+ * has no MSE and plays HLS natively.
+ */
+export function hasMediaSource(): boolean {
+  return typeof window !== 'undefined' && ('MediaSource' in window || 'ManagedMediaSource' in window);
+}
+
+/** Whether a Mux stream should go through hls.js rather than the element's own player. */
+export function preferHlsJs(): boolean {
+  return hasMediaSource() || !canPlayHls();
+}

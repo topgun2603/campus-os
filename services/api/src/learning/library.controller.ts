@@ -34,7 +34,7 @@ import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
-import { ALLOWED_MEDIA_TYPES, LibraryService, MAX_MEDIA_BYTES } from './library.service';
+import { ALLOWED_MEDIA_TYPES, LibraryService, MAX_MEDIA_BYTES, MAX_TEXT_IMAGE_BYTES } from './library.service';
 import { LessonNotesService } from './lesson-notes.service';
 import { GenerateLessonNotes, LessonNotesAndQuiz } from './lesson-notes.dto';
 import {
@@ -46,6 +46,10 @@ import {
   LibraryQuery,
   PlaybackGrant,
   ReplaceTranscript,
+  SavedTextLesson,
+  SetTextLesson,
+  TextImageUploaded,
+  TextLesson,
   TranscriptSearchQuery,
   UpdateContentItem,
 } from './learning.dto';
@@ -179,7 +183,7 @@ export class LibraryController {
     operationId: 'uploadContentMedia',
     summary: 'Upload or replace the media behind a library item',
     description:
-      'MP4, WebM, QuickTime, MP3, M4A or PDF. Replacing the file behind approved content ' +
+      'A video lesson: MP4, WebM, QuickTime, MP3 or M4A. A file lesson (notes, a pack): PDF, PowerPoint, Word, PNG, JPEG or WebP, at most 50 MB. Replacing the file behind approved content ' +
       'sends it back to pending and clears the reviewer’s name: an approval is a person ' +
       'saying they watched this one, and swapping the film underneath that sentence is the ' +
       'exact move that would get unreviewed material in front of a class.',
@@ -263,6 +267,61 @@ export class LibraryController {
   ): Promise<PlaybackGrant> {
     const { tenantId, userId } = this.caller(request);
     return this.library.playback(tenantId, userId, id);
+  }
+
+  @Get(':id/text')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getTextLesson',
+    summary: 'A text lesson: its body, and a short-lived link for each picture in it',
+    description: 'Whoever may play the lesson may read it: the same gate as playback, the same 402 for a paid course.',
+  })
+  @ApiOkResponse({ type: TextLesson })
+  @ApiNotFoundResponse({ description: 'No such item, or it is not a text lesson.' })
+  @ApiResponse({ status: 402, description: 'A premium lesson in a course the caller does not hold.' })
+  text(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<TextLesson> {
+    const { tenantId, userId } = this.caller(request);
+    return this.library.lessonText(tenantId, userId, id);
+  }
+
+  @Put(':id/text')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'setTextLesson',
+    summary: 'Write or rewrite a text lesson',
+    description:
+      'Sanitised before it is kept: HTML, pictures that are not this lesson\'s uploads and links other ' +
+      'than http, https and mailto are removed, and the answer says how many. Each change is a new ' +
+      'version, and a reviewed lesson goes back to review. Audited.',
+  })
+  @ApiOkResponse({ type: SavedTextLesson })
+  @ApiNotFoundResponse({ description: 'No such item at this school.' })
+  @ApiUnprocessableEntityResponse({ description: 'Not a text lesson, or nothing left to keep.' })
+  setText(@Param('id', ParseUUIDPipe) id: string, @Body() body: SetTextLesson, @Req() request: Request): Promise<SavedTextLesson> {
+    const { tenantId, userId } = this.caller(request);
+    return this.library.setText(tenantId, userId, id, body.body);
+  }
+
+  @Post(':id/text/images')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @UseInterceptors(FileInterceptor('image', { storage: memoryStorage(), limits: { fileSize: MAX_TEXT_IMAGE_BYTES, files: 1 } }))
+  @ApiBearerAuth('tenant-jwt')
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    operationId: 'addTextLessonImage',
+    summary: 'Upload a picture for a text lesson\'s body',
+    description: 'PNG, JPEG, WebP or GIF, at most 5 MB. The answer is the Markdown to put in the body. Audited.',
+  })
+  @ApiCreatedResponse({ type: TextImageUploaded })
+  @ApiBadRequestResponse({ description: 'No picture was sent.' })
+  @ApiUnprocessableEntityResponse({ description: 'Not a text lesson, or not a picture.' })
+  addTextImage(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<TextImageUploaded> {
+    const { tenantId, userId } = this.caller(request);
+    const image = (request as Request & { file?: { buffer: Buffer; mimetype: string } }).file;
+    if (!image) throw new BadRequestException('No picture was sent.');
+    return this.library.addTextImage(tenantId, userId, id, image.buffer, image.mimetype);
   }
 
   @Get(':id/transcript')

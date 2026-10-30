@@ -2431,7 +2431,8 @@
       "title": "EMQX ingestion, Redis geo store, SSE fan-out to parent apps",
       "deps": [
         "S4-TRA-01"
-      ]
+      ],
+      "notes": "Re-scoped by ADR-0026 (owner 2026-10-30): the tracker is the crew's phone or iPad (S4-MOB-14), posting positions over HTTPS; no EMQX and no GPS device until a school brings devices. Redis geo store and SSE fan-out to parents stay."
     },
     {
       "id": "S4-TRA-03",
@@ -2442,7 +2443,8 @@
       "deps": [
         "S4-TRA-01",
         "S4-AI-01"
-      ]
+      ],
+      "notes": "ADR-0026: after Transport launches - live tracking, crew mode and safety alerts sell Transport; optimisation can follow."
     },
     {
       "id": "S4-TRA-04",
@@ -2486,7 +2488,8 @@
       "deps": [
         "S4-MKT-01",
         "S2-PAY-03"
-      ]
+      ],
+      "notes": "ADR-0026: the vendor catalogue is ours; a school holds the marketplace product to offer it to its parents."
     },
     {
       "id": "S4-MKT-04",
@@ -2541,7 +2544,8 @@
       "title": "Careers network and candidate portal across tenants",
       "deps": [
         "S4-PLT-01"
-      ]
+      ],
+      "notes": "ADR-0026 (owner 2026-10-30): the careers network is ours and a school pays to plug in; built last - \"not adding a big selling point\". META-79: after the LMS, Transport and the marketplace."
     },
     {
       "id": "S4-PLT-05",
@@ -4203,6 +4207,17 @@
       "notes": "Owner review 2026-10-28: apps/learn did not look finished. Rebuild its UI on Tailwind CSS and shadcn/ui primitives (Button, Card, Badge, Input, Select, Sheet, Tabs, Skeleton), ADR-0023. brand.learn from packages/tokens mapped into the Tailwind theme and the shadcn CSS variables, so colour still comes from the tokens. Light theme always: dark tokens kept under an explicit class for a future toggle, never applied by prefers-color-scheme. Hero, search with filters (a Sheet on a phone), course cards, the course page with a sticky price card, the creator page. Framer Motion stays for movement with reduced motion honoured; skeletons mirror the final layout; all five screen states, SEO and 360px kept. `pnpm --filter @ai-school/learn dev` works from a fresh checkout (tokens built first). Verified by headless screenshots at 1440 and 375."
     },
     {
+      "id": "S4-PUB-09",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1.5,
+      "title": "Creators edit their profile in the studio: display name, bio, subjects and a photo",
+      "deps": [
+        "S4-PUB-05"
+      ],
+      "notes": "Owner review 2026-10-28: the studio Profile page showed the details read-only, with a placeholder card saying bio and photo arrive later. This item: PATCH /v1/creator/me (display name, bio up to 600 characters, up to 8 subjects), PUT and GET /v1/creator/me/photo (JPEG, PNG or WebP up to 2 MB, stored like a student photo, old object removed after the row moves), all audited on the creator_profile cell. The studio Profile page gets an edit sheet and a photo upload, and the sidebar and profile card use one initial or the photo. Migration 0191 adds bio, subjects and the photo columns. Showing bio and photo on the public teacher page needs the profile copied into the open tenant, a follow-up item."
+    },
+    {
       "id": "S4-WEB-14",
       "slice": 4,
       "area": "WEB",
@@ -4214,7 +4229,18 @@
         "S3-WEB-14",
         "S4-PLT-05"
       ],
-      "notes": "ADR-0020 (owner decisions 2026-10-28). Platform rail entry \"Creators\" on the creator_kyc cell: queue by state, a creator's profile, masked KYC facts and Route state, approve, ask for info and reject (reason required), suspend; the existing course review screen (S3-WEB-14) gains a seller-kind filter and the creator's KYC state beside a creator course. Five screen states. Tests: reason required, permission cell absent hides the entry. Parallel group C."
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Platform rail entry \"Creators\" on the creator_kyc cell: queue by state, a creator's profile, masked KYC facts and Route state, approve, ask for info and reject (reason required), suspend; the existing course review screen (S3-WEB-14) gains a seller-kind filter and the creator's KYC state beside a creator course. Five screen states. Tests: reason required, permission cell absent hides the entry. Parallel group C. Built (2026-10-30, LMS phase per META-79), finishing work an agent left uncommitted on 2026-10-28: Creators in the Platform rail on creator_kyc with its own icon; tinted stat cards for waiting, needs info, active and suspended; a tab per KYC state with counts; each creator a card with masked PAN, bank last four and Route's state; a profile with the KYC facts as stored (masked), Route's linked account and its last refusal, approve (asleep until Route activates the account, and says why), ask for info, reject and suspend with a reason the creator reads, and the creator's courses in the review queue. Course review gains All sellers / Schools / Creators and the creator's KYC state beside a creator course. A 409 reloads the profile rather than retrying."
+    },
+    {
+      "id": "S4-API-39",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Commission rules for the operators' screen: a name on every rule, pickers for what a rule can name, and a which-rate-applies preview",
+      "deps": [
+        "S4-PAY-02"
+      ],
+      "notes": "Found building S4-WEB-15 (LMS phase, META-79): rules held raw ids, nothing listed a course with its creator and category, and the preview the item asks for would have copied the precedence into the console. Built: scopeName on every rate and proposal (course title, creator, category name; null for the default or a target gone from the catalogue); GET /v1/platform/network/commission/targets?sellerKind&q - courses with entry id, seller tenant and category, creators with their course count, categories - at most 50 each; GET .../preview?entryId&at - the rule the checkout would take, by resolveCommission itself, and what each scope offers at that moment. Both on network_commission R; a school holding the same cell is refused."
     },
     {
       "id": "S4-WEB-15",
@@ -4224,9 +4250,10 @@
       "title": "Commission rules in the platform console: the creator default, category, creator, course and promo overrides",
       "deps": [
         "S4-PAY-02",
-        "S4-PLT-05"
+        "S4-PLT-05",
+        "S4-API-39"
       ],
-      "notes": "ADR-0020 (owner decisions 2026-10-28). Extends the existing Network commission screen (apps/console/src/platform/CommissionScreen.tsx): the creator default (30% to start), overrides per course, per creator, per category and promo windows, each with effective from and optional to; propose, second operator approves (S2-PAY-16 flow); the rule history; a \"which rate would apply\" preview for a course showing precedence course > creator > category > default. Five screen states. Tests: overlapping promo shown, proposer cannot approve own proposal, past sales unaffected message. Parallel group E."
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Extends the existing Network commission screen (apps/console/src/platform/CommissionScreen.tsx): the creator default (30% to start), overrides per course, per creator, per category and promo windows, each with effective from and optional to; propose, second operator approves (S2-PAY-16 flow); the rule history; a \"which rate would apply\" preview for a course showing precedence course > creator > category > default. Five screen states. Tests: overlapping promo shown, proposer cannot approve own proposal, past sales unaffected message. Parallel group E. Built (2026-10-30, LMS phase per META-79): tinted stat cards for the schools' and creators' defaults, overrides in force and promotions running; the pending proposal says whose sales and what it applies to; the propose form chooses whose sales (schools have no creator scope), the scope, and the course, creator or category by name (S4-API-39's pickers), with an optional end and promotion name, and says past sales keep their rate; a which-rate-applies preview for any course and moment, by the API's own resolver, with the winning scope marked; every rule in a TanStack table filtered by kind, scope and status, paged, named in words, with overlapping promotions flagged."
     },
     {
       "id": "S4-WEB-16",
@@ -4405,7 +4432,590 @@
       "notes": "Found by S3-DAT-07 (the sandbox year seed), opening each module as its role. POST /v1/platform/tenants/{id}/sandbox-reset (S4-API-22) restores the data of seedDemoSchool, which is people and classes. It deletes every tenant row and replays only the people, so after S3-DAT-07 a reset throws away the year (fees, invoices, attendance, exam, payroll, library, hostel, event) and the sandbox is back to empty screens until somebody remembers to run pnpm seed:year. The reset should replay the year as well. Move seed-year.ts behind the same shared module as demo-school.ts so both run from one place. seed-year drives the running API, so the reset needs either an in-process caller or the year steps rewritten on the services. Tests: reset then re-seed gives the same counts as a first run; a non-sandbox tenant is still refused."
     },
     {
+      "id": "S4-API-24",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Demo logins for local testing: a fixed OTP for listed phone numbers, refused at boot in production",
+      "deps": [],
+      "notes": "Owner request 2026-10-28. Opt-in env DEV_FIXED_OTP_CODE (6 digits) and DEV_FIXED_OTP_PHONES (E.164 list); for listed phones only generateOtpCode returns the fixed code. Rate limits, attempts, expiry and audit unchanged. API exits at boot if set while NODE_ENV/APP_ENV/DEPLOY_ENV/DEPLOYMENT_ENV/ENVIRONMENT is production; loud WARN at boot (numbers, never the code); the logging sender omits the fixed code. Tests: fixed code for listed phone, random for unlisted, boot refused in production. Documented in .env.example."
+    },
+    {
+      "id": "S4-API-25",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "The public teacher page shows the creator's bio, subjects and photo",
+      "deps": [
+        "S4-PUB-09",
+        "S4-API-17"
+      ],
+      "notes": "S4-PUB-09 lets a creator edit their bio, subjects and photo, but those live in the creator tenant, which a signed-out visitor cannot read. This item copies them into the open learning tenant as market_seller_profile whenever the creator saves (migration 0193), and renames the creator on their catalogue entries when the display name changes. GET /v1/market/creators/{slug} gains bio, subjects and a photo version; GET /v1/market/creators/{slug}/photo serves the photograph publicly, cached, and only when its key belongs to that seller. The marketplace teacher page and the course page's teacher card show them."
+    },
+    {
+      "id": "S4-API-26",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Shorts: a creator uploads a vertical clip, submits it, and it waits for review",
+      "deps": [
+        "S4-API-14",
+        "S3-API-03"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. Schema in the creator tenant (short: caption, optional linked course of their own, the video through the lesson pipeline: Mux direct upload). The ready webhook records duration and aspect ratio; landscape, square or over 60 s is refused with a reason. Submit writes the public copy into the open tenant (market_short, pending). Endpoints for the studio: create, upload URL, edit caption and linked course, submit, withdraw, list with status. Audit on every change; cross-tenant test."
+    },
+    {
+      "id": "S4-API-28",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Shorts may be up to two minutes, not 60 seconds",
+      "deps": [
+        "S4-API-26"
+      ],
+      "notes": "Owner, 2026-10-28: shorts up to two minutes. SHORT_MAX_SECONDS 120; migration 0195 widens market_short_short to 1-120; ADR-0024 amended with the reason and the rejected option (keep 60 s); the shorts items' notes say two minutes."
+    },
+    {
+      "id": "S4-API-29",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Short thumbnails: a frame of the clip or an uploaded cover, served signed on the feed",
+      "deps": [
+        "S4-API-27"
+      ],
+      "notes": "Owner, 2026-10-28: a short needs a thumbnail. The creator picks a frame (a time in the clip, default 1 s) or uploads a cover image (JPEG, PNG or WebP, 2 MB); both editable only while the short is a draft, rejected or withdrawn, as the clip is. Migration 0197 adds the time and the cover to creator_short and market_short (cover key tenant-prefixed, checked). The video provider signs a thumbnail token (Mux type t) like a playback one. GET thumbnail for the creator, the reviewer and the public feed (listed only): a cover is streamed, a frame is a redirect to a short-lived signed image URL. The feed item carries a thumbnail version so a change is a new address."
+    },
+    {
+      "id": "S4-API-27",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Shorts: the platform reviews them, and the public feed plays the approved ones",
+      "deps": [
+        "S4-API-26",
+        "S4-API-19"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. Platform review endpoints on the short queue (approve; reject with a reason the creator sees), audited in both tenants. Public GET /v1/market/shorts (newest first, cursor) with teacher name, photo version and the linked course card; GET /v1/market/shorts/{id}/playback issues a short-lived signed token for a listed short only. Learners report a short into the flagged-content queue; delist and creator suspension take shorts off the feed. A view count starts here for later ranking."
+    },
+    {
+      "id": "S4-PUB-10",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "Studio Shorts: upload a vertical clip, caption it, link a course and send it for review",
+      "deps": [
+        "S4-API-26",
+        "S4-PUB-06"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts tab in the studio: grid of the creator's shorts with status chips (processing, needs fixing with the reason, in review, live, rejected with the reason), an upload with progress and a vertical preview, caption and a Select of their own courses, submit and withdraw. All five states; Tailwind + shadcn, light."
+    },
+    {
+      "id": "S4-PUB-11",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2.5,
+      "title": "Shorts on the marketplace site: a vertical swipe feed and a Shorts rail on the home page",
+      "deps": [
+        "S4-API-27",
+        "S4-PUB-08"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. /shorts: full-height vertical player, one short per screen with scroll snap, autoplay muted with tap to unmute, the teacher (photo, name, link to their page), caption, and a View course button. Keyboard and swipe; reduced motion respected. A Shorts rail on the home page. Report a short. All five states; screenshots at 1440 and 375."
+    },
+    {
       "id": "S4-WEB-21",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Shorts review in the platform console: approve or reject what creators submit",
+      "deps": [
+        "S4-API-27",
+        "S4-WEB-14"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts queue next to the course review queue: a vertical preview, the caption, the creator and the linked course; approve, or reject with a reason; history. Audited. Follows the console design rules (cards, stat row, shadcn)."
+    },
+    {
+      "id": "S4-MOB-05",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2.5,
+      "title": "Shorts in the learning app: a Shorts tab that swipes vertical clips",
+      "deps": [
+        "S4-API-27",
+        "S4-MOB-02"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts tab in the learn flavour's bottom navigation: vertical PageView, autoplay the visible clip, pause off screen, tap to pause, the teacher and View course; report. Holds at 320 dp and 200% text; en, hi, ta."
+    },
+    {
+      "id": "S4-PUB-12",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1.5,
+      "title": "Vertical lessons: the course player frames a vertical lesson, and the builder marks it",
+      "deps": [
+        "S4-API-26",
+        "S4-PUB-04",
+        "S4-PUB-06"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. The lesson ready event already records aspect ratio (S4-API-26). The web player shows a vertical lesson in a phone-shaped frame with the curriculum beside it; the course builder shows a Vertical badge; the course page says how many lessons are vertical."
+    },
+    {
+      "id": "S4-MOB-06",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Vertical lessons in the learning app's player",
+      "deps": [
+        "S4-PUB-12",
+        "S4-MOB-05"
+      ],
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. The learn app's lesson player fills the screen for a vertical lesson instead of letterboxing it."
+    },
+    {
+      "id": "S4-PLT-06",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "A Learn marketplace section in the platform console, and an LMS operator role",
+      "deps": [
+        "S4-PLT-05",
+        "S4-WEB-14"
+      ],
+      "notes": "ADR-0025 (owner, 2026-10-28): the LMS is a separate product on a shared core - own brand, domain, app, admin section and releases; shared database, identity, payments. Group course review, shorts review, creator KYC, commission, payouts, reports and analytics under one Learn marketplace section of the platform rail. A preset LMS operator role holds only those cells; school support roles lose them. Five states, console design rules."
+    },
+    {
+      "id": "S4-API-30",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "learn-api: the LMS as its own API service, from the same codebase",
+      "deps": [
+        "S4-API-27"
+      ],
+      "notes": "ADR-0025 (owner, 2026-10-28): the LMS is a separate product on a shared core - own brand, domain, app, admin section and releases; shared database, identity, payments. A second Nest entrypoint (LearnAppModule) loading only the LMS modules: market, open learning, creator, shorts, network store, playback and refunds, the payments and video they need, auth and the build gate. Its own port, OpenAPI document and Dockerfile; health check. The school api stops registering those controllers once learn-api serves them (behind a flag, so both can run during the move). Tests: the LMS routes answer on learn-api and not on api with the flag on; a school route does not exist on learn-api."
+    },
+    {
+      "id": "S4-OPS-20",
+      "slice": 4,
+      "area": "OPS",
+      "days": 2,
+      "title": "Deploy learn-api and the marketplace site on their own: service, host, pipeline",
+      "deps": [
+        "S4-API-30"
+      ],
+      "notes": "ADR-0025 (owner, 2026-10-28): the LMS is a separate product on a shared core - own brand, domain, app, admin section and releases; shared database, identity, payments. Infrastructure for learn-api as its own ECS service and host (api.<learn domain>), its own deploy job, alarms and dashboard; the marketplace site points at it. School and LMS deploys independent."
+    },
+    {
+      "id": "S4-MOB-07",
+      "slice": 4,
+      "area": "MOB",
+      "days": 4,
+      "title": "The Learn app as its own Flutter project, sharing a core package with the school apps",
+      "deps": [
+        "S4-MOB-03"
+      ],
+      "notes": "ADR-0025 (owner, 2026-10-28): the LMS is a separate product on a shared core - own brand, domain, app, admin section and releases; shared database, identity, payments. Move the learn flavor out of apps/mobile into apps/learn_app, with its own versioning and release pipeline. A shared Dart package (packages/mobile_core) holds auth, the generated API client, offline sync, theme tokens and shared widgets; both apps depend on it. The school app loses the learn flavor. Goldens and the overflow sweep move with it."
+    },
+    {
+      "id": "S4-MOB-08",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Explore courses: the school apps open the Learn app or its store page",
+      "deps": [
+        "S4-MOB-07"
+      ],
+      "notes": "ADR-0025 (owner, 2026-10-28): the LMS is a separate product on a shared core - own brand, domain, app, admin section and releases; shared database, identity, payments. A Learn card in the parent and student apps: opens the Learn app by deep link when installed, its Play Store page otherwise. The same phone number signs in to Learn; a linked family sees the school's courses there."
+    },
+    {
+      "id": "S4-WEB-22",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Lesson players use hls.js first, so a Mux lesson plays in current Chrome",
+      "deps": [
+        "S4-PUB-04",
+        "S3-WEB-13"
+      ],
+      "notes": "Found 2026-10-28 while building S4-WEB-21: current Chrome answers canPlayType(application/vnd.apple.mpegurl) yet failed a signed Mux stream natively (readyState 0, no duration); through hls.js the same URL played. The console lesson player and the marketplace player chose native whenever canPlayType said yes. Both now use hls.js wherever Media Source Extensions exist (MediaSource or ManagedMediaSource) and the browser's own player only where they do not (older iOS Safari)."
+    },
+    {
+      "id": "S4-PUB-13",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "File lessons: a teacher adds PDFs and slides to a course, and learners read or download them in the player",
+      "deps": [
+        "S4-PUB-06",
+        "S4-PUB-04"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. The API already stores notes and packs (content kinds notes and pack, uploadContentMedia); the studio and the player never offered them. Studio: \"Add a file\" beside \"Add a video\" in a section - PDF, PPTX, DOCX, images, size limit, upload progress and failure. Player: a PDF reads inline (pages, zoom, full screen), any other file downloads through a short-lived signed link, only for a learner who holds the course. A file lesson is complete when opened. Five screen states. Tests: wrong type and oversize refused, a learner without the course gets no link, upload failure."
+    },
+    {
+      "id": "S4-API-31",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Text lessons in the API: a written lesson with headings, images and formulas, read only by learners who hold the course",
+      "deps": [
+        "S4-API-14"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. A new content kind, text: a body stored as sanitised Markdown (headings, lists, tables, links, images from the lesson's own uploads, LaTeX formulas), length-limited, versioned on edit so a reviewed course does not change under review without going back to review. Read through the same entitlement as video playback (school seat or network purchase). Audited. Tests: script and remote images stripped, a learner without the course reads nothing, cross-tenant zero rows. Migrations take the next free numbers at build time."
+    },
+    {
+      "id": "S4-PUB-14",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "Text lessons on the website: a writing editor in the studio, and the lesson in the player",
+      "deps": [
+        "S4-API-31",
+        "S4-PUB-06"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. Studio: \"Write a lesson\" - an editor with headings, bold, lists, links, images and formulas, preview, autosave of the draft. Player: the lesson typeset for reading, formulas rendered, marked complete when read to the end. Five screen states. Tests: save failure keeps the draft, empty lesson cannot be added, formulas render."
+    },
+    {
+      "id": "S4-API-32",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Course quizzes in the API: questions, a pass mark, attempts, and marking on the server",
+      "deps": [
+        "S4-API-14",
+        "S3-API-16"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. A new content kind, quiz: questions of four types (one answer, several answers, true or false, a short typed answer matched exactly or from a list), optional explanation per question, a pass mark, an attempt limit, shuffling. The answer key never leaves the server before an attempt is submitted. A learner's attempts are recorded where their progress is (the open tenant for a network purchase, the school for a seat), marked on submit against the seller's key, and a pass completes the lesson. Editing a quiz on a reviewed course sends it back to review. Audited. Tests: the key is not in any learner response, attempt limit enforced, replayed submission counted once, cross-tenant zero rows. Migrations take the next free numbers at build time."
+    },
+    {
+      "id": "S4-PUB-15",
+      "slice": 4,
+      "area": "PUB",
+      "days": 3,
+      "title": "Quizzes on the website: a quiz builder in the studio, and taking a quiz in the player with the result",
+      "deps": [
+        "S4-API-32",
+        "S4-PUB-06"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. Studio: \"Add a quiz\" - add, reorder and edit questions of each type, mark the right answers, set the pass mark and attempts, preview as a learner, and see each question's pass rate. Player: one question at a time or all on one page, progress, submit, the score, which were right with explanations, and try again within the limit. Five screen states. Tests: a quiz with no right answer cannot be saved, submit offline keeps the answers, the result shows explanations."
+    },
+    {
+      "id": "S4-API-33",
+      "slice": 4,
+      "area": "API",
+      "days": 2.5,
+      "title": "Course assignments in the API: a brief, the learner hands in work, the teacher reviews it with feedback",
+      "deps": [
+        "S4-API-14",
+        "S4-API-31"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. A new content kind, assignment: a brief (text, optional files) and an optional due window. A learner who holds the course hands in text and files (types and size limited), once or again until reviewed; the teacher's review gives feedback and a grade (pass or needs work, optional score) and completes the lesson on pass. A creator never sees who a learner is (C6): learners appear by the network alias only. Submissions are stored with the learner's progress; the seller reads them through the network alias. Audited. Tests: a learner without the course cannot hand in, a teacher sees only their courses' submissions and no identity, resubmission after review refused, cross-tenant zero rows. Migrations take the next free numbers at build time."
+    },
+    {
+      "id": "S4-PUB-16",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2.5,
+      "title": "Assignments on the website: setting one in the studio with a review inbox, and handing in from the player",
+      "deps": [
+        "S4-API-33",
+        "S4-PUB-06"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. Studio: \"Add an assignment\" with the brief, and a Submissions inbox across courses (waiting, reviewed), each opened to read the work and give feedback and a grade. Player: the brief, hand in text and files, the state (handed in, needs work, passed) and the teacher's feedback. A creator never sees who a learner is (C6): learners appear by the network alias only. Five screen states. Tests: upload failure, feedback shows to the learner, the inbox shows no learner identity."
+    },
+    {
+      "id": "S4-MOB-09",
+      "slice": 4,
+      "area": "MOB",
+      "days": 3,
+      "title": "The Learn app plays every lesson type: files, text, quizzes and assignments",
+      "deps": [
+        "S4-PUB-13",
+        "S4-API-31",
+        "S4-API-32",
+        "S4-API-33"
+      ],
+      "notes": "Owner decision 2026-10-29: a course holds files, text lessons, quizzes and assignments as well as videos, on the website and in the Learn app, built before the rest of the marketplace list. The lesson screen opens a PDF inline and other files in the phone's viewer, renders text lessons with formulas, takes quizzes (answers kept on the phone until submitted, safe to replay with an idempotency key), and hands in assignments with files from the phone or camera. Progress as on the website. Five screen states each; goldens. Tests per type, offline paths included. Built (2026-10-29): text lessons render Markdown with maths and the lesson’s own pictures, finished by \"I’ve finished reading\" at the end; a file lesson opens in the phone’s own viewer (not inline - no PDF renderer added), and opening it finishes the lesson; quiz answers are kept in the screen until sent, and a failed send retries under the same idempotency key; an assignment hands in words, photos or a PDF, and the teacher’s pass finishes the lesson. Learn-app goldens for text, quiz and assignment."
+    },
+    {
+      "id": "S4-PUB-17",
+      "slice": 4,
+      "area": "PUB",
+      "days": 0.25,
+      "title": "The studio keeps text and quiz lessons: the course builder no longer drops them, so a playlist save cannot remove them",
+      "deps": [
+        "S4-PUB-14"
+      ],
+      "notes": "Found while building S4-PUB-15 (2026-10-29). The builder read lessons through a list of known kinds that S4-PUB-14 did not extend, so a text lesson vanished from the builder on reload, and the next playlist save would have taken it out of the course. The list now has text and quiz; a test reads every kind back."
+    },
+    {
+      "id": "S4-PUB-18",
+      "slice": 4,
+      "area": "PUB",
+      "days": 0.25,
+      "title": "Studio form controls are shadcn: dropdowns, checkboxes, the pass-mark slider and the score field",
+      "deps": [
+        "S4-PUB-16"
+      ],
+      "notes": "Owner feedback 2026-10-29: the native dropdowns looked bad. The quiz builder (attempts, question type, points), the assignment brief (suggested days, what it takes) and the submission review (feedback, score) now use the shadcn Select, Checkbox, Slider, Input and Textarea, so every control in the studio shares one look."
+    },
+    {
+      "id": "S4-API-34",
+      "slice": 4,
+      "area": "API",
+      "days": 2.5,
+      "title": "Course reviews in the API: a buyer rates a course 1-5 with words, the creator replies once, and every list pages and filters",
+      "deps": [
+        "S4-API-17",
+        "S4-API-19"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" One review per purchase, by the account that holds it (a parent writes for a child's seat: children never sign up). Stars 1-5 and up to 2000 characters; editable, and an edit is audited. The creator posts one public reply. Public on the course page: GET /v1/open/courses/{id}/reviews (filters: stars, with words; sort: newest, highest, lowest) and a summary (average, count, count per star) carried on the catalogue entry. Creator: GET /v1/creator/reviews across their courses (filters: course, stars, replied; search). Platform: hide a review with a reason, through the flagged-content queue (S4-API-19). List contract (shared by every list in these items): ?page=1&pageSize=20 (max 100), ?sort=field:asc|desc from a whitelist, named filters, ?q= search; the answer is { items, total, page, pageSize }. Offset paging, because the tables page by number and show a total. Every write audited in the open tenant. Tests: a non-buyer is refused, a second review is refused, a hidden review leaves the list and the average, cross-tenant zero rows, paging and filters."
+    },
+    {
+      "id": "S4-PUB-19",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "A data-table kit on the website: TanStack Query and Table, server paging, sorting, filters, column choice and the state in the URL",
+      "deps": [
+        "S4-PUB-06"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" @tanstack/react-query and @tanstack/react-table in apps/learn, drawn with shadcn on the site tokens. One <DataTable> fed by the list contract: server-side page, page size, sort and filters; a search box; faceted filters (a popover of checkboxes with counts); a date range (the S4-PUB-07 calendar); show and hide columns, density, and a per-table saved view in localStorage; every choice in the URL so a link reopens the same list. On a phone the rows become cards. Loading keeps the table's shape (skeleton rows), plus empty, filtered-to-nothing, offline, error and no-permission states. A <DataList> for learner-facing feeds (reviews, doubts) on the same Query hooks with \"load more\". Tests: the URL round-trip, a filter resets to page 1, a stale page is not shown while the next loads."
+    },
+    {
+      "id": "S4-PUB-20",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2.5,
+      "title": "Reviews on the website: rate a course from My learning, read them on the course page, and answer them in the studio",
+      "deps": [
+        "S4-API-34",
+        "S4-PUB-19"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The course page: the average, the bars per star, and the reviews with star and sort filters, paged. My learning and the player: \"Rate this course\" (stars and words), editable. Studio \"Reviews\": a TanStack table across the creator's courses - course, stars, replied, search, date range - and a reply dialog. Screenshots of every state before merging."
+    },
+    {
+      "id": "S4-API-35",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Course doubts in the API: a buyer asks on a course or a lesson, the creator and other buyers comment, and the creator marks it answered",
+      "deps": [
+        "S4-API-17",
+        "S4-API-19"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" A doubt belongs to a course and optionally a lesson; title, body (Markdown with maths, as text lessons) and up to 3 pictures. Comments are the thread under it, by the creator or any buyer of the course; the creator's are marked. The asker or the creator marks it answered, choosing the comment that answered it. Seen only by the course's buyers and its creator. Learner: GET /v1/open/courses/{id}/doubts (filters: lesson, answered, mine; sort: newest, most comments; search). Creator: GET /v1/creator/doubts across courses (filters: course, lesson, answered, waiting since; search). Report a doubt or a comment into the flagged-content queue; the platform can hide either. List contract (shared by every list in these items): ?page=1&pageSize=20 (max 100), ?sort=field:asc|desc from a whitelist, named filters, ?q= search; the answer is { items, total, page, pageSize }. Offset paging, because the tables page by number and show a total. Comments page by cursor in time order. Audited, idempotent create with a key (the app queues offline). Tests: a non-buyer sees and posts nothing, a hidden comment leaves the thread, cross-tenant zero rows. Built (2026-10-29), migration 0202: learner routes on the purchase (/v1/open/purchases/{id}/doubts: list, ask, thread, comment, answer, report) behind open_discussion; creator routes /v1/creator/doubts (list, thread, comment, answer); platform /v1/platform/market/doubt-reports and hide a doubt or a comment. A lesson is checked through the buyer's live seat. Not in this item: pictures on a doubt (words with Markdown and maths only), and paging a thread's comments - a thread answers up to 500, oldest first."
+    },
+    {
+      "id": "S4-PUB-21",
+      "slice": 4,
+      "area": "PUB",
+      "days": 3,
+      "title": "Doubts on the website: a Doubts tab in the player for the course and the lesson, and a studio inbox to answer them",
+      "deps": [
+        "S4-API-35",
+        "S4-PUB-19"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" Player tab \"Doubts\": this lesson's or the whole course's, filters (answered, mine) and search, a thread with comments, ask with the text editor's Markdown and maths. Studio \"Doubts\": a TanStack table - course, lesson, waiting/answered, waiting since, search - opening the thread to comment and mark answered."
+    },
+    {
+      "id": "S4-PUB-22",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "The studio lists page and filter on the server: courses and submissions on the data-table kit",
+      "deps": [
+        "S4-PUB-19"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The studio's existing lists read whole arrays. Their API endpoints take the list contract (S4-API-34 notes) - courses (status, category, search), assignment submissions (state, course, search), sales (date range, course, refunded), shorts (status) - and the pages move onto <DataTable>. Built (2026-10-29, owner: \"the table filtering, sorting is missing in the submissions and courses page\"): courses - search, status (with counts), language, category, sort by title, paged by the API; submissions - state and source (with counts), dates, search, sort by hand-in date, waiting first by default. The inbox reads two tenants (a school's own learners and marketplace buyers), so the API merges them and then filters, counts, sorts and pages - still the server's work. Sales and shorts are not done here: a follow-up item."
+    },
+    {
+      "id": "S4-MOB-10",
+      "slice": 4,
+      "area": "MOB",
+      "days": 3,
+      "title": "The Learn app: rate a course, read its reviews, and ask and follow doubts, each list paged and filtered",
+      "deps": [
+        "S4-API-34",
+        "S4-API-35",
+        "S4-MOB-09"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" Course page: average, bars per star, reviews with star filter, paged as you scroll. Rate from the course once bought. Lesson page and course page: Doubts with answered and mine filters, a thread with comments, ask and comment queued offline under an idempotency key. Five states each, goldens, en/hi/ta. Built (2026-10-29): the course page (learning app) shows the rating summary with a bar per star (tap to filter), reviews paged by Show more, and Rate this course for a buyer; doubts with Waiting / Answered / Mine and, on a lesson, This lesson; a thread page with replies, the teacher marked and the answer picked out. Ask, reply and rating go to the server at once and, offline, to the outbox under the same key. The API course for the app gains slug, ratingAverage and ratingCount. Owner 2026-10-29 supersedes C9 (no discussions for open learners at launch) for doubts on a course one holds."
+    },
+    {
+      "id": "S4-MOB-11",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1.5,
+      "title": "The Learn app shell: a fixed top bar with the app drawer, a flat bottom nav, and a sign-in for returning learners",
+      "deps": [
+        "S4-MOB-10"
+      ],
+      "notes": "Owner on the phone 2026-10-29: \"sign-in page is not available in mobile, the mobile nav is looking too ugly, and always keep the app top bar fixed, add app drawer always.\" Built: a top bar fixed over every tab (menu, the Learn mark, search to Explore, the face to You), dark over Shorts; an app drawer with who is signed in, every tab, Purchases, Family, Linked schools, Privacy, the language and Sign out; the bottom nav redrawn flat - a hairline top, a small mint pill under the current icon instead of the round sheet and the big sunflower lozenge - and dark under Shorts. Welcome gains \"I already have an account\", and each form links to the other: the returning path asks only for the phone and its code, through the school apps' OTP door on the open-learning tenant, so nothing is created and the 18+ declaration is not asked again. The \"courses are not loading\" report on the same phone was a stale local API build missing ratingCount, not the app."
+    },
+    {
+      "id": "S4-API-36",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Like a short: one like per account, a count on the feed, and whether I liked it",
+      "deps": [
+        "S4-API-27"
+      ],
+      "notes": "Owner 2026-10-29: \"give shorts like button as well.\" A like is one row per account and short, set and cleared idempotently, audited; the feed carries likeCount and likedByMe for a signed-in viewer. Counts only, never who liked. Built 2026-10-29: market_short_like (migration 0203) in the open tenant under RLS, a new open_likes cell (W) on the open_adult preset; PUT and DELETE /v1/open/shorts/{id}/like answer {liked, likeCount} and write nothing when nothing changes; GET /v1/open/shorts/liked?ids= says which of up to 50 shorts this account likes; the public feed gains likeCount. A like can be cleared on a short that has left the feed, never set."
+    },
+    {
+      "id": "S4-MOB-12",
+      "slice": 4,
+      "area": "MOB",
+      "days": 0.5,
+      "title": "The Learn app: a like button on every short, with its count",
+      "deps": [
+        "S4-API-36",
+        "S4-MOB-11"
+      ],
+      "notes": "The heart on the Shorts rail above mute and report, filled when liked, with the count under it; a tap likes at once and undoes on failure; signed out it asks to sign in. Double-tap on the video likes too. Built 2026-10-29: the heart sits at the top of the rail with its count (999, 1.2K, 3.4M), filled rose when liked; the page on screen asks /v1/open/shorts/liked once loaded; a tap or a double tap shows the change at once and puts it back with a reason (offline, sign in, failed) if the server refuses; a double tap blooms a heart over the clip and only ever likes. The clip now takes taps over its whole area, not only where the picture is drawn."
+    },
+    {
+      "id": "S4-API-37",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Products: a named set of modules each, a school holds several from a date, and the gate is their union",
+      "deps": [
+        "S4-API-07"
+      ],
+      "notes": "ADR-0026. Five products - school_erp, lms, transport, marketplace, careers - each a list of module keys kept in code beside the module list; a test fails when a module belongs to no product or to two. tenant_product_change, insert-only, in the platform tenant beside tenant_plan_change: a school holds a product from a date. app_tenant_has_module becomes (the modules of the products held, or the plan's for a school that has none yet) AND modules_enabled. A per-student monthly list price on each product; MRR is the sum and says so. A school with no product rows behaves exactly as today. Order (owner 2026-10-30, META-79): each product is finished on its own first - the LMS, then Transport - in the one codebase, database and sign-in; Marketplace and Careers after; integration with the school SaaS (S4-API-37, S4-PLT-07, S4-PAY-05) last. A product is complete when every screen the design documents give it is built, works end to end on the phone and the web, and a new customer can be set up without a developer; anything beyond that is listed for after it ships."
+    },
+    {
+      "id": "S4-PLT-07",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2.5,
+      "title": "Console: sell products to a school - bundles and add-ons from a date, the per-student price, MRR by product",
+      "deps": [
+        "S4-API-37",
+        "S4-PLT-01"
+      ],
+      "notes": "ADR-0026. On Schools & plans: a school's products as tinted cards, add or end one from a date with a reason (audited), the student count and the monthly figure per product, MRR split by product. Ending a product lists the modules it closes and asks to acknowledge them, as plan changes do. META-79: integration phase, after the LMS and Transport are complete."
+    },
+    {
+      "id": "S4-API-38",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Roster import for a school on other software: guardians and staff beside students, and re-import that updates by external id",
+      "deps": [],
+      "notes": "ADR-0026. The student import (all or nothing, dry run) gains guardians (name, phone, relation, the students they belong to) and staff (name, phone, role). Each row may carry the other system's id; a re-import matches on it and updates instead of adding, and reports added, changed and unchanged. Nobody is deleted by a missing row: leavers are marked by a status column. Cross-tenant zero rows by test; every write audited. META-79: pulled into the Transport phase and built once, so the LMS reuses it rather than growing its own import."
+    },
+    {
+      "id": "S4-WEB-24",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "Console onboarding for one product: the roster by spreadsheet, and only the setup the product uses",
+      "deps": [
+        "S4-API-38"
+      ],
+      "notes": "ADR-0026. A school sold Transport or LMS alone lands on a short checklist: campuses, classes and sections, then students, guardians and staff by spreadsheet with a preview of every problem, then the product's own first step (a route; a course). Never a fee structure or a timetable. The five screen states, shadcn, screenshots against the reference look. META-79: pulled into the Transport phase; until S4-PLT-07 the operator switches a single-product school's modules on by hand."
+    },
+    {
+      "id": "S4-MOB-13",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2,
+      "title": "The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else",
+      "deps": [],
+      "notes": "ADR-0026. Parent, student and teacher apps: the tabs come from /v1/me/context's modules instead of a fixed list per app. Home stays; Bus with transport, Learn with lms, Fees with the ERP's fees, Messages with chat. Goldens for an ERP school, a Transport-only school and an LMS + Transport school. META-79: pulled into the Transport phase. It reads the modules /v1/me/context already returns, so it does not wait for S4-API-37."
+    },
+    {
+      "id": "S4-MOB-14",
+      "slice": 4,
+      "area": "MOB",
+      "days": 4,
+      "title": "Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings",
+      "deps": [
+        "S4-TRA-01",
+        "S4-TRA-02",
+        "S4-MOB-13"
+      ],
+      "notes": "ADR-0026. Owner 2026-10-30: crew carry a smartphone or an iPad; no GPS device. In the teacher app, for a person on transport_crew: today's trips, Start trip, location every few seconds while the trip runs (foreground service on Android, background location on iOS, with the OS prompts explained first), board and alight per pupil at each stop, End trip. Offline: positions and boardings queue with idempotency keys and replay safely. Battery and data use measured on a real phone."
+    },
+    {
+      "id": "S4-PAY-05",
+      "slice": 4,
+      "area": "PAY",
+      "days": 4,
+      "title": "Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay",
+      "deps": [
+        "S4-API-37"
+      ],
+      "parked": {
+        "reason": "Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.",
+        "unpark_when": "The owner sends the Razorpay test keys and the platform account id."
+      },
+      "notes": "ADR-0026. The platform's revenue, not a family's money, so ADR-0009's settlement rules do not apply. On the 1st: each school's products held, students counted on the day, the per-student prices, GST on the platform's own GSTIN, an invoice PDF and a Razorpay payment link or mandate. Dunning: reminders, then a banner, never a lock-out without the operator choosing it. META-79: integration phase, after the LMS and Transport are complete."
+    },
+    {
+      "id": "S4-PUB-25",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1,
+      "title": "Request a refund in My learning: says first whether it is refunded at once or goes to AI School, asks why, and shows where it stands",
+      "deps": [
+        "S4-PUB-04",
+        "S3-API-51"
+      ],
+      "notes": "Owner's LMS list, item 7 (2026-10-29); LMS phase per META-79. Built: a \"...\" menu over each paid course tile (beside its link, never inside it) with Request a refund; a dialog with the amount paid and the share watched that says before anything is sent which way it goes - inside the promise (the window and the watch limit), refunded at once to how they paid and the course stops playing; outside it, the reason it is outside and that AI School decides, not the teacher - and asks why (3 to 1000 characters; only AI School reads it). The tile then shows Refund on its way / Refund requested / Refund declined. One request per purchase. The BFF passes refundable, refundableUntil, refundRefusal, refundRequestStatus and totalPaise through, and maps 409 already, 422 never paid, 502/503 the payment provider (nothing charged). The API was already there (S3-API-51) and the Learn app already had it."
+    },
+    {
+      "id": "S4-PUB-24",
+      "slice": 4,
+      "area": "PUB",
+      "days": 3,
+      "title": "White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration",
+      "deps": [
+        "S4-API-37"
+      ],
+      "notes": "ADR-0026. A white-label customer is a tenant with a brand record: name, logo, the brand tokens' colours, a domain (verified, TLS by the host). The LMS site resolves the brand from the host it is asked on, light by default, shadcn on those tokens. Their catalogue is their own courses; the public marketplace is not shown unless they choose it."
+    },
+    {
+      "id": "S4-MOB-15",
+      "slice": 4,
+      "area": "MOB",
+      "days": 3,
+      "title": "White-label Learn app: a build per customer from configuration - name, icon, colours, API host - never a fork",
+      "deps": [
+        "S4-PUB-24"
+      ],
+      "notes": "ADR-0026. One script turns a brand record into an Android flavor and an iOS scheme (app id, name, icon, splash, tokens) and builds it; the code is the Learn app's. Each customer is its own store listing - ours or their developer account - so the item ends at a signed build and a checklist for the listing."
+    },
+    {
+      "id": "S4-WEB-23",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables",
+      "deps": [
+        "S4-API-34",
+        "S4-API-35"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The console already uses @tanstack/react-table. A reported review, doubt or comment joins the S4-API-19 queue with its course; hide or dismiss with a reason; a table of all reviews and doubts per course with the list contract's filters. Built 2026-10-29 as its own screen, /platform/community (Reviews & doubts) on the market_moderation cell, rather than inside the S4-API-19 flagged-course queue: doubts and reviews have their own APIs (S4-API-34, S4-API-35) and their own decisions (dismiss, hide the doubt or the one reply, hide or show a review), so one queue would have mixed three action sets. Reported doubts filter by status and search; reviews filter by status, stars and teacher reply with the server facets, sort by stars or date, and page. Follow-up: a per-course view and course filter (the API takes entryId)."
+    },
+    {
+      "id": "S4-PUB-23",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1.5,
+      "title": "Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server",
+      "deps": [
+        "S4-PUB-22",
+        "S4-PUB-07",
+        "S4-PUB-10"
+      ],
+      "notes": "Owner 2026-10-29: \"do the sales and shorts\" (the rest of S4-PUB-22). API: GET /v1/creator/payouts/sales/courses (search, sort by sales, orders, net or title, paged) and GET /v1/creator/payouts/lines (states with counts, settled dates, sort, paged); GET /v1/creator/shorts now answers the list contract (search, states with counts, course, sort). Each is worked out in code (aggregates, a derived state), so the API filters and pages after - still the server. Website: Sales keeps its period chips and totals, with sales per course and payout lines as kit tables (prefixes c. and p.); Shorts is the kit with a poster grid by default and a table in View, polling while a clip processes. Kit gains a tile grid, a refetch interval and an optional search."
+    },
+    {
+      "id": "S4-WEB-25",
       "slice": 4,
       "area": "WEB",
       "days": 4,
@@ -4414,10 +5024,10 @@
         "S3-API-61",
         "S4-WEB-20"
       ],
-      "notes": "Owner, 2026-10-28, opening Staff & payroll: the register lists people but offers no create, edit or delete, Role reads Not recorded for everyone and Status is blank. Builds the console side of S3-API-61 (do that API first, in the same change): add-staff form, edit sheet, mark left or on leave, delete a mistaken entry with a reason, Role and Status columns filled, sandbox seed gives each staff member a designation. Every mutation audited; five screen states; no-permission state."
+      "notes": "Owner, 2026-10-28, opening Staff & payroll: the register lists people but offers no create, edit or delete, Role reads Not recorded for everyone and Status is blank. Builds the console side of S3-API-61 (do that API first, in the same change): add-staff form, edit sheet, mark left or on leave, delete a mistaken entry with a reason, Role and Status columns filled, sandbox seed gives each staff member a designation. Every mutation audited; five screen states; no-permission state. Registered as S4-WEB-21 on 2026-10-28 and renumbered on 2026-10-30, because main had meanwhile given S4-WEB-21 to other work."
     },
     {
-      "id": "S4-WEB-22",
+      "id": "S4-WEB-26",
       "slice": 4,
       "area": "WEB",
       "days": 4,
@@ -4425,10 +5035,10 @@
       "deps": [
         "S4-WEB-20"
       ],
-      "notes": "Owner, 2026-10-28: after S4-WEB-20 the dashboard still opens on a stock school photo and a quote, and says Nothing is waiting on you while the seeded year has a pending leave request. Replace the hero with a compact welcome, keep the real KPI tiles, add the chart cards from S4-WEB-20 fed by real API data only (attendance by day, fee collection ring, admissions funnel if the data exists) plus upcoming events and notices; make Waiting on you list every approval the signed-in role can decide (leave, payroll, certificates, invoices). An unbuilt metric stays unavailable, never a zero or invented number."
+      "notes": "Owner, 2026-10-28: after S4-WEB-20 the dashboard still opens on a stock school photo and a quote, and says Nothing is waiting on you while the seeded year has a pending leave request. Replace the hero with a compact welcome, keep the real KPI tiles, add the chart cards from S4-WEB-20 fed by real API data only (attendance by day, fee collection ring, admissions funnel if the data exists) plus upcoming events and notices; make Waiting on you list every approval the signed-in role can decide (leave, payroll, certificates, invoices). An unbuilt metric stays unavailable, never a zero or invented number. Registered as S4-WEB-22 on 2026-10-28 and renumbered on 2026-10-30, because main had meanwhile given S4-WEB-22 to other work."
     },
     {
-      "id": "S4-WEB-23",
+      "id": "S4-WEB-27",
       "slice": 4,
       "area": "WEB",
       "days": 5,
@@ -4436,10 +5046,10 @@
       "deps": [
         "S4-WEB-20"
       ],
-      "notes": "Owner, 2026-10-28: the calendars are ugly and shadcn is not followed. Events draws a hand-built month grid that shows no events and counts 0 published while the seeded year has one; Timetable shows 10 lessons in every cell instead of class, subject and teacher; native selects and native date inputs everywhere. Rebuild with shadcn Calendar (react-day-picker), Popover date picker, Select, Table, Badge, Tabs; events and holidays drawn on the calendar as coloured chips; timetable cells show the real lesson (subject colour, class, teacher) for the chosen section or teacher; Attendance, Exams and any other date field use the shared date picker. This item alone adds the react-day-picker dependency."
+      "notes": "Owner, 2026-10-28: the calendars are ugly and shadcn is not followed. Events draws a hand-built month grid that shows no events and counts 0 published while the seeded year has one; Timetable shows 10 lessons in every cell instead of class, subject and teacher; native selects and native date inputs everywhere. Rebuild with shadcn Calendar (react-day-picker), Popover date picker, Select, Table, Badge, Tabs; events and holidays drawn on the calendar as coloured chips; timetable cells show the real lesson (subject colour, class, teacher) for the chosen section or teacher; Attendance, Exams and any other date field use the shared date picker. This item alone adds the react-day-picker dependency. Registered as S4-WEB-23 on 2026-10-28 and renumbered on 2026-10-30, because main had meanwhile given S4-WEB-23 to other work."
     },
     {
-      "id": "S4-WEB-24",
+      "id": "S4-WEB-28",
       "slice": 4,
       "area": "WEB",
       "days": 6,
@@ -4447,7 +5057,7 @@
       "deps": [
         "S4-WEB-20"
       ],
-      "notes": "Owner, 2026-10-28: shadcn is not followed in many places. docs/design/README.md row 13: fees, finance (invoices), certificates, audit, approvals, platform ops and sign-in still render the old components/ family (Button, Pill, Select, Screen/ScreenState, Skeleton family, DataTable/Pagination). Move each onto apps/console/src/ui (shadcn: Button, Badge, Select, Table, Tabs, Dialog, Sheet, Skeleton), delete the old components nothing draws any more, and update row 13. Also open every screen in the rail as the principal and fix any that never leaves its loading skeleton (Library did on 2026-10-28) or shows an empty page where the seeded year has data."
+      "notes": "Owner, 2026-10-28: shadcn is not followed in many places. docs/design/README.md row 13: fees, finance (invoices), certificates, audit, approvals, platform ops and sign-in still render the old components/ family (Button, Pill, Select, Screen/ScreenState, Skeleton family, DataTable/Pagination). Move each onto apps/console/src/ui (shadcn: Button, Badge, Select, Table, Tabs, Dialog, Sheet, Skeleton), delete the old components nothing draws any more, and update row 13. Also open every screen in the rail as the principal and fix any that never leaves its loading skeleton (Library did on 2026-10-28) or shows an empty page where the seeded year has data. Registered as S4-WEB-24 on 2026-10-28 and renumbered on 2026-10-30, because main had meanwhile given S4-WEB-24 to other work."
     }
   ]
 }

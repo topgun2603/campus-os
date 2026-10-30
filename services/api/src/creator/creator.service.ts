@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { AuthService } from '../auth/auth.service';
@@ -11,12 +12,40 @@ import { writeAuditEvents } from '../database/audit';
 import type { AuditEvent } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import type { RequestContext } from '../database/tenant-context';
+import { currentContext } from '../database/tenant-context';
+import { commissionRulesFor } from '../network/commission-rules';
+import type { CreatorCommission } from '../network/commission-rates.dto';
 import { currentRequestId } from '../observability/request-context';
+import { resolveCommission } from '../payments/commission-rule';
 import { OPEN_TENANT_SLUG, OpenTenant } from '../open/open-tenant';
-import type { CreatorProfileDto, CreatorSignupDto, CreatorSignupResultDto } from './creator.dto';
+import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
+import type { ObjectStream } from '../storage/storage.service';
+import { gstStateName, gstinProblem, normaliseGstin } from '../tax/gstin';
+import { TURNOVER_DECLARATION_TEXT, TURNOVER_DECLARATION_VERSION } from './creator.dto';
+import type {
+  CreatorGstDto,
+  CreatorProfileDto,
+  CreatorSignInDto,
+  CreatorSignInResultDto,
+  CreatorSignupDto,
+  CreatorSignupResultDto,
+  MarketAccount,
+  SetCreatorGstDto,
+  UpdateCreatorProfileDto,
+} from './creator.dto';
 
 /** The creator's one campus. The schema wants a branch on every row. */
 const STUDIO_BRANCH = 'STUDIO';
+
+/** The account a marketplace sign-in lands in: the preferred one if the phone holds it, else the other. */
+export function pickAccount(
+  prefer: MarketAccount,
+  hasCreator: boolean,
+  hasLearner: boolean,
+): MarketAccount | null {
+  const order: MarketAccount[] = prefer === 'creator' ? ['creator', 'learner'] : ['learner', 'creator'];
+  return order.find((a) => (a === 'creator' ? hasCreator : hasLearner)) ?? null;
+}
 
 /**
  * Independent creators: a teacher with no school, selling courses (S4-API-13,
@@ -43,6 +72,7 @@ export class CreatorService {
     private readonly db: DatabaseService,
     private readonly auth: AuthService,
     private readonly open: OpenTenant,
+    private readonly files: FileStore,
   ) {}
 
   /** Sends a code, through the open tenant's challenge table and limits. */
@@ -164,6 +194,109 @@ export class CreatorService {
   }
 
   /**
+   * Signing in on the marketplace (S4-PUB-05). The marketplace asks for its
+   * code in the open learning tenant, because it cannot know - and nobody may
+   * ask it - which creator tenant a phone holds. The code is spent there, and
+   * only then does 0188's lookup say whether this phone has a creator tenant.
+   *
+   * A phone that holds both accounts gets the one it prefers; a phone that
+   * holds one gets that one. Either way the code is spent once. A phone that
+   * holds neither gets the same answer as a wrong code, so a correct guess
+   * reveals nothing about who teaches.
+   *
+   * Audit as for sign-up: the open tenant records the spent code, and the
+   * tenant signed in to records the session.
+   */
+  async signIn(body: CreatorSignInDto, device: DeviceInfo): Promise<CreatorSignInResultDto> {
+    const { tenantId: openTenantId } = await this.open.ids();
+    const prefer: MarketAccount = body.prefer ?? 'creator';
+    const openContext: RequestContext = {
+      tenantId: openTenantId,
+      actorLabel: 'Marketplace sign-in',
+      ip: device.ip,
+      requestId: currentRequestId(),
+    };
+
+    const outcome = await this.db.withTenant(openTenantId, async (client) => {
+      const openEvents: AuditEvent[] = [];
+      const record = (event: AuditEvent): void => {
+        openEvents.push(event);
+      };
+      const challenge = await this.auth.consumeOtp(client, record, body.phone, body.code);
+      if (!challenge) {
+        await writeAuditEvents(client, openContext, openEvents);
+        return null;
+      }
+
+      const lookup = await client.query<{ id: string | null }>(
+        'SELECT app_creator_tenant_for_spent_code($1) AS id',
+        [body.phone],
+      );
+      const creatorTenantId = lookup.rows[0]?.id ?? null;
+      const learner = await this.member(client, body.phone);
+      const account = pickAccount(prefer, creatorTenantId !== null, learner !== null);
+
+      if (!account) {
+        record({
+          action: 'auth.otp_failed',
+          entityType: 'otp_challenge',
+          entityId: challenge,
+          summary: `Correct code for ${body.phone}, which holds no marketplace account`,
+        });
+        await writeAuditEvents(client, openContext, openEvents);
+        return null;
+      }
+
+      if (account === 'learner' && learner) {
+        const tokens = await this.auth.startSession(client, record, openTenantId, learner, 'otp', device);
+        await writeAuditEvents(
+          client,
+          { ...openContext, userId: learner.id, actorLabel: learner.full_name },
+          openEvents,
+        );
+        return { ...tokens, account, tenantId: openTenantId, tenantSlug: OPEN_TENANT_SLUG };
+      }
+
+      const tenantId = creatorTenantId as string;
+      record({
+        action: 'auth.otp_spent',
+        entityType: 'otp_challenge',
+        entityId: challenge,
+        summary: `Code for ${body.phone} spent on a creator sign-in`,
+      });
+      await writeAuditEvents(client, openContext, openEvents);
+
+      // From here on the transaction is the creator's tenant, and only it.
+      await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', tenantId]);
+      const creatorEvents: AuditEvent[] = [];
+      const audit = (event: AuditEvent): void => {
+        creatorEvents.push(event);
+      };
+      const user = await this.member(client, body.phone);
+      if (!user) {
+        audit({
+          action: 'auth.otp_failed',
+          entityType: 'app_user',
+          summary: `Correct code for ${body.phone}, whose creator account is disabled`,
+        });
+        await writeAuditEvents(client, { ...openContext, tenantId }, creatorEvents);
+        return null;
+      }
+      const tokens = await this.auth.startSession(client, audit, tenantId, user, 'otp', device);
+      await writeAuditEvents(
+        client,
+        { tenantId, userId: user.id, actorLabel: user.full_name, ip: device.ip, requestId: currentRequestId() },
+        creatorEvents,
+      );
+      const slug = await client.query<{ slug: string }>('SELECT slug FROM tenant WHERE id = $1', [tenantId]);
+      return { ...tokens, account, tenantId, tenantSlug: slug.rows[0]?.slug as string };
+    });
+
+    if (!outcome) throw new UnauthorizedException('That code is not valid.');
+    return outcome;
+  }
+
+  /**
    * Everything a new creator tenant holds: its campus, the creator's account,
    * the preset's roles and cells granted to them, and the profile.
    */
@@ -247,7 +380,7 @@ export class CreatorService {
     return user;
   }
 
-  /** The creator who already signed up, unless disabled. */
+  /** The account for this phone in the transaction's tenant, unless disabled. */
   private async member(
     client: PoolClient,
     phone: string,
@@ -259,6 +392,176 @@ export class CreatorService {
     const found = rows[0];
     if (!found || found.status === 'disabled') return null;
     return { id: found.id, full_name: found.full_name };
+  }
+
+  /**
+   * The creator's GST standing (S4-PAY-04, ADR-0020): what ADR-0014's C4 seller
+   * check asks of them besides KYC, and what a learner who buys now is given.
+   */
+  /**
+   * What the platform takes from a sale of each of the creator's courses now,
+   * and which rule says so (S4-PAY-02): the resolver the checkout uses, over
+   * the open tenant's rules. A rule changed later reaches later sales only.
+   */
+  async commission(): Promise<CreatorCommission> {
+    const me = currentContext()?.tenantId;
+    if (!me) throw new UnauthorizedException('Sign-in required.');
+    const open = await this.open.ids();
+    const at = new Date();
+    const { entries, rules } = await this.db.withTenant(open.tenantId, async (client) => {
+      const { rows: entries } = await client.query<{
+        id: string;
+        seller_course_id: string;
+        title: string;
+        category_slug: string | null;
+      }>(
+        `SELECT id, seller_course_id, title, category_slug
+           FROM network_catalogue_entry
+          WHERE seller_tenant_id = $1 AND seller_kind = 'creator'
+          ORDER BY created_at DESC, id
+          LIMIT 500`,
+        [me],
+      );
+      const refs = [me, ...entries.flatMap((e) => [e.id, e.category_slug])];
+      return { entries, rules: await commissionRulesFor(client, 'creator', refs) };
+    });
+
+    const fallback = resolveCommission(rules, {
+      sellerKind: 'creator',
+      courseRef: '',
+      creatorRef: '',
+      categoryRef: null,
+      at,
+    });
+    const courses = entries.flatMap((e) => {
+      const rule = resolveCommission(rules, {
+        sellerKind: 'creator',
+        courseRef: e.id,
+        creatorRef: me,
+        categoryRef: e.category_slug,
+        at,
+      });
+      if (!rule) return [];
+      return [
+        {
+          entryId: e.id,
+          courseId: e.seller_course_id,
+          title: e.title,
+          rateBp: rule.rateBp,
+          gstRateBp: rule.gstRateBp,
+          scope: rule.scope,
+          promoLabel: rule.promoLabel,
+          until: rule.effectiveTo?.toISOString() ?? null,
+        },
+      ];
+    });
+    return { defaultRateBp: fallback?.scope === 'default' ? fallback.rateBp : null, courses };
+  }
+
+  async gst(): Promise<CreatorGstDto> {
+    const { profileId: _profile, branchId: _branch, ...gst } = await this.db.withCurrentTenant((client) =>
+      this.gstRow(client),
+    );
+    return gst;
+  }
+
+  /**
+   * Records a GSTIN, or the below-threshold declaration - one of the two.
+   *
+   * The GSTIN is the creator tenant's own `tenant.gstin`, which 0054's
+   * app_campus_gst reads for their campus exactly as it does a school's, so a
+   * registered creator's sale is a tax invoice by the path every school's
+   * takes. It must be registered in the state the creator supplies from: a
+   * registration does not cross a border, and the check (0054) refuses one
+   * that disagrees. A declaration clears any GSTIN; a GSTIN leaves the
+   * declaration on record but takes precedence over it.
+   *
+   * Neither touches an order already opened: each is fixed with what it was
+   * opened under (0161).
+   */
+  async setGst(body: SetCreatorGstDto): Promise<CreatorGstDto> {
+    const declaring = body.belowThreshold === true;
+    const typed = body.gstin?.trim() ? normaliseGstin(body.gstin) : null;
+    if (declaring === Boolean(typed)) {
+      throw new BadRequestException('Give either a GSTIN or belowThreshold: true - one of the two.');
+    }
+    if (body.belowThreshold === false) {
+      throw new BadRequestException('belowThreshold can only be declared, as true.');
+    }
+    if (typed) {
+      const problem = gstinProblem(typed);
+      if (problem) throw new UnprocessableEntityException(problem);
+    }
+
+    await this.db.mutate(async (client, audit) => {
+      const before = await this.gstRow(client);
+      if (typed && typed.slice(0, 2) !== before.stateCode) {
+        throw new UnprocessableEntityException(
+          `That GSTIN is registered in ${gstStateName(typed.slice(0, 2))}, but you supply from ` +
+            `${gstStateName(before.stateCode) ?? before.stateCode}. A registration covers one state.`,
+        );
+      }
+      if (typed) {
+        await client.query('UPDATE tenant SET gstin = $1 WHERE id = app_current_tenant_id()', [typed]);
+      } else {
+        await client.query('UPDATE tenant SET gstin = NULL WHERE id = app_current_tenant_id()');
+        await client.query(
+          `UPDATE creator_profile
+              SET turnover_below_threshold_at = now(), turnover_declaration_version = $1`,
+          [TURNOVER_DECLARATION_VERSION],
+        );
+      }
+      const after = await this.gstRow(client);
+      audit({
+        action: typed ? 'creator.gstin_recorded' : 'creator.turnover_declared_below_threshold',
+        entityType: 'creator_profile',
+        entityId: before.profileId,
+        branchId: before.branchId,
+        summary: typed
+          ? `GSTIN ${typed} recorded: sales from now on are tax invoices`
+          : 'Turnover declared below the GST registration threshold: sales from now on are bills of supply',
+        before: { status: before.status, gstin: before.gstin, declarationVersion: before.declarationVersion },
+        after: {
+          status: after.status,
+          gstin: after.gstin,
+          declarationVersion: after.declarationVersion,
+          ...(typed ? {} : { declarationText: TURNOVER_DECLARATION_TEXT }),
+        },
+      });
+    });
+    return this.gst();
+  }
+
+  private async gstRow(
+    client: PoolClient,
+  ): Promise<CreatorGstDto & { profileId: string; branchId: string }> {
+    const { rows } = await client.query<{
+      id: string;
+      branch_id: string;
+      state_code: string;
+      gstin: string | null;
+      declared_at: Date | null;
+      version: string | null;
+    }>(
+      `SELECT p.id, p.branch_id, p.state_code, g.gstin,
+              p.turnover_below_threshold_at AS declared_at, p.turnover_declaration_version AS version
+         FROM creator_profile p
+         CROSS JOIN LATERAL app_campus_gst(p.branch_id) g`,
+    );
+    const row = rows[0];
+    if (!row) throw new NotFoundException('No creator profile here.');
+    const status = row.gstin ? 'registered' : row.declared_at ? 'below_threshold' : 'undeclared';
+    return {
+      profileId: row.id,
+      branchId: row.branch_id,
+      status,
+      gstin: row.gstin,
+      stateCode: row.state_code,
+      declaredAt: row.declared_at?.toISOString() ?? null,
+      declarationVersion: row.version,
+      declarationText: TURNOVER_DECLARATION_TEXT,
+      documentKind: status === 'registered' ? 'tax_invoice' : status === 'below_threshold' ? 'bill_of_supply' : null,
+    };
   }
 
   /** The creator's own profile, in the caller's tenant. Another tenant has none to read. */
@@ -274,9 +577,14 @@ export class CreatorService {
         state_name: string;
         phone: string;
         created_at: Date;
+        bio: string | null;
+        subjects: string[];
+        photo_updated_at: Date | null;
       }>(
         `SELECT p.id, p.tenant_id, t.slug, p.display_name, p.legal_name, p.state_code,
-                gst_state_name(p.state_code) AS state_name, t.creator_phone AS phone, p.created_at
+                gst_state_name(p.state_code) AS state_name, t.creator_phone AS phone, p.created_at,
+                p.bio, p.subjects, CASE WHEN p.photo_key IS NULL THEN NULL ELSE p.photo_updated_at END
+                  AS photo_updated_at
            FROM creator_profile p
            JOIN tenant t ON t.id = p.tenant_id`,
       );
@@ -292,7 +600,226 @@ export class CreatorService {
         stateName: row.state_name,
         phone: row.phone,
         createdAt: row.created_at.toISOString(),
+        bio: row.bio,
+        subjects: row.subjects,
+        photoUpdatedAt: row.photo_updated_at?.toISOString() ?? null,
       };
     });
+  }
+
+  /**
+   * Changes what learners see: the display name, the bio and the subjects.
+   * Absent fields stay as they are. Subjects are trimmed, blanks dropped and
+   * repeats folded case-insensitively, so "Maths, maths " is one subject.
+   */
+  async updateMe(body: UpdateCreatorProfileDto): Promise<CreatorProfileDto> {
+    const changes: { displayName?: string; bio?: string | null; subjects?: string[] } = {};
+    if (body.displayName !== undefined) {
+      const name = body.displayName.trim();
+      if (!name) throw new BadRequestException('A display name cannot be blank.');
+      changes.displayName = name;
+    }
+    if (body.bio !== undefined) changes.bio = body.bio?.trim() ? body.bio.trim() : null;
+    if (body.subjects !== undefined) {
+      const seen = new Set<string>();
+      changes.subjects = [];
+      for (const raw of body.subjects) {
+        const label = raw.trim().replace(/\s+/g, ' ');
+        if (!label || seen.has(label.toLowerCase())) continue;
+        seen.add(label.toLowerCase());
+        changes.subjects.push(label);
+      }
+    }
+    if (Object.keys(changes).length === 0) {
+      throw new BadRequestException('Nothing to change: send displayName, bio or subjects.');
+    }
+
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{
+        id: string;
+        branch_id: string;
+        display_name: string;
+        bio: string | null;
+        subjects: string[];
+      }>('SELECT id, branch_id, display_name, bio, subjects FROM creator_profile FOR UPDATE');
+      const before = rows[0];
+      if (!before) throw new NotFoundException('No creator profile here.');
+
+      await client.query(
+        `UPDATE creator_profile
+            SET display_name = COALESCE($1, display_name),
+                bio          = CASE WHEN $2::boolean THEN $3 ELSE bio END,
+                subjects     = COALESCE($4::text[], subjects)
+          WHERE id = $5`,
+        [
+          changes.displayName ?? null,
+          'bio' in changes,
+          changes.bio ?? null,
+          changes.subjects ?? null,
+          before.id,
+        ],
+      );
+
+      const was = { displayName: before.display_name, bio: before.bio, subjects: before.subjects };
+      audit({
+        action: 'creator.profile_updated',
+        entityType: 'creator_profile',
+        entityId: before.id,
+        branchId: before.branch_id,
+        summary: `Profile updated: ${Object.keys(changes).join(', ')}`,
+        before: Object.fromEntries(Object.keys(changes).map((k) => [k, was[k as keyof typeof was]])),
+        after: changes,
+      });
+    });
+    await this.publish();
+    return this.me();
+  }
+
+  /**
+   * Copies what learners may see of this creator into the open tenant, where
+   * the marketplace reads it (S4-API-25): display name, bio, subjects and the
+   * photograph's key - never the legal name, state, phone or KYC. A changed
+   * display name also renames the creator on their catalogue entries, so the
+   * shelf and the teacher page agree.
+   *
+   * A second transaction, in the open tenant, after the creator's own has
+   * committed. Idempotent: it writes the profile as it now stands, so a
+   * failure here is mended by the creator's next save.
+   */
+  private async publish(): Promise<void> {
+    const profile = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{
+        tenant_id: string;
+        display_name: string;
+        bio: string | null;
+        subjects: string[];
+        photo_key: string | null;
+        photo_content_type: string | null;
+        photo_updated_at: Date | null;
+      }>(
+        `SELECT tenant_id, display_name, bio, subjects, photo_key, photo_content_type, photo_updated_at
+           FROM creator_profile`,
+      );
+      return rows[0];
+    });
+    if (!profile) return;
+
+    const open = await this.open.ids();
+    const by = currentContext()?.actorLabel ?? profile.display_name;
+    await this.db.mutateAsTenant(
+      { tenantId: open.tenantId, actorLabel: by, requestId: currentRequestId() },
+      async (client, audit) => {
+        const { rows } = await client.query<{ id: string; inserted: boolean }>(
+          `INSERT INTO market_seller_profile
+             (tenant_id, branch_id, seller_tenant_id, display_name, bio, subjects,
+              photo_key, photo_content_type, photo_updated_at)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8)
+           ON CONFLICT (tenant_id, seller_tenant_id) DO UPDATE
+              SET display_name = EXCLUDED.display_name, bio = EXCLUDED.bio, subjects = EXCLUDED.subjects,
+                  photo_key = EXCLUDED.photo_key, photo_content_type = EXCLUDED.photo_content_type,
+                  photo_updated_at = EXCLUDED.photo_updated_at
+           RETURNING id, (xmax = 0) AS inserted`,
+          [
+            open.branchId,
+            profile.tenant_id,
+            profile.display_name,
+            profile.bio,
+            profile.subjects,
+            profile.photo_key,
+            profile.photo_content_type,
+            profile.photo_updated_at,
+          ],
+        );
+        const renamed = await client.query(
+          `UPDATE network_catalogue_entry SET seller_name = $2
+            WHERE seller_tenant_id = $1 AND seller_name IS DISTINCT FROM $2`,
+          [profile.tenant_id, profile.display_name],
+        );
+        audit({
+          action: 'market_seller_profile.published',
+          entityType: 'market_seller_profile',
+          entityId: rows[0]?.id,
+          branchId: open.branchId,
+          summary: `Public profile of ${profile.display_name} ${rows[0]?.inserted ? 'published' : 'updated'}`,
+          after: {
+            sellerTenantId: profile.tenant_id,
+            hasBio: profile.bio !== null,
+            subjects: profile.subjects.length,
+            hasPhoto: profile.photo_key !== null,
+            entriesRenamed: renamed.rowCount ?? 0,
+          },
+        });
+      },
+    );
+  }
+
+  /**
+   * Stores a photograph and points the profile at it, as a student's is
+   * stored: the new object first, the row second, the old object removed only
+   * once the row names the new one. A row that refuses the change leaves no
+   * orphan behind.
+   */
+  async setPhoto(body: Buffer, contentType: string): Promise<CreatorProfileDto> {
+    const { tenantId, profileId } = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ id: string; tenant_id: string }>(
+        'SELECT id, tenant_id FROM creator_profile',
+      );
+      const row = rows[0];
+      if (!row) throw new NotFoundException('No creator profile here.');
+      return { tenantId: row.tenant_id, profileId: row.id };
+    });
+
+    const key = objectKey(tenantId, 'creator-photo', profileId);
+    await this.files.put(key, body, contentType);
+
+    const previous = await this.db
+      .mutate(async (client, audit) => {
+        const { rows } = await client.query<{ branch_id: string; photo_key: string | null }>(
+          'SELECT branch_id, photo_key FROM creator_profile WHERE id = $1 FOR UPDATE',
+          [profileId],
+        );
+        const was = rows[0];
+        if (!was) throw new NotFoundException('No creator profile here.');
+        await client.query(
+          `UPDATE creator_profile
+              SET photo_key = $2, photo_content_type = $3, photo_updated_at = now()
+            WHERE id = $1`,
+          [profileId, key, contentType],
+        );
+        audit({
+          action: was.photo_key ? 'creator.photo_replaced' : 'creator.photo_added',
+          entityType: 'creator_profile',
+          entityId: profileId,
+          branchId: was.branch_id,
+          summary: was.photo_key ? 'Profile photograph replaced' : 'Profile photograph added',
+          after: { contentType, bytes: body.byteLength },
+        });
+        return was.photo_key;
+      })
+      .catch(async (error: unknown) => {
+        await this.files.remove(key).catch(() => undefined);
+        throw error;
+      });
+
+    // Published before the old object goes, so the teacher page never names a removed file.
+    await this.publish();
+    if (previous) await this.files.remove(previous).catch(() => undefined);
+    return this.me();
+  }
+
+  /** The creator's own photograph. A key that does not start with this tenant is no photograph. */
+  async photo(): Promise<ObjectStream> {
+    const row = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ tenant_id: string; photo_key: string | null }>(
+        'SELECT tenant_id, photo_key FROM creator_profile',
+      );
+      return rows[0];
+    });
+    if (!row?.photo_key || tenantOf(row.photo_key) !== row.tenant_id) {
+      throw new NotFoundException('No photograph.');
+    }
+    const object = await this.files.open(row.photo_key);
+    if (!object) throw new NotFoundException('No photograph.');
+    return object;
   }
 }

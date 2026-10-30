@@ -97,7 +97,7 @@ export {
 } from './dropdown-menu.js';
 export { Sheet, SheetTrigger, SheetClose, SheetContent, SheetTitle, SheetDescription } from './sheet.js';
 
-// Calendars (S4-WEB-23): the month calendar, the popover and the date picker
+// Calendars (S4-WEB-27): the month calendar, the popover and the date picker
 // that replaces every native date input.
 export { Calendar, dayToDate, dateToDay } from './calendar.js';
 export type { DayButtonProps } from './calendar.js';

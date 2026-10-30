@@ -17,8 +17,14 @@ import { apiImpersonationSource } from '../platform/impersonation.source.js';
 import { apiPlatformSource } from '../platform/platform.source.js';
 import { DisputesScreen } from '../platform/DisputesScreen.js';
 import { apiDisputeSource } from '../platform/disputes.source.js';
+import { CreatorProfileScreen, CreatorsScreen } from '../platform/CreatorsScreen.js';
+import { apiCreatorKycSource } from '../platform/creators.source.js';
 import { ReviewsScreen } from '../platform/ReviewsScreen.js';
 import { apiReviewSource } from '../platform/reviews.source.js';
+import { ShortsReviewScreen } from '../platform/ShortsReviewScreen.js';
+import { apiShortsSource } from '../platform/shorts.source.js';
+import { CommunityScreen } from '../platform/CommunityScreen.js';
+import { apiCommunitySource } from '../platform/community.source.js';
 import { apiPreviewPlayerSource } from '../platform/preview.source.js';
 import { useStrings } from '../i18n/context.js';
 import { useMemo } from 'react';
@@ -209,7 +215,7 @@ function Shell() {
   );
 }
 
-/** One source per page load: a fresh one per render re-runs a screen's load effect forever (S4-WEB-24). */
+/** One source per page load: a fresh one per render re-runs a screen's load effect forever (S4-WEB-28). */
 const inlineSettingsSource = apiSettingsSource(api);
 const inlineAcademicSource = apiAcademicSource(api);
 const inlineAppraisalSource = apiAppraisalSource(api);
@@ -730,6 +736,25 @@ const opsRoute = createRoute({
  * by the API, and the screen says so.
  */
 const reviewSource = apiReviewSource(api);
+const shortsSource = apiShortsSource(api);
+
+/** The shorts queue (S4-WEB-21, ADR-0024), on the market_moderation cell. */
+const shortsReviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/shorts',
+  component: () => <ShortsReviewScreen source={shortsSource} />,
+});
+
+const communitySource = apiCommunitySource(api);
+
+/** Reviews and reported doubts (S4-WEB-23), on the market_moderation cell. */
+const communityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/community',
+  component: () => <CommunityScreen source={communitySource} />,
+});
+
+const creatorKycSource = apiCreatorKycSource(api);
 
 const reviewsRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -742,6 +767,8 @@ function Reviews() {
   return (
     <ReviewsScreen
       source={reviewSource}
+      kyc={creatorKycSource}
+      onCreator={(entry) => go(`/platform/creators/${entry.id}`)}
       onPreview={(_preview, review) => {
         // The reviewer's preview (S3-API-53), not a support session: the
         // console stays the platform's, and the learner's player opens on the
@@ -749,6 +776,48 @@ function Reviews() {
         go(`/platform/reviews/${review.id}/preview`);
       }}
     />
+  );
+}
+
+/**
+ * Creators and their KYC (S4-WEB-14): the platform's creator_kyc cell. The
+ * list reads every state; a profile is one queue entry, with that creator's
+ * courses from the review queue beside it.
+ */
+const creatorsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/creators',
+  component: () => <Creators />,
+});
+
+function Creators() {
+  const go = useGo();
+  return (
+    <Gated path="/platform/creators">
+      <CreatorsScreen source={creatorKycSource} onOpen={(creator) => go(`/platform/creators/${creator.id}`)} />
+    </Gated>
+  );
+}
+
+const creatorProfileRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/creators/$creatorId',
+  component: CreatorProfile,
+});
+
+function CreatorProfile() {
+  const { creatorId } = creatorProfileRoute.useParams();
+  const go = useGo();
+  return (
+    <Gated path="/platform/creators">
+      <CreatorProfileScreen
+        source={creatorKycSource}
+        id={creatorId}
+        reviews={reviewSource}
+        onBack={() => go('/platform/creators')}
+        onOpenReviews={() => go('/platform/reviews')}
+      />
+    </Gated>
   );
 }
 
@@ -1063,7 +1132,11 @@ export const routeTree = rootRoute.addChildren([
   feesRoute,
   opsRoute,
   reviewsRoute,
+  shortsReviewRoute,
+  communityRoute,
   disputesRoute,
+  creatorsRoute,
+  creatorProfileRoute,
   reviewPreviewRoute,
   commissionRoute,
   tenantsRoute,

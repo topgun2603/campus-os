@@ -5241,4 +5241,533 @@ class AppLocalizationsEn extends AppLocalizations {
   String learnWithdrawn(String name) {
     return '$name\'s profile was removed.';
   }
+
+  @override
+  String get navShorts => 'Shorts';
+
+  @override
+  String get shortsEmptyTitle => 'No shorts yet';
+
+  @override
+  String get shortsEmptyBody =>
+      'Teachers are recording their first shorts. Check back soon.';
+
+  @override
+  String get shortsErrorTitle => 'Shorts did not load';
+
+  @override
+  String get shortsOfflineBody =>
+      'Shorts need a connection. They play as soon as you are back online.';
+
+  @override
+  String get shortsViewCourse => 'View course';
+
+  @override
+  String get shortsTapUnmute => 'Tap for sound';
+
+  @override
+  String get shortsReport => 'Report';
+
+  @override
+  String get shortsReportTitle => 'Report this short';
+
+  @override
+  String get shortsReportBody =>
+      'Tell us what is wrong. Our team reviews every report.';
+
+  @override
+  String get shortsReportSend => 'Send report';
+
+  @override
+  String get shortsReportSent => 'Thank you. Our team will look at it.';
+
+  @override
+  String get shortsReportAlready => 'You have already reported this short.';
+
+  @override
+  String get shortsReportSignIn => 'Sign in to report a short.';
+
+  @override
+  String get shortsReportFailed => 'The report did not go through. Try again.';
+
+  @override
+  String get shortsReasonMisleading => 'Misleading';
+
+  @override
+  String get shortsReasonInappropriate => 'Inappropriate';
+
+  @override
+  String get shortsReasonCopyright => 'Copyright';
+
+  @override
+  String get shortsReasonUnsafe => 'Unsafe for children';
+
+  @override
+  String get shortsReasonSpam => 'Spam';
+
+  @override
+  String get shortsReasonOther => 'Something else';
+
+  @override
+  String get shortsPlayFailed => 'This short could not play.';
+
+  @override
+  String get lessonContentMissingTitle => 'This lesson is not ready yet';
+
+  @override
+  String get lessonContentMissingBody =>
+      'The teacher has not finished it. It will open here once they do.';
+
+  @override
+  String get lessonTextEmptyTitle => 'Nothing written yet';
+
+  @override
+  String get lessonTextEmptyBody =>
+      'The teacher has not written this lesson yet.';
+
+  @override
+  String lessonReadingTime(int minutes) {
+    return '$minutes min read';
+  }
+
+  @override
+  String get lessonMarkRead => 'I\'ve finished reading';
+
+  @override
+  String get lessonFileTitle => 'A file to read';
+
+  @override
+  String get lessonFileBody =>
+      'It opens in your phone\'s viewer. Opening it marks this lesson done.';
+
+  @override
+  String get lessonFileOpen => 'Open the file';
+
+  @override
+  String get quizEmptyTitle => 'No questions yet';
+
+  @override
+  String get quizEmptyBody =>
+      'The teacher has not added questions to this quiz.';
+
+  @override
+  String quizPassMark(int pct) {
+    return 'Pass mark $pct%';
+  }
+
+  @override
+  String quizAttemptsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attempts left',
+      one: '1 attempt left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quizBest(int pct) {
+    return 'Your best $pct%';
+  }
+
+  @override
+  String quizScore(int pct, int earned, int total) {
+    return 'You scored $pct% ($earned of $total)';
+  }
+
+  @override
+  String get quizPassed => 'Passed - this lesson is done.';
+
+  @override
+  String quizNotPassed(int pct) {
+    return 'You need $pct% to pass. Look at the answers, then try again.';
+  }
+
+  @override
+  String get quizNoAttempts => 'No attempts left on this quiz.';
+
+  @override
+  String get quizSendFailed => 'Your answers were not checked';
+
+  @override
+  String get quizAnswerAll => 'Answer every question first.';
+
+  @override
+  String get quizSubmit => 'Check my answers';
+
+  @override
+  String get quizTryAgain => 'Try again';
+
+  @override
+  String get quizTrue => 'True';
+
+  @override
+  String get quizFalse => 'False';
+
+  @override
+  String get quizShortHint => 'Type your answer';
+
+  @override
+  String quizAccepted(String answers) {
+    return 'Answer: $answers';
+  }
+
+  @override
+  String quizQuestionOf(int index, int count) {
+    return 'Question $index of $count';
+  }
+
+  @override
+  String get quizRight => 'Right';
+
+  @override
+  String get quizWrong => 'Not quite';
+
+  @override
+  String quizPoints(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points',
+      one: '1 point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quizPickAll => 'Pick every right answer.';
+
+  @override
+  String get quizNeedsAnswer => 'Answer this one.';
+
+  @override
+  String get assignmentBrief => 'Assignment';
+
+  @override
+  String assignmentSuggestedDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assignmentPassed => 'Passed - this lesson is done.';
+
+  @override
+  String assignmentPassedScore(int pct) {
+    return 'Passed with $pct% - this lesson is done.';
+  }
+
+  @override
+  String get assignmentNeedsWork =>
+      'Needs work - read the feedback and hand in again.';
+
+  @override
+  String get assignmentWaiting => 'Handed in. Your teacher will review it.';
+
+  @override
+  String get assignmentYourWork => 'Your work';
+
+  @override
+  String get assignmentHandInAgainTitle => 'Hand in again';
+
+  @override
+  String get assignmentReplaces =>
+      'Until it is reviewed, a new hand-in replaces the last one.';
+
+  @override
+  String get assignmentWordsHint => 'Write your answer or working here';
+
+  @override
+  String get assignmentRemoveFile => 'Remove';
+
+  @override
+  String get assignmentAddPhoto => 'Add a photo';
+
+  @override
+  String get assignmentAddFile => 'Add a PDF';
+
+  @override
+  String get assignmentNothing => 'Write something or add a file first.';
+
+  @override
+  String get assignmentFileType => 'Add a photo or a PDF.';
+
+  @override
+  String get assignmentFileTooBig => 'That file is over 20 MB.';
+
+  @override
+  String assignmentTooManyFiles(int count) {
+    return 'Up to $count files.';
+  }
+
+  @override
+  String get assignmentSendFailed => 'Your work was not handed in';
+
+  @override
+  String get assignmentHandIn => 'Hand in';
+
+  @override
+  String assignmentRound(int round) {
+    return 'Hand-in $round';
+  }
+
+  @override
+  String get quizOfflineBody =>
+      'You are offline. Your answers are kept here - check them when you are back online.';
+
+  @override
+  String get assignmentOfflineBody =>
+      'You are offline. Your work is kept here - hand it in when you are back online.';
+
+  @override
+  String get lessonContentOfflineBody =>
+      'This lesson opens when the connection is back.';
+
+  @override
+  String get communityJustNow => 'just now';
+
+  @override
+  String communityMinutesAgo(int n) {
+    return '$n min ago';
+  }
+
+  @override
+  String communityHoursAgo(int n) {
+    return '$n h ago';
+  }
+
+  @override
+  String get communityOffline => 'This will load when you are back online.';
+
+  @override
+  String get communityQueued =>
+      'Saved on this phone. It will post when you are back online.';
+
+  @override
+  String get communityFailed =>
+      'That did not go through. Try again in a moment.';
+
+  @override
+  String get reviewsTitle => 'Reviews';
+
+  @override
+  String reviewsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ratings',
+      one: '1 rating',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewsAll => 'All reviews';
+
+  @override
+  String get reviewsEmpty =>
+      'No reviews yet. Learners who buy this course can rate it.';
+
+  @override
+  String get reviewsNoneLikeThat => 'No reviews with those stars.';
+
+  @override
+  String get reviewsMore => 'Show more reviews';
+
+  @override
+  String get reviewsError => 'The reviews did not load';
+
+  @override
+  String reviewReplyFrom(String name) {
+    return 'Reply from $name';
+  }
+
+  @override
+  String get reviewEdited => 'edited';
+
+  @override
+  String get rateCourse => 'Rate this course';
+
+  @override
+  String rateYours(int stars) {
+    return '$stars ★ Your rating';
+  }
+
+  @override
+  String get rateTitle => 'How was this course?';
+
+  @override
+  String get rateBody =>
+      'Your first name and your review are shown on the course page.';
+
+  @override
+  String get rateWords => 'Tell other learners about it (optional)';
+
+  @override
+  String get ratePost => 'Post review';
+
+  @override
+  String get rateUpdate => 'Save changes';
+
+  @override
+  String get rateRemove => 'Remove review';
+
+  @override
+  String get rateHidden =>
+      'The platform has hidden this review. You can edit it.';
+
+  @override
+  String get rateStar1 => 'Poor';
+
+  @override
+  String get rateStar2 => 'Fair';
+
+  @override
+  String get rateStar3 => 'Good';
+
+  @override
+  String get rateStar4 => 'Very good';
+
+  @override
+  String get rateStar5 => 'Excellent';
+
+  @override
+  String get doubtsTitle => 'Doubts';
+
+  @override
+  String get doubtsCourse => 'Whole course';
+
+  @override
+  String get doubtsLesson => 'This lesson';
+
+  @override
+  String get doubtsWaiting => 'Waiting';
+
+  @override
+  String get doubtsAnswered => 'Answered';
+
+  @override
+  String get doubtsMine => 'Mine';
+
+  @override
+  String get doubtsEmpty =>
+      'No doubts here yet. Stuck on something? Ask - your teacher will see it.';
+
+  @override
+  String get doubtsMore => 'Show more doubts';
+
+  @override
+  String get doubtsError => 'The doubts did not load';
+
+  @override
+  String doubtReplies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count replies',
+      one: '1 reply',
+      zero: 'No replies yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String doubtAbout(String lesson) {
+    return 'About: $lesson';
+  }
+
+  @override
+  String get doubtAsk => 'Ask a doubt';
+
+  @override
+  String get doubtAskBody =>
+      'Be specific: what you tried, and where you got stuck. Maths between dollar signs works, like \$x^2\$.';
+
+  @override
+  String get doubtFieldTitle => 'Your question in one line';
+
+  @override
+  String get doubtFieldBody => 'Details: what did you try?';
+
+  @override
+  String doubtAboutLesson(String lesson) {
+    return 'About this lesson: $lesson';
+  }
+
+  @override
+  String get doubtTitleShort => 'Write at least 3 characters.';
+
+  @override
+  String get doubtBodyRequired => 'Add a few words about it.';
+
+  @override
+  String get doubtPost => 'Post doubt';
+
+  @override
+  String get doubtYou => 'You';
+
+  @override
+  String get doubtTeacher => 'Teacher';
+
+  @override
+  String get doubtAnswer => 'Answer';
+
+  @override
+  String get doubtMarkAnswer => 'Mark as answer';
+
+  @override
+  String get doubtUnmark => 'Not the answer';
+
+  @override
+  String get doubtReplyHint => 'Write a reply';
+
+  @override
+  String get doubtSend => 'Reply';
+
+  @override
+  String get doubtNoReplies => 'No replies yet. Your teacher has been told.';
+
+  @override
+  String get doubtHiddenOwn =>
+      'The platform took this doubt down. Only you can see it.';
+
+  @override
+  String get learnSignInTitle => 'Welcome back';
+
+  @override
+  String get learnSignInLead =>
+      'Sign in with the phone number you signed up with. We will text you a code.';
+
+  @override
+  String get welcomeHaveAccount => 'I already have an account';
+
+  @override
+  String get learnHaveAccount => 'Already have an account? Sign in';
+
+  @override
+  String get learnNoAccount => 'New here? Create an account';
+
+  @override
+  String get learnMenu => 'Menu';
+
+  @override
+  String get shortsLike => 'Like';
+
+  @override
+  String get shortsUnlike => 'Liked';
+
+  @override
+  String get shortsLikeSignIn => 'Sign in to like a short.';
+
+  @override
+  String get shortsLikeOffline => 'You are offline. The like was not saved.';
+
+  @override
+  String get shortsLikeFailed => 'The like did not save. Try again.';
 }

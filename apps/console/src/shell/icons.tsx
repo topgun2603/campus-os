@@ -363,6 +363,31 @@ const PATHS = {
     </>
   ),
 
+  /* A phone held upright with a play mark: a short, vertical clip. */
+  shorts: (
+    <>
+      <rect x="7" y="2.8" width="10" height="18.4" rx="2.4" />
+      <path d="m10.6 9.4 4 2.6-4 2.6V9.4Z" />
+    </>
+  ),
+
+  /* A speech bubble with a flag in it: what learners write, reported. */
+  community: (
+    <>
+      <path d="M5.6 4.8h12.8a1.6 1.6 0 0 1 1.6 1.6v8.8a1.6 1.6 0 0 1-1.6 1.6H11l-4.2 3.2v-3.2H5.6A1.6 1.6 0 0 1 4 15.2V6.4a1.6 1.6 0 0 1 1.6-1.6Z" />
+      <path d="M9.4 13.4V8.2m0 0h4.8l-1.1 1.5 1.1 1.5H9.4" />
+    </>
+  ),
+
+  /* An ID card with a face on it: a creator, and their KYC. */
+  creators: (
+    <>
+      <rect x="3.4" y="5.4" width="17.2" height="13.2" rx="2.2" />
+      <circle cx="9" cy="11" r="2.1" />
+      <path d="M5.9 16.2c.6-1.6 1.7-2.4 3.1-2.4s2.5.8 3.1 2.4M14.4 10h3.4M14.4 13.2h2.4" />
+    </>
+  ),
+
   /* A coin with a slice taken: the platform's share. */
   commission: (
     <>

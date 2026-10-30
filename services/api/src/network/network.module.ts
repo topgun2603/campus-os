@@ -1,3 +1,5 @@
+import { AssignmentInboxService } from './assignment-inbox.service';
+import { AssignmentInboxController, NetworkAssignmentsController } from './assignments.controller';
 import { Module } from '@nestjs/common';
 import { LearningModule } from '../learning/learning.module';
 import { OpenLearningModule } from '../open/open.module';
@@ -10,6 +12,8 @@ import { CommissionRatesService } from './commission-rates.service';
 import { CourseReportController, MarketModerationController } from './moderation.controller';
 import { ModerationService } from './moderation.service';
 import { NetworkPlaybackService } from './network-playback.service';
+import { CreatorDoubtsController, PlatformDoubtsController, PurchaseDoubtsController } from './doubts.controller';
+import { DoubtsService } from './doubts.service';
 import { NetworkPreviewService } from './network-preview.service';
 import { NetworkRefundService } from './network-refund.service';
 import { NetworkReviewService } from './network-review.service';
@@ -46,6 +50,11 @@ import {
     MarketModerationController,
     CommissionRatesController,
     CommissionInvoicesPlatformController,
+    NetworkAssignmentsController,
+    AssignmentInboxController,
+    PurchaseDoubtsController,
+    CreatorDoubtsController,
+    PlatformDoubtsController,
   ],
   providers: [
     CommissionInvoiceSweepService,
@@ -53,6 +62,8 @@ import {
     ModerationService,
     NetworkStoreService,
     NetworkPlaybackService,
+    AssignmentInboxService,
+    DoubtsService,
     NetworkPreviewService,
     NetworkRefundService,
     CommissionRatesService,

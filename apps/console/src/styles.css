@@ -1061,7 +1061,7 @@ h2,
 
 /*
  * Native selects and date fields until each screen moves to the shadcn
- * Select and DatePicker (S4-WEB-23, S4-WEB-24): the same height, radius and
+ * Select and DatePicker (S4-WEB-27, S4-WEB-28): the same height, radius and
  * border as the shadcn Input, a drawn chevron, and the section's focus ring.
  */
 .shell-content select,

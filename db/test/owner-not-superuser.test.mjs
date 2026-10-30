@@ -57,6 +57,7 @@ const DEFINERS = [
   'ai_proposal_needs_consent()',
   'ai_proposal_proposed()',
   'app_build_floor_for(text,uuid)',
+  'app_creator_tenant_for_spent_code(text)',
   'app_list_schools()',
   'app_open_creator_tenant(text,text,text)',
   'app_platform_school_roster()',
@@ -505,6 +506,44 @@ test('a creator tenant opens from the open tenant for a code spent in that trans
   await assert.rejects(
     trying(owner, null, (db) => db.query("INSERT INTO tenant (slug, name) VALUES ('owner-made-school', 'X')")),
     /row-level security/,
+  );
+});
+
+test('a creator tenant is found for a code spent in that transaction, from the open tenant only (0188)', async () => {
+  const open = (await admin.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
+  const phone = '+919811177777'; // opened by the door test above
+  const stranger = '+919811177778';
+  const spend = (db, p) =>
+    db.query(
+      `INSERT INTO otp_challenge (tenant_id, phone, code_hash, expires_at, max_attempts, consumed_at)
+       VALUES ($1, $2, 'x', now() + interval '5 minutes', 5, now())`,
+      [open, p],
+    );
+  const lookup = (p) => (db) => db.query('SELECT app_creator_tenant_for_spent_code($1) AS id', [p]);
+
+  await assert.rejects(trying(app, open, lookup(phone)), /No one-time code/);
+  await assert.rejects(trying(app, A.id, lookup(phone)), /only from the open learning tenant/);
+
+  const made = (await admin.query("SELECT id FROM tenant WHERE kind = 'creator' AND creator_phone = $1", [phone])).rows[0].id;
+  const found = await inTenant(app, open, async (db) => {
+    await spend(db, phone);
+    return (await lookup(phone)(db)).rows[0].id;
+  });
+  assert.equal(found, made);
+  // A phone with no creator tenant: null, and nothing is opened.
+  const none = await inTenant(app, open, async (db) => {
+    await spend(db, stranger);
+    return (await lookup(stranger)(db)).rows[0].id;
+  });
+  assert.equal(none, null);
+  assert.equal((await admin.query('SELECT count(*)::int AS n FROM tenant WHERE creator_phone = $1', [stranger])).rows[0].n, 0);
+  // A code spent for another phone proves nothing about this one.
+  await assert.rejects(
+    inTenant(app, open, async (db) => {
+      await spend(db, stranger);
+      return lookup(phone)(db);
+    }),
+    /No one-time code/,
   );
 });
 

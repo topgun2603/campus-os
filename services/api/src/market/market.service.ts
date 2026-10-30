@@ -2,6 +2,9 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { DatabaseService } from '../database/database.service';
 import { OpenTenant } from '../open/open-tenant';
 import { saleAmounts } from '../payments/sale-split';
+import { FileStore, tenantOf } from '../storage/storage.service';
+import { ratingAverage } from './reviews.service';
+import type { ObjectStream } from '../storage/storage.service';
 import type {
   MarketCategoryList,
   MarketCourse,
@@ -19,7 +22,7 @@ import type {
 const PUBLIC_COLUMNS = `
   e.id, e.slug, e.title, e.summary, e.class_label, e.subject_label, e.category_slug,
   e.language, e.lesson_count, e.price_paise, e.gst_rate_bp, e.seller_name, e.seller_slug,
-  e.listed_at`;
+  e.listed_at, e.rating_count, e.rating_total`;
 
 interface Row {
   id: string;
@@ -36,6 +39,8 @@ interface Row {
   seller_name: string;
   seller_slug: string;
   listed_at: Date;
+  rating_count: number;
+  rating_total: number;
 }
 
 const DEFAULT_LIMIT = 20;
@@ -65,6 +70,8 @@ function toCourse(row: Row): MarketCourse {
     totalPaise: one.totalPaise,
     seller: { name: row.seller_name, slug: row.seller_slug },
     listedAt: row.listed_at.toISOString(),
+    ratingAverage: ratingAverage(row.rating_count, row.rating_total),
+    ratingCount: row.rating_count,
   };
 }
 
@@ -92,6 +99,7 @@ export class MarketService {
   constructor(
     private readonly db: DatabaseService,
     private readonly open: OpenTenant,
+    private readonly files: FileStore,
   ) {}
 
   async courses(query: MarketCoursesQuery): Promise<MarketCoursePage> {
@@ -135,9 +143,11 @@ export class MarketService {
         ? 'e.price_paise ASC, e.listed_at DESC'
         : sort === 'price_desc'
           ? 'e.price_paise DESC, e.listed_at DESC'
-          : sort === 'relevance' && q
-            ? 'rank DESC, e.listed_at DESC'
-            : 'e.listed_at DESC';
+          : sort === 'rating'
+            ? '(e.rating_total::numeric / NULLIF(e.rating_count, 0)) DESC NULLS LAST, e.rating_count DESC, e.listed_at DESC'
+            : sort === 'relevance' && q
+              ? 'rank DESC, e.listed_at DESC'
+              : 'e.listed_at DESC';
 
     const rows = await this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<Row>(
@@ -202,11 +212,58 @@ export class MarketService {
     });
     const first = rows[0];
     if (!first) throw new NotFoundException('No such creator.');
+    const profile = await this.sellerProfile(tenantId, slug);
     return {
       name: first.seller_name,
       slug: first.seller_slug,
       courseCount: rows.length,
       courses: rows.map(toCourse),
+      bio: profile?.bio ?? null,
+      subjects: profile?.subjects ?? [],
+      photoVersion: profile?.photo_key ? (profile.photo_updated_at?.toISOString() ?? 'current') : null,
     };
   }
+
+  /**
+   * A seller's photograph, for anybody (S4-API-25). Only for a seller with a
+   * course on the shelf, and only an object under that seller's own tenant -
+   * the row's key is checked against the seller before the store is opened.
+   */
+  async creatorPhoto(slug: string): Promise<ObjectStream> {
+    const { tenantId } = await this.open.ids();
+    const profile = await this.sellerProfile(tenantId, slug);
+    if (!profile?.photo_key || tenantOf(profile.photo_key) !== profile.seller_tenant_id) {
+      throw new NotFoundException('No photograph.');
+    }
+    const object = await this.files.open(profile.photo_key);
+    if (!object) throw new NotFoundException('No photograph.');
+    return object;
+  }
+
+  /** The public copy of a listed seller's profile, found by their slug. */
+  private sellerProfile(
+    openTenantId: string,
+    slug: string,
+  ): Promise<SellerProfileRow | undefined> {
+    return this.db.withTenant(openTenantId, async (client) => {
+      const { rows } = await client.query<SellerProfileRow>(
+        `SELECT p.seller_tenant_id, p.bio, p.subjects, p.photo_key, p.photo_updated_at
+           FROM market_seller_profile p
+          WHERE p.seller_tenant_id = (
+                  SELECT e.seller_tenant_id FROM network_catalogue_entry e
+                   WHERE e.status = 'listed' AND e.seller_slug = $1
+                   LIMIT 1)`,
+        [slug],
+      );
+      return rows[0];
+    });
+  }
+}
+
+interface SellerProfileRow {
+  seller_tenant_id: string;
+  bio: string | null;
+  subjects: string[];
+  photo_key: string | null;
+  photo_updated_at: Date | null;
 }

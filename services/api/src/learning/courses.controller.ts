@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Put,
   Query,
@@ -42,6 +43,7 @@ import {
   ReplacePlaylist,
   SetCourseCategory,
   StudentLessonProgress,
+  UpdateCourse,
 } from './learning.dto';
 
 /** The playlist a class works through, and who is on it. */
@@ -106,6 +108,29 @@ export class CoursesController {
   get(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<CourseDetail> {
     const { tenantId, userId } = this.caller(request);
     return this.courses.get(tenantId, id, userId);
+  }
+
+  @Patch(':id')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'updateCourse',
+    summary: 'Change a course’s title, summary or language',
+    description:
+      'Only the fields sent change; a send that changes nothing writes nothing. A change to ' +
+      'a course already offered to the network sends it back for review, as a lesson change ' +
+      'does (S4-PUB-06).',
+  })
+  @ApiOkResponse({ type: CourseDetail })
+  @ApiBadRequestResponse({ description: 'A blank title, or a language that is not an ISO 639 code.' })
+  @ApiNotFoundResponse({ description: 'No such course here.' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateCourse,
+    @Req() request: Request,
+  ): Promise<CourseDetail> {
+    const { tenantId } = this.caller(request);
+    return this.courses.update(tenantId, id, body);
   }
 
   @Post(':id/discussion')

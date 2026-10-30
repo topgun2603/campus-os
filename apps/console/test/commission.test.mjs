@@ -42,7 +42,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { CommissionScreen, commissionStatus, proposalFromDraft, pct } = await import(
+const { CommissionScreen, commissionStatus, proposalFromDraft, pct, overlapping, appliesTo, PreviewResult } = await import(
   '../dist-test/platform/CommissionScreen.js'
 );
 const { CommissionError } = await import('../dist-test/platform/commission.source.js');
@@ -128,6 +128,24 @@ const overview = (over = {}) => ({
   ...over,
 });
 
+const targetsFixture = {
+  courses: [{ entryId: 'e1', title: 'Quadratics made easy', sellerKind: 'creator', sellerName: 'Maths with Meera', sellerTenantId: 't1', categorySlug: 'maths' }],
+  creators: [{ sellerTenantId: 't1', name: 'Maths with Meera', courseCount: 1 }],
+  categories: [{ slug: 'maths', name: 'Mathematics' }],
+};
+const previewFixture = {
+  course: targetsFixture.courses[0],
+  categoryName: 'Mathematics',
+  at: '2026-10-30T00:00:00.000Z',
+  applies: rate({ id: 'cat', sellerKind: 'creator', scope: 'category', scopeRef: 'maths', scopeName: 'Mathematics', rateBp: 2000 }),
+  chain: [
+    { scope: 'course', scopeRef: 'e1', scopeName: 'Quadratics made easy', rule: null },
+    { scope: 'creator', scopeRef: 't1', scopeName: 'Maths with Meera', rule: null },
+    { scope: 'category', scopeRef: 'maths', scopeName: 'Mathematics', rule: rate({ id: 'cat', rateBp: 2000 }) },
+    { scope: 'default', scopeRef: null, scopeName: null, rule: rate({ id: 'cdef', rateBp: 3000 }) },
+  ],
+};
+
 function fake({ load, approve, withdraw, propose } = {}) {
   const calls = { overview: 0, approve: [], withdraw: [], propose: [] };
   return {
@@ -147,6 +165,14 @@ function fake({ load, approve, withdraw, propose } = {}) {
         calls.withdraw.push(id);
         if (withdraw) return withdraw();
         return proposal({ state: 'withdrawn' });
+      },
+      async targets(kind, q) {
+        calls.targets = (calls.targets ?? []).concat([[kind, q]]);
+        return targetsFixture;
+      },
+      async preview(entryId, at) {
+        calls.preview = (calls.preview ?? []).concat([[entryId, at]]);
+        return previewFixture;
       },
       async propose(body) {
         calls.propose.push(body);
@@ -209,7 +235,8 @@ test('error, then retry; and offline says offline', async () => {
 
 test('ready: the rate in force, the proposal waiting, and every rate', async () => {
   const m = await mount(fake().source);
-  assert.equal(m.q('[data-part="in-force-rate"]').textContent, '0.00%');
+  // The schools' default leads the tinted stat cards (S4-WEB-15).
+  assert.equal(m.q('[data-part="in-force"] [data-part="stat-value"]').textContent, '0.00%');
   assert.match(m.q('[data-part="pending"]').textContent, /10\.00%/);
   assert.match(m.q('[data-part="pending"]').textContent, /Owner decision C3/);
   assert.equal(m.all('[data-rate]').length, 2);
@@ -328,4 +355,102 @@ test('Hindi: the screen and every problem are translated', async () => {
     assert.ok(hi.commission.problems[key] && hi.commission.problems[key] !== t.commission.problems[key], key);
   }
   await m.unmount();
+});
+
+// --------------------------------------------- rules beyond the default (S4-WEB-15)
+
+
+test('a promotion is sent whole: kind, scope, its target, its end and its name; a missing target is refused', () => {
+  const now = Date.parse('2026-10-28T00:00:00Z');
+  const ok = { ratePercent: '15', gstPercent: '18', account: 'acc_platform', effectiveFrom: '2026-11-01T00:00', note: 'Diwali offer' };
+  const promo = proposalFromDraft(
+    { ...ok, sellerKind: 'creator', scope: 'category', scopeRef: 'maths', effectiveTo: '2026-11-08T00:00', promoLabel: ' Diwali 2026 ' },
+    now,
+  ).body;
+  assert.equal(promo.sellerKind, 'creator');
+  assert.equal(promo.scope, 'category');
+  assert.equal(promo.scopeRef, 'maths');
+  assert.equal(new Date(promo.effectiveTo).getDate(), 8);
+  assert.equal(promo.promoLabel, 'Diwali 2026');
+
+  assert.equal(proposalFromDraft({ ...ok, scope: 'course', scopeRef: '' }, now).problem, 'target');
+  assert.equal(proposalFromDraft({ ...ok, scope: 'category', scopeRef: 'maths', effectiveTo: '2026-10-31T00:00' }, now).problem, 'end');
+  assert.equal(proposalFromDraft({ ...ok, effectiveTo: '2026-12-01T00:00' }, now).problem, 'end', 'a default never ends');
+  // The old form's draft still means the schools' default, with no scope sent.
+  const plain = proposalFromDraft(ok, now).body;
+  assert.equal(plain.sellerKind, 'school');
+  assert.equal('scope' in plain, false);
+});
+
+test('two promotions over one target are flagged; a rule is named in words', () => {
+  const r = (id, from, to, over = {}) =>
+    ({ id, rateBp: 1000, gstRateBp: 1800, platformAccountRef: 'acc_p', effectiveFrom: from, effectiveTo: to, decidedBy: 'x', note: null, status: 'scheduled', sellerKind: 'creator', scope: 'category', scopeRef: 'maths', scopeName: 'Mathematics', promoLabel: 'P', ...over });
+  const flagged = overlapping([
+    r('a', '2026-11-01T00:00:00Z', '2026-11-10T00:00:00Z'),
+    r('b', '2026-11-05T00:00:00Z', '2026-11-15T00:00:00Z'),
+    r('c', '2026-11-15T00:00:00Z', '2026-11-20T00:00:00Z'), // back to back with b: not an overlap
+    r('d', '2026-11-01T00:00:00Z', '2026-11-30T00:00:00Z', { scopeRef: 'science' }), // another category
+  ]);
+  assert.deepEqual([...flagged].sort(), ['a', 'b']);
+  assert.equal(appliesTo(r('a', '', null), t), 'Category: Mathematics');
+  assert.equal(appliesTo({ scope: 'default', sellerKind: 'creator' }, t), 'Every creator');
+  assert.equal(appliesTo({}, t), 'Every school', 'an old row with no kind is the schools’ default');
+});
+
+test('the screen leads with the defaults, says past sales keep their rate, and filters the rules', async () => {
+  const promo = { ...rate({ id: 'p9', sellerKind: 'creator', scope: 'course', scopeRef: 'e1', scopeName: 'Quadratics made easy', promoLabel: 'Launch', effectiveTo: '2026-12-10T00:00:00.000Z', status: 'in_force', rateBp: 1000 }) };
+  const { source } = fake({
+    load: () => overview({ creatorDefault: rate({ id: 'cd', sellerKind: 'creator', rateBp: 3000 }), rates: [promo, rate({ id: 'r1', status: 'scheduled', rateBp: 750 }), rate()] }),
+  });
+  const m = await mount(source);
+  const stats = m.all('[data-part="in-force"] [data-part="stat-value"]').map((e) => e.textContent);
+  assert.deepEqual(stats, ['0.00%', '30.00%', '1', '1'], 'schools’, creators’, overrides in force, promotions running');
+  assert.match(m.q('[data-part="past-sales"]').textContent, /keep the rate they were sold at/);
+  assert.equal(m.all('[data-rate]').length, 3);
+  assert.match(m.container.textContent, /Course: Quadratics made easy/);
+
+  await click(m.q('[data-part="filter-kind"] [data-value="creator"]'));
+  assert.deepEqual(m.all('[data-rate]').map((e) => e.getAttribute('data-rate')), ['p9']);
+  await click(m.q('[data-part="filter-kind"] [data-value="all"]'));
+  await click(m.q('[data-part="filter-status"] [data-value="scheduled"]'));
+  assert.deepEqual(m.all('[data-rate]').map((e) => e.getAttribute('data-rate')), ['r1']);
+  await m.unmount();
+});
+
+test('choosing a scope asks for what it names; schools have no creator scope', async () => {
+  const { source, calls } = fake();
+  const m = await mount(source);
+  const form = m.q('[data-form="propose"]');
+  assert.equal(form.querySelector('[data-part="scope"] [data-value="creator"]'), null, 'schools: no creator scope');
+  await click(form.querySelector('[data-part="kind"] [data-value="creator"]'));
+  await click(form.querySelector('[data-part="scope"] [data-value="course"]'));
+  await act(async () => new Promise((r) => setTimeout(r, 320)));
+  assert.ok(form.querySelector('[data-part="target"]'));
+  assert.ok((calls.targets ?? []).some(([kind]) => kind === 'creator'));
+  // Proposing without choosing the course is refused before anything is sent.
+  await type(form.querySelector('[data-field="rate"]'), '10');
+  await type(form.querySelector('[data-field="account"]'), 'acc_platform');
+  await type(form.querySelector('[data-field="start"]'), '2099-01-01T00:00');
+  await type(form.querySelector('[data-field="note"]'), 'Launch offer');
+  await click(form.querySelector('[data-part="propose"]'));
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /Choose the category, creator or course/);
+  assert.equal(calls.propose.length, 0);
+  await m.unmount();
+});
+
+test('the preview marks the rule that applies and what each scope offers', async () => {
+  const container = window.document.createElement('div');
+  window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(h(PreviewResult, { preview: previewFixture, t })));
+  assert.equal(container.querySelector('[data-part="preview-rate"]').textContent, '20.00%');
+  const offers = [...container.querySelectorAll('[data-scope]')].map((li) => [li.getAttribute('data-scope'), li.textContent]);
+  assert.match(offers[0][1], /Nothing here/);
+  assert.match(offers[2][1], /20\.00%/);
+  assert.match(offers[3][1], /Every creator.*30\.00%/);
+  await act(async () => root.unmount());
+  const again = createRoot(container);
+  await act(async () => again.render(h(PreviewResult, { preview: { ...previewFixture, applies: null }, t })));
+  assert.match(container.textContent, /the checkout would refuse the sale/);
+  await act(async () => again.unmount());
 });

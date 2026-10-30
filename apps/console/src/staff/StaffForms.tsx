@@ -23,7 +23,7 @@ import { StaffError } from './staff.source.js';
 import type { StaffMember, StaffSource, StaffStatus } from './staff.source.js';
 
 /**
- * The three things a register row can have done to it (S4-WEB-21): the add
+ * The three things a register row can have done to it (S4-WEB-25): the add
  * and edit sheet, the mark-left-or-on-leave dialog, and the delete dialog.
  *
  * Each takes the source and says what the server refused in the server's own

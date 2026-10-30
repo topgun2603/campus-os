@@ -1,5 +1,16 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, Length, Matches, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import { OpenOtpRequestDto } from '../open/open.dto';
 
 /** A code to a phone, for a creator's sign-up. The same shape as open learning's. */
@@ -32,6 +43,51 @@ export class CreatorSignupDto extends OpenOtpRequestDto {
   })
   @Matches(/^[0-9]{2}$/, { message: 'stateCode must be a two-digit GST state code, e.g. 29.' })
   stateCode!: string;
+}
+
+export const MARKET_ACCOUNTS = ['creator', 'learner'] as const;
+export type MarketAccount = (typeof MARKET_ACCOUNTS)[number];
+
+/**
+ * Signing in on the marketplace with a code asked for in the open learning
+ * tenant (POST /v1/auth/otp/request with its slug, or creator/signup/otp).
+ */
+export class CreatorSignInDto extends OpenOtpRequestDto {
+  @ApiProperty({ example: '123456' })
+  @IsString()
+  @Length(6, 6)
+  code!: string;
+
+  @ApiPropertyOptional({
+    enum: MARKET_ACCOUNTS,
+    default: 'creator',
+    description:
+      'Which account to sign in to when the phone holds both. A phone that holds only one is signed in ' +
+      'to that one whatever this says.',
+  })
+  @IsOptional()
+  @IsIn(MARKET_ACCOUNTS)
+  prefer?: MarketAccount;
+}
+
+export class CreatorSignInResultDto {
+  @ApiProperty()
+  accessToken!: string;
+
+  @ApiProperty()
+  refreshToken!: string;
+
+  @ApiProperty({ example: 900 })
+  expiresIn!: number;
+
+  @ApiProperty({ enum: MARKET_ACCOUNTS, description: 'Which account the tokens are for.' })
+  account!: MarketAccount;
+
+  @ApiProperty({ format: 'uuid' })
+  tenantId!: string;
+
+  @ApiProperty({ example: 'creator-0f3a9c21b7d4' })
+  tenantSlug!: string;
 }
 
 export class CreatorSignupResultDto {
@@ -88,4 +144,107 @@ export class CreatorProfileDto {
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
+
+  @ApiProperty({ type: String, nullable: true, description: 'A short introduction for learners. Null: none yet.' })
+  bio!: string | null;
+
+  @ApiProperty({ type: [String], example: ['Algebra', 'Geometry'], description: 'What they teach, at most eight.' })
+  subjects!: string[];
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'When the photograph last changed; null when there is none. Read it at GET /v1/creator/me/photo.',
+  })
+  photoUpdatedAt!: string | null;
+}
+
+/**
+ * What a creator may change about themselves. Absent fields are left as they
+ * are; `bio: null` or a blank bio clears it. The legal name and GST state are
+ * not here: they are what KYC and past bills of supply were made out from.
+ */
+export class UpdateCreatorProfileDto {
+  @ApiPropertyOptional({ example: 'Maths with Meera', description: 'What learners see on the marketplace.' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  displayName?: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 600, description: 'Null or blank clears it.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  bio?: string | null;
+
+  @ApiPropertyOptional({ type: [String], maxItems: 8, description: 'Replaces the list. Each at most 40 characters.' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  subjects?: string[];
+}
+
+/** The version of the below-threshold words a creator agrees to (ADR-0020). */
+export const TURNOVER_DECLARATION_VERSION = 'turnover-below-threshold-v1';
+
+export const TURNOVER_DECLARATION_TEXT =
+  'My aggregate turnover this financial year is below the GST registration threshold, and I am not ' +
+  'registered for GST. I will record my GSTIN here before I register or cross the threshold.';
+
+/**
+ * A creator's GST standing: a GSTIN, or the below-threshold declaration.
+ * Exactly one of the two.
+ */
+export class SetCreatorGstDto {
+  @ApiPropertyOptional({
+    example: '29ABCDE1234F1Z5',
+    description: 'The creator’s GSTIN, registered in the state they supply from. Sales are then tax invoices.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  gstin?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'True: the creator declares their turnover below the registration threshold, in the words of ' +
+      '`declarationText`. Sales are then bills of supply with no GST. Clears any GSTIN recorded.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  belowThreshold?: boolean;
+}
+
+export class CreatorGstDto {
+  @ApiProperty({
+    enum: ['registered', 'below_threshold', 'undeclared'],
+    description: 'undeclared: neither, and nothing can be sold until one of the two is recorded.',
+  })
+  status!: 'registered' | 'below_threshold' | 'undeclared';
+
+  @ApiPropertyOptional({ nullable: true, example: '29ABCDE1234F1Z5' })
+  gstin!: string | null;
+
+  @ApiProperty({ example: '29' })
+  stateCode!: string;
+
+  @ApiPropertyOptional({ nullable: true, format: 'date-time' })
+  declaredAt!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'turnover-below-threshold-v1' })
+  declarationVersion!: string | null;
+
+  @ApiProperty({ description: 'The words a below-threshold declaration agrees to, in this version.' })
+  declarationText!: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    enum: ['tax_invoice', 'bill_of_supply'],
+    description: 'What a learner who buys now is given. Null while undeclared.',
+  })
+  documentKind!: 'tax_invoice' | 'bill_of_supply' | null;
 }

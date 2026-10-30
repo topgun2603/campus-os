@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
+import { PageQuery } from '../common/paging';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
@@ -8,6 +9,7 @@ import {
   IsIn,
   IsInt,
   IsISO8601,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -31,7 +33,7 @@ import {
  */
 
 /** The five kinds the library's cards actually show, as 0034 constrains them. */
-export const CONTENT_KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint'] as const;
+export const CONTENT_KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint', 'text', 'quiz', 'assignment'] as const;
 export const CONTENT_ORIGINS = ['staff', 'student', 'ai', 'vendor'] as const;
 export const CONTENT_VISIBILITIES = ['school', 'network', 'premium'] as const;
 export const SCHOOL_REVIEW_STATES = ['pending', 'approved', 'rejected'] as const;
@@ -222,6 +224,15 @@ export class ContentSummary {
 }
 
 export const VIDEO_STATUSES = ['awaiting_upload', 'processing', 'ready', 'errored'] as const;
+
+/** A ready film's shape (S4-PUB-12, ADR-0024). */
+export const VIDEO_ORIENTATIONS = ['vertical', 'horizontal'] as const;
+
+/** Vertical when taller than wide; null while the size is unknown. */
+export function orientationOf(width: number | null | undefined, height: number | null | undefined): (typeof VIDEO_ORIENTATIONS)[number] | null {
+  if (!width || !height) return null;
+  return height > width ? 'vertical' : 'horizontal';
+}
 
 /** Where a Mux-hosted lesson is in processing. ADR-0013. */
 export class ContentVideoState {
@@ -595,6 +606,8 @@ export class PlaybackGrant {
 // ------------------------------------------------------------------ the course
 
 const CATEGORY_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** ISO 639 code, as the marketplace catalogue stores it (0167): "en", "hi", "kn". */
+const COURSE_LANGUAGE = /^[a-z]{2,3}$/;
 
 export class CreateCourse {
   @ApiProperty({ format: 'uuid', description: 'A course belongs to one campus.' })
@@ -643,6 +656,43 @@ export class CreateCourse {
   @IsOptional()
   @Matches(CATEGORY_SLUG, { message: 'categorySlug must be a lowercase slug' })
   categorySlug?: string;
+
+  @ApiPropertyOptional({
+    example: 'hi',
+    description:
+      'The language the course is taught in (S4-PUB-06), an ISO 639 code; English when ' +
+      'omitted. The marketplace shows it and filters by it once the course is approved.',
+  })
+  @IsOptional()
+  @Matches(COURSE_LANGUAGE, { message: 'language must be an ISO 639 code like en or hi' })
+  language?: string;
+}
+
+/**
+ * The course's own words, changed after it was made (S4-PUB-06). Each field is
+ * optional and only what is sent changes. On a course already offered to the
+ * network the change sends it back for review, as a lesson change does: the
+ * reviewer approved the title and summary learners were going to read.
+ */
+export class UpdateCourse {
+  @ApiPropertyOptional({ example: 'Spoken Hindi in 30 days', maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  @Matches(/\S/, { message: 'title must say something' })
+  title?: string;
+
+  @ApiPropertyOptional({ maxLength: 2000, nullable: true, description: 'Null or empty clears it.' })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @MaxLength(2000)
+  summary?: string | null;
+
+  @ApiPropertyOptional({ example: 'hi', description: 'An ISO 639 code.' })
+  @IsOptional()
+  @Matches(COURSE_LANGUAGE, { message: 'language must be an ISO 639 code like en or hi' })
+  language?: string;
 }
 
 export class SetCourseCategory {
@@ -741,6 +791,26 @@ export class PlaylistEntry {
     description: 'The section this lesson sits in, or null when the course is not sectioned.',
   })
   sectionTitle?: string | null;
+
+  @ApiPropertyOptional({
+    enum: VIDEO_STATUSES,
+    nullable: true,
+    description:
+      'Where the lesson’s film stands on the video service (S4-PUB-06), so an authoring ' +
+      'screen can show a film still processing or one that failed without asking lesson by ' +
+      'lesson. Null when the lesson is not hosted there. Set by GET /learning/courses/{id}.',
+  })
+  videoStatus?: (typeof VIDEO_STATUSES)[number] | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Why the film failed, when it did.' })
+  videoFailureReason?: string | null;
+
+  @ApiPropertyOptional({
+    enum: VIDEO_ORIENTATIONS,
+    nullable: true,
+    description: 'The film’s shape, once it is ready (S4-PUB-12): vertical is taller than wide. Null until the video service has measured it.',
+  })
+  orientation?: (typeof VIDEO_ORIENTATIONS)[number] | null;
 }
 
 export class CourseSummary {
@@ -773,6 +843,9 @@ export class CourseSummary {
 
   @ApiPropertyOptional({ nullable: true, example: 'coding-technology' })
   categorySlug?: string | null;
+
+  @ApiProperty({ example: 'en', description: 'The language it is taught in, an ISO 639 code (S4-PUB-06).' })
+  language!: string;
 
   @ApiProperty({ example: 4 })
   itemCount!: number;
@@ -859,6 +932,16 @@ export class OpenCourseDiscussion {
   topic?: string;
 }
 
+export class CourseStatusCounts {
+  @ApiProperty() draft!: number;
+  @ApiProperty() published!: number;
+  @ApiProperty() archived!: number;
+}
+
+export class CourseFacets {
+  @ApiProperty({ type: CourseStatusCounts }) status!: CourseStatusCounts;
+}
+
 export class CoursePage {
   @ApiProperty({ type: [CourseSummary] })
   items!: CourseSummary[];
@@ -871,7 +954,15 @@ export class CoursePage {
 
   @ApiProperty({ example: 12 })
   total!: number;
+
+  @ApiPropertyOptional({
+    type: CourseFacets,
+    description: 'How many courses each status would leave, with every other filter applied (S4-PUB-22).',
+  })
+  facets?: CourseFacets;
 }
+
+export const COURSE_SORTS = ['newest', 'oldest', 'title_asc', 'title_desc', 'lessons'] as const;
 
 export class CourseListQuery {
   @ApiPropertyOptional({ format: 'uuid' })
@@ -908,6 +999,43 @@ export class CourseListQuery {
   @Min(1)
   @Max(200)
   pageSize?: number;
+
+  @ApiPropertyOptional({
+    type: String,
+    example: 'draft,published',
+    description: 'Several statuses, comma separated (S4-PUB-22). With status, both apply.',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.split(',').map((v) => v.trim()).filter(Boolean) : value,
+  )
+  @IsIn(COURSE_STATUSES, { each: true })
+  statuses?: (typeof COURSE_STATUSES)[number][];
+
+  @ApiPropertyOptional({ example: 'en', description: 'The language the course is taught in.' })
+  @IsOptional()
+  @Matches(/^[a-z]{2,3}$/)
+  language?: string;
+
+  @ApiPropertyOptional({ example: 'school-subjects' })
+  @IsOptional()
+  @Matches(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+  @MaxLength(60)
+  categorySlug?: string;
+
+  @ApiPropertyOptional({ maxLength: 100, description: 'Words in the title or summary.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  @ApiPropertyOptional({
+    enum: COURSE_SORTS,
+    description: 'Without one: published first, then newest - the catalogue a teacher opens.',
+  })
+  @IsOptional()
+  @IsIn(COURSE_SORTS)
+  sort?: (typeof COURSE_SORTS)[number];
 }
 
 // --------------------------------------------------------------- the enrolment
@@ -1303,4 +1431,395 @@ export class LearningStreak {
     description: 'The last `days` days, oldest first, the last being today: the streak card’s dots.',
   })
   days!: LearningStreakDay[];
+}
+
+// ------------------------------------------------------------- text lessons
+
+/** A text lesson's body, as its author sends it (S4-API-31). */
+export class SetTextLesson {
+  @ApiProperty({
+    maxLength: 100000,
+    description:
+      'Markdown: headings, lists, tables, emphasis, links, code, and LaTeX formulas between $ signs. ' +
+      'Pictures are this lesson\'s own uploads, written ![alt](image:<id>). HTML, remote pictures and ' +
+      'links other than http, https and mailto are removed.',
+  })
+  @IsString()
+  @MaxLength(100000)
+  body!: string;
+}
+
+export class TextLessonImage {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ description: 'A short-lived link to the picture, as for a lesson\'s media.' })
+  url!: string;
+}
+
+export class TextLesson {
+  @ApiProperty({ format: 'uuid' })
+  contentItemId!: string;
+
+  @ApiProperty({ description: 'The sanitised Markdown. Empty for a lesson nobody has written yet.' })
+  body!: string;
+
+  @ApiProperty({ description: 'One more on every saved edit.' })
+  version!: number;
+
+  @ApiProperty()
+  wordCount!: number;
+
+  @ApiProperty({ type: [TextLessonImage], description: 'The pictures the body names, each with a link.' })
+  images!: TextLessonImage[];
+
+  @ApiProperty({ format: 'date-time', nullable: true })
+  updatedAt!: string | null;
+}
+
+export class SavedTextLesson extends TextLesson {
+  @ApiProperty({
+    description: 'What sanitising took out of what was sent: HTML tags, pictures that are not this lesson\'s, unsafe links.',
+  })
+  removed!: { html: number; images: number; links: number };
+}
+
+export class TextImageUploaded extends TextLessonImage {
+  @ApiProperty({ example: '![](image:01a1...)', description: 'What to put in the body to show it.' })
+  markdown!: string;
+}
+
+// ------------------------------------------------------------ course quizzes
+
+const QUESTION_KIND_VALUES = ['single', 'multiple', 'true_false', 'short'] as const;
+
+/** One question as its author sends and reads it (S4-API-32). Checked whole by quiz.ts. */
+export class CourseQuizQuestionInput {
+  @ApiPropertyOptional({ description: 'Kept across edits so per-question results follow it. Lowercase letters and digits.' })
+  id?: string;
+
+  @ApiProperty({ enum: QUESTION_KIND_VALUES, description: 'One right answer, several, true or false, or a short typed answer.' })
+  kind!: (typeof QUESTION_KIND_VALUES)[number];
+
+  @ApiProperty({ maxLength: 2000 })
+  prompt!: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 2000, description: 'Shown with the result, after an attempt.' })
+  explanation?: string | null;
+
+  @ApiPropertyOptional({ type: [String], description: 'single and multiple: 2 to 10 options.' })
+  options?: string[];
+
+  @ApiPropertyOptional({ type: [Number], description: 'single and multiple: the right options, by position from 0.' })
+  correctOptions?: number[];
+
+  @ApiPropertyOptional({ nullable: true, description: 'true_false: the answer.' })
+  correctAnswer?: boolean | null;
+
+  @ApiPropertyOptional({ type: [String], description: 'short: 1 to 20 accepted answers; case, spacing and a final full stop do not count.' })
+  acceptedAnswers?: string[];
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 10, default: 1 })
+  points?: number;
+}
+
+export class SetCourseQuiz {
+  @ApiProperty({ minimum: 0, maximum: 100, example: 60, description: 'The score that passes, in per cent.' })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  passMarkPct!: number;
+
+  @ApiPropertyOptional({ nullable: true, minimum: 1, maximum: 50, description: 'Attempts a learner has; none for as many as they like.' })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  maxAttempts?: number | null;
+
+  @ApiPropertyOptional({ default: false, description: 'Questions and options in a new order for each learner.' })
+  @IsOptional()
+  @IsBoolean()
+  shuffle?: boolean;
+
+  @ApiProperty({ type: [CourseQuizQuestionInput] })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(100)
+  questions!: CourseQuizQuestionInput[];
+}
+
+/** The quiz as its author edits it: the key included. */
+export class CourseQuizForAuthor {
+  @ApiProperty({ format: 'uuid' }) contentItemId!: string;
+  @ApiProperty({ description: '0 for a quiz nobody has written yet.' }) version!: number;
+  @ApiProperty() passMarkPct!: number;
+  @ApiPropertyOptional({ nullable: true }) maxAttempts!: number | null;
+  @ApiProperty() shuffle!: boolean;
+  @ApiProperty({ type: [CourseQuizQuestionInput] }) questions!: CourseQuizQuestionInput[];
+}
+
+export class CourseQuizOption {
+  @ApiProperty({ example: 'a' }) id!: string;
+  @ApiProperty() text!: string;
+}
+
+/** A question as a learner sees it: no key, no explanation. */
+export class CourseQuizLearnerQuestion {
+  @ApiProperty() id!: string;
+  @ApiProperty({ enum: QUESTION_KIND_VALUES }) kind!: (typeof QUESTION_KIND_VALUES)[number];
+  @ApiProperty() prompt!: string;
+  @ApiProperty({ type: [CourseQuizOption] }) options!: CourseQuizOption[];
+  @ApiProperty() points!: number;
+}
+
+export class CourseQuizBest {
+  @ApiProperty() scorePct!: number;
+  @ApiProperty() passed!: boolean;
+}
+
+export class CourseQuizForLearner {
+  @ApiProperty({ format: 'uuid' }) contentItemId!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty() passMarkPct!: number;
+  @ApiPropertyOptional({ nullable: true }) maxAttempts!: number | null;
+  @ApiProperty() attemptsUsed!: number;
+  @ApiPropertyOptional({ nullable: true, description: 'Null when there is no limit.' }) attemptsLeft!: number | null;
+  @ApiPropertyOptional({ type: CourseQuizBest, nullable: true }) best!: CourseQuizBest | null;
+  @ApiProperty({ type: [CourseQuizLearnerQuestion] }) questions!: CourseQuizLearnerQuestion[];
+}
+
+export class SubmitCourseQuizAttempt {
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    example: { q1: 'a', q2: ['a', 'c'], q3: true, q4: 'photosynthesis' },
+    description: 'By question id: an option id, a list of them, true or false, or the typed answer.',
+  })
+  @IsObject()
+  answers!: Record<string, unknown>;
+
+  @ApiProperty({ maxLength: 200, description: 'Stable across retries: a replay is the same attempt, counted once.' })
+  @IsString()
+  @MaxLength(200)
+  @Matches(/\S/)
+  idempotencyKey!: string;
+}
+
+export class CourseQuizRevealed {
+  @ApiProperty() id!: string;
+  @ApiProperty() right!: boolean;
+  @ApiPropertyOptional({ nullable: true, description: 'What was handed in.' }) yourAnswer!: unknown;
+  @ApiProperty({ type: [String] }) correctOptions!: string[];
+  @ApiPropertyOptional({ nullable: true }) correctAnswer!: boolean | null;
+  @ApiProperty({ type: [String] }) acceptedAnswers!: string[];
+  @ApiPropertyOptional({ nullable: true }) explanation!: string | null;
+}
+
+export class CourseQuizResult {
+  @ApiProperty({ format: 'uuid' }) attemptId!: string;
+  @ApiProperty() scorePct!: number;
+  @ApiProperty() earned!: number;
+  @ApiProperty() total!: number;
+  @ApiProperty() passed!: boolean;
+  @ApiPropertyOptional({ nullable: true }) attemptsLeft!: number | null;
+  @ApiProperty({ type: [CourseQuizRevealed], description: 'Each question: right or not, the key and the explanation.' })
+  questions!: CourseQuizRevealed[];
+}
+
+export class CourseQuizQuestionStat {
+  @ApiProperty() id!: string;
+  @ApiProperty() prompt!: string;
+  @ApiProperty({ description: 'Attempts that included it.' }) attempts!: number;
+  @ApiProperty({ description: 'Of those, answered right.' }) right!: number;
+}
+
+export class CourseQuizStats {
+  @ApiProperty({ description: 'Every attempt: the school\'s own learners and the network\'s.' }) attempts!: number;
+  @ApiProperty() passed!: number;
+  @ApiProperty({ type: [CourseQuizQuestionStat] }) questions!: CourseQuizQuestionStat[];
+}
+
+// -------------------------------------------------------- course assignments
+
+export const SUBMISSION_STATES = ['submitted', 'needs_work', 'passed'] as const;
+
+export class SetCourseAssignment {
+  @ApiProperty({
+    maxLength: 20000,
+    description: 'What to do, as Markdown - sanitised as a text lesson is. Pictures are this lesson\'s own uploads.',
+  })
+  @IsString()
+  @MaxLength(20000)
+  brief!: string;
+
+  @ApiPropertyOptional({ default: true, description: 'A learner may hand in words.' })
+  @IsOptional()
+  @IsBoolean()
+  acceptsText?: boolean;
+
+  @ApiPropertyOptional({ default: true, description: 'A learner may hand in files: PDF, Word, PowerPoint or pictures, up to 5 of 20 MB.' })
+  @IsOptional()
+  @IsBoolean()
+  acceptsFiles?: boolean;
+
+  @ApiPropertyOptional({ nullable: true, minimum: 1, maximum: 365, description: 'A suggestion shown to the learner; never enforced.' })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  suggestedDays?: number | null;
+}
+
+export class CourseAssignmentImage {
+  @ApiProperty() id!: string;
+  @ApiProperty({ description: 'A short-lived link.' }) url!: string;
+}
+
+export class CourseAssignmentForAuthor {
+  @ApiProperty({ format: 'uuid' }) contentItemId!: string;
+  @ApiProperty({ description: '0 for an assignment nobody has written yet.' }) version!: number;
+  @ApiProperty() brief!: string;
+  @ApiProperty() acceptsText!: boolean;
+  @ApiProperty() acceptsFiles!: boolean;
+  @ApiPropertyOptional({ nullable: true }) suggestedDays!: number | null;
+  @ApiProperty({ type: [CourseAssignmentImage] }) images!: CourseAssignmentImage[];
+}
+
+export class AssignmentHandedFile {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() contentType!: string;
+  @ApiProperty() size!: number;
+  @ApiProperty({ description: 'A short-lived link.' }) url!: string;
+}
+
+/** One round of a learner's work, as the learner reads it. */
+export class AssignmentRound {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() round!: number;
+  @ApiProperty({ enum: SUBMISSION_STATES }) state!: (typeof SUBMISSION_STATES)[number];
+  @ApiPropertyOptional({ nullable: true }) body!: string | null;
+  @ApiProperty({ type: [AssignmentHandedFile] }) files!: AssignmentHandedFile[];
+  @ApiProperty({ format: 'date-time' }) submittedAt!: string;
+  @ApiPropertyOptional({ nullable: true }) feedback!: string | null;
+  @ApiPropertyOptional({ nullable: true }) scorePct!: number | null;
+  @ApiPropertyOptional({ nullable: true, format: 'date-time' }) reviewedAt!: string | null;
+}
+
+export class CourseAssignmentForLearner {
+  @ApiProperty({ format: 'uuid' }) contentItemId!: string;
+  @ApiProperty() brief!: string;
+  @ApiProperty({ type: [CourseAssignmentImage] }) images!: CourseAssignmentImage[];
+  @ApiProperty() acceptsText!: boolean;
+  @ApiProperty() acceptsFiles!: boolean;
+  @ApiPropertyOptional({ nullable: true }) suggestedDays!: number | null;
+  @ApiProperty({ enum: ['not_started', ...SUBMISSION_STATES], description: 'Where this learner is: the latest round\'s state.' })
+  state!: 'not_started' | (typeof SUBMISSION_STATES)[number];
+  @ApiProperty({ type: [AssignmentRound], description: 'Every round, latest first.' }) rounds!: AssignmentRound[];
+}
+
+/** A submission in a teacher's inbox. A network learner is their order's buyer reference, nothing more (C6). */
+export class AssignmentInboxItem {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: ['school', 'network'] }) source!: 'school' | 'network';
+  @ApiProperty({ format: 'uuid' }) assignmentId!: string;
+  @ApiProperty() assignmentTitle!: string;
+  @ApiProperty({ description: 'A school\'s own learner by name; a network buyer by the buyer reference.' }) learner!: string;
+  @ApiProperty() round!: number;
+  @ApiProperty({ enum: SUBMISSION_STATES }) state!: (typeof SUBMISSION_STATES)[number];
+  @ApiProperty() fileCount!: number;
+  @ApiProperty({ format: 'date-time' }) submittedAt!: string;
+  @ApiPropertyOptional({ nullable: true, format: 'date-time' }) reviewedAt!: string | null;
+}
+
+export const INBOX_SORTS = ['waiting_first', 'newest', 'oldest', 'title'] as const;
+
+export class AssignmentInboxQuery extends PageQuery {
+  @ApiPropertyOptional({ enum: ['waiting', 'reviewed'], description: 'Waiting for review, or reviewed. Both when left out.' })
+  @IsOptional()
+  @IsIn(['waiting', 'reviewed'])
+  state?: 'waiting' | 'reviewed';
+
+  @ApiPropertyOptional({ type: String, example: 'submitted,needs_work', description: 'Several states, comma separated (S4-PUB-22).' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.split(',').map((v) => v.trim()).filter(Boolean) : value,
+  )
+  @IsIn(SUBMISSION_STATES, { each: true })
+  states?: (typeof SUBMISSION_STATES)[number][];
+
+  @ApiPropertyOptional({ enum: ['school', 'network'], description: 'A school\'s own learners, or marketplace buyers.' })
+  @IsOptional()
+  @IsIn(['school', 'network'])
+  source?: 'school' | 'network';
+
+  @ApiPropertyOptional({ format: 'date', description: 'Handed in on or after, India time.' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  from?: string;
+
+  @ApiPropertyOptional({ format: 'date', description: 'Handed in on or before, India time.' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  to?: string;
+
+  @ApiPropertyOptional({ enum: INBOX_SORTS, description: 'Defaults to waiting first, oldest waiting first.' })
+  @IsOptional()
+  @IsIn(INBOX_SORTS)
+  sort?: (typeof INBOX_SORTS)[number];
+}
+
+export class InboxStateCounts {
+  @ApiProperty() submitted!: number;
+  @ApiProperty() needs_work!: number;
+  @ApiProperty() passed!: number;
+}
+
+export class InboxSourceCounts {
+  @ApiProperty() school!: number;
+  @ApiProperty() network!: number;
+}
+
+export class InboxFacets {
+  @ApiProperty({ type: InboxStateCounts }) state!: InboxStateCounts;
+  @ApiProperty({ type: InboxSourceCounts }) source!: InboxSourceCounts;
+}
+
+export class AssignmentInboxPage {
+  @ApiProperty({ type: [AssignmentInboxItem] }) items!: AssignmentInboxItem[];
+  @ApiProperty() total!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() pageSize!: number;
+  @ApiProperty({ type: InboxFacets, description: 'Each count with every filter but its own.' }) facets!: InboxFacets;
+}
+
+export class AssignmentSubmissionDetail extends AssignmentInboxItem {
+  @ApiProperty() brief!: string;
+  @ApiPropertyOptional({ nullable: true }) body!: string | null;
+  @ApiProperty({ type: [AssignmentHandedFile] }) files!: AssignmentHandedFile[];
+  @ApiPropertyOptional({ nullable: true }) feedback!: string | null;
+  @ApiPropertyOptional({ nullable: true }) scorePct!: number | null;
+  @ApiPropertyOptional({ nullable: true }) reviewedBy!: string | null;
+}
+
+export class ReviewAssignmentSubmission {
+  @ApiProperty({ enum: ['passed', 'needs_work'] })
+  @IsIn(['passed', 'needs_work'])
+  decision!: 'passed' | 'needs_work';
+
+  @ApiPropertyOptional({ maxLength: 5000, description: 'Required when it needs work: what to change.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  feedback?: string;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 100 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  scorePct?: number;
 }

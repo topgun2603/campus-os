@@ -26,6 +26,8 @@ export function previewCourse(preview: NetworkPreview): CourseDetail {
     // Not the school's: the preview names neither, and the player reads neither.
     branchId: '',
     academicYear: '',
+    // Nor its language (S4-PUB-06): the player does not read it.
+    language: 'en',
     title: preview.courseTitle,
     status: 'published',
     itemCount: preview.lessons.length,

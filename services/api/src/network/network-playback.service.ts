@@ -8,7 +8,12 @@ import {
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
-import type { PlaybackGrant } from '../learning/learning.dto';
+import type { CourseAssignmentForLearner, CourseQuizForLearner, CourseQuizResult, PlaybackGrant, SubmitCourseQuizAttempt, TextLesson } from '../learning/learning.dto';
+import type { AttemptPlace } from '../learning/quizzes.service';
+import { QuizzesService } from '../learning/quizzes.service';
+import type { HandIn, SubmissionPlace } from '../learning/assignments.service';
+import { AssignmentsService } from '../learning/assignments.service';
+import { orientationOf } from '../learning/learning.dto';
 import { LessonMedia, LibraryService } from '../learning/library.service';
 import { OpenTenant } from '../open/open-tenant';
 import type {
@@ -30,6 +35,8 @@ export interface SellerLesson extends LessonMedia {
   title: string;
   description: string | null;
   kind: NetworkLesson['kind'];
+  video_width?: number | null;
+  video_height?: number | null;
 }
 
 interface ProgressRow {
@@ -77,6 +84,8 @@ export class NetworkPlaybackService {
     private readonly open: OpenTenant,
     private readonly store: NetworkStoreService,
     private readonly library: LibraryService,
+    private readonly quizzes: QuizzesService,
+    private readonly assignments: AssignmentsService,
   ) {}
 
   async lessons(userId: string, purchaseId: string): Promise<NetworkCourseLessons> {
@@ -99,6 +108,92 @@ export class NetworkPlaybackService {
     // The seller's media under the seller's tenant id; the grant names the
     // buyer's number, which is all the seller would ever see of them.
     return this.library.mintGrant(purchase.seller_tenant_id, contentItemId, purchase.buyer_ref, lesson);
+  }
+
+  /**
+   * A quiz of a course this learner bought (S4-API-32): the seller's
+   * questions without the key, and this learner's attempts, which are kept
+   * here in the open tenant beside their progress.
+   */
+  async quiz(userId: string, purchaseId: string, contentItemId: string): Promise<CourseQuizForLearner> {
+    const { def, place } = await this.quizPlace(userId, purchaseId, contentItemId);
+    return this.quizzes.viewAt(place, def);
+  }
+
+  /**
+   * Hands in an attempt at the seller's quiz, marked against the seller's
+   * key. The first pass finishes the lesson, as watching a film to the end
+   * does, through the same progress record.
+   */
+  async submitQuiz(userId: string, purchaseId: string, contentItemId: string, body: SubmitCourseQuizAttempt): Promise<CourseQuizResult> {
+    const { def, place } = await this.quizPlace(userId, purchaseId, contentItemId);
+    const { firstPass, ...result } = await this.quizzes.submitAt(place, def, body);
+    if (firstPass) {
+      await this.record(userId, purchaseId, {
+        packets: [
+          { contentItemId, completed: true, clientTs: new Date().toISOString(), idempotencyKey: `quiz-pass:${result.attemptId}` },
+        ],
+      });
+    }
+    return result;
+  }
+
+  /**
+   * An assignment of a course this learner bought (S4-API-33): the seller's
+   * brief, and this learner's rounds, kept here in the open tenant; the
+   * seller sees them by the order's buyer reference alone.
+   */
+  async assignment(userId: string, purchaseId: string, contentItemId: string): Promise<CourseAssignmentForLearner> {
+    const { purchase, def, place } = await this.assignmentPlace(userId, purchaseId, contentItemId);
+    return this.assignments.viewAt(place, def, purchase.seller_tenant_id);
+  }
+
+  async handInAssignment(userId: string, purchaseId: string, contentItemId: string, input: HandIn): Promise<CourseAssignmentForLearner> {
+    const { purchase, def, place } = await this.assignmentPlace(userId, purchaseId, contentItemId);
+    await this.assignments.handInAt(place, def, input);
+    return this.assignments.viewAt(place, def, purchase.seller_tenant_id);
+  }
+
+  private async assignmentPlace(userId: string, purchaseId: string, contentItemId: string) {
+    const purchase = await this.held(userId, purchaseId);
+    const lesson = (await this.seat(purchase)).find((l) => l.content_item_id === contentItemId);
+    if (!lesson || lesson.kind !== 'assignment') throw new NotFoundException('That lesson is not an assignment in this course.');
+    const def = await this.assignments.definition(purchase.seller_tenant_id, contentItemId);
+    const { tenantId } = await this.open.ids();
+    const place: SubmissionPlace = {
+      tenantId,
+      learnerId: userId,
+      assignmentId: contentItemId,
+      purchase: { id: purchase.id, sellerTenantId: purchase.seller_tenant_id, buyerRef: purchase.buyer_ref },
+    };
+    return { purchase, def, place };
+  }
+
+  private async quizPlace(userId: string, purchaseId: string, contentItemId: string) {
+    const purchase = await this.held(userId, purchaseId);
+    const lesson = (await this.seat(purchase)).find((l) => l.content_item_id === contentItemId);
+    if (!lesson || lesson.kind !== 'quiz') throw new NotFoundException('That lesson is not a quiz in this course.');
+    const def = await this.quizzes.definition(purchase.seller_tenant_id, contentItemId);
+    const { tenantId } = await this.open.ids();
+    const place: AttemptPlace = {
+      tenantId,
+      learnerId: userId,
+      quizId: contentItemId,
+      purchase: { id: purchase.id, sellerTenantId: purchase.seller_tenant_id },
+    };
+    return { purchase, def, place };
+  }
+
+  /**
+   * A text lesson of a course this learner bought (S4-API-31): its body, and
+   * links to its pictures, read under the seller's tenant id; the links name
+   * the buyer's number, as a playback grant does.
+   */
+  async text(userId: string, purchaseId: string, contentItemId: string): Promise<TextLesson> {
+    const purchase = await this.held(userId, purchaseId);
+    const lesson = (await this.seat(purchase)).find((l) => l.content_item_id === contentItemId);
+    if (!lesson || lesson.kind !== 'text') throw new NotFoundException('That lesson is not a text lesson in this course.');
+    return this.library.textOf(purchase.seller_tenant_id, contentItemId, purchase.buyer_ref);
   }
 
   /**
@@ -278,7 +373,8 @@ export async function sellerCourseLessons(client: PoolClient, courseId: string):
     `SELECT ci.content_item_id, ci.position, ci.section_title, ci.is_required,
             ci.locked_until_previous_complete, c.title, c.description, c.kind,
             c.duration_seconds, c.media_key, c.media_content_type,
-            v.status AS video_status, v.failure_reason AS video_failure_reason, v.playback_id
+            v.status AS video_status, v.failure_reason AS video_failure_reason, v.playback_id,
+            v.width AS video_width, v.height AS video_height
        FROM course_item ci
        JOIN content_item c ON c.id = ci.content_item_id
        LEFT JOIN content_video v ON v.content_item_id = c.id
@@ -315,6 +411,7 @@ export function toLesson(lesson: SellerLesson, progress: NetworkLessonProgress |
     required: lesson.is_required,
     lockedUntilPreviousComplete: lesson.locked_until_previous_complete,
     hasMedia: hasMedia(lesson),
+    orientation: orientationOf(lesson.video_width, lesson.video_height),
     progress: progress ?? null,
   };
 }

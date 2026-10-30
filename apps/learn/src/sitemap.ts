@@ -20,6 +20,7 @@ export async function buildSitemap(opts?: ApiOptions, maxPages = 21): Promise<Si
   const out: SitemapEntry[] = [
     { url: absolute('/'), changeFrequency: 'daily', priority: 1 },
     { url: absolute('/search'), changeFrequency: 'daily', priority: 0.6 },
+    { url: absolute('/teach'), changeFrequency: 'weekly', priority: 0.5 },
   ];
   const categories = await listCategories({ ...opts, revalidate: 3600 });
   if (categories.kind === 'ok') {

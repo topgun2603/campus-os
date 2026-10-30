@@ -44,6 +44,7 @@ class SignInState {
     this.open = false,
     this.fullName = '',
     this.adultConfirmed = false,
+    this.returning = false,
   });
 
   final SignInStep step;
@@ -76,6 +77,12 @@ class SignInState {
   /// ticked on the form. Open sign-in only; sent as the API's adultConfirmed.
   final bool adultConfirmed;
 
+  /// Signing back in to an open account that already exists (S4-MOB-11):
+  /// only a phone and its code, through the same OTP door a school uses, on
+  /// the open learning tenant. Nothing is created and nothing is confirmed
+  /// again - the name and the 18+ declaration were given at sign-up.
+  final bool returning;
+
   SignInState copyWith({
     SignInStep? step,
     String? tenantSlug,
@@ -99,6 +106,7 @@ class SignInState {
     open: open,
     fullName: fullName ?? this.fullName,
     adultConfirmed: adultConfirmed ?? this.adultConfirmed,
+    returning: returning,
   );
 }
 
@@ -136,11 +144,15 @@ class SignInController extends Notifier<SignInState> {
 
   /// Starts the learning app's sign-in: no school to name, straight to the
   /// form.
-  void beginOpen() {
-    state = const SignInState(
+  ///
+  /// [returning] is the "I already have an account" path: a phone and a
+  /// code, and no form.
+  void beginOpen({bool returning = false}) {
+    state = SignInState(
       step: SignInStep.phone,
       tenantSlug: openTenantSlug,
       open: true,
+      returning: returning,
     );
   }
 
@@ -193,13 +205,15 @@ class SignInController extends Notifier<SignInState> {
       state = state.copyWith(error: () => SignInError.phoneInvalid);
       return;
     }
-    if (state.open && name.trim().isEmpty) {
+    if (state.open && !state.returning && name.trim().isEmpty) {
       state = state.copyWith(error: () => SignInError.nameMissing);
       return;
     }
     // The button is disabled until it is ticked; this is the floor under it.
-    if (state.open && !state.adultConfirmed) return;
-    if (state.open) state = state.copyWith(fullName: name.trim());
+    if (state.open && !state.returning && !state.adultConfirmed) return;
+    if (state.open && !state.returning) {
+      state = state.copyWith(fullName: name.trim());
+    }
     await _send(phone);
   }
 
@@ -212,7 +226,7 @@ class SignInController extends Notifier<SignInState> {
   Future<void> _send(String phone) async {
     state = state.copyWith(busy: true, error: () => null);
     try {
-      final seconds = state.open
+      final seconds = state.open && !state.returning
           ? await _gateway.requestOpenCode(phone: phone)
           : await _gateway.requestOtp(
               tenantSlug: state.tenantSlug,
@@ -226,6 +240,7 @@ class SignInController extends Notifier<SignInState> {
         open: state.open,
         fullName: state.fullName,
         adultConfirmed: state.adultConfirmed,
+        returning: state.returning,
         codeExpiresAt: now.add(Duration(seconds: seconds)),
         resendAt: now.add(resendAfter),
       );
@@ -266,7 +281,7 @@ class SignInController extends Notifier<SignInState> {
 
     state = state.copyWith(busy: true, error: () => null);
     try {
-      final pair = state.open
+      final pair = state.open && !state.returning
           ? await _gateway.signUpOpen(
               phone: state.phone,
               code: code,
@@ -282,7 +297,7 @@ class SignInController extends Notifier<SignInState> {
       // first-run card points the new parent to "Add your child" until they
       // add one or say "not now" (S4-MOB-03). The person's, so sign-out
       // removes it.
-      if (state.open) {
+      if (state.open && !state.returning) {
         await ref
             .read(keyValueStoreProvider)
             .write(StoreKeys.learnFirstRun, 'add-child');

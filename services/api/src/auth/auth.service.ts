@@ -66,7 +66,7 @@ export class AuthService {
    */
   async requestOtp(tenantSlug: string, phone: string): Promise<void> {
     const tenantId = await this.tenantIdFor(tenantSlug);
-    const code = generateOtpCode();
+    const code = generateOtpCode(phone);
     const codeHash = await hashPassword(code);
 
     const sent = await this.db.mutateAsTenant({ tenantId }, async (client, audit) => {

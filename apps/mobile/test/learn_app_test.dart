@@ -8,6 +8,7 @@ import 'package:ai_school_mobile/src/learn_app/learn_course_parts.dart';
 import 'package:ai_school_mobile/src/learn_app/learn_home.dart';
 import 'package:ai_school_mobile/src/learn_app/learn_sign_in.dart';
 import 'package:ai_school_mobile/src/learn_app/welcome_screen.dart';
+import 'package:ai_school_mobile/src/learn_app/you_tab.dart';
 import 'package:ai_school_mobile/src/store.dart';
 import 'package:ai_school_mobile/src/theme/ais_tokens.dart';
 import 'package:ai_school_mobile/src/theme/theme.dart';
@@ -192,6 +193,62 @@ void main() {
       expect(find.byType(LearnHome), findsOneWidget);
       final kept = Session.decode(store.values[StoreKeys.session]);
       expect(kept?.tenantSlug, 'open-learning');
+    });
+
+    testWidgets('a returning learner signs in with a phone and a code only', (
+      tester,
+    ) async {
+      final store = MemoryKeyValueStore();
+      final auth = FakeAuthGateway();
+      await pumpApp(tester, Flavor.learn, store: store, auth: auth);
+      await tester.tap(find.byKey(const Key('welcome-sign-in')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Welcome back'), findsOneWidget);
+      // Nothing to fill but the number: the name and the 18+ declaration
+      // were given at sign-up.
+      expect(find.byKey(const Key('name-field')), findsNothing);
+      expect(find.byKey(const Key('adult-confirm')), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const Key('phone-field')),
+        '98765 43210',
+      );
+      await send(tester);
+      // The OTP door a school uses, on the open tenant; no sign-up.
+      expect(auth.requests.single, (
+        tenantSlug: 'open-learning',
+        phone: '+919876543210',
+      ));
+      expect(auth.openRequests, isEmpty);
+
+      await tester.enterText(find.byKey(const Key('code-field')), '123456');
+      await tester.tap(find.byKey(const Key('code-verify')));
+      await tester.pumpAndSettle();
+      expect(auth.verifications, ['123456']);
+      expect(auth.openSignUps, isEmpty, reason: 'nothing is created');
+      expect(find.byType(LearnHome), findsOneWidget);
+      expect(
+        store.values[StoreKeys.learnFirstRun],
+        isNull,
+        reason: 'a returning parent is not shown the first-run card',
+      );
+    });
+
+    testWidgets('each form links to the other', (tester) async {
+      await pumpApp(tester, Flavor.learn);
+      await pastWelcome(tester);
+      expect(find.byKey(const Key('name-field')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('sign-in-switch')));
+      await tester.tap(find.byKey(const Key('sign-in-switch')));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.byKey(const Key('name-field')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('sign-in-switch')));
+      await tester.tap(find.byKey(const Key('sign-in-switch')));
+      await tester.pumpAndSettle();
+      expect(find.text('Create your account'), findsOneWidget);
+      expect(find.byKey(const Key('name-field')), findsOneWidget);
     });
 
     testWidgets('the API refusing an unconfirmed sign-up is shown in its '
@@ -412,6 +469,81 @@ void main() {
       expect(find.byType(NavigationBar), findsNothing);
       // No ink header band: the home leads with the learner's own greeting.
       expect(find.text('Your learning'), findsOneWidget);
+    });
+
+    testWidgets('one top bar stays fixed over every tab', (tester) async {
+      await boot(tester);
+      final home = tester.getRect(find.byKey(const Key('learn-app-bar')));
+      expect(home.top, 0);
+      for (final id in ['explore', 'you', 'home']) {
+        await tester.tap(find.byKey(Key('tab-$id')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('learn-app-bar')), findsOneWidget);
+        expect(
+          tester.getRect(find.byKey(const Key('learn-app-bar'))),
+          home,
+          reason: 'the bar does not move with the tab',
+        );
+      }
+      // Search goes to Explore; the face goes to You.
+      await tester.tap(find.byKey(const Key('learn-search')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('explore')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('learn-avatar')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('you')), findsOneWidget);
+    });
+
+    testWidgets('the drawer reaches every tab and the pages behind You', (
+      tester,
+    ) async {
+      final auth = FakeAuthGateway();
+      await pumpApp(
+        tester,
+        Flavor.learn,
+        store: MemoryKeyValueStore({StoreKeys.session: storedSession()}),
+        learn: FakeLearnGateway(catalogueValue: catalogue),
+        auth: auth,
+      );
+      Future<void> open() async {
+        await tester.tap(find.byKey(const Key('learn-menu')));
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      expect(find.byKey(const Key('learn-drawer')), findsOneWidget);
+      for (final id in [
+        'drawer-home',
+        'drawer-explore',
+        'drawer-shorts',
+        'drawer-you',
+        'drawer-purchases',
+        'drawer-family',
+        'drawer-schools',
+        'drawer-privacy',
+        'drawer-sign-out',
+      ]) {
+        expect(find.byKey(Key(id)), findsOneWidget, reason: id);
+      }
+      await tester.tap(find.byKey(const Key('drawer-explore')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('learn-drawer')), findsNothing);
+      expect(find.byKey(const Key('explore')), findsOneWidget);
+
+      await open();
+      await tester.ensureVisible(find.byKey(const Key('drawer-privacy')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('drawer-privacy')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PrivacyScreen), findsOneWidget);
+      await tester.tap(find.byType(LearnBackButton));
+      await tester.pumpAndSettle();
+
+      await open();
+      await tester.ensureVisible(find.byKey(const Key('drawer-sign-out')));
+      await tester.tap(find.byKey(const Key('drawer-sign-out')));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomeScreen), findsOneWidget);
     });
 
     testWidgets('each tab is a named, selectable button a thumb can hit', (

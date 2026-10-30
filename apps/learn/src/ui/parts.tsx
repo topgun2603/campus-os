@@ -3,7 +3,7 @@
  * Server components: plain markup, so a page is complete HTML before any
  * JavaScript arrives. Motion comes from the client wrappers in ./motion.
  */
-import { ArrowRight, BookOpen, Library, Lock, Play, SearchX, TriangleAlert, WifiOff, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BookOpen, Library, Lock, Play, SearchX, Star, TriangleAlert, WifiOff, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Strings } from '../i18n.ts';
 import { languageName } from '../i18n.ts';
@@ -110,6 +110,13 @@ export function CourseCard({ course, t }: { course: MarketCourse; t: Strings }) 
         <p className="truncate text-sm text-muted-foreground">
           {t.by} <span className="font-semibold text-foreground/85">{course.seller.name}</span>
         </p>
+        {course.ratingCount && course.ratingAverage ? (
+          <p className="flex items-center gap-1 text-sm" data-part="rating">
+            <span className="font-extrabold tabular-nums">{course.ratingAverage.toFixed(1)}</span>
+            <Star className="size-4 text-cta" fill="currentColor" strokeWidth={0} aria-hidden="true" />
+            <span className="text-xs text-muted-foreground tabular-nums">({course.ratingCount.toLocaleString('en-IN')})</span>
+          </p>
+        ) : null}
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted-foreground">
           <span>{t.lessons(course.lessonCount)}</span>
           {course.classLabel ? (

@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg';
 import type { AuditRecorder } from '../database/audit';
 import { rupees } from '../finance/finance.service';
 import { recordDiscussionSeats } from '../chat/course-discussion';
+import { creatorKycBlock } from './creator-kyc-gate';
 
 /**
  * What happens to a course order when the money moves.
@@ -85,9 +86,11 @@ export class CourseSalesService {
       branchId: order.branch_id,
       summary:
         `${rupees(Number(order.total_paise))} received for ${order.seats} ` +
-        `seat${order.seats === 1 ? '' : 's'}; tax invoice ${invoice.number}`,
+        `seat${order.seats === 1 ? '' : 's'}; ` +
+        `${order.supplier_unregistered ? 'bill of supply' : 'tax invoice'} ${invoice.number}`,
       after: {
         invoiceNumber: invoice.number,
+        ...(order.supplier_unregistered ? { documentKind: 'bill_of_supply', supplierUnregistered: true } : {}),
         supplierGstin: particulars?.supplier_gstin ?? null,
         placeOfSupply: particulars?.place_of_supply ?? null,
         pricePaise: Number(order.price_paise),
@@ -118,6 +121,28 @@ export class CourseSalesService {
       { entityType: 'course', entityId: order.course_id, branchId: order.branch_id },
       `payment for order ${orderId}`,
     );
+
+    /*
+     * A creator whose KYC lapsed after the learner's order reached the
+     * aggregator (S4-PAY-04). The checkout refuses up to the moment the order
+     * is handed out (PaymentsService.placeOrder); after that the learner can
+     * still pay it. The money is captured and must not be lost, and the
+     * order's transfer already names the creator's own linked account, so it
+     * went nowhere of the platform's - but whether it should stand is a
+     * person's decision, so it is said loudly in the creator's trail.
+     */
+    const lapsed = await creatorKycBlock(client);
+    if (lapsed) {
+      audit({
+        action: 'course_order.paid_while_creator_kyc_lapsed',
+        entityType: 'course_order',
+        entityId: orderId,
+        branchId: order.branch_id,
+        summary: `Paid while the creator’s KYC is ${lapsed}; review for a refund`,
+        after: { kycState: lapsed, totalPaise: Number(order.total_paise) },
+      });
+      this.logger.warn(`Course order ${orderId} was paid while its creator's KYC is ${lapsed}.`);
+    }
 
     if (granted.alreadyHeld) {
       /*
@@ -267,9 +292,14 @@ export class CourseSalesService {
         entityId: orderId,
         branchId: order.branch_id,
         summary:
-          `No credit note: ${order.invoice_number} is an exempt sale's bill of supply, ` +
-          'which charged no tax to reverse',
-        after: { againstInvoiceNumber: order.invoice_number, gstRateBp: order.gst_rate_bp },
+          `No credit note: ${order.invoice_number} is a bill of supply - ` +
+          (order.supplier_unregistered ? 'an unregistered creator’s sale' : 'an exempt sale') +
+          ' - which charged no tax to reverse',
+        after: {
+          againstInvoiceNumber: order.invoice_number,
+          gstRateBp: order.gst_rate_bp,
+          supplierUnregistered: order.supplier_unregistered,
+        },
       });
     }
 
@@ -382,7 +412,13 @@ export class CourseSalesService {
     client: PoolClient,
     order: OrderRow,
   ): Promise<{ seriesId: string; serial: number; number: string }> {
-    const supply = order.gst_rate_bp > 0 ? 'taxable' : 'exempt';
+    // An unregistered creator's sale is a bill of supply on their own series
+    // (0161, ADR-0020); 0161's trigger refuses any other series for it.
+    const supply = order.supplier_unregistered
+      ? 'bill_of_supply'
+      : order.gst_rate_bp > 0
+        ? 'taxable'
+        : 'exempt';
 
     const find = () =>
       client.query<{ id: string }>(
@@ -482,7 +518,7 @@ const ORDER_COLUMNS = `id, tenant_id, branch_id, course_id, kind, buyer_user_id,
                        student_ids, seats, price_paise, gst_rate_bp, tax_paise, total_paise,
                        creator_paise, school_paise, split_state, status, invoice_number,
                        network_buyer_ref, commission_paise, commission_tax_paise,
-                       commission_account_ref`;
+                       commission_account_ref, supplier_unregistered`;
 
 interface OrderRow {
   id: string;
@@ -507,6 +543,7 @@ interface OrderRow {
   commission_paise: string;
   commission_tax_paise: string;
   commission_account_ref: string | null;
+  supplier_unregistered: boolean;
 }
 
 /**

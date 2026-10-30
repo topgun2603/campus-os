@@ -312,7 +312,22 @@ function CodeStep({ t, sent, purpose, verifyLabel, onBack, onVerify, where }: {
 
 // ---------------------------------------------------------------- sign in
 
-export function SignInFlow({ locale, next, expired = false }: { locale: Locale; next: string; expired?: boolean }) {
+/** Sign-up from sign-in keeps where they were going, and that they came to teach. */
+export function signUpHref(next: string, as: 'learner' | 'teacher'): string {
+  const q = new URLSearchParams();
+  if (as === 'teacher') q.set('as', 'teacher');
+  if (next !== '/') q.set('next', next);
+  const qs = q.toString();
+  return qs ? `/sign-up?${qs}` : '/sign-up';
+}
+
+/**
+ * `as` is which account the visitor came for. A number that holds both a
+ * learner and a teacher account signs in to that one; a number that holds
+ * one signs in to it whatever `as` says, and a teacher with nowhere better to
+ * go lands in the studio.
+ */
+export function SignInFlow({ locale, next, expired = false, as = 'learner' }: { locale: Locale; next: string; expired?: boolean; as?: 'learner' | 'teacher' }) {
   const t = stringsFor(locale);
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [digits, setDigits] = useState('');
@@ -333,7 +348,7 @@ export function SignInFlow({ locale, next, expired = false }: { locale: Locale; 
           footer={
             <p className="mt-8 text-center text-sm text-muted-foreground">
               {t.noAccount}{' '}
-              <a href={next === '/' ? '/sign-up' : `/sign-up?next=${encodeURIComponent(next)}`} className="font-bold text-primary underline-offset-4 hover:underline">
+              <a href={signUpHref(next, as)} className="font-bold text-primary underline-offset-4 hover:underline">
                 {t.createAccount}
               </a>
             </p>
@@ -350,9 +365,9 @@ export function SignInFlow({ locale, next, expired = false }: { locale: Locale; 
           verifyLabel={t.verify}
           onBack={() => setStep('phone')}
           onVerify={async (code) => {
-            const r = await postJson('/api/auth/sign-in', { phone: sent.phone, code });
+            const r = await postJson<{ kind?: string }>('/api/auth/sign-in', { phone: sent.phone, code, as });
             if (!r.ok) return r.error;
-            window.location.assign(next);
+            window.location.assign(r.data.kind === 'teacher' && next === '/' ? '/studio' : next);
             return null;
           }}
         />
@@ -712,7 +727,8 @@ function DetailsStep({ t, details, setDetails, errors, setErrors, onSent, next }
 
 // ---------------------------------------------------------------- sign out
 
-export function SignOutButton({ label, className, variant = 'ghost' }: { label: string; className?: string; variant?: 'ghost' | 'outline' }) {
+/** Signs out, then goes to `to` - home, or a sign-in for the other account on the same number. */
+export function SignOutButton({ label, className, variant = 'ghost', to = '/' }: { label: string; className?: string; variant?: 'ghost' | 'outline' | 'default'; to?: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <Button
@@ -724,7 +740,7 @@ export function SignOutButton({ label, className, variant = 'ghost' }: { label: 
       onClick={() => {
         setBusy(true);
         // Signed out either way: the route clears the cookies even when the API is down.
-        void postJson('/api/auth/sign-out', {}).then(() => window.location.assign('/'));
+        void postJson('/api/auth/sign-out', {}).then(() => window.location.assign(to));
       }}
     >
       {busy ? <Spinner className="size-4" /> : null}

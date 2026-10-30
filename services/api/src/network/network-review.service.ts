@@ -12,7 +12,7 @@ import { currentContext } from '../database/tenant-context';
 import type { RequestContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { OpenTenant } from '../open/open-tenant';
-import { assertCreatorCanSell, creatorKycBlock } from '../payments/creator-kyc-gate';
+import { assertCreatorSeller, creatorSeller, creatorSellerGaps } from '../payments/creator-seller';
 import { campusGst } from '../tax/gstin';
 import type { NetworkListingStatus, NetworkReview, NetworkReviewQuery } from './network.dto';
 
@@ -32,11 +32,13 @@ export async function networkSellerGaps(
   supply: 'taxable' | 'exempt',
   sellerKind: SellerKind = 'school',
 ): Promise<string[]> {
-  // A creator has no campus GSTIN to hold (a bill of supply below the
-  // threshold, ADR-0020) and gets no invoice series at sign-up. Their readiness
-  // is the KYC state machine, which S4-PAY-01 gates the listing and every
-  // checkout with, here and by 0160's trigger beneath it.
-  if (sellerKind === 'creator') return (await creatorKycBlock(client)) ? ['creator_kyc'] : [];
+  // A creator's branch of C4 (S4-PAY-04, ADR-0020): KYC active, and a GSTIN or
+  // the below-threshold declaration - and no GST charged without a GSTIN. No
+  // series gap: the checkout opens the creator's own on their first sale.
+  if (sellerKind === 'creator') {
+    const seller = await creatorSeller(client, branchId);
+    return seller ? creatorSellerGaps(seller, supply === 'taxable' ? 1 : 0) : [];
+  }
   const gaps: string[] = [];
   const campus = await campusGst(client, branchId);
   if (!campus.gstin) gaps.push('gstin');
@@ -55,6 +57,8 @@ export async function networkSellerGaps(
 
 const GAP_WORDS: Record<string, string> = {
   creator_kyc: 'your creator KYC to be active - PAN, bank and a verified Route linked account',
+  creator_gst: 'your GSTIN, or a declaration that your turnover is below the GST registration threshold',
+  creator_gstin_to_charge_gst: 'a GSTIN to charge GST under - without one, price the course with no GST',
   gstin: 'a GSTIN for this campus',
   payout_account: 'an active payout account with the aggregator, which needs its KYC finished',
   invoice_series: 'an invoice series for this year',
@@ -83,6 +87,7 @@ interface ListingRow {
   subject_label: string | null;
   lessons: string;
   seller_name: string;
+  language: string;
 }
 
 interface ReviewRow {
@@ -367,8 +372,9 @@ export class NetworkReviewService {
         return row;
       }
       if (row.network_review_state !== 'pending') throw new StaleReview();
-      // A creator whose KYC lapsed since submitting is not put on the shelf.
-      await assertCreatorCanSell(client);
+      // A creator whose KYC lapsed, or whose GST standing changed, since
+      // submitting is not put on the shelf (S4-PAY-01, S4-PAY-04).
+      await assertCreatorSeller(client, row.branch_id, row.gst_rate_bp);
 
       await client.query(
         `UPDATE course_listing
@@ -396,9 +402,9 @@ export class NetworkReviewService {
           `INSERT INTO network_catalogue_entry
              (tenant_id, branch_id, seller_tenant_id, seller_name, seller_listing_id,
               seller_course_id, revision, review_id, title, summary, class_label, subject_label,
-              lesson_count, price_paise, gst_rate_bp, seller_kind, category_slug, status)
+              lesson_count, price_paise, gst_rate_bp, seller_kind, category_slug, language, status)
            VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                   $13, $14, $15, $16, 'listed')
+                   $13, $14, $15, $16, $17, 'listed')
            ON CONFLICT (tenant_id, seller_tenant_id, seller_listing_id) DO UPDATE
               SET seller_name = excluded.seller_name, seller_course_id = excluded.seller_course_id,
                   revision = excluded.revision, review_id = excluded.review_id,
@@ -406,7 +412,8 @@ export class NetworkReviewService {
                   class_label = excluded.class_label, subject_label = excluded.subject_label,
                   lesson_count = excluded.lesson_count, price_paise = excluded.price_paise,
                   gst_rate_bp = excluded.gst_rate_bp, seller_kind = excluded.seller_kind,
-                  category_slug = excluded.category_slug, status = 'listed',
+                  category_slug = excluded.category_slug, language = excluded.language,
+                  status = 'listed',
                   listed_at = CASE WHEN network_catalogue_entry.status = 'listed'
                                    THEN network_catalogue_entry.listed_at ELSE now() END,
                   status_changed_at = now()
@@ -428,6 +435,7 @@ export class NetworkReviewService {
             listing.gst_rate_bp,
             listing.seller_kind,
             listing.category_slug,
+            listing.language,
           ],
         );
         await client.query(
@@ -604,7 +612,7 @@ async function listingRow(
             c.title, c.summary, c.status AS course_status,
             cl.name AS class_label, s.name AS subject_label,
             (SELECT count(*) FROM course_item ci WHERE ci.course_id = c.id) AS lessons,
-            c.category_slug,
+            c.category_slug, c.language,
             (SELECT t.name FROM tenant t) AS seller_name,
             (SELECT CASE WHEN t.kind = 'creator' THEN 'creator' ELSE 'school' END FROM tenant t) AS seller_kind
        FROM course_listing l

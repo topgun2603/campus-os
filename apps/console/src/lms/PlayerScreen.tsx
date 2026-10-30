@@ -23,7 +23,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { isOffline } from './LibraryPanel.js';
-import { canPlayHls, loadHlsJs, type HlsInstance, type HlsLoader } from './hls.js';
+import { loadHlsJs, preferHlsJs, type HlsInstance, type HlsLoader } from './hls.js';
 import { LmsError } from './lms.source.js';
 import type { CourseDetail, CourseLearner } from './courses.source.js';
 import {
@@ -731,7 +731,7 @@ function LessonPane({
   const src = media.state === 'ready' ? (resolveUrl ? resolveUrl(media.grant.url) : media.grant.url) : undefined;
   // A Mux stream in a browser that cannot play HLS itself goes through hls.js,
   // attached to this same <video>, so captions, keys and progress are unchanged.
-  const viaHls = media.state === 'ready' && media.grant.provider === 'mux' && !canPlayHls();
+  const viaHls = media.state === 'ready' && media.grant.provider === 'mux' && preferHlsJs();
   const [hlsUnsupported, setHlsUnsupported] = useState(false);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;

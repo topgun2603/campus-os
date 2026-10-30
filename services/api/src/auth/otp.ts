@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomInt } from 'node:crypto';
+import { fixedOtpFor, isFixedOtpPhone } from './dev-fixed-otp';
 
 /** Six digits, which is what people expect to be asked to type from an SMS. */
 export const OTP_LENGTH = 6;
@@ -20,7 +21,10 @@ export const OTP_REQUEST_WINDOW_MINUTES = 15;
  * Math.random is not a cryptographic source, and taking a modulus of random
  * bytes biases the low codes. randomInt rejects and redraws to stay uniform.
  */
-export function generateOtpCode(): string {
+export function generateOtpCode(phone?: string): string {
+  // Local-testing demo numbers only (S4-API-24); refused at boot in production.
+  const fixed = phone ? fixedOtpFor(phone) : undefined;
+  if (fixed) return fixed;
   return String(randomInt(0, 10 ** OTP_LENGTH)).padStart(OTP_LENGTH, '0');
 }
 
@@ -80,6 +84,11 @@ export class LoggingOtpSender extends OtpSender {
       );
     }
     LoggingOtpSender.recent.set(message.phone, message.code);
+    if (isFixedOtpPhone(message.phone)) {
+      // The fixed code is known to the developer and is never written to a log.
+      this.logger.log(`OTP sent to ${message.phone} (fixed demo code, not logged)`);
+      return Promise.resolve();
+    }
     this.logger.log(`OTP for ${message.phone}: ${message.code} (valid ${message.expiresInSeconds}s)`);
     return Promise.resolve();
   }

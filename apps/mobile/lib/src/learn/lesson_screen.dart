@@ -18,7 +18,9 @@ import 'learn_gateway.dart';
 import 'learn_models.dart';
 import 'learn_providers.dart';
 import 'learn_widgets.dart';
+import 'community/community_widgets.dart';
 import 'learner.dart';
+import 'lessons/lesson_views.dart';
 import 'lesson_video.dart';
 import 'progress_queue.dart';
 
@@ -125,11 +127,37 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     super.dispose();
   }
 
+  /// The lessons shown rather than played: they have nothing to stream.
+  static const _shown = {
+    LessonKind.text,
+    LessonKind.quiz,
+    LessonKind.assignment,
+  };
+
   Future<void> _load({Duration? resumeAt}) async {
     setState(() {
       _loading = true;
       _error = null;
     });
+    // The course says what kind of lesson this is. One that is read,
+    // answered or handed in has nothing to stream, so no grant is asked for.
+    // A course that cannot be read leaves the question to the grant.
+    final courseId = widget.courseId;
+    if (courseId != null) {
+      try {
+        final course = await ref.read(courseProvider(courseId).future);
+        final here = course.lessons.where(
+          (x) => x.contentItemId == widget.contentItemId,
+        );
+        if (here.isNotEmpty && _shown.contains(here.first.kind)) {
+          if (mounted) setState(() => _loading = false);
+          return;
+        }
+      } on Object {
+        // Asked of the grant below.
+      }
+      if (!mounted) return;
+    }
     final LessonVideo video;
     try {
       final grant = await ref
@@ -202,6 +230,38 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     }
     _wasPlaying = video.isPlaying;
     setState(() {});
+  }
+
+  /// A lesson finished on this screen without a film: read, passed, opened.
+  void _finish() {
+    if (!mounted || _completed) return;
+    setState(() => _completed = true);
+    _record(flush: true);
+  }
+
+  /// The lesson itself: the player, or the view of a lesson that is read,
+  /// answered or handed in (S4-MOB-09).
+  Widget _stage(BuildContext context, Lesson? lesson, String? seatId) {
+    final seat = widget.flavor == Flavor.learn ? seatId : null;
+    return switch (lesson?.kind) {
+      LessonKind.text => TextLessonView(
+        lessonId: widget.contentItemId,
+        seatId: seat,
+        done: _completed || lesson!.done,
+        onFinished: _finish,
+      ),
+      LessonKind.quiz => QuizLessonView(
+        lessonId: widget.contentItemId,
+        seatId: seat,
+        onPassed: _finish,
+      ),
+      LessonKind.assignment => AssignmentLessonView(
+        lessonId: widget.contentItemId,
+        seatId: seat,
+        onPassed: _finish,
+      ),
+      _ => _player(context, vertical: lesson?.vertical ?? false),
+    };
   }
 
   /// Hands the tally to the queue, and sends it when [flush].
@@ -280,7 +340,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _player(context),
+                    _stage(context, lesson, course?.seatId),
                     const SizedBox(height: AisSpace.loose),
                     if (lesson != null)
                       Row(
@@ -432,7 +492,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                 ],
               ),
               const SizedBox(height: AisSpace.base),
-              _player(context),
+              _stage(context, lesson, course?.seatId),
               const SizedBox(height: AisSpace.loose),
               Appear(
                 child: Column(
@@ -488,6 +548,17 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                   onTap: () => open(next),
                 ),
               ],
+              // Doubts on this lesson or the whole course (S4-MOB-10).
+              if (widget.flavor == Flavor.learn && course?.seatId != null) ...[
+                const SizedBox(height: AisSpace.section),
+                CourseDoubtsSection(
+                  key: ValueKey('doubts-${widget.contentItemId}'),
+                  seatId: course!.seatId!,
+                  lesson: lesson == null
+                      ? null
+                      : (id: lesson.contentItemId, title: lesson.title),
+                ),
+              ],
               if (lessons.length > 1) ...[
                 const SizedBox(height: AisSpace.section),
                 LearnSectionTitle(title: l.courseLessonsTitle),
@@ -517,7 +588,38 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     };
   }
 
-  Widget _player(BuildContext context) {
+  /// The picture's frame. A wide video keeps its own shape; a vertical one is
+  /// 9:16, as tall as the screen allows under the back row and the controls,
+  /// and centred on the ink if the screen is too short for its full width.
+  Widget _frame(
+    BuildContext context, {
+    required bool vertical,
+    required double ratio,
+    required Widget child,
+  }) {
+    if (!vertical) return AspectRatio(aspectRatio: ratio, child: child);
+    final screen = MediaQuery.sizeOf(context).height;
+    final top = MediaQuery.paddingOf(context).top;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final room = screen - top - _chrome;
+        final height = (box.maxWidth * 16 / 9).clamp(
+          0.0,
+          room < 240 ? 240.0 : room,
+        );
+        return Center(
+          key: const Key('lesson-vertical'),
+          child: SizedBox(width: height * 9 / 16, height: height, child: child),
+        );
+      },
+    );
+  }
+
+  /// What sits above and below a vertical picture on the lesson page: the
+  /// back row and the controls.
+  static const double _chrome = 150;
+
+  Widget _player(BuildContext context, {bool vertical = false}) {
     final l = AppLocalizations.of(context);
     final video = _video;
     // The learning app's corners, where its theme is in force.
@@ -549,8 +651,10 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     }
     if (_loading) {
       // The player's own frame, in ink, with nothing in it yet.
-      return AspectRatio(
-        aspectRatio: 16 / 9,
+      return _frame(
+        context,
+        vertical: vertical,
+        ratio: 16 / 9,
         child: Container(
           key: const Key('state-loading'),
           decoration: BoxDecoration(
@@ -565,9 +669,17 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         ),
       );
     }
+    final grant = _grant;
+    if (video == null && grant != null && grant.url.isNotEmpty) {
+      // A file lesson - a PDF, slides - is opened, not played (S4-MOB-09).
+      return FileLessonCard(
+        url: grant.url,
+        contentType: grant.contentType,
+        onOpened: _finish,
+      );
+    }
     if (video == null) {
-      // A grant for something that is not a video: notes, a pack, a
-      // checkpoint.
+      // Nothing to open: a pack or a checkpoint.
       return StatePanel(
         state: ScreenState.empty,
         title: l.lessonNotVideoTitle,
@@ -594,8 +706,10 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.vertical(top: Radius.circular(corner)),
-            child: AspectRatio(
-              aspectRatio: video.aspectRatio,
+            child: _frame(
+              context,
+              vertical: vertical,
+              ratio: video.aspectRatio,
               child: video.view(),
             ),
           ),

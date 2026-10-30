@@ -348,7 +348,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 90 items, 265 engineer-days
+Weeks 15-22 - 142 items, 372 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -429,8 +429,10 @@ Weeks 15-22 - 90 items, 265 engineer-days
 | `S4-PUB-06` | PUB | 3 | Creator studio, part two: author a course, upload lessons, price it and submit it for review | S4-PUB-05, S4-API-14 |
 | `S4-PUB-07` | PUB | 2 | Creator studio, part three: sales, the current commission rate and payouts | S4-PUB-05, S4-PAY-02, S4-PAY-03 |
 | `S4-PUB-08` | PUB | 2 | The marketplace site rebuilt on Tailwind and shadcn/ui, light by default | S4-PUB-01 |
+| `S4-PUB-09` | PUB | 1.5 | Creators edit their profile in the studio: display name, bio, subjects and a photo | S4-PUB-05 |
 | `S4-WEB-14` | WEB | 2 | Creators and KYC in the platform console: the KYC queue, creator profiles and creator courses in the review queue | S4-PAY-01, S4-API-14, S3-WEB-14, S4-PLT-05 |
-| `S4-WEB-15` | WEB | 2 | Commission rules in the platform console: the creator default, category, creator, course and promo overrides | S4-PAY-02, S4-PLT-05 |
+| `S4-API-39` | API | 1 | Commission rules for the operators' screen: a name on every rule, pickers for what a rule can name, and a which-rate-applies preview | S4-PAY-02 |
+| `S4-WEB-15` | WEB | 2 | Commission rules in the platform console: the creator default, category, creator, course and promo overrides | S4-PAY-02, S4-PLT-05, S4-API-39 |
 | `S4-WEB-16` | WEB | 2.5 | Marketplace analytics in the platform console: sales, GMV, commission, signups, top courses, completion and refunds | S4-API-18, S4-PLT-05 |
 | `S4-WEB-17` | WEB | 2 | Flagged content and creator payouts in the platform console | S4-API-19, S4-PAY-03, S4-PLT-05 |
 | `S4-WEB-19` | WEB | 2 | Lesson notes and quiz from content in the console: ask, review, confirm | S1-WEB-03, S4-AI-07 |
@@ -440,7 +442,57 @@ Weeks 15-22 - 90 items, 265 engineer-days
 | `S4-MOB-04` | MOB | 1.5 | A parent sees and pays a child's 'Ask a parent to buy' request in the learning app **(parked: Dropped by the owner (2026-10-28, META-73): "always parent only signup for children". A child never has an account of their own, so there is no request to make; the parent buys from their own account (ADR-0020 sections 4-5 as amended).)** | S4-MOB-03, S4-API-16 |
 | `S4-API-21` | API | 0.5 | Transport crew list: drivers and attendants searchable for route assignment, behind the transport permission | S4-TRA-01 |
 | `S4-WEB-20` | WEB | 6 | The console takes the owner reference look: coloured shell, stat and chart cards, working empty states, selectable colour themes | S1-WEB-30 |
-| `S4-WEB-21` | WEB | 4 | Staff & payroll: add, edit, mark left or on leave, and delete a mistaken entry; role and status shown | S3-API-61, S4-WEB-20 |
-| `S4-WEB-22` | WEB | 4 | Dashboard: real content in the reference look, no stock photo or quote, waiting-on-you includes pending leave | S4-WEB-20 |
-| `S4-WEB-23` | WEB | 5 | Calendars and schedules on shadcn: school calendar, events, timetable and every date picker, showing real content | S4-WEB-20 |
-| `S4-WEB-24` | WEB | 6 | The legacy screens move to shadcn: fees, finance, certificates, audit, approvals, platform ops, sign-in; every rail screen loads real content | S4-WEB-20 |
+| `S4-API-24` | API | 0.5 | Demo logins for local testing: a fixed OTP for listed phone numbers, refused at boot in production | - |
+| `S4-API-25` | API | 1.5 | The public teacher page shows the creator's bio, subjects and photo | S4-PUB-09, S4-API-17 |
+| `S4-API-26` | API | 3 | Shorts: a creator uploads a vertical clip, submits it, and it waits for review | S4-API-14, S3-API-03 |
+| `S4-API-28` | API | 0.5 | Shorts may be up to two minutes, not 60 seconds | S4-API-26 |
+| `S4-API-29` | API | 1 | Short thumbnails: a frame of the clip or an uploaded cover, served signed on the feed | S4-API-27 |
+| `S4-API-27` | API | 2 | Shorts: the platform reviews them, and the public feed plays the approved ones | S4-API-26, S4-API-19 |
+| `S4-PUB-10` | PUB | 2 | Studio Shorts: upload a vertical clip, caption it, link a course and send it for review | S4-API-26, S4-PUB-06 |
+| `S4-PUB-11` | PUB | 2.5 | Shorts on the marketplace site: a vertical swipe feed and a Shorts rail on the home page | S4-API-27, S4-PUB-08 |
+| `S4-WEB-21` | WEB | 1.5 | Shorts review in the platform console: approve or reject what creators submit | S4-API-27, S4-WEB-14 |
+| `S4-MOB-05` | MOB | 2.5 | Shorts in the learning app: a Shorts tab that swipes vertical clips | S4-API-27, S4-MOB-02 |
+| `S4-PUB-12` | PUB | 1.5 | Vertical lessons: the course player frames a vertical lesson, and the builder marks it | S4-API-26, S4-PUB-04, S4-PUB-06 |
+| `S4-MOB-06` | MOB | 1 | Vertical lessons in the learning app's player | S4-PUB-12, S4-MOB-05 |
+| `S4-PLT-06` | PLT | 2 | A Learn marketplace section in the platform console, and an LMS operator role | S4-PLT-05, S4-WEB-14 |
+| `S4-API-30` | API | 3 | learn-api: the LMS as its own API service, from the same codebase | S4-API-27 |
+| `S4-OPS-20` | OPS | 2 | Deploy learn-api and the marketplace site on their own: service, host, pipeline | S4-API-30 |
+| `S4-MOB-07` | MOB | 4 | The Learn app as its own Flutter project, sharing a core package with the school apps | S4-MOB-03 |
+| `S4-MOB-08` | MOB | 1 | Explore courses: the school apps open the Learn app or its store page | S4-MOB-07 |
+| `S4-WEB-22` | WEB | 0.5 | Lesson players use hls.js first, so a Mux lesson plays in current Chrome | S4-PUB-04, S3-WEB-13 |
+| `S4-PUB-13` | PUB | 2 | File lessons: a teacher adds PDFs and slides to a course, and learners read or download them in the player | S4-PUB-06, S4-PUB-04 |
+| `S4-API-31` | API | 1.5 | Text lessons in the API: a written lesson with headings, images and formulas, read only by learners who hold the course | S4-API-14 |
+| `S4-PUB-14` | PUB | 2 | Text lessons on the website: a writing editor in the studio, and the lesson in the player | S4-API-31, S4-PUB-06 |
+| `S4-API-32` | API | 3 | Course quizzes in the API: questions, a pass mark, attempts, and marking on the server | S4-API-14, S3-API-16 |
+| `S4-PUB-15` | PUB | 3 | Quizzes on the website: a quiz builder in the studio, and taking a quiz in the player with the result | S4-API-32, S4-PUB-06 |
+| `S4-API-33` | API | 2.5 | Course assignments in the API: a brief, the learner hands in work, the teacher reviews it with feedback | S4-API-14, S4-API-31 |
+| `S4-PUB-16` | PUB | 2.5 | Assignments on the website: setting one in the studio with a review inbox, and handing in from the player | S4-API-33, S4-PUB-06 |
+| `S4-MOB-09` | MOB | 3 | The Learn app plays every lesson type: files, text, quizzes and assignments | S4-PUB-13, S4-API-31, S4-API-32, S4-API-33 |
+| `S4-PUB-17` | PUB | 0.25 | The studio keeps text and quiz lessons: the course builder no longer drops them, so a playlist save cannot remove them | S4-PUB-14 |
+| `S4-PUB-18` | PUB | 0.25 | Studio form controls are shadcn: dropdowns, checkboxes, the pass-mark slider and the score field | S4-PUB-16 |
+| `S4-API-34` | API | 2.5 | Course reviews in the API: a buyer rates a course 1-5 with words, the creator replies once, and every list pages and filters | S4-API-17, S4-API-19 |
+| `S4-PUB-19` | PUB | 2 | A data-table kit on the website: TanStack Query and Table, server paging, sorting, filters, column choice and the state in the URL | S4-PUB-06 |
+| `S4-PUB-20` | PUB | 2.5 | Reviews on the website: rate a course from My learning, read them on the course page, and answer them in the studio | S4-API-34, S4-PUB-19 |
+| `S4-API-35` | API | 3 | Course doubts in the API: a buyer asks on a course or a lesson, the creator and other buyers comment, and the creator marks it answered | S4-API-17, S4-API-19 |
+| `S4-PUB-21` | PUB | 3 | Doubts on the website: a Doubts tab in the player for the course and the lesson, and a studio inbox to answer them | S4-API-35, S4-PUB-19 |
+| `S4-PUB-22` | PUB | 2 | The studio lists page and filter on the server: courses and submissions on the data-table kit | S4-PUB-19 |
+| `S4-MOB-10` | MOB | 3 | The Learn app: rate a course, read its reviews, and ask and follow doubts, each list paged and filtered | S4-API-34, S4-API-35, S4-MOB-09 |
+| `S4-MOB-11` | MOB | 1.5 | The Learn app shell: a fixed top bar with the app drawer, a flat bottom nav, and a sign-in for returning learners | S4-MOB-10 |
+| `S4-API-36` | API | 1 | Like a short: one like per account, a count on the feed, and whether I liked it | S4-API-27 |
+| `S4-MOB-12` | MOB | 0.5 | The Learn app: a like button on every short, with its count | S4-API-36, S4-MOB-11 |
+| `S4-API-37` | API | 3 | Products: a named set of modules each, a school holds several from a date, and the gate is their union | S4-API-07 |
+| `S4-PLT-07` | PLT | 2.5 | Console: sell products to a school - bundles and add-ons from a date, the per-student price, MRR by product | S4-API-37, S4-PLT-01 |
+| `S4-API-38` | API | 3 | Roster import for a school on other software: guardians and staff beside students, and re-import that updates by external id | - |
+| `S4-WEB-24` | WEB | 3 | Console onboarding for one product: the roster by spreadsheet, and only the setup the product uses | S4-API-38 |
+| `S4-MOB-13` | MOB | 2 | The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else | - |
+| `S4-MOB-14` | MOB | 4 | Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings | S4-TRA-01, S4-TRA-02, S4-MOB-13 |
+| `S4-PAY-05` | PAY | 4 | Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay **(parked: Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.)** | S4-API-37 |
+| `S4-PUB-25` | PUB | 1 | Request a refund in My learning: says first whether it is refunded at once or goes to AI School, asks why, and shows where it stands | S4-PUB-04, S3-API-51 |
+| `S4-PUB-24` | PUB | 3 | White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration | S4-API-37 |
+| `S4-MOB-15` | MOB | 3 | White-label Learn app: a build per customer from configuration - name, icon, colours, API host - never a fork | S4-PUB-24 |
+| `S4-WEB-23` | WEB | 1.5 | Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables | S4-API-34, S4-API-35 |
+| `S4-PUB-23` | PUB | 1.5 | Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server | S4-PUB-22, S4-PUB-07, S4-PUB-10 |
+| `S4-WEB-25` | WEB | 4 | Staff & payroll: add, edit, mark left or on leave, and delete a mistaken entry; role and status shown | S3-API-61, S4-WEB-20 |
+| `S4-WEB-26` | WEB | 4 | Dashboard: real content in the reference look, no stock photo or quote, waiting-on-you includes pending leave | S4-WEB-20 |
+| `S4-WEB-27` | WEB | 5 | Calendars and schedules on shadcn: school calendar, events, timetable and every date picker, showing real content | S4-WEB-20 |
+| `S4-WEB-28` | WEB | 6 | The legacy screens move to shadcn: fees, finance, certificates, audit, approvals, platform ops, sign-in; every rail screen loads real content | S4-WEB-20 |

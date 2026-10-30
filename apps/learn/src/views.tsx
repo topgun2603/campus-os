@@ -16,6 +16,7 @@ import {
   GraduationCap,
   Languages,
   MonitorSmartphone,
+  Play,
   PlayCircle,
   Search,
   ShieldCheck,
@@ -25,11 +26,14 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { Strings } from './i18n.ts';
+import type { Locale, Strings } from './i18n.ts';
 import { languageName } from './i18n.ts';
 import { cn } from './lib/cn.ts';
-import type { Loaded, MarketCategory, MarketCategoryList, MarketCourse, MarketCoursePage, MarketCreator, SearchQuery } from './market.ts';
+import type { FeedShort, Loaded, MarketCategory, MarketCategoryList, MarketCourse, MarketCoursePage, MarketCreator, SearchQuery } from './market.ts';
 import { EMPTY_QUERY, isFiltered, LANGUAGES, monogram, rupees, searchHref } from './market.ts';
+import { CourseReviews } from './reviews/course-reviews.tsx';
+import { Stars } from './reviews/stars.tsx';
+import { reviewStrings } from './reviews/strings.ts';
 import { breadcrumbJsonLd, courseJsonLd, courseListJsonLd, creatorJsonLd, websiteJsonLd } from './seo.ts';
 import { Badge } from './ui/badge.tsx';
 import { Button } from './ui/button.tsx';
@@ -103,6 +107,8 @@ export interface HomeData {
   newest: Loaded<MarketCoursePage>;
   /** Up to two of the biggest categories, each with its courses. */
   shelves: { category: MarketCategory; courses: MarketCourse[] }[];
+  /** The newest shorts for the home page's rail (S4-PUB-11). Optional: a page drawn without them is still a page. */
+  shorts?: FeedShort[];
 }
 
 function Hero({ t, children }: { t: Strings; children?: ReactNode }) {
@@ -250,6 +256,7 @@ export function HomeView({ data, t }: { data: HomeData; t: Strings }) {
         ) : null}
       </Hero>
       <ValueStrip t={t} />
+      {data.shorts && data.shorts.length > 0 ? <ShortsRail shorts={data.shorts} t={t} /> : null}
       <PageWrap>
         {data.newest.kind !== 'ok' ? (
           <StateView kind={failureKind(data.newest)} t={t} action={{ href: '/', label: t.retry }} />
@@ -292,6 +299,40 @@ export function HomeView({ data, t }: { data: HomeData; t: Strings }) {
         )}
       </PageWrap>
     </>
+  );
+}
+
+/** A row of vertical thumbnails, each opening the feed on that short (S4-PUB-11). */
+export function ShortsRail({ shorts, t }: { shorts: FeedShort[]; t: Strings }) {
+  return (
+    <PageWrap>
+      <section className="pt-14 sm:pt-20" aria-labelledby="shorts-h" data-section="shorts-rail">
+        <SectionHead id="shorts-h" title={t.shortsRailTitle} description={t.shortsRailBody} href="/shorts" linkLabel={t.shortsSeeAll} />
+        <ul className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+          {shorts.map((s) => (
+            <li key={s.id} className="w-[150px] flex-none snap-start sm:w-[180px]">
+              <a href={`/shorts?start=${s.id}`} className="group block" data-short={s.id}>
+                <span className="relative block aspect-[9/16] overflow-hidden rounded-[22px] bg-ink shadow-soft">
+                  <img
+                    src={`/shorts/${s.id}/thumbnail?v=${encodeURIComponent(s.thumbnailVersion)}`}
+                    alt=""
+                    loading="lazy"
+                    className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-10">
+                    <span className="line-clamp-2 text-sm font-bold leading-snug text-white">{s.caption}</span>
+                    <span className="mt-1 block truncate text-xs text-white/75">{s.seller.name}</span>
+                  </span>
+                  <span className="absolute left-2.5 top-2.5 flex size-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm">
+                    <Play className="size-4" aria-hidden="true" />
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </PageWrap>
   );
 }
 
@@ -608,7 +649,7 @@ const courseGrid = 'page-wrap grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_360px] x
 const courseBand =
   'relative isolate py-10 text-on-hero [--ring:var(--cta)] sm:py-12 lg:col-start-1 lg:row-start-1 lg:py-16 before:absolute before:inset-y-0 before:-inset-x-[100vmax] before:-z-10 before:bg-linear-to-b before:from-hero-from before:to-deep';
 
-export function CourseView({ data, t }: { data: CourseData; t: Strings }) {
+export function CourseView({ data, t, locale = 'en' }: { data: CourseData; t: Strings; locale?: Locale }) {
   if (data.course.kind !== 'ok') {
     const kind = failureKind(data.course);
     return (
@@ -662,6 +703,13 @@ export function CourseView({ data, t }: { data: CourseData; t: Strings }) {
                 </a>
               </p>
             </div>
+            {c.ratingCount && c.ratingAverage ? (
+              <a href="#reviews" className="mt-5 inline-flex items-center gap-2 text-sm text-white/90 hover:text-white" data-part="band-rating">
+                <span className="text-base font-extrabold tabular-nums text-cta">{c.ratingAverage.toFixed(1)}</span>
+                <Stars value={c.ratingAverage} size="sm" label={reviewStrings(locale).starsOf(c.ratingAverage)} />
+                <span className="underline decoration-white/30 underline-offset-4">{reviewStrings(locale).ratingCount(c.ratingCount)}</span>
+              </a>
+            ) : null}
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 text-sm font-medium text-white/85">
               {facts.map(([Glyph, text]) => (
                 <li key={text} className="flex items-center gap-2">
@@ -694,8 +742,10 @@ export function CourseView({ data, t }: { data: CourseData; t: Strings }) {
                     </div>
                   </dl>
                 ) : null}
-                <Button type="button" variant="cta" size="lg" className="mt-5 w-full" disabled aria-describedby="buy-note">
-                  {t.buy}
+                <Button asChild variant="cta" size="lg" className="mt-5 w-full">
+                  <a href={`/courses/${c.slug}/checkout`} aria-describedby="buy-note" data-action="buy">
+                    {t.buy}
+                  </a>
                 </Button>
                 <p className="mt-2.5 text-center text-xs text-muted-foreground" id="buy-note">
                   {t.buySoon}
@@ -744,6 +794,17 @@ export function CourseView({ data, t }: { data: CourseData; t: Strings }) {
                 <p className={cn('max-w-prose whitespace-pre-line text-pretty text-[15px] leading-relaxed', c.summary ? 'text-foreground/85' : 'text-muted-foreground')}>
                   {c.summary ?? t.noSummary}
                 </p>
+              </CardContent>
+            </Card>
+          </Reveal>
+          <Reveal>
+            <Card id="reviews" className="scroll-mt-24">
+              <CardHeader>
+                <CardTitle>{reviewStrings(locale).reviewsTitle}</CardTitle>
+                <p className="text-sm text-muted-foreground">{reviewStrings(locale).reviewsBody}</p>
+              </CardHeader>
+              <CardContent>
+                <CourseReviews slug={c.slug} locale={locale} />
               </CardContent>
             </Card>
           </Reveal>
@@ -845,18 +906,45 @@ export function CreatorView({ data, t }: { data: Loaded<MarketCreator>; t: Strin
     <>
       <JsonLd data={[creatorJsonLd(cr), courseListJsonLd(cr.courses)]} />
       <CreatorBand>
-        <span className="flex size-24 flex-none items-center justify-center rounded-card bg-cta text-3xl font-extrabold text-cta-foreground shadow-card" aria-hidden="true">
-          {monogram(cr.name)}
-        </span>
+        {cr.photoVersion ? (
+          <img
+            src={`/creators/${encodeURIComponent(cr.slug)}/photo?v=${encodeURIComponent(cr.photoVersion)}`}
+            alt={cr.name}
+            width={96}
+            height={96}
+            className="size-24 flex-none rounded-card bg-cta object-cover shadow-card ring-4 ring-white/20"
+          />
+        ) : (
+          <span className="flex size-24 flex-none items-center justify-center rounded-card bg-cta text-3xl font-extrabold text-cta-foreground shadow-card" aria-hidden="true">
+            {monogram(cr.name)}
+          </span>
+        )}
         <Reveal className="min-w-0">
           <Badge variant="onHero" className="mb-3">
             <GraduationCap aria-hidden="true" /> {t.teacher}
           </Badge>
           <h1 className="text-balance text-3xl font-extrabold tracking-tight sm:text-[44px]">{cr.name}</h1>
           <p className="mt-2 text-white/80">{t.creatorCourses(cr.courseCount)}</p>
+          {cr.subjects && cr.subjects.length > 0 ? (
+            <ul className="mt-4 flex flex-wrap gap-2" aria-label={t.creatorTeaches}>
+              {cr.subjects.map((x) => (
+                <li key={x}>
+                  <Badge variant="onHero">{x}</Badge>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </Reveal>
       </CreatorBand>
       <PageWrap className="pt-12 sm:pt-14">
+        {cr.bio ? (
+          <section aria-labelledby="about-h" className="mb-12 max-w-3xl rounded-card border bg-card p-6 shadow-soft sm:p-8">
+            <h2 id="about-h" className="text-xl font-extrabold tracking-tight">
+              {t.creatorAbout(cr.name)}
+            </h2>
+            <p className="mt-3 whitespace-pre-line text-pretty leading-relaxed text-foreground/85">{cr.bio}</p>
+          </section>
+        ) : null}
         <SectionHead title={t.coursesTitle} />
         {cr.courses.length === 0 ? <StateView kind="empty" t={t} /> : <CourseGrid courses={cr.courses} t={t} />}
       </PageWrap>

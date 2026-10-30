@@ -95,11 +95,11 @@ test('the API rate limit, the API down and an API failure each come back as thei
 
 test('sign-in writes the session cookies: HttpOnly, Secure, SameSite=Lax, the access token scoped to /api', async () => {
   const tokens = pair('Priya Sharma');
-  const { ctx, calls } = fakeApi({ 'POST /v1/auth/otp/verify': () => json(tokens) });
+  const { ctx, calls } = fakeApi({ 'POST /v1/creator/signin': () => json({ ...tokens, account: 'learner' }) });
   const r = await bff.signIn({ phone: '9876543210', code: '123456' }, ctx);
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body, { signedIn: true, name: 'Priya' });
-  assert.deepEqual(calls[0].body, { tenantSlug: 'open-learning', phone: '+919876543210', code: '123456' });
+  assert.deepEqual(r.body, { signedIn: true, name: 'Priya', kind: 'learner' });
+  assert.deepEqual(calls[0].body, { phone: '+919876543210', code: '123456', prefer: 'learner' });
 
   const rt = cookie(r, 'learn_rt');
   const at = cookie(r, 'learn_at');
@@ -120,8 +120,24 @@ test('sign-in writes the session cookies: HttpOnly, Secure, SameSite=Lax, the ac
   assert.deepEqual(session.decodeWho(who.value), { name: 'Priya', kind: 'learner' });
 });
 
+test('a returning teacher signs in to their studio, not a learner account (S4-PUB-05)', async () => {
+  const { ctx, calls } = fakeApi({ 'POST /v1/creator/signin': () => json({ ...pair('Meera Krishnan'), account: 'creator' }) });
+  const r = await bff.signIn({ phone: '9876543210', code: '123456', as: 'teacher' }, ctx);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { signedIn: true, name: 'Meera', kind: 'teacher' });
+  assert.equal(calls[0].body.prefer, 'creator');
+  assert.deepEqual(session.decodeWho(cookie(r, 'learn_who').value), { name: 'Meera', kind: 'teacher' });
+
+  // Signing in from the header (no `as`) still lands a teacher-only number in the studio:
+  // the API answers with the account the number holds.
+  const plain = await bff.signIn({ phone: '9876543210', code: '123456' }, ctx);
+  assert.equal(calls[1].body.prefer, 'learner');
+  assert.equal(plain.body.kind, 'teacher');
+  assert.ok(calls.every((c) => c.path === '/v1/creator/signin'), 'one code, one call: never verify-then-retry');
+});
+
 test('a wrong code signs nobody in and writes no cookie', async () => {
-  const { ctx } = fakeApi({ 'POST /v1/auth/otp/verify': () => json({ message: 'That code is not valid.' }, 401) });
+  const { ctx } = fakeApi({ 'POST /v1/creator/signin': () => json({ message: 'That code is not valid.' }, 401) });
   const r = await bff.signIn({ phone: '9876543210', code: '000000' }, ctx);
   assert.deepEqual([r.status, r.body], [401, { error: 'code' }]);
   assert.deepEqual(r.cookies, []);

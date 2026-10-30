@@ -8061,6 +8061,876 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}\'s profile was removed.'**
   String learnWithdrawn(String name);
+
+  /// No description provided for @navShorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorts'**
+  String get navShorts;
+
+  /// No description provided for @shortsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No shorts yet'**
+  String get shortsEmptyTitle;
+
+  /// No description provided for @shortsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Teachers are recording their first shorts. Check back soon.'**
+  String get shortsEmptyBody;
+
+  /// No description provided for @shortsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorts did not load'**
+  String get shortsErrorTitle;
+
+  /// No description provided for @shortsOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorts need a connection. They play as soon as you are back online.'**
+  String get shortsOfflineBody;
+
+  /// No description provided for @shortsViewCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'View course'**
+  String get shortsViewCourse;
+
+  /// No description provided for @shortsTapUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap for sound'**
+  String get shortsTapUnmute;
+
+  /// No description provided for @shortsReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get shortsReport;
+
+  /// No description provided for @shortsReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this short'**
+  String get shortsReportTitle;
+
+  /// No description provided for @shortsReportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what is wrong. Our team reviews every report.'**
+  String get shortsReportBody;
+
+  /// No description provided for @shortsReportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get shortsReportSend;
+
+  /// No description provided for @shortsReportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. Our team will look at it.'**
+  String get shortsReportSent;
+
+  /// No description provided for @shortsReportAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'You have already reported this short.'**
+  String get shortsReportAlready;
+
+  /// No description provided for @shortsReportSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to report a short.'**
+  String get shortsReportSignIn;
+
+  /// No description provided for @shortsReportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The report did not go through. Try again.'**
+  String get shortsReportFailed;
+
+  /// No description provided for @shortsReasonMisleading.
+  ///
+  /// In en, this message translates to:
+  /// **'Misleading'**
+  String get shortsReasonMisleading;
+
+  /// No description provided for @shortsReasonInappropriate.
+  ///
+  /// In en, this message translates to:
+  /// **'Inappropriate'**
+  String get shortsReasonInappropriate;
+
+  /// No description provided for @shortsReasonCopyright.
+  ///
+  /// In en, this message translates to:
+  /// **'Copyright'**
+  String get shortsReasonCopyright;
+
+  /// No description provided for @shortsReasonUnsafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsafe for children'**
+  String get shortsReasonUnsafe;
+
+  /// No description provided for @shortsReasonSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam'**
+  String get shortsReasonSpam;
+
+  /// No description provided for @shortsReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get shortsReasonOther;
+
+  /// No description provided for @shortsPlayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This short could not play.'**
+  String get shortsPlayFailed;
+
+  /// No description provided for @lessonContentMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This lesson is not ready yet'**
+  String get lessonContentMissingTitle;
+
+  /// No description provided for @lessonContentMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The teacher has not finished it. It will open here once they do.'**
+  String get lessonContentMissingBody;
+
+  /// No description provided for @lessonTextEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing written yet'**
+  String get lessonTextEmptyTitle;
+
+  /// No description provided for @lessonTextEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The teacher has not written this lesson yet.'**
+  String get lessonTextEmptyBody;
+
+  /// No description provided for @lessonReadingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min read'**
+  String lessonReadingTime(int minutes);
+
+  /// No description provided for @lessonMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve finished reading'**
+  String get lessonMarkRead;
+
+  /// No description provided for @lessonFileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A file to read'**
+  String get lessonFileTitle;
+
+  /// No description provided for @lessonFileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It opens in your phone\'s viewer. Opening it marks this lesson done.'**
+  String get lessonFileBody;
+
+  /// No description provided for @lessonFileOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the file'**
+  String get lessonFileOpen;
+
+  /// No description provided for @quizEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No questions yet'**
+  String get quizEmptyTitle;
+
+  /// No description provided for @quizEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The teacher has not added questions to this quiz.'**
+  String get quizEmptyBody;
+
+  /// No description provided for @quizPassMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass mark {pct}%'**
+  String quizPassMark(int pct);
+
+  /// No description provided for @quizAttemptsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 attempt left} other{{count} attempts left}}'**
+  String quizAttemptsLeft(int count);
+
+  /// No description provided for @quizBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best {pct}%'**
+  String quizBest(int pct);
+
+  /// No description provided for @quizScore.
+  ///
+  /// In en, this message translates to:
+  /// **'You scored {pct}% ({earned} of {total})'**
+  String quizScore(int pct, int earned, int total);
+
+  /// No description provided for @quizPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed - this lesson is done.'**
+  String get quizPassed;
+
+  /// No description provided for @quizNotPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'You need {pct}% to pass. Look at the answers, then try again.'**
+  String quizNotPassed(int pct);
+
+  /// No description provided for @quizNoAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'No attempts left on this quiz.'**
+  String get quizNoAttempts;
+
+  /// No description provided for @quizSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers were not checked'**
+  String get quizSendFailed;
+
+  /// No description provided for @quizAnswerAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer every question first.'**
+  String get quizAnswerAll;
+
+  /// No description provided for @quizSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Check my answers'**
+  String get quizSubmit;
+
+  /// No description provided for @quizTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get quizTryAgain;
+
+  /// No description provided for @quizTrue.
+  ///
+  /// In en, this message translates to:
+  /// **'True'**
+  String get quizTrue;
+
+  /// No description provided for @quizFalse.
+  ///
+  /// In en, this message translates to:
+  /// **'False'**
+  String get quizFalse;
+
+  /// No description provided for @quizShortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your answer'**
+  String get quizShortHint;
+
+  /// No description provided for @quizAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer: {answers}'**
+  String quizAccepted(String answers);
+
+  /// No description provided for @quizQuestionOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {index} of {count}'**
+  String quizQuestionOf(int index, int count);
+
+  /// No description provided for @quizRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get quizRight;
+
+  /// No description provided for @quizWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Not quite'**
+  String get quizWrong;
+
+  /// No description provided for @quizPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 point} other{{count} points}}'**
+  String quizPoints(int count);
+
+  /// No description provided for @quizPickAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick every right answer.'**
+  String get quizPickAll;
+
+  /// No description provided for @quizNeedsAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer this one.'**
+  String get quizNeedsAnswer;
+
+  /// No description provided for @assignmentBrief.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment'**
+  String get assignmentBrief;
+
+  /// No description provided for @assignmentSuggestedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String assignmentSuggestedDays(int count);
+
+  /// No description provided for @assignmentPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed - this lesson is done.'**
+  String get assignmentPassed;
+
+  /// No description provided for @assignmentPassedScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed with {pct}% - this lesson is done.'**
+  String assignmentPassedScore(int pct);
+
+  /// No description provided for @assignmentNeedsWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs work - read the feedback and hand in again.'**
+  String get assignmentNeedsWork;
+
+  /// No description provided for @assignmentWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in. Your teacher will review it.'**
+  String get assignmentWaiting;
+
+  /// No description provided for @assignmentYourWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Your work'**
+  String get assignmentYourWork;
+
+  /// No description provided for @assignmentHandInAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand in again'**
+  String get assignmentHandInAgainTitle;
+
+  /// No description provided for @assignmentReplaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Until it is reviewed, a new hand-in replaces the last one.'**
+  String get assignmentReplaces;
+
+  /// No description provided for @assignmentWordsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your answer or working here'**
+  String get assignmentWordsHint;
+
+  /// No description provided for @assignmentRemoveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get assignmentRemoveFile;
+
+  /// No description provided for @assignmentAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo'**
+  String get assignmentAddPhoto;
+
+  /// No description provided for @assignmentAddFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a PDF'**
+  String get assignmentAddFile;
+
+  /// No description provided for @assignmentNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Write something or add a file first.'**
+  String get assignmentNothing;
+
+  /// No description provided for @assignmentFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo or a PDF.'**
+  String get assignmentFileType;
+
+  /// No description provided for @assignmentFileTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is over 20 MB.'**
+  String get assignmentFileTooBig;
+
+  /// No description provided for @assignmentTooManyFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} files.'**
+  String assignmentTooManyFiles(int count);
+
+  /// No description provided for @assignmentSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your work was not handed in'**
+  String get assignmentSendFailed;
+
+  /// No description provided for @assignmentHandIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand in'**
+  String get assignmentHandIn;
+
+  /// No description provided for @assignmentRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand-in {round}'**
+  String assignmentRound(int round);
+
+  /// No description provided for @quizOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. Your answers are kept here - check them when you are back online.'**
+  String get quizOfflineBody;
+
+  /// No description provided for @assignmentOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. Your work is kept here - hand it in when you are back online.'**
+  String get assignmentOfflineBody;
+
+  /// No description provided for @lessonContentOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This lesson opens when the connection is back.'**
+  String get lessonContentOfflineBody;
+
+  /// No description provided for @communityJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get communityJustNow;
+
+  /// No description provided for @communityMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min ago'**
+  String communityMinutesAgo(int n);
+
+  /// No description provided for @communityHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h ago'**
+  String communityHoursAgo(int n);
+
+  /// No description provided for @communityOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This will load when you are back online.'**
+  String get communityOffline;
+
+  /// No description provided for @communityQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. It will post when you are back online.'**
+  String get communityQueued;
+
+  /// No description provided for @communityFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not go through. Try again in a moment.'**
+  String get communityFailed;
+
+  /// No description provided for @reviewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get reviewsTitle;
+
+  /// No description provided for @reviewsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rating} other{{count} ratings}}'**
+  String reviewsCount(int count);
+
+  /// No description provided for @reviewsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All reviews'**
+  String get reviewsAll;
+
+  /// No description provided for @reviewsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet. Learners who buy this course can rate it.'**
+  String get reviewsEmpty;
+
+  /// No description provided for @reviewsNoneLikeThat.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews with those stars.'**
+  String get reviewsNoneLikeThat;
+
+  /// No description provided for @reviewsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more reviews'**
+  String get reviewsMore;
+
+  /// No description provided for @reviewsError.
+  ///
+  /// In en, this message translates to:
+  /// **'The reviews did not load'**
+  String get reviewsError;
+
+  /// No description provided for @reviewReplyFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply from {name}'**
+  String reviewReplyFrom(String name);
+
+  /// No description provided for @reviewEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'edited'**
+  String get reviewEdited;
+
+  /// No description provided for @rateCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate this course'**
+  String get rateCourse;
+
+  /// No description provided for @rateYours.
+  ///
+  /// In en, this message translates to:
+  /// **'{stars} ★ Your rating'**
+  String rateYours(int stars);
+
+  /// No description provided for @rateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was this course?'**
+  String get rateTitle;
+
+  /// No description provided for @rateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first name and your review are shown on the course page.'**
+  String get rateBody;
+
+  /// No description provided for @rateWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell other learners about it (optional)'**
+  String get rateWords;
+
+  /// No description provided for @ratePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post review'**
+  String get ratePost;
+
+  /// No description provided for @rateUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get rateUpdate;
+
+  /// No description provided for @rateRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove review'**
+  String get rateRemove;
+
+  /// No description provided for @rateHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The platform has hidden this review. You can edit it.'**
+  String get rateHidden;
+
+  /// No description provided for @rateStar1.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor'**
+  String get rateStar1;
+
+  /// No description provided for @rateStar2.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get rateStar2;
+
+  /// No description provided for @rateStar3.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get rateStar3;
+
+  /// No description provided for @rateStar4.
+  ///
+  /// In en, this message translates to:
+  /// **'Very good'**
+  String get rateStar4;
+
+  /// No description provided for @rateStar5.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get rateStar5;
+
+  /// No description provided for @doubtsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Doubts'**
+  String get doubtsTitle;
+
+  /// No description provided for @doubtsCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole course'**
+  String get doubtsCourse;
+
+  /// No description provided for @doubtsLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'This lesson'**
+  String get doubtsLesson;
+
+  /// No description provided for @doubtsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get doubtsWaiting;
+
+  /// No description provided for @doubtsAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered'**
+  String get doubtsAnswered;
+
+  /// No description provided for @doubtsMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get doubtsMine;
+
+  /// No description provided for @doubtsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No doubts here yet. Stuck on something? Ask - your teacher will see it.'**
+  String get doubtsEmpty;
+
+  /// No description provided for @doubtsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more doubts'**
+  String get doubtsMore;
+
+  /// No description provided for @doubtsError.
+  ///
+  /// In en, this message translates to:
+  /// **'The doubts did not load'**
+  String get doubtsError;
+
+  /// No description provided for @doubtReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No replies yet} =1{1 reply} other{{count} replies}}'**
+  String doubtReplies(int count);
+
+  /// No description provided for @doubtAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About: {lesson}'**
+  String doubtAbout(String lesson);
+
+  /// No description provided for @doubtAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a doubt'**
+  String get doubtAsk;
+
+  /// No description provided for @doubtAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Be specific: what you tried, and where you got stuck. Maths between dollar signs works, like \$x^2\$.'**
+  String get doubtAskBody;
+
+  /// No description provided for @doubtFieldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your question in one line'**
+  String get doubtFieldTitle;
+
+  /// No description provided for @doubtFieldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Details: what did you try?'**
+  String get doubtFieldBody;
+
+  /// No description provided for @doubtAboutLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'About this lesson: {lesson}'**
+  String doubtAboutLesson(String lesson);
+
+  /// No description provided for @doubtTitleShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Write at least 3 characters.'**
+  String get doubtTitleShort;
+
+  /// No description provided for @doubtBodyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a few words about it.'**
+  String get doubtBodyRequired;
+
+  /// No description provided for @doubtPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post doubt'**
+  String get doubtPost;
+
+  /// No description provided for @doubtYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get doubtYou;
+
+  /// No description provided for @doubtTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get doubtTeacher;
+
+  /// No description provided for @doubtAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get doubtAnswer;
+
+  /// No description provided for @doubtMarkAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as answer'**
+  String get doubtMarkAnswer;
+
+  /// No description provided for @doubtUnmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Not the answer'**
+  String get doubtUnmark;
+
+  /// No description provided for @doubtReplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reply'**
+  String get doubtReplyHint;
+
+  /// No description provided for @doubtSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get doubtSend;
+
+  /// No description provided for @doubtNoReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'No replies yet. Your teacher has been told.'**
+  String get doubtNoReplies;
+
+  /// No description provided for @doubtHiddenOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'The platform took this doubt down. Only you can see it.'**
+  String get doubtHiddenOwn;
+
+  /// No description provided for @learnSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get learnSignInTitle;
+
+  /// No description provided for @learnSignInLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with the phone number you signed up with. We will text you a code.'**
+  String get learnSignInLead;
+
+  /// No description provided for @welcomeHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get welcomeHaveAccount;
+
+  /// No description provided for @learnHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get learnHaveAccount;
+
+  /// No description provided for @learnNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'New here? Create an account'**
+  String get learnNoAccount;
+
+  /// No description provided for @learnMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get learnMenu;
+
+  /// No description provided for @shortsLike.
+  ///
+  /// In en, this message translates to:
+  /// **'Like'**
+  String get shortsLike;
+
+  /// No description provided for @shortsUnlike.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked'**
+  String get shortsUnlike;
+
+  /// No description provided for @shortsLikeSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to like a short.'**
+  String get shortsLikeSignIn;
+
+  /// No description provided for @shortsLikeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. The like was not saved.'**
+  String get shortsLikeOffline;
+
+  /// No description provided for @shortsLikeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The like did not save. Try again.'**
+  String get shortsLikeFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -51,7 +51,7 @@ import {
 } from './panels.source.js';
 
 /**
- * The dashboard's cards beyond the KPI tiles (S4-WEB-22).
+ * The dashboard's cards beyond the KPI tiles (S4-WEB-26).
  *
  * Every number on them comes from an endpoint that exists; none is computed to
  * look good. A card whose data is refused (403) is not drawn at all - it is the

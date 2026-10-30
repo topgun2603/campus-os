@@ -5237,4 +5237,498 @@ class AppLocalizationsHi extends AppLocalizations {
   String learnWithdrawn(String name) {
     return '$name की प्रोफ़ाइल हटा दी गई।';
   }
+
+  @override
+  String get navShorts => 'शॉर्ट्स';
+
+  @override
+  String get shortsEmptyTitle => 'अभी कोई शॉर्ट नहीं';
+
+  @override
+  String get shortsEmptyBody =>
+      'शिक्षक अपने पहले शॉर्ट्स बना रहे हैं। जल्द ही फिर देखें।';
+
+  @override
+  String get shortsErrorTitle => 'शॉर्ट्स लोड नहीं हुए';
+
+  @override
+  String get shortsOfflineBody =>
+      'शॉर्ट्स के लिए इंटरनेट चाहिए। वापस ऑनलाइन होते ही चलेंगे।';
+
+  @override
+  String get shortsViewCourse => 'कोर्स देखें';
+
+  @override
+  String get shortsTapUnmute => 'आवाज़ के लिए टैप करें';
+
+  @override
+  String get shortsReport => 'शिकायत';
+
+  @override
+  String get shortsReportTitle => 'इस शॉर्ट की शिकायत करें';
+
+  @override
+  String get shortsReportBody =>
+      'बताएँ क्या गलत है। हमारी टीम हर शिकायत देखती है।';
+
+  @override
+  String get shortsReportSend => 'शिकायत भेजें';
+
+  @override
+  String get shortsReportSent => 'धन्यवाद। हमारी टीम इसे देखेगी।';
+
+  @override
+  String get shortsReportAlready =>
+      'आप इस शॉर्ट की शिकायत पहले ही कर चुके हैं।';
+
+  @override
+  String get shortsReportSignIn => 'शिकायत करने के लिए साइन इन करें।';
+
+  @override
+  String get shortsReportFailed => 'शिकायत नहीं गई। फिर कोशिश करें।';
+
+  @override
+  String get shortsReasonMisleading => 'भ्रामक';
+
+  @override
+  String get shortsReasonInappropriate => 'अनुचित';
+
+  @override
+  String get shortsReasonCopyright => 'कॉपीराइट';
+
+  @override
+  String get shortsReasonUnsafe => 'बच्चों के लिए असुरक्षित';
+
+  @override
+  String get shortsReasonSpam => 'स्पैम';
+
+  @override
+  String get shortsReasonOther => 'कुछ और';
+
+  @override
+  String get shortsPlayFailed => 'यह शॉर्ट नहीं चल सका।';
+
+  @override
+  String get lessonContentMissingTitle => 'यह पाठ अभी तैयार नहीं है';
+
+  @override
+  String get lessonContentMissingBody =>
+      'शिक्षक ने इसे अभी पूरा नहीं किया है। पूरा होते ही यह यहाँ खुलेगा।';
+
+  @override
+  String get lessonTextEmptyTitle => 'अभी कुछ लिखा नहीं गया';
+
+  @override
+  String get lessonTextEmptyBody => 'शिक्षक ने यह पाठ अभी नहीं लिखा है।';
+
+  @override
+  String lessonReadingTime(int minutes) {
+    return '$minutes मिनट में पढ़ें';
+  }
+
+  @override
+  String get lessonMarkRead => 'मैंने पढ़ लिया';
+
+  @override
+  String get lessonFileTitle => 'पढ़ने के लिए एक फ़ाइल';
+
+  @override
+  String get lessonFileBody =>
+      'यह आपके फ़ोन के व्यूअर में खुलेगी। खोलते ही यह पाठ पूरा माना जाएगा।';
+
+  @override
+  String get lessonFileOpen => 'फ़ाइल खोलें';
+
+  @override
+  String get quizEmptyTitle => 'अभी कोई प्रश्न नहीं';
+
+  @override
+  String get quizEmptyBody =>
+      'शिक्षक ने इस क्विज़ में अभी प्रश्न नहीं जोड़े हैं।';
+
+  @override
+  String quizPassMark(int pct) {
+    return 'पास अंक $pct%';
+  }
+
+  @override
+  String quizAttemptsLeft(int count) {
+    return '$count प्रयास बाकी';
+  }
+
+  @override
+  String quizBest(int pct) {
+    return 'आपका सर्वश्रेष्ठ $pct%';
+  }
+
+  @override
+  String quizScore(int pct, int earned, int total) {
+    return 'आपके $pct% अंक ($total में से $earned)';
+  }
+
+  @override
+  String get quizPassed => 'पास - यह पाठ पूरा हुआ।';
+
+  @override
+  String quizNotPassed(int pct) {
+    return 'पास होने के लिए $pct% चाहिए। उत्तर देखें, फिर दोबारा कोशिश करें।';
+  }
+
+  @override
+  String get quizNoAttempts => 'इस क्विज़ में कोई प्रयास बाकी नहीं।';
+
+  @override
+  String get quizSendFailed => 'आपके उत्तर जाँचे नहीं गए';
+
+  @override
+  String get quizAnswerAll => 'पहले हर प्रश्न का उत्तर दें।';
+
+  @override
+  String get quizSubmit => 'मेरे उत्तर जाँचें';
+
+  @override
+  String get quizTryAgain => 'फिर कोशिश करें';
+
+  @override
+  String get quizTrue => 'सही';
+
+  @override
+  String get quizFalse => 'गलत';
+
+  @override
+  String get quizShortHint => 'अपना उत्तर लिखें';
+
+  @override
+  String quizAccepted(String answers) {
+    return 'उत्तर: $answers';
+  }
+
+  @override
+  String quizQuestionOf(int index, int count) {
+    return 'प्रश्न $index / $count';
+  }
+
+  @override
+  String get quizRight => 'सही';
+
+  @override
+  String get quizWrong => 'सही नहीं';
+
+  @override
+  String quizPoints(int count) {
+    return '$count अंक';
+  }
+
+  @override
+  String get quizPickAll => 'सभी सही उत्तर चुनें।';
+
+  @override
+  String get quizNeedsAnswer => 'इसका उत्तर दें।';
+
+  @override
+  String get assignmentBrief => 'असाइनमेंट';
+
+  @override
+  String assignmentSuggestedDays(int count) {
+    return '$count दिन';
+  }
+
+  @override
+  String get assignmentPassed => 'पास - यह पाठ पूरा हुआ।';
+
+  @override
+  String assignmentPassedScore(int pct) {
+    return '$pct% के साथ पास - यह पाठ पूरा हुआ।';
+  }
+
+  @override
+  String get assignmentNeedsWork =>
+      'सुधार चाहिए - टिप्पणी पढ़ें और फिर से जमा करें।';
+
+  @override
+  String get assignmentWaiting => 'जमा हो गया। शिक्षक इसे जाँचेंगे।';
+
+  @override
+  String get assignmentYourWork => 'आपका काम';
+
+  @override
+  String get assignmentHandInAgainTitle => 'फिर से जमा करें';
+
+  @override
+  String get assignmentReplaces => 'जाँच होने तक, नया जमा पिछले को बदल देगा।';
+
+  @override
+  String get assignmentWordsHint => 'अपना उत्तर या हल यहाँ लिखें';
+
+  @override
+  String get assignmentRemoveFile => 'हटाएँ';
+
+  @override
+  String get assignmentAddPhoto => 'फ़ोटो जोड़ें';
+
+  @override
+  String get assignmentAddFile => 'PDF जोड़ें';
+
+  @override
+  String get assignmentNothing => 'पहले कुछ लिखें या फ़ाइल जोड़ें।';
+
+  @override
+  String get assignmentFileType => 'फ़ोटो या PDF जोड़ें।';
+
+  @override
+  String get assignmentFileTooBig => 'यह फ़ाइल 20 MB से बड़ी है।';
+
+  @override
+  String assignmentTooManyFiles(int count) {
+    return 'अधिकतम $count फ़ाइलें।';
+  }
+
+  @override
+  String get assignmentSendFailed => 'आपका काम जमा नहीं हुआ';
+
+  @override
+  String get assignmentHandIn => 'जमा करें';
+
+  @override
+  String assignmentRound(int round) {
+    return 'जमा $round';
+  }
+
+  @override
+  String get quizOfflineBody =>
+      'आप ऑफ़लाइन हैं। आपके उत्तर यहीं रखे हैं - ऑनलाइन होते ही जाँचें।';
+
+  @override
+  String get assignmentOfflineBody =>
+      'आप ऑफ़लाइन हैं। आपका काम यहीं रखा है - ऑनलाइन होते ही जमा करें।';
+
+  @override
+  String get lessonContentOfflineBody => 'कनेक्शन लौटते ही यह पाठ खुलेगा।';
+
+  @override
+  String get communityJustNow => 'अभी';
+
+  @override
+  String communityMinutesAgo(int n) {
+    return '$n मिनट पहले';
+  }
+
+  @override
+  String communityHoursAgo(int n) {
+    return '$n घंटे पहले';
+  }
+
+  @override
+  String get communityOffline => 'ऑनलाइन होते ही यह लोड होगा।';
+
+  @override
+  String get communityQueued =>
+      'इस फ़ोन पर सहेजा गया। ऑनलाइन होते ही पोस्ट होगा।';
+
+  @override
+  String get communityFailed => 'नहीं हो सका। थोड़ी देर में फिर कोशिश करें।';
+
+  @override
+  String get reviewsTitle => 'समीक्षाएँ';
+
+  @override
+  String reviewsCount(int count) {
+    return '$count रेटिंग';
+  }
+
+  @override
+  String get reviewsAll => 'सभी समीक्षाएँ';
+
+  @override
+  String get reviewsEmpty =>
+      'अभी कोई समीक्षा नहीं। इस कोर्स को खरीदने वाले रेटिंग दे सकते हैं।';
+
+  @override
+  String get reviewsNoneLikeThat => 'इन स्टार वाली कोई समीक्षा नहीं।';
+
+  @override
+  String get reviewsMore => 'और समीक्षाएँ';
+
+  @override
+  String get reviewsError => 'समीक्षाएँ लोड नहीं हुईं';
+
+  @override
+  String reviewReplyFrom(String name) {
+    return '$name का जवाब';
+  }
+
+  @override
+  String get reviewEdited => 'संपादित';
+
+  @override
+  String get rateCourse => 'इस कोर्स को रेट करें';
+
+  @override
+  String rateYours(int stars) {
+    return '$stars ★ आपकी रेटिंग';
+  }
+
+  @override
+  String get rateTitle => 'यह कोर्स कैसा लगा?';
+
+  @override
+  String get rateBody => 'आपका पहला नाम और समीक्षा कोर्स पेज पर दिखेंगे।';
+
+  @override
+  String get rateWords => 'दूसरे शिक्षार्थियों को बताएँ (वैकल्पिक)';
+
+  @override
+  String get ratePost => 'समीक्षा पोस्ट करें';
+
+  @override
+  String get rateUpdate => 'बदलाव सहेजें';
+
+  @override
+  String get rateRemove => 'समीक्षा हटाएँ';
+
+  @override
+  String get rateHidden =>
+      'प्लेटफ़ॉर्म ने यह समीक्षा छिपा दी है। आप इसे बदल सकते हैं।';
+
+  @override
+  String get rateStar1 => 'खराब';
+
+  @override
+  String get rateStar2 => 'ठीक-ठाक';
+
+  @override
+  String get rateStar3 => 'अच्छा';
+
+  @override
+  String get rateStar4 => 'बहुत अच्छा';
+
+  @override
+  String get rateStar5 => 'शानदार';
+
+  @override
+  String get doubtsTitle => 'शंकाएँ';
+
+  @override
+  String get doubtsCourse => 'पूरा कोर्स';
+
+  @override
+  String get doubtsLesson => 'यह पाठ';
+
+  @override
+  String get doubtsWaiting => 'प्रतीक्षा में';
+
+  @override
+  String get doubtsAnswered => 'जवाब मिला';
+
+  @override
+  String get doubtsMine => 'मेरी';
+
+  @override
+  String get doubtsEmpty =>
+      'अभी कोई शंका नहीं। कुछ समझ नहीं आया? पूछें - शिक्षक देखेंगे।';
+
+  @override
+  String get doubtsMore => 'और शंकाएँ';
+
+  @override
+  String get doubtsError => 'शंकाएँ लोड नहीं हुईं';
+
+  @override
+  String doubtReplies(int count) {
+    return '$count जवाब';
+  }
+
+  @override
+  String doubtAbout(String lesson) {
+    return 'पाठ: $lesson';
+  }
+
+  @override
+  String get doubtAsk => 'शंका पूछें';
+
+  @override
+  String get doubtAskBody =>
+      'साफ़ लिखें: आपने क्या किया और कहाँ अटके। गणित डॉलर चिह्नों के बीच लिखें, जैसे \$x^2\$।';
+
+  @override
+  String get doubtFieldTitle => 'एक पंक्ति में आपका सवाल';
+
+  @override
+  String get doubtFieldBody => 'विवरण: आपने क्या किया?';
+
+  @override
+  String doubtAboutLesson(String lesson) {
+    return 'इस पाठ के बारे में: $lesson';
+  }
+
+  @override
+  String get doubtTitleShort => 'कम से कम 3 अक्षर लिखें।';
+
+  @override
+  String get doubtBodyRequired => 'इसके बारे में कुछ शब्द लिखें।';
+
+  @override
+  String get doubtPost => 'शंका पोस्ट करें';
+
+  @override
+  String get doubtYou => 'आप';
+
+  @override
+  String get doubtTeacher => 'शिक्षक';
+
+  @override
+  String get doubtAnswer => 'जवाब';
+
+  @override
+  String get doubtMarkAnswer => 'जवाब चुनें';
+
+  @override
+  String get doubtUnmark => 'जवाब नहीं';
+
+  @override
+  String get doubtReplyHint => 'जवाब लिखें';
+
+  @override
+  String get doubtSend => 'जवाब दें';
+
+  @override
+  String get doubtNoReplies => 'अभी कोई जवाब नहीं। शिक्षक को बता दिया गया है।';
+
+  @override
+  String get doubtHiddenOwn =>
+      'प्लेटफ़ॉर्म ने यह शंका हटा दी है। सिर्फ़ आप देख सकते हैं।';
+
+  @override
+  String get learnSignInTitle => 'फिर से स्वागत है';
+
+  @override
+  String get learnSignInLead =>
+      'जिस फ़ोन नंबर से साइन अप किया था, उससे साइन इन करें। हम आपको एक कोड भेजेंगे।';
+
+  @override
+  String get welcomeHaveAccount => 'मेरा खाता पहले से है';
+
+  @override
+  String get learnHaveAccount => 'पहले से खाता है? साइन इन करें';
+
+  @override
+  String get learnNoAccount => 'नए हैं? खाता बनाएँ';
+
+  @override
+  String get learnMenu => 'मेनू';
+
+  @override
+  String get shortsLike => 'पसंद करें';
+
+  @override
+  String get shortsUnlike => 'पसंद किया';
+
+  @override
+  String get shortsLikeSignIn => 'शॉर्ट पसंद करने के लिए साइन इन करें।';
+
+  @override
+  String get shortsLikeOffline => 'आप ऑफ़लाइन हैं। पसंद सहेजी नहीं गई।';
+
+  @override
+  String get shortsLikeFailed => 'पसंद सहेजी नहीं गई। फिर कोशिश करें।';
 }

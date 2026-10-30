@@ -8,10 +8,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ai_school_mobile/src/learn/learn_models.dart';
+import 'package:ai_school_mobile/src/learn/lessons/lesson_content.dart';
 
 import '../learn/fakes.dart';
 import '../learn_fakes.dart';
 import '../learn_open_fakes.dart';
+import '../lesson_content_fakes.dart';
+import '../community_fakes.dart';
+import 'package:ai_school_mobile/src/learn/community/community.dart';
 import '../support.dart';
 
 /// The standalone learning app (S3-MOB-20) as a phone shows it, 360 x 780: its
@@ -287,4 +291,98 @@ void main() {
     await tap(tester, 'you-purchases');
     await tap(tester, 'purchase-purchase-1');
   }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'ta')]);
+
+  // The lessons that are read, answered or handed in (S4-MOB-09).
+  Future<void> openKind(
+    WidgetTester tester,
+    Locale locale,
+    LessonKind kind,
+    FakeLessonContent content,
+  ) async {
+    await pumpApp(
+      tester,
+      Flavor.learn,
+      locale: locale,
+      store: signedIn,
+      learn: courses()..courses = {motion.id: courseWith(kind)},
+      overrides: [lessonContentGatewayProvider.overrideWithValue(content)],
+    );
+    await tap(tester, 'my-course-course-motion');
+    await tap(tester, 'course-start');
+  }
+
+  screen(
+    'lesson-text',
+    (tester, locale) =>
+        openKind(tester, locale, LessonKind.text, FakeLessonContent()),
+    looks: const [(Brightness.light, 'en')],
+  );
+
+  // A quiz after a miss: each answer marked, the key, and another go.
+  screen('lesson-quiz', (tester, locale) async {
+    await openKind(tester, locale, LessonKind.quiz, FakeLessonContent());
+    await tap(tester, 'opt-b');
+    await tap(tester, 'opt-false');
+    await tap(tester, 'quiz-submit');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
+    await tester.pumpAndSettle();
+  }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'hi')]);
+
+  screen('lesson-assignment', (tester, locale) async {
+    final content = FakeLessonContent()
+      ..assignmentValue = const LearnerAssignment(
+        brief:
+            '## Your walk to school\n\nTime it, measure it, and work out '
+            r'your speed: $v = \frac{d}{t}$.',
+        images: {},
+        acceptsText: true,
+        acceptsFiles: true,
+        suggestedDays: 3,
+        state: SubmissionState.needsWork,
+        rounds: [
+          AssignmentRound(
+            round: 1,
+            state: SubmissionState.needsWork,
+            body: '1.2 km in 15 minutes.',
+            files: [],
+            feedback: 'Good timing - now work out the speed in km/h.',
+          ),
+        ],
+      );
+    await openKind(tester, locale, LessonKind.assignment, content);
+  }, looks: const [(Brightness.light, 'en')]);
+
+  // A course's reviews and doubts (S4-MOB-10).
+  Future<void> openCommunity(WidgetTester tester, Locale locale) async {
+    await pumpApp(
+      tester,
+      Flavor.learn,
+      locale: locale,
+      store: signedIn,
+      learn: courses()..courses = {motion.id: heldMotion},
+      overrides: [communityGatewayProvider.overrideWithValue(FakeCommunity())],
+    );
+    await tap(tester, 'my-course-course-motion');
+  }
+
+  screen('course-reviews', (tester, locale) async {
+    await openCommunity(tester, locale);
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const Key('course-reviews'))),
+    );
+    await tester.pumpAndSettle();
+  }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'hi')]);
+
+  screen('course-doubts', (tester, locale) async {
+    await openCommunity(tester, locale);
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const Key('course-doubts'))),
+    );
+    await tester.pumpAndSettle();
+  }, looks: const [(Brightness.light, 'en')]);
+
+  screen('doubt-thread', (tester, locale) async {
+    await openCommunity(tester, locale);
+    await tap(tester, 'doubt-d1');
+  }, looks: const [(Brightness.light, 'en')]);
 }

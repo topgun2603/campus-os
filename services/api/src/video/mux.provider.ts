@@ -4,6 +4,7 @@ import Mux from '@mux/mux-node';
 import {
   type DirectUpload,
   type DirectUploadRequest,
+  type SignedImage,
   type SignedPlayback,
   type VideoEvent,
   VideoNotConfiguredError,
@@ -34,6 +35,7 @@ export interface MuxConfig {
   /** Only for pointing the tests at a fake. */
   baseUrl: string | undefined;
   streamBaseUrl: string;
+  imageBaseUrl: string;
 }
 
 export const MUX_ENV = [
@@ -62,6 +64,7 @@ export function readMuxConfig(env: NodeJS.ProcessEnv = process.env): MuxConfig |
       /\/+$/,
       '',
     ),
+    imageBaseUrl: (env['MUX_IMAGE_BASE_URL']?.trim() || 'https://image.mux.com').replace(/\/+$/, ''),
   };
 }
 
@@ -213,6 +216,22 @@ export class MuxVideoProvider extends VideoProvider {
     };
   }
 
+  async signThumbnail(playbackId: string, timeSeconds: number, ttlSeconds: number): Promise<SignedImage> {
+    const config = this.config();
+    // Mux renders the frame; the time is a claim in the token, not a query a viewer can change.
+    const token = await this.client(config).jwt.signPlaybackId(playbackId, {
+      type: 'thumbnail',
+      expiration: `${Math.max(1, Math.trunc(ttlSeconds))}s`,
+      keyId: config.signingKeyId,
+      keySecret: config.signingKeyPrivate,
+      params: { time: String(Math.max(0, timeSeconds)), width: '720' },
+    });
+    return {
+      url: `${config.imageBaseUrl}/${encodeURIComponent(playbackId)}/thumbnail.jpg?token=${token}`,
+      expiresAt: new Date(Date.now() + ttlSeconds * 1000),
+    };
+  }
+
   async fetchTranscript(playbackId: string, trackId: string): Promise<string> {
     const config = this.config();
     /*
@@ -247,12 +266,29 @@ export interface MuxEnvelope {
     upload_id?: string;
     status?: string;
     duration?: number;
+    tracks?: { type?: string; max_width?: number; max_height?: number }[];
     playback_ids?: { id?: string; policy?: string }[];
     errors?: { type?: string; messages?: string[] };
     error?: { type?: string; message?: string };
     type?: string;
     language_code?: string;
   };
+}
+
+/**
+ * The video track's size. Mux reports it per track as max_width and
+ * max_height - the stored rendition, already rotated, so a phone's portrait
+ * clip reads taller than wide here whatever its metadata said.
+ */
+function videoSize(tracks: { type?: string; max_width?: number; max_height?: number }[] | undefined): {
+  width: number | null;
+  height: number | null;
+} {
+  const video = tracks?.find((t) => t.type === 'video');
+  const ok = (n: number | undefined): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0;
+  return video && ok(video.max_width) && ok(video.max_height)
+    ? { width: video.max_width, height: video.max_height }
+    : { width: null, height: null };
 }
 
 /** Mux's event, in our vocabulary. Exported for the tests. */
@@ -283,6 +319,7 @@ export function translate(event: MuxEnvelope): VideoEvent {
           playbackId: signed?.id ?? null,
           durationSeconds:
             typeof data.duration === 'number' && data.duration > 0 ? data.duration : null,
+          ...videoSize(data.tracks),
         };
       }
       break;

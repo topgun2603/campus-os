@@ -108,6 +108,32 @@ test('the creator page lists their courses', async () => {
   assert.match(out, /Meera Iyer/);
   assert.match(out, /1 course on sale/);
   assert.match(out, /Physics for Class 9/);
+  // No profile written yet: the monogram, no photo and no "About" card.
+  assert.doesNotMatch(out, /\/creators\/meera-iyer\/photo/);
+  assert.doesNotMatch(out, /About Meera Iyer/);
+});
+
+test('the creator page shows the teacher\'s photo, subjects and bio when they wrote them', async () => {
+  const { opts } = fakeApi([
+    [
+      '/v1/market/creators/meera-iyer',
+      () =>
+        json({
+          name: 'Meera Iyer',
+          slug: 'meera-iyer',
+          courseCount: 1,
+          courses: [course()],
+          bio: 'Fifteen years of CBSE physics.',
+          subjects: ['Physics', 'Class 9 Science'],
+          photoVersion: '2026-10-28T10:00:00.000Z',
+        }),
+    ],
+  ]);
+  const out = html(createElement(CreatorView, { data: await getCreator('meera-iyer', opts), t }));
+  assert.match(out, /src="\/creators\/meera-iyer\/photo\?v=2026-10-28T10%3A00%3A00.000Z"/);
+  assert.match(out, /About Meera Iyer/);
+  assert.match(out, /Fifteen years of CBSE physics/);
+  assert.match(out, /Class 9 Science/);
 });
 
 // ------------------------------------------------------------ empty states
@@ -258,7 +284,8 @@ test('the sitemap lists courses and sellers, and survives the API being down', a
   assert.ok(urls.includes('/courses/physics-class-9'));
   assert.ok(urls.includes('/creators/meera-iyer'));
   assert.ok(urls.includes('/search?category=school-subjects'));
-  assert.equal((await buildSitemap(down)).length, 2);
+  assert.ok(urls.includes('/teach'));
+  assert.equal((await buildSitemap(down)).length, 3);
 });
 
 test('formatting: rupees, covers and monograms', () => {

@@ -248,3 +248,37 @@ replaced with a new bottom navigation of the app's own.
   `S4-PUB-02` and `S4-PUB-03` to adults-only sign-up and parent-bought
   courses, and registers `S4-API-23` to remove what `S4-API-15` built for a
   child's own sign-up (forward migration; 0164 and 0165 are not edited).
+
+## Addendum, S4-PAY-04: a creator's course sells
+
+Built. ADR-0014's checkout serves a creator seller unchanged: the order and
+payment in the creator's tenant, the learner's record in the open tenant, one
+Route leg to the creator's own linked account and the commission on its own
+(0100's terms until `S4-PAY-02` adds scopes), `reverse_all` on refund.
+
+- **The seller check's creator branch** (`payments/creator-seller.ts`): KYC
+  active, and a GSTIN or the below-threshold declaration. A creator records
+  either at `PUT /v1/creator/gst` (their `creator_profile` cell). The GSTIN is
+  the creator tenant's own `tenant.gstin`, so 0054's `app_campus_gst` reads it
+  as it reads a school's; it must be in the state they supply from. The
+  declaration is stamped with its text version on `creator_profile` (0161).
+  An unregistered creator cannot charge GST: a course priced with a rate is
+  refused at submission, approval and checkout.
+- **The bill of supply.** An unregistered sale is `supplier_unregistered` on
+  the order, fixed at opening: no GST, no supplier GSTIN, numbered from the
+  creator's own `bill_of_supply` series (prefix `BOS`), which the first sale of
+  a financial year opens. A registered creator's sale is a tax invoice on an
+  `INV` series under their GSTIN. 0161's trigger refuses a bill of supply
+  outside a creator tenant, a sale numbered from the wrong kind of series, and,
+  beneath the API, a creator's order with neither a GSTIN nor the declaration. Refunding a bill of supply issues no credit note (0118).
+- **KYC lapsing mid-checkout.** Before the order opens, the checkout and 0160
+  refuse. While the aggregator makes the order, `placeOrder` re-reads the KYC
+  under `FOR SHARE`; if it lapsed, the order is never handed out and the sale
+  closes failed, so nothing can be paid. After the order is handed out, a
+  capture is kept - the money is the learner's and its transfer already names
+  the creator's account - and audited as
+  `course_order.paid_while_creator_kyc_lapsed` for a person to decide.
+
+Not done: the platform's commission invoice to an unregistered creator is held
+like any seller without a GSTIN (the CA question above); the learner's own
+purchase record does not yet say which document they hold.

@@ -454,3 +454,128 @@ test('the creator routes need a token, and sign-up needs every field', async () 
   const r = await call('POST', 'creator/signup', { body: { phone: freshPhone(), code: '123456' } });
   assert.equal(r.status, 400);
 });
+
+// ------------------------------------------- marketplace sign-in (S4-PUB-05)
+
+/** A sign-in code, asked for in the open learning tenant as the marketplace asks for it. */
+async function signInCode(phone) {
+  const r = await call('POST', 'auth/otp/request', { body: { tenantSlug: 'open-learning', phone } });
+  assert.equal(r.status, 202, JSON.stringify(r.body));
+  return LoggingOtpSender.lastCodeFor(phone);
+}
+
+async function openSignUp(phone) {
+  await call('POST', 'open/signup/otp', { body: { phone } });
+  const r = await call('POST', 'open/signup', {
+    body: { phone, code: LoggingOtpSender.lastCodeFor(phone), fullName: 'Meera Krishnan', adultConfirmed: true },
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  return r.body;
+}
+
+test('a returning creator signs in on the marketplace with an open-learning code, and lands in their creator tenant', async () => {
+  const creator = await signUp();
+  const code = await signInCode(creator.phone);
+  const r = await call('POST', 'creator/signin', { body: { phone: creator.phone, code } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.account, 'creator');
+  assert.equal(r.body.tenantId, creator.tenantId);
+  assert.equal(r.body.tenantSlug, creator.tenantSlug);
+  const me = await call('GET', 'creator/me', { bearer: r.body.accessToken });
+  assert.equal(me.status, 200);
+  assert.equal(me.body.tenantId, creator.tenantId);
+
+  // Even when it asked for the learner account: it has none, so the creator one.
+  const again = await call('POST', 'creator/signin', {
+    body: { phone: creator.phone, code: await signInCode(creator.phone), prefer: 'learner' },
+  });
+  assert.equal(again.status, 200);
+  assert.equal(again.body.account, 'creator');
+
+  // Audited: the spent code in the open tenant, the session in the creator's.
+  assert.equal(
+    await count(
+      "SELECT count(*) FROM audit_event WHERE tenant_id = $1 AND action = 'auth.otp_spent' AND summary LIKE $2",
+      [id.open, `%${creator.phone}%creator sign-in%`],
+    ),
+    2,
+  );
+  assert.equal(
+    await count("SELECT count(*) FROM audit_event WHERE tenant_id = $1 AND action = 'auth.signed_in'", [creator.tenantId]),
+    3,
+  );
+});
+
+test('a phone with both accounts gets the one it prefers; a learner alone gets the learner account', async () => {
+  const phone = freshPhone();
+  await openSignUp(phone);
+  const learnerOnly = await call('POST', 'creator/signin', { body: { phone, code: await signInCode(phone) } });
+  assert.equal(learnerOnly.status, 200, JSON.stringify(learnerOnly.body));
+  assert.equal(learnerOnly.body.account, 'learner');
+  assert.equal(learnerOnly.body.tenantId, id.open);
+  assert.equal((await call('GET', 'creator/me', { bearer: learnerOnly.body.accessToken })).status, 403);
+
+  // A number gets three codes a quarter hour, so each "both accounts" case has its own phone.
+  const both = async () => {
+    const p = freshPhone();
+    await openSignUp(p);
+    return { phone: p, creator: await signUp(p) };
+  };
+  const a = await both();
+  const asCreator = await call('POST', 'creator/signin', { body: { phone: a.phone, code: await signInCode(a.phone), prefer: 'creator' } });
+  assert.equal(asCreator.body.account, 'creator');
+  assert.equal(asCreator.body.tenantId, a.creator.tenantId);
+  const b = await both();
+  const asLearner = await call('POST', 'creator/signin', { body: { phone: b.phone, code: await signInCode(b.phone), prefer: 'learner' } });
+  assert.equal(asLearner.body.account, 'learner');
+  assert.equal(asLearner.body.tenantId, id.open);
+  assert.equal((await call('GET', 'open/family', { bearer: asLearner.body.accessToken })).status, 200);
+});
+
+test('marketplace sign-in refuses a wrong code, a replayed code and a phone with no account alike', async () => {
+  const creator = await signUp();
+  const code = await signInCode(creator.phone);
+  const wrong = code === '000000' ? '111111' : '000000';
+  assert.equal((await call('POST', 'creator/signin', { body: { phone: creator.phone, code: wrong } })).status, 401);
+  assert.equal((await call('POST', 'creator/signin', { body: { phone: creator.phone, code } })).status, 200);
+  // The same code again: spent.
+  assert.equal((await call('POST', 'creator/signin', { body: { phone: creator.phone, code } })).status, 401);
+
+  // A right code for a phone that holds nothing: the same 401, and nothing is opened.
+  const stranger = freshPhone();
+  const r = await call('POST', 'creator/signin', { body: { phone: stranger, code: await signInCode(stranger) } });
+  assert.equal(r.status, 401);
+  assert.equal(await count('SELECT count(*) FROM tenant WHERE creator_phone = $1', [stranger]), 0);
+  assert.equal(await count('SELECT count(*) FROM app_user WHERE phone = $1', [stranger]), 0);
+  assert.equal(
+    await count("SELECT count(*) FROM audit_event WHERE tenant_id = $1 AND action = 'auth.otp_failed' AND summary LIKE $2", [
+      id.open,
+      `%${stranger}%no marketplace account%`,
+    ]),
+    1,
+  );
+
+  // A school teacher's phone never signs in to the school this way.
+  const school = await call('POST', 'creator/signin', { body: { phone: SCHOOL_PHONE, code: await signInCode(SCHOOL_PHONE) } });
+  if (school.status === 200) assert.notEqual(school.body.tenantId, id.school);
+
+  // Malformed.
+  assert.equal((await call('POST', 'creator/signin', { body: { phone: stranger, code: '12' } })).status, 400);
+  assert.equal((await call('POST', 'creator/signin', { body: { phone: stranger, code: '123456', prefer: 'school' } })).status, 400);
+});
+
+test('the sign-in lookup answers only after a code is spent, and only from the open tenant', async () => {
+  const creator = await signUp();
+  await assert.rejects(
+    db.withTenant(id.open, (c) => c.query('SELECT app_creator_tenant_for_spent_code($1)', [creator.phone])),
+    /No one-time code/,
+  );
+  await assert.rejects(
+    db.withTenant(id.school, (c) => c.query('SELECT app_creator_tenant_for_spent_code($1)', [creator.phone])),
+    /only from the open learning tenant/,
+  );
+  await assert.rejects(
+    db.withTenant(creator.tenantId, (c) => c.query('SELECT app_creator_tenant_for_spent_code($1)', [creator.phone])),
+    /only from the open learning tenant/,
+  );
+});

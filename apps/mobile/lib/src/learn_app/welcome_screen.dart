@@ -133,6 +133,19 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                               onPressed: () => context.go('/sign-in'),
                             ),
                           ),
+                          // The way back in, for a phone that was reset or a
+                          // parent on a new phone (S4-MOB-11).
+                          secondary: TextButton(
+                            key: const Key('welcome-sign-in'),
+                            onPressed: () => context.go('/sign-in?returning=1'),
+                            child: Text(
+                              l.welcomeHaveAccount,
+                              style: AisMobileType.body.copyWith(
+                                color: t.colorAccentIndigo,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                           surface: t.colorSurfaceCard,
                         ),
                       ),
@@ -153,12 +166,14 @@ class _Sheet extends StatelessWidget {
     required this.title,
     required this.body,
     required this.button,
+    required this.secondary,
     required this.surface,
   });
 
   final String title;
   final String body;
   final Widget button;
+  final Widget secondary;
   final Color surface;
 
   @override
@@ -229,6 +244,8 @@ class _Sheet extends StatelessWidget {
           ),
           const SizedBox(height: AisSpace.loose + 8),
           button,
+          const SizedBox(height: AisSpace.tight),
+          Center(child: secondary),
         ],
       ),
     );

@@ -11,7 +11,9 @@ import { NetworkListingNotApproved, PurchasesService } from '../learning/purchas
 import type { NetworkCommissionTerms } from '../learning/purchases.service';
 import { currentRequestId } from '../observability/request-context';
 import { OpenTenant } from '../open/open-tenant';
+import { resolveCommission } from '../payments/commission-rule';
 import { saleAmounts } from '../payments/sale-split';
+import { commissionRulesFor } from './commission-rules';
 import type {
   NetworkBuy,
   NetworkCatalogueQuery,
@@ -28,6 +30,9 @@ import {
 
 interface EntryRow {
   id: string;
+  slug: string | null;
+  rating_count: number;
+  rating_total: number;
   seller_tenant_id: string;
   seller_name: string;
   seller_course_id: string;
@@ -39,6 +44,8 @@ interface EntryRow {
   price_paise: string;
   gst_rate_bp: number;
   status: NetworkCourse['status'];
+  seller_kind: 'school' | 'creator';
+  category_slug: string | null;
   held: boolean;
 }
 
@@ -149,7 +156,7 @@ export class NetworkStoreService {
     if (!ownChild) throw new NotFoundException('No such child in this family.');
 
     const alias = await this.alias(userId, entry, branchId);
-    const commission = await this.commissionTerms(tenantId);
+    const commission = await this.commissionTerms(tenantId, entry);
 
     let checkout;
     try {
@@ -223,6 +230,8 @@ export class NetworkStoreService {
           refundDays: NETWORK_REFUND_DAYS,
           refundWatchLimitBp: NETWORK_REFUND_WATCH_LIMIT_BP,
           commissionRateBp: commission.rateBp,
+          commissionRuleId: commission.ruleId,
+          commissionScope: commission.scope,
         },
       });
       return id;
@@ -276,34 +285,38 @@ export class NetworkStoreService {
   }
 
   /**
-   * The platform's commission terms in force (S2-PAY-14, ADR-0015): the
-   * latest network_commission row that has begun, read in the open tenant.
-   * The seller's transaction is handed these, as it is handed the seller's
-   * tenant id from our catalogue entry; it never reads them itself.
+   * The platform's commission terms for this sale (S2-PAY-14, S4-PAY-02): the
+   * rule commission-rule.ts picks from the open tenant's network_commission -
+   * course, creator, category, then default. The seller's transaction is
+   * handed these, as it is handed the seller's tenant id from our catalogue
+   * entry; it never reads them itself.
    *
-   * No row at all is a deployment 0100 did not seed. Selling without knowing
-   * the rate would be guessing at somebody's money, so it refuses.
+   * No rule at all is a deployment 0100 or 0162 did not seed. Selling without
+   * knowing the rate would be guessing at somebody's money, so it refuses.
    */
-  private async commissionTerms(tenantId: string): Promise<NetworkCommissionTerms> {
-    const row = await this.db.withTenant(tenantId, async (client) => {
-      const { rows } = await client.query<{
-        rate_bp: number;
-        gst_rate_bp: number;
-        platform_account_ref: string | null;
-      }>(
-        `SELECT rate_bp, gst_rate_bp, platform_account_ref
-           FROM network_commission
-          WHERE effective_from <= now()
-          ORDER BY effective_from DESC
-          LIMIT 1`,
-      );
-      return rows[0];
+  private async commissionTerms(tenantId: string, entry: EntryRow): Promise<NetworkCommissionTerms> {
+    const at = new Date();
+    const rules = await this.db.withTenant(tenantId, (client) =>
+      commissionRulesFor(client, entry.seller_kind, [entry.id, entry.seller_tenant_id, entry.category_slug]),
+    );
+    const rule = resolveCommission(rules, {
+      sellerKind: entry.seller_kind,
+      courseRef: entry.id,
+      creatorRef: entry.seller_tenant_id,
+      categoryRef: entry.category_slug,
+      at,
     });
-    if (!row) {
-      this.logger.error('No network commission terms are in force; has migration 0100 run?');
+    if (!rule) {
+      this.logger.error(`No ${entry.seller_kind} commission terms are in force; have 0100 and 0162 run?`);
       throw new ServiceUnavailableException('The network cannot take payments just now.');
     }
-    return { rateBp: row.rate_bp, gstRateBp: row.gst_rate_bp, platformAccountRef: row.platform_account_ref };
+    return {
+      rateBp: rule.rateBp,
+      gstRateBp: rule.gstRateBp,
+      platformAccountRef: rule.platformAccountRef,
+      ruleId: rule.id,
+      scope: rule.scope,
+    };
   }
 
   private async sellerSuspended(tenantId: string, sellerTenantId: string): Promise<boolean> {
@@ -492,6 +505,7 @@ export class NetworkStoreService {
 const ENTRY_SELECT = `
   SELECT e.id, e.seller_tenant_id, e.seller_name, e.seller_course_id, e.title, e.summary,
          e.class_label, e.subject_label, e.lesson_count, e.price_paise, e.gst_rate_bp, e.status,
+         e.seller_kind, e.category_slug, e.slug, e.rating_count, e.rating_total,
          EXISTS (SELECT 1 FROM network_purchase p
                   WHERE p.entry_id = e.id AND p.user_id = $1 AND p.status = 'paid') AS held
     FROM network_catalogue_entry e`;
@@ -527,6 +541,9 @@ function toCourse(row: EntryRow): NetworkCourse {
     status: row.status,
     held: row.held,
     refundPolicy: NETWORK_REFUND_POLICY,
+    slug: row.slug,
+    ratingAverage: row.rating_count ? Math.round((row.rating_total / row.rating_count) * 10) / 10 : null,
+    ratingCount: row.rating_count,
   };
 }
 
