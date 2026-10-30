@@ -98,8 +98,8 @@ test('a run is named by the month it pays, not by a date', () => {
 });
 
 test('only a paid run is final, and a status nobody wrote a word for still reads', () => {
-  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'paid', t })), /pill--paid/);
-  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'cancelled', t })), /pill--skipped/);
+  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'paid', t })), /data-tone="paid"/);
+  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'cancelled', t })), /data-tone="skipped"/);
   assert.match(renderToStaticMarkup(h(RunStatus, { status: 'draft', t })), /Draft/);
   // A status from a newer server renders its key rather than nothing.
   assert.match(renderToStaticMarkup(h(RunStatus, { status: 'reopened', t })), /reopened/);

@@ -108,8 +108,8 @@ test('a waiting row offers both decisions and neither is red-filled', () => {
   assert.match(html, /Reject/);
   // The design system rules out a red-filled button: it is the easiest one
   // to hit by accident, and the word does the warning.
-  assert.match(html, /btn--destructive/);
-  assert.ok(!html.includes('btn--primary btn--destructive'));
+  assert.match(html, /text-destructive/);
+  assert.doesNotMatch(html, /[\s"]bg-destructive[\s"]/);
 });
 
 test('the row says what it is about, who asked, and how much turns on it', () => {
@@ -158,7 +158,7 @@ test('confirming is refused until there is a reason', () => {
    * after the press.
    */
   const empty = row({ kind: 'asking', verdict: 'approved', reason: '' });
-  assert.match(empty, /Confirm approval<\/span><\/button>/);
+  assert.match(empty, /Confirm approval<\/button>/);
   assert.match(empty, /disabled=""/);
 
   const written = row({ kind: 'asking', verdict: 'approved', reason: 'Minuted on 12 September.' });
@@ -188,8 +188,8 @@ test('a confirmed decision becomes its own done state, in place', () => {
 
 test('a rejection is decided, not dangerous, so it is not drawn in red', () => {
   const html = row({ kind: 'done', verdict: 'rejected' });
-  assert.match(html, /pill--skipped/);
-  assert.ok(!html.includes('pill--highRisk'));
+  assert.match(html, /data-tone="skipped"/);
+  assert.ok(!html.includes('data-tone="highRisk"'));
 });
 
 test('while it is in flight the row says so and offers no second press', () => {

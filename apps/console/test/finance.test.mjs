@@ -196,8 +196,8 @@ test('lateness is shown as days, which is a fact, not as a risk score', () => {
 });
 
 test('two months late is where a school starts telephoning', () => {
-  assert.match(overdue(59), /pill--pending/);
-  assert.match(overdue(61), /pill--highRisk/);
+  assert.match(overdue(59), /data-tone="pending"/);
+  assert.match(overdue(61), /data-tone="highRisk"/);
 });
 
 // --------------------------------------------------------------- states

@@ -237,7 +237,7 @@ test('a cancelled certificate still renders, and the header says so', () => {
     }),
   );
   assert.match(html, /GPS\/TC\/2026-27\/0042/);
-  assert.match(html, /pill--highRisk/);
+  assert.match(html, /data-tone="highRisk"/);
 });
 
 // ------------------------------------------------------------- the register

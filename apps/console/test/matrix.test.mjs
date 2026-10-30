@@ -80,7 +80,7 @@ test('the screen says what changing a row does before anybody opens one', async 
 });
 
 test('the loading state is rows, not a spinner', async () => {
-  assert.match(screen(), /row--skeleton/);
+  assert.match(screen(), /data-slot="skeleton"/);
 });
 
 // ---------------------------------------------------------------- the levels

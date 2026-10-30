@@ -78,7 +78,7 @@ test('the designer is linked, and the half still missing is named', async () => 
 });
 
 test('the loading state is rows, not a spinner', async () => {
-  assert.match(screen(), /row--skeleton/);
+  assert.match(screen(), /data-slot="skeleton"/);
 });
 
 // -------------------------------------------------------------- the export
@@ -107,7 +107,7 @@ test('an AI actor is visible without reading the row', async () => {
   // trail that cannot show the rule held.
   const html = renderToStaticMarkup(h(ActorPill, { entry: entry({ actorKind: 'ai' }) }));
   assert.match(html, /AI/);
-  assert.match(html, /pill--selected/);
+  assert.match(html, /data-tone="selected"/);
 });
 
 test('an impersonated action says so above everything else', async () => {
@@ -117,7 +117,7 @@ test('an impersonated action says so above everything else', async () => {
     h(ActorPill, { entry: entry({ impersonatedBy: 'Support: priya@ai-school.example' }) }),
   );
   assert.match(html, /impersonated/);
-  assert.match(html, /pill--highRisk/);
+  assert.match(html, /data-tone="highRisk"/);
 });
 
 test('an ordinary human action carries no badge', async () => {
