@@ -2,6 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { forwardRef } from 'react';
 import { cn } from '../lib/cn.js';
+import { HostsLayers, escapeIsNested } from './layer-host.js';
 
 /**
  * Modal panels, on Radix.
@@ -51,8 +52,12 @@ export const DialogContent = forwardRef<
         className,
       )}
       {...props}
+      onEscapeKeyDown={(event) => {
+        if (escapeIsNested(event)) event.preventDefault();
+        else props.onEscapeKeyDown?.(event);
+      }}
     >
-      {children}
+      <HostsLayers>{children}</HostsLayers>
       {hideClose ? null : (
         <DialogPrimitive.Close
           className={cn(

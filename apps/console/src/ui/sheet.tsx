@@ -2,6 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { forwardRef } from 'react';
 import { cn } from '../lib/cn.js';
+import { HostsLayers, escapeIsNested } from './layer-host.js';
 
 /**
  * A panel that slides in from the right: the shadcn Sheet, on the same Radix
@@ -49,8 +50,12 @@ export const SheetContent = forwardRef<
         className,
       )}
       {...props}
+      onEscapeKeyDown={(event) => {
+        if (escapeIsNested(event)) event.preventDefault();
+        else props.onEscapeKeyDown?.(event);
+      }}
     >
-      {children}
+      <HostsLayers>{children}</HostsLayers>
       <DialogPrimitive.Close
         className={cn(
           'absolute right-4 top-4 rounded-full p-1 text-muted-foreground',

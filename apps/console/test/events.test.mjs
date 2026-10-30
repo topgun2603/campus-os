@@ -46,6 +46,9 @@ globalThis.ResizeObserver = window.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+window.HTMLElement.prototype.hasPointerCapture ??= () => false;
+window.HTMLElement.prototype.releasePointerCapture ??= () => {};
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let online = true;
@@ -62,6 +65,8 @@ const { LanguageProvider } = await import('../dist-test/i18n/context.js');
 const { NAV } = await import('../dist-test/shell/nav.js');
 const { ICON_NAMES } = await import('../dist-test/shell/icons.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
+const { pickers } = await import('./pick.mjs');
+const { pick, optionsOf, pickDay } = pickers({ act, window });
 
 const t = stringsFor('en');
 const noop = () => undefined;
@@ -209,11 +214,13 @@ async function mount(source, { modules, ctx, locale = 'en' } = {}) {
     );
   });
   await settle();
-  const $ = (sel) => container.querySelector(sel);
+  // The Sheet and the Select menu portal into document.body, so the screen is
+  // read from the document; one screen is mounted at a time.
+  const $ = (sel) => window.document.querySelector(sel);
   return {
     container,
     $,
-    $$: (sel) => [...container.querySelectorAll(sel)],
+    $$: (sel) => [...window.document.querySelectorAll(sel)],
     text: () => container.textContent,
     unmount: async () => {
       await act(async () => root.unmount());
@@ -370,10 +377,10 @@ test('ready: the month grid with events and days off, the agenda with status and
   assert.equal($('[data-event="e3"] [data-part="status"]').textContent, t.events.status.cancelled);
   assert.equal($('[data-event="e3"] [data-part="cancel-reason"]').textContent, t.events.calledOff('Rain forecast'));
 
-  assert.equal($('[data-stat="published"] [data-part="value"]').textContent, '1');
-  assert.equal($('[data-stat="draft"] [data-part="value"]').textContent, '1');
-  assert.equal($('[data-stat="cancelled"] [data-part="value"]').textContent, '1');
-  assert.equal($('[data-stat="holidays"] [data-part="value"]').textContent, '1', 'only closed days count as days off');
+  assert.equal($('[data-stat="published"] [data-part="stat-value"]').textContent, '1');
+  assert.equal($('[data-stat="draft"] [data-part="stat-value"]').textContent, '1');
+  assert.equal($('[data-stat="cancelled"] [data-part="stat-value"]').textContent, '1');
+  assert.equal($('[data-stat="holidays"] [data-part="stat-value"]').textContent, '1', 'only closed days count as days off');
   assert.equal($('[data-holiday="h1"]').textContent.includes(t.events.closedDay), true);
   assert.equal($('[data-holiday="h2"]').textContent.includes(t.events.closedDay), false, 'an exam day is not a day off');
   assert.equal($('[data-part="calendar-link"]').getAttribute('href'), '/calendar');
@@ -556,7 +563,7 @@ test('the campus filter narrows the grid and the agenda to one campus', async ()
   const source = fakeSource({ read: { ...SNAP, events: [...SNAP.events, north] } });
   const { $, unmount } = await mount(source, { modules: READER });
   assert.ok($('[data-event="n1"]'));
-  await type($('#events-campus'), 'branch-north');
+  await pick($('#events-campus'), 'Mogappair Campus');
   assert.ok($('[data-event="n1"]'));
   assert.equal($('[data-event="e1"]'), null);
   assert.equal($('[data-holiday="h1"]'), null, 'the main campus’s closure is not the north’s');
@@ -583,11 +590,11 @@ test('creating: a bad form says why and sends nothing; a good one sends a draft 
   assert.equal($('[data-part="problem"]').textContent, t.events.problems.times, 'a start without an end');
 
   await type($('#event-ends-at'), '12:00');
-  await click($('[data-audience="section"]'));
+  await click($('[data-part="audience-picker"] [data-audience="section"]'));
   await submit($('[data-form="event"]'));
   assert.equal($('[data-part="problem"]').textContent, t.events.problems.audience, 'a section audience needs a section');
 
-  await type($('#event-section'), 'sec-8a');
+  await pick($('#event-section'), 'Grade 8 A');
   const reads = source.calls.read.length;
   await submit($('[data-form="event"]'));
   await settle();
@@ -613,12 +620,13 @@ test('the audience picker offers only the classes of the campus chosen', async (
   const { $, $$, unmount } = await mount(fakeSource(), { modules: WRITER });
   await click($('[data-action="new-event"]'));
   await settleMotion();
-  await click($('[data-audience="class"]'));
-  assert.deepEqual($$('#event-class option').map((o) => o.textContent), [t.events.form.pickClass, 'Grade 8']);
-  await type($('#event-campus'), 'branch-north');
+  await click($('[data-part="audience-picker"] [data-audience="class"]'));
+  assert.deepEqual(await optionsOf($('#event-class')), ['Grade 8']);
+  assert.equal($('#event-class').textContent, t.events.form.pickClass, 'nothing is chosen for them');
+  await pick($('#event-campus'), 'Mogappair Campus');
   assert.equal($('#event-class'), null, 'changing campus resets the audience to the whole campus');
-  await click($('[data-audience="class"]'));
-  assert.deepEqual($$('#event-class option').map((o) => o.textContent), [t.events.form.pickClass, 'Grade 9']);
+  await click($('[data-part="audience-picker"] [data-audience="class"]'));
+  assert.deepEqual(await optionsOf($('#event-class')), ['Grade 9']);
   await unmount();
 });
 
@@ -626,8 +634,8 @@ test('with no classes listed only the whole campus can be chosen, and says why',
   const { $, unmount } = await mount(fakeSource({ read: { ...SNAP, classes: [] } }), { modules: WRITER });
   await click($('[data-action="new-event"]'));
   await settleMotion();
-  assert.equal($('[data-audience="class"]').disabled, true);
-  assert.equal($('[data-audience="section"]').disabled, true);
+  assert.equal($('[data-part="audience-picker"] [data-audience="class"]').disabled, true);
+  assert.equal($('[data-part="audience-picker"] [data-audience="section"]').disabled, true);
   assert.equal($('[data-part="no-classes"]').textContent, t.events.form.noClasses);
   await unmount();
 });
@@ -668,8 +676,8 @@ test('editing opens the form filled in and sends everything it holds as a change
   assert.equal($('[data-form="event"]').dataset.mode, 'edit');
   assert.equal($('#event-title').value, 'Class 8A museum trip');
   assert.equal($('#event-campus'), null, 'the campus does not change');
-  assert.equal($('[data-audience="section"]').getAttribute('aria-pressed'), 'true');
-  assert.equal($('#event-section').value, 'sec-8a');
+  assert.equal($('[data-part="audience-picker"] [data-audience="section"]').getAttribute('aria-pressed'), 'true');
+  assert.equal($('#event-section').textContent, 'Grade 8 A');
 
   await type($('#event-title'), 'Class 8A science museum trip');
   await submit($('[data-form="event"]'));
@@ -808,13 +816,13 @@ test('a holiday is added to the school calendar, with the same checks, and the g
   assert.equal(source.calls.holiday.length, 0);
 
   await type($('#holiday-title'), 'Diwali');
-  await type($('#holiday-starts-on'), '2026-11-08');
-  await type($('#holiday-ends-on'), '2026-11-05');
+  await pickDay($('#holiday-starts-on'), '2026-11-08');
+  await pickDay($('#holiday-ends-on'), '2026-11-05');
   await submit($('[data-form="holiday"]'));
   assert.equal($('[data-form="holiday"] [data-part="problem"]').textContent, t.events.problems.order);
 
-  await type($('#holiday-ends-on'), '2026-11-10');
-  await type($('#holiday-kind'), 'non_working');
+  await pickDay($('#holiday-ends-on'), '2026-11-10');
+  await pick($('#holiday-kind'), t.events.holidayKinds.non_working);
   const reads = source.calls.read.length;
   await submit($('[data-form="holiday"]'));
   await settle();

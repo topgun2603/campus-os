@@ -305,6 +305,7 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
                   <div className="flex flex-wrap items-center gap-2">
                     {snapshot.campuses.length > 1 ? (
                       <Select
+                        id="events-campus"
                         label={t.events.campus}
                         className="w-[11rem]"
                         value={campusId}
@@ -546,13 +547,14 @@ function Tally({ events, holidays, t }: { events: readonly SchoolEvent[]; holida
   ];
   return (
     <div data-part="tally">
-    <StatRow>
-      {cells.map((c) => (
-        <div key={c.key} data-stat={c.key} className="min-w-0">
-          <StatCard label={c.label} value={c.value.toLocaleString('en-IN')} icon={c.icon} tint={c.tint} />
-        </div>
-      ))}
-    </StatRow>
+      <StatRow>
+        {cells.map((c) => (
+          <div key={c.key} data-stat={c.key} className="min-w-0">
+            {/* The month shown, never the year: a count with no window reads as a total. */}
+            <StatCard label={c.label} value={c.value.toLocaleString('en-IN')} note={t.events.agenda} icon={c.icon} tint={c.tint} />
+          </div>
+        ))}
+      </StatRow>
     </div>
   );
 }
@@ -948,6 +950,7 @@ function EventFormCard({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="event-campus">{t.events.form.campus}</Label>
               <Select
+                id="event-campus"
                 label={t.events.form.campus}
                 value={form.branchId}
                 onChange={(next) => {
@@ -1014,6 +1017,7 @@ function EventFormCard({
             <div className="flex max-w-[320px] flex-col gap-1.5">
               <Label htmlFor="event-class">{t.events.form.classLabel}</Label>
               <Select
+                id="event-class"
                 label={t.events.form.classLabel}
                 value={form.classId}
                 onChange={(next) => set('classId', next)}
@@ -1026,6 +1030,7 @@ function EventFormCard({
             <div className="flex max-w-[320px] flex-col gap-1.5">
               <Label htmlFor="event-section">{t.events.form.sectionLabel}</Label>
               <Select
+                id="event-section"
                 label={t.events.form.sectionLabel}
                 value={form.sectionId}
                 onChange={(next) => set('sectionId', next)}
@@ -1147,6 +1152,7 @@ function HolidayFormCard({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="holiday-kind">{t.events.holidayForm.kind}</Label>
             <Select
+              id="holiday-kind"
               label={t.events.holidayForm.kind}
               value={kind}
               onChange={(next) => setKind(next as 'holiday' | 'non_working')}
@@ -1160,6 +1166,7 @@ function HolidayFormCard({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="holiday-campus">{t.events.form.campus}</Label>
               <Select
+                id="holiday-campus"
                 label={t.events.form.campus}
                 value={branchId}
                 onChange={setBranchId}

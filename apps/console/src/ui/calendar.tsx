@@ -104,6 +104,11 @@ export function Calendar({
       components={{
         Chevron: ({ orientation }) =>
           orientation === 'left' ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />,
+        // Which month is shown, as YYYY-MM, so a test or a screen can find it
+        // without parsing the caption's words.
+        Month: ({ calendarMonth, displayIndex: _displayIndex, ...props }) => (
+          <div {...props} data-month={dateToDay(calendarMonth.date).slice(0, 7)} />
+        ),
         ...components,
       }}
     />

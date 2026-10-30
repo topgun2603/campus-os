@@ -47,6 +47,16 @@ export function Popover({
     [onOpenChange],
   );
 
+  // However it closes - a day chosen, Escape, the trigger again - focus that
+  // was inside goes back to the trigger rather than staying on a panel that is
+  // leaving. Left there, a dialog's focus trap around it chases the vanishing
+  // element.
+  useEffect(() => {
+    if (open || typeof document === 'undefined') return;
+    const active = document.activeElement;
+    if (active && active !== triggerRef.current && root.current?.contains(active)) triggerRef.current?.focus();
+  }, [open]);
+
   useEffect(() => {
     if (!open) return undefined;
     const down = (e: MouseEvent) => {
@@ -77,6 +87,7 @@ export function Popover({
             id={id}
             role="dialog"
             aria-label={label}
+            data-layer="nested"
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}

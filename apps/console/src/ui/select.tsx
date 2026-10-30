@@ -2,6 +2,7 @@ import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown } from 'lucide-react';
 import { forwardRef } from 'react';
 import { cn } from '../lib/cn.js';
+import { useLayerHost } from './layer-host.js';
 
 /**
  * The dropdown, on Radix.
@@ -42,23 +43,28 @@ SelectTrigger.displayName = 'SelectTrigger';
 export const SelectContent = forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = 'popper', ...props }, ref) => (
-  <SelectPrimitive.Portal>
-    <SelectPrimitive.Content
-      ref={ref}
-      position={position}
-      className={cn(
-        'relative z-50 max-h-80 min-w-32 overflow-hidden rounded-inner border border-border',
-        'bg-popover text-popover-foreground shadow-modal',
-        position === 'popper' && 'translate-y-1 w-[var(--radix-select-trigger-width)]',
-        className,
-      )}
-      {...props}
-    >
-      <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
-    </SelectPrimitive.Content>
-  </SelectPrimitive.Portal>
-));
+>(({ className, children, position = 'popper', ...props }, ref) => {
+  // Inside a Sheet or Dialog the menu is rendered in it, not in the body: see layer-host.
+  const host = useLayerHost();
+  return (
+    <SelectPrimitive.Portal container={host}>
+      <SelectPrimitive.Content
+        ref={ref}
+        position={position}
+        className={cn(
+          'relative z-50 max-h-80 min-w-32 overflow-hidden rounded-inner border border-border',
+          'bg-popover text-popover-foreground shadow-modal',
+          position === 'popper' && 'translate-y-1 w-[var(--radix-select-trigger-width)]',
+          className,
+        )}
+        data-layer="nested"
+        {...props}
+      >
+        <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
+      </SelectPrimitive.Content>
+    </SelectPrimitive.Portal>
+  );
+});
 SelectContent.displayName = 'SelectContent';
 
 export const SelectItem = forwardRef<
@@ -107,6 +113,7 @@ export interface SelectOption {
  * own words - Radix cannot hold the empty string as a value.
  */
 export function Select({
+  id,
   label,
   value,
   onChange,
@@ -116,6 +123,8 @@ export function Select({
   disabled = false,
   className,
 }: {
+  /** Ties a visible <Label htmlFor> to the trigger. */
+  id?: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -136,7 +145,7 @@ export function Select({
       onValueChange={(next) => onChange(next === CLEARED ? '' : next)}
       disabled={disabled}
     >
-      <SelectTrigger className={className} aria-label={label}>
+      <SelectTrigger {...(id ? { id } : {})} className={className} aria-label={label}>
         <SelectValue placeholder={placeholder ?? label} />
       </SelectTrigger>
       <SelectContent>
