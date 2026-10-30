@@ -10,6 +10,7 @@ import { useRail } from './rail-state.js';
 import { Bell, CalendarDays, Check, ChevronDown, MapPin, Palette } from 'lucide-react';
 import { ACCENTS, DEFAULT_ACCENT, useAccent } from './accent.js';
 import { tintRail } from '../ui/tint.js';
+import type { Tint } from '../ui/tint.js';
 import { GoLink } from '../lib/go.js';
 import type { Accent } from './accent.js';
 import { cn } from '../lib/cn.js';
@@ -759,13 +760,27 @@ function useCurrentSection(): { pillar: string; item: NavItem } | null {
  */
 function useSectionHue(): CSSProperties {
   const found = useCurrentSection();
-  const hue = found?.item.hue ?? 'blue';
-  return {
-    ['--page-hue-bg' as string]: `var(--ais-tint-${hue}-bg)`,
-    ['--page-hue-ink' as string]: `var(--ais-tint-${hue}-ink)`,
-    ['--page-hue-solid' as string]: `var(--ais-tint-${hue}-solid)`,
-  };
+  return SECTION_HUES[found?.item.hue ?? 'blue'];
 }
+
+/**
+ * Spelled out per tint, as ui/tint.ts does, rather than assembled from the
+ * name: test/tokens-exist.test.mjs can only check a token it can read.
+ */
+const hueVars = (bg: string, ink: string, solid: string): CSSProperties => ({
+  ['--page-hue-bg' as string]: bg,
+  ['--page-hue-ink' as string]: ink,
+  ['--page-hue-solid' as string]: solid,
+});
+
+const SECTION_HUES: Record<Tint, CSSProperties> = {
+  blue: hueVars('var(--ais-tint-blue-bg)', 'var(--ais-tint-blue-ink)', 'var(--ais-tint-blue-solid)'),
+  green: hueVars('var(--ais-tint-green-bg)', 'var(--ais-tint-green-ink)', 'var(--ais-tint-green-solid)'),
+  amber: hueVars('var(--ais-tint-amber-bg)', 'var(--ais-tint-amber-ink)', 'var(--ais-tint-amber-solid)'),
+  purple: hueVars('var(--ais-tint-purple-bg)', 'var(--ais-tint-purple-ink)', 'var(--ais-tint-purple-solid)'),
+  rose: hueVars('var(--ais-tint-rose-bg)', 'var(--ais-tint-rose-ink)', 'var(--ais-tint-rose-solid)'),
+  teal: hueVars('var(--ais-tint-teal-bg)', 'var(--ais-tint-teal-ink)', 'var(--ais-tint-teal-solid)'),
+};
 
 /**
  * The bell. Approvals waiting on this person, and nothing invented.
