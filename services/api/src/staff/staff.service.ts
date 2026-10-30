@@ -855,7 +855,7 @@ export function inclusiveDays(startsOn: string, endsOn: string): number {
   return Math.floor((end - start) / 86_400_000) + 1;
 }
 
-function translateStaff(error: unknown): unknown {
+export function translateStaff(error: unknown): unknown {
   const message = (error as { message?: string }).message ?? '';
   if (message.includes('staff_employee_no_key')) {
     return new ConflictException('That employee number is already on the register.');

@@ -17379,6 +17379,52 @@
         ],
         "type": "object"
       },
+      "ImportRoster": {
+        "properties": {
+          "dryRun": {
+            "default": false,
+            "description": "Validate and roll back rather than commit. The preview is the real run, unwound.",
+            "type": "boolean"
+          },
+          "guardians": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RosterGuardianRow"
+            },
+            "maxItems": 4000,
+            "type": "array"
+          },
+          "students": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RosterStudentRow"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ImportRosterStaff": {
+        "properties": {
+          "dryRun": {
+            "default": false,
+            "description": "Validate and roll back rather than commit.",
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RosterStaffRow"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
       "ImportStudentRow": {
         "properties": {
           "admissionNo": {
@@ -27595,6 +27641,317 @@
           "floor",
           "inMaintenance",
           "beds"
+        ],
+        "type": "object"
+      },
+      "RosterCounts": {
+        "properties": {
+          "added": {
+            "description": "People new to the roster.",
+            "example": 12,
+            "type": "number"
+          },
+          "changed": {
+            "description": "People already here, whom the file changed.",
+            "example": 3,
+            "type": "number"
+          },
+          "unchanged": {
+            "description": "People already here, exactly as the file has them.",
+            "example": 397,
+            "type": "number"
+          }
+        },
+        "required": [
+          "added",
+          "changed",
+          "unchanged"
+        ],
+        "type": "object"
+      },
+      "RosterGuardianRow": {
+        "properties": {
+          "externalId": {
+            "description": "The other system's own id for this person. A re-import matches on it and updates instead of adding. Without one a row is matched on the school’s own number - the admission or employee number - or, for a guardian, their phone.",
+            "example": "SIS-10442",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Lakshmi Menon",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "line": {
+            "description": "The line this came from in the file, including its header, so a refusal names a row somebody can go and look at.",
+            "example": 2,
+            "minimum": 1,
+            "type": "number"
+          },
+          "phone": {
+            "description": "Their mobile, which is their login. Ten digits, with or without +91.",
+            "example": "98400 12345",
+            "maxLength": 20,
+            "type": "string"
+          },
+          "relationship": {
+            "default": "Guardian",
+            "example": "Mother",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "students": {
+            "description": "The children they are a guardian of, each by its external id or admission number. A child may be on this file or already on the roster. A child missing from the list is not unlinked: the school removes a guardian from the student screen.",
+            "example": [
+              "SIS-10442",
+              "ADM-0043"
+            ],
+            "items": {
+              "maxLength": 80,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "line",
+          "fullName",
+          "phone",
+          "students"
+        ],
+        "type": "object"
+      },
+      "RosterImportProblem": {
+        "properties": {
+          "key": {
+            "description": "Who the row is about: its external id, else its own number, name or phone.",
+            "example": "SIS-10442",
+            "type": "string"
+          },
+          "line": {
+            "example": 14,
+            "type": "number"
+          },
+          "message": {
+            "example": "There is no class called \"Grade 13\" this year.",
+            "type": "string"
+          },
+          "sheet": {
+            "enum": [
+              "students",
+              "guardians",
+              "staff"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "line",
+          "key",
+          "message"
+        ],
+        "type": "object"
+      },
+      "RosterImportResult": {
+        "properties": {
+          "committed": {
+            "description": "Whether anything was written. False for a dry run, and for a file with any problem in it: the whole file is one transaction.",
+            "type": "boolean"
+          },
+          "guardians": {
+            "$ref": "#/components/schemas/RosterCounts"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/RosterImportProblem"
+            },
+            "type": "array"
+          },
+          "students": {
+            "$ref": "#/components/schemas/RosterCounts"
+          }
+        },
+        "required": [
+          "committed",
+          "students",
+          "guardians",
+          "problems"
+        ],
+        "type": "object"
+      },
+      "RosterStaffImportResult": {
+        "properties": {
+          "committed": {
+            "description": "Whether anything was written.",
+            "type": "boolean"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/RosterImportProblem"
+            },
+            "type": "array"
+          },
+          "staff": {
+            "$ref": "#/components/schemas/RosterCounts"
+          }
+        },
+        "required": [
+          "committed",
+          "staff",
+          "problems"
+        ],
+        "type": "object"
+      },
+      "RosterStaffRow": {
+        "properties": {
+          "campus": {
+            "description": "By name or code.",
+            "example": "Anna Nagar Campus",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "category": {
+            "description": "How the school groups its register.",
+            "example": "transport",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "employeeNo": {
+            "example": "EMP-017",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "externalId": {
+            "description": "The other system's own id for this person. A re-import matches on it and updates instead of adding. Without one a row is matched on the school’s own number - the admission or employee number - or, for a guardian, their phone.",
+            "example": "SIS-10442",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Murugan S",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "joinedOn": {
+            "description": "Required for somebody new to the register; payroll counts from it.",
+            "example": "2024-06-01",
+            "format": "date",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "leftOn": {
+            "description": "With a status of left.",
+            "example": "2026-10-31",
+            "format": "date",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "line": {
+            "description": "The line this came from in the file, including its header, so a refusal names a row somebody can go and look at.",
+            "example": 2,
+            "minimum": 1,
+            "type": "number"
+          },
+          "phone": {
+            "description": "Their mobile, which becomes their login to the teacher app. Omitted leaves any login they have alone.",
+            "example": "98400 54321",
+            "maxLength": 20,
+            "type": "string"
+          },
+          "role": {
+            "description": "What they do, as the school writes it: stored as their designation. It grants no app role - who may do what is decided on the roles screen, never by a spreadsheet.",
+            "example": "Driver",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "status": {
+            "description": "How a leaver is marked: left, with leftOn. Omitted leaves a known person as they are.",
+            "enum": [
+              "active",
+              "on_leave",
+              "suspended",
+              "left"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "employeeNo",
+          "fullName"
+        ],
+        "type": "object"
+      },
+      "RosterStudentRow": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-0042",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "campus": {
+            "description": "By name or code.",
+            "example": "Anna Nagar Campus",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "className": {
+            "description": "By name, as the school writes it.",
+            "example": "Grade 8",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "example": "2014-06-12",
+            "format": "date",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "externalId": {
+            "description": "The other system's own id for this person. A re-import matches on it and updates instead of adding. Without one a row is matched on the school’s own number - the admission or employee number - or, for a guardian, their phone.",
+            "example": "SIS-10442",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Asha Menon",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "gender": {
+            "example": "female",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "line": {
+            "description": "The line this came from in the file, including its header, so a refusal names a row somebody can go and look at.",
+            "example": 2,
+            "minimum": 1,
+            "type": "number"
+          },
+          "section": {
+            "example": "B",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "status": {
+            "description": "How a leaver is marked: withdrawn or alumni. Omitted leaves a known student as they are, and enrols a new one.",
+            "enum": [
+              "enrolled",
+              "suspended",
+              "withdrawn",
+              "alumni"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "admissionNo",
+          "fullName"
         ],
         "type": "object"
       },
@@ -58588,6 +58945,88 @@
         "summary": "Replace a role’s permissions",
         "tags": [
           "roles"
+        ]
+      }
+    },
+    "/v1/roster/import": {
+      "post": {
+        "description": "Each row may carry the other system's id. A re-import matches on it - then on the admission number, or for a guardian the phone - and updates the person instead of adding them, reporting what it added, changed and left unchanged. Nobody is removed because they are missing from the file: a leaver is marked by the status column.\n\nA guardian row names its children by external id or admission number, on this file or already on the roster, and becomes an app login linked to them with the parent role narrowed to their own children - as the guardian screen does. No welcome message is sent by an import.\n\nAll or nothing, as the student import is: any problem anywhere rolls back the whole file and every problem is returned at once, by sheet and line. A row outside the caller's reach is one of those problems. With dryRun the same work runs and is rolled back.",
+        "operationId": "importRoster",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRoster"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterImportResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to student records."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Students and their guardians from another system, added or updated",
+        "tags": [
+          "roster"
+        ]
+      }
+    },
+    "/v1/roster/staff/import": {
+      "post": {
+        "description": "Matched on the other system's id, then the employee number; updated rather than added again, with what was added, changed and unchanged reported. A phone becomes, or corrects, their login to the teacher app, as the staff screen does. The role column is their designation and grants no app role. Nobody is removed by absence: a leaver is marked with a status of left. All or nothing, with dryRun; a row at a campus whose register the caller may not write is a problem on its line.",
+        "operationId": "importRosterStaff",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRosterStaff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterStaffImportResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the staff register."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The staff register from another system, added or updated",
+        "tags": [
+          "roster"
         ]
       }
     },

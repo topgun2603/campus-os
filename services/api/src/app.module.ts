@@ -43,6 +43,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { PlatformModule } from './platform/platform.module';
 import { ReleasesModule } from './releases/releases.module';
 import { RolesModule } from './roles/roles.module';
+import { RosterModule } from './roster/roster.module';
 import { SettingsModule } from './settings/settings.module';
 import { SmsModule } from './sms/sms.module';
 import { StaffModule } from './staff/staff.module';
@@ -124,6 +125,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     MarketplaceModule,
     PlatformModule,
     RolesModule,
+    RosterModule,
     SettingsModule,
     SmsModule,
     StaffModule,

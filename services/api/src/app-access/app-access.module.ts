@@ -11,5 +11,7 @@ import { AppAccessService } from './app-access.service';
   imports: [SmsModule],
   controllers: [GuardianAccessController, PupilLoginController, StaffLoginController],
   providers: [AppAccessService],
+  // The roster import links guardians and staff logins inside its own transaction.
+  exports: [AppAccessService],
 })
 export class AppAccessModule {}

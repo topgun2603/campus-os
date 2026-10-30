@@ -85,15 +85,16 @@ const appLink = (audience: Audience): string =>
   process.env[APP_URLS[audience].env] ??
   `https://play.google.com/store/apps/details?id=in.aischool.${APP_URLS[audience].id}`;
 
-class DisabledLogin extends Error {}
+/** The number belongs to a login this school has disabled. */
+export class DisabledLogin extends Error {}
 /** The number is a pupil's own login: it is never also a parent's or a teacher's. */
-class PupilsOwnLogin extends Error {}
+export class PupilsOwnLogin extends Error {}
 
-const PUPILS_OWN_LOGIN =
+export const PUPILS_OWN_LOGIN =
   'That number is a pupil’s own login at this school. A pupil’s login is never also a ' +
   'parent’s or a teacher’s: use a different number, or remove the pupil’s login first.';
 
-interface LinkOutcome {
+export interface LinkOutcome {
   userId: string;
   userCreated: boolean;
   linked: boolean;
@@ -440,104 +441,9 @@ export class AppAccessService {
       );
     }
 
-    const outcome = await this.db.mutate(async (client, audit) => {
-      const { rows } = await client.query<{
-        id: string;
-        branch_id: string;
-        full_name: string;
-        user_id: string | null;
-        phone: string | null;
-      }>(
-        `SELECT s.id, s.branch_id, s.full_name, s.user_id, u.phone
-           FROM staff s LEFT JOIN app_user u ON u.id = s.user_id
-          WHERE s.id = $1
-          FOR UPDATE OF s`,
-        [staffId],
-      );
-      const staff = rows[0];
-      if (!staff) throw new NotFoundException('No such member of staff.');
-
-      const { rows: holders } = await client.query<{ id: string; status: string }>(
-        'SELECT id, status FROM app_user WHERE phone = $1',
-        [phone],
-      );
-      const holder = holders[0];
-
-      if (holder && holder.id !== staff.user_id && (await isPupilLogin(client, holder.id))) {
-        throw new ConflictException(PUPILS_OWN_LOGIN);
-      }
-
-      if (staff.user_id) {
-        if (holder && holder.id !== staff.user_id) {
-          throw new ConflictException(
-            'That number is already the login of somebody else at this school.',
-          );
-        }
-        if (staff.phone !== phone) {
-          await client.query('UPDATE app_user SET phone = $2 WHERE id = $1', [staff.user_id, phone]);
-          if (staff.phone) {
-            // Whoever signed in with the old number is not necessarily this
-            // person - that is usually why it is being corrected.
-            await client.query(
-              `UPDATE auth_session SET revoked_at = now(), revoked_reason = 'phone_changed'
-                WHERE user_id = $1 AND method = 'otp' AND revoked_at IS NULL`,
-              [staff.user_id],
-            );
-          }
-          audit({
-            action: 'app_user.phone_set',
-            entityType: 'app_user',
-            entityId: staff.user_id,
-            branchId: staff.branch_id,
-            summary: `Login phone for ${staff.full_name} set`,
-            before: { phone: staff.phone },
-            after: { phone },
-          });
-        } else {
-          audit({
-            action: 'app_user.phone_confirmed',
-            entityType: 'app_user',
-            entityId: staff.user_id,
-            branchId: staff.branch_id,
-            summary: `Login phone for ${staff.full_name} confirmed unchanged`,
-          });
-        }
-        return { userId: staff.user_id, created: false };
-      }
-
-      let userId: string;
-      let created = false;
-      if (holder) {
-        if (holder.status === 'disabled') {
-          throw new ConflictException(
-            'That number belongs to a login this school has disabled. Re-enable it first.',
-          );
-        }
-        const { rows: other } = await client.query<{ id: string }>(
-          'SELECT id FROM staff WHERE user_id = $1',
-          [holder.id],
-        );
-        if (other[0]) {
-          throw new ConflictException('That number is already the login of another member of staff.');
-        }
-        userId = holder.id;
-      } else {
-        userId = await this.createUser(client, audit, staff.full_name, phone, staff.branch_id);
-        created = true;
-      }
-
-      await client.query('UPDATE staff SET user_id = $2 WHERE id = $1', [staffId, userId]);
-      audit({
-        action: 'staff.login_linked',
-        entityType: 'staff',
-        entityId: staffId,
-        branchId: staff.branch_id,
-        summary: `${staff.full_name} can sign in with ${phone}`,
-        before: { userId: null },
-        after: { userId, phone },
-      });
-      return { userId, created };
-    });
+    const outcome = await this.db.mutate((client, audit) =>
+      this.attachStaffPhone(client, audit, staffId, phone),
+    );
 
     const welcome =
       body.sendWelcome === false
@@ -553,6 +459,115 @@ export class AppAccessService {
     return this.db.withTenant(tenantId, async (client) =>
       toStaffLogin(await this.staffRow(client, staffId), outcome.created, welcome),
     );
+  }
+
+  /**
+   * The inside of setStaffPhone, in the caller's transaction: the number
+   * set on the staff record's login, or a login linked or made for it.
+   * Public for the roster import (S4-API-38). `phone` is already E.164.
+   */
+  async attachStaffPhone(
+    client: PoolClient,
+    audit: AuditRecorder,
+    staffId: string,
+    phone: string,
+  ): Promise<{ userId: string; created: boolean }> {
+    const { rows } = await client.query<{
+      id: string;
+      branch_id: string;
+      full_name: string;
+      user_id: string | null;
+      phone: string | null;
+    }>(
+      `SELECT s.id, s.branch_id, s.full_name, s.user_id, u.phone
+         FROM staff s LEFT JOIN app_user u ON u.id = s.user_id
+        WHERE s.id = $1
+        FOR UPDATE OF s`,
+      [staffId],
+    );
+    const staff = rows[0];
+    if (!staff) throw new NotFoundException('No such member of staff.');
+
+    const { rows: holders } = await client.query<{ id: string; status: string }>(
+      'SELECT id, status FROM app_user WHERE phone = $1',
+      [phone],
+    );
+    const holder = holders[0];
+
+    if (holder && holder.id !== staff.user_id && (await isPupilLogin(client, holder.id))) {
+      throw new ConflictException(PUPILS_OWN_LOGIN);
+    }
+
+    if (staff.user_id) {
+      if (holder && holder.id !== staff.user_id) {
+        throw new ConflictException(
+          'That number is already the login of somebody else at this school.',
+        );
+      }
+      if (staff.phone !== phone) {
+        await client.query('UPDATE app_user SET phone = $2 WHERE id = $1', [staff.user_id, phone]);
+        if (staff.phone) {
+          // Whoever signed in with the old number is not necessarily this
+          // person - that is usually why it is being corrected.
+          await client.query(
+            `UPDATE auth_session SET revoked_at = now(), revoked_reason = 'phone_changed'
+              WHERE user_id = $1 AND method = 'otp' AND revoked_at IS NULL`,
+            [staff.user_id],
+          );
+        }
+        audit({
+          action: 'app_user.phone_set',
+          entityType: 'app_user',
+          entityId: staff.user_id,
+          branchId: staff.branch_id,
+          summary: `Login phone for ${staff.full_name} set`,
+          before: { phone: staff.phone },
+          after: { phone },
+        });
+      } else {
+        audit({
+          action: 'app_user.phone_confirmed',
+          entityType: 'app_user',
+          entityId: staff.user_id,
+          branchId: staff.branch_id,
+          summary: `Login phone for ${staff.full_name} confirmed unchanged`,
+        });
+      }
+      return { userId: staff.user_id, created: false };
+    }
+
+    let userId: string;
+    let created = false;
+    if (holder) {
+      if (holder.status === 'disabled') {
+        throw new ConflictException(
+          'That number belongs to a login this school has disabled. Re-enable it first.',
+        );
+      }
+      const { rows: other } = await client.query<{ id: string }>(
+        'SELECT id FROM staff WHERE user_id = $1',
+        [holder.id],
+      );
+      if (other[0]) {
+        throw new ConflictException('That number is already the login of another member of staff.');
+      }
+      userId = holder.id;
+    } else {
+      userId = await this.createUser(client, audit, staff.full_name, phone, staff.branch_id);
+      created = true;
+    }
+
+    await client.query('UPDATE staff SET user_id = $2 WHERE id = $1', [staffId, userId]);
+    audit({
+      action: 'staff.login_linked',
+      entityType: 'staff',
+      entityId: staffId,
+      branchId: staff.branch_id,
+      summary: `${staff.full_name} can sign in with ${phone}`,
+      before: { userId: null },
+      after: { userId, phone },
+    });
+    return { userId, created };
   }
 
   // --------------------------------------------------------------- pupils
@@ -868,9 +883,10 @@ export class AppAccessService {
   /**
    * Find or create the login, link it to the child, and make sure it holds
    * the parent role at the child's campus, narrowed to its own children.
-   * Inside the caller's transaction, every step audited.
+   * Inside the caller's transaction, every step audited. Public for the
+   * roster import (S4-API-38), which links guardians inside its own.
    */
-  private async link(
+  async link(
     client: PoolClient,
     audit: AuditRecorder,
     input: {
@@ -1025,7 +1041,7 @@ export class AppAccessService {
     return rows[0];
   }
 
-  private async parentRole(client: PoolClient): Promise<string> {
+  async parentRole(client: PoolClient): Promise<string> {
     const { rows } = await client.query<{ id: string }>('SELECT id FROM role WHERE key = $1', [
       PARENT_ROLE_KEY,
     ]);
