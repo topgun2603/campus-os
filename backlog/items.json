@@ -5168,6 +5168,15 @@
         "S4-MOB-14"
       ],
       "notes": "Registered by S4-MOB-14, whose item asked for battery and data use measured on a real phone; that needs a trip driven with the API reachable from the phone, which a desk session could not do. On the owner's Android (and an iPhone when one is at hand): a 45-minute trip with the screen off, battery drop and mobile data used, the foreground notification, and the OS killing nothing; tune the 5 s / 15 m sampling and the 10 s batching from what is seen. Also: the three school apps share one iOS Info.plist, so the background location mode and its strings reach the parent and student builds too; give them per-flavour plists or build settings before an App Store submission, or review will ask why a parent app tracks location."
+    },
+    {
+      "id": "S4-MOB-20",
+      "slice": 4,
+      "area": "MOB",
+      "days": 0.5,
+      "title": "A redesigned top bar on every pushed screen: the app's dark colour, a smaller white title, a plain back arrow, a shorter bar",
+      "deps": [],
+      "notes": "Owner 2026-10-31: \"redesign the app top bar, make the text a little smaller\". AisAppBar (packages/mobile_core/lib/ui/shell.dart), used by every pushed screen in the three school apps: title from the 18px title step to the 16px subtitle step, the back button a plain arrow in its 48dp target rather than a bordered disc, the bar 56 rather than 60 tall (tokens mobile.layout.appBar). Then (owner, same day) \"give a different colour\": of three offered - the app's dark colour, a pale tint, a white bar - the app's dark colour, as its home header, with a white title and arrow and light status-bar icons. Goldens regenerated for Windows and Linux."
     }
   ]
 }

@@ -795,7 +795,7 @@ abstract final class AisMobileLayout {
   static const double cardPadding = 16.0;
   static const double touchTarget = 48.0;
   static const double navBar = 72.0;
-  static const double appBar = 60.0;
+  static const double appBar = 56.0;
   static const double avatar = 40.0;
   static const double avatarLarge = 48.0;
   static const double contentMax = 600.0;

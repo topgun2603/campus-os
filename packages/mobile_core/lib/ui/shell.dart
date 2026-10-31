@@ -829,7 +829,15 @@ class AisPageHeader extends StatelessWidget {
   }
 }
 
-/// The bar on a pushed screen: a round back button, the title, actions.
+/// The bar on a pushed screen: a back arrow, the title, actions.
+///
+/// In the app's own deep colour, as its home header is, so a pushed screen
+/// reads as part of the same app (S4-MOB-20, owner 2026-10-31: "redesign the
+/// app top bar, make the text a little smaller", then "give a different
+/// colour" - the app's dark colour, chosen from three). The title is the
+/// 16px subtitle step, white; the back arrow sits plain in its 48dp target;
+/// the status bar's icons turn light over it. An action passed in must be
+/// drawn for ink (AisIconButton's onInk).
 class AisAppBar extends StatelessWidget implements PreferredSizeWidget {
   const AisAppBar({
     super.key,
@@ -851,17 +859,22 @@ class AisAppBar extends StatelessWidget implements PreferredSizeWidget {
     final canPop = ModalRoute.of(context)?.canPop ?? false;
     return AppBar(
       automaticallyImplyLeading: false,
+      toolbarHeight: AisMobileLayout.appBar,
       titleSpacing: canPop ? 0 : AisMobileLayout.gutter,
-      systemOverlayStyle: aisSystemBars(context),
+      backgroundColor: t.colorSurfaceInk,
+      foregroundColor: t.colorTextOnInk,
+      surfaceTintColor: t.colorSurfaceInk,
+      systemOverlayStyle: aisSystemBars(context, onInk: true),
       leading: canPop
           ? AisIconButton(
               icon: Icons.arrow_back_rounded,
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              filled: true,
+              onInk: true,
+              color: t.colorTextOnInk,
               onPressed: () => Navigator.of(context).maybePop(),
             )
           : null,
-      leadingWidth: canPop ? 64 : null,
+      leadingWidth: canPop ? 56 : null,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -870,14 +883,14 @@ class AisAppBar extends StatelessWidget implements PreferredSizeWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.style(AisMobileType.title),
+            style: context.style(AisMobileType.subtitle, t.colorTextOnInk),
           ),
           if (subtitle != null)
             Text(
               subtitle!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(AisMobileType.caption, t.colorTextOnInkSoft),
             ),
         ],
       ),
