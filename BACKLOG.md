@@ -23,6 +23,7 @@ node scripts/backlog.mjs status
 | DEC-06 | Slice 4 | What is the consent model for children's data (DPDP)? | **undefined** | owner |
 | DEC-07 | Slice 1 | Do permissions live in OpenFGA, or as module/level/scope/field_mask rows on role_grant? | **Postgres columns on role_grant - see docs/adr/0006-permissions-in-postgres.md** | Gowtham |
 | DEC-08 | Slice 2 | How many legs does a payment split into, and what constrains each? | **One leg - every rupee settles to the school's own linked account. See docs/adr/0009-one-settlement-leg.md. No vendor leg and no platform leg: the platform is billed outside the payment rail, and money a school holds for somebody else is a ledger liability rather than a settlement destination.** | Gowtham |
+| DEC-09 | Slice 4 | Which pupils must be handed to a verified collector at drop-off, and may older pupils walk home alone? | open - assumed LKG to class 5 always need a verified handover; class 6 and above alight with one tap when a parent has given walk-home consent. | Gowtham |
 
 ## Slice 1 - Tenant spine
 
@@ -348,7 +349,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 138 items, 353 engineer-days
+Weeks 15-22 - 146 items, 370.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -384,7 +385,7 @@ Weeks 15-22 - 138 items, 353 engineer-days
 | `S4-GRP-03` | GRP | 4 | Policy and template push-down with per-branch overrides | S4-GRP-01 |
 | `S4-GRP-04` | GRP | 3 | Shared teacher pool: lend staff, group vacancies | S2-API-03, S4-GRP-01 |
 | `S4-WEB-01` | WEB | 5 | Student 360 profile: risk with reasons, mastery heatmap, next actions | S4-AI-03, S1-WEB-06 |
-| `S4-WEB-02` | WEB | 4 | Smart Transport: route select, live map, timeline, safety signals | S4-TRA-02, S1-WEB-03 |
+| `S4-WEB-02` | WEB | 4 | Smart Transport: route select, live map, timeline, safety signals | S4-TRA-02, S1-WEB-03, S4-WEB-32 |
 | `S4-API-01` | API | 3 | Library and inventory API: titles, copies, issue, return, fines, assets | S1-API-17 |
 | `S4-API-03` | API | 2 | Claude add-on setting: the platform switches it on, the school picks Haiku, Sonnet, Opus or auto | S4-AI-04 |
 | `S4-API-06` | API | 3 | Consent evidence: the school records, per pupil and purpose, the parental consent it collected | S3-API-23 |
@@ -492,3 +493,11 @@ Weeks 15-22 - 138 items, 353 engineer-days
 | `S4-MOB-15` | MOB | 3 | White-label Learn app: a build per customer from configuration - name, icon, colours, API host - never a fork | S4-PUB-24 |
 | `S4-WEB-23` | WEB | 1.5 | Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables | S4-API-34, S4-API-35 |
 | `S4-PUB-23` | PUB | 1.5 | Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server | S4-PUB-22, S4-PUB-07, S4-PUB-10 |
+| `S4-WEB-32` | WEB | 1 | Transport's own look: brand.transport tokens - a deep-blue band and school-bus orange, measured for contrast | - |
+| `S4-TRA-05` | TRA | 2.5 | Drop-off handover: a young pupil goes only to a verified collector - by code, photo, a phone call to the parent, or stays on the bus | S4-TRA-01, DEC-09 |
+| `S4-TRA-06` | TRA | 1.5 | Pre-trip check: the crew ticks the bus's safety list before Start trip, and a failed item lands on the transport desk | S4-TRA-01 |
+| `S4-TRA-07` | TRA | 2 | Not riding today and stop changes: a parent tells the bus, the crew's list follows, the transport desk approves a new stop | S4-TRA-01 |
+| `S4-TRA-08` | TRA | 2 | Compliance register: vehicle and crew papers with expiry dates, reminded 30, 15 and 7 days ahead, and a service and fuel log | S4-TRA-01, S4-API-21 |
+| `S4-MOB-16` | MOB | 3 | Crew mode, the rest: the pre-trip check and the drop-off handover on the crew's phone, in the school's language and English | S4-MOB-14, S4-TRA-05, S4-TRA-06, S4-WEB-32 |
+| `S4-MOB-17` | MOB | 2.5 | Parent Bus tab: minutes to the stop, the live bus, the handover code, not riding and change stop | S4-TRA-02, S4-TRA-05, S4-TRA-07, S4-MOB-13, S4-WEB-32 |
+| `S4-WEB-33` | WEB | 3 | The transport desk in the console: parents' requests and the compliance register, in Transport's look | S4-TRA-07, S4-TRA-08, S4-WEB-32, S4-WEB-13 |

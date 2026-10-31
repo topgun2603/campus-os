@@ -120,6 +120,15 @@
       "owner": "Gowtham",
       "resolved": true,
       "chose": "One leg - every rupee settles to the school's own linked account. See docs/adr/0009-one-settlement-leg.md. No vendor leg and no platform leg: the platform is billed outside the payment rail, and money a school holds for somebody else is a ledger liability rather than a settlement destination."
+    },
+    {
+      "id": "DEC-09",
+      "blocks_slice": 4,
+      "question": "Which pupils must be handed to a verified collector at drop-off, and may older pupils walk home alone?",
+      "assumed": "LKG to class 5 always need a verified handover; class 6 and above alight with one tap when a parent has given walk-home consent.",
+      "owner": "Gowtham",
+      "resolved": false,
+      "notes": "Gates S4-TRA-05. Asked 2026-10-31 alongside the handover design; a school may want to set its own cut-off."
     }
   ],
   "items": [
@@ -2635,8 +2644,10 @@
       "title": "Smart Transport: route select, live map, timeline, safety signals",
       "deps": [
         "S4-TRA-02",
-        "S1-WEB-03"
-      ]
+        "S1-WEB-03",
+        "S4-WEB-32"
+      ],
+      "notes": "META-83: drawn in brand.transport (S4-WEB-32) from the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner) - routes as cover cards with stops done, the live map with the stop timeline, the safety-alert panel."
     },
     {
       "id": "S4-API-01",
@@ -5013,6 +5024,104 @@
         "S4-PUB-10"
       ],
       "notes": "Owner 2026-10-29: \"do the sales and shorts\" (the rest of S4-PUB-22). API: GET /v1/creator/payouts/sales/courses (search, sort by sales, orders, net or title, paged) and GET /v1/creator/payouts/lines (states with counts, settled dates, sort, paged); GET /v1/creator/shorts now answers the list contract (search, states with counts, course, sort). Each is worked out in code (aggregates, a derived state), so the API filters and pages after - still the server. Website: Sales keeps its period chips and totals, with sales per course and payout lines as kit tables (prefixes c. and p.); Shorts is the kit with a poster grid by default and a table in View, polling while a clip processes. Kit gains a tile grid, a refetch interval and an optional search."
+    },
+    {
+      "id": "S4-WEB-32",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Transport's own look: brand.transport tokens - a deep-blue band and school-bus orange, measured for contrast",
+      "deps": [],
+      "notes": "META-83, owner 2026-10-31: \"it should have the LMS kind of style but in different colors\". The shape of brand.learn - hero gradient, one call-to-action colour, a highlight, six covers, the larger corners and the tinted shadow - in Transport's colours: band #0E2F7A to #1F57D6, call to action #FF8A1F with dark ink #2B1400 (never as text on white), canvas #F2F6FF, six route covers (blue, orange, teal, violet, rose, green). Every pair measured in packages/tokens/test the way brand.learn's are, dark values included. Transport screens read it in the console and the Flutter apps; the rest of the console keeps its accent (S4-WEB-29). Mockups of every transport screen: the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner)."
+    },
+    {
+      "id": "S4-TRA-05",
+      "slice": 4,
+      "area": "TRA",
+      "days": 2.5,
+      "title": "Drop-off handover: a young pupil goes only to a verified collector - by code, photo, a phone call to the parent, or stays on the bus",
+      "deps": [
+        "S4-TRA-01"
+      ],
+      "blocked_by_decision": "DEC-09",
+      "notes": "META-83, owner 2026-10-31: \"some times parent wont bring mobile\". Per pupil, the authorised collectors a parent adds (name, relation, photo) and a 4-digit handover code per term, printed on each collector's bus pass card and shown in the parent app. An alight records how it was verified: code (checked by the server, attempts limited), photo (the collector picked, an optional handover photo), call (the crew dials the parent with the phone's own dialler; the app records whom, when and where - no voice provider, owner 2026-10-31), or kept on bus, which raises S4-TRA-04's unclaimed-child signal. Never an unverified handover. Which pupils need it is DEC-09. Every alight writes audit_event; offline alights carry idempotency keys. Tests: wrong code, another tenant's pupil, a collector removed mid-term, a replayed alight."
+    },
+    {
+      "id": "S4-TRA-06",
+      "slice": 4,
+      "area": "TRA",
+      "days": 1.5,
+      "title": "Pre-trip check: the crew ticks the bus's safety list before Start trip, and a failed item lands on the transport desk",
+      "deps": [
+        "S4-TRA-01"
+      ],
+      "notes": "META-83. Per vehicle per trip: tyres and brakes, first-aid box, fire extinguisher, speed governor, CCTV, woman attendant on board, an optional photo of the empty bus. The list is the school's: a preset from the school-bus safety guidelines, editable per school. A failed item does not stop the trip but alerts the desk; the fleet screen counts results per item. Audited, offline-safe."
+    },
+    {
+      "id": "S4-TRA-07",
+      "slice": 4,
+      "area": "TRA",
+      "days": 2,
+      "title": "Not riding today and stop changes: a parent tells the bus, the crew's list follows, the transport desk approves a new stop",
+      "deps": [
+        "S4-TRA-01"
+      ],
+      "notes": "META-83. Not riding: per pupil, a date or range, morning, evening or both, an optional reason; takes effect at once with no approval; the crew's stop list shows it and no missed-bus signal fires. Stop change: from a date or on recurring days (Fridays only), to a stop on the same or another route; the desk approves or rejects with a reason, seeing the seats left on the target route; an approved change moves the assignment from that date. The parent is notified either way. Audited."
+    },
+    {
+      "id": "S4-TRA-08",
+      "slice": 4,
+      "area": "TRA",
+      "days": 2,
+      "title": "Compliance register: vehicle and crew papers with expiry dates, reminded 30, 15 and 7 days ahead, and a service and fuel log",
+      "deps": [
+        "S4-TRA-01",
+        "S4-API-21"
+      ],
+      "notes": "META-83. Vehicle: fitness certificate, insurance, PUC, permit, road tax, each with a scan and an expiry. Crew: driving licence (drivers), police verification, medical, first-aid training. Reminders to the transport desk at 30, 15 and 7 days and on the day; an expired fitness certificate or licence is flagged on route assignment (a warning, not a block - the school decides). Per vehicle: odometer, fuel and service entries, next service by km or date, cost per km. Scans under the tenant's storage prefix. Audited."
+    },
+    {
+      "id": "S4-MOB-16",
+      "slice": 4,
+      "area": "MOB",
+      "days": 3,
+      "title": "Crew mode, the rest: the pre-trip check and the drop-off handover on the crew's phone, in the school's language and English",
+      "deps": [
+        "S4-MOB-14",
+        "S4-TRA-05",
+        "S4-TRA-06",
+        "S4-WEB-32"
+      ],
+      "notes": "META-83. Builds on S4-MOB-14. The pre-trip check before Start trip; at each stop a handover sheet with four tabs - Code, Photo, Call (tel: to the parent, then the next collector), No one (keep on bus) - ending in Handed over, Parent said yes or Keep on bus. 48px targets, labels in the school's language with English beneath. Everything queues offline with idempotency keys. Five screen states; goldens per tab. Design: the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner)."
+    },
+    {
+      "id": "S4-MOB-17",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2.5,
+      "title": "Parent Bus tab: minutes to the stop, the live bus, the handover code, not riding and change stop",
+      "deps": [
+        "S4-TRA-02",
+        "S4-TRA-05",
+        "S4-TRA-07",
+        "S4-MOB-13",
+        "S4-WEB-32"
+      ],
+      "notes": "META-83. Replaces S3-MOB-06's basic Bus tab with the canvas design in brand.transport: minutes and stops to the pupil's stop from S4-TRA-02's stream, a small live map, today's events, the handover code with \"no phone? it's on your bus pass card\", the Not riding sheet and the Change stop request (S4-TRA-07). Offline shows the last position with its time. Five screen states. Design: the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner)."
+    },
+    {
+      "id": "S4-WEB-33",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "The transport desk in the console: parents' requests and the compliance register, in Transport's look",
+      "deps": [
+        "S4-TRA-07",
+        "S4-TRA-08",
+        "S4-WEB-32",
+        "S4-WEB-13"
+      ],
+      "notes": "META-83. Requests: stop changes with the target route's seats left, approve or reject with a reason; today's not-riding counts per route. Fleet and compliance: a card per vehicle with its papers coloured by expiry, crew papers, pre-trip results per item (S4-TRA-06), upload a renewal. Five screen states, shadcn, screenshots against the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner)."
     }
   ]
 }
