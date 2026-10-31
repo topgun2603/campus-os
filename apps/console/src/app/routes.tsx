@@ -29,6 +29,8 @@ import { ReportedCoursesScreen } from '../platform/ReportedCoursesScreen.js';
 import { apiModerationSource } from '../platform/moderation.source.js';
 import { CreatorPayoutsScreen } from '../platform/CreatorPayoutsScreen.js';
 import { apiPayoutsSource } from '../platform/payouts.source.js';
+import { BrandsScreen } from '../platform/BrandsScreen.js';
+import { apiBrandsSource } from '../platform/brands.source.js';
 import { MarketplaceScreen } from '../platform/MarketplaceScreen.js';
 import { apiMarketplaceSource } from '../platform/marketplace.source.js';
 import { apiPreviewPlayerSource } from '../platform/preview.source.js';
@@ -786,6 +788,14 @@ const payoutsRoute = createRoute({
   component: () => <CreatorPayoutsScreen source={payoutsSource} />,
 });
 
+/** White-label brands (S4-PLT-08), on the white_label cell. */
+const brandsSource = apiBrandsSource(api);
+const brandsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/brands',
+  component: () => <BrandsScreen source={brandsSource} />,
+});
+
 const creatorKycSource = apiCreatorKycSource(api);
 
 const reviewsRoute = createRoute({
@@ -1168,6 +1178,7 @@ export const routeTree = rootRoute.addChildren([
   communityRoute,
   reportedRoute,
   payoutsRoute,
+  brandsRoute,
   marketplaceRoute,
   disputesRoute,
   creatorsRoute,

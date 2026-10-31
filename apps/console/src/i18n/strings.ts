@@ -128,6 +128,69 @@ export interface ShortsReviewStrings {
   emptyAction: string;
   noThumb: string;
 }
+/** White-label brands for the LMS operator (S4-PLT-08, ADR-0026). */
+export interface BrandsStrings {
+  title: string;
+  lead: string;
+  module: string;
+  stats: { brands: string; live: string; waiting: string; paused: string };
+  statsNote: { live: string; waiting: string; paused: string };
+  col: { brand: string; seller: string; domain: string; shows: string; actions: string };
+  states: { live: string; waiting: string; noDomain: string; paused: string };
+  showsMarketplace: string;
+  showsOwn: string;
+  add: string;
+  edit: string;
+  check: string;
+  pause: string;
+  resume: string;
+  formNew: string;
+  formEdit: (name: string) => string;
+  seller: string;
+  sellerHint: string;
+  sellerPick: string;
+  sellerNone: string;
+  name: string;
+  logo: string;
+  logoHint: string;
+  colours: string;
+  colour: { primary: string; deep: string; cta: string; ink: string };
+  colourHint: { primary: string; deep: string; cta: string; ink: string };
+  domain: string;
+  domainHint: string;
+  showMarketplace: string;
+  showMarketplaceHint: string;
+  preview: string;
+  previewCta: string;
+  previewLead: string;
+  record: string;
+  recordLead: string;
+  recordName: string;
+  recordValue: string;
+  copy: string;
+  copied: string;
+  proven: (day: string) => string;
+  save: string;
+  saving: string;
+  cancel: string;
+  checking: string;
+  invalidHex: (label: string) => string;
+  nameMissing: string;
+  sellerMissing: string;
+  created: (name: string) => string;
+  saved: (name: string) => string;
+  provenNow: (domain: string) => string;
+  pausedNow: (name: string) => string;
+  resumedNow: (name: string) => string;
+  conflict: string;
+  offline: string;
+  failed: string;
+  offlineAction: string;
+  saveFailed: string;
+  emptyWhat: string;
+  emptyAction: string;
+}
+
 /** Reported courses on the marketplace (S4-WEB-17, ADR-0020). */
 export interface ReportedCoursesStrings {
   title: string;
@@ -886,6 +949,7 @@ export interface Strings {
   shorts: ShortsReviewStrings;
   reported: ReportedCoursesStrings;
   payouts: CreatorPayoutsStrings;
+  brands: BrandsStrings;
   /** Reviews and doubts, moderated by the platform (S4-WEB-23). */
   community: CommunityModerationStrings;
   /** The platform's course review queue (S3-WEB-14). */
@@ -3744,6 +3808,7 @@ const en: Strings = {
       'Network commission': 'Network commission',
       'Refund disputes': 'Refund disputes',
       Creators: 'Creators',
+      'White-label brands': 'White-label brands',
       'Claude add-on': 'Claude add-on',
       'Claude add-on switch': 'Claude add-on switch',
     },
@@ -4514,6 +4579,72 @@ const en: Strings = {
     decideFailed: 'That did not go through. Nothing was decided; try again.',
     emptyWhat: { open: 'No open reports', actioned: 'No reports acted on yet', dismissed: 'No dismissed reports' },
     emptyAction: { open: 'See dismissed reports', other: 'Back to open reports' },
+  },
+  brands: {
+    title: 'White-label brands',
+    lead: "A customer's name, logo, colours and domain on the LMS site. Nothing is served on a domain until its TXT record proves the customer owns it.",
+    module: 'White-label brands',
+    stats: { brands: 'Brands', live: 'Live', waiting: 'Waiting for DNS', paused: 'Paused' },
+    statsNote: { live: 'Served on their domain', waiting: 'TXT record not seen yet', paused: 'Serving nothing' },
+    col: { brand: 'Brand', seller: 'Seller', domain: 'Domain', shows: 'Lists', actions: 'Actions' },
+    states: { live: 'Live', waiting: 'Waiting for DNS', noDomain: 'No domain', paused: 'Paused' },
+    showsMarketplace: 'The whole marketplace',
+    showsOwn: 'Their own courses',
+    add: 'New brand',
+    edit: 'Edit',
+    check: 'Check DNS',
+    pause: 'Pause',
+    resume: 'Resume',
+    formNew: 'A new white-label brand',
+    formEdit: (name) => `Edit ${name}`,
+    seller: 'Seller',
+    sellerHint: 'The customer, as the marketplace names them. They need a course on sale.',
+    sellerPick: 'Choose a seller',
+    sellerNone: 'No seller has a course on sale yet.',
+    name: 'Name on the site',
+    logo: 'Logo address',
+    logoHint: 'An https image address. Leave empty to use the leaf mark in their colours.',
+    colours: 'Colours',
+    colour: { primary: 'Primary', deep: 'Deep', cta: 'Call to action', ink: 'Text' },
+    colourHint: {
+      primary: 'Buttons, links, the selected tab',
+      deep: 'The hero and the footer',
+      cta: 'Enrol and Buy',
+      ink: 'Body text: must read on white',
+    },
+    domain: 'Domain',
+    domainHint: 'A host name like learn.customer.in - no https:// and no path. Changing it means proving it again.',
+    showMarketplace: 'Show the whole marketplace',
+    showMarketplaceHint: 'Off: the site lists only their own courses, with no shorts.',
+    preview: 'Preview',
+    previewCta: 'Enrol now',
+    previewLead: 'Courses from teachers who know your syllabus',
+    record: 'Prove the domain',
+    recordLead: 'Ask the customer to add this TXT record where their DNS is kept, then check it here.',
+    recordName: 'Record name',
+    recordValue: 'Value',
+    copy: 'Copy',
+    copied: 'Copied',
+    proven: (day) => `Proven on ${day}`,
+    save: 'Save',
+    saving: 'Saving…',
+    cancel: 'Cancel',
+    checking: 'Checking…',
+    invalidHex: (label) => `${label} must be a colour like #1F6FEB.`,
+    nameMissing: 'Give the brand a name.',
+    sellerMissing: 'Choose the seller this brand is for.',
+    created: (name) => `${name} was created. Its domain goes live once the TXT record is checked.`,
+    saved: (name) => `${name} was saved.`,
+    provenNow: (domain) => `${domain} is proven. The brand is live.`,
+    pausedNow: (name) => `${name} is paused: its domain shows the marketplace.`,
+    resumedNow: (name) => `${name} is serving again.`,
+    conflict: 'That seller already has a brand, or another brand has that domain.',
+    offline: 'The brands could not be loaded: you appear to be offline.',
+    failed: 'The brands could not be loaded.',
+    offlineAction: 'You are offline. Nothing was saved.',
+    saveFailed: 'That did not go through. Nothing was saved; try again.',
+    emptyWhat: 'No white-label brands yet',
+    emptyAction: 'Create the first brand',
   },
   payouts: {
     title: 'Creator payouts',
@@ -7713,6 +7844,7 @@ const hi: Strings = {
       'Network commission': 'नेटवर्क कमीशन',
       'Refund disputes': 'धनवापसी विवाद',
       Creators: 'क्रिएटर',
+      'White-label brands': 'व्हाइट-लेबल ब्रांड',
       'Claude add-on': 'Claude ऐड-ऑन',
       'Claude add-on switch': 'Claude ऐड-ऑन स्विच',
     },
@@ -8482,6 +8614,72 @@ const hi: Strings = {
     decideFailed: 'यह नहीं हुआ। कुछ तय नहीं हुआ; फिर कोशिश करें।',
     emptyWhat: { open: 'कोई खुली शिकायत नहीं', actioned: 'अभी किसी शिकायत पर कार्रवाई नहीं', dismissed: 'कोई खारिज शिकायत नहीं' },
     emptyAction: { open: 'खारिज शिकायतें देखें', other: 'खुली शिकायतों पर लौटें' },
+  },
+  brands: {
+    title: 'व्हाइट-लेबल ब्रांड',
+    lead: 'LMS साइट पर ग्राहक का नाम, लोगो, रंग और डोमेन। जब तक TXT रिकॉर्ड यह साबित न करे कि डोमेन ग्राहक का है, उस डोमेन पर कुछ नहीं दिखाया जाता।',
+    module: 'व्हाइट-लेबल ब्रांड',
+    stats: { brands: 'ब्रांड', live: 'लाइव', waiting: 'DNS की प्रतीक्षा', paused: 'रुके हुए' },
+    statsNote: { live: 'अपने डोमेन पर चल रहे', waiting: 'TXT रिकॉर्ड अभी नहीं मिला', paused: 'कुछ नहीं दिखा रहे' },
+    col: { brand: 'ब्रांड', seller: 'विक्रेता', domain: 'डोमेन', shows: 'सूची', actions: 'कार्रवाई' },
+    states: { live: 'लाइव', waiting: 'DNS की प्रतीक्षा', noDomain: 'कोई डोमेन नहीं', paused: 'रुका हुआ' },
+    showsMarketplace: 'पूरा मार्केटप्लेस',
+    showsOwn: 'केवल अपने कोर्स',
+    add: 'नया ब्रांड',
+    edit: 'बदलें',
+    check: 'DNS जाँचें',
+    pause: 'रोकें',
+    resume: 'फिर शुरू करें',
+    formNew: 'नया व्हाइट-लेबल ब्रांड',
+    formEdit: (name) => `${name} बदलें`,
+    seller: 'विक्रेता',
+    sellerHint: 'ग्राहक, जैसा मार्केटप्लेस उन्हें नाम देता है। उनका कम से कम एक कोर्स बिक्री पर होना चाहिए।',
+    sellerPick: 'विक्रेता चुनें',
+    sellerNone: 'अभी किसी विक्रेता का कोई कोर्स बिक्री पर नहीं है।',
+    name: 'साइट पर नाम',
+    logo: 'लोगो का पता',
+    logoHint: 'https वाली छवि का पता। खाली छोड़ें तो उनके रंगों में पत्ती का चिह्न दिखेगा।',
+    colours: 'रंग',
+    colour: { primary: 'मुख्य', deep: 'गहरा', cta: 'कार्रवाई बटन', ink: 'पाठ' },
+    colourHint: {
+      primary: 'बटन, लिंक, चुना हुआ टैब',
+      deep: 'ऊपरी भाग और फ़ुटर',
+      cta: 'नामांकन और ख़रीद',
+      ink: 'मुख्य पाठ: सफ़ेद पर पढ़ा जाना चाहिए',
+    },
+    domain: 'डोमेन',
+    domainHint: 'learn.customer.in जैसा होस्ट नाम - https:// और पाथ के बिना। बदलने पर फिर से साबित करना होगा।',
+    showMarketplace: 'पूरा मार्केटप्लेस दिखाएँ',
+    showMarketplaceHint: 'बंद: साइट पर केवल उनके अपने कोर्स, शॉर्ट्स नहीं।',
+    preview: 'पूर्वावलोकन',
+    previewCta: 'अभी नामांकन करें',
+    previewLead: 'आपके पाठ्यक्रम को जानने वाले शिक्षकों के कोर्स',
+    record: 'डोमेन साबित करें',
+    recordLead: 'ग्राहक से कहें कि वे अपने DNS में यह TXT रिकॉर्ड जोड़ें, फिर यहाँ जाँचें।',
+    recordName: 'रिकॉर्ड का नाम',
+    recordValue: 'मान',
+    copy: 'कॉपी करें',
+    copied: 'कॉपी हो गया',
+    proven: (day) => `${day} को साबित`,
+    save: 'सहेजें',
+    saving: 'सहेजा जा रहा है…',
+    cancel: 'रद्द करें',
+    checking: 'जाँच हो रही है…',
+    invalidHex: (label) => `${label} #1F6FEB जैसा रंग होना चाहिए।`,
+    nameMissing: 'ब्रांड को एक नाम दें।',
+    sellerMissing: 'चुनें कि यह ब्रांड किस विक्रेता का है।',
+    created: (name) => `${name} बन गया। TXT रिकॉर्ड की जाँच के बाद उसका डोमेन लाइव होगा।`,
+    saved: (name) => `${name} सहेजा गया।`,
+    provenNow: (domain) => `${domain} साबित हो गया। ब्रांड लाइव है।`,
+    pausedNow: (name) => `${name} रोका गया: उसके डोमेन पर मार्केटप्लेस दिखेगा।`,
+    resumedNow: (name) => `${name} फिर से चल रहा है।`,
+    conflict: 'उस विक्रेता का ब्रांड पहले से है, या वह डोमेन किसी और ब्रांड का है।',
+    offline: 'ब्रांड लोड नहीं हो सके: लगता है आप ऑफ़लाइन हैं।',
+    failed: 'ब्रांड लोड नहीं हो सके।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ नहीं सहेजा गया।',
+    saveFailed: 'यह नहीं हो सका। कुछ नहीं सहेजा गया; फिर कोशिश करें।',
+    emptyWhat: 'अभी कोई व्हाइट-लेबल ब्रांड नहीं',
+    emptyAction: 'पहला ब्रांड बनाएँ',
   },
   payouts: {
     title: 'रचनाकार भुगतान',

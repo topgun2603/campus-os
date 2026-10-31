@@ -391,6 +391,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Refund disputes', to: '/platform/disputes', module: 'network_disputes', icon: 'dispute', hue: 'rose' },
       /* Sales, commission, refunds, signups and completion (S4-WEB-16), on the marketplace_analytics cell. */
       { label: 'Marketplace', to: '/platform/marketplace', module: 'marketplace_analytics', icon: 'analytics', hue: 'blue' },
+      /* A white-label customer's name, colours and domain (S4-PLT-08), on the white_label cell. */
+      { label: 'White-label brands', to: '/platform/brands', module: 'white_label', icon: 'brands', hue: 'purple' },
     ],
   },
 ];

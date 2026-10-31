@@ -171,9 +171,9 @@ test('/platform/creators without creator_kyc says so rather than opening', async
 });
 
 // The LMS operator's cells and school support's, as authz/platform-preset.json gives them (S4-PLT-06).
-const LMS_OPERATOR = ['network_review', 'network_disputes', 'network_commission', 'market_moderation', 'creator_kyc', 'creator_payouts', 'marketplace_analytics'];
+const LMS_OPERATOR = ['network_review', 'network_disputes', 'network_commission', 'market_moderation', 'creator_kyc', 'creator_payouts', 'marketplace_analytics', 'white_label'];
 const SCHOOL_SUPPORT = ['platform_tenants', 'platform_ai_addon', 'marketplace_vendors', 'platform_impersonate', 'platform_support', 'platform_sandbox'];
-const LMS_PATHS = ['/platform/reviews', '/platform/shorts', '/platform/community', '/platform/reported', '/platform/creators', '/platform/payouts', '/platform/commission', '/platform/disputes', '/platform/marketplace'];
+const LMS_PATHS = ['/platform/reviews', '/platform/shorts', '/platform/community', '/platform/reported', '/platform/creators', '/platform/payouts', '/platform/commission', '/platform/disputes', '/platform/marketplace', '/platform/brands'];
 const SUPPORT_PATHS = ['/platform/tenants', '/platform/claude-addon', '/platform/support', '/platform/adoption'];
 const pillarHeading = (name) => new RegExp(`rail-pillar[^>]*>${name}<`);
 

@@ -64,7 +64,8 @@ test('every link in the nav rail resolves to a route', async () => {
   // Forty-one since Creators joined it (S4-WEB-14).
   // Forty-two since Marketplace joined it (S4-WEB-16).
   // Forty-four since Reported courses and Creator payouts joined it (S4-WEB-17).
-  assert.equal(NAV_PATHS.length, 44,'every destination in the rail');
+  // Forty-five since White-label brands joined the Learn marketplace (S4-PLT-08).
+  assert.equal(NAV_PATHS.length, 45,'every destination in the rail');
   for (const path of NAV_PATHS) {
     const html = await at(path);
     assert.ok(!html.includes('No such page'), `${path} has no route`);

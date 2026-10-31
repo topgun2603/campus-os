@@ -396,6 +396,16 @@ const PATHS = {
     </>
   ),
 
+  /* A painter's palette: a white-label customer's own colours. */
+  brands: (
+    <>
+      <path d="M12 3.6a8.4 8.4 0 1 0 0 16.8c1.2 0 1.9-.8 1.9-1.7 0-1-.8-1.4-.8-2.3 0-.9.7-1.6 1.6-1.6h2.1a3.8 3.8 0 0 0 3.8-3.8c0-4.1-3.8-7.4-8.6-7.4Z" />
+      <circle cx="7.6" cy="11.4" r="1.2" />
+      <circle cx="9.8" cy="7.6" r="1.2" />
+      <circle cx="14.4" cy="7.4" r="1.2" />
+    </>
+  ),
+
   /* An ID card with a face on it: a creator, and their KYC. */
   creators: (
     <>
