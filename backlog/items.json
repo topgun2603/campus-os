@@ -4936,7 +4936,7 @@
       "days": 2,
       "title": "The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else",
       "deps": [],
-      "notes": "ADR-0026. Parent, student and teacher apps: the tabs come from /v1/me/context's modules instead of a fixed list per app. Home stays; Bus with transport, Learn with lms, Fees with the ERP's fees, Messages with chat. Goldens for an ERP school, a Transport-only school and an LMS + Transport school. META-79: pulled into the Transport phase. It reads the modules /v1/me/context already returns, so it does not wait for S4-API-37."
+      "notes": "ADR-0026. Parent, student and teacher apps: the tabs come from /v1/me/context's modules instead of a fixed list per app. Home stays; Bus with transport, Learn with lms, Fees with the ERP's fees, Messages with chat. Goldens for an ERP school, a Transport-only school and an LMS + Transport school. META-79: pulled into the Transport phase. It reads the modules /v1/me/context already returns, so it does not wait for S4-API-37. Built 2026-10-31: each tab needs any one of its permission modules (parent Bus transport; Fees invoicing_payments or fee_payments; Learn smart_lms, learning_progress or course_purchases; Messages and Class smart_lms; teacher Attendance attendance, Library library), read from /v1/me/context through myAccessProvider and kept per person on the phone so the tabs hold offline; never known means every tab. The parent home's cards follow the same cells, so a Transport-only home asks for no register, fees or results. Goldens: tabs.erp, tabs.transport-only, tabs.lms-transport."
     },
     {
       "id": "S4-MOB-14",
@@ -5107,7 +5107,7 @@
         "S4-MOB-13",
         "S4-WEB-32"
       ],
-      "notes": "META-83. Replaces S3-MOB-06's basic Bus tab with the canvas design in brand.transport: minutes and stops to the pupil's stop from S4-TRA-02's stream, a small live map, today's events, the handover code with \"no phone? it's on your bus pass card\", the Not riding sheet and the Change stop request (S4-TRA-07). Offline shows the last position with its time. Five screen states. Design: the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner)."
+      "notes": "META-83. Replaces S3-MOB-06's basic Bus tab with the canvas design in brand.transport: minutes and stops to the pupil's stop from S4-TRA-02's stream, a small live map, today's events, the handover code with \"no phone? it's on your bus pass card\", the Not riding sheet and the Change stop request (S4-TRA-07). Offline shows the last position with its time. Five screen states. Design: the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner). Also a bus card on the parent home (minutes to the stop): since S4-MOB-13 a Transport-only parent's home holds only the child and notices."
     },
     {
       "id": "S4-WEB-33",

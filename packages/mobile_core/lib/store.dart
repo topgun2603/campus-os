@@ -67,8 +67,14 @@ abstract final class StoreKeys {
   /// once a child is added. Belongs to the person.
   static const learnFirstRun = 'learn.first_run';
 
+  /// The modules this person reached when last asked, so the school apps
+  /// draw the right tabs before the server answers and offline (S4-MOB-13).
+  /// Belongs to the person: the next to sign in may hold other modules.
+  static const schoolTabs = 'home.modules';
+
   /// Removed on sign-out.
   static const personal = [
+    schoolTabs,
     session,
     selectedChild,
     learnProgress,

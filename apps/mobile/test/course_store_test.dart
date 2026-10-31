@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'learn_fakes.dart';
+import 'student_fakes.dart';
 import 'support.dart';
 
 MemoryKeyValueStore signedIn() =>
@@ -26,6 +27,7 @@ Future<void> openAt(
   FakeCheckoutLauncher? checkout,
   FakeFamilyGateway? family,
   Locale? locale,
+  FakeAccessGateway? access,
 }) async {
   await pumpApp(
     tester,
@@ -35,6 +37,7 @@ Future<void> openAt(
     learn: learn,
     checkout: checkout,
     locale: locale,
+    access: access,
   );
   GoRouter.of(tester.element(find.byType(Scaffold).first)).push(location);
   await tester.pumpAndSettle();
@@ -513,6 +516,9 @@ void main() {
         flavor: Flavor.student,
         learn: learn,
         family: family,
+        // The pupil preset may not buy; a school that lets pupils buy gives
+        // the cell, and the student app buys for the person signed in.
+        access: FakeAccessGateway({...pupilPreset, 'course_purchases': 'W'}),
       );
       expect(find.text('Buy · ₹588.82'), findsOneWidget);
       await buy(tester);

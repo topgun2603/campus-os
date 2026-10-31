@@ -275,7 +275,16 @@ Future<ProviderContainer> pumpApp(
       homeworkDueSourceProvider.overrideWithValue(
         studentHomework ?? FakeHomeworkDue(),
       ),
-      accessGatewayProvider.overrideWithValue(access ?? FakeAccessGateway()),
+      // A home's tabs follow these (S4-MOB-13): each app's whole preset by
+      // default, so every tab shows unless a test says what the school holds.
+      accessGatewayProvider.overrideWithValue(
+        access ??
+            FakeAccessGateway(switch (flavor) {
+              Flavor.student => pupilPreset,
+              Flavor.teacher => teacherPreset,
+              _ => parentPreset,
+            }),
+      ),
       purchasePollingProvider.overrideWithValue((
         interval: Duration.zero,
         attempts: 3,
