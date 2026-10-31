@@ -34,6 +34,12 @@ writing it down.
 2. **The PR body's last line is `Item: <ID>`.** Squash merge turns the PR body
    into the commit message, and that trailer is the only record that the item
    shipped. No trailer, and `status` will keep reporting it as not started.
+
+   That holds only while the repository's squash setting is "pull request
+   title and description" (`squash_merge_commit_message: PR_BODY`). It was
+   once "commit messages", and #271-#277 merged with no trailer until META-84
+   noticed. After a merge, `git log main -1 --format=%B | tail -1` should
+   print the trailer; if it does not, record the item in a META PR's body.
 3. **One item per PR.** If the work grows past the item's scope, stop and add a
    new item to `backlog/items.json` rather than widening the branch.
 
