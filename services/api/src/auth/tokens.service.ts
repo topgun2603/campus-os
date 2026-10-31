@@ -6,8 +6,15 @@ import type { JWTPayload, KeyLike } from 'jose';
 export const ISSUER = 'ai-school';
 export const AUDIENCE = 'ai-school-api';
 
-/** Short, because revocation of an access token is refusing to refresh it. */
-export const ACCESS_TOKEN_TTL = '15m';
+/**
+ * Short, because revocation of an access token is refusing to refresh it.
+ *
+ * Thirty minutes since S4-WEB-31 (owner, 2026-10-31), up from fifteen. One
+ * number, in seconds, because it was once written twice - '15m' here and
+ * `15 * 60` in the sign-in response - and the two could have disagreed.
+ */
+export const ACCESS_TOKEN_SECONDS = 30 * 60;
+export const ACCESS_TOKEN_TTL = `${ACCESS_TOKEN_SECONDS}s`;
 /** Long, because a parent should not be signed out between terms. */
 export const REFRESH_TOKEN_DAYS = 60;
 

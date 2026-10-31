@@ -137,6 +137,75 @@ test('concurrent callers share one refresh', async () => {
   assert.equal(three, one);
 });
 
+const refreshes = (pair) => {
+  let calls = 0;
+  globalThis.fetch = (url) => {
+    if (String(url).endsWith('/v1/auth/refresh')) calls += 1;
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(pair) });
+  };
+  return () => calls;
+};
+
+test('a token about to lapse is renewed before it is used, not after it is refused', async () => {
+  // S4-WEB-31. The session refreshed only when it held no token, never when
+  // the one it held had expired - so fifteen minutes in, every screen said it
+  // "could not be loaded" while a good refresh token sat in storage.
+  reset();
+  session.setSession({ accessToken: 'old', expiresIn: 30, tenantSlug: 'g' }, 'r1');
+  const calls = refreshes({ accessToken: 'new', refreshToken: 'r2', expiresIn: 1800 });
+
+  const renewed = await session.ensureSession();
+  assert.equal(calls(), 1, 'thirty seconds left is inside the renewal minute');
+  assert.equal(renewed.accessToken, 'new');
+
+  // And a fresh one is used as it is, without spending a refresh token.
+  assert.equal((await session.ensureSession()).accessToken, 'new');
+  assert.equal(calls(), 1);
+});
+
+test('a session that ends under somebody is announced; a cold reload is not', async () => {
+  let heard = 0;
+  const stop = session.onSessionEnded(() => (heard += 1));
+
+  // Signed in, the token lapses, and the refresh is refused.
+  reset();
+  session.setSession({ accessToken: 'a', expiresIn: 1, tenantSlug: 'g' }, 'spent');
+  globalThis.fetch = () => Promise.resolve({ ok: false, status: 401 });
+  assert.equal(await session.ensureSession(), null);
+  assert.equal(heard, 1);
+  assert.equal(session.couldResume(), false);
+
+  // A reload with a stale token: nothing ended in front of anybody, so the
+  // plain sign-in is the honest answer, with no notice on it.
+  reset();
+  store.set('ai-school.refresh', 'stale');
+  assert.equal(await session.ensureSession(), null);
+  assert.equal(heard, 1);
+  stop();
+});
+
+test('a request refused with a token attached ends the session, once', async () => {
+  let heard = 0;
+  const stop = session.onSessionEnded(() => (heard += 1));
+  reset();
+  session.setSession({ accessToken: 'a', expiresIn: 1800, tenantSlug: 'g' }, 'r');
+  globalThis.fetch = () => Promise.resolve({ ok: false, status: 401 });
+
+  await Promise.all([session.authedFetch('/v1/students/photo'), session.authedFetch('/v1/files/x')]);
+  assert.equal(heard, 1, 'two refusals, one sign-in');
+  assert.equal(session.currentSession(), null);
+  stop();
+});
+
+test('the sign-in says the session ended, in amber rather than as an error', async () => {
+  const html = render({ sessionEnded: true });
+  assert.match(html, /data-state="session-ended"/);
+  assert.match(html, /Your session has ended/);
+  assert.match(html, /come straight back to where you were/);
+  assert.ok(!/data-state="session-ended"[^>]*role="alert"/.test(html), 'not an alarm');
+  assert.ok(!render().includes('session-ended'), 'and only when it did');
+});
+
 test('storage that throws does not take the console with it', async () => {
   // localStorage throws rather than returning null in a private window on some
   // browsers, and behind a blocked-cookies setting on others. Signing in again

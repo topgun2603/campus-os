@@ -57,7 +57,7 @@ export class TokenPairDto {
   @ApiProperty({ description: 'Single use. Each refresh returns a new one and revokes this one.' })
   refreshToken!: string;
 
-  @ApiProperty({ example: 900, description: 'Seconds until the access token expires.' })
+  @ApiProperty({ example: 1800, description: 'Seconds until the access token expires.' })
   expiresIn!: number;
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, Globe } from 'lucide-react';
+import { Eye, EyeOff, Globe, TimerReset } from 'lucide-react';
 import {
   Button,
   Field,
@@ -131,9 +131,16 @@ export interface SignInScreenProps {
   onSignedIn: () => void;
   locale: Locale;
   onLocale: (locale: Locale) => void;
+  /** The session ran out under somebody's hands; say so above the form (S4-WEB-31). */
+  sessionEnded?: boolean;
 }
 
-export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps) {
+export function SignInScreen({
+  onSignedIn,
+  locale,
+  onLocale,
+  sessionEnded = false,
+}: SignInScreenProps) {
   const t = stringsFor(locale);
   const [mode, setMode] = useState<Mode>('password');
   // Prefilled from the last school signed into here. It is not a secret - it
@@ -190,7 +197,11 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
       expiresIn: number;
     };
     setSession(
-      { accessToken: pair.accessToken, expiresIn: pair.expiresIn, tenantSlug: slug.trim() },
+      {
+        accessToken: pair.accessToken,
+        expiresIn: pair.expiresIn,
+        tenantSlug: slug.trim(),
+      },
       pair.refreshToken,
     );
     onSignedIn();
@@ -391,6 +402,29 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
               >
                 {t.signIn.offline}
               </p>
+            ) : null}
+
+            {/*
+              Why the sign-in is back (S4-WEB-31). Amber, not red: nothing
+              failed and nothing was lost - a session ran its course. Without
+              this, a person signed out mid-morning sees the form and assumes
+              the console crashed.
+            */}
+            {sessionEnded ? (
+              <div
+                className="flex items-start gap-[var(--ais-space-base)] rounded-inner bg-[var(--ais-tint-amber-bg)] px-[var(--ais-space-base)] py-[var(--ais-space-base)] text-[var(--ais-tint-amber-ink)]"
+                data-state="session-ended"
+                role="status"
+              >
+                <TimerReset
+                  className="mt-0.5 size-[var(--ais-type-body-size)] flex-none"
+                  aria-hidden="true"
+                />
+                <p className="m-0 flex flex-col gap-1">
+                  <strong className="ais-type-body font-bold">{t.signIn.sessionEnded}</strong>
+                  <span className="ais-type-meta">{t.signIn.sessionEndedLead}</span>
+                </p>
+              </div>
             ) : null}
 
             {/*

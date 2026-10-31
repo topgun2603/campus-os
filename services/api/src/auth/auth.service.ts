@@ -4,7 +4,7 @@ import { DatabaseService } from '../database/database.service';
 import type { AuditRecorder } from '../database/audit';
 import { currentContext } from '../database/tenant-context';
 import { hashPassword, needsRehash, verifyPassword } from './password';
-import { TokensService, REFRESH_TOKEN_DAYS, hashRefreshToken } from './tokens.service';
+import { ACCESS_TOKEN_SECONDS, TokensService, REFRESH_TOKEN_DAYS, hashRefreshToken } from './tokens.service';
 import type { AccessTokenClaims } from './tokens.service';
 import {
   OTP_MAX_ATTEMPTS,
@@ -524,7 +524,7 @@ export class AuthService {
       summary: `Signed in by ${method}`,
     });
 
-    return { accessToken, refreshToken, expiresIn: 15 * 60 };
+    return { accessToken, refreshToken, expiresIn: ACCESS_TOKEN_SECONDS };
   }
 
   /**

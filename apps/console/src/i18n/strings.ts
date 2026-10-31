@@ -203,6 +203,9 @@ export interface Strings {
     contextFailed: string;
     contextFailedLead: string;
     tryAgain: string;
+    /** Above the form when the session ran out under somebody's hands (S4-WEB-31). */
+    sessionEnded: string;
+    sessionEndedLead: string;
   };
   shell: {
     campus: string;
@@ -251,6 +254,10 @@ export interface Strings {
     wroteUnknown: string;
     copyTrace: string;
     copied: string;
+    /** "Reference fees-401", the small print under an error (S4-WEB-31). */
+    reference: string;
+    /** The second way out of an error: somewhere that works. */
+    goHome: string;
     offline: (at: string) => string;
     offlineQueued: (count: number) => string;
     offlineNothing: string;
@@ -3658,6 +3665,9 @@ const en: Strings = {
     contextFailedLead:
       'You are signed in; something on our side did not answer. Nothing has been changed.',
     tryAgain: 'Try again',
+    sessionEnded: 'Your session has ended',
+    sessionEndedLead:
+      'For safety, the console signs you out after a while. Sign in again and you will come straight back to where you were.',
   },
   shell: {
     campus: 'Campus',
@@ -3738,8 +3748,10 @@ const en: Strings = {
     wroteNothing: 'Nothing was saved. It is safe to try again.',
     wrotePartial: 'Some of this was saved. Check before trying again.',
     wroteUnknown: 'We cannot tell whether this was saved. Check before trying again.',
-    copyTrace: 'Copy trace id',
+    copyTrace: 'Copy',
     copied: 'Copied',
+    reference: 'Reference',
+    goHome: 'Go to dashboard',
     offline: (at) => `Offline. Showing what we had at ${at}.`,
     offlineQueued: (count) =>
       count === 1
@@ -7585,6 +7597,9 @@ const hi: Strings = {
     contextFailedLead:
       'आप साइन इन हैं; हमारी तरफ़ से कुछ जवाब नहीं आया। कुछ भी बदला नहीं गया है।',
     tryAgain: 'फिर कोशिश करें',
+    sessionEnded: 'आपका सत्र समाप्त हो गया है',
+    sessionEndedLead:
+      'सुरक्षा के लिए, कंसोल कुछ समय बाद आपको साइन आउट कर देता है। फिर से साइन इन करें और आप सीधे वहीं लौट आएँगे जहाँ आप थे।',
   },
   shell: {
     campus: 'कैंपस',
@@ -7663,8 +7678,10 @@ const hi: Strings = {
     wroteNothing: 'कुछ भी सहेजा नहीं गया। दोबारा कोशिश करना सुरक्षित है।',
     wrotePartial: 'इसका कुछ हिस्सा सहेजा गया। दोबारा कोशिश करने से पहले जाँच लें।',
     wroteUnknown: 'हम बता नहीं सकते कि यह सहेजा गया या नहीं। दोबारा कोशिश करने से पहले जाँच लें।',
-    copyTrace: 'ट्रेस आईडी कॉपी करें',
+    copyTrace: 'कॉपी करें',
     copied: 'कॉपी हो गया',
+    reference: 'संदर्भ',
+    goHome: 'डैशबोर्ड पर जाएँ',
     offline: (at) => `ऑफ़लाइन। ${at} तक का दिखा रहे हैं।`,
     offlineQueued: (count) =>
       count === 1
