@@ -557,3 +557,214 @@ test('crew search in another tenant returns zero rows', async () => {
   assert.deepEqual(named.body.items, []);
   assert.doesNotMatch(`${rival.text}${named.text}`, /Suresh|Farida/);
 });
+
+// ------------------------------------------------- trips and live (S4-TRA-02)
+
+const minutesAgo = (n) => new Date(Date.now() - n * 60_000).toISOString();
+const trip = {};
+
+const startTrip = (who, extra = {}) =>
+  call('POST', 'transport/trips', who, {
+    body: { idempotencyKey: 'dev-1:trip:am', routeId: id.r1, direction: 'to_school', startedAt: minutesAgo(5), ...extra },
+  });
+const fix = (minutes, lat = 12.97) => ({ recordedAt: minutesAgo(minutes), lat, lng: 77.64, speedKmh: 30 });
+const postFixes = (who, fixes, tripId = trip.id) =>
+  call('POST', `transport/trips/${tripId}/positions`, who, { body: { fixes } });
+
+/** A server-sent event stream, read one event at a time. Pings are skipped. */
+async function openStream(path, who) {
+  const abort = new AbortController();
+  const response = await fetch(`${base}/v1/${path}`, {
+    headers: { authorization: `Bearer ${token[who]}` },
+    signal: abort.signal,
+  });
+  if (response.status !== 200) return { status: response.status, text: await response.text() };
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  const next = async () => {
+    for (;;) {
+      const end = buffer.indexOf('\n\n');
+      if (end >= 0) {
+        const chunk = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        if (chunk.startsWith(':')) continue;
+        const data = /^data: (.*)$/m.exec(chunk)?.[1] ?? 'null';
+        return { event: /^event: (.*)$/m.exec(chunk)?.[1], data: JSON.parse(data) };
+      }
+      const { value, done } = await reader.read();
+      if (done) return null;
+      buffer += decoder.decode(value, { stream: true });
+    }
+  };
+  return { status: 200, contentType: response.headers.get('content-type'), next, close: () => abort.abort() };
+}
+
+test('a trip starts once: a replayed Start is the same trip, and a second trip on the route is refused', async () => {
+  const first = await startTrip('suresh');
+  assert.equal(first.status, 201, first.text);
+  assert.equal(first.body.replayed, false);
+  assert.equal(first.body.routeCode, 'R-1');
+  assert.equal(first.body.endedAt, null);
+  trip.id = first.body.id;
+
+  const again = await startTrip('suresh');
+  assert.equal(again.body.replayed, true);
+  assert.equal(again.body.id, trip.id);
+  assert.equal((await events('transport.trip_started')).length, 1, 'one audit event, not two');
+
+  const second = await startTrip('suresh', { idempotencyKey: 'dev-1:trip:am-2' });
+  assert.equal(second.status, 409, second.text);
+  const clash = await startTrip('suresh', { direction: 'from_school' });
+  assert.equal(clash.status, 409, 'the same key for another trip is not a replay');
+});
+
+test('a crew member of another route, a coordinator elsewhere or another school cannot start this route', async () => {
+  for (const who of ['farida', 'eastcoord', 'parent', 'rival']) {
+    const refused = await startTrip(who, { idempotencyKey: `x-${who}` });
+    assert.equal(refused.status, 403, `${who}: ${refused.text}`);
+  }
+});
+
+test('fixes are kept once, a replayed queue adds nothing, and a fix from before Start is dropped', async () => {
+  const batch = [fix(4, 12.9701), fix(3, 12.9702), fix(3, 12.9702), fix(10, 12.95)];
+  const first = await postFixes('suresh', batch);
+  assert.equal(first.status, 201, first.text);
+  assert.deepEqual(first.body, { accepted: 2, duplicates: 1, outside: 1 });
+
+  const replay = await postFixes('suresh', batch.slice(0, 2));
+  assert.deepEqual(replay.body, { accepted: 0, duplicates: 2, outside: 0 });
+
+  const { n } = await q('SELECT count(*)::int AS n FROM transport_position WHERE trip_id = $1', [trip.id]);
+  assert.equal(n, 2);
+  const { audited } = await q(
+    "SELECT count(*)::int AS audited FROM audit_event WHERE tenant_id = $1 AND entity_type = 'transport_position'",
+    [id.tenant],
+  );
+  assert.equal(audited, 0, 'fixes are telemetry: no audit row each (ADR-0028)');
+  const { label } = await q('SELECT sent_by_label AS label FROM transport_position WHERE trip_id = $1 LIMIT 1', [trip.id]);
+  assert.ok(label, 'each fix keeps whose session sent it');
+
+  assert.equal((await postFixes('suresh', [])).status, 400);
+  assert.equal((await postFixes('suresh', [fix(2, 95)])).status, 400);
+});
+
+test('only the trip’s own crew, or its campus, may post fixes', async () => {
+  for (const who of ['farida', 'eastcoord', 'parent', 'rival']) {
+    const refused = await postFixes(who, [fix(2, 12.99)]);
+    assert.equal(refused.status, 403, `${who}: ${refused.text}`);
+  }
+  const { n } = await q('SELECT count(*)::int AS n FROM transport_position WHERE lat = 12.99');
+  assert.equal(n, 0);
+});
+
+test('the office, the driver and the child’s parent see where the bus is', async () => {
+  for (const [who, path] of [
+    ['coordinator', `transport/routes/${id.r1}/live`],
+    ['suresh', `transport/routes/${id.r1}/live`],
+    ['parent', `transport/students/${id.aarav}/live`],
+  ]) {
+    const live = await call('GET', path, who);
+    assert.equal(live.status, 200, `${who}: ${live.text}`);
+    assert.equal(live.body.routeId, id.r1);
+    assert.equal(live.body.trip.id, trip.id);
+    assert.equal(live.body.position.lat, 12.9702, `${who} sees the newest fix`);
+    assert.equal(live.body.position.stale, true, 'the newest fix is three minutes old: maybe out of signal');
+  }
+});
+
+test('a parent sees no other child’s bus; other crews, campuses and schools see none', async () => {
+  const otherChild = await call('GET', `transport/students/${id.diya}/live`, 'parent');
+  assert.equal(otherChild.status, 403, otherChild.text);
+  for (const who of ['parent', 'farida', 'eastcoord', 'rival']) {
+    const refused = await call('GET', `transport/routes/${id.r1}/live`, who);
+    assert.equal(refused.status, 403, `${who}: ${refused.text}`);
+    assert.doesNotMatch(refused.text, /12\.97|R-1/);
+  }
+  const rivalPupil = await call('GET', `transport/students/${id.aarav}/live`, 'rival');
+  assert.equal(rivalPupil.status, 403, rivalPupil.text);
+  const kabir = await call('GET', `transport/students/${id.kabir}/live`, 'coordinator');
+  assert.equal(kabir.status, 200, kabir.text);
+  assert.equal(kabir.body.trip, null, 'R-2 has no trip running');
+  assert.equal(kabir.body.position, null);
+});
+
+test('the parent’s stream sends the live view, then each new fix; a refusal is a plain 403', async () => {
+  const refused = await openStream(`transport/students/${id.diya}/live/stream`, 'parent');
+  assert.equal(refused.status, 403, refused.text);
+
+  const stream = await openStream(`transport/students/${id.aarav}/live/stream`, 'parent');
+  assert.equal(stream.status, 200);
+  assert.match(stream.contentType, /text\/event-stream/);
+  try {
+    const first = await stream.next();
+    assert.equal(first.event, 'live');
+    assert.equal(first.data.position.lat, 12.9702);
+
+    const moved = await postFixes('suresh', [fix(1, 12.9705)]);
+    assert.equal(moved.body.accepted, 1, moved.text);
+    const second = await stream.next();
+    assert.equal(second.data.trip.id, trip.id);
+    assert.equal(second.data.position.lat, 12.9705);
+    assert.equal(second.data.position.stale, false, 'a fix a minute old is live');
+
+    // A queue drained late does not drag the bus back on the map.
+    await postFixes('suresh', [fix(2.5, 12.9)]);
+    const live = await call('GET', `transport/routes/${id.r1}/live`, 'coordinator');
+    assert.equal(live.body.position.lat, 12.9705);
+  } finally {
+    stream.close();
+  }
+});
+
+test('ending a trip takes the bus off the map, once, and the End is audited with its count', async () => {
+  const end = (who, endedAt = new Date().toISOString()) =>
+    call('POST', `transport/trips/${trip.id}/end`, who, { body: { endedAt } });
+  assert.equal((await end('farida')).status, 403);
+  assert.equal((await end('suresh', minutesAgo(60))).status, 400, 'an end before the start');
+
+  const ended = await end('suresh');
+  assert.equal(ended.status, 201, ended.text);
+  assert.equal(ended.body.replayed, false);
+  assert.ok(ended.body.endedAt);
+  assert.equal((await end('suresh')).body.replayed, true);
+
+  const audit = await events('transport.trip_ended');
+  assert.equal(audit.length, 1);
+  assert.match(audit[0].summary, /4 positions/);
+
+  const live = await call('GET', `transport/students/${id.aarav}/live`, 'parent');
+  assert.equal(live.body.trip, null);
+  assert.equal(live.body.position, null, 'no trip, no position - not the last one');
+
+  // A queue arriving after End: a fix taken during the trip is kept, one from after it is dropped.
+  const after = { ...fix(0, 12.98), recordedAt: new Date(Date.now() + 5 * 60_000).toISOString() };
+  const late = await postFixes('suresh', [fix(0.5, 12.971), after]);
+  assert.deepEqual(late.body, { accepted: 1, duplicates: 0, outside: 1 });
+  assert.equal((await call('GET', `transport/routes/${id.r1}/live`, 'coordinator')).body.position, null);
+
+  const next = await startTrip('suresh', {
+    idempotencyKey: 'dev-1:trip:pm',
+    direction: 'from_school',
+    startedAt: new Date().toISOString(),
+  });
+  assert.equal(next.status, 201, 'the route is free for its next trip');
+  await call('POST', `transport/trips/${next.body.id}/end`, 'suresh', { body: { endedAt: new Date().toISOString() } });
+});
+
+test('the database refuses a fix outside its trip, a changed trip, and deleting young history', async () => {
+  const outside = owner.query(
+    `INSERT INTO transport_position (tenant_id, branch_id, route_id, trip_id, recorded_at, lat, lng, sent_by_label)
+     VALUES ($1, $2, $3, $4, now() - interval '3 hours', 12.9, 77.6, 'test')`,
+    [id.tenant, id.main, id.r1, trip.id],
+  );
+  await assert.rejects(outside, /only while its trip runs/);
+  await assert.rejects(owner.query('DELETE FROM transport_position WHERE trip_id = $1', [trip.id]), /kept for/);
+  await assert.rejects(owner.query('DELETE FROM transport_trip WHERE id = $1', [trip.id]), /kept for/);
+  await assert.rejects(
+    owner.query("UPDATE transport_trip SET direction = 'from_school' WHERE id = $1", [trip.id]),
+    /cannot change/,
+  );
+  const purged = await q('SELECT positions, trips FROM transport_purge_expired()');
+  assert.deepEqual([Number(purged.positions), Number(purged.trips)], [0, 0]);
+});

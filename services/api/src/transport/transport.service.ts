@@ -198,8 +198,8 @@ export class TransportService {
     return rows.map((r) => r.id);
   }
 
-  /** Whether the caller reaches this route's pupils: its campus whole, or as its crew. */
-  private async mayActOnRoute(
+  /** Whether the caller reaches this route's pupils: its campus whole, or as its crew. Trips ask it too. */
+  async mayActOnRoute(
     tenantId: string,
     userId: string,
     routeId: string,

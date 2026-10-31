@@ -13967,6 +13967,19 @@
         },
         "type": "object"
       },
+      "EndTrip": {
+        "properties": {
+          "endedAt": {
+            "description": "When the crew pressed End, by the phone’s clock.",
+            "example": "2026-10-31T02:45:00.000Z",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endedAt"
+        ],
+        "type": "object"
+      },
       "EnquiryAccepted": {
         "properties": {
           "reference": {
@@ -15591,6 +15604,76 @@
           "incomePaise",
           "expensesPaise",
           "netPaise"
+        ],
+        "type": "object"
+      },
+      "Fix": {
+        "properties": {
+          "accuracyM": {
+            "description": "The phone’s own estimate of its error, in metres.",
+            "example": 8,
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "heading": {
+            "description": "Degrees clockwise from north.",
+            "example": 270,
+            "maximum": 359,
+            "minimum": 0,
+            "type": "number"
+          },
+          "lat": {
+            "example": 11.0168,
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "lng": {
+            "example": 76.9558,
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "recordedAt": {
+            "description": "When the phone took the fix.",
+            "example": "2026-10-31T01:52:05.000Z",
+            "type": "string"
+          },
+          "speedKmh": {
+            "description": "km/h, as the phone reported it.",
+            "example": 32.5,
+            "maximum": 250,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "recordedAt",
+          "lat",
+          "lng"
+        ],
+        "type": "object"
+      },
+      "FixesReceived": {
+        "properties": {
+          "accepted": {
+            "description": "Fixes written now.",
+            "type": "number"
+          },
+          "duplicates": {
+            "description": "Fixes already held for this trip at that moment: a replay, written nothing.",
+            "type": "number"
+          },
+          "outside": {
+            "description": "Fixes from before Start or after End: dropped, since location is shared only during a trip.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "accepted",
+          "duplicates",
+          "outside"
         ],
         "type": "object"
       },
@@ -18610,6 +18693,78 @@
           "code",
           "relationship",
           "consent"
+        ],
+        "type": "object"
+      },
+      "LivePosition": {
+        "properties": {
+          "heading": {
+            "nullable": true,
+            "type": "number"
+          },
+          "lat": {
+            "example": 11.0168,
+            "type": "number"
+          },
+          "lng": {
+            "example": 76.9558,
+            "type": "number"
+          },
+          "recordedAt": {
+            "type": "string"
+          },
+          "speedKmh": {
+            "nullable": true,
+            "type": "number"
+          },
+          "stale": {
+            "description": "No fix for over two minutes: the phone may be out of signal.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lat",
+          "lng",
+          "speedKmh",
+          "heading",
+          "recordedAt",
+          "stale"
+        ],
+        "type": "object"
+      },
+      "LiveRoute": {
+        "properties": {
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LivePosition"
+              }
+            ],
+            "description": "Where the bus is: null with no trip running, or before its first fix.",
+            "nullable": true,
+            "type": "object"
+          },
+          "routeId": {
+            "description": "Null when the pupil rides no route today.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "trip": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripView"
+              }
+            ],
+            "description": "The trip running now, if any.",
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "routeId",
+          "trip",
+          "position"
         ],
         "type": "object"
       },
@@ -24402,6 +24557,22 @@
         "required": [
           "clientTs",
           "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "PostFixes": {
+        "properties": {
+          "fixes": {
+            "items": {
+              "$ref": "#/components/schemas/Fix"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "fixes"
         ],
         "type": "object"
       },
@@ -30475,6 +30646,89 @@
         ],
         "type": "object"
       },
+      "StartTrip": {
+        "properties": {
+          "direction": {
+            "enum": [
+              "to_school",
+              "from_school"
+            ],
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The device’s key for this Start press. Sending it again starts nothing new and answers the first trip.",
+            "example": "dev-7f3a:trip:2026-10-31:am",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startedAt": {
+            "description": "When the crew pressed Start, by the phone’s clock.",
+            "example": "2026-10-31T01:50:00.000Z",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "routeId",
+          "direction",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "StartedTrip": {
+        "properties": {
+          "direction": {
+            "enum": [
+              "to_school",
+              "from_school"
+            ],
+            "type": "string"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "replayed": {
+            "description": "True when this key, or this trip’s End, had already been recorded: nothing new was written.",
+            "type": "boolean"
+          },
+          "routeCode": {
+            "example": "R-7",
+            "type": "string"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "serviceDate": {
+            "example": "2026-10-31",
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "routeId",
+          "routeCode",
+          "direction",
+          "serviceDate",
+          "startedAt",
+          "endedAt",
+          "replayed"
+        ],
+        "type": "object"
+      },
       "StopView": {
         "properties": {
           "dropAt": {
@@ -32989,6 +33243,50 @@
           "endsAtMs",
           "body",
           "source"
+        ],
+        "type": "object"
+      },
+      "TripView": {
+        "properties": {
+          "direction": {
+            "enum": [
+              "to_school",
+              "from_school"
+            ],
+            "type": "string"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "routeCode": {
+            "example": "R-7",
+            "type": "string"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "serviceDate": {
+            "example": "2026-10-31",
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "routeId",
+          "routeCode",
+          "direction",
+          "serviceDate",
+          "startedAt",
+          "endedAt"
         ],
         "type": "object"
       },
@@ -63983,6 +64281,88 @@
         ]
       }
     },
+    "/v1/transport/routes/{routeId}/live": {
+      "get": {
+        "description": "For a grant that reaches the route’s campus whole, or the route’s own crew. No position with no trip running.",
+        "operationId": "getTransportRouteLive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "routeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveRoute"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a route the caller reaches."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Where a route’s bus is now",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/routes/{routeId}/live/stream": {
+      "get": {
+        "description": "Server-sent events: a `live` event with the whole live view at once and on every change, a `ping` every 25 s, and the stream closes after 30 minutes for the client to reconnect. Refusals are ordinary HTTP answers before the stream opens.",
+        "operationId": "streamTransportRouteLive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "routeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveRoute"
+                }
+              }
+            },
+            "description": "Each `live` event’s data."
+          },
+          "403": {
+            "description": "Not a route the caller reaches."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Where a route’s bus is, as it moves",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
     "/v1/transport/routes/{routeId}/manifest": {
       "get": {
         "description": "For a grant that reaches the route’s campus whole, or for the route’s own driver or attendant through a grant scoped own_route. Only ever today’s.",
@@ -64117,6 +64497,243 @@
           }
         ],
         "summary": "One pupil’s route, stop and today’s boardings",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/students/{studentId}/live": {
+      "get": {
+        "description": "Reached as the pupil is: a guardian their own child’s. routeId is null when the pupil rides no route today.",
+        "operationId": "getPupilTransportLive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveRoute"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access, or a pupil the caller does not reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Where a pupil’s bus is now",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/students/{studentId}/live/stream": {
+      "get": {
+        "description": "Server-sent events: a `live` event with the whole live view at once and on every change, a `ping` every 25 s, and the stream closes after 30 minutes for the client to reconnect. Refusals are ordinary HTTP answers before the stream opens.",
+        "operationId": "streamPupilTransportLive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveRoute"
+                }
+              }
+            },
+            "description": "Each `live` event’s data."
+          },
+          "403": {
+            "description": "No read access, or a pupil the caller does not reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Where a pupil’s bus is, as it moves",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/trips": {
+      "post": {
+        "description": "The idempotency key makes a replay safe: the same key answers the first trip with replayed true. One trip runs on a route at a time. Audited.",
+        "operationId": "startTransportTrip",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTrip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedTrip"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A start in the future."
+          },
+          "403": {
+            "description": "Not a route the caller reaches: another campus’s, another crew’s, or none."
+          },
+          "409": {
+            "description": "A trip is already running, the route is retired, or the key started another trip."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Start a trip: the crew’s phone begins sharing where the bus is",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/trips/{tripId}/end": {
+      "post": {
+        "description": "Ending an ended trip answers it with replayed true. Audited, with the count of positions shared.",
+        "operationId": "endTransportTrip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tripId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndTrip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedTrip"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "An end before the start."
+          },
+          "403": {
+            "description": "Not a trip the caller reaches."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "End a trip: the bus leaves the live map",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/trips/{tripId}/positions": {
+      "post": {
+        "description": "Idempotent: a fix already held for this trip at that moment is a duplicate. Fixes from before Start or after End are dropped and counted. Not audited one by one (ADR-0028); each keeps whose session sent it.",
+        "operationId": "postTransportPositions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tripId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostFixes"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixesReceived"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No fixes, too many, or one with a time in the future."
+          },
+          "403": {
+            "description": "Not a trip the caller reaches."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Fixes from the crew’s phone during a trip, possibly a queue sent after a dead zone",
         "tags": [
           "transport"
         ]

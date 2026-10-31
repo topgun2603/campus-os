@@ -368,7 +368,7 @@ Weeks 15-22 - 146 items, 370.5 engineer-days
 | `S4-AI-09` | AI | 3 | Embed the question bank: multilingual-e5 in the gateway image, backfill and keep current | S4-AI-04 |
 | `S4-AI-08` | AI | 1 | The teacher who requested an AI reading may confirm it themselves (owner decision G1) | S4-AI-02 |
 | `S4-TRA-01` | TRA | 4 | Route, stop, vehicle and boarding schema with PostGIS geofences | S1-DAT-02 |
-| `S4-TRA-02` | TRA | 5 | EMQX ingestion, Redis geo store, SSE fan-out to parent apps | S4-TRA-01 |
+| `S4-TRA-02` | TRA | 5 | Trips and live bus positions: the crew phone posts fixes over HTTPS, Redis holds the newest, parents stream it | S4-TRA-01 |
 | `S4-TRA-03` | TRA | 4 | OR-Tools VRP route optimisation and traffic re-route proposals | S4-TRA-01, S4-AI-01 |
 | `S4-TRA-04` | TRA | 3 | Safety signals and unclaimed-child escalation call tree | S4-TRA-02, S3-MOB-10 |
 | `S4-MKT-01` | MKT | 3 | Vendor, SKU and order schema with KYC state machine | S2-DAT-02 |

@@ -2437,11 +2437,11 @@
       "slice": 4,
       "area": "TRA",
       "days": 5,
-      "title": "EMQX ingestion, Redis geo store, SSE fan-out to parent apps",
+      "title": "Trips and live bus positions: the crew phone posts fixes over HTTPS, Redis holds the newest, parents stream it",
       "deps": [
         "S4-TRA-01"
       ],
-      "notes": "Re-scoped by ADR-0026 (owner 2026-10-30): the tracker is the crew's phone or iPad (S4-MOB-14), posting positions over HTTPS; no EMQX and no GPS device until a school brings devices. Redis geo store and SSE fan-out to parents stay."
+      "notes": "Re-scoped by ADR-0026 (owner 2026-10-30): the tracker is the crew's phone or iPad (S4-MOB-14), posting positions over HTTPS; no EMQX and no GPS device until a school brings devices. Redis geo store and SSE fan-out to parents stay. Built 2026-10-31 (ADR-0028): trips start and end through the crew (audited, idempotent), fixes are telemetry with no audit row each and exist only inside a trip, the newest per route is in Redis with an in-process fallback, history is 90 days in Postgres (0208), and the office, the crew and a guardian read the live view or stream it as server-sent events."
     },
     {
       "id": "S4-TRA-03",
