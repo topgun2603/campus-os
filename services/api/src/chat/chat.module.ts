@@ -31,13 +31,6 @@ import { DoubtsService } from './doubts.service';
  */
 @Module({
   imports: [AuthModule],
-  controllers: [
-    ChatController,
-    ChatContactsController,
-    ChatMediaController,
-    ChatDirectController,
-    DoubtsController,
-  ],
   providers: [
     ChatService,
     ChatContactsService,
@@ -47,8 +40,37 @@ import { DoubtsService } from './doubts.service';
     ChatDirectService,
     DoubtsService,
     ChatPush,
-    ChatGateway,
   ],
-  exports: [ChatService, ChatFileRetention],
+  exports: [
+    ChatService,
+    ChatContactsService,
+    ChatMediaService,
+    ChatFileRetention,
+    UploadScanner,
+    ChatDirectService,
+    DoubtsService,
+    ChatPush,
+    AuthModule,
+  ],
 })
 export class ChatModule {}
+
+/**
+ * Chat's routes and its socket, apart from the services above (S4-API-30).
+ *
+ * LearningModule imports ChatModule for a course's discussion channel, and
+ * learn-api imports LearningModule. With the routes and the gateway here, the
+ * services come along without learn-api opening a school's chat to the world.
+ */
+@Module({
+  imports: [ChatModule],
+  controllers: [
+    ChatController,
+    ChatContactsController,
+    ChatMediaController,
+    ChatDirectController,
+    DoubtsController,
+  ],
+  providers: [ChatGateway],
+})
+export class ChatRoutesModule {}

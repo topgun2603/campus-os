@@ -71,8 +71,10 @@ jobs:
       # committed copy from describing an API that no longer exists.
       - name: Committed contract matches the code
         run: |
-          if ! git diff --exit-code -- contracts/openapi.json; then
-            echo "::error::contracts/openapi.json is stale. Run 'pnpm --filter @ai-school/api build' and commit the result."
+          # learn-openapi.json is learn-api's (S4-API-30); untracked counts as stale.
+          if ! git diff --exit-code -- contracts/openapi.json contracts/learn-openapi.json \
+             || [ -n "$(git status --porcelain -- contracts/learn-openapi.json)" ]; then
+            echo "::error::contracts/openapi.json or contracts/learn-openapi.json is stale. Run 'pnpm --filter @ai-school/api build' and commit the result."
             exit 1
           fi
 
@@ -205,6 +207,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: The image builds
         run: docker build -f apps/learn/Dockerfile -t ai-school/learn:ci .
+
+  # learn-api, the LMS's own API service (S4-API-30, ADR-0025): its own image
+  # from the same codebase. Built and discarded until infra gives it somewhere
+  # to go; ADR-0025 asks that CI build both API services.
+  learn-api-image:
+    name: learn-api image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: The image builds
+        run: docker build -f learn-api.Dockerfile -t ai-school/learn-api:ci .
 
   lockfile:
     name: Lockfile is in sync

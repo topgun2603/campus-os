@@ -17,7 +17,6 @@ import { FCM_SENDER, WHATSAPP_SENDER, fcmSenderFor, whatsAppSenderFor } from './
 @Global()
 @Module({
   imports: [SmsModule],
-  controllers: [MyNotificationsController, WhatsAppTemplatesController],
   providers: [
     NotificationsService,
     { provide: FCM_SENDER, useFactory: () => fcmSenderFor() },
@@ -26,3 +25,14 @@ import { FCM_SENDER, WHATSAPP_SENDER, fcmSenderFor, whatsAppSenderFor } from './
   exports: [NotificationsService, FCM_SENDER, WHATSAPP_SENDER],
 })
 export class NotificationsModule {}
+
+/**
+ * A person's notification inbox and the school's WhatsApp templates.
+ *
+ * Apart from the global module because learn-api needs NotificationsService -
+ * a course sale sends a receipt - without serving a school's templates.
+ */
+@Module({
+  controllers: [MyNotificationsController, WhatsAppTemplatesController],
+})
+export class NotificationsRoutesModule {}

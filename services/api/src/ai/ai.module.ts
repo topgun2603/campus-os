@@ -17,8 +17,14 @@ import { ProposalAppliers } from './proposal-applier';
  * (exams, for a drafted paper; fee-risk, for a fee reminder). Asking files a proposal; it decides nothing.
  */
 @Module({
-  controllers: [AiProposalsController],
   providers: [AiProposalsService, ProposalAppliers, AiGatewayClient],
   exports: [AiProposalsService, ProposalAppliers, AiGatewayClient],
 })
 export class AiModule {}
+
+/** Deciding a proposal. A school route; apart from AiModule so importers do not register it (S4-API-30). */
+@Module({
+  imports: [AiModule],
+  controllers: [AiProposalsController],
+})
+export class AiRoutesModule {}

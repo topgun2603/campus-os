@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
-import type { INestApplication, LoggerService } from '@nestjs/common';
+import type { DynamicModule, INestApplication, LoggerService, Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
@@ -15,8 +15,16 @@ import { hopsAreValid, TRUST_PROXY_HOPS } from './observability/trust-proxy';
  * Separate from main.ts so that the OpenAPI emitter and the tests can construct
  * the real application - the same pipes, the same versioning, the same routes -
  * rather than a lookalike that could drift from what ships.
+ *
+ * `root` picks the service: the school api's AppModule by default, or
+ * learn-api's LearnAppModule (S4-API-30). Everything below - the proxy trust,
+ * helmet, versioning, validation, error reporting - is the same for both, so
+ * an LMS route behaves identically whichever service answers it.
  */
-export async function createApp(logger: LoggerService = createLogger()): Promise<INestApplication> {
+export async function createApp(
+  logger: LoggerService = createLogger(),
+  root: Type<unknown> | DynamicModule = AppModule,
+): Promise<INestApplication> {
   /*
    * Typed as the Express application it actually is.
    *
@@ -38,7 +46,7 @@ export async function createApp(logger: LoggerService = createLogger()): Promise
    * It costs one retained Buffer per request and is the only way to
    * verify a webhook honestly.
    */
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(root, {
     logger,
     rawBody: true,
   });

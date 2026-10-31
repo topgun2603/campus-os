@@ -24,8 +24,20 @@ import { OpenTenant } from './open-tenant';
  */
 @Module({
   imports: [AuthModule, ThrottlerModule.forRoot([{ ttl: ENQUIRY_WINDOW_MS, limit: ENQUIRY_LIMIT }])],
-  controllers: [OpenSignupController, OpenFamilyController],
   providers: [OpenLearningService, OpenTenant, OpenLearningGuard],
-  exports: [OpenTenant, OpenLearningGuard],
+  exports: [OpenLearningService, OpenTenant, OpenLearningGuard, AuthModule],
 })
 export class OpenLearningModule {}
+
+/**
+ * The sign-up and family routes, apart from the providers above (S4-API-30).
+ *
+ * Half the codebase imports OpenLearningModule for the open tenant and its
+ * guard. If the routes lived there, every importer would register them, and
+ * the school api could never stop serving them once learn-api does.
+ */
+@Module({
+  imports: [OpenLearningModule],
+  controllers: [OpenSignupController, OpenFamilyController],
+})
+export class OpenLearningRoutesModule {}
