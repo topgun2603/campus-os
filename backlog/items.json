@@ -5001,6 +5001,41 @@
       "notes": "ADR-0026. One script turns a brand record into an Android flavor and an iOS scheme (app id, name, icon, splash, tokens) and builds it; the code is the Learn app's. Each customer is its own store listing - ours or their developer account - so the item ends at a signed build and a checklist for the listing."
     },
     {
+      "id": "S4-PLT-08",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "White-label brands in the platform console: create, colour, domain and its TXT proof, pause",
+      "deps": [
+        "S4-PUB-24",
+        "S4-PLT-06"
+      ],
+      "notes": "Registered by META-85 (2026-10-31). S4-PUB-24 shipped the API (/v1/platform/brands, the white_label cell, migration 0210) and no screen, so setting up a white-label customer means calling the API by hand - and a product is complete only when a new customer can be set up without a developer (META-79). A 'White-label brands' entry in the Learn marketplace pillar, on white_label: the brands with whether each is live; a form for a seller (picked by their marketplace name), name, https logo, the four colours with a live preview of the site's header and call to action and the API's contrast refusal shown in its words; the domain and the TXT record to add, copyable, with a Check button (POST verify) whose 422 names the record; show marketplace; pause and resume. R reads, A writes; five screen states; console design rules; seen in a browser at desktop and phone width."
+    },
+    {
+      "id": "S4-API-40",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "The open catalogue takes a brand: a white-label app lists its own seller's courses only",
+      "deps": [
+        "S4-PUB-24"
+      ],
+      "notes": "Registered by META-85 (2026-10-31). The LMS site scopes the marketplace catalogue by brand (S4-PUB-24, ?brand=<host>), but the Learn app reads the open catalogue (/v1/open/courses and the course, lesson and shorts reads behind it), which takes none - so a white-label build (S4-MOB-15) lists the whole marketplace and its shorts. Accept the same brand (its proven domain) on the open catalogue's reads, scoped exactly as MarketService is through BrandsService.scope: another seller's course 404, categories counted over the brand, shorts empty unless the brand shows the marketplace. Purchases, seats and progress are untouched: a learner keeps what they bought wherever they bought it. Tests: scoped and unscoped lists, another seller's course refused, an unproven or paused brand is the marketplace, cross-tenant zero rows."
+    },
+    {
+      "id": "S4-MOB-18",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "A white-label Learn app sends its brand: its catalogue, explore and shorts are the customer's",
+      "deps": [
+        "S4-API-40",
+        "S4-MOB-15"
+      ],
+      "notes": "Registered by META-85 (2026-10-31). Builds on S4-API-40. The white-label build's brands/<key>.json already carries the brand's domain; pass it as AIS_BRAND_HOST and send it with every open catalogue read (the open gateway), so explore, search and the home shelves list the customer's courses. A brand that lists only its own hides the Shorts tab, as the LMS site hides Shorts. The Learn app itself sends nothing and is unchanged. Tests through the open gateway's fakes; the white-label goldens rendered with a brand file."
+    },
+    {
       "id": "S4-WEB-23",
       "slice": 4,
       "area": "WEB",

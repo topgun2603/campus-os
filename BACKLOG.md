@@ -349,7 +349,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 146 items, 370.5 engineer-days
+Weeks 15-22 - 149 items, 375 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -491,6 +491,9 @@ Weeks 15-22 - 146 items, 370.5 engineer-days
 | `S4-PUB-25` | PUB | 1 | Request a refund in My learning: says first whether it is refunded at once or goes to AI School, asks why, and shows where it stands | S4-PUB-04, S3-API-51 |
 | `S4-PUB-24` | PUB | 3 | White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration | S4-PUB-08 |
 | `S4-MOB-15` | MOB | 3 | White-label Learn app: a build per customer from configuration - name, icon, colours, API host - never a fork | S4-PUB-24 |
+| `S4-PLT-08` | PLT | 2 | White-label brands in the platform console: create, colour, domain and its TXT proof, pause | S4-PUB-24, S4-PLT-06 |
+| `S4-API-40` | API | 1.5 | The open catalogue takes a brand: a white-label app lists its own seller's courses only | S4-PUB-24 |
+| `S4-MOB-18` | MOB | 1 | A white-label Learn app sends its brand: its catalogue, explore and shorts are the customer's | S4-API-40, S4-MOB-15 |
 | `S4-WEB-23` | WEB | 1.5 | Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables | S4-API-34, S4-API-35 |
 | `S4-PUB-23` | PUB | 1.5 | Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server | S4-PUB-22, S4-PUB-07, S4-PUB-10 |
 | `S4-WEB-32` | WEB | 1 | Transport's own look: brand.transport tokens - a deep-blue band and school-bus orange, measured for contrast | - |
