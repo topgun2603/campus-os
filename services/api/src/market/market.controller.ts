@@ -18,6 +18,8 @@ import {
   MarketCoursesQuery,
   MarketCreator,
 } from './market.dto';
+import { BrandScopeQuery } from './brands.dto';
+import { BrandsService } from './brands.service';
 import { MarketService } from './market.service';
 import { PublicReviewPage, PublicReviewQuery } from './reviews.dto';
 import { ReviewsService } from './reviews.service';
@@ -44,6 +46,7 @@ export class MarketController {
   constructor(
     private readonly market: MarketService,
     private readonly reviews: ReviewsService,
+    private readonly brands: BrandsService,
   ) {}
 
   @Get('courses')
@@ -57,16 +60,16 @@ export class MarketController {
   @ApiOkResponse({ type: MarketCoursePage })
   @ApiBadRequestResponse({ description: 'A filter or the cursor is not valid.' })
   @ApiTooManyRequestsResponse({ description: 'Too many reads from this address.' })
-  courses(@Query() query: MarketCoursesQuery): Promise<MarketCoursePage> {
-    return this.market.courses(query);
+  async courses(@Query() query: MarketCoursesQuery): Promise<MarketCoursePage> {
+    return this.market.courses(query, await this.brands.scope(query.brand));
   }
 
   @Get('courses/:slug')
   @ApiOperation({ operationId: 'getMarketCourse', summary: 'One course on sale, by its slug' })
   @ApiOkResponse({ type: MarketCourse })
   @ApiNotFoundResponse({ description: 'No such course, or it is not on sale.' })
-  course(@Param('slug') slug: string): Promise<MarketCourse> {
-    return this.market.course(slugOrNothing(slug));
+  async course(@Param('slug') slug: string, @Query() scope: BrandScopeQuery): Promise<MarketCourse> {
+    return this.market.course(slugOrNothing(slug), await this.brands.scope(scope.brand));
   }
 
   @Get('courses/:slug/reviews')
@@ -89,16 +92,16 @@ export class MarketController {
     summary: 'The categories, with how many courses each holds',
   })
   @ApiOkResponse({ type: MarketCategoryList })
-  categories(): Promise<MarketCategoryList> {
-    return this.market.categories();
+  async categories(@Query() scope: BrandScopeQuery): Promise<MarketCategoryList> {
+    return this.market.categories(await this.brands.scope(scope.brand));
   }
 
   @Get('creators/:slug')
   @ApiOperation({ operationId: 'getMarketCreator', summary: 'A seller and the courses they have on sale' })
   @ApiOkResponse({ type: MarketCreator })
   @ApiNotFoundResponse({ description: 'No such seller, or nothing of theirs is on sale.' })
-  creator(@Param('slug') slug: string): Promise<MarketCreator> {
-    return this.market.creator(slugOrNothing(slug));
+  async creator(@Param('slug') slug: string, @Query() scope: BrandScopeQuery): Promise<MarketCreator> {
+    return this.market.creator(slugOrNothing(slug), await this.brands.scope(scope.brand));
   }
 
   @Get('creators/:slug/photo')

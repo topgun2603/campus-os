@@ -6,13 +6,17 @@ import type { ApiOptions } from './market.ts';
 import { EMPTY_QUERY, getCourse, getCreator, listCategories, listCourses, listShorts, parseSearch } from './market.ts';
 import type { CourseData, HomeData, SearchData } from './views.tsx';
 
-export async function loadHome(opts?: ApiOptions): Promise<HomeData> {
+/**
+ * [withShorts] false on a white-label host that lists only its own courses
+ * (S4-PUB-24): shorts are the whole marketplace's, so its home has none.
+ */
+export async function loadHome(opts?: ApiOptions, withShorts = true): Promise<HomeData> {
   const [categories, newest, shortsPage] = await Promise.all([
     listCategories(opts),
     listCourses({ ...EMPTY_QUERY, sort: 'newest' }, opts, 8),
-    listShorts(null, opts),
+    withShorts ? listShorts(null, opts) : Promise.resolve(null),
   ]);
-  const shorts = shortsPage.kind === 'ok' ? shortsPage.data.items.slice(0, 10) : [];
+  const shorts = shortsPage?.kind === 'ok' ? shortsPage.data.items.slice(0, 10) : [];
   const shelves: HomeData['shelves'] = [];
   if (categories.kind === 'ok' && newest.kind === 'ok' && newest.data.items.length > 0) {
     const biggest = [...categories.data.items]

@@ -5,6 +5,7 @@ import { learnStrings } from '../src/learning/strings';
 import { tokens } from '@ai-school/tokens';
 import { LOCALES, languageName } from '../src/i18n';
 import { siteName, siteOrigin } from '../src/site';
+import { brandCss, showsMarketplace } from '../src/brand';
 import { Button } from '../src/ui/button';
 import { Input } from '../src/ui/input';
 import { QueryProvider } from '../src/data/query-provider';
@@ -12,6 +13,7 @@ import { MotionProvider, OfflineBanner } from '../src/ui/motion';
 import { Logo } from '../src/ui/parts';
 import { Avatar } from '../src/auth/account';
 import { SignOutButton } from '../src/auth/flows';
+import { requestBrand } from './brand';
 import { currentWho } from './session';
 import { requestStrings } from './strings';
 import './globals.css';
@@ -22,8 +24,9 @@ import './globals.css';
  * under (reduced motion honoured once, here).
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const name = siteName();
-  const { t } = await requestStrings();
+  // A white-label host carries its customer's name (S4-PUB-24).
+  const [{ t }, brand] = await Promise.all([requestStrings(), requestBrand()]);
+  const name = brand?.name ?? siteName();
   return {
     metadataBase: siteOrigin(),
     title: { default: `${name} - ${t.tagline}`, template: `%s | ${name}` },
@@ -46,8 +49,11 @@ export const viewport: Viewport = {
 const footerLink = 'transition-colors hover:text-white';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [{ locale, t }, who] = await Promise.all([requestStrings(), currentWho()]);
-  const name = siteName();
+  const [{ locale, t }, who, brand] = await Promise.all([requestStrings(), currentWho(), requestBrand()]);
+  const name = brand?.name ?? siteName();
+  // Shorts and teaching on the marketplace are the marketplace's: a brand that
+  // lists only its own courses does not offer them.
+  const marketplace = showsMarketplace(brand);
   return (
     // data-theme="light" pins the light tokens whatever the OS prefers; a
     // future toggle sets "dark" here and nothing else changes.
@@ -63,6 +69,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <noscript>
           <style>{'.rv{opacity:1!important;transform:none!important}'}</style>
         </noscript>
+        {/* A white-label host's colours over the learn brand's (S4-PUB-24). */}
+        {brand ? <style data-brand="">{brandCss(brand)}</style> : null}
       </head>
       <body className="min-h-dvh">
         <QueryProvider>
@@ -73,7 +81,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-xl backdrop-saturate-150">
             <div className="page-wrap flex flex-wrap items-center gap-x-6 gap-y-3 py-3 md:flex-nowrap">
               <a href="/" className="rounded-xl" aria-label={`${name} - ${t.home}`}>
-                <Logo name={name} />
+                <Logo name={name} logoUrl={brand?.logoUrl ?? null} />
               </a>
               <form action="/search" method="get" role="search" className="relative order-last w-full md:order-none md:max-w-xl md:flex-1">
                 <label htmlFor="top-q" className="sr-only">
@@ -97,18 +105,20 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <Compass aria-hidden="true" /> {t.browse}
                   </a>
                 </Button>
-                <Button asChild variant="ghost" className="max-md:hidden">
-                  <a href="/shorts">
-                    <Clapperboard aria-hidden="true" /> {t.shortsNav}
-                  </a>
-                </Button>
+                {marketplace ? (
+                  <Button asChild variant="ghost" className="max-md:hidden">
+                    <a href="/shorts">
+                      <Clapperboard aria-hidden="true" /> {t.shortsNav}
+                    </a>
+                  </Button>
+                ) : null}
                 {who?.kind === 'teacher' ? (
                   <Button asChild variant="ghost" className="max-sm:hidden">
                     <a href="/studio">
                       <LayoutDashboard aria-hidden="true" /> {t.studio}
                     </a>
                   </Button>
-                ) : who ? null : (
+                ) : who || !marketplace ? null : (
                   <Button asChild variant="ghost" className="max-lg:hidden">
                     <a href="/teach">
                       <GraduationCap aria-hidden="true" /> {t.teachOnLearn}
@@ -152,8 +162,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <footer className="bg-ink text-white/75">
             <div className="page-wrap grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_1fr_1fr]">
               <div className="max-w-sm">
-                <Logo name={name} onDark />
-                <p className="mt-4 text-sm leading-relaxed">{t.footerAbout}</p>
+                <Logo name={name} logoUrl={brand?.logoUrl ?? null} onDark />
+                <p className="mt-4 text-sm leading-relaxed">{marketplace ? t.footerAbout : t.footerAboutBrand(name)}</p>
               </div>
               <nav aria-label={t.footerExplore}>
                 <p className="mb-4 text-xs font-bold uppercase tracking-wider text-white">{t.footerExplore}</p>
@@ -163,11 +173,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                       {t.allCourses}
                     </a>
                   </li>
-                  <li>
-                    <a className={footerLink} href="/shorts">
-                      {t.shortsNav}
-                    </a>
-                  </li>
+                  {marketplace ? (
+                    <li>
+                      <a className={footerLink} href="/shorts">
+                        {t.shortsNav}
+                      </a>
+                    </li>
+                  ) : null}
                   <li>
                     <a className={footerLink} href="/search?sort=newest">
                       {t.newest}
@@ -178,11 +190,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                       {t.priceFree}
                     </a>
                   </li>
-                  <li>
-                    <a className={footerLink} href="/teach">
-                      {t.teachOnLearn}
-                    </a>
-                  </li>
+                  {marketplace ? (
+                    <li>
+                      <a className={footerLink} href="/teach">
+                        {t.teachOnLearn}
+                      </a>
+                    </li>
+                  ) : null}
                 </ul>
               </nav>
               <nav aria-label={t.footerLanguage}>

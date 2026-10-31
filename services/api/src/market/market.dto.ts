@@ -61,6 +61,17 @@ export class MarketCoursesQuery {
   @Min(1)
   @Max(50)
   limit?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'The host the LMS site was asked on (S4-PUB-24): a live brand there lists only its own courses, ' +
+      'unless it shows the marketplace.',
+    maxLength: 253,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(253)
+  brand?: string;
 }
 
 export class MarketSeller {

@@ -249,6 +249,7 @@ const LMS_CELLS = [
   'network_commission',
   'network_disputes',
   'network_review',
+  'white_label',
 ];
 
 const held = async (client, tenantId, roleKey) =>
@@ -260,11 +261,11 @@ const held = async (client, tenantId, roleKey) =>
     )
   ).rows.map((r) => r.module);
 
-test('a fresh platform tenant gets the operator, LMS operator and vendor roles and their fourteen cells from the preset', async () => {
+test('a fresh platform tenant gets the operator, LMS operator and vendor roles and their fifteen cells from the preset', async () => {
   // Operator, school support: platform_tenants, platform_ai_addon, marketplace_vendors (S4-MKT-01),
   // platform_impersonate (S4-PLT-03), support and sandbox (S4-API-22).
-  // LMS operator (S4-PLT-06): the seven Learn marketplace cells. Vendor: vendor_portal.
-  assert.deepEqual(id.first, { rolesCreated: 3, cellsWritten: 14 });
+  // LMS operator (S4-PLT-06): the Learn marketplace cells, white_label among them (S4-PUB-24). Vendor: vendor_portal.
+  assert.deepEqual(id.first, { rolesCreated: 3, cellsWritten: 15 });
   assert.deepEqual(await held(fresh, id.platform, 'lms_operator'), LMS_CELLS);
   assert.deepEqual(await held(fresh, id.platform, 'platform_operator'), [
     'marketplace_vendors',

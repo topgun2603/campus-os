@@ -14,7 +14,8 @@
     "market_moderation": "Flagged marketplace content: R reads reports and opens one with the course's review history, A dismisses, delists a course and suspends a creator (S4-API-19)",
     "creator_kyc": "Independent creators' KYC: R reads the queue and a creator's masked KYC and Route state, A approves, asks for information and rejects (reason required) and suspends (S4-PAY-01)",
     "creator_payouts": "Creators' payouts: R reads every creator's payout lines, copied into the open tenant; A flags a line for follow-up (S4-PAY-03)",
-    "marketplace_analytics": "Marketplace analytics: R reads sales, commission, refunds, signups, top courses, completion and creators' sales, from copies in the open tenant (S4-API-18)"
+    "marketplace_analytics": "Marketplace analytics: R reads sales, commission, refunds, signups, top courses, completion and creators' sales, from copies in the open tenant (S4-API-18)",
+    "white_label": "White-label LMS brands: R reads them, A creates and changes one (name, logo, colours, domain, whether the marketplace shows) and checks its domain's TXT record (S4-PUB-24)"
   },
   "roles": {
     "platform_operator": {
@@ -36,7 +37,8 @@
       "market_moderation": "A",
       "creator_kyc": "A",
       "creator_payouts": "A",
-      "marketplace_analytics": "R"
+      "marketplace_analytics": "R",
+      "white_label": "A"
     },
     "vendor": {
       "$name": "Vendor",

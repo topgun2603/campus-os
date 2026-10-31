@@ -611,6 +611,161 @@
         ],
         "type": "object"
       },
+      "Brand": {
+        "properties": {
+          "colours": {
+            "$ref": "#/components/schemas/BrandColours"
+          },
+          "domain": {
+            "nullable": true,
+            "type": "string"
+          },
+          "domainVerifiedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "live": {
+            "description": "Whether the site serves this brand right now: active, with a verified domain.",
+            "type": "boolean"
+          },
+          "logoUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "seller": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BrandSeller"
+              }
+            ],
+            "description": "The customer, as the marketplace names them."
+          },
+          "showMarketplace": {
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "paused"
+            ],
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "verification": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BrandVerification"
+              }
+            ],
+            "description": "The TXT record that proves the customer controls the domain: its name and value."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "colours",
+          "verification",
+          "showMarketplace",
+          "state",
+          "seller",
+          "live",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "BrandColours": {
+        "properties": {
+          "cta": {
+            "description": "The call to action (Enrol, Buy). Text on it is chosen for contrast.",
+            "example": "#FFB020",
+            "type": "string"
+          },
+          "deep": {
+            "description": "The hero and the footer: a darker shade of primary.",
+            "example": "#123E7A",
+            "type": "string"
+          },
+          "ink": {
+            "description": "Body text. Must read on white at 4.5:1 or better.",
+            "example": "#0F172A",
+            "type": "string"
+          },
+          "primary": {
+            "description": "Buttons, links, the selected state.",
+            "example": "#1F6FEB",
+            "type": "string"
+          }
+        },
+        "required": [
+          "primary",
+          "deep",
+          "cta",
+          "ink"
+        ],
+        "type": "object"
+      },
+      "BrandList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Brand"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "BrandSeller": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantId",
+          "name",
+          "slug"
+        ],
+        "type": "object"
+      },
+      "BrandVerification": {
+        "properties": {
+          "recordName": {
+            "example": "_ai-school.learn.coaching.example",
+            "nullable": true,
+            "type": "string"
+          },
+          "recordValue": {
+            "example": "ai-school-verify=3f9c...",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recordValue"
+        ],
+        "type": "object"
+      },
       "BuyCourse": {
         "properties": {
           "buyerStateCode": {
@@ -3571,6 +3726,46 @@
           "language",
           "itemCount",
           "activeEnrolments"
+        ],
+        "type": "object"
+      },
+      "CreateBrand": {
+        "properties": {
+          "colours": {
+            "$ref": "#/components/schemas/BrandColours"
+          },
+          "domain": {
+            "example": "learn.coaching.example",
+            "maxLength": 253,
+            "nullable": true,
+            "type": "string"
+          },
+          "logoUrl": {
+            "description": "An https image address.",
+            "nullable": true,
+            "pattern": "^https:\\/\\/\\S{1,500}$",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sellerSlug": {
+            "description": "The customer: a seller's slug on the marketplace.",
+            "example": "bright-coaching",
+            "maxLength": 90,
+            "type": "string"
+          },
+          "showMarketplace": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sellerSlug",
+          "name",
+          "colours"
         ],
         "type": "object"
       },
@@ -8727,6 +8922,44 @@
         ],
         "type": "object"
       },
+      "PublicBrand": {
+        "properties": {
+          "colours": {
+            "$ref": "#/components/schemas/BrandColours"
+          },
+          "ctaInk": {
+            "description": "Text colour on the call to action, chosen for contrast: #000000 or #FFFFFF.",
+            "type": "string"
+          },
+          "logoUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "primaryInk": {
+            "description": "Text colour on primary and deep: #000000 or #FFFFFF.",
+            "type": "string"
+          },
+          "sellerSlug": {
+            "description": "The customer's seller page on the site.",
+            "type": "string"
+          },
+          "showMarketplace": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "colours",
+          "ctaInk",
+          "primaryInk",
+          "showMarketplace",
+          "sellerSlug"
+        ],
+        "type": "object"
+      },
       "PublicReview": {
         "properties": {
           "body": {
@@ -9899,6 +10132,40 @@
           "reason": {
             "example": "Custody order on file.",
             "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateBrand": {
+        "properties": {
+          "colours": {
+            "$ref": "#/components/schemas/BrandColours"
+          },
+          "domain": {
+            "description": "Changing it clears the proof.",
+            "maxLength": 253,
+            "nullable": true,
+            "type": "string"
+          },
+          "logoUrl": {
+            "nullable": true,
+            "pattern": "^https:\\/\\/\\S{1,500}$",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "showMarketplace": {
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "paused"
+            ],
             "type": "string"
           }
         },
@@ -14699,10 +14966,59 @@
         ]
       }
     },
+    "/v1/market/brand": {
+      "get": {
+        "description": "Only an active brand whose domain is proven. Any other host is the marketplace itself: 404.",
+        "operationId": "getBrandForHost",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "example": "learn.coaching.example",
+              "maxLength": 253,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBrand"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No live brand on that host."
+          }
+        },
+        "summary": "The brand the LMS site wears on a host",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
     "/v1/market/categories": {
       "get": {
         "operationId": "listMarketCategories",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "The host the LMS site was asked on (S4-PUB-24). A verified, active brand on it limits the read to the brand's own courses unless it shows the marketplace. Any other host, or none, is the marketplace itself.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "example": "learn.coaching.example",
+              "maxLength": 253,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -14817,6 +15133,16 @@
               "minimum": 1,
               "type": "number"
             }
+          },
+          {
+            "description": "The host the LMS site was asked on (S4-PUB-24): a live brand there lists only its own courses, unless it shows the marketplace.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "maxLength": 253,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -14852,6 +15178,17 @@
             "name": "slug",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The host the LMS site was asked on (S4-PUB-24). A verified, active brand on it limits the read to the brand's own courses unless it shows the marketplace. Any other host, or none, is the marketplace itself.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "example": "learn.coaching.example",
+              "maxLength": 253,
               "type": "string"
             }
           }
@@ -14988,6 +15325,17 @@
             "name": "slug",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The host the LMS site was asked on (S4-PUB-24). A verified, active brand on it limits the read to the brand's own courses unless it shows the marketplace. Any other host, or none, is the marketplace itself.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "example": "learn.coaching.example",
+              "maxLength": 253,
               "type": "string"
             }
           }
@@ -17130,6 +17478,179 @@
           }
         ],
         "summary": "Retire every build of one app below this number",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/brands": {
+      "get": {
+        "operationId": "listBrands",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not on the platform, or without white_label R."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every white-label brand, with the TXT record each domain needs",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "description": "Nothing is served for the domain until its TXT record is checked.",
+        "operationId": "createBrand",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBrand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brand"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The seller already has a brand, or another brand has the domain."
+          },
+          "422": {
+            "description": "No such seller, a domain that is not a host name, or text too light to read."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Give a seller a brand on the LMS site",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/brands/{id}": {
+      "patch": {
+        "description": "A new domain clears the proof and issues a new TXT value.",
+        "operationId": "updateBrand",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBrand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brand"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such brand."
+          },
+          "409": {
+            "description": "Another brand has the domain."
+          },
+          "422": {
+            "description": "A domain that is not a host name, or text too light to read."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change a brand, pause it, or move it to another domain",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/brands/{id}/verify": {
+      "post": {
+        "operationId": "verifyBrandDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brand"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such brand."
+          },
+          "409": {
+            "description": "The brand changed while its domain was checked."
+          },
+          "422": {
+            "description": "No domain, or the record is not there yet: the message names it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Check the domain's TXT record, and serve the brand once it is there",
         "tags": [
           "platform"
         ]

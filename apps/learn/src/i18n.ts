@@ -122,6 +122,8 @@ const en = {
   notFoundTitle: 'We could not find that',
   notFoundBody: 'The course or page may have been taken off sale, or the link is mistyped.',
   footerAbout: 'A marketplace for Indian learners. Every course is reviewed before it goes on sale.',
+  /** A white-label site of one seller's courses (S4-PUB-24): not "a marketplace". */
+  footerAboutBrand: (name: string) => `Courses from ${name}. Every course is reviewed before it goes on sale.`,
   footerExplore: 'Explore',
   footerLanguage: 'Language',
   skip: 'Skip to content',
