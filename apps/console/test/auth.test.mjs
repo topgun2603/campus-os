@@ -222,6 +222,31 @@ test('the screen says what this is before the form asks for anything', async () 
   assert.match(html, /AI suggests; a person decides/);
 });
 
+test('the welcome is said in English, Tamil and Hindi, in that order', async () => {
+  // S4-WEB-30. The owner set the order. Each line carries its language, so a
+  // screen reader says வணக்கம் in a Tamil voice rather than spelling it out.
+  const html = render();
+  const at = (lang, text) => html.search(new RegExp(`<span lang="${lang}"[^>]*>${text}<`));
+  const en = at('en', 'Welcome');
+  const ta = at('ta', 'வணக்கம்');
+  const hi = at('hi', 'स्वागत है');
+  assert.ok(en > -1 && ta > en && hi > ta, 'Welcome, then வணக்கம், then स्वागत है');
+  // A greeting, not a locale: the Hindi screen still greets in all three.
+  assert.match(render({ locale: 'hi' }), /<span lang="ta"[^>]*>வணக்கம்</);
+});
+
+test('the rangoli keeps both rings in step, and none of it is read aloud', async () => {
+  // The owner sent back a cut with sixteen petals over twelve: the rings fell
+  // out of step and read as a heap. Both rings have sixteen.
+  const { Rangoli } = await import('../dist-test/auth/Rangoli.js');
+  const svg = renderToStaticMarkup(h(Rangoli));
+  assert.equal((svg.match(/cy="-322"/g) ?? []).length, 16);
+  assert.equal((svg.match(/cy="-186"/g) ?? []).length, 16);
+  assert.match(svg, /^<svg[^>]*aria-hidden="true"/);
+  // And the greeting is not drawn inside it, so it cannot lie over a petal.
+  assert.ok(!svg.includes('Welcome'));
+});
+
 test('where to go when the password is gone, which is not to us', async () => {
   // Multi-tenant: we cannot reset a password for a school's staff and should
   // not imply we can. Sending them to the office is the action that works.
