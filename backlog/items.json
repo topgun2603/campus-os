@@ -5058,6 +5058,17 @@
         "S4-WEB-20"
       ],
       "notes": "Owner, 2026-10-28: shadcn is not followed in many places. docs/design/README.md row 13: fees, finance (invoices), certificates, audit, approvals, platform ops and sign-in still render the old components/ family (Button, Pill, Select, Screen/ScreenState, Skeleton family, DataTable/Pagination). Move each onto apps/console/src/ui (shadcn: Button, Badge, Select, Table, Tabs, Dialog, Sheet, Skeleton), delete the old components nothing draws any more, and update row 13. Also open every screen in the rail as the principal and fix any that never leaves its loading skeleton (Library did on 2026-10-28) or shows an empty page where the seeded year has data. Registered as S4-WEB-24 on 2026-10-28 and renumbered on 2026-10-30, because main had meanwhile given S4-WEB-24 to other work."
+    },
+    {
+      "id": "S4-WEB-31",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Errors drawn, and a session that renews itself: the E2 error state, thirty-minute access tokens refreshed before they lapse, and a sign-in that says the session ended",
+      "deps": [
+        "S4-WEB-28"
+      ],
+      "notes": "Owner, 2026-10-31: the error state (a pink dot, a bold line and a trace-id chip floating on grey) 'looks ugly'; chose E2 from four mockups on the Design canvas (ErrorIllustrated.dc.html): a drawn page with a warning mark beside the words, Try again and Go to dashboard, and the reference reduced to small print with Copy. Same component, so all fifty-four screens change at once. The screen the owner saw said 'fees-401': the access token had lapsed. session.ts refreshed only when it held no token at all, never when the one it held had expired, so fifteen minutes after sign-in every request was refused with a valid refresh token in storage. Now the session records when its token expires and refreshes a minute before; a refresh that fails, or a 401 on a request that carried a token, ends the session and the sign-in screen says so (mockup E4, ErrorSession.dc.html) and returns the person to the screen they were on. The owner also asked for thirty-minute sessions: ACCESS_TOKEN_TTL goes from 15m to 30m in the API. A support (impersonation) token that lapses falls back to the operator's own session, as session.ts already promised. One item rather than a WEB and an API pair, because the two halves are the same fix and neither is useful alone."
     }
   ]
 }
