@@ -361,6 +361,9 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Shorts review', to: '/platform/shorts', module: 'market_moderation', icon: 'shorts', hue: 'rose' },
       /* What learners write on a course: reviews and reported doubts (S4-WEB-23). */
       { label: 'Reviews & doubts', to: '/platform/community', module: 'market_moderation', icon: 'community', hue: 'amber' },
+      /* Reported courses and creators' payouts (S4-WEB-17), each on its own cell. */
+      { label: 'Reported courses', to: '/platform/reported', module: 'market_moderation', icon: 'reported', hue: 'rose' },
+      { label: 'Creator payouts', to: '/platform/payouts', module: 'creator_payouts', icon: 'payouts', hue: 'green' },
       /* Sales, commission, refunds, signups and completion (S4-WEB-16), on the marketplace_analytics cell. */
       { label: 'Marketplace', to: '/platform/marketplace', module: 'marketplace_analytics', icon: 'analytics', hue: 'blue' },
       { label: 'Network commission', to: '/platform/commission', module: 'network_commission', icon: 'commission', hue: 'amber' },

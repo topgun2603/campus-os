@@ -16,6 +16,7 @@ export { Button, buttonVariants } from './button.js';
 export type { ButtonProps } from './button.js';
 
 export { Input, Textarea, Label, Hint, Field } from './input.js';
+export { Checkbox } from './checkbox.js';
 
 export {
   Card,

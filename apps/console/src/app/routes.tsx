@@ -25,6 +25,10 @@ import { ShortsReviewScreen } from '../platform/ShortsReviewScreen.js';
 import { apiShortsSource } from '../platform/shorts.source.js';
 import { CommunityScreen } from '../platform/CommunityScreen.js';
 import { apiCommunitySource } from '../platform/community.source.js';
+import { ReportedCoursesScreen } from '../platform/ReportedCoursesScreen.js';
+import { apiModerationSource } from '../platform/moderation.source.js';
+import { CreatorPayoutsScreen } from '../platform/CreatorPayoutsScreen.js';
+import { apiPayoutsSource } from '../platform/payouts.source.js';
 import { MarketplaceScreen } from '../platform/MarketplaceScreen.js';
 import { apiMarketplaceSource } from '../platform/marketplace.source.js';
 import { apiPreviewPlayerSource } from '../platform/preview.source.js';
@@ -746,6 +750,23 @@ const communityRoute = createRoute({
   component: () => <CommunityScreen source={communitySource} />,
 });
 
+const moderationSource = apiModerationSource(api);
+const payoutsSource = apiPayoutsSource(api);
+
+/** Reported courses (S4-WEB-17), on the market_moderation cell. */
+const reportedRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/reported',
+  component: () => <ReportedCoursesScreen source={moderationSource} />,
+});
+
+/** Creators' payout lines and statements (S4-WEB-17), on the creator_payouts cell. */
+const payoutsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/payouts',
+  component: () => <CreatorPayoutsScreen source={payoutsSource} />,
+});
+
 const creatorKycSource = apiCreatorKycSource(api);
 
 const reviewsRoute = createRoute({
@@ -1126,6 +1147,8 @@ export const routeTree = rootRoute.addChildren([
   reviewsRoute,
   shortsReviewRoute,
   communityRoute,
+  reportedRoute,
+  payoutsRoute,
   marketplaceRoute,
   disputesRoute,
   creatorsRoute,
