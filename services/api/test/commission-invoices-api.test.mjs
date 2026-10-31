@@ -149,8 +149,9 @@ test.before(async () => {
   id.platform = (
     await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
   ).rows[0].id;
-  await person(auth, id.platform, 'Ops Olivia', 'ops@aischool.example', 'platform_operator', [
+  await person(auth, id.platform, 'Ops Olivia', 'ops@aischool.example', 'lms_operator', [
     ['network_commission', 'A'],
+    ['network_review', 'A'],
   ]);
 
   const { createApp } = await import('../dist/app.factory.js');

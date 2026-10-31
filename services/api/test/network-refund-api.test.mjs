@@ -129,7 +129,7 @@ test.before(async () => {
   id.platform = (
     await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
   ).rows[0].id;
-  await person(auth, id.platform, 'Reviewer Ravi', 'ops@aischool.example', 'platform_operator');
+  await person(auth, id.platform, 'Reviewer Ravi', 'ops@aischool.example', 'lms_operator', [['network_review', 'A']]);
   await person(auth, id.platform, 'Desk Divya', 'desk@aischool.example', 'refund_desk', [['network_disputes', 'A']]);
   await person(auth, id.platform, 'Reader Rekha', 'reader@aischool.example', 'refund_reader', [
     ['network_disputes', 'R'],
@@ -720,8 +720,8 @@ test('the seller’s own refund issues the credit note too, and the learner sees
 
 // ============================================ any operator decides (G2, S3-API-57)
 
-test('a platform operator granted by the preset decides a dispute, audited with who decided', async () => {
-  // The platform's operator role as a platform bootstrap leaves it: the preset applied, additively.
+test('an LMS operator granted by the preset decides a dispute, audited with who decided', async () => {
+  // The LMS operator role as a platform bootstrap leaves it: the preset applied, additively.
   process.env.PLATFORM_PRESET = join(HERE, '..', '..', '..', 'authz', 'platform-preset.json');
   const { applyPlatformPreset, readPlatformPreset } = await import('../dist/authz/platform-preset.js');
   await owner.query('BEGIN');

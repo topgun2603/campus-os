@@ -142,7 +142,7 @@ test.before(async () => {
   await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform')", [id.platform]);
   await applyPlatformPreset(owner, id.platform, readPlatformPreset());
   const operatorRole = (
-    await owner.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'platform_operator'", [id.platform])
+    await owner.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'lms_operator'", [id.platform])
   ).rows[0].id;
   const person = async (email, roleId) => {
     const u = await owner.query(

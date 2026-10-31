@@ -82,10 +82,12 @@ test.before(async () => {
     ])
   ).rows[0].id;
   await migrate({ databaseUrl: ownerUrl.toString(), dir: MIGRATIONS });
+  // 0114 granted the operator the cell; 0207 (S4-PLT-06) moved it to the LMS operator, whose staff decide rates.
+  id.lmsRole = (await owner.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'lms_operator'", [id.platform])).rows[0].id;
 
-  // Three operators through the preset, one reader, one operator role with no cell.
+  // Three LMS operators through the preset, one reader, one role with no cell.
   for (const who of ['asha', 'bala', 'chitra']) {
-    id[who] = await person(auth, id.platform, who, id.operatorRole);
+    id[who] = await person(auth, id.platform, who, id.lmsRole);
   }
   const reader = await role(id.platform, 'rates_reader', [['network_commission', 'R']]);
   id.reader = await person(auth, id.platform, 'reader', reader);
@@ -198,12 +200,11 @@ const audits = async (tenantId, action) =>
 const rates = async () =>
   (await owner.query('SELECT * FROM network_commission WHERE tenant_id = $1 ORDER BY effective_from', [id.open])).rows;
 
-test('0114 wrote the preset as a permission row, and gave the platform a branch', async () => {
-  const cell = await owner.query('SELECT level FROM role_permission WHERE role_id = $1 AND module = $2', [
-    id.operatorRole,
-    'network_commission',
-  ]);
-  assert.deepEqual(cell.rows, [{ level: 'A' }]);
+test('0114 wrote the preset as a permission row, which 0207 moved to the LMS operator, and gave the platform a branch', async () => {
+  const cell = (roleId) =>
+    owner.query('SELECT level FROM role_permission WHERE role_id = $1 AND module = $2', [roleId, 'network_commission']);
+  assert.deepEqual((await cell(id.lmsRole)).rows, [{ level: 'A' }]);
+  assert.deepEqual((await cell(id.operatorRole)).rows, []);
   const branches = await owner.query('SELECT code FROM branch WHERE tenant_id = $1', [id.platform]);
   assert.equal(branches.rows.length, 1);
 });
@@ -406,16 +407,16 @@ test('who may is a permission row: a reader reads, an operator role without the 
   assert.equal((await call('support', 'GET', PATH)).status, 403);
   assert.equal((await propose('support')).status, 403);
 
-  // Take the cell off the operator role and the operators hold nothing - the
+  // Take the cell off the LMS operator role and its holders hold nothing - the
   // role's name was never the answer.
-  await owner.query("DELETE FROM role_permission WHERE role_id = $1 AND module = 'network_commission'", [id.operatorRole]);
+  await owner.query("DELETE FROM role_permission WHERE role_id = $1 AND module = 'network_commission'", [id.lmsRole]);
   try {
     assert.equal((await call('asha', 'GET', PATH)).status, 403);
     assert.equal((await propose('asha')).status, 403);
   } finally {
     await owner.query(
       "INSERT INTO role_permission (tenant_id, role_id, module, level) VALUES ($1, $2, 'network_commission', 'A')",
-      [id.platform, id.operatorRole],
+      [id.platform, id.lmsRole],
     );
   }
 });

@@ -26,7 +26,7 @@ globalThis.HTMLElement = class HTMLElement {};
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-const { initialsOf, ProfileMenu } = await import('../dist-test/shell/ProfileMenu.js');
+const { initialsOf, roleLabel, ProfileMenu } = await import('../dist-test/shell/ProfileMenu.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 
 const render = (context = {}) =>
@@ -58,6 +58,16 @@ test('a name with nothing usable in it still gets a button to press', () => {
   // a question mark looks like missing data - which is what it is.
   assert.equal(initialsOf('   '), '?');
   assert.equal(initialsOf(''), '?');
+});
+
+// -------------------------------------------------------------- the role
+
+test('a role key reads as words, and an initialism stays capitals', () => {
+  assert.equal(roleLabel('class_teacher'), 'Class teacher');
+  assert.equal(roleLabel('platform_operator'), 'Platform operator');
+  // Not "Lms operator" (S4-PLT-06).
+  assert.equal(roleLabel('lms_operator'), 'LMS operator');
+  assert.equal(roleLabel(undefined), null);
 });
 
 // ------------------------------------------------------------ the trigger

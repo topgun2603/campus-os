@@ -27,7 +27,7 @@ import { currentContext } from '../database/tenant-context';
  */
 export const PLATFORM_MODULES = {
   network_review:
-    'Courses offered to the network: R previews one under review, read-only and time-boxed (S3-API-53)',
+    'Courses offered to the network: R reads the queue and previews one under review, read-only and time-boxed (S3-API-53); A approves and rejects (S4-PLT-06)',
   network_disputes:
     'Refund disputes on network purchases: R reads the queue, A decides - refunds or declines (S3-API-51)',
   network_commission:

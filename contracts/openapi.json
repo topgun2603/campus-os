@@ -56612,7 +56612,7 @@
             "description": ""
           },
           "403": {
-            "description": "Not a platform operator."
+            "description": "Not on the platform, or without network_review R."
           }
         },
         "security": [

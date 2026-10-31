@@ -165,7 +165,7 @@ async function seed(authMod, DatabaseService) {
   await applyPlatformPreset(owner, id.platform, readPlatformPreset());
   await owner.query('COMMIT');
   const operator = (
-    await owner.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'platform_operator'", [id.platform])
+    await owner.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'lms_operator'", [id.platform])
   ).rows[0].id;
   for (const [key, name, email] of [
     ['ops1', 'Gowtham', 'ops1@aischool.example'],

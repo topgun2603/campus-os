@@ -33,7 +33,6 @@ import { RequirePermission } from '../authz/permission.decorator';
 import { currentContext } from '../database/tenant-context';
 import { OpenLearningGuard, RequireOpenCell } from '../open/open.guard';
 import { ApiAggregatorResponses } from '../payments/aggregator-responses';
-import { PlatformGuard } from '../platform/platform.guard';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
 import { NetworkPreviewService } from './network-preview.service';
 import { NetworkRefundService } from './network-refund.service';
@@ -123,25 +122,32 @@ export class NetworkListingController {
 }
 
 /**
- * Our review of what is offered to the network: platform operators, as for
- * support sessions. The console screen is S3-WEB-14.
+ * Our review of what is offered to the network. The console screen is
+ * S3-WEB-14.
+ *
+ * Asked of role_permission in the platform tenant - R on network_review to
+ * read the queue, A to decide - rather than of the operator role's name, so
+ * the LMS operator who holds the Learn marketplace cells decides reviews and
+ * a school support role without them does not (S4-PLT-06, ADR-0025).
  */
 @ApiTags('platform')
 @Controller({ path: 'platform/network', version: '1' })
-@UseGuards(PlatformGuard)
+@UseGuards(PlatformPermissionGuard)
 export class NetworkReviewController {
   constructor(private readonly reviews: NetworkReviewService) {}
 
   @Get('reviews')
+  @RequirePlatformPermission({ module: 'network_review', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({ operationId: 'listNetworkReviews', summary: 'Courses offered to the network' })
   @ApiOkResponse({ type: NetworkReview, isArray: true })
-  @ApiForbiddenResponse({ description: 'Not a platform operator.' })
+  @ApiForbiddenResponse({ description: 'Not on the platform, or without network_review R.' })
   queue(@Query() query: NetworkReviewQuery): Promise<NetworkReview[]> {
     return this.reviews.queue(query);
   }
 
   @Post('reviews/:id/approve')
+  @RequirePlatformPermission({ module: 'network_review', level: 'A' })
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -159,6 +165,7 @@ export class NetworkReviewController {
   }
 
   @Post('reviews/:id/reject')
+  @RequirePlatformPermission({ module: 'network_review', level: 'A' })
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({

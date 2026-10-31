@@ -3665,6 +3665,7 @@ const en: Strings = {
       Group: 'Group',
       Governance: 'Governance',
       Platform: 'Platform',
+      'Learn marketplace': 'Learn marketplace',
     },
     items: {
       Dashboard: 'Dashboard',
@@ -7586,6 +7587,7 @@ const hi: Strings = {
       Group: 'समूह',
       Governance: 'प्रशासन',
       Platform: 'प्लेटफ़ॉर्म',
+      'Learn marketplace': 'लर्न मार्केटप्लेस',
     },
     items: {
       Dashboard: 'डैशबोर्ड',
