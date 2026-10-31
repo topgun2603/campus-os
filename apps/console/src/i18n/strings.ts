@@ -2719,6 +2719,53 @@ export interface Strings {
       };
     };
   };
+  transportLive: {
+    title: string;
+    lead: string;
+    module: string;
+    openLive: string;
+    back: string;
+    routes: string;
+    connecting: string;
+    reconnecting: string;
+    refused: string;
+    live: string;
+    updated: (seconds: number) => string;
+    offline: string;
+    offlineLead: string;
+    failed: string;
+    emptyRoutes: string;
+    emptyRoutesLead: string;
+    openRoutes: string;
+    notRunning: string;
+    notRunningLead: string;
+    noFixYet: string;
+    toSchool: string;
+    fromSchool: string;
+    startedAt: (time: string) => string;
+    speed: (kmh: number) => string;
+    stopsTitle: string;
+    passed: string;
+    here: string;
+    next: string;
+    pickup: (time: string) => string;
+    geofence: (m: number) => string;
+    driver: string;
+    attendant: string;
+    unassigned: string;
+    seats: string;
+    riders: (riders: number, capacity: number | null) => string;
+    signalsTitle: string;
+    allClear: string;
+    stale: (minutes: number) => string;
+    staleLead: string;
+    overspeed: (kmh: number) => string;
+    overspeedLead: (limit: number) => string;
+    lateStart: (minutes: number) => string;
+    lateStartLead: string;
+    laterSignals: string;
+    mapLabel: (code: string) => string;
+  };
   transport: {
     title: string;
     lead: string;
@@ -6490,6 +6537,53 @@ const en: Strings = {
         added: (name) => `Recorded for ${name}.`,
       },
     },
+  },
+  transportLive: {
+    title: 'Live tracking',
+    lead: 'Where every bus is right now, against its own stops.',
+    module: 'transport',
+    openLive: 'Live map',
+    back: 'Routes & fleet',
+    routes: 'Routes',
+    connecting: 'Connecting…',
+    reconnecting: 'Reconnecting…',
+    refused: 'Live position for this route is not yours to see.',
+    live: 'Live',
+    updated: (s) => (s < 60 ? `updated ${s} s ago` : `updated ${Math.round(s / 60)} min ago`),
+    offline: 'You are offline. The map shows the last position it heard, with its time.',
+    offlineLead: 'It will catch up by itself when the connection is back.',
+    failed: 'The live view could not be loaded. Nothing has been changed.',
+    emptyRoutes: 'No routes yet',
+    emptyRoutesLead: 'Add a route with its stops first; its bus shows here once the crew starts a trip.',
+    openRoutes: 'Open routes',
+    notRunning: 'Not on the road',
+    notRunningLead: 'The bus appears here when its crew presses Start trip. Nothing is shared between trips.',
+    noFixYet: 'Trip started. Waiting for the first position from the crew’s phone.',
+    toSchool: 'To school',
+    fromSchool: 'Home',
+    startedAt: (time) => `started ${time}`,
+    speed: (kmh) => `${kmh} km/h`,
+    stopsTitle: 'Stops',
+    passed: 'Passed',
+    here: 'At the stop',
+    next: 'Next',
+    pickup: (time) => `pickup ${time}`,
+    geofence: (m) => `${m} m around the stop`,
+    driver: 'Driver',
+    attendant: 'Attendant',
+    unassigned: 'Not assigned',
+    seats: 'Seats',
+    riders: (riders, capacity) => (capacity === null ? `${riders} riding` : `${riders} of ${capacity} seats taken`),
+    signalsTitle: 'Signals',
+    allClear: 'Nothing needs you on this route right now.',
+    stale: (m) => `No position for ${m} min`,
+    staleLead: 'The phone may be out of signal. Its positions arrive when it is back.',
+    overspeed: (kmh) => `${kmh} km/h`,
+    overspeedLead: (limit) => `Faster than a school bus’s ${limit} km/h.`,
+    lateStart: (m) => `Not started, ${m} min past the first pickup`,
+    lateStartLead: 'The crew has not pressed Start trip.',
+    laterSignals: 'A child boarded but never dropped, and unplanned stops, come with safety alerts.',
+    mapLabel: (code) => `Route ${code} on its stops, with the bus where its crew’s phone last reported it`,
   },
   transport: {
     title: 'Transport',
@@ -10420,6 +10514,53 @@ const hi: Strings = {
         added: (name) => `${name} के लिए दर्ज हुआ।`,
       },
     },
+  },
+  transportLive: {
+    title: 'लाइव ट्रैकिंग',
+    lead: 'हर बस अभी कहाँ है, अपने स्टॉप के हिसाब से।',
+    module: 'transport',
+    openLive: 'लाइव नक्शा',
+    back: 'रूट और बसें',
+    routes: 'रूट',
+    connecting: 'जुड़ रहा है…',
+    reconnecting: 'फिर से जुड़ रहा है…',
+    refused: 'इस रूट की लाइव जगह देखने की अनुमति आपके पास नहीं है।',
+    live: 'लाइव',
+    updated: (s) => (s < 60 ? `${s} सेकंड पहले` : `${Math.round(s / 60)} मिनट पहले`),
+    offline: 'आप ऑफ़लाइन हैं। नक्शा आख़िरी मिली जगह उसके समय के साथ दिखा रहा है।',
+    offlineLead: 'कनेक्शन लौटते ही यह अपने आप अपडेट हो जाएगा।',
+    failed: 'लाइव जानकारी लोड नहीं हो सकी। कुछ भी बदला नहीं गया।',
+    emptyRoutes: 'अभी कोई रूट नहीं',
+    emptyRoutesLead: 'पहले स्टॉप के साथ एक रूट जोड़ें; ट्रिप शुरू होते ही उसकी बस यहाँ दिखेगी।',
+    openRoutes: 'रूट खोलें',
+    notRunning: 'सड़क पर नहीं',
+    notRunningLead: 'क्रू के ट्रिप शुरू करते ही बस यहाँ दिखेगी। ट्रिप के बीच कुछ भी साझा नहीं होता।',
+    noFixYet: 'ट्रिप शुरू हो गई। क्रू के फ़ोन से पहली जगह का इंतज़ार है।',
+    toSchool: 'स्कूल की ओर',
+    fromSchool: 'घर की ओर',
+    startedAt: (time) => `${time} पर शुरू`,
+    speed: (kmh) => `${kmh} किमी/घंटा`,
+    stopsTitle: 'स्टॉप',
+    passed: 'निकल गई',
+    here: 'स्टॉप पर',
+    next: 'अगला',
+    pickup: (time) => `पिकअप ${time}`,
+    geofence: (m) => `स्टॉप के आसपास ${m} मीटर`,
+    driver: 'ड्राइवर',
+    attendant: 'सहायक',
+    unassigned: 'तय नहीं',
+    seats: 'सीटें',
+    riders: (riders, capacity) => (capacity === null ? `${riders} सवार` : `${capacity} में से ${riders} सीटें भरी`),
+    signalsTitle: 'संकेत',
+    allClear: 'इस रूट पर अभी आपके ध्यान लायक कुछ नहीं।',
+    stale: (m) => `${m} मिनट से कोई जगह नहीं मिली`,
+    staleLead: 'फ़ोन शायद नेटवर्क से बाहर है। नेटवर्क लौटते ही जगहें आ जाएँगी।',
+    overspeed: (kmh) => `${kmh} किमी/घंटा`,
+    overspeedLead: (limit) => `स्कूल बस की ${limit} किमी/घंटा सीमा से तेज़।`,
+    lateStart: (m) => `शुरू नहीं हुई, पहले पिकअप से ${m} मिनट ऊपर`,
+    lateStartLead: 'क्रू ने अभी ट्रिप शुरू नहीं की।',
+    laterSignals: 'बच्चा चढ़ा पर उतरा नहीं, और बिना योजना के रुकना — ये सुरक्षा अलर्ट के साथ आएँगे।',
+    mapLabel: (code) => `रूट ${code} अपने स्टॉप पर, बस वहाँ जहाँ क्रू के फ़ोन ने आख़िरी बार बताया`,
   },
   transport: {
     title: 'परिवहन',

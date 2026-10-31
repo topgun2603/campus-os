@@ -2647,7 +2647,7 @@
         "S1-WEB-03",
         "S4-WEB-32"
       ],
-      "notes": "META-83: drawn in brand.transport (S4-WEB-32) from the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner) - routes as cover cards with stops done, the live map with the stop timeline, the safety-alert panel."
+      "notes": "META-83: drawn in brand.transport (S4-WEB-32) from the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner) - routes as cover cards with stops done, the live map with the stop timeline, the safety-alert panel. Built 2026-10-31: /transport/live, linked from /transport. Route chips in cover colours on the brand.transport band; the map is drawn from the route's own stops and geofences (no street tiles, so no map vendor sees where children wait), with the bus placed on the leg it is on; a stop timeline; driver, attendant and seats; and the signals the live view already carries (no fix for two minutes, over 40 km/h, not started after the first pickup). The stream reconnects with backoff and stops on a 403. Signals that need history are S4-TRA-04's."
     },
     {
       "id": "S4-API-01",
