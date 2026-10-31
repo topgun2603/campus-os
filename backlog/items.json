@@ -1894,8 +1894,8 @@
       "id": "S3-MOB-14",
       "slice": 3,
       "area": "MOB",
-      "days": 3,
-      "title": "The course store, the rest: open learners, pupils, the course discussion, and lessons that are not video",
+      "days": 2,
+      "title": "The course store in the school apps, the rest: the course discussion, and a pupil's own progress and lesson locks",
       "deps": [
         "S3-MOB-12",
         "S3-API-18",
@@ -1903,7 +1903,7 @@
         "S3-API-16",
         "S3-API-17"
       ],
-      "notes": "What S3-MOB-12 could not build because the API refuses it today. S3-MOB-12 ships browse, search by class and subject, the price from the listing, buying through Razorpay's sheet with the server's word on whether it was paid, the video lesson player with an offline progress queue, and the selected child's course progress on the parent home - for a parent at a school, though the server refuses that parent's progress packets until S3-API-15, so they wait on the phone. Left: move the store onto S3-API-18's catalogue; record a pupil's own progress and enforce lesson locks from per-lesson progress (S3-API-15); the open learner's store (S3-API-16); the course discussion, reusing the chat thread with its offline send queue and report button (S3-API-17); notes, packs and checkpoints in the player (a PDF viewer, and the checkpoint questions, which have no endpoint yet); and putting the progress queue onto the general outbox when S3-MOB-04 lands."
+      "notes": "What S3-MOB-12 could not build because the API refuses it today. S3-MOB-12 ships browse, search by class and subject, the price from the listing, buying through Razorpay's sheet with the server's word on whether it was paid, the video lesson player with an offline progress queue, and the selected child's course progress on the parent home - for a parent at a school, though the server refuses that parent's progress packets until S3-API-15, so they wait on the phone. Left: move the store onto S3-API-18's catalogue; record a pupil's own progress and enforce lesson locks from per-lesson progress (S3-API-15); the open learner's store (S3-API-16); the course discussion, reusing the chat thread with its offline send queue and report button (S3-API-17); notes, packs and checkpoints in the player (a PDF viewer, and the checkpoint questions, which have no endpoint yet); and putting the progress queue onto the general outbox when S3-MOB-04 lands. Re-scoped by META-82 (2026-10-31): later items built most of this - the catalogue and the open learner's store (S3-MOB-21), text, quiz, assignment and file lessons (S4-MOB-09), doubts on a course one holds in the Learn app (S4-MOB-10), and checkpoint scores through the outbox (learn_outbox.dart). What is left is the school apps' side only: the course discussion card in the student and parent apps is still drawn disabled naming S3-API-17, which has shipped - wire it to the course channel, reusing the chat thread with its offline send queue and report button; and confirm a pupil records their own progress and that lessons lock until the previous one is done, from per-lesson progress. That makes it school integration, built after the LMS stands on its own (META-79 order)."
     },
     {
       "id": "S2-WEB-13",
@@ -4974,9 +4974,9 @@
       "days": 3,
       "title": "White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration",
       "deps": [
-        "S4-API-37"
+        "S4-PUB-08"
       ],
-      "notes": "ADR-0026. A white-label customer is a tenant with a brand record: name, logo, the brand tokens' colours, a domain (verified, TLS by the host). The LMS site resolves the brand from the host it is asked on, light by default, shadcn on those tokens. Their catalogue is their own courses; the public marketplace is not shown unless they choose it."
+      "notes": "ADR-0026. A white-label customer is a tenant with a brand record: name, logo, the brand tokens' colours, a domain (verified, TLS by the host). The LMS site resolves the brand from the host it is asked on, light by default, shadcn on those tokens. Their catalogue is their own courses; the public marketplace is not shown unless they choose it. META-82 (2026-10-31): no longer waits on S4-API-37. A white-label customer is an LMS on its own, not a school holding products; the brand record and the host lookup need nothing from products, and a tenant with no product rows behaves as today. The owner's order (META-79) is the LMS on its own first and school integration last, and S4-API-37 is integration - the edge would have held white-label behind it. It builds on the Tailwind marketplace site (S4-PUB-08)."
     },
     {
       "id": "S4-MOB-15",

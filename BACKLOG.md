@@ -219,7 +219,7 @@ Weeks 4-9 - 76 items, 161.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 120 items, 281.5 engineer-days
+Weeks 9-15 - 120 items, 280.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -238,7 +238,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 | `S3-MOB-11` | MOB | 1 | iOS flavors: an Xcode scheme, bundle id and display name per app | S3-MOB-01 |
 | `S3-MOB-12` | MOB | 4 | The course store in the student and parent apps: browse, buy, learn | S3-API-11, S3-MOB-05 |
 | `S3-MOB-13` | MOB | 5 | The change feed for timetable, results, chat and LMS, and tombstone pruning | S3-MOB-03 |
-| `S3-MOB-14` | MOB | 3 | The course store, the rest: open learners, pupils, the course discussion, and lessons that are not video | S3-MOB-12, S3-API-18, S3-API-15, S3-API-16, S3-API-17 |
+| `S3-MOB-14` | MOB | 2 | The course store in the school apps, the rest: the course discussion, and a pupil's own progress and lesson locks | S3-MOB-12, S3-API-18, S3-API-15, S3-API-16, S3-API-17 |
 | `S3-DAT-01` | DAT | 3 | Timetable, period and substitution schema | S1-DAT-02 |
 | `S3-DAT-02` | DAT | 4 | Exam, paper and question_bank schema with pgvector embeddings | S1-DAT-02 |
 | `S3-DAT-03` | DAT | 3 | LMS content, enrolment progress and transcript schema | S1-DAT-02 |
@@ -488,7 +488,7 @@ Weeks 15-22 - 138 items, 353 engineer-days
 | `S4-MOB-14` | MOB | 4 | Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings | S4-TRA-01, S4-TRA-02, S4-MOB-13 |
 | `S4-PAY-05` | PAY | 4 | Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay **(parked: Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.)** | S4-API-37 |
 | `S4-PUB-25` | PUB | 1 | Request a refund in My learning: says first whether it is refunded at once or goes to AI School, asks why, and shows where it stands | S4-PUB-04, S3-API-51 |
-| `S4-PUB-24` | PUB | 3 | White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration | S4-API-37 |
+| `S4-PUB-24` | PUB | 3 | White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration | S4-PUB-08 |
 | `S4-MOB-15` | MOB | 3 | White-label Learn app: a build per customer from configuration - name, icon, colours, API host - never a fork | S4-PUB-24 |
 | `S4-WEB-23` | WEB | 1.5 | Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables | S4-API-34, S4-API-35 |
 | `S4-PUB-23` | PUB | 1.5 | Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server | S4-PUB-22, S4-PUB-07, S4-PUB-10 |
