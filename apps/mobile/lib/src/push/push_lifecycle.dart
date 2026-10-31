@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../auth/auth_controller.dart';
-import '../flavor.dart';
-import '../l10n/app_localizations.dart';
-import 'push_client.dart';
+import 'package:ai_school_mobile_core/auth/auth_controller.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/push/push_client.dart';
 import 'push_explainer.dart';
 import 'push_routes.dart';
-import 'push_service.dart';
+import 'package:ai_school_mobile_core/push/push_service.dart';
 
 /// Wires the phone's notifications to the app, once, above every screen
 /// (AisApp's builder; the router is handed in because the builder sits above

@@ -1,4 +1,4 @@
-import 'package:ai_school_mobile/src/flavor.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
 import 'package:ai_school_mobile/src/gallery/gallery_screen.dart';
 import 'package:ai_school_mobile/src/router.dart';
 import 'package:flutter/material.dart';

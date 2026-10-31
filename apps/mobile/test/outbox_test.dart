@@ -2,9 +2,9 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ai_school_mobile/src/sync/local_database.dart';
-import 'package:ai_school_mobile/src/sync/outbox.dart';
-import 'package:ai_school_mobile/src/sync/sync_failure.dart';
+import 'package:ai_school_mobile_core/sync/local_database.dart';
+import 'package:ai_school_mobile_core/sync/outbox.dart';
+import 'package:ai_school_mobile_core/sync/sync_failure.dart';
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';

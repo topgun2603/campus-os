@@ -1,6 +1,6 @@
 import 'package:ai_school_api/ai_school_api.dart';
-import 'package:ai_school_mobile/src/store.dart';
-import 'package:ai_school_mobile/src/sync/local_database.dart';
+import 'package:ai_school_mobile_core/store.dart';
+import 'package:ai_school_mobile_core/sync/local_database.dart';
 import 'package:ai_school_mobile/src/teacher/school_week.dart';
 import 'package:ai_school_mobile/src/teacher/teacher_data.dart';
 import 'package:dio/dio.dart';

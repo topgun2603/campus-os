@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The mark every AI School app shares: the design system's lime brand tile
+  (the console rail's mark, tokens.json accent.lime) with the app's own glyph
+  cut into it in the app's accent ink. The colours and the glyph come from the
+  flavor's res/values/brand.xml, so this file is the one drawing for all three.
+
+  108dp is the adaptive icon's canvas; the tile stays inside the 66dp safe
+  zone with its rounded corners, so a circle, squircle or teardrop mask never
+  clips it. The same drawing is the Android 12+ splash icon.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/ais_brand_mark"
+        android:pathData="M41,28 h26 a13,13 0 0 1 13,13 v26 a13,13 0 0 1 -13,13 h-26 a13,13 0 0 1 -13,-13 v-26 a13,13 0 0 1 13,-13 z" />
+    <group
+        android:scaleX="1.3333"
+        android:scaleY="1.3333"
+        android:translateX="38"
+        android:translateY="38">
+        <path
+            android:fillColor="@color/ais_brand_ink"
+            android:pathData="@string/ais_brand_glyph" />
+    </group>
+</vector>

@@ -1,0 +1,19 @@
+# Drift's code generator (S3-MOB-02). Only the local database is generated;
+# the output is committed, like the l10n files, so the app builds without it.
+#   dart run build_runner build
+targets:
+  $default:
+    sources:
+      - lib/sync/**
+      - pubspec.yaml
+      - $package$
+      - lib/$lib$
+    builders:
+      drift_dev:
+        options:
+          # The database is opened through sqlite3 3.x (FFI), never the web.
+          sql:
+            dialect: sqlite
+            options:
+              version: "3.45"
+          store_date_time_values_as_text: false

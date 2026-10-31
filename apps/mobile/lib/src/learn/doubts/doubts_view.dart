@@ -2,18 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../l10n/app_localizations.dart';
-import '../../sync/outbox_handlers.dart';
-import '../../sync/outbox_providers.dart';
-import '../../theme/ais_tokens.dart';
-import '../../ui/kit.dart';
-import '../learn_failure.dart';
-import '../learn_parts.dart';
-import '../learner.dart';
-import 'doubts_gateway.dart';
-import 'doubts_models.dart';
-import 'doubts_providers.dart';
-import 'thread_widgets.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/sync/outbox_handlers.dart';
+import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:ai_school_mobile_core/learn/learn_failure.dart';
+import 'package:ai_school_mobile_core/learn/learn_parts.dart';
+import 'package:ai_school_mobile_core/learn/learner.dart';
+import 'package:ai_school_mobile_core/learn/doubts/doubts_gateway.dart';
+import 'package:ai_school_mobile_core/learn/doubts/doubts_models.dart';
+import 'package:ai_school_mobile_core/learn/doubts/doubts_providers.dart';
+import 'package:ai_school_mobile_core/learn/doubts/thread_widgets.dart';
 
 enum DoubtFilter { open, answered, waiting }
 

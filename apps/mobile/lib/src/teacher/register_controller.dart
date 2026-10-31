@@ -4,10 +4,10 @@ import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../sync/local_database.dart';
-import '../sync/outbox_handlers.dart';
-import '../sync/outbox_providers.dart';
-import '../sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/sync/local_database.dart';
+import 'package:ai_school_mobile_core/sync/outbox_handlers.dart';
+import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
 import 'teacher_data.dart';
 
 /// What the teacher has changed on screen and not yet submitted.
@@ -228,10 +228,8 @@ class RegisterDraftController extends Notifier<RegisterDraft> {
   /// Asks for the remark on file beside one child's mark to be removed. The
   /// mark stays; the removal is its own request (the API's batch cannot do
   /// it), sent when the register is submitted.
-  void clearRemark(String studentId, MarkState to) => _change(
-    studentId,
-    (d) => DraftMark(state: to, clearNote: true),
-  );
+  void clearRemark(String studentId, MarkState to) =>
+      _change(studentId, (d) => DraftMark(state: to, clearNote: true));
 
   /// Everybody to one state.
   void markAll(Iterable<RegisterLine> lines, MarkState to) {

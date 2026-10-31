@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:ai_school_mobile/src/api.dart';
-import 'package:ai_school_mobile/src/auth/auth_controller.dart';
-import 'package:ai_school_mobile/src/learn/learn_failure.dart';
-import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
-import 'package:ai_school_mobile/src/learn/learn_models.dart';
-import 'package:ai_school_mobile/src/store.dart';
-import 'package:ai_school_mobile/src/upgrade/upgrade_gate.dart';
+import 'package:ai_school_mobile_core/api.dart';
+import 'package:ai_school_mobile_core/auth/auth_controller.dart';
+import 'package:ai_school_mobile_core/learn/learn_failure.dart';
+import 'package:ai_school_mobile_core/learn/learn_gateway.dart';
+import 'package:ai_school_mobile_core/learn/learn_models.dart';
+import 'package:ai_school_mobile_core/store.dart';
+import 'package:ai_school_mobile_core/upgrade/upgrade_gate.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

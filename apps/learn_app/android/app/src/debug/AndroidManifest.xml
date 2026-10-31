@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The INTERNET permission is required for development. Specifically,
+         the Flutter tool needs it to communicate with the running application
+         to allow setting breakpoints, to provide hot reload, etc.
+    -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Plain http, in debug builds only, so a phone on a USB cable can reach
+         the API on the developer's machine (http://localhost:3001 through
+         `adb reverse`). Android refuses cleartext by default from API 28, and
+         this file is merged into debug builds alone: a release build keeps
+         the default, and config.dart refuses a non-https API_BASE_URL there. -->
+    <application android:usesCleartextTraffic="true"/>
+</manifest>

@@ -268,7 +268,7 @@ jobs:
   mobile:
     name: Mobile analyzes and tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -292,7 +292,7 @@ jobs:
       - name: Generated Flutter tokens match tokens.json
         run: |
           node packages/tokens/scripts/build-dart.mjs
-          if ! git diff --exit-code -- apps/mobile/lib/src/theme/ais_tokens.dart; then
+          if ! git diff --exit-code -- packages/mobile_core/lib/theme/ais_tokens.dart; then
             echo "::error::ais_tokens.dart is stale. Run 'pnpm --filter @ai-school/tokens build:dart' and commit the result."
             exit 1
           fi
@@ -303,27 +303,44 @@ jobs:
       - name: Generate the Dart API client
         run: node scripts/dart-client.mjs
 
+      # Three Dart packages since S4-MOB-07: the shared core, the school apps
+      # and the Learn app, each its own project.
       - name: Get packages
-        working-directory: apps/mobile
-        run: flutter pub get
+        run: |
+          for d in packages/mobile_core apps/mobile apps/learn_app; do
+            (cd "$d" && flutter pub get)
+          done
 
       # The local database's generated code is committed, like the tokens;
       # regenerating and diffing is what stops it drifting from the tables.
+      # It lives in the core with the database.
       - name: Generated Drift code matches the tables
-        working-directory: apps/mobile
+        working-directory: packages/mobile_core
         run: |
           dart run build_runner build
           if ! git diff --exit-code -- lib; then
-            echo "::error::Drift's generated code is stale. Run 'dart run build_runner build' in apps/mobile and commit the result."
+            echo "::error::Drift's generated code is stale. Run 'dart run build_runner build' in packages/mobile_core and commit the result."
             exit 1
           fi
 
-      - name: Analyze
+      - name: Analyze the core
+        working-directory: packages/mobile_core
+        run: flutter analyze
+
+      - name: Analyze the school apps
         working-directory: apps/mobile
         run: flutter analyze
 
-      - name: Test
+      - name: Test the school apps
         working-directory: apps/mobile
+        run: flutter test
+
+      - name: Analyze the Learn app
+        working-directory: apps/learn_app
+        run: flutter analyze
+
+      - name: Test the Learn app
+        working-directory: apps/learn_app
         run: flutter test
 
   dev-stack:

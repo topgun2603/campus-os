@@ -28,7 +28,8 @@ android {
         versionName = flutter.versionName
     }
 
-    // The three apps. Each is its own Play Store listing, so each has its own
+    // The three school apps; the Learn app is apps/learn_app (S4-MOB-07). Each
+    // is its own Play Store listing, so each has its own
     // application id - and they can sit on one phone side by side, which is
     // the case for a teacher who is also a parent.
     //
@@ -56,13 +57,6 @@ android {
             dimension = "app"
             applicationId = "in.aischool.teacher"
             resValue("string", "app_name", "AI School Teacher")
-        }
-        // The learning app on its own (S3-MOB-20). Its own Play listing, so its
-        // own id; the launcher name is a placeholder until the owner names it.
-        create("learn") {
-            dimension = "app"
-            applicationId = "in.aischool.learn"
-            resValue("string", "app_name", "Learn")
         }
     }
 

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../l10n/app_localizations.dart';
-import '../../theme/ais_tokens.dart';
-import '../../ui/kit.dart';
-import '../learn_parts.dart';
-import 'homework_models.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:ai_school_mobile_core/learn/learn_parts.dart';
+import 'package:ai_school_mobile_core/learn/homework/homework_models.dart';
 
 /// One piece of homework in a list: the subject's mark, what it is, when it
 /// is due, and where the pupil is with it - with the score and a bar once

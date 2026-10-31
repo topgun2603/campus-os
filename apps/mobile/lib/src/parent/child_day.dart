@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import '../student/student_widgets.dart' show clockTime;
-import '../ui/kit.dart';
-import 'children.dart';
-import 'parent_failure.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:ai_school_mobile_core/parent/children.dart';
+import 'package:ai_school_mobile_core/parent/parent_failure.dart';
 import 'parent_parts.dart';
 import 'parent_providers.dart';
 

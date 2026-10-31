@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../l10n/app_localizations.dart';
-import '../../theme/ais_tokens.dart';
-import '../../ui/kit.dart';
-import '../learn_parts.dart';
-import '../preview.dart';
-import 'homework_models.dart';
-import 'homework_providers.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:ai_school_mobile_core/learn/learn_parts.dart';
+import 'package:ai_school_mobile_core/learn/preview.dart';
+import 'package:ai_school_mobile_core/learn/homework/homework_models.dart';
+import 'package:ai_school_mobile_core/learn/homework/homework_providers.dart';
 import 'homework_widgets.dart';
 
 /// The teacher's Homework tab: what waits to be marked, first and loud, then

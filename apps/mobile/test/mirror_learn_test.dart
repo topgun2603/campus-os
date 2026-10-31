@@ -1,9 +1,9 @@
-import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/learn/learn_failure.dart';
-import 'package:ai_school_mobile/src/learn/library/library_models.dart';
-import 'package:ai_school_mobile/src/learn/library/library_providers.dart';
-import 'package:ai_school_mobile/src/sync/feed.dart';
-import 'package:ai_school_mobile/src/sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/learn/learn_failure.dart';
+import 'package:ai_school_mobile_core/learn/library/library_models.dart';
+import 'package:ai_school_mobile_core/learn/library/library_providers.dart';
+import 'package:ai_school_mobile_core/sync/feed.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';

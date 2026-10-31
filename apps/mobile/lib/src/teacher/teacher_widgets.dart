@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../l10n/app_localizations.dart';
-import '../sync/sync_providers.dart';
-import '../ui/kit.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'teacher_data.dart';
 
 // Pieces the teacher's three tabs share: the mirror's states said kindly,

@@ -1,13 +1,13 @@
 import 'dart:convert';
 
-import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/learn/learn_failure.dart';
-import 'package:ai_school_mobile/src/learn/learn_files.dart';
-import 'package:ai_school_mobile/src/learn/learn_outbox.dart';
-import 'package:ai_school_mobile/src/learn/practice/practice_gateway.dart';
-import 'package:ai_school_mobile/src/learn/practice/practice_models.dart';
-import 'package:ai_school_mobile/src/sync/local_database.dart';
-import 'package:ai_school_mobile/src/sync/outbox_providers.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/learn/learn_failure.dart';
+import 'package:ai_school_mobile_core/learn/learn_files.dart';
+import 'package:ai_school_mobile_core/learn/learn_outbox.dart';
+import 'package:ai_school_mobile_core/learn/practice/practice_gateway.dart';
+import 'package:ai_school_mobile_core/learn/practice/practice_models.dart';
+import 'package:ai_school_mobile_core/sync/local_database.dart';
+import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

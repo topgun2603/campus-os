@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:ai_school_mobile/src/auth/my_access.dart';
+import 'package:ai_school_mobile_core/auth/my_access.dart';
 import 'package:ai_school_mobile/src/student/homework_due.dart';
 import 'package:ai_school_mobile/src/student/student_failure.dart';
 import 'package:ai_school_mobile/src/student/student_gateway.dart';

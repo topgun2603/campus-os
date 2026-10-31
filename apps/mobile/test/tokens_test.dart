@@ -1,4 +1,4 @@
-import 'package:ai_school_mobile/src/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

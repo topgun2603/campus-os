@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../learn/homework/homework_providers.dart';
-import '../learn/learn_failure.dart';
+import 'package:ai_school_mobile_core/learn/homework/homework_providers.dart';
+import 'package:ai_school_mobile_core/learn/learn_failure.dart';
 import 'student_failure.dart';
 
 /// A piece of homework on the pupil's Today, as the learning screens

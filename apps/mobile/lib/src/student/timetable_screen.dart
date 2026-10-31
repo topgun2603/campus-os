@@ -2,11 +2,11 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../l10n/app_localizations.dart';
-import '../sync/local_first.dart';
-import '../sync/mirror_banner.dart';
-import '../theme/ais_tokens.dart';
-import '../ui/kit.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/sync/local_first.dart';
+import 'package:ai_school_mobile_core/sync/mirror_banner.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'student_insights.dart';
 import 'student_models.dart';
 import 'student_providers.dart';

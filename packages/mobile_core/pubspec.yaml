@@ -1,0 +1,69 @@
+name: ai_school_mobile_core
+description: >-
+  What the school apps (apps/mobile) and the Learn app (apps/learn_app) share:
+  sign-in and the session, the generated API client, the offline outbox and
+  local database, the design tokens and UI kit, the strings in every language,
+  and the course store and lesson player both apps show (S4-MOB-07, ADR-0025).
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Generated from contracts/openapi.json and never committed; `pnpm
+  # mobile:client` produces it (apps/mobile/README.md).
+  ai_school_api:
+    path: ../../contracts/dart
+  built_collection: ^5.1.2
+  built_value: ^8.13.0
+  dio: ^5.11.1
+  # `clock.now()` rather than `DateTime.now()`, so a test can move time.
+  clock: ^1.1.2
+  # The phone's local database (ADR 0011, S3-MOB-02).
+  drift: ^2.34.4
+  sqlite3: ^3.5.2
+  flutter_riverpod: ^3.3.2
+  flutter_secure_storage: ^11.2.0
+  go_router: ^17.5.0
+  intl: ^0.20.2
+  path: ^1.9.0
+  path_provider: ^2.1.5
+  # The course store's checkout (lib/learn/checkout.dart).
+  razorpay_flutter: ^1.4.7
+  video_player: ^2.11.1
+  # The forced-upgrade gate (S3-MOB-09).
+  package_info_plus: ^10.2.2
+  url_launcher: ^6.3.3
+  # Homework attachments (S3-MOB-17).
+  image_picker: ^1.2.4
+  file_picker: ^13.1.0
+  # The outbox sends while the app is closed (S3-MOB-19).
+  workmanager: ^0.10.10
+  # Push (S3-MOB-10), behind lib/push/push_client.dart.
+  firebase_core: ^4.0.0
+  firebase_messaging: ^16.0.0
+  # Text lessons and assignment briefs (S4-MOB-09).
+  flutter_markdown_plus: ^1.0.12
+  flutter_math_fork: ^0.7.4
+  markdown: ^7.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  # Drift's generated code (lib/sync/*.g.dart), committed:
+  #   dart run build_runner build
+  build_runner: ^2.15.1
+  drift_dev: ^2.34.0
+
+flutter:
+  # The strings, from lib/l10n/*.arb (l10n.yaml). The output is committed.
+  generate: true
+  # The bundled faces live here so both apps declare the same files
+  # (packages/ai_school_mobile_core/fonts/...) rather than each keeping a copy.

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../flavor.dart';
-import '../l10n/app_localizations.dart';
-import '../sync/mirror_banner.dart';
-import '../sync/sync_providers.dart';
-import '../theme/ais_tokens.dart';
-import '../ui/kit.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/sync/mirror_banner.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'chat_controller.dart';
 import 'chat_format.dart';
 import 'chat_gateway.dart';

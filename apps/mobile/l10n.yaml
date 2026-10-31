@@ -1,9 +1,0 @@
-# English and Hindi. `flutter pub get` regenerates lib/src/l10n/app_localizations*.dart
-# from the .arb files; the output is committed so a reader sees what a screen
-# says without running the generator.
-arb-dir: lib/src/l10n
-template-arb-file: app_en.arb
-output-dir: lib/src/l10n
-output-localization-file: app_localizations.dart
-output-class: AppLocalizations
-nullable-getter: false

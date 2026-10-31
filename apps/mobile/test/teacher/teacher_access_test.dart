@@ -1,4 +1,4 @@
-import 'package:ai_school_mobile/src/sync/local_database.dart';
+import 'package:ai_school_mobile_core/sync/local_database.dart';
 import 'package:ai_school_mobile/src/teacher/teacher_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

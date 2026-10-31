@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_title_chat_message">नया संदेश</string>
+    <string name="push_body_chat_message">पढ़ने के लिए ऐप खोलें।</string>
+    <string name="push_title_notice">नई सूचना</string>
+    <string name="push_body_notice">स्कूल ने एक सूचना भेजी है। पढ़ने के लिए ऐप खोलें।</string>
+    <string name="push_title_homework">नया होमवर्क</string>
+    <string name="push_body_homework">देखने के लिए ऐप खोलें।</string>
+    <string name="push_title_fee_due">फीस जल्द देय है</string>
+    <string name="push_body_fee_due">विवरण देखने के लिए ऐप खोलें।</string>
+    <string name="push_title_payment_receipt">भुगतान मिल गया</string>
+    <string name="push_body_payment_receipt">आपकी रसीद ऐप में है।</string>
+    <string name="push_title_absence_alert">अनुपस्थिति की सूचना</string>
+    <string name="push_body_absence_alert">आपका बच्चा आज अनुपस्थित दर्ज हुआ है। विवरण के लिए ऐप खोलें।</string>
+    <string name="push_title_pupil_login">आपके बच्चे ने साइन इन किया</string>
+    <string name="push_body_pupil_login">विवरण के लिए ऐप खोलें।</string>
+</resources>

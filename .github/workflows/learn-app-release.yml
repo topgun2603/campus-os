@@ -1,0 +1,70 @@
+# The Learn app's own release (S4-MOB-07, ADR-0025): a tag on the Learn app
+# alone builds it, and nothing the school apps ship rides along or waits.
+#
+#   git tag learn-app-v0.2.0 && git push origin learn-app-v0.2.0
+#
+# The version and build number are apps/learn_app/pubspec.yaml's; the tag
+# must name the same version, so a bundle never claims a version its pubspec
+# does not.
+#
+# The bundle is signed with the debug key until the Play upload key is added
+# to the repository's secrets (android/app/build.gradle.kts says the same);
+# until then it is an artifact to test, not one to upload.
+name: Learn app release
+
+on:
+  push:
+    tags: ['learn-app-v*']
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: Learn app bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # The version CI pins (.github/workflows/ci.yml, the mobile job).
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.41.7
+          cache: true
+
+      - name: The tag names the pubspec's version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          tagged="${GITHUB_REF_NAME#learn-app-v}"
+          declared="$(sed -n 's/^version: \([^+]*\).*/\1/p' apps/learn_app/pubspec.yaml)"
+          if [ "$tagged" != "$declared" ]; then
+            echo "::error::Tag says $tagged; apps/learn_app/pubspec.yaml says $declared."
+            exit 1
+          fi
+
+      - name: Generate the Dart API client
+        run: node scripts/dart-client.mjs
+
+      - name: Get packages
+        working-directory: apps/learn_app
+        run: flutter pub get
+
+      - name: Analyze and test
+        working-directory: apps/learn_app
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Build the app bundle
+        working-directory: apps/learn_app
+        run: flutter build appbundle --flavor learn --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: learn-app-bundle
+          path: apps/learn_app/build/app/outputs/bundle/learnRelease/*.aab
+          retention-days: 30

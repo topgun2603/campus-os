@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ai_school_mobile/src/sync/synced_tables.dart';
+import 'package:ai_school_mobile_core/sync/synced_tables.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The feed is read as JSON rather than through the generated client

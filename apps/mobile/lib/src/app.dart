@@ -2,19 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'auth/auth_controller.dart';
-import 'flavor.dart';
-import 'l10n/app_localizations.dart';
-import 'locale.dart';
+import 'package:ai_school_mobile_core/auth/auth_controller.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/locale.dart';
 import 'push/push_lifecycle.dart';
 import 'router.dart';
 import 'sync/sync_lifecycle.dart';
-import 'theme/theme.dart';
-import 'ui/kit.dart';
-import 'upgrade/update_screen.dart';
-import 'upgrade/upgrade_gate.dart';
+import 'package:ai_school_mobile_core/theme/theme.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:ai_school_mobile_core/upgrade/update_screen.dart';
+import 'package:ai_school_mobile_core/upgrade/upgrade_gate.dart';
 
-/// One of the four apps. Which one is [flavor]; everything else is shared.
+/// One of the three school apps. Which one is [flavor]; everything else is
+/// shared. The Learn app is apps/learn_app (S4-MOB-07).
 class AisApp extends ConsumerStatefulWidget {
   const AisApp({super.key, required this.flavor});
 
@@ -61,8 +62,7 @@ class _AisAppState extends ConsumerState<AisApp> {
     return MaterialApp.router(
       title: widget.flavor.title,
       debugShowCheckedModeBanner: false,
-      // The flavour's accent over the design system: plum, indigo or teal - or,
-      // for the learning app, a brand of its own.
+      // The flavour's accent over the design system: plum, indigo or teal.
       theme: aisTheme(
         Brightness.light,
         accent: widget.flavor.accent,
@@ -73,13 +73,8 @@ class _AisAppState extends ConsumerState<AisApp> {
         accent: widget.flavor.accent,
         brand: widget.flavor.brand,
       ),
-      // The phone decides for the school apps. The learning app is always in
-      // its light look, whatever the phone's dark-mode setting (owner,
-      // 2026-10-28): the dark theme stays defined for when that changes. A
-      // switch in settings can come later; the tokens already carry both.
-      themeMode: widget.flavor == Flavor.learn
-          ? ThemeMode.light
-          : ThemeMode.system,
+      // The phone decides.
+      themeMode: ThemeMode.system,
       // The phone's language unless somebody picked one on sign-in.
       locale: ref.watch(localeProvider).value,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -92,20 +87,14 @@ class _AisAppState extends ConsumerState<AisApp> {
       builder: (context, child) => AisBrand(
         glyph: widget.flavor.glyph,
         child: _UpgradeGateView(
-          // The learning app has no school behind it, so there is no roll to
-          // sync and no school push to receive: running them would only ask
-          // the server for what it must refuse (S3-MOB-21 gives a learner
-          // pushes of their own).
-          child: widget.flavor == Flavor.learn
-              ? (child ?? const SizedBox.shrink())
-              : PushLifecycle(
-                  flavor: widget.flavor,
-                  open: (route) =>
-                      route == '/' ? _router.go(route) : _router.push(route),
-                  navigatorContext: () =>
-                      _router.routerDelegate.navigatorKey.currentContext,
-                  child: SyncLifecycle(child: child ?? const SizedBox.shrink()),
-                ),
+          child: PushLifecycle(
+            flavor: widget.flavor,
+            open: (route) =>
+                route == '/' ? _router.go(route) : _router.push(route),
+            navigatorContext: () =>
+                _router.routerDelegate.navigatorKey.currentContext,
+            child: SyncLifecycle(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
     );

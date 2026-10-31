@@ -1,8 +1,8 @@
 @Tags(['golden'])
 library;
 
-import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/store.dart';
 import 'package:ai_school_mobile/src/student/student_failure.dart';
 import 'package:ai_school_mobile/src/student/student_models.dart';
 import 'package:ai_school_mobile/src/student/student_widgets.dart';

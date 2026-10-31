@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Regenerates the mobile apps' Linux goldens, in Docker, into
- * apps/mobile/test/golden/goldens/linux.
+ * Regenerates one mobile app's Linux goldens, in Docker, into
+ * apps/<app>/test/golden/goldens/linux: the school apps (mobile, the default)
+ * or the Learn app (learn_app), which are separate projects on
+ * packages/mobile_core since S4-MOB-07.
  *
  * Windows and Linux rasterise text differently enough (1-11% of a golden's
  * pixels) that one set cannot serve both, so the apps keep one per platform
@@ -17,7 +19,8 @@
  *
  * Needs contracts/dart generated first (`pnpm mobile:client`).
  *
- * Run: pnpm mobile:goldens
+ * Run: pnpm mobile:goldens            (the school apps)
+ *      pnpm mobile:goldens learn_app  (the Learn app)
  */
 
 import { spawnSync } from 'node:child_process';
@@ -26,7 +29,12 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'apps', 'mobile', 'test', 'golden', 'goldens', 'linux');
+const APP = process.argv[2] ?? 'mobile';
+if (!['mobile', 'learn_app'].includes(APP)) {
+  console.error(`\n  mobile-goldens: no app called ${APP}. Use mobile or learn_app.\n`);
+  process.exit(1);
+}
+const OUT = join(ROOT, 'apps', APP, 'test', 'golden', 'goldens', 'linux');
 const IMAGE = 'ghcr.io/cirruslabs/flutter:3.41.7';
 
 if (!existsSync(join(ROOT, 'contracts', 'dart', 'pubspec.yaml'))) {
@@ -40,11 +48,12 @@ mkdirSync(OUT, { recursive: true });
 // the mount while a daemon holds them.
 const inside = [
   'set -e',
-  'mkdir -p /w/apps /w/contracts',
-  'cd /src/apps && tar --exclude=build --exclude=.dart_tool --exclude=.gradle -cf - mobile | tar -xf - -C /w/apps',
+  'mkdir -p /w/apps /w/contracts /w/packages',
+  `cd /src/apps && tar --exclude=build --exclude=.dart_tool --exclude=.gradle -cf - ${APP} | tar -xf - -C /w/apps`,
+  'cd /src/packages && tar --exclude=.dart_tool -cf - mobile_core | tar -xf - -C /w/packages',
   'cd /src/contracts && tar --exclude=.dart_tool -cf - dart | tar -xf - -C /w/contracts',
   'cd /w/contracts/dart && dart pub get > /dev/null',
-  'cd /w/apps/mobile && flutter pub get > /dev/null',
+  `cd /w/apps/${APP} && flutter pub get > /dev/null`,
   'rm -rf test/golden/goldens/linux',
   'flutter test --update-goldens test/golden',
   'rm -rf /out/* && cp -r test/golden/goldens/linux/. /out/',
@@ -70,4 +79,4 @@ if (result.status !== 0) {
   console.error(`\n  mobile-goldens: docker failed with ${result.status ?? result.error}.\n`);
   process.exit(1);
 }
-console.log('\n  apps/mobile/test/golden/goldens/linux is up to date.\n');
+console.log(`\n  apps/${APP}/test/golden/goldens/linux is up to date.\n`);

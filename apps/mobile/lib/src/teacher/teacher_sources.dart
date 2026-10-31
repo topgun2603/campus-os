@@ -1,9 +1,9 @@
 import 'package:ai_school_api/ai_school_api.dart' as api;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../api.dart';
-import '../learn/homework/homework_models.dart';
-import '../learn/homework/homework_providers.dart';
+import 'package:ai_school_mobile_core/api.dart';
+import 'package:ai_school_mobile_core/learn/homework/homework_models.dart';
+import 'package:ai_school_mobile_core/learn/homework/homework_providers.dart';
 
 // What the teacher's Today shows that the attendance work does not own: the
 // day's lessons (GET /v1/me/timetable) and the homework waiting to be marked

@@ -1,7 +1,7 @@
-import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/l10n/app_localizations.dart';
-import 'package:ai_school_mobile/src/theme/theme.dart';
-import 'package:ai_school_mobile/src/ui/kit.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/theme/theme.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

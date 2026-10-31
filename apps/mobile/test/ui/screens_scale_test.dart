@@ -1,5 +1,5 @@
-import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +11,9 @@ import '../support.dart';
 /// parent who reads at 200% gets taller rows, never a clipped one. An
 /// overflow fails the test with the widget named.
 void main() {
+  // The three school apps; the Learn app's are in apps/learn_app (S4-MOB-07).
+  const schoolApps = [Flavor.parent, Flavor.student, Flavor.teacher];
+
   MemoryKeyValueStore signedIn() =>
       MemoryKeyValueStore({StoreKeys.session: storedSession()});
 
@@ -22,7 +25,7 @@ void main() {
 
   // Every target on each app's home is 48dp and labelled (S3-MOB-18): the
   // kit's own check, on the screens a person actually opens.
-  for (final flavor in Flavor.values) {
+  for (final flavor in schoolApps) {
     testWidgets('${flavor.name} home: every target is 48dp', (tester) async {
       final handle = tester.ensureSemantics();
       phoneSized(tester);
@@ -56,7 +59,7 @@ void main() {
       expect(find.byKey(const Key('school-field')), findsOneWidget);
     });
 
-    for (final flavor in Flavor.values) {
+    for (final flavor in schoolApps) {
       testWidgets('${flavor.name} home at 200% · $language', (tester) async {
         await large(tester);
         await pumpApp(
@@ -70,11 +73,7 @@ void main() {
           ),
           locale: locale,
         );
-        // The learning app's floating bar names its tabs its own way.
-        expect(
-          find.byKey(Key(flavor == Flavor.learn ? 'tab-home' : 'nav-home')),
-          findsOneWidget,
-        );
+        expect(find.byKey(const Key('nav-home')), findsOneWidget);
       });
     }
 
@@ -95,55 +94,6 @@ void main() {
       router.push('/learn/course/${motion.id}');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('buy')), findsOneWidget);
-    });
-  }
-
-  // The learning app's own screens (S3-MOB-20), in its three languages:
-  // Tamil's long words are the ones that find a tight layout.
-  for (final language in ['en', 'hi', 'ta']) {
-    final locale = Locale(language);
-
-    testWidgets('learn welcome and sign-up form at 200% · $language', (
-      tester,
-    ) async {
-      await large(tester);
-      await pumpApp(tester, Flavor.learn, locale: locale);
-      // At this size the sheet is taller than the phone: it scrolls.
-      await tester.ensureVisible(find.byKey(const Key('welcome-start')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('welcome-start')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('adult-confirm')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('adult-confirm')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('phone-send')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('phone-send')), findsOneWidget);
-    });
-
-    testWidgets('learn course and lesson at 200% · $language', (tester) async {
-      await large(tester);
-      await pumpApp(
-        tester,
-        Flavor.learn,
-        store: signedIn(),
-        learn: FakeLearnGateway(
-          catalogueValue: catalogue,
-          entitlementsValue: [held(quadratics.id)],
-        ),
-        locale: locale,
-      );
-      final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
-      // Not held: the price and the buy bar.
-      router.push('/learn/course/${motion.id}');
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('buy')), findsOneWidget);
-      router.push(
-        '/learn/course/${motion.id}/lesson/${lessonOne.contentItemId}',
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('play-pause')), findsOneWidget);
     });
   }
 }

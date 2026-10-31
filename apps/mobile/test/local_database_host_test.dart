@@ -1,14 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ai_school_mobile/src/api.dart';
-import 'package:ai_school_mobile/src/auth/auth_controller.dart';
-import 'package:ai_school_mobile/src/auth/auth_gateway.dart';
-import 'package:ai_school_mobile/src/auth/session.dart';
-import 'package:ai_school_mobile/src/store.dart';
-import 'package:ai_school_mobile/src/sync/local_database.dart';
-import 'package:ai_school_mobile/src/sync/local_database_host.dart';
-import 'package:ai_school_mobile/src/sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/api.dart';
+import 'package:ai_school_mobile_core/auth/auth_controller.dart';
+import 'package:ai_school_mobile_core/auth/auth_gateway.dart';
+import 'package:ai_school_mobile_core/auth/session.dart';
+import 'package:ai_school_mobile_core/store.dart';
+import 'package:ai_school_mobile_core/sync/local_database.dart';
+import 'package:ai_school_mobile_core/sync/local_database_host.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

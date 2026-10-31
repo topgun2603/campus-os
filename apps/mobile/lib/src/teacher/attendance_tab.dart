@@ -5,12 +5,12 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../l10n/app_localizations.dart';
-import '../sync/local_database.dart';
-import '../sync/outbox_providers.dart';
-import '../sync/sync_providers.dart';
-import '../theme/ais_tokens.dart';
-import '../ui/kit.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/sync/local_database.dart';
+import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'register_controller.dart';
 import 'teacher_data.dart';
 import 'teacher_widgets.dart';
@@ -1043,11 +1043,9 @@ class _RemarkSheetState extends State<_RemarkSheet> {
               variant: AisButtonVariant.secondary,
               icon: Icons.delete_outline_rounded,
               expand: true,
-              onPressed: () => Navigator.of(context).pop<RemarkResult>((
-                state: _state,
-                note: '',
-                clear: true,
-              )),
+              onPressed: () => Navigator.of(
+                context,
+              ).pop<RemarkResult>((state: _state, note: '', clear: true)),
             ),
           ],
           const SizedBox(height: AisSpace.loose),
@@ -1055,13 +1053,11 @@ class _RemarkSheetState extends State<_RemarkSheet> {
             key: const Key('remark-done'),
             label: l.done,
             expand: true,
-            onPressed: () => Navigator.of(
-              context,
-            ).pop<RemarkResult>((
-                state: _state,
-                note: _text.text.trim(),
-                clear: false,
-              )),
+            onPressed: () => Navigator.of(context).pop<RemarkResult>((
+              state: _state,
+              note: _text.text.trim(),
+              clear: false,
+            )),
           ),
         ],
       ),

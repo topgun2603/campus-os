@@ -4,18 +4,18 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'src/app.dart';
-import 'src/auth/session_lock.dart';
-import 'src/flavor.dart';
-import 'src/push/firebase_push_client.dart';
-import 'src/push/push_client.dart';
-import 'src/sync/background_sync.dart';
+import 'package:ai_school_mobile_core/auth/session_lock.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/push/firebase_push_client.dart';
+import 'package:ai_school_mobile_core/push/push_client.dart';
+import 'package:ai_school_mobile_core/sync/background_sync.dart';
 
-/// One entry point for all four apps.
+/// One entry point for the three school apps. The Learn app is its own
+/// project, apps/learn_app (S4-MOB-07).
 ///
 ///     flutter run --flavor parent  --dart-define-from-file=env/dev.json
 ///     flutter run --flavor student --dart-define-from-file=env/dev.json
 ///     flutter run --flavor teacher --dart-define-from-file=env/dev.json
-///     flutter run --flavor learn   --dart-define-from-file=env/dev.json
 ///
 /// `--flavor` picks the Android application id and launcher name and reaches
 /// Dart as [appFlavor], so the flavor is chosen in one place, not two.
@@ -50,10 +50,14 @@ Future<void> main() async {
 /// with them: it does, as assets, and shows in the app's licence page.
 Stream<LicenseEntry> _fontLicences() async* {
   const fonts = {
-    'Plus Jakarta Sans': 'assets/fonts/OFL-PlusJakartaSans.txt',
-    'Noto Sans Devanagari': 'assets/fonts/OFL-NotoSansDevanagari.txt',
-    'Noto Sans Tamil': 'assets/fonts/OFL-NotoSansTamil.txt',
-    'JetBrains Mono': 'assets/fonts/OFL-JetBrainsMono.txt',
+    'Plus Jakarta Sans':
+        'packages/ai_school_mobile_core/fonts/OFL-PlusJakartaSans.txt',
+    'Noto Sans Devanagari':
+        'packages/ai_school_mobile_core/fonts/OFL-NotoSansDevanagari.txt',
+    'Noto Sans Tamil':
+        'packages/ai_school_mobile_core/fonts/OFL-NotoSansTamil.txt',
+    'JetBrains Mono':
+        'packages/ai_school_mobile_core/fonts/OFL-JetBrainsMono.txt',
   };
   for (final MapEntry(key: family, value: path) in fonts.entries) {
     yield LicenseEntryWithLineBreaks([

@@ -1,6 +1,6 @@
 import 'package:ai_school_mobile/src/parent/attendance_math.dart';
 import 'package:ai_school_mobile/src/parent/parent_models.dart';
-import 'package:ai_school_mobile/src/ui/attendance_calendar.dart';
+import 'package:ai_school_mobile_core/ui/attendance_calendar.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../parent_fakes.dart';

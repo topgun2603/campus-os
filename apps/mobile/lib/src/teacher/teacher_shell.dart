@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/chat_controller.dart';
-import '../flavor.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
 import '../home/home_parts.dart';
-import '../l10n/app_localizations.dart';
-import '../ui/kit.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import '../learn/learn_tabs.dart';
 import 'attendance_tab.dart';
 import 'class_tab.dart';

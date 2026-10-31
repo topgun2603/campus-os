@@ -3,16 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../l10n/app_localizations.dart';
-import '../sync/mirror_banner.dart';
-import '../theme/ais_tokens.dart';
-import '../ui/kit.dart';
-import 'children.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/sync/mirror_banner.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:ai_school_mobile_core/parent/children.dart';
 import 'fees_pay.dart';
-import 'parent_failure.dart';
+import 'package:ai_school_mobile_core/parent/parent_failure.dart';
 import 'parent_models.dart';
 import 'parent_providers.dart';
 import 'pay_amount_sheet.dart';
+
+// Lives with ParentFailure, in the shared core (S4-MOB-07).
+export 'package:ai_school_mobile_core/parent/parent_failure.dart'
+    show failurePanel;
 
 /// Small pieces the parent's screens share: dates and money in the reader's
 /// language, the states a failed call turns into, and the pay button.
@@ -84,53 +88,6 @@ String percentText(double value) => '${value.round()}%';
 String firstName(String fullName) {
   final parts = fullName.trim().split(RegExp(r'\s+'));
   return parts.isEmpty || parts.first.isEmpty ? fullName : parts.first;
-}
-
-/// What a failed call turns into on screen, by why it failed.
-///
-/// [compact] for a failure inside a card that has other content around it.
-/// [forbidden] names what is not shared with this login; [unavailable] what
-/// will appear here once the school's system offers it.
-Widget failurePanel(
-  BuildContext context,
-  ParentFailure failure, {
-  required VoidCallback onRetry,
-  bool compact = false,
-  String? forbidden,
-  ({String title, String message})? unavailable,
-}) {
-  final l = AppLocalizations.of(context);
-  return switch (failure.kind) {
-    ParentFailureKind.offline => StatePanel(
-      state: ScreenState.offline,
-      title: l.offlineTitle,
-      message: l.parentOfflineNothingSaved,
-      action: l.retry,
-      onAction: onRetry,
-      compact: compact,
-    ),
-    ParentFailureKind.forbidden || ParentFailureKind.notFound => StatePanel(
-      state: ScreenState.noPermission,
-      title: l.noPermissionTitle,
-      message: forbidden ?? l.noPermissionBody,
-      compact: compact,
-    ),
-    ParentFailureKind.unavailable => StatePanel(
-      state: ScreenState.empty,
-      title: unavailable?.title ?? l.parentComingTitle,
-      message: unavailable?.message ?? l.parentComingBody,
-      compact: compact,
-    ),
-    _ => StatePanel(
-      state: ScreenState.error,
-      title: l.parentErrorTitle,
-      message: '${l.errUnknown} ${l.nothingWritten}',
-      traceId: failure.traceId,
-      action: l.retry,
-      onAction: onRetry,
-      compact: compact,
-    ),
-  };
 }
 
 /// The offline strip over content that was fetched earlier and could not be

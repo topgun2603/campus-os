@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../sync/local_first.dart';
-export '../sync/local_first.dart' show FeedCondition;
-import '../sync/local_reads.dart';
-import '../sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/sync/local_first.dart';
+export 'package:ai_school_mobile_core/sync/local_first.dart' show FeedCondition;
+import 'package:ai_school_mobile_core/sync/local_reads.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
 import 'attendance_math.dart';
-import 'parent_failure.dart';
+import 'package:ai_school_mobile_core/parent/parent_failure.dart';
 import 'parent_gateway.dart';
 import 'parent_mirror.dart';
 import 'parent_models.dart';

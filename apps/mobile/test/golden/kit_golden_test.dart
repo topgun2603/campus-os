@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-import 'package:ai_school_mobile/src/flavor.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
 import 'package:ai_school_mobile/src/gallery/gallery_samples.dart';
 import 'package:ai_school_mobile/src/gallery/gallery_sections.dart';
 import 'package:flutter/widgets.dart';
@@ -34,22 +34,6 @@ void main() {
       });
     }
   }
-
-  // The learning app's bar (S4-MOB-02) in Tamil too, whose names run
-  // longest: the 200% bar is where a name would be cut.
-  testWidgets('learn-nav · tamil', (tester) async {
-    final nav = gallerySections.firstWhere((s) => s.id == 'learn-nav');
-    await pumpKit(
-      tester,
-      Builder(builder: (context) => nav.builder(context, GallerySamples.en)),
-      look: Look.light,
-      language: 'ta',
-    );
-    await expectLater(
-      find.byKey(goldenRoot),
-      matchesGoldenFile('goldens/kit/learn-nav.tamil.png'),
-    );
-  });
 
   // The accent is the one thing that differs between the apps: the same
   // shell section in the student's indigo and the teacher's teal.
