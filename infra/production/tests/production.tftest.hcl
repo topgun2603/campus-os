@@ -186,3 +186,116 @@ run "refuses_latest" {
 
   expect_failures = [var.api_image_tag]
 }
+
+# ------------------------------------------------------------------ the LMS
+
+run "no_lms_until_a_domain_is_set" {
+  command = plan
+
+  assert {
+    condition     = length(aws_ecs_service.learn_api) == 0 && length(aws_ecs_service.marketplace) == 0
+    error_message = "Without learn_domain the account runs the school product alone."
+  }
+
+  assert {
+    condition     = length(aws_lb_listener_rule.learn_api) == 0 && length(aws_ecr_repository.learn_api) == 0
+    error_message = "Without learn_domain nothing of the LMS is created."
+  }
+
+  assert {
+    condition     = local.lms_on_learn_api == "false"
+    error_message = "Without learn-api, the school API keeps serving the LMS routes."
+  }
+}
+
+run "the_lms_on_its_own_services_and_hosts" {
+  command = plan
+
+  variables {
+    learn_domain          = "learn.example.in"
+    learn_route53_zone_id = "Z0LEARN"
+    learn_api_image_tag   = "89abcdef0123456789abcdef0123456789abcdef"
+    marketplace_image_tag = "fedcba9876543210fedcba9876543210fedcba98"
+  }
+
+  assert {
+    condition     = length(aws_ecs_service.learn_api) == 1 && length(aws_ecs_service.marketplace) == 1
+    error_message = "learn-api and the marketplace are services of their own."
+  }
+
+  assert {
+    condition     = aws_ecs_service.learn_api[0].desired_count == 2 && aws_ecs_service.marketplace[0].desired_count == 2
+    error_message = "Two of each by default, one per zone."
+  }
+
+  assert {
+    condition     = !aws_ecs_service.learn_api[0].network_configuration[0].assign_public_ip && !aws_ecs_service.marketplace[0].network_configuration[0].assign_public_ip
+    error_message = "LMS tasks must not have public addresses."
+  }
+
+  assert {
+    condition     = aws_ecs_service.learn_api[0].deployment_circuit_breaker[0].rollback && aws_ecs_service.marketplace[0].deployment_circuit_breaker[0].rollback
+    error_message = "A bad LMS image must roll back on its own."
+  }
+
+  assert {
+    condition     = one(one(aws_lb_listener_rule.learn_api[0].condition).host_header).values == toset(["api.learn.example.in"])
+    error_message = "learn-api answers on api.<learn_domain>."
+  }
+
+  assert {
+    condition     = one(one(aws_lb_listener_rule.marketplace[0].condition).host_header).values == toset(["learn.example.in"])
+    error_message = "The marketplace answers on learn_domain."
+  }
+
+  assert {
+    condition     = aws_acm_certificate.learn[0].domain_name == "learn.example.in" && contains(tolist(aws_acm_certificate.learn[0].subject_alternative_names), "api.learn.example.in")
+    error_message = "One certificate carries both LMS names."
+  }
+
+  assert {
+    condition     = length(aws_route53_record.learn) == 2 && length(aws_route53_record.learn_acm_validation) == 2
+    error_message = "With a zone, both names and both validation records are written."
+  }
+
+  assert {
+    condition     = contains(local.marketplace_environment, { name = "API_URL", value = "https://api.learn.example.in" })
+    error_message = "The site calls learn-api, never the school API."
+  }
+
+  assert {
+    condition     = local.lms_on_learn_api == "true"
+    error_message = "With learn-api deployed, the school API stops serving the LMS routes."
+  }
+
+  assert {
+    condition     = aws_ecs_task_definition.marketplace[0].task_role_arn == null
+    error_message = "The site holds no secret and no task role: it reaches data only through learn-api."
+  }
+
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.learn_5xx) == 2 && length(aws_cloudwatch_metric_alarm.learn_unhealthy) == 2 && length(aws_cloudwatch_metric_alarm.learn_cpu) == 2
+    error_message = "Errors, unhealthy tasks and CPU are alarmed for both services."
+  }
+
+  assert {
+    condition     = aws_sns_topic_subscription.learn_alarms_email[0].endpoint == "owner@example.in"
+    error_message = "LMS alarms reach the alert address."
+  }
+
+  assert {
+    condition     = length(aws_cloudwatch_dashboard.learn) == 1
+    error_message = "The LMS has a dashboard."
+  }
+}
+
+run "the_lms_refuses_latest" {
+  command = plan
+
+  variables {
+    learn_domain        = "learn.example.in"
+    learn_api_image_tag = "latest"
+  }
+
+  expect_failures = [var.learn_api_image_tag, var.marketplace_image_tag]
+}

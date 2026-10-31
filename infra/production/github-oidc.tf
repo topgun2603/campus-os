@@ -88,7 +88,13 @@ data "aws_iam_policy_document" "github_ecr" {
       "ecr:PutImage",
       "ecr:UploadLayerPart",
     ]
-    resources = [aws_ecr_repository.api.arn]
+    # The LMS's two repositories too, once learn.tf has made them; the
+    # learn-production-image workflow pushes there (S4-OPS-20).
+    resources = concat(
+      [aws_ecr_repository.api.arn],
+      aws_ecr_repository.learn_api[*].arn,
+      aws_ecr_repository.marketplace[*].arn,
+    )
   }
 }
 

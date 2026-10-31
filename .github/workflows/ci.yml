@@ -209,8 +209,9 @@ jobs:
         run: docker build -f apps/learn/Dockerfile -t ai-school/learn:ci .
 
   # learn-api, the LMS's own API service (S4-API-30, ADR-0025): its own image
-  # from the same codebase. Built and discarded until infra gives it somewhere
-  # to go; ADR-0025 asks that CI build both API services.
+  # from the same codebase. Built and discarded here, so a pull request that
+  # breaks it fails; the image production runs is pushed by
+  # learn-production-image.yml (S4-OPS-20), by hand.
   learn-api-image:
     name: learn-api image builds
     runs-on: ubuntu-latest

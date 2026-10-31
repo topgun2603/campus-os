@@ -1,0 +1,107 @@
+name: LMS production images
+
+# Pushes learn-api and the marketplace site into the production account's
+# ECR (S4-OPS-20, ADR-0025). The LMS's own release, apart from the school
+# API's (production-image.yml): an LMS build never waits on a school one, and
+# never rides along with it.
+#
+# The same gate as the school API's image: run by hand, in the `production`
+# GitHub environment, whose required reviewers approve before the IAM role in
+# infra/production/github-oidc.tf can be assumed, and from main only.
+#
+# Pushing deploys nothing. The task definitions name one commit each, and
+# changing them is
+#   terraform apply -var learn_api_image_tag=<sha> -var marketplace_image_tag=<sha>
+# in infra/production - an owner's decision, with a plan in front of them.
+#
+# Until the LMS exists in that account this stops at its first step: the
+# PRODUCTION_LEARN_API_ECR_REPOSITORY and PRODUCTION_MARKETPLACE_ECR_REPOSITORY
+# repository variables come from infra/production's learn_ecr_repositories
+# output, which is null until learn_domain is set.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: learn-production-image
+  cancel-in-progress: false
+
+jobs:
+  push:
+    name: Build and push the LMS images
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: production
+
+    permissions:
+      contents: read
+      id-token: write
+
+    strategy:
+      # One image failing does not cancel the other's push; the apply that
+      # follows names both shas, so a half-pushed pair is simply not deployed.
+      fail-fast: false
+      matrix:
+        include:
+          - image: learn-api
+            dockerfile: learn-api.Dockerfile
+            repository_var: PRODUCTION_LEARN_API_ECR_REPOSITORY
+            tf_var: learn_api_image_tag
+          - image: marketplace
+            dockerfile: apps/learn/Dockerfile
+            repository_var: PRODUCTION_MARKETPLACE_ECR_REPOSITORY
+            tf_var: marketplace_image_tag
+
+    steps:
+      # Values reach the shell through env rather than being pasted into the
+      # script, so a branch name cannot become a command.
+      - name: The LMS is configured, and this is main
+        env:
+          ROLE_ARN: ${{ vars.PRODUCTION_AWS_ROLE_ARN }}
+          REPOSITORY: ${{ vars[matrix.repository_var] }}
+          REPOSITORY_VAR: ${{ matrix.repository_var }}
+          REF: ${{ github.ref }}
+        run: |
+          if [ -z "$ROLE_ARN" ] || [ -z "$REPOSITORY" ]; then
+            echo "::error::PRODUCTION_AWS_ROLE_ARN and $REPOSITORY_VAR are not set. They are outputs of infra/production once learn_domain is set. See infra/production/README.md."
+            exit 1
+          fi
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Production images are built from main only. This run is on $REF."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.PRODUCTION_AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Sign in to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # The sha tag only: the repositories' tags are immutable.
+      - name: Build and push ${{ matrix.image }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ vars[matrix.repository_var] }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - name: What to do next
+        env:
+          REPOSITORY: ${{ vars[matrix.repository_var] }}
+          SHA: ${{ github.sha }}
+          TF_VAR_NAME: ${{ matrix.tf_var }}
+        run: |
+          echo "Pushed $REPOSITORY:$SHA"
+          echo "Nothing is running it yet. To deploy, in infra/production:"
+          echo "  terraform plan  -var $TF_VAR_NAME=$SHA"
+          echo "  terraform apply -var $TF_VAR_NAME=$SHA"

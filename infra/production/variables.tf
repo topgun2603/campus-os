@@ -337,3 +337,101 @@ variable "redis_node_count" {
     error_message = "One to three nodes. Chat events are pub/sub; more is not more capacity."
   }
 }
+
+# ------------------------------------------------------------------ the LMS
+
+/*
+ * The LMS on its own (S4-OPS-20, ADR-0025): learn-api and the marketplace
+ * site, deployed apart from the school API so that neither's release can take
+ * the other down. Nothing in learn.tf exists until this is set: the school
+ * product runs alone without it, and setting it is the decision to launch the
+ * LMS in this account.
+ *
+ * The site answers on the domain itself and learn-api on api.<domain>; both
+ * names are on one certificate, served by the same load balancer as the
+ * school API, so the LMS costs no second load balancer.
+ */
+variable "learn_domain" {
+  description = "The LMS site's domain, e.g. learn.example.in; learn-api is api.<it>. null leaves the LMS out of this account."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.learn_domain == null || can(regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$", var.learn_domain))
+    error_message = "learn_domain must be a lower-case hostname such as learn.example.in, or null."
+  }
+}
+
+variable "learn_route53_zone_id" {
+  description = "Hosted zone for learn_domain, if its DNS is in Route 53 in this account. null means records are added by hand."
+  type        = string
+  default     = null
+}
+
+/*
+ * Commit shas, as for the API, pushed by the learn-production-image workflow.
+ * Required once learn_domain is set; ignored while it is not.
+ */
+variable "learn_api_image_tag" {
+  description = "The 40-character git sha of the learn-api image to run."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.learn_domain == null || can(regex("^[0-9a-f]{40}$", coalesce(var.learn_api_image_tag, "-")))
+    error_message = "With learn_domain set, learn_api_image_tag must be a full 40-character commit sha."
+  }
+}
+
+variable "marketplace_image_tag" {
+  description = "The 40-character git sha of the marketplace site image to run."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.learn_domain == null || can(regex("^[0-9a-f]{40}$", coalesce(var.marketplace_image_tag, "-")))
+    error_message = "With learn_domain set, marketplace_image_tag must be a full 40-character commit sha."
+  }
+}
+
+# Two of each, one per zone, as for the API; 0 for the first apply, before the
+# images are pushed.
+variable "learn_api_desired_count" {
+  description = "learn-api tasks behind the load balancer."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.learn_api_desired_count >= 0 && var.learn_api_desired_count <= 8
+    error_message = "Between 0 and 8."
+  }
+}
+
+variable "marketplace_desired_count" {
+  description = "Marketplace site tasks behind the load balancer."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.marketplace_desired_count >= 0 && var.marketplace_desired_count <= 8
+    error_message = "Between 0 and 8."
+  }
+}
+
+variable "learn_task_cpu" {
+  description = "Fargate CPU units per learn-api and marketplace task. 256 = 0.25 vCPU."
+  type        = number
+  default     = 256
+}
+
+variable "learn_task_memory" {
+  description = "Fargate memory (MiB) per learn-api and marketplace task."
+  type        = number
+  default     = 512
+}
+
+variable "marketplace_name" {
+  description = "The marketplace's display name until the owner chooses one."
+  type        = string
+  default     = "Learn"
+}
