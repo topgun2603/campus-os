@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { OpenLearningModule } from '../open/open.module';
+import { MarketAnalyticsController } from './analytics.controller';
+import { MarketAnalyticsService } from './analytics.service';
 import { MarketController } from './market.controller';
 import { MarketService } from './market.service';
 import { CreatorReviewsController, PlatformReviewsController, PurchaseReviewController } from './reviews.controller';
@@ -11,7 +13,7 @@ import { ReviewsService } from './reviews.service';
  */
 @Module({
   imports: [OpenLearningModule],
-  controllers: [MarketController, PurchaseReviewController, CreatorReviewsController, PlatformReviewsController],
-  providers: [MarketService, ReviewsService],
+  controllers: [MarketController, PurchaseReviewController, CreatorReviewsController, PlatformReviewsController, MarketAnalyticsController],
+  providers: [MarketService, ReviewsService, MarketAnalyticsService],
 })
 export class MarketModule {}

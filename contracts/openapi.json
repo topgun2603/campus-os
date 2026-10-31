@@ -1081,6 +1081,162 @@
         },
         "type": "object"
       },
+      "AnalyticsCompletion": {
+        "properties": {
+          "learners": {
+            "description": "Learners on the period’s purchases. Null when 1 to 4.",
+            "nullable": true,
+            "type": "number"
+          },
+          "rateBp": {
+            "description": "Of those, watched 90% or more, in basis points. Null under 5 learners.",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "AnalyticsPoint": {
+        "properties": {
+          "bucket": {
+            "description": "The bucket’s first day, India time.",
+            "example": "2026-10-01",
+            "type": "string"
+          },
+          "commissionPaise": {
+            "type": "number"
+          },
+          "grossPaise": {
+            "type": "number"
+          },
+          "orders": {
+            "type": "number"
+          },
+          "refundsPaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "bucket",
+          "orders",
+          "grossPaise",
+          "refundsPaise",
+          "commissionPaise"
+        ],
+        "type": "object"
+      },
+      "AnalyticsRefunds": {
+        "properties": {
+          "declined": {
+            "type": "number"
+          },
+          "dispute": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundRoute"
+              }
+            ],
+            "description": "Outside it: decided by AI School."
+          },
+          "open": {
+            "description": "Disputes still waiting for a decision.",
+            "type": "number"
+          },
+          "policy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundRoute"
+              }
+            ],
+            "description": "Inside the promise: refunded at once."
+          }
+        },
+        "required": [
+          "policy",
+          "dispute",
+          "open",
+          "declined"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSignups": {
+        "properties": {
+          "adults": {
+            "description": "Adults who signed up. Null when 1 to 4.",
+            "nullable": true,
+            "type": "number"
+          },
+          "children": {
+            "description": "Children added by their parents.",
+            "nullable": true,
+            "type": "number"
+          },
+          "creators": {
+            "description": "Creators whose first course went on the shelf.",
+            "nullable": true,
+            "type": "number"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SignupPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "series"
+        ],
+        "type": "object"
+      },
+      "AnalyticsTotals": {
+        "properties": {
+          "commissionPaise": {
+            "description": "The platform’s commission on the period’s sales, less the commission on its refunds.",
+            "type": "number"
+          },
+          "commissionTaxPaise": {
+            "description": "GST on that commission, net of refunds.",
+            "type": "number"
+          },
+          "creator": {
+            "$ref": "#/components/schemas/SellerKindTotals"
+          },
+          "grossPaise": {
+            "description": "GMV: what learners paid in the period, tax included.",
+            "type": "number"
+          },
+          "netPaise": {
+            "description": "Gross less refunds.",
+            "type": "number"
+          },
+          "orders": {
+            "description": "Purchases paid in the period.",
+            "type": "number"
+          },
+          "refundCount": {
+            "type": "number"
+          },
+          "refundsPaise": {
+            "description": "Refunded in the period, tax included - whenever the purchase was paid.",
+            "type": "number"
+          },
+          "school": {
+            "$ref": "#/components/schemas/SellerKindTotals"
+          }
+        },
+        "required": [
+          "orders",
+          "grossPaise",
+          "refundsPaise",
+          "refundCount",
+          "netPaise",
+          "commissionPaise",
+          "commissionTaxPaise",
+          "school",
+          "creator"
+        ],
+        "type": "object"
+      },
       "AnswerSheetQuestion": {
         "properties": {
           "confidence": {
@@ -19357,6 +19513,83 @@
         ],
         "type": "object"
       },
+      "MarketAnalytics": {
+        "properties": {
+          "completion": {
+            "$ref": "#/components/schemas/AnalyticsCompletion"
+          },
+          "creators": {
+            "description": "At most 20 creators, by what learners paid.",
+            "items": {
+              "$ref": "#/components/schemas/MarketCreatorSales"
+            },
+            "type": "array"
+          },
+          "from": {
+            "type": "string"
+          },
+          "period": {
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "type": "string"
+          },
+          "refunds": {
+            "$ref": "#/components/schemas/AnalyticsRefunds"
+          },
+          "series": {
+            "description": "Every bucket in the range, empty ones as zero.",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPoint"
+            },
+            "type": "array"
+          },
+          "signups": {
+            "$ref": "#/components/schemas/AnalyticsSignups"
+          },
+          "suppressBelow": {
+            "description": "Counts of people from 1 to this less one are withheld as null.",
+            "type": "number"
+          },
+          "to": {
+            "type": "string"
+          },
+          "topByCompletion": {
+            "description": "At most 10 with 5 learners or more, by completion.",
+            "items": {
+              "$ref": "#/components/schemas/TopCourse"
+            },
+            "type": "array"
+          },
+          "topBySales": {
+            "description": "At most 10, by what learners paid.",
+            "items": {
+              "$ref": "#/components/schemas/TopCourse"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AnalyticsTotals"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "period",
+          "suppressBelow",
+          "totals",
+          "series",
+          "signups",
+          "topBySales",
+          "topByCompletion",
+          "completion",
+          "refunds",
+          "creators"
+        ],
+        "type": "object"
+      },
       "MarketCategory": {
         "properties": {
           "courseCount": {
@@ -19538,6 +19771,34 @@
           "bio",
           "subjects",
           "photoVersion"
+        ],
+        "type": "object"
+      },
+      "MarketCreatorSales": {
+        "properties": {
+          "commissionPaise": {
+            "type": "number"
+          },
+          "grossPaise": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "number"
+          },
+          "sellerTenantId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sellerTenantId",
+          "name",
+          "orders",
+          "grossPaise",
+          "commissionPaise"
         ],
         "type": "object"
       },
@@ -26547,6 +26808,21 @@
         ],
         "type": "object"
       },
+      "RefundRoute": {
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "paise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count",
+          "paise"
+        ],
+        "type": "object"
+      },
       "RegisterDevice": {
         "properties": {
           "appFlavour": {
@@ -28380,6 +28656,22 @@
         ],
         "type": "object"
       },
+      "SellerKindTotals": {
+        "properties": {
+          "grossPaise": {
+            "description": "Paid, tax included, in paise.",
+            "type": "number"
+          },
+          "orders": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "orders",
+          "grossPaise"
+        ],
+        "type": "object"
+      },
       "SendMessage": {
         "properties": {
           "aboutId": {
@@ -29548,6 +29840,30 @@
         },
         "required": [
           "sealedUntil"
+        ],
+        "type": "object"
+      },
+      "SignupPoint": {
+        "properties": {
+          "adults": {
+            "description": "Null when 1 to 4: withheld.",
+            "nullable": true,
+            "type": "number"
+          },
+          "bucket": {
+            "type": "string"
+          },
+          "children": {
+            "nullable": true,
+            "type": "number"
+          },
+          "creators": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "bucket"
         ],
         "type": "object"
       },
@@ -32597,6 +32913,47 @@
           "accessToken",
           "refreshToken",
           "expiresIn"
+        ],
+        "type": "object"
+      },
+      "TopCourse": {
+        "properties": {
+          "completionBp": {
+            "description": "Learners who watched 90% or more, in basis points. Null under 5 learners.",
+            "nullable": true,
+            "type": "number"
+          },
+          "entryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "grossPaise": {
+            "type": "number"
+          },
+          "orders": {
+            "type": "number"
+          },
+          "sellerKind": {
+            "enum": [
+              "school",
+              "creator"
+            ],
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entryId",
+          "title",
+          "sellerName",
+          "sellerKind",
+          "orders",
+          "grossPaise"
         ],
         "type": "object"
       },
@@ -54709,6 +55066,75 @@
           }
         ],
         "summary": "Approve, ask for information, reject or suspend a creator’s KYC",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/analytics": {
+      "get": {
+        "description": "From copies in the open tenant only. GMV is what learners paid, tax included; refunds count in the period they were made, whenever the purchase was paid; commission is net of the commission on refunds. A school’s own in-school sales are not marketplace sales and are not here. A count of people from 1 to 4 is withheld as null; money never is.",
+        "operationId": "getMarketAnalytics",
+        "parameters": [
+          {
+            "description": "First day, India time, inclusive. 29 days before `to` when left out.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-10-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day, India time, inclusive. Today when left out.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-10-30",
+              "type": "string"
+            }
+          },
+          {
+            "description": "How the series is bucketed. Day when left out.",
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketAnalytics"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Malformed dates, from after to, or more than 366 days."
+          },
+          "403": {
+            "description": "Not a platform operator holding marketplace_analytics."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Marketplace sales, commission, refunds, signups, top courses, completion and creators’ sales for a period",
         "tags": [
           "platform"
         ]

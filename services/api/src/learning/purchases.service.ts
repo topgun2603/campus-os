@@ -769,13 +769,13 @@ export class PurchasesService {
    * actor in the seller's audit trail is "an open learner", with no name
    * (owner decision C6).
    */
-  async openForNetwork(input: NetworkOpening): Promise<CourseCheckout> {
+  async openForNetwork(input: NetworkOpening): Promise<CourseCheckout & { commissionPaise: number; commissionTaxPaise: number }> {
     const context = {
       tenantId: input.sellerTenantId,
       actorLabel: 'An open learner (network sale)',
       requestId: input.requestId,
     };
-    return runInTenantContext(context, () =>
+    const checkout = await runInTenantContext(context, () =>
       this.open(input.sellerTenantId, input.buyerRef, input.courseId, {
         kind: 'network',
         studentId: null,
@@ -787,6 +787,20 @@ export class PurchasesService {
         commission: input.commission,
       }, { pricePaise: input.shownPricePaise, gstRateBp: input.shownGstRateBp }),
     );
+    // The platform's take as the order fixed it, for the learner's copy in the
+    // open tenant - which the platform's analytics read (S4-API-18).
+    const fixed = await this.db.withTenant(input.sellerTenantId, async (client) => {
+      const { rows } = await client.query<{ commission_paise: string; commission_tax_paise: string }>(
+        'SELECT commission_paise, commission_tax_paise FROM course_order WHERE id = $1',
+        [checkout.purchaseId],
+      );
+      return rows[0];
+    });
+    return {
+      ...checkout,
+      commissionPaise: Number(fixed?.commission_paise ?? 0),
+      commissionTaxPaise: Number(fixed?.commission_tax_paise ?? 0),
+    };
   }
 
   // ---------------------------------------------------------------- refunds

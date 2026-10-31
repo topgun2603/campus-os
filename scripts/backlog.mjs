@@ -45,9 +45,17 @@ const C = process.stdout.isTTY
   ? { d: '\x1b[2m', b: '\x1b[1m', g: '\x1b[32m', y: '\x1b[33m', r: '\x1b[31m', c: '\x1b[36m', x: '\x1b[0m' }
   : { d: '', b: '', g: '', y: '', r: '', c: '', x: '' };
 
+/*
+ * execSync keeps 1 MB of output by default and throws past it. The messages on
+ * main passed 1 MB on 2026-10-30, the log read fell back to '', and `status`
+ * reported 0 of 433 items shipped. 256 MB is far more than this history will
+ * ever need; doneIds() also refuses an empty read rather than trusting it.
+ */
+const MAX_OUTPUT = 256 * 1024 * 1024;
+
 function sh(cmd, fallback = '') {
   try {
-    return execSync(cmd, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execSync(cmd, { cwd: ROOT, encoding: 'utf8', maxBuffer: MAX_OUTPUT, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {
     return fallback;
   }
@@ -104,6 +112,10 @@ function doneIds() {
    * A CI checkout is a detached HEAD with neither ref, and falls through to
    * HEAD rather than reporting an empty set, which would silently claim
    * nothing had ever shipped.
+   *
+   * For the same reason a log that cannot be read is an error, not an empty
+   * history: the 1 MB output limit once turned every item back to not started
+   * without a word.
    */
   const refs = ['main', 'origin/main'].filter((ref) =>
     sh(`git rev-parse --verify --quiet ${ref}`),
@@ -111,7 +123,8 @@ function doneIds() {
   if (!refs.length) refs.push('HEAD');
   const found = new Set();
   for (const ref of refs) {
-    const log = sh(`git log ${ref} --pretty=format:%B`, '');
+    const log = sh(`git log ${ref} --pretty=format:%B`, null);
+    if (log === null) fail(`Could not read the history of ${ref}, so nothing can be reported as shipped.`);
     for (const line of log.split('\n')) {
       const m = line.match(/^\s*Item:\s*(S[1-4]-[A-Z]{2,3}-\d{2})\s*$/);
       if (m) found.add(m[1]);
@@ -127,8 +140,16 @@ function doneIds() {
  * `git branch --merged` cannot see that it is finished. Without a prune, every
  * branch GitHub deleted on merge lingers locally and its item reports as in
  * flight forever. Network failure is fine; the report is merely stale then.
+ *
+ * A shallow clone is deepened first. Cloud sessions start with the last fifty
+ * commits, and every item that shipped before them read as not started:
+ * `start` refused ten of twelve unblocked items on 2026-10-30. The full
+ * history is a few hundred commits, so fetching it costs nothing.
  */
 function refresh() {
+  if (sh('git rev-parse --is-shallow-repository') === 'true') {
+    sh('git fetch --unshallow --quiet origin');
+  }
   sh('git fetch --prune --quiet origin');
 }
 

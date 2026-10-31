@@ -25,6 +25,8 @@ import { ShortsReviewScreen } from '../platform/ShortsReviewScreen.js';
 import { apiShortsSource } from '../platform/shorts.source.js';
 import { CommunityScreen } from '../platform/CommunityScreen.js';
 import { apiCommunitySource } from '../platform/community.source.js';
+import { MarketplaceScreen } from '../platform/MarketplaceScreen.js';
+import { apiMarketplaceSource } from '../platform/marketplace.source.js';
 import { apiPreviewPlayerSource } from '../platform/preview.source.js';
 import { useStrings } from '../i18n/context.js';
 import { useMemo } from 'react';
@@ -746,6 +748,14 @@ const shortsReviewRoute = createRoute({
 });
 
 const communitySource = apiCommunitySource(api);
+const marketplaceSource = apiMarketplaceSource(api);
+
+/** The marketplace's numbers (S4-WEB-16), on the marketplace_analytics cell. */
+const marketplaceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/marketplace',
+  component: () => <MarketplaceScreen source={marketplaceSource} />,
+});
 
 /** Reviews and reported doubts (S4-WEB-23), on the market_moderation cell. */
 const communityRoute = createRoute({
@@ -1134,6 +1144,7 @@ export const routeTree = rootRoute.addChildren([
   reviewsRoute,
   shortsReviewRoute,
   communityRoute,
+  marketplaceRoute,
   disputesRoute,
   creatorsRoute,
   creatorProfileRoute,
