@@ -5058,6 +5058,17 @@
         "S4-WEB-20"
       ],
       "notes": "Owner, 2026-10-28: shadcn is not followed in many places. docs/design/README.md row 13: fees, finance (invoices), certificates, audit, approvals, platform ops and sign-in still render the old components/ family (Button, Pill, Select, Screen/ScreenState, Skeleton family, DataTable/Pagination). Move each onto apps/console/src/ui (shadcn: Button, Badge, Select, Table, Tabs, Dialog, Sheet, Skeleton), delete the old components nothing draws any more, and update row 13. Also open every screen in the rail as the principal and fix any that never leaves its loading skeleton (Library did on 2026-10-28) or shows an empty page where the seeded year has data. Registered as S4-WEB-24 on 2026-10-28 and renumbered on 2026-10-30, because main had meanwhile given S4-WEB-24 to other work."
+    },
+    {
+      "id": "S4-WEB-30",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Sign-in as a Diwali night: a glowing rangoli on the school's ink, the greeting in English, Tamil and Hindi, and the form on a white card",
+      "deps": [
+        "S4-WEB-28"
+      ],
+      "notes": "Owner, 2026-10-31: chose R4 'Diwali night' from the sign-in mockups (Design canvas, file RangoliDiwali.dc.html) over eleven others, for the console sign-in and the public landing page (the landing page is S4-PUB-26). The page is the ink surface with a glow, so an accent palette repaints it; a rangoli of two matched rings of sixteen petals and eight lamps sits in the left half, drawn from the tint on-rail colours; the right column stacks Welcome / வணக்கம் / स्वागत है above the pitch and a white card holding the existing form unchanged in behaviour. The owner rejected a first cut where the greeting lay over the petals and the rings had 16 and 12 petals, so the greeting never overlaps the rangoli at any width and both rings keep the same count. The greeting is trilingual by design and is not a locale: the console ships English and Hindi, and Tamil is a greeting here, not a third language switch. S4-WEB-29 was taken by a remote branch, hence 30."
     }
   ]
 }

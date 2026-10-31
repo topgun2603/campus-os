@@ -348,7 +348,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 142 items, 372 engineer-days
+Weeks 15-22 - 143 items, 374 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -496,3 +496,4 @@ Weeks 15-22 - 142 items, 372 engineer-days
 | `S4-WEB-26` | WEB | 4 | Dashboard: real content in the reference look, no stock photo or quote, waiting-on-you includes pending leave | S4-WEB-20 |
 | `S4-WEB-27` | WEB | 5 | Calendars and schedules on shadcn: school calendar, events, timetable and every date picker, showing real content | S4-WEB-20 |
 | `S4-WEB-28` | WEB | 6 | The legacy screens move to shadcn: fees, finance, certificates, audit, approvals, platform ops, sign-in; every rail screen loads real content | S4-WEB-20 |
+| `S4-WEB-30` | WEB | 2 | Sign-in as a Diwali night: a glowing rangoli on the school's ink, the greeting in English, Tamil and Hindi, and the form on a white card | S4-WEB-28 |
