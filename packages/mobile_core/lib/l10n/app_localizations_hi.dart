@@ -5731,4 +5731,132 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get shortsLikeFailed => 'पसंद सहेजी नहीं गई। फिर कोशिश करें।';
+
+  @override
+  String get crewDutyTitle => 'बस ड्यूटी';
+
+  @override
+  String crewDutyRunning(String code) {
+    return 'ट्रिप चल रही है · $code';
+  }
+
+  @override
+  String crewDutyRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'आज $count रूट',
+      one: 'आज 1 रूट',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get crewOpen => 'खोलें';
+
+  @override
+  String get crewWhichWay => 'किस ओर?';
+
+  @override
+  String get crewToSchool => 'स्कूल की ओर';
+
+  @override
+  String get crewFromSchool => 'घर की ओर';
+
+  @override
+  String get crewStart => 'ट्रिप शुरू करें';
+
+  @override
+  String get crewEnd => 'ट्रिप ख़त्म करें';
+
+  @override
+  String get crewEndTitle => 'यह ट्रिप ख़त्म करें?';
+
+  @override
+  String get crewEndBody =>
+      'बस माता-पिता के नक्शे से हट जाएगी। जो जगहें अभी नहीं भेजी गईं, वे फिर भी जाएँगी।';
+
+  @override
+  String get crewKeepGoing => 'जारी रखें';
+
+  @override
+  String get crewExplainTitle => 'बस की जगह साझा करें';
+
+  @override
+  String get crewExplainBody =>
+      'ट्रिप चलने तक स्कूल और बच्चों के माता-पिता देख सकते हैं कि बस कहाँ है। सिर्फ़ ट्रिप शुरू से ट्रिप ख़त्म तक, काम के बाद कभी नहीं।';
+
+  @override
+  String get crewAllow => 'लोकेशन की अनुमति दें';
+
+  @override
+  String get crewBlocked =>
+      'इस ऐप के लिए लोकेशन बंद है। बस की जगह साझा करने के लिए फ़ोन की सेटिंग में इसे चालू करें।';
+
+  @override
+  String get crewServiceOff =>
+      'फ़ोन की लोकेशन बंद है। बस की जगह साझा करने के लिए इसे चालू करें।';
+
+  @override
+  String get crewOpenSettings => 'सेटिंग खोलें';
+
+  @override
+  String get crewSharingOn => 'बस की जगह साझा हो रही है';
+
+  @override
+  String get crewSharingWaiting => 'फ़ोन की जगह का इंतज़ार…';
+
+  @override
+  String get crewNotificationTitle => 'बस की जगह साझा हो रही है';
+
+  @override
+  String get crewNotificationText => 'ट्रिप ख़त्म करने तक';
+
+  @override
+  String get crewStops => 'स्टॉप';
+
+  @override
+  String get crewBoard => 'चढ़ा';
+
+  @override
+  String get crewAlight => 'उतरा';
+
+  @override
+  String get crewNoPupils => 'यहाँ कोई बच्चा नहीं चढ़ता';
+
+  @override
+  String crewQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बदलाव अभी नहीं भेजे गए। नेटवर्क मिलते ही जाएँगे।',
+      one: '1 बदलाव अभी नहीं भेजा गया। नेटवर्क मिलते ही जाएगा।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get crewNoRoutesTitle => 'आज कोई बस ड्यूटी नहीं';
+
+  @override
+  String get crewNoRoutesBody =>
+      'आप किसी रूट पर नहीं हैं। ट्रांसपोर्ट ऑफ़िस आपको रूट पर लगाता है।';
+
+  @override
+  String get crewFailedTitle => 'रूट लोड नहीं हो सका';
+
+  @override
+  String get crewFailedBody =>
+      'कुछ भी बदला नहीं गया। नेटवर्क मिलने पर फिर कोशिश करें।';
+
+  @override
+  String get crewOfflineBody =>
+      'फ़ोन के एक बार जुड़ते ही बच्चे दिखेंगे। ट्रिप और टैप सहेजे जाते हैं और बाद में भेजे जाते हैं।';
+
+  @override
+  String get crewNotYours =>
+      'आज यह रूट आपका नहीं है। ट्रांसपोर्ट ऑफ़िस देख सकता है कि इस पर कौन है।';
+
+  @override
+  String get crewTryAgain => 'फिर कोशिश करें';
 }

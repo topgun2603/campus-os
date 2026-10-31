@@ -5770,4 +5770,132 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortsLikeFailed => 'The like did not save. Try again.';
+
+  @override
+  String get crewDutyTitle => 'Bus duty';
+
+  @override
+  String crewDutyRunning(String code) {
+    return 'Trip running · $code';
+  }
+
+  @override
+  String crewDutyRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count routes today',
+      one: '1 route today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get crewOpen => 'Open';
+
+  @override
+  String get crewWhichWay => 'Which way?';
+
+  @override
+  String get crewToSchool => 'To school';
+
+  @override
+  String get crewFromSchool => 'Home';
+
+  @override
+  String get crewStart => 'Start trip';
+
+  @override
+  String get crewEnd => 'End trip';
+
+  @override
+  String get crewEndTitle => 'End this trip?';
+
+  @override
+  String get crewEndBody =>
+      'The bus leaves the parents\' map. Positions not sent yet still go.';
+
+  @override
+  String get crewKeepGoing => 'Keep going';
+
+  @override
+  String get crewExplainTitle => 'Share where the bus is';
+
+  @override
+  String get crewExplainBody =>
+      'While a trip runs, the school and the pupils\' parents see where the bus is. Only between Start trip and End trip, never after work.';
+
+  @override
+  String get crewAllow => 'Allow location';
+
+  @override
+  String get crewBlocked =>
+      'Location is turned off for this app. Turn it on in the phone\'s settings to share the bus.';
+
+  @override
+  String get crewServiceOff =>
+      'The phone\'s location is switched off. Turn it on to share the bus.';
+
+  @override
+  String get crewOpenSettings => 'Open settings';
+
+  @override
+  String get crewSharingOn => 'Sharing the bus\'s position';
+
+  @override
+  String get crewSharingWaiting => 'Waiting for the phone\'s position…';
+
+  @override
+  String get crewNotificationTitle => 'Sharing the bus\'s position';
+
+  @override
+  String get crewNotificationText => 'Until you end the trip';
+
+  @override
+  String get crewStops => 'Stops';
+
+  @override
+  String get crewBoard => 'Boarded';
+
+  @override
+  String get crewAlight => 'Dropped';
+
+  @override
+  String get crewNoPupils => 'No pupils board here';
+
+  @override
+  String crewQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes not sent yet. They go when there is signal.',
+      one: '1 change not sent yet. It goes when there is signal.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get crewNoRoutesTitle => 'No bus duty today';
+
+  @override
+  String get crewNoRoutesBody =>
+      'You are not on a route. The transport office puts you on one.';
+
+  @override
+  String get crewFailedTitle => 'Could not load the route';
+
+  @override
+  String get crewFailedBody =>
+      'Nothing was changed. Try again when the phone has signal.';
+
+  @override
+  String get crewOfflineBody =>
+      'The pupils show once the phone has connected. A trip and its taps are kept and sent later.';
+
+  @override
+  String get crewNotYours =>
+      'This route is not yours today. The transport office can check who crews it.';
+
+  @override
+  String get crewTryAgain => 'Try again';
 }

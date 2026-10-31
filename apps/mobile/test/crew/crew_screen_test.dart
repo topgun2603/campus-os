@@ -1,0 +1,257 @@
+
+import 'package:ai_school_mobile/src/crew/location_source.dart';
+import 'package:ai_school_mobile/src/crew/crew_controller.dart';
+import 'package:ai_school_mobile_core/auth/my_access.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ai_school_mobile_core/transport/crew.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../student_fakes.dart';
+import '../support.dart';
+import '../teacher/teacher_support.dart';
+import 'crew_fakes.dart';
+
+/// Bus crew mode on the screen (S4-MOB-14): Bus duty on the teacher's Today
+/// for a person who crews a route and for nobody else; the route's stops and
+/// pupils; Start, then the taps, then End; the explainer before the system
+/// prompt; and the five states of the manifest.
+void main() {
+  setUp(forgetTripIds);
+
+  late FakeCrewGateway gateway;
+  late FakeLocationSource location;
+  late List<RecordingCrewHandler> sent;
+  late ProviderContainer container;
+  final log = <String>[];
+
+  setUp(() {
+    log.clear();
+    gateway = FakeCrewGateway();
+    location = FakeLocationSource();
+    sent = recordingCrewHandlers(log);
+  });
+
+  List<Map<String, dynamic>> payloads(String kind) =>
+      sent.firstWhere((h) => h.kind == kind).payloads;
+
+  Future<void> open(WidgetTester tester, {Map<String, String>? modules}) async {
+    phoneSized(tester);
+    container = await pumpTeacher(
+      tester,
+      extraHandlers: sent,
+      overrides: [
+        crewGatewayProvider.overrideWithValue(gateway),
+        locationSourceProvider.overrideWithValue(location),
+        if (modules != null)
+          accessGatewayProvider.overrideWithValue(FakeAccessGateway(modules)),
+      ],
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openRoute(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('crew-route-route-7')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a person who crews a route sees Bus duty first on Today', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.byKey(const Key('crew-duty')), findsOneWidget);
+    expect(find.text('R-7 · Saibaba Colony'), findsOneWidget);
+    expect(find.text('1 route today'), findsOneWidget);
+  });
+
+  testWidgets('a teacher with no route has no Bus duty card', (tester) async {
+    gateway.routes = const [];
+    await open(tester);
+    expect(find.byKey(const Key('crew-duty')), findsNothing);
+  });
+
+  testWidgets('a driver with no class sees only Bus duty, not the registers', (
+    tester,
+  ) async {
+    await open(tester, modules: const {'transport': 'W'});
+    expect(find.byKey(const Key('crew-duty')), findsOneWidget);
+    expect(find.textContaining('register'), findsNothing);
+  });
+
+  testWidgets('the route: its stops and pupils, and no taps before a trip', (
+    tester,
+  ) async {
+    await open(tester);
+    await openRoute(tester);
+    expect(find.text('Gandhi Park'), findsOneWidget);
+    expect(find.text('Aarav K'), findsOneWidget);
+    // Meera boarded earlier today, as the server says.
+    expect(
+      find.byKey(const Key('crew-last-pupil-meera-board')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('crew-board-pupil-aarav')), findsNothing);
+    expect(find.byKey(const Key('crew-start')), findsOneWidget);
+  });
+
+  testWidgets('Start, a position, a tap and End: each queued, in order', (
+    tester,
+  ) async {
+    await open(tester);
+    await openRoute(tester);
+
+    await tester.tap(find.byKey(const Key('crew-from-school')));
+    await tester.tap(find.byKey(const Key('crew-start')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('crew-sharing-waiting')), findsOneWidget);
+    expect(location.listening, isTrue);
+
+    location.push(
+      CrewFix(
+        recordedAt: DateTime.utc(2026, 10, 22, 2),
+        lat: 11.0081,
+        lng: 76.9641,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('crew-sharing-on')), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('crew-board-pupil-aarav')));
+    await tester.tap(find.byKey(const Key('crew-board-pupil-aarav')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('crew-last-pupil-aarav-board')),
+      findsOneWidget,
+    );
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('crew-end')),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.byKey(const Key('crew-end')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('crew-end-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('crew-start')), findsOneWidget);
+    expect(location.listening, isFalse);
+
+    // Sent as queued: the trip's own entries in order. The boarding is its
+    // own entity and may go alongside them.
+    await tester.pumpAndSettle();
+    expect(
+      [
+        for (final k in log)
+          if (k != BoardingHandler.kindName) k,
+      ],
+      [
+        TripStartHandler.kindName,
+        TripFixesHandler.kindName,
+        TripEndHandler.kindName,
+      ],
+    );
+    expect(
+      payloads(BoardingHandler.kindName).single['studentId'],
+      'pupil-aarav',
+    );
+    expect(
+      payloads(TripStartHandler.kindName).single['direction'],
+      'from_school',
+    );
+    final fixes = payloads(TripFixesHandler.kindName).single;
+    expect((fixes['fixes'] as List).single['lat'], 11.0081);
+    expect((fixes['start'] as Map)['direction'], 'from_school');
+    final db = container.read(localDatabaseProvider)!;
+    expect(await db.select(db.outboxEntries).get(), isEmpty);
+  });
+
+  testWidgets('without location: our explainer, then the system prompt', (
+    tester,
+  ) async {
+    location = FakeLocationSource(
+      current: LocationAccess.askable,
+      onRequest: LocationAccess.granted,
+    );
+    await open(tester);
+    await openRoute(tester);
+    await tester.tap(find.byKey(const Key('crew-start')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('crew-location-ask')), findsOneWidget);
+    expect(location.requests, 0, reason: 'never the prompt before the reason');
+
+    await tester.tap(find.text('Allow location'));
+    await tester.pumpAndSettle();
+    expect(location.requests, 1);
+    expect(find.byKey(const Key('crew-location-ask')), findsNothing);
+    expect(location.listening, isTrue);
+    // The trip would share until End; end it, so no timer outlives the test.
+    await container.read(crewControllerProvider.notifier).end();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('location refused for good: the way to the settings', (
+    tester,
+  ) async {
+    location = FakeLocationSource(current: LocationAccess.blocked);
+    await open(tester);
+    await openRoute(tester);
+    await tester.tap(find.byKey(const Key('crew-start')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open settings'));
+    await tester.pumpAndSettle();
+    expect(location.settingsOpened, 1);
+    expect(location.requests, 0);
+  });
+
+  testWidgets('the manifest offline: what is kept still works, and says so', (
+    tester,
+  ) async {
+    gateway.manifestFailure = offline;
+    await open(tester);
+    await openRoute(tester);
+    expect(
+      find.textContaining('The pupils show once the phone has connected'),
+      findsOneWidget,
+    );
+    gateway.manifestFailure = null;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aarav K'), findsOneWidget);
+  });
+
+  testWidgets('a route that is not theirs: refused, with nothing shown', (
+    tester,
+  ) async {
+    gateway.manifestFailure = forbidden;
+    await open(tester);
+    await openRoute(tester);
+    expect(
+      find.textContaining('This route is not yours today'),
+      findsOneWidget,
+    );
+    expect(find.text('Aarav K'), findsNothing);
+    expect(find.byKey(const Key('crew-start')), findsNothing);
+  });
+
+  testWidgets('the manifest failing: nothing changed, try again', (
+    tester,
+  ) async {
+    gateway.manifestFailure = StateError('boom');
+    await open(tester);
+    await openRoute(tester);
+    expect(find.text('Could not load the route'), findsOneWidget);
+  });
+
+  testWidgets('a route with no pupils says so', (tester) async {
+    gateway.manifestValue = CrewManifest(
+      routeId: 'route-7',
+      code: 'R-7',
+      name: 'Saibaba Colony',
+      stops: [manifestSeven.stops.last],
+    );
+    await open(tester);
+    await openRoute(tester);
+    expect(find.text('No pupils board here'), findsWidgets);
+  });
+}

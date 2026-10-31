@@ -8,6 +8,14 @@
 	<string>Choose a photo to send in a chat.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo to send in a chat.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>While you run a bus trip, the school and the pupils' parents see where the bus is. Only during a trip.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Keeps sharing where the bus is while a trip runs, even with the screen off. It stops when you press End trip.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

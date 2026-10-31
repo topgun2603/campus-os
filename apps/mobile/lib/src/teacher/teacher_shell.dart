@@ -5,6 +5,7 @@ import '../chat/chat_controller.dart';
 import 'package:ai_school_mobile_core/flavor.dart';
 import '../home/home_parts.dart';
 import '../home/school_tabs.dart';
+import '../crew/crew_controller.dart';
 import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import 'package:ai_school_mobile_core/ui/kit.dart';
 import '../learn/learn_tabs.dart';
@@ -26,6 +27,9 @@ class TeacherShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
+    // A trip left running when the app was closed carries on sharing from
+    // here (S4-MOB-14): the controller reads it back as it starts.
+    ref.watch(crewControllerProvider.select((c) => c.loaded));
     final queued = ref.watch(queuedMarksProvider).value ?? const [];
     final attention = queued.where((q) => !q.waiting).length;
     // Messages live in Class: its tab carries the unread count.

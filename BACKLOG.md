@@ -349,7 +349,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 149 items, 375 engineer-days
+Weeks 15-22 - 150 items, 376 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -504,3 +504,4 @@ Weeks 15-22 - 149 items, 375 engineer-days
 | `S4-MOB-16` | MOB | 3 | Crew mode, the rest: the pre-trip check and the drop-off handover on the crew's phone, in the school's language and English | S4-MOB-14, S4-TRA-05, S4-TRA-06, S4-WEB-32 |
 | `S4-MOB-17` | MOB | 2.5 | Parent Bus tab: minutes to the stop, the live bus, the handover code, not riding and change stop | S4-TRA-02, S4-TRA-05, S4-TRA-07, S4-MOB-13, S4-WEB-32 |
 | `S4-WEB-33` | WEB | 3 | The transport desk in the console: parents' requests and the compliance register, in Transport's look | S4-TRA-07, S4-TRA-08, S4-WEB-32, S4-WEB-13 |
+| `S4-MOB-19` | MOB | 1 | Crew mode on a real phone: battery and data over a real route, and per-app iOS location settings | S4-MOB-14 |

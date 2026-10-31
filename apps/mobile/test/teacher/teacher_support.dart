@@ -107,6 +107,8 @@ Future<ProviderContainer> pumpTeacher(
   List<Override> overrides = const [],
   Locale? locale,
   Future<void> Function(LocalDatabase db)? seed,
+  // More of the outbox, faked: crew mode's handlers (S4-MOB-14).
+  List<OutboxHandler> extraHandlers = const [],
 }) async {
   tester.platformDispatcher.accessibilityFeaturesTestValue =
       const FakeAccessibilityFeatures(disableAnimations: true);
@@ -124,6 +126,7 @@ Future<ProviderContainer> pumpTeacher(
       outboxHandlersProvider.overrideWithValue([
         register ?? FakeRegisterHandler(),
         clear ?? FakeClearHandler(),
+        ...extraHandlers,
       ]),
       teacherUserIdProvider.overrideWithValue(me),
       teacherTodayProvider.overrideWithValue(today),

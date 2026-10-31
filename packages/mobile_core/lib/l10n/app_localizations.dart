@@ -8931,6 +8931,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The like did not save. Try again.'**
   String get shortsLikeFailed;
+
+  /// No description provided for @crewDutyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus duty'**
+  String get crewDutyTitle;
+
+  /// No description provided for @crewDutyRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip running · {code}'**
+  String crewDutyRunning(String code);
+
+  /// No description provided for @crewDutyRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 route today} other{{count} routes today}}'**
+  String crewDutyRoutes(int count);
+
+  /// No description provided for @crewOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get crewOpen;
+
+  /// No description provided for @crewWhichWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Which way?'**
+  String get crewWhichWay;
+
+  /// No description provided for @crewToSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'To school'**
+  String get crewToSchool;
+
+  /// No description provided for @crewFromSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get crewFromSchool;
+
+  /// No description provided for @crewStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start trip'**
+  String get crewStart;
+
+  /// No description provided for @crewEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End trip'**
+  String get crewEnd;
+
+  /// No description provided for @crewEndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End this trip?'**
+  String get crewEndTitle;
+
+  /// No description provided for @crewEndBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The bus leaves the parents\' map. Positions not sent yet still go.'**
+  String get crewEndBody;
+
+  /// No description provided for @crewKeepGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep going'**
+  String get crewKeepGoing;
+
+  /// No description provided for @crewExplainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share where the bus is'**
+  String get crewExplainTitle;
+
+  /// No description provided for @crewExplainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'While a trip runs, the school and the pupils\' parents see where the bus is. Only between Start trip and End trip, never after work.'**
+  String get crewExplainBody;
+
+  /// No description provided for @crewAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location'**
+  String get crewAllow;
+
+  /// No description provided for @crewBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is turned off for this app. Turn it on in the phone\'s settings to share the bus.'**
+  String get crewBlocked;
+
+  /// No description provided for @crewServiceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s location is switched off. Turn it on to share the bus.'**
+  String get crewServiceOff;
+
+  /// No description provided for @crewOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get crewOpenSettings;
+
+  /// No description provided for @crewSharingOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing the bus\'s position'**
+  String get crewSharingOn;
+
+  /// No description provided for @crewSharingWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the phone\'s position…'**
+  String get crewSharingWaiting;
+
+  /// No description provided for @crewNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing the bus\'s position'**
+  String get crewNotificationTitle;
+
+  /// No description provided for @crewNotificationText.
+  ///
+  /// In en, this message translates to:
+  /// **'Until you end the trip'**
+  String get crewNotificationText;
+
+  /// No description provided for @crewStops.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops'**
+  String get crewStops;
+
+  /// No description provided for @crewBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarded'**
+  String get crewBoard;
+
+  /// No description provided for @crewAlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Dropped'**
+  String get crewAlight;
+
+  /// No description provided for @crewNoPupils.
+  ///
+  /// In en, this message translates to:
+  /// **'No pupils board here'**
+  String get crewNoPupils;
+
+  /// No description provided for @crewQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change not sent yet. It goes when there is signal.} other{{count} changes not sent yet. They go when there is signal.}}'**
+  String crewQueued(int count);
+
+  /// No description provided for @crewNoRoutesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No bus duty today'**
+  String get crewNoRoutesTitle;
+
+  /// No description provided for @crewNoRoutesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not on a route. The transport office puts you on one.'**
+  String get crewNoRoutesBody;
+
+  /// No description provided for @crewFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the route'**
+  String get crewFailedTitle;
+
+  /// No description provided for @crewFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. Try again when the phone has signal.'**
+  String get crewFailedBody;
+
+  /// No description provided for @crewOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The pupils show once the phone has connected. A trip and its taps are kept and sent later.'**
+  String get crewOfflineBody;
+
+  /// No description provided for @crewNotYours.
+  ///
+  /// In en, this message translates to:
+  /// **'This route is not yours today. The transport office can check who crews it.'**
+  String get crewNotYours;
+
+  /// No description provided for @crewTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get crewTryAgain;
 }
 
 class _AppLocalizationsDelegate

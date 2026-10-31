@@ -72,8 +72,14 @@ abstract final class StoreKeys {
   /// Belongs to the person: the next to sign in may hold other modules.
   static const schoolTabs = 'home.modules';
 
+  /// The bus trip this phone is running, if any (S4-MOB-14), so sharing the
+  /// bus's position carries on after the app is closed and reopened. Belongs
+  /// to the person: the next to sign in is not running it.
+  static const crewTrip = 'crew.trip';
+
   /// Removed on sign-out.
   static const personal = [
+    crewTrip,
     schoolTabs,
     session,
     selectedChild,

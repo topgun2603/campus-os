@@ -17,6 +17,7 @@ import 'student/student_routes.dart';
 import 'package:ai_school_mobile_core/sync/needs_attention.dart';
 import 'package:ai_school_mobile_core/sync/sync_debug_screen.dart';
 import 'teacher/teacher_routes.dart';
+import 'crew/crew_screen.dart';
 import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
 import 'package:ai_school_mobile_core/ui/kit.dart';
 
@@ -89,6 +90,9 @@ GoRouter buildRouter(
       if (flavor == Flavor.parent) ...parentRoutes(),
       if (flavor == Flavor.student) ...studentRoutes,
       if (flavor == Flavor.teacher) ...teacherRoutes,
+      // Bus crew mode (S4-MOB-14): drivers and attendants are staff, in the
+      // teacher app.
+      if (flavor == Flavor.teacher) ...crewRoutes,
       ...learnRoutes(flavor),
       ...chatRoutes(flavor),
       if (gallery)

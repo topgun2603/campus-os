@@ -5750,4 +5750,134 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get shortsLikeFailed =>
       'விருப்பம் சேமிக்கப்படவில்லை. மீண்டும் முயலுங்கள்.';
+
+  @override
+  String get crewDutyTitle => 'பேருந்துப் பணி';
+
+  @override
+  String crewDutyRunning(String code) {
+    return 'பயணம் நடக்கிறது · $code';
+  }
+
+  @override
+  String crewDutyRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'இன்று $count வழிகள்',
+      one: 'இன்று 1 வழி',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get crewOpen => 'திற';
+
+  @override
+  String get crewWhichWay => 'எந்தப் பக்கம்?';
+
+  @override
+  String get crewToSchool => 'பள்ளிக்கு';
+
+  @override
+  String get crewFromSchool => 'வீட்டுக்கு';
+
+  @override
+  String get crewStart => 'பயணம் தொடங்கு';
+
+  @override
+  String get crewEnd => 'பயணம் முடி';
+
+  @override
+  String get crewEndTitle => 'இந்தப் பயணத்தை முடிக்கவா?';
+
+  @override
+  String get crewEndBody =>
+      'பெற்றோரின் வரைபடத்திலிருந்து பேருந்து நீங்கும். இன்னும் அனுப்பாத இடங்கள் அனுப்பப்படும்.';
+
+  @override
+  String get crewKeepGoing => 'தொடரவும்';
+
+  @override
+  String get crewExplainTitle => 'பேருந்தின் இடத்தைப் பகிரவும்';
+
+  @override
+  String get crewExplainBody =>
+      'பயணம் நடக்கும்போது பள்ளியும் மாணவர்களின் பெற்றோரும் பேருந்து எங்கே என்று பார்ப்பார்கள். பயணம் தொடங்கியதிலிருந்து முடியும் வரை மட்டும், பணி முடிந்த பின் ஒருபோதும் இல்லை.';
+
+  @override
+  String get crewAllow => 'இருப்பிடத்தை அனுமதி';
+
+  @override
+  String get crewBlocked =>
+      'இந்தச் செயலிக்கு இருப்பிடம் அணைக்கப்பட்டுள்ளது. பேருந்தைப் பகிர தொலைபேசி அமைப்புகளில் இயக்கவும்.';
+
+  @override
+  String get crewServiceOff =>
+      'தொலைபேசியின் இருப்பிடம் அணைக்கப்பட்டுள்ளது. பேருந்தைப் பகிர இயக்கவும்.';
+
+  @override
+  String get crewOpenSettings => 'அமைப்புகளைத் திற';
+
+  @override
+  String get crewSharingOn => 'பேருந்தின் இடம் பகிரப்படுகிறது';
+
+  @override
+  String get crewSharingWaiting =>
+      'தொலைபேசியின் இடத்துக்காகக் காத்திருக்கிறது…';
+
+  @override
+  String get crewNotificationTitle => 'பேருந்தின் இடம் பகிரப்படுகிறது';
+
+  @override
+  String get crewNotificationText => 'பயணம் முடிக்கும் வரை';
+
+  @override
+  String get crewStops => 'நிறுத்தங்கள்';
+
+  @override
+  String get crewBoard => 'ஏறினார்';
+
+  @override
+  String get crewAlight => 'இறங்கினார்';
+
+  @override
+  String get crewNoPupils => 'இங்கு யாரும் ஏறுவதில்லை';
+
+  @override
+  String crewQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count மாற்றங்கள் இன்னும் அனுப்பப்படவில்லை. இணைப்பு கிடைத்ததும் செல்லும்.',
+      one: '1 மாற்றம் இன்னும் அனுப்பப்படவில்லை. இணைப்பு கிடைத்ததும் செல்லும்.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get crewNoRoutesTitle => 'இன்று பேருந்துப் பணி இல்லை';
+
+  @override
+  String get crewNoRoutesBody =>
+      'நீங்கள் எந்த வழியிலும் இல்லை. போக்குவரத்து அலுவலகம் உங்களை ஒரு வழியில் சேர்க்கும்.';
+
+  @override
+  String get crewFailedTitle => 'வழியை ஏற்ற முடியவில்லை';
+
+  @override
+  String get crewFailedBody =>
+      'எதுவும் மாற்றப்படவில்லை. இணைப்பு கிடைத்ததும் மீண்டும் முயலுங்கள்.';
+
+  @override
+  String get crewOfflineBody =>
+      'தொலைபேசி இணைந்ததும் மாணவர்கள் தெரிவார்கள். பயணமும் தட்டல்களும் சேமித்து பின்னர் அனுப்பப்படும்.';
+
+  @override
+  String get crewNotYours =>
+      'இன்று இந்த வழி உங்களுடையது அல்ல. யார் இதில் இருக்கிறார்கள் என்று போக்குவரத்து அலுவலகம் பார்க்கலாம்.';
+
+  @override
+  String get crewTryAgain => 'மீண்டும் முயலவும்';
 }

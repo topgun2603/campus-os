@@ -4949,7 +4949,7 @@
         "S4-TRA-02",
         "S4-MOB-13"
       ],
-      "notes": "ADR-0026. Owner 2026-10-30: crew carry a smartphone or an iPad; no GPS device. In the teacher app, for a person on transport_crew: today's trips, Start trip, location every few seconds while the trip runs (foreground service on Android, background location on iOS, with the OS prompts explained first), board and alight per pupil at each stop, End trip. Offline: positions and boardings queue with idempotency keys and replay safely. Battery and data use measured on a real phone."
+      "notes": "ADR-0026. Owner 2026-10-30: crew carry a smartphone or an iPad; no GPS device. In the teacher app, for a person on transport_crew: today's trips, Start trip, location every few seconds while the trip runs (foreground service on Android, background location on iOS, with the OS prompts explained first), board and alight per pupil at each stop, End trip. Offline: positions and boardings queue with idempotency keys and replay safely. Battery and data use measured on a real phone. Built 2026-10-31: in the teacher app, Bus duty on Today for anyone who crews a route (a driver with no class sees only it) and /crew/:routeId. Start trip queues Start; positions come from geolocator (Android foreground service with its notification, iOS background location) every 5 s or 15 m and are queued every 10 s, merged into a batch still waiting; End sends what is held, then End. A trip, its positions and End are one outbox entity, so they land in order; every later entry carries what Start sent, and the trip id comes from the accepted Start or from sending Start again, which the server answers with the same trip. Boardings and drops per pupil, each with its own key and the bus's last position. Our explainer before the system prompt; the settings when refused for good. A running trip is kept on the phone and resumes on reopening. English, Hindi and Tamil. Battery and data on a real phone are S4-MOB-19."
     },
     {
       "id": "S4-PAY-05",
@@ -5157,6 +5157,17 @@
         "S4-WEB-13"
       ],
       "notes": "META-83. Requests: stop changes with the target route's seats left, approve or reject with a reason; today's not-riding counts per route. Fleet and compliance: a card per vehicle with its papers coloured by expiry, crew papers, pre-trip results per item (S4-TRA-06), upload a renewal. Five screen states, shadcn, screenshots against the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner)."
+    },
+    {
+      "id": "S4-MOB-19",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Crew mode on a real phone: battery and data over a real route, and per-app iOS location settings",
+      "deps": [
+        "S4-MOB-14"
+      ],
+      "notes": "Registered by S4-MOB-14, whose item asked for battery and data use measured on a real phone; that needs a trip driven with the API reachable from the phone, which a desk session could not do. On the owner's Android (and an iPhone when one is at hand): a 45-minute trip with the screen off, battery drop and mobile data used, the foreground notification, and the OS killing nothing; tune the 5 s / 15 m sampling and the 10 s batching from what is seen. Also: the three school apps share one iOS Info.plist, so the background location mode and its strings reach the parent and student builds too; give them per-flavour plists or build settings before an App Store submission, or review will ask why a parent app tracks location."
     }
   ]
 }

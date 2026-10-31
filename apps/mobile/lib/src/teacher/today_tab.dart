@@ -12,6 +12,9 @@ import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
 import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'attendance_tab.dart';
 import 'school_week.dart';
+import '../crew/crew_controller.dart';
+import '../crew/crew_duty_card.dart';
+import '../home/school_tabs.dart';
 import 'teacher_data.dart';
 import 'teacher_routes.dart';
 import 'teacher_sources.dart';
@@ -253,6 +256,20 @@ class TodayTab extends ConsumerWidget {
         _ => [skeleton],
       };
     }
+    // Bus duty first (S4-MOB-14). A driver or attendant with no class has
+    // only it: the registers' panels would only say "not for you".
+    final crews =
+        (ref.watch(crewRoutesProvider).value?.isNotEmpty ?? false) ||
+        ref.watch(crewControllerProvider).trip != null;
+    final teaches = holds(ref.watch(heldModulesProvider), const {
+      'attendance',
+      'student_records',
+    });
+    // Only for crew: an empty slot would still take a gap in the stack.
+    final shown = [
+      if (crews) const CrewDutyCard(),
+      if (!crews || teaches) ...cards,
+    ];
 
     return AisTabPage(
       header: header,
@@ -269,8 +286,8 @@ class TodayTab extends ConsumerWidget {
               child: AisStack(
                 gap: AisSpace.loose,
                 children: [
-                  for (var i = 0; i < cards.length; i++)
-                    Appear(index: i, child: cards[i]),
+                  for (var i = 0; i < shown.length; i++)
+                    Appear(index: i, child: shown[i]),
                 ],
               ),
             ),

@@ -4,6 +4,15 @@
     <!-- Notifications (S3-MOB-10). Asked for only after our own explainer, on
          Android 13+; never at launch. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Bus crew mode (S4-MOB-14): where the bus is, only while a trip runs,
+         asked for after our own explainer. The foreground service keeps it
+         going with the screen off and shows a notification the whole time;
+         no background permission is asked, because a trip is always started
+         by the crew in the app. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"

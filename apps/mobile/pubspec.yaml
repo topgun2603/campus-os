@@ -83,6 +83,11 @@ dependencies:
   flutter_markdown_plus: ^1.0.12
   flutter_math_fork: ^0.7.4
   markdown: ^7.3.0
+  # Bus crew mode (S4-MOB-14): the crew's phone is the tracker (ADR-0026).
+  # Behind lib/src/crew/location_source.dart, so no test touches a platform
+  # channel; an Android foreground service and iOS background location keep
+  # it going with the screen off, during a trip only.
+  geolocator: ^14.0.1
 
 # The local database is encrypted at rest (S3-MOB-19, DPDP): package:sqlite3
 # bundles SQLite3MultipleCiphers in place of plain SQLite, on every platform

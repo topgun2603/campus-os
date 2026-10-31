@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api.dart';
 import '../learn/learn_gateway.dart';
 import '../learn/learn_outbox.dart';
+import '../transport/crew.dart';
 import 'background_sync.dart';
 import 'local_database.dart';
 import 'outbox.dart';
@@ -21,6 +22,8 @@ final outboxHandlersProvider = Provider<List<OutboxHandler>>(
     ChatSendHandler(() => ref.read(apiProvider)),
     LearnProgressHandler(() => ref.read(learnGatewayProvider)),
     ...learnOutboxHandlers(ref),
+    // Bus crew mode (S4-MOB-14): Start, positions, End, boardings.
+    ...crewOutboxHandlers(() => ref.read(apiProvider)),
   ],
 );
 
