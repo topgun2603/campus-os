@@ -46,3 +46,8 @@ app.*.map.json
 
 # A developer's own phone, pointed at an API through adb reverse.
 /env/device.json
+
+# White-label upload keys (S4-MOB-15): on the build machine only, never committed.
+/brands/*.keystore.properties
+/brands/*.jks
+/brands/*.keystore

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:ai_school_mobile_core/flavor.dart';
 import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
 import 'package:ai_school_mobile_core/theme/learn_style.dart';
@@ -10,6 +9,7 @@ import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'language_menu.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_kit.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_motion.dart';
+import '../white_label.dart';
 
 /// The learning app's first screen (S3-MOB-20): a green gradient, a drawn
 /// scene that floats for a few breaths, a rounded sheet that rises into place
@@ -95,7 +95,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                             ),
                           ),
                           body: Text(
-                            Flavor.learn.title,
+                            AppIdentity.current.title,
                             style: context
                                 .scripted(AisMobileType.headline)
                                 .copyWith(

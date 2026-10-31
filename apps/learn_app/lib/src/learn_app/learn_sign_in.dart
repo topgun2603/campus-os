@@ -17,6 +17,7 @@ import 'language_menu.dart';
 import 'learn_arrival.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_kit.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_motion.dart';
+import '../white_label.dart';
 
 /// Sign-up for the learning app (S3-MOB-20), in its own layout: the green
 /// gradient and the drawn scene across the top, a rounded mint sheet that
@@ -116,7 +117,9 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                       decoration: BoxDecoration(
                         color: t.colorSurfacePaper,
                         borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(AisBrands.learn.shape!.sheet),
+                          top: Radius.circular(
+                            AppIdentity.current.brand.shape!.sheet,
+                          ),
                         ),
                       ),
                       child: SingleChildScrollView(

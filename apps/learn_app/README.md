@@ -11,7 +11,23 @@ table `lib/src/router.dart`.
 | --- | --- | --- | --- |
 | `learn` | `in.aischool.learn` | `in.aischool.learn` | Learn (a placeholder until it is named) |
 
-A white-label customer gets a flavor of its own beside `learn` (S4-MOB-15).
+A white-label customer gets a flavor of its own beside `learn` (S4-MOB-15):
+same code, its own application id, name, colours and launcher mark.
+
+```bash
+# From the brand the LMS operator keeps (GET /v1/platform/brands, S4-PUB-24):
+node scripts/white-label-app.mjs add bright --app-id com.bright.learn --brand brand.json --api https://api.bright.example
+node scripts/white-label-app.mjs build bright      # release bundle + build/white-label/bright/LISTING.md
+node scripts/white-label-app.mjs list
+```
+
+`add` writes `brands/<key>.json`: Gradle makes a flavor of each file
+(`android/app/build.gradle.kts`), and the same file is the build's
+`--dart-define-from-file`, which `lib/src/white_label.dart` turns into the
+app's name and look. The upload key is `brands/<key>.keystore.properties`
+(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), on the build
+machine only; without it the bundle is debug-signed and the checklist says
+so. Publishing is a person's job, from the checklist.
 
 The Learn app is the Udemy-style app for school students and teachers, sold on its
 own Play listing (S3-MOB-20). It is not a school's: sign-up is a phone code in

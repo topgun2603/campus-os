@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'router.dart';
+import 'white_label.dart';
 
 /// The Learn app (S4-MOB-07): its own project and releases, on the core it
 /// shares with the school apps.
@@ -23,6 +24,8 @@ class LearnApp extends ConsumerStatefulWidget {
 
 class _LearnAppState extends ConsumerState<LearnApp> {
   static const _flavor = Flavor.learn;
+  // Learn, or a white-label customer's build of it (S4-MOB-15).
+  static final _identity = AppIdentity.current;
   final _status = ValueNotifier(AuthStatus.unknown);
 
   // Built once: a router rebuilt on every frame loses its navigation stack.
@@ -56,18 +59,19 @@ class _LearnAppState extends ConsumerState<LearnApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: _flavor.title,
+      title: _identity.title,
       debugShowCheckedModeBanner: false,
-      // A brand of its own rather than a school accent.
+      // A brand of its own rather than a school accent: Learn's, or a
+      // white-label customer's.
       theme: aisTheme(
         Brightness.light,
         accent: _flavor.accent,
-        brand: _flavor.brand,
+        brand: _identity.brand,
       ),
       darkTheme: aisTheme(
         Brightness.dark,
         accent: _flavor.accent,
-        brand: _flavor.brand,
+        brand: _identity.brand,
       ),
       // Always in its light look, whatever the phone's dark-mode setting
       // (owner, 2026-10-28): the dark theme stays defined for when that

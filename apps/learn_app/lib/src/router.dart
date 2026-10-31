@@ -16,6 +16,7 @@ import 'learn_app/learn_app_routes.dart';
 import 'learn_app/learn_home.dart';
 import 'learn_app/learn_sign_in.dart';
 import 'learn_app/welcome_screen.dart';
+import 'white_label.dart';
 
 /// Whether anybody is signed in, as far as routing cares.
 enum AuthStatus {
@@ -150,7 +151,7 @@ class _Starting extends StatelessWidget {
             const AppMark(size: 72, onInk: true),
             const SizedBox(height: AisSpace.loose),
             Text(
-              Flavor.learn.title,
+              AppIdentity.current.title,
               style: context.style(AisMobileType.title, t.colorTextOnInk),
             ),
           ],

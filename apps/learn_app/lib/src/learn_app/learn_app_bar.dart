@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:ai_school_mobile_core/auth/auth_controller.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
 import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
 import 'package:ai_school_mobile_core/theme/learn_style.dart';
@@ -13,6 +12,7 @@ import 'language_menu.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_kit.dart';
 import 'package:ai_school_mobile_core/learn_app/learner_switch.dart';
 import 'open_providers.dart';
+import '../white_label.dart';
 
 /// The learning app's top bar (S4-MOB-11): fixed over every tab, so the
 /// brand, the menu and the way to search are always where the thumb left
@@ -87,7 +87,7 @@ class LearnAppBar extends StatelessWidget implements PreferredSizeWidget {
                   const SizedBox(width: AisSpace.tight + 2),
                   Expanded(
                     child: Text(
-                      Flavor.learn.title,
+                      AppIdentity.current.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context
