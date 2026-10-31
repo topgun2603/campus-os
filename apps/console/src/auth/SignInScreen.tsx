@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { Eye, EyeOff, Globe } from "lucide-react";
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Eye, EyeOff, Globe } from 'lucide-react';
 import {
   Button,
   Field,
@@ -10,19 +10,14 @@ import {
   SelectRoot,
   SelectTrigger,
   SelectValue,
-} from "../ui/index.js";
-import { baseUrl, setSession, storedSlug } from "./session.js";
-import { outcomeFor } from "./outcome.js";
-import type { Step } from "./outcome.js";
-import {
-  LOCALES,
-  LOCALE_NAMES,
-  stringsFor,
-  storeLocale,
-} from "../i18n/strings.js";
-import type { Locale } from "../i18n/strings.js";
-import { cn } from "../lib/cn.js";
-import { GREETING, Rangoli } from "./Rangoli.js";
+} from '../ui/index.js';
+import { baseUrl, setSession, storedSlug } from './session.js';
+import { outcomeFor } from './outcome.js';
+import type { Step } from './outcome.js';
+import { LOCALES, LOCALE_NAMES, stringsFor, storeLocale } from '../i18n/strings.js';
+import type { Locale } from '../i18n/strings.js';
+import { cn } from '../lib/cn.js';
+import { GREETING, Rangoli } from './Rangoli.js';
 
 /**
  * Sign in.
@@ -63,7 +58,7 @@ import { GREETING, Rangoli } from "./Rangoli.js";
  * right, and the form on a white card under it. The greeting never sits on the
  * rangoli; the first cut put it there and the owner sent it back.
  */
-type Mode = "password" | "otp";
+type Mode = 'password' | 'otp';
 
 /*
  * The page behind the slab, as utilities on the shadcn layer (S4-WEB-28).
@@ -85,21 +80,21 @@ type Mode = "password" | "otp";
  * same page: a white card on the same night.
  */
 const SIGNIN_PAGE =
-  "relative isolate flex min-h-screen flex-col items-center justify-start overflow-hidden bg-ink " +
-  "px-[var(--ais-space-base)] py-[var(--ais-space-loose)] " +
-  "min-[1080px]:justify-center min-[1080px]:py-[var(--ais-space-loose)] " +
-  "bg-[image:radial-gradient(circle_at_25%_55%,color-mix(in_oklab,var(--ais-color-surface-ink)_80%,white)_0%,transparent_45%),radial-gradient(circle_at_85%_100%,color-mix(in_oklab,var(--ais-color-surface-ink)_55%,black)_0%,transparent_60%)]";
+  'relative isolate flex min-h-screen flex-col items-center justify-start overflow-hidden bg-ink ' +
+  'px-[var(--ais-space-base)] py-[var(--ais-space-loose)] ' +
+  'min-[1080px]:justify-center min-[1080px]:py-[var(--ais-space-loose)] ' +
+  'bg-[image:radial-gradient(circle_at_25%_55%,color-mix(in_oklab,var(--ais-color-surface-ink)_80%,white)_0%,transparent_45%),radial-gradient(circle_at_85%_100%,color-mix(in_oklab,var(--ais-color-surface-ink)_55%,black)_0%,transparent_60%)]';
 
 /*
  * The mobile minimum, on every field. The shadcn input is 36px tall, which is
  * right beside a table and wrong under a thumb.
  */
-const FIELD = "min-h-[var(--ais-layout-touch-target)]";
+const FIELD = 'min-h-[var(--ais-layout-touch-target)]';
 
 /** One of the two ways in. Pressed is the selected pill, not a filled button. */
 const WAY =
-  "min-h-[var(--ais-layout-touch-target)] rounded-pill text-muted-foreground hover:bg-transparent " +
-  "aria-pressed:bg-accent aria-pressed:text-accent-foreground";
+  'min-h-[var(--ais-layout-touch-target)] rounded-pill text-muted-foreground hover:bg-transparent ' +
+  'aria-pressed:bg-accent aria-pressed:text-accent-foreground';
 
 /*
  * Resuming, and a context that would not load: the half-second before the
@@ -108,8 +103,8 @@ const WAY =
  * is a loading state pretending to be a page.
  */
 const SIGNIN_CARD =
-  "flex w-full max-w-[380px] flex-col gap-[var(--ais-space-base)] rounded-card " +
-  "border border-border bg-card p-[var(--ais-space-section)] shadow-raised";
+  'flex w-full max-w-[380px] flex-col gap-[var(--ais-space-base)] rounded-card ' +
+  'border border-border bg-card p-[var(--ais-space-section)] shadow-raised';
 
 export { SIGNIN_CARD, SIGNIN_PAGE };
 
@@ -122,7 +117,7 @@ export { SIGNIN_CARD, SIGNIN_PAGE };
  * second is the no-permission state, and on this screen it is the only shape
  * it can take.
  */
-export type Problem = { tone: "error" | "noPermission"; text: string };
+export type Problem = { tone: 'error' | 'noPermission'; text: string };
 
 export interface SignInScreenProps {
   onSignedIn: () => void;
@@ -130,28 +125,24 @@ export interface SignInScreenProps {
   onLocale: (locale: Locale) => void;
 }
 
-export function SignInScreen({
-  onSignedIn,
-  locale,
-  onLocale,
-}: SignInScreenProps) {
+export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps) {
   const t = stringsFor(locale);
-  const [mode, setMode] = useState<Mode>("password");
+  const [mode, setMode] = useState<Mode>('password');
   // Prefilled from the last school signed into here. It is not a secret - it
   // is in the address bar - and it is the field a teacher is least likely to
   // know by heart.
   const [slug, setSlug] = useState(() => storedSlug());
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [reveal, setReveal] = useState(false);
-  const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const offline = useOffline();
 
-  const fail = (text: string) => setProblem({ tone: "error", text });
+  const fail = (text: string) => setProblem({ tone: 'error', text });
 
   /**
    * Hand a response to `outcomeFor` and do what it says.
@@ -163,20 +154,16 @@ export function SignInScreen({
    */
   const settle = async (step: Step, response: Response) => {
     const outcome = outcomeFor(step, response.status, t);
-    if (outcome.kind === "problem")
-      return setProblem({ tone: outcome.tone, text: outcome.text });
-    if (outcome.kind === "sent") return setSent(true);
+    if (outcome.kind === 'problem') return setProblem({ tone: outcome.tone, text: outcome.text });
+    if (outcome.kind === 'sent') return setSent(true);
     await finish(response);
   };
 
-  const post = async (
-    path: string,
-    body: unknown,
-  ): Promise<Response | null> => {
+  const post = async (path: string, body: unknown): Promise<Response | null> => {
     try {
       return await fetch(`${baseUrl()}${path}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
       });
     } catch {
@@ -210,14 +197,14 @@ export function SignInScreen({
     if (!slug.trim()) return fail(t.signIn.needSchool);
     setBusy(true);
     setProblem(null);
-    const response = await post("/v1/auth/password", {
+    const response = await post('/v1/auth/password', {
       tenantSlug: slug.trim(),
       email: email.trim(),
       password,
     });
     setBusy(false);
     if (!response) return;
-    await settle("password", response);
+    await settle('password', response);
   };
 
   const requestCode = async (event: React.FormEvent) => {
@@ -226,7 +213,7 @@ export function SignInScreen({
     if (!phone.trim()) return fail(t.signIn.needPhone);
     setBusy(true);
     setProblem(null);
-    const response = await post("/v1/auth/otp/request", {
+    const response = await post('/v1/auth/otp/request', {
       tenantSlug: slug.trim(),
       phone: phone.trim(),
     });
@@ -236,21 +223,21 @@ export function SignInScreen({
     // school exists; throttled is the one refusal `outcomeFor` reports. Before
     // this item the screen said "sent, valid for five minutes" to somebody no
     // code was ever going to reach.
-    await settle("request", response);
+    await settle('request', response);
   };
 
   const verifyCode = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
     setProblem(null);
-    const response = await post("/v1/auth/otp/verify", {
+    const response = await post('/v1/auth/otp/verify', {
       tenantSlug: slug.trim(),
       phone: phone.trim(),
       code: code.trim(),
     });
     setBusy(false);
     if (!response) return;
-    await settle("verify", response);
+    await settle('verify', response);
   };
 
   const chooseWay = (next: Mode) => {
@@ -261,7 +248,7 @@ export function SignInScreen({
 
   const submitLabel = busy
     ? t.signIn.signingIn
-    : mode === "password"
+    : mode === 'password'
       ? t.signIn.signIn
       : sent
         ? t.signIn.verify
@@ -283,20 +270,14 @@ export function SignInScreen({
           <div className="flex flex-col gap-[var(--ais-space-tight)]">
             <p className="m-0 flex flex-col font-display font-bold leading-[1.15]">
               {GREETING.map((line, i) => (
-                <span
-                  key={line.lang}
-                  lang={line.lang}
-                  className={GREETING_LINE[i]}
-                >
+                <span key={line.lang} lang={line.lang} className={GREETING_LINE[i]}>
                   {line.text}
                 </span>
               ))}
             </p>
             {/* What this is, in one sentence, before the form asks for
                 anything. Balanced, so "it." is not orphaned. */}
-            <p className="ais-type-body m-0 text-balance text-ink-muted">
-              {t.signIn.pitch}
-            </p>
+            <p className="ais-type-body m-0 text-balance text-ink-muted">{t.signIn.pitch}</p>
           </div>
 
           <motion.main
@@ -325,9 +306,7 @@ export function SignInScreen({
                   AI
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="font-display text-row-title font-bold text-ink">
-                    AI School
-                  </span>
+                  <span className="font-display text-row-title font-bold text-ink">AI School</span>
                   <span className="ais-type-section-label text-muted-foreground">
                     {t.signIn.console}
                   </span>
@@ -341,10 +320,7 @@ export function SignInScreen({
                 why the globe is beside it.
               */}
               <div className="flex shrink-0 items-center gap-[var(--ais-space-tight)] text-[var(--ais-color-text-faint)]">
-                <Globe
-                  className="size-[var(--ais-type-body-size)]"
-                  aria-hidden="true"
-                />
+                <Globe className="size-[var(--ais-type-body-size)]" aria-hidden="true" />
                 {/*
                   The primitives rather than the one-element `Select`, for one
                   reason: Radix fills its own `SelectValue` from the matching
@@ -418,16 +394,16 @@ export function SignInScreen({
               <Button
                 variant="ghost"
                 className={WAY}
-                aria-pressed={mode === "password"}
-                onClick={() => chooseWay("password")}
+                aria-pressed={mode === 'password'}
+                onClick={() => chooseWay('password')}
               >
                 {t.signIn.wayPassword}
               </Button>
               <Button
                 variant="ghost"
                 className={WAY}
-                aria-pressed={mode === "otp"}
-                onClick={() => chooseWay("otp")}
+                aria-pressed={mode === 'otp'}
+                onClick={() => chooseWay('otp')}
               >
                 {t.signIn.wayCode}
               </Button>
@@ -441,7 +417,7 @@ export function SignInScreen({
                 // reports is reported through state, and a rejection would be
                 // a bug in the handler rather than something this line could
                 // act on.
-                void (mode === "password"
+                void (mode === 'password'
                   ? submitPassword(event)
                   : sent
                     ? verifyCode(event)
@@ -459,7 +435,7 @@ export function SignInScreen({
                 />
               </Field>
 
-              {mode === "password" ? (
+              {mode === 'password' ? (
                 <>
                   <Field label={t.signIn.email}>
                     <Input
@@ -481,11 +457,8 @@ export function SignInScreen({
                       {/* Room for the eye, so a long password does not run
                           under it: exactly one touch target. */}
                       <Input
-                        className={cn(
-                          FIELD,
-                          "pr-[var(--ais-layout-touch-target)]",
-                        )}
-                        type={reveal ? "text" : "password"}
+                        className={cn(FIELD, 'pr-[var(--ais-layout-touch-target)]')}
+                        type={reveal ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         autoComplete="current-password"
@@ -495,15 +468,9 @@ export function SignInScreen({
                         variant="ghost"
                         className="absolute inset-y-0 right-0 h-auto w-[var(--ais-layout-touch-target)] rounded-chip px-0 text-[var(--ais-color-text-faint)] hover:bg-transparent [&_svg]:size-[var(--ais-type-body-size)]"
                         onClick={() => setReveal(!reveal)}
-                        aria-label={
-                          reveal ? t.signIn.hidePassword : t.signIn.showPassword
-                        }
+                        aria-label={reveal ? t.signIn.hidePassword : t.signIn.showPassword}
                       >
-                        {reveal ? (
-                          <EyeOff aria-hidden="true" />
-                        ) : (
-                          <Eye aria-hidden="true" />
-                        )}
+                        {reveal ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                       </Button>
                     </span>
                   </Field>
@@ -525,14 +492,11 @@ export function SignInScreen({
                     <Field label={t.signIn.code} hint={t.signIn.codeLate}>
                       {/* A span, not a paragraph: this sits inside the
                           field's own <label>, which takes phrasing content. */}
-                      <span
-                        className="ais-type-meta text-success"
-                        role="status"
-                      >
+                      <span className="ais-type-meta text-success" role="status">
                         {t.signIn.codeSent}
                       </span>
                       <Input
-                        className={cn(FIELD, "font-mono tracking-label")}
+                        className={cn(FIELD, 'font-mono tracking-label')}
                         inputMode="numeric"
                         value={code}
                         onChange={(e) => setCode(e.target.value)}
@@ -581,9 +545,7 @@ export function SignInScreen({
                   Microsoft
                 </Button>
               </div>
-              <p className="ais-type-meta m-0 text-muted-foreground">
-                {t.signIn.ssoNotReady}
-              </p>
+              <p className="ais-type-meta m-0 text-muted-foreground">{t.signIn.ssoNotReady}</p>
             </section>
           </motion.main>
 
@@ -593,9 +555,7 @@ export function SignInScreen({
             and the strip's three sentences are the part that gets out of the
             way at that width.
           */}
-          <p className="ais-type-meta m-0 text-center text-ink-muted">
-            {t.signIn.help}
-          </p>
+          <p className="ais-type-meta m-0 text-center text-ink-muted">{t.signIn.help}</p>
         </div>
       </div>
 
@@ -609,19 +569,14 @@ export function SignInScreen({
         morning.
       */}
       <ul className="m-0 mt-[var(--ais-space-section)] hidden w-full max-w-[1180px] list-none grid-cols-3 gap-[var(--ais-space-loose)] p-0 text-ink-muted min-[1080px]:grid">
-        {[t.signIn.points.one, t.signIn.points.two, t.signIn.points.three].map(
-          (point) => (
-            <li
-              key={point.lead}
-              className="ais-type-meta border-t border-[var(--ais-color-border-on-ink)] pt-[var(--ais-space-base)]"
-            >
-              <strong className="font-bold text-ink-foreground">
-                {point.lead}
-              </strong>{" "}
-              {point.text}
-            </li>
-          ),
-        )}
+        {[t.signIn.points.one, t.signIn.points.two, t.signIn.points.three].map((point) => (
+          <li
+            key={point.lead}
+            className="ais-type-meta border-t border-[var(--ais-color-border-on-ink)] pt-[var(--ais-space-base)]"
+          >
+            <strong className="font-bold text-ink-foreground">{point.lead}</strong> {point.text}
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -634,9 +589,9 @@ export function SignInScreen({
  * heading and two translations of it.
  */
 const GREETING_LINE = [
-  "text-[34px] text-ink-foreground min-[1080px]:text-[44px]",
-  "text-[26px] text-[var(--ais-tint-amber-on-rail)] min-[1080px]:text-[32px]",
-  "text-[28px] text-[var(--ais-tint-rose-on-rail)] min-[1080px]:text-[36px]",
+  'text-[34px] text-ink-foreground min-[1080px]:text-[44px]',
+  'text-[26px] text-[var(--ais-tint-amber-on-rail)] min-[1080px]:text-[32px]',
+  'text-[28px] text-[var(--ais-tint-rose-on-rail)] min-[1080px]:text-[36px]',
 ];
 
 /**
@@ -653,12 +608,12 @@ export function SignInProblem({ problem }: { problem: Problem }) {
   return (
     <p
       className={cn(
-        "ais-type-body m-0 rounded-inner px-[var(--ais-space-base)] py-[var(--ais-space-tight)]",
-        problem.tone === "error"
-          ? "bg-[var(--ais-state-error-bg)] text-[var(--ais-state-error-ink)]"
-          : "bg-[var(--ais-state-no-permission-bg)] text-[var(--ais-state-no-permission-ink)]",
+        'ais-type-body m-0 rounded-inner px-[var(--ais-space-base)] py-[var(--ais-space-tight)]',
+        problem.tone === 'error'
+          ? 'bg-[var(--ais-state-error-bg)] text-[var(--ais-state-error-ink)]'
+          : 'bg-[var(--ais-state-no-permission-bg)] text-[var(--ais-state-no-permission-ink)]',
       )}
-      data-state={problem.tone === "error" ? "error" : "no-permission"}
+      data-state={problem.tone === 'error' ? 'error' : 'no-permission'}
       role="alert"
     >
       {problem.text}
@@ -675,17 +630,17 @@ export function SignInProblem({ problem }: { problem: Problem }) {
  */
 function useOffline(): boolean {
   const [offline, setOffline] = useState(
-    () => typeof navigator !== "undefined" && navigator.onLine === false,
+    () => typeof navigator !== 'undefined' && navigator.onLine === false,
   );
 
   useEffect(() => {
     const update = () => setOffline(navigator.onLine === false);
     update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
     return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
     };
   }, []);
 

@@ -16,10 +16,10 @@
  * something a person needs to read.
  */
 const HUES = [
-  "var(--ais-tint-rose-on-rail)",
-  "var(--ais-tint-amber-on-rail)",
-  "var(--ais-tint-teal-on-rail)",
-  "var(--ais-tint-purple-on-rail)",
+  'var(--ais-tint-rose-on-rail)',
+  'var(--ais-tint-amber-on-rail)',
+  'var(--ais-tint-teal-on-rail)',
+  'var(--ais-tint-purple-on-rail)',
 ];
 
 const OUTER = Array.from({ length: 16 }, (_, i) => ({
@@ -34,20 +34,9 @@ const LAMPS = Array.from({ length: 8 }, (_, i) => i * 45 + 22.5);
 
 export function Rangoli({ className }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 900 900"
-      aria-hidden="true"
-      focusable="false"
-    >
+    <svg className={className} viewBox="0 0 900 900" aria-hidden="true" focusable="false">
       <defs>
-        <filter
-          id="signin-rangoli-glow"
-          x="-50%"
-          y="-50%"
-          width="200%"
-          height="200%"
-        >
+        <filter id="signin-rangoli-glow" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="10" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
@@ -55,17 +44,11 @@ export function Rangoli({ className }: { className?: string }) {
           </feMerge>
         </filter>
         <radialGradient id="signin-rangoli-flame" cx="50%" cy="60%" r="50%">
-          <stop
-            offset="0%"
-            style={{ stopColor: "var(--ais-color-text-on-ink)" }}
-          />
-          <stop
-            offset="60%"
-            style={{ stopColor: "var(--ais-tint-amber-on-rail)" }}
-          />
+          <stop offset="0%" style={{ stopColor: 'var(--ais-color-text-on-ink)' }} />
+          <stop offset="60%" style={{ stopColor: 'var(--ais-tint-amber-on-rail)' }} />
           <stop
             offset="100%"
-            style={{ stopColor: "var(--ais-tint-amber-solid)", stopOpacity: 0 }}
+            style={{ stopColor: 'var(--ais-tint-amber-solid)', stopOpacity: 0 }}
           />
         </radialGradient>
       </defs>
@@ -93,14 +76,14 @@ export function Rangoli({ className }: { className?: string }) {
             style={{ fill: p.hue }}
           />
         ))}
-        <circle r="110" style={{ fill: "var(--ais-tint-rose-on-rail)" }} />
+        <circle r="110" style={{ fill: 'var(--ais-tint-rose-on-rail)' }} />
         <circle
           r="110"
           strokeWidth="5"
           strokeDasharray="3 12"
-          style={{ fill: "none", stroke: "var(--ais-color-text-on-ink)" }}
+          style={{ fill: 'none', stroke: 'var(--ais-color-text-on-ink)' }}
         />
-        <circle r="56" style={{ fill: "var(--ais-tint-amber-on-rail)" }} />
+        <circle r="56" style={{ fill: 'var(--ais-tint-amber-on-rail)' }} />
       </g>
 
       {/* The lamps: a diya's bowl and its flame, in the gaps between the
@@ -109,13 +92,10 @@ export function Rangoli({ className }: { className?: string }) {
         {LAMPS.map((angle) => (
           <g key={angle} transform={`rotate(${angle}) translate(0 -450)`}>
             <circle r="26" fill="url(#signin-rangoli-flame)" />
-            <path
-              d="M-14 4 Q 0 18, 14 4 Z"
-              style={{ fill: "var(--ais-tint-amber-ink)" }}
-            />
+            <path d="M-14 4 Q 0 18, 14 4 Z" style={{ fill: 'var(--ais-tint-amber-ink)' }} />
             <path
               d="M0 -14 Q 6 -4, 0 2 Q -6 -4, 0 -14 Z"
-              style={{ fill: "var(--ais-color-text-on-ink)" }}
+              style={{ fill: 'var(--ais-color-text-on-ink)' }}
             />
           </g>
         ))}
@@ -134,7 +114,7 @@ export function Rangoli({ className }: { className?: string }) {
  * the right voice.
  */
 export const GREETING = [
-  { lang: "en", text: "Welcome" },
-  { lang: "ta", text: "வணக்கம்" },
-  { lang: "hi", text: "स्वागत है" },
+  { lang: 'en', text: 'Welcome' },
+  { lang: 'ta', text: 'வணக்கம்' },
+  { lang: 'hi', text: 'स्वागत है' },
 ] as const;
