@@ -8,7 +8,7 @@ import { ModulesProvider } from './shell/modules-context.js';
 import { AccentProvider, AccentScope } from './shell/accent.js';
 import { ThemeProvider } from './shell/theme.js';
 import { SIGNIN_CARD, SIGNIN_PAGE, SignInScreen } from './auth/SignInScreen.js';
-import { couldResume, ensureSession, signOut } from './auth/session.js';
+import { couldResume, ensureSession, onSessionEnded, signOut } from './auth/session.js';
 import { loadContext } from './auth/context.js';
 import type { LoadedContext } from './auth/context.js';
 import { storeLocale, storedLocale } from './i18n/strings.js';
@@ -77,8 +77,22 @@ function Console({
   const [context, setContext] = useState<LoadedContext | null>(null);
   const [resuming, setResuming] = useState(() => couldResume());
   const [failed, setFailed] = useState(false);
+  // The session ran out while somebody was working (S4-WEB-31). The sign-in
+  // says so, and the address bar still holds the screen they were on, so
+  // signing in again puts them back on it.
+  const [ended, setEnded] = useState(false);
+
+  useEffect(
+    () =>
+      onSessionEnded(() => {
+        setContext(null);
+        setEnded(true);
+      }),
+    [],
+  );
 
   const load = useCallback(() => {
+    setEnded(false);
     setFailed(false);
     loadContext()
       .then(setContext)
@@ -117,7 +131,9 @@ function Console({
     );
   }
 
-  return <SignInScreen onSignedIn={load} locale={locale} onLocale={onLocale} />;
+  return (
+    <SignInScreen onSignedIn={load} locale={locale} onLocale={onLocale} sessionEnded={ended} />
+  );
 }
 
 function ContextFailed({ onRetry }: { onRetry: () => void }) {

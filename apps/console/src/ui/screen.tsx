@@ -146,7 +146,7 @@ function body(status: ScreenStatus, skeleton: ReactNode, children: ReactNode): R
   }
 }
 
-type StateKind = 'empty' | 'error' | 'noPermission';
+type StateKind = 'empty' | 'noPermission';
 
 /**
  * The marks, drawn rather than typed. An in-tray says "nothing arrived"
@@ -160,12 +160,6 @@ const MARKS: Record<StateKind, ReactNode> = {
       <path d="M4 13.5h4.2l1.4 2.4h4.8l1.4-2.4H20" />
     </>
   ),
-  error: (
-    <>
-      <path d="M12 6.4v7.1" />
-      <circle cx="12" cy="17.3" r="1.05" />
-    </>
-  ),
   noPermission: (
     <>
       <rect x="5" y="10.4" width="14" height="9.6" rx="2.2" />
@@ -176,12 +170,12 @@ const MARKS: Record<StateKind, ReactNode> = {
 
 const MARK_TONE: Record<StateKind, string> = {
   empty: 'bg-[var(--ais-state-empty-bg)] text-[var(--ais-state-empty-ink)]',
-  error: 'bg-[var(--ais-state-error-bg)] text-[var(--ais-state-error-ink)]',
   noPermission: 'bg-[var(--ais-state-no-permission-bg)] text-[var(--ais-state-no-permission-ink)]',
 };
 
 /**
- * The frame the four non-loading states share: a centred stack that fills
+ * The frame the empty and no-permission states share (the error state has
+ * its own since S4-WEB-31): a centred stack that fills
  * whatever it is given, and nothing else.
  *
  * Not a card. Every panel that renders a state is already one, and a card
@@ -202,7 +196,6 @@ function StateFrame({
   return (
     <motion.section
       data-state={kind}
-      role={kind === 'error' ? 'alert' : undefined}
       className="flex w-full flex-col items-center gap-[var(--ais-space-base)] px-[var(--ais-space-loose)] py-[var(--ais-space-section)] text-center"
       // It rises into place; it does not fade in from nothing. A state whose
       // resting frame is invisible is a blank page in any static render.
@@ -293,7 +286,17 @@ export function EmptyPanel({
  */
 export type Wrote = 'nothing' | 'partial' | 'unknown';
 
-/** Something failed. The copy never mentions the reader's connection. */
+/**
+ * Something failed. The copy never mentions the reader's connection.
+ *
+ * Drawn, since S4-WEB-31: the owner called the old one - a pink dot, a bold
+ * line and a trace-id chip floating on grey - ugly, and chose "E2" from four
+ * mockups. A picture of a page with a warning mark beside the words, two ways
+ * out rather than one, and the trace id as small print rather than as a
+ * control that competes with Try again. Side by side where the panel is wide
+ * enough, stacked where it is not - measured on the panel, not the window,
+ * because the same state renders in a full page and in a side card.
+ */
 export function ErrorState({
   what,
   wrote,
@@ -315,33 +318,118 @@ export function ErrorState({
   }[wrote];
 
   return (
-    <StateFrame kind="error" title={what}>
-      <StateLine>{wrote_}</StateLine>
-      <StateActions>
-        {onRetry ? <Button onClick={onRetry}>{t.states.retry}</Button> : null}
-        <TraceId value={traceId} />
-      </StateActions>
-    </StateFrame>
+    <motion.section
+      data-state="error"
+      role="alert"
+      className="@container flex w-full justify-center px-[var(--ais-space-loose)] py-[var(--ais-space-section)]"
+      initial={{ y: 6 }}
+      animate={{ y: 0 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <div className="flex flex-col items-center gap-[var(--ais-space-loose)] text-center @[560px]:flex-row @[560px]:gap-[var(--ais-space-section)] @[560px]:text-left">
+        <ErrorArt />
+        <div className="flex max-w-[400px] flex-col items-center gap-[var(--ais-space-base)] @[560px]:items-start">
+          <h2 className="m-0 font-display text-[22px] leading-tight font-semibold text-balance">
+            {what}
+          </h2>
+          <StateLine>{wrote_}</StateLine>
+          <div className="mt-[var(--ais-space-tight)] flex flex-wrap justify-center gap-[var(--ais-space-tight)] @[560px]:justify-start">
+            {onRetry ? <Button onClick={onRetry}>{t.states.retry}</Button> : null}
+            {/* Somewhere that works. A plain link rather than the router's,
+                because this component sits below the router and must render
+                where there is none; the session survives the reload. */}
+            <Button asChild variant="secondary">
+              <a href="/">{t.states.goHome}</a>
+            </Button>
+          </div>
+          <TraceId value={traceId} />
+        </div>
+      </div>
+    </motion.section>
+  );
+}
+
+/**
+ * The picture: a page tilted off its pile, a few lines of it, and a warning
+ * mark - "this did not come through", without a cross that reads as "you did
+ * something wrong". Tokens only, so a dark console draws it dark.
+ */
+function ErrorArt() {
+  return (
+    <svg
+      data-slot="state-mark"
+      aria-hidden="true"
+      viewBox="0 0 220 200"
+      className="h-auto w-[180px] flex-none @[560px]:w-[200px]"
+    >
+      <circle cx="110" cy="100" r="92" className="fill-[var(--ais-tint-amber-bg)]" />
+      <g transform="translate(62 46) rotate(-6)">
+        <rect
+          width="100"
+          height="124"
+          rx="10"
+          strokeWidth="2"
+          className="fill-[var(--ais-color-surface-card)] stroke-[var(--ais-color-border-hairline)]"
+        />
+        <rect
+          x="16"
+          y="20"
+          width="56"
+          height="8"
+          rx="4"
+          className="fill-[var(--ais-tint-purple-on-rail)]"
+        />
+        {[40, 54, 68, 82].map((y, i) => (
+          <rect
+            key={y}
+            x="16"
+            y={y}
+            width={[68, 60, 64, 40][i]}
+            height="6"
+            rx="3"
+            className="fill-[var(--ais-color-border-hairline)]"
+          />
+        ))}
+      </g>
+      <path
+        d="M150 58 l14 -14 M158 70 l20 -4 M146 48 l2 -18"
+        strokeWidth="4"
+        strokeLinecap="round"
+        className="stroke-[var(--ais-tint-amber-solid)]"
+      />
+      <circle cx="152" cy="140" r="26" className="fill-[var(--ais-tint-rose-solid)]" />
+      <path
+        d="M152 128 v14"
+        strokeWidth="4"
+        strokeLinecap="round"
+        className="stroke-[var(--ais-color-text-on-ink)]"
+      />
+      <circle cx="152" cy="151" r="2.6" className="fill-[var(--ais-color-text-on-ink)]" />
+    </svg>
   );
 }
 
 /**
  * The trace id, copyable - and on the screen as text, not only behind the
  * button, because a browser with no clipboard must still let somebody read it
- * out.
+ * out. Small print since S4-WEB-31: it is for the helpdesk, and the person
+ * reading the page has two better things to press first.
  */
 export function TraceId({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
   const t = useStrings();
 
   return (
-    <span data-slot="trace" className="inline-flex items-center gap-[var(--ais-space-tight)]">
-      <code className="select-all rounded-chip bg-muted px-[var(--ais-space-tight)] py-1 font-mono text-meta text-muted-foreground">
-        {value}
-      </code>
+    <span
+      data-slot="trace"
+      className="inline-flex items-center gap-[var(--ais-space-tight)] text-meta text-[var(--ais-color-text-faint)]"
+    >
+      {t.states.reference}
+      <code className="select-all font-mono text-muted-foreground">{value}</code>
       <Button
-        variant="secondary"
-        size="sm"
+        variant="link"
+        size="xs"
+        className="h-auto px-0"
         done={copied}
         doneLabel={t.states.copied}
         onClick={() => {

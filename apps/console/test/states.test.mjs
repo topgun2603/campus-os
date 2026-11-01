@@ -210,7 +210,8 @@ test('the trace id is on the screen as text, not only behind a copy button', () 
   const html = renderToStaticMarkup(h(TraceId, { value: 'trc_01J8XQ' }));
   assert.match(html, /<code[^>]*>trc_01J8XQ<\/code>/);
   assert.match(html, /<code[^>]*select-all/, 'one press selects the whole id');
-  assert.match(html, /Copy trace id/);
+  assert.match(html, />Copy</);
+  assert.match(html, /Reference/);
 });
 
 test('an error interrupts a screen reader, because it changes what to do next', () => {

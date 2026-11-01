@@ -181,7 +181,7 @@ test('a code signs a parent in, and the token says who and where', async () => {
 
   assert.ok(tokens.accessToken);
   assert.ok(tokens.refreshToken.startsWith(`${alpha.id}.`));
-  assert.equal(tokens.expiresIn, 900);
+  assert.equal(tokens.expiresIn, 1800);
 
   const me = await (await get('/v1/auth/me', tokens.accessToken)).json();
   assert.equal(me.userId, alpha.user);

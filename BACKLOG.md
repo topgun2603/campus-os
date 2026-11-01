@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 168 items, 426 engineer-days
+Weeks 15-22 - 169 items, 428 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -524,3 +524,4 @@ Weeks 15-22 - 168 items, 426 engineer-days
 | `S4-API-46` | API | 3 | Inventory: stock items, purchases received, issue and return to staff or rooms, stock levels, reorder alerts, suppliers, write-offs | S4-API-41 |
 | `S4-WEB-36` | WEB | 3 | Inventory in the console: stock, receive, issue and return, reorder alerts, suppliers | S4-API-46 |
 | `S4-WEB-37` | WEB | 3 | The Learn website in the app's new design: the owner's palette, mark and illustrations, one look with the phone | S4-MOB-22 |
+| `S4-WEB-31` | WEB | 2 | Errors drawn, and a session that renews itself: the E2 error state, thirty-minute access tokens refreshed before they lapse, and a sign-in that says the session ended | S4-WEB-28 |

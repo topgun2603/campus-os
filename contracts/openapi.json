@@ -33388,7 +33388,7 @@
           },
           "expiresIn": {
             "description": "Seconds until the access token expires.",
-            "example": 900,
+            "example": 1800,
             "type": "number"
           },
           "refreshToken": {

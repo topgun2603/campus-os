@@ -30,6 +30,56 @@ export interface Session {
 let current: Session | null = null;
 let refreshing: Promise<Session | null> | null = null;
 
+/*
+ * When each session's access token stops working, in milliseconds since the
+ * epoch (S4-WEB-31).
+ *
+ * Before this, `ensureSession` refreshed only when it held no token at all and
+ * never when the one it held had lapsed - so fifteen minutes after signing in
+ * every request came back 401 with a perfectly good refresh token in storage,
+ * and each screen said it "could not be loaded". Kept beside the session
+ * rather than on it, because `Session` is what callers hand in and they should
+ * not have to compute a clock.
+ */
+const expiry = new WeakMap<Session, number>();
+
+/**
+ * Renewed this long before it lapses. A request built at 14:59 and answered at
+ * 15:01 is refused, and on a slow school connection that minute is real.
+ */
+const RENEW_EARLY_MS = 60_000;
+
+function stamp(session: Session): void {
+  expiry.set(session, Date.now() + session.expiresIn * 1000);
+}
+
+function fresh(session: Session): boolean {
+  return (expiry.get(session) ?? 0) - RENEW_EARLY_MS > Date.now();
+}
+
+/*
+ * The session ended under somebody's hands: a refresh the API refused, or a
+ * request it refused with a token attached. main.tsx listens and puts the
+ * sign-in in front of them with a sentence saying why, rather than letting
+ * every screen behind it report its own "could not be loaded".
+ */
+const endedListeners = new Set<() => void>();
+
+export function onSessionEnded(listener: () => void): () => void {
+  endedListeners.add(listener);
+  return () => endedListeners.delete(listener);
+}
+
+function sessionEnded(wasSignedIn = current !== null || heldAside !== null): void {
+  clearSession();
+  if (wasSignedIn) for (const listener of endedListeners) listener();
+}
+
+/** A 401 on a request that carried a token, other than the sign-in calls themselves. */
+function refusedSession(path: string, hadToken: boolean, status: number): boolean {
+  return status === 401 && hadToken && !path.includes('/v1/auth/');
+}
+
 /**
  * Where the API is.
  *
@@ -73,6 +123,15 @@ export const api: ApiClient = createApiClient({
   getAccessToken: async () => (await ensureSession())?.accessToken ?? null,
 });
 
+api.use({
+  onResponse({ request, response }) {
+    if (refusedSession(request.url, request.headers.has('Authorization'), response.status)) {
+      sessionEnded();
+    }
+    return response;
+  },
+});
+
 export function currentSession(): Session | null {
   return current;
 }
@@ -94,7 +153,9 @@ export async function authedFetch(path: string, init: RequestInit = {}): Promise
   // Deliberately no content-type: the browser sets it for FormData, including
   // the multipart boundary, and setting it by hand produces a body the server
   // cannot parse.
-  return fetch(`${baseUrl()}${path}`, { ...init, headers });
+  const response = await fetch(`${baseUrl()}${path}`, { ...init, headers });
+  if (refusedSession(path, session !== null, response.status)) sessionEnded();
+  return response;
 }
 
 export function storedSlug(): string {
@@ -102,6 +163,7 @@ export function storedSlug(): string {
 }
 
 export function setSession(session: Session, refreshToken: string): void {
+  stamp(session);
   current = session;
   write(REFRESH_KEY, refreshToken);
   // Remembered so the next sign-in does not ask a teacher to type their
@@ -129,6 +191,7 @@ export function setSession(session: Session, refreshToken: string): void {
 let heldAside: Session | null = null;
 
 export function enterSupport(session: Session): void {
+  stamp(session);
   heldAside ??= current;
   current = session;
 }
@@ -171,7 +234,7 @@ export function couldResume(): boolean {
 }
 
 /**
- * The session, refreshing it once if it is missing.
+ * The session, refreshing it once if it is missing or about to lapse.
  *
  * Concurrent callers share one refresh. Without that, a screen that fires four
  * requests on mount would spend four refresh tokens against a rotation that
@@ -179,16 +242,28 @@ export function couldResume(): boolean {
  * which the API is right to treat as theft.
  */
 export async function ensureSession(): Promise<Session | null> {
-  if (current) return current;
-  refreshing ??= refresh().finally(() => {
+  if (current && fresh(current)) return current;
+  const lapsed = current !== null;
+  // A support token that has lapsed cannot be refreshed - there is no refresh
+  // token for a school the operator is not a member of - so the operator's own
+  // session is what comes back, as the note on `heldAside` promises.
+  if (heldAside) {
+    current = null;
+    heldAside = null;
+  }
+  refreshing ??= refresh(lapsed).finally(() => {
     refreshing = null;
   });
   return refreshing;
 }
 
-async function refresh(): Promise<Session | null> {
+/** `lapsed`: a session was in hand and ran out, so ending it is news. */
+async function refresh(lapsed: boolean): Promise<Session | null> {
   const refreshToken = read(REFRESH_KEY);
-  if (!refreshToken) return null;
+  if (!refreshToken) {
+    sessionEnded(lapsed);
+    return null;
+  }
 
   const response = await fetch(`${baseUrl()}/v1/auth/refresh`, {
     method: 'POST',
@@ -199,8 +274,10 @@ async function refresh(): Promise<Session | null> {
   if (!response?.ok) {
     // Spent, revoked, or the API is unreachable. Dropping the token in the
     // last case costs a sign-in; keeping a token the server has revoked costs
-    // a loop of failed refreshes on every request.
-    write(REFRESH_KEY, null);
+    // a loop of failed refreshes on every request. Somebody who was signed in
+    // is told why the sign-in is back; somebody resuming a reload is not,
+    // because nothing ended under their hands.
+    sessionEnded(lapsed);
     return null;
   }
 

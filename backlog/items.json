@@ -5371,6 +5371,17 @@
         "S4-MOB-22"
       ],
       "notes": "Owner 2026-11-01: \"do the design changes for the web as well, not only the mobile\". The Learn site (apps/learn) follows docs/design/learn-app-design-system.png and docs/design/mobile-design-rules.md as the phone does since S4-MOB-22: forest #005B2A, emerald #00A651, golden #FFC107 (tokens brand.learn), the graduation-play mark in the header, the owner's illustrations on the welcome and sign-in pages, course cards with stars and lessons, the course page's Enroll button with the price in it, no dots strung between words. Tailwind + shadcn, light only (ADR-0023). Screenshot every page against the showcase."
+    },
+    {
+      "id": "S4-WEB-31",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Errors drawn, and a session that renews itself: the E2 error state, thirty-minute access tokens refreshed before they lapse, and a sign-in that says the session ended",
+      "deps": [
+        "S4-WEB-28"
+      ],
+      "notes": "Owner, 2026-10-31: the error state (a pink dot, a bold line and a trace-id chip floating on grey) 'looks ugly'; chose E2 from four mockups on the Design canvas (ErrorIllustrated.dc.html): a drawn page with a warning mark beside the words, Try again and Go to dashboard, and the reference reduced to small print with Copy. Same component, so all fifty-four screens change at once. The screen the owner saw said 'fees-401': the access token had lapsed. session.ts refreshed only when it held no token at all, never when the one it held had expired, so fifteen minutes after sign-in every request was refused with a valid refresh token in storage. Now the session records when its token expires and refreshes a minute before; a refresh that fails, or a 401 on a request that carried a token, ends the session and the sign-in screen says so (mockup E4, ErrorSession.dc.html) and returns the person to the screen they were on. The owner also asked for thirty-minute sessions: ACCESS_TOKEN_TTL goes from 15m to 30m in the API. A support (impersonation) token that lapses falls back to the operator's own session, as session.ts already promised. One item rather than a WEB and an API pair, because the two halves are the same fix and neither is useful alone."
     }
   ]
 }
