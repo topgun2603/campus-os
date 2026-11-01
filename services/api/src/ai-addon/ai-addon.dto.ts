@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  Matches,
   MaxLength,
   Min,
   MinLength,
@@ -185,12 +186,25 @@ export class SwitchClaudeAddon {
 /** How far back the usage page looks. Days, ending today (India time). */
 export const USAGE_WINDOWS = [7, 30, 90] as const;
 
+/** The longest custom span, in days: a year, and a leap day. */
+export const MAX_USAGE_DAYS = 366;
+
 export class ClaudeUsageQuery {
-  @ApiPropertyOptional({ enum: USAGE_WINDOWS, default: 30 })
+  @ApiPropertyOptional({ enum: USAGE_WINDOWS, default: 30, description: 'Ignored when from and to are given.' })
   @IsOptional()
   @Type(() => Number)
   @IsIn(USAGE_WINDOWS)
   days?: (typeof USAGE_WINDOWS)[number];
+
+  @ApiPropertyOptional({ format: 'date', description: 'A custom span: the first day, India time. Needs to.' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  from?: string;
+
+  @ApiPropertyOptional({ format: 'date', description: 'A custom span: the last day, inclusive. Needs from.' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  to?: string;
 }
 
 export class UsageTotals {

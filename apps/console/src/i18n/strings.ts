@@ -1932,6 +1932,10 @@ export interface Strings {
     module: string;
     window: (days: number) => string;
     windowLabel: string;
+    custom: string;
+    customFrom: string;
+    customTo: string;
+    clearDate: string;
     spend: string;
     proposals: string;
     acceptance: string;
@@ -6033,6 +6037,10 @@ const en: Strings = {
     module: 'platform ai addon',
     window: (days) => `${days} days`,
     windowLabel: 'Period',
+    custom: 'Custom',
+    customFrom: 'From',
+    customTo: 'To',
+    clearDate: 'Clear',
     spend: 'Spend',
     proposals: 'Proposals',
     acceptance: 'Accepted',
@@ -10380,6 +10388,10 @@ const hi: Strings = {
     module: 'platform ai addon',
     window: (days) => `${days} दिन`,
     windowLabel: 'अवधि',
+    custom: 'कस्टम',
+    customFrom: 'से',
+    customTo: 'तक',
+    clearDate: 'हटाएँ',
     spend: 'खर्च',
     proposals: 'प्रस्ताव',
     acceptance: 'स्वीकृत',

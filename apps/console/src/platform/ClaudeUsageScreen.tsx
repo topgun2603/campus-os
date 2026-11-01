@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
-import { Card, DonutChart, Skeleton, type Segment } from '../ui/index.js';
+import { Card, DatePicker, DonutChart, Skeleton, type Segment } from '../ui/index.js';
 import type { Tint } from '../ui/tint.js';
 import { tintSolid } from '../ui/tint.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -14,7 +14,7 @@ import { approxInr } from '../settings/addon.js';
 import { cn } from '../lib/cn.js';
 import { day } from './PlatformTenantsScreen.js';
 import { UsageError } from './usage.source.js';
-import type { ClaudeUsage, ClaudeUsageSource, UsageDay, UsageWindow } from './usage.source.js';
+import type { ClaudeUsage, ClaudeUsageSource, UsageDay, UsageRange, UsageWindow } from './usage.source.js';
 
 /**
  * Claude usage across the schools, /platform/claude-usage (owner,
@@ -36,24 +36,32 @@ const WINDOWS: UsageWindow[] = [7, 30, 90];
 export function ClaudeUsageScreen({ source }: ClaudeUsageScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
-  const [days, setDays] = useState<UsageWindow>(30);
+  const locale = useLanguage()?.locale ?? 'en';
+  // A preset span, or 'custom' with the two days picked (both needed to ask).
+  const [days, setDays] = useState<UsageWindow | 'custom'>(30);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [usage, setUsage] = useState<ClaudeUsage | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const token = useRef(0);
 
+  const range: UsageRange | null = days !== 'custom' ? { days } : from && to ? { from, to } : null;
+  const rangeKey = range ? JSON.stringify(range) : null;
+
   const load = useCallback(() => {
+    if (rangeKey === null) return;
     const mine = ++token.current;
     setFailure(null);
     setUsage(null);
     source
-      .usage(days)
+      .usage(JSON.parse(rangeKey) as UsageRange)
       .then((u) => {
         if (mine === token.current) setUsage(u);
       })
       .catch((error: unknown) => {
         if (mine === token.current) setFailure(error instanceof UsageError ? error.status : 0);
       });
-  }, [source, days]);
+  }, [source, rangeKey]);
 
   useEffect(() => load(), [load]);
 
@@ -66,27 +74,62 @@ export function ClaudeUsageScreen({ source }: ClaudeUsageScreenProps) {
           <h1 className="ais-type-page-title m-0">{t.claudeUsage.title}</h1>
           <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{t.claudeUsage.lead}</p>
         </span>
-        <span
-          className="flex rounded-full border border-border bg-card p-1 shadow-[0_8px_24px_-20px_rgba(15,23,42,0.5)]"
-          role="group"
-          aria-label={t.claudeUsage.windowLabel}
-          data-part="window"
-        >
-          {WINDOWS.map((w) => (
-            <button
-              key={w}
-              type="button"
-              aria-pressed={days === w}
-              data-days={w}
-              className={cn(
-                'rounded-full px-4 py-1.5 text-meta font-semibold',
-                days === w ? 'bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] text-white' : 'text-muted-foreground hover:text-foreground',
-              )}
-              onClick={() => setDays(w)}
-            >
-              {t.claudeUsage.window(w)}
-            </button>
-          ))}
+        <span className="flex flex-wrap items-center justify-end gap-2">
+          {days === 'custom' ? (
+            <span className="flex items-center gap-2" data-part="custom-range">
+              <DatePicker
+                className="w-44"
+                label={t.claudeUsage.customFrom}
+                placeholder={t.claudeUsage.customFrom}
+                clearLabel={t.claudeUsage.clearDate}
+                locale={locale}
+                value={from}
+                onChange={(d) => {
+                  setFrom(d);
+                  if (to && d > to) setTo('');
+                }}
+              />
+              <DatePicker
+                className="w-44"
+                label={t.claudeUsage.customTo}
+                placeholder={t.claudeUsage.customTo}
+                clearLabel={t.claudeUsage.clearDate}
+                locale={locale}
+                value={to}
+                {...(from ? { min: from } : {})}
+                onChange={setTo}
+              />
+            </span>
+          ) : null}
+          <span
+            className="flex rounded-full border border-border bg-card p-1 shadow-[0_8px_24px_-20px_rgba(15,23,42,0.5)]"
+            role="group"
+            aria-label={t.claudeUsage.windowLabel}
+            data-part="window"
+          >
+            {[...WINDOWS, 'custom' as const].map((w) => (
+              <button
+                key={w}
+                type="button"
+                aria-pressed={days === w}
+                data-days={w}
+                className={cn(
+                  'rounded-full px-4 py-1.5 text-meta font-semibold',
+                  days === w ? 'bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] text-white' : 'text-muted-foreground hover:text-foreground',
+                )}
+                onClick={() => {
+                  if (w === 'custom' && days !== 'custom' && usage) {
+                    // Start from the span on screen, so Custom shows something at once.
+                    setFrom(usage.from);
+                    setTo(usage.to);
+                  }
+                  setDays(w);
+                }}
+              >
+                {w === 'custom' ? t.claudeUsage.custom : t.claudeUsage.window(w)}
+              </button>
+            ))}
+          </span>
         </span>
       </header>
 
@@ -432,7 +475,7 @@ function DailyChart({ days, t, locale }: { days: UsageDay[]; t: Strings; locale:
   const [hover, setHover] = useState<number | null>(null);
   const maxN = Math.max(1, ...days.map((d) => d.proposals));
   const maxCost = Math.max(0.0001, ...days.map((d) => d.costUsd));
-  const height = 220;
+  const height = 300;
   const points = days
     .map((d, i) => `${((i + 0.5) / days.length) * 100},${100 - (d.costUsd / maxCost) * 92}`)
     .join(' ');
@@ -521,13 +564,13 @@ function ByKind({ usage, t }: { usage: ClaudeUsage; t: Strings }) {
   const kinds = usage.byKind;
   const segments: Segment[] = kinds.map((k, i) => ({
     label: kindName(t, k.key),
-    value: Math.round(k.costUsd * 100),
+    value: k.proposals,
     tint: KIND_TINTS[i % KIND_TINTS.length]!,
   }));
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex justify-center lg:w-[200px]">
-        <DonutChart segments={segments} centreLabel={c.spend} />
+        <DonutChart segments={segments} centreLabel={c.proposals} />
       </div>
       <ul className="m-0 flex min-w-0 flex-1 list-none flex-col gap-2.5 p-0">
         {kinds.map((k, i) => {

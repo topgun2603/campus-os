@@ -56134,10 +56134,11 @@
     },
     "/v1/platform/claude-addon/usage": {
       "get": {
-        "description": "The last 7, 30 or 90 days ending today (India time), with the same span before it for comparison. Counts, tokens and list-price cost in US dollars; nothing a proposal said.",
+        "description": "The last 7, 30 or 90 days ending today (India time), or a custom span from one day to another (at most 366 days), with the same span before it for comparison. Counts, tokens and list-price cost in US dollars; nothing a proposal said.",
         "operationId": "getClaudeUsage",
         "parameters": [
           {
+            "description": "Ignored when from and to are given.",
             "in": "query",
             "name": "days",
             "required": false,
@@ -56149,6 +56150,28 @@
                 90
               ],
               "type": "number"
+            }
+          },
+          {
+            "description": "A custom span: the first day, India time. Needs to.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A custom span: the last day, inclusive. Needs from.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
             }
           }
         ],
@@ -56162,6 +56185,9 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "description": "Only one of from and to, from after to, or a span over a year."
           },
           "403": {
             "description": "Not a platform operator holding platform_ai_addon."

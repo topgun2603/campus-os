@@ -155,14 +155,16 @@ export class AiAddonService {
    * platform holds no function that reaches across them. Counts and sums
    * only: no payload, no evidence, nothing a teacher wrote.
    */
-  async usage(days: number): Promise<ClaudeUsage> {
+  async usage(window: { from: string; to: string }): Promise<ClaudeUsage> {
     const roster = await this.db.withCurrentTenant(async (client) => {
       const { rows } = await client.query<{ id: string; slug: string; name: string }>(
         'SELECT id, slug, name FROM app_platform_school_roster() ORDER BY name',
       );
       return rows;
     });
-    const { from, to, previousFrom } = usageWindow(days);
+    const { from, to } = window;
+    const days = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+    const previousFrom = addDays(from, -days);
 
     const schools: UsageSchool[] = [];
     const daily = new Map<string, UsageDay>();
@@ -198,9 +200,9 @@ export class AiAddonService {
                   max(created_at) AS last_at
              FROM ai_proposal
             WHERE tenant_id = app_current_tenant_id()
-              AND (created_at AT TIME ZONE 'Asia/Kolkata')::date >= $1::date
+              AND (created_at AT TIME ZONE 'Asia/Kolkata')::date BETWEEN $1::date AND $2::date
             GROUP BY 1, 2, 3, 4`,
-          [previousFrom],
+          [previousFrom, to],
         );
         return { addon, rows };
       });
@@ -492,11 +494,10 @@ function addDays(day: string, n: number): string {
   return at.toISOString().slice(0, 10);
 }
 
-/** The window ending today in India, and the one of the same length before it. */
-export function usageWindow(days: number, now: Date = new Date()): { from: string; to: string; previousFrom: string } {
+/** The last `days` days ending today in India. */
+export function usageWindow(days: number, now: Date = new Date()): { from: string; to: string } {
   const to = new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
-  const from = addDays(to, -(days - 1));
-  return { from, to, previousFrom: addDays(from, -days) };
+  return { from: addDays(to, -(days - 1)), to };
 }
 
 function caller(suffix = ''): { userId: string; label: string } {

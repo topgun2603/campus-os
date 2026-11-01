@@ -161,7 +161,7 @@ test('loading: a skeleton that mirrors the cards', async () => {
 test('ready: the four numbers against the span before, every day, and each school', async () => {
   const { source, asked } = fake();
   const m = await mount(source);
-  assert.deepEqual(asked, [30]);
+  assert.deepEqual(asked, [{ days: 30 }]);
   assert.match(m.q('[data-part="kpi-spend"] [data-part="value"]').textContent, /\$30\.00/);
   assert.match(m.q('[data-part="kpi-spend"] [data-part="delta"]').textContent, /\+50% on the 30 days before/);
   assert.match(m.q('[data-part="kpi-proposals"] [data-part="delta"]').textContent, /\+25%/);
@@ -180,7 +180,17 @@ test('the window switch asks for that many days', async () => {
   const m = await mount(source);
   await click(m.q('[data-part="window"] [data-days="7"]'));
   await settle();
-  assert.deepEqual(asked, [30, 7]);
+  assert.deepEqual(asked, [{ days: 30 }, { days: 7 }]);
+  await m.unmount();
+});
+
+test('custom starts from the span on screen, with a picker for each end', async () => {
+  const { source, asked } = fake();
+  const m = await mount(source);
+  await click(m.q('[data-part="window"] [data-days="custom"]'));
+  await settle();
+  assert.ok(m.q('[data-part="custom-range"]'));
+  assert.deepEqual(asked.at(-1), { from: '2026-10-03', to: '2026-11-01' });
   await m.unmount();
 });
 

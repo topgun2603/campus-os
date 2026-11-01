@@ -1,4 +1,17 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -13,8 +26,8 @@ import {
 } from '@nestjs/swagger';
 import { RequirePermission } from '../authz/permission.decorator';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
-import { ChooseClaudeAddon, ClaudeAddon, ClaudeUsage, ClaudeUsageQuery, SwitchClaudeAddon } from './ai-addon.dto';
-import { AiAddonService } from './ai-addon.service';
+import { ChooseClaudeAddon, ClaudeAddon, ClaudeUsage, ClaudeUsageQuery, MAX_USAGE_DAYS, SwitchClaudeAddon } from './ai-addon.dto';
+import { AiAddonService, usageWindow } from './ai-addon.service';
 
 /**
  * The school's half of the Claude add-on (S4-API-03): which model, and how
@@ -122,12 +135,23 @@ export class PlatformAiUsageController {
     operationId: 'getClaudeUsage',
     summary: 'Claude usage across the schools: totals, a daily series, by kind, by model and by school',
     description:
-      'The last 7, 30 or 90 days ending today (India time), with the same span before it for comparison. ' +
+      'The last 7, 30 or 90 days ending today (India time), or a custom span from one day to another ' +
+      `(at most ${MAX_USAGE_DAYS} days), with the same span before it for comparison. ` +
       'Counts, tokens and list-price cost in US dollars; nothing a proposal said.',
   })
   @ApiOkResponse({ type: ClaudeUsage })
+  @ApiBadRequestResponse({ description: 'Only one of from and to, from after to, or a span over a year.' })
   @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_ai_addon.' })
   usage(@Query() query: ClaudeUsageQuery): Promise<ClaudeUsage> {
-    return this.addon.usage(query.days ?? 30);
+    if ((query.from === undefined) !== (query.to === undefined)) {
+      throw new BadRequestException('A custom span needs both from and to.');
+    }
+    if (query.from !== undefined && query.to !== undefined) {
+      const span = (Date.parse(`${query.to}T00:00:00Z`) - Date.parse(`${query.from}T00:00:00Z`)) / 86_400_000 + 1;
+      if (!Number.isFinite(span) || span < 1) throw new BadRequestException('from is after to.');
+      if (span > MAX_USAGE_DAYS) throw new BadRequestException(`A custom span is at most ${MAX_USAGE_DAYS} days.`);
+      return this.addon.usage({ from: query.from, to: query.to });
+    }
+    return this.addon.usage(usageWindow(query.days ?? 30));
   }
 }

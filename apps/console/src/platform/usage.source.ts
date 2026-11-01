@@ -9,9 +9,11 @@ export type UsageSchool = components['schemas']['UsageSchool'];
 export type UsageSlice = components['schemas']['UsageSlice'];
 export type UsageDay = components['schemas']['UsageDay'];
 export type UsageWindow = 7 | 30 | 90;
+/** The last 7, 30 or 90 days, or a custom span of whole days (YYYY-MM-DD). */
+export type UsageRange = { days: UsageWindow } | { from: string; to: string };
 
 export interface ClaudeUsageSource {
-  usage(days: UsageWindow): Promise<ClaudeUsage>;
+  usage(range: UsageRange): Promise<ClaudeUsage>;
 }
 
 /** 0 is "never reached the server"; 403 is a caller without platform_ai_addon. */
@@ -24,10 +26,10 @@ export class UsageError extends Error {
 
 export function apiClaudeUsageSource(client: ApiClient): ClaudeUsageSource {
   return {
-    async usage(days) {
+    async usage(range) {
       let result;
       try {
-        result = await client.GET('/v1/platform/claude-addon/usage', { params: { query: { days } } });
+        result = await client.GET('/v1/platform/claude-addon/usage', { params: { query: range } });
       } catch {
         throw new UsageError(0);
       }
