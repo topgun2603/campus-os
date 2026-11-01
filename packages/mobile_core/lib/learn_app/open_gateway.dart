@@ -116,7 +116,21 @@ class OpenLearnGateway implements LearnGateway {
         lessonsLocked: true,
       );
     }
-    final played = await _lessons(seat.id);
+    // A seat the seller no longer honours (refunded there, or never
+    // fulfilled) answers 402. The course still opens, its lessons locked,
+    // rather than the whole page failing over one list (S4-MOB-22).
+    final api.NetworkCourseLessons played;
+    try {
+      played = await _lessons(seat.id);
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 402) rethrow;
+      return CourseDetail(
+        course: _course(c),
+        ownerName: c.sellerName,
+        lessons: const [],
+        lessonsLocked: true,
+      );
+    }
     return CourseDetail(
       course: _course(c),
       ownerName: c.sellerName,

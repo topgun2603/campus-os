@@ -4,13 +4,12 @@ import 'package:ai_school_learn/src/learn_app/learn_arrival.dart';
 import 'package:ai_school_learn/src/learn_app/learn_home.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_kit.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_motion.dart';
-import 'package:ai_school_learn/src/learn_app/learn_nav_bar.dart';
 import 'package:ai_school_learn/src/learn_app/welcome_screen.dart';
 import 'package:ai_school_mobile_core/store.dart';
 import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/theme/learn_transitions.dart';
 import 'package:ai_school_mobile_core/theme/theme.dart';
 import 'package:flutter/material.dart';
+import 'dart:ui' show SemanticsFlag;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'learn/fakes.dart';
@@ -160,46 +159,21 @@ void main() {
   });
 
   group('page transitions', () {
-    testWidgets('are the learning app\'s own, and only its own', (
+    testWidgets('are the phone\'s own: nothing rises or crawls up', (
       tester,
     ) async {
+      // The owner, 2026-11-01 (S4-MOB-22): the learning app's rising page
+      // looked like the lesson crawling up the screen. It moves as the
+      // platform does - Android fades forward, iOS slides with swipe-back.
       final learn = aisTheme(Brightness.light, brand: AisBrands.learn);
-      final school = aisTheme(Brightness.light, accent: AisAccents.indigo);
-      for (final p in [TargetPlatform.android, TargetPlatform.iOS]) {
-        expect(
-          learn.pageTransitionsTheme.builders[p],
-          isA<LearnPageTransitionsBuilder>(),
-        );
-        expect(
-          school.pageTransitionsTheme.builders[p],
-          isNot(isA<LearnPageTransitionsBuilder>()),
-        );
-      }
-    });
-
-    testWidgets('step aside under reduced motion: the page is simply there', (
-      tester,
-    ) async {
-      late Widget shown;
-      const page = SizedBox(key: Key('page'));
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
-          child: Builder(
-            builder: (context) {
-              shown = const LearnPageTransitionsBuilder().buildTransitions(
-                MaterialPageRoute<void>(builder: (_) => page),
-                context,
-                const AlwaysStoppedAnimation(0.3),
-                kAlwaysDismissedAnimation,
-                page,
-              );
-              return const SizedBox();
-            },
-          ),
-        ),
+      expect(
+        learn.pageTransitionsTheme.builders[TargetPlatform.android],
+        isA<FadeForwardsPageTransitionsBuilder>(),
       );
-      expect(identical(shown, page), isTrue);
+      expect(
+        learn.pageTransitionsTheme.builders[TargetPlatform.iOS],
+        isA<CupertinoPageTransitionsBuilder>(),
+      );
     });
   });
 
@@ -210,8 +184,9 @@ void main() {
     testWidgets('the welcome arrives and comes to rest', (tester) async {
       await pumpApp(tester, Flavor.learn, reduceMotion: false);
       expect(find.byType(WelcomeScreen), findsOneWidget);
-      expect(opacityIn(tester, find.byType(RiseIn)), 1);
       expect(tester.hasRunningAnimations, isFalse);
+      await tester.tap(find.byKey(const Key('onboarding-skip-0')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('welcome-start')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('adult-confirm')), findsOneWidget);
@@ -239,13 +214,14 @@ void main() {
           },
         ),
       );
-      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('50% completed'), findsOneWidget);
       expect(progressShown(tester), 0.5);
       expect(tester.hasRunningAnimations, isFalse);
     });
 
-    testWidgets('the bar\'s sunflower travels to the tab, stretching on the '
-        'way', (tester) async {
+    testWidgets('the bar marks the tab in use, and only that one', (
+      tester,
+    ) async {
       await pumpApp(
         tester,
         Flavor.learn,
@@ -253,54 +229,17 @@ void main() {
         store: signedIn(),
         learn: FakeLearnGateway(catalogueValue: catalogue),
       );
-      final sun = find.byKey(const Key('learn-nav-sun'));
-      final before = tester.getRect(sun);
+      bool selected(String id) => tester
+          .getSemantics(find.byKey(Key('tab-$id')))
+          .getSemanticsData()
+          .hasFlag(SemanticsFlag.isSelected);
+      expect(selected('home'), isTrue);
       await tester.tap(find.byKey(const Key('tab-explore')));
-      await tester.pump();
-      await tester.pump(LearnNavBar.travel ~/ 3);
-      final during = tester.getRect(sun);
       await tester.pumpAndSettle();
-      final after = tester.getRect(sun);
-      expect(during.center.dx, greaterThan(before.center.dx));
-      expect(after.center.dx, greaterThan(during.center.dx));
-      // Wider in flight than at rest, and the same size on either tab.
-      expect(during.width, greaterThan(before.width));
-      expect(after.size, before.size);
-      // It lands under the chosen tab.
-      expect(
-        after.center.dx,
-        moreOrLessEquals(
-          tester.getCenter(find.byKey(const Key('tab-explore'))).dx,
-          epsilon: 0.5,
-        ),
-      );
+      expect(selected('explore'), isTrue);
+      expect(selected('home'), isFalse);
       expect(find.byKey(const Key('explore')), findsOneWidget);
       expect(tester.hasRunningAnimations, isFalse);
-    });
-
-    testWidgets('with reduced motion the sunflower is simply there', (
-      tester,
-    ) async {
-      await pumpApp(
-        tester,
-        Flavor.learn,
-        store: signedIn(),
-        learn: FakeLearnGateway(catalogueValue: catalogue),
-      );
-      final sun = find.byKey(const Key('learn-nav-sun'));
-      final before = tester.getRect(sun);
-      await tester.tap(find.byKey(const Key('tab-you')));
-      // One frame, and the lozenge is already home: no travel to watch.
-      await tester.pump();
-      final after = tester.getRect(sun);
-      expect(after.size, before.size);
-      expect(
-        after.center.dx,
-        moreOrLessEquals(
-          tester.getCenter(find.byKey(const Key('tab-you'))).dx,
-          epsilon: 0.5,
-        ),
-      );
     });
 
     testWidgets('a course opens through the transition, cover and all', (
@@ -332,6 +271,8 @@ void main() {
         Flavor.learn,
         reduceMotion: false,
       );
+      await tester.tap(find.byKey(const Key('onboarding-skip-0')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('welcome-start')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('name-field')), 'Priya');
@@ -363,6 +304,8 @@ void main() {
       tester,
     ) async {
       final container = await pumpApp(tester, Flavor.learn);
+      await tester.tap(find.byKey(const Key('onboarding-skip-0')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('welcome-start')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('name-field')), 'Priya');

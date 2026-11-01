@@ -69,7 +69,9 @@ void main() {
     ) async {
       await large(tester);
       await pumpApp(tester, Flavor.learn, locale: locale);
-      // At this size the sheet is taller than the phone: it scrolls.
+      await tester.tap(find.byKey(const Key('onboarding-skip-0')));
+      await tester.pumpAndSettle();
+      // At this size the page is taller than the phone: it scrolls.
       await tester.ensureVisible(find.byKey(const Key('welcome-start')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('welcome-start')));

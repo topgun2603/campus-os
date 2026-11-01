@@ -931,14 +931,242 @@ abstract class AppLocalizations {
   /// No description provided for @courseBuy.
   ///
   /// In en, this message translates to:
-  /// **'Buy · {amount}'**
-  String courseBuy(String amount);
+  /// **'Enroll now'**
+  String get courseBuy;
 
   /// No description provided for @courseBuyFor.
   ///
   /// In en, this message translates to:
-  /// **'Buy for {name} · {amount}'**
-  String courseBuyFor(String name, String amount);
+  /// **'Buy for {name}'**
+  String courseBuyFor(String name);
+
+  /// No description provided for @courseTotalInclGst.
+  ///
+  /// In en, this message translates to:
+  /// **'Total incl. GST'**
+  String get courseTotalInclGst;
+
+  /// No description provided for @learnExploreCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore courses'**
+  String get learnExploreCourses;
+
+  /// No description provided for @learnCourseCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 course} other{{count} courses}}'**
+  String learnCourseCount(int count);
+
+  /// No description provided for @learnRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended for you'**
+  String get learnRecommended;
+
+  /// No description provided for @learnTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your complete learning platform'**
+  String get learnTagline;
+
+  /// No description provided for @lessonTabDoubts.
+  ///
+  /// In en, this message translates to:
+  /// **'Doubts'**
+  String get lessonTabDoubts;
+
+  /// No description provided for @courseSeatUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'You bought this course, but its lessons can\'t be opened right now. Please contact support and we\'ll put it right.'**
+  String get courseSeatUnavailable;
+
+  /// No description provided for @youStatCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses'**
+  String get youStatCourses;
+
+  /// No description provided for @youStatOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing'**
+  String get youStatOngoing;
+
+  /// No description provided for @youStatCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get youStatCompleted;
+
+  /// No description provided for @youParentBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent'**
+  String get youParentBadge;
+
+  /// No description provided for @courseTabAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get courseTabAbout;
+
+  /// No description provided for @courseTabCurriculum.
+  ///
+  /// In en, this message translates to:
+  /// **'Curriculum'**
+  String get courseTabCurriculum;
+
+  /// No description provided for @courseTabReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get courseTabReviews;
+
+  /// No description provided for @onbSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onbSkip;
+
+  /// No description provided for @onbNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get onbNext;
+
+  /// No description provided for @onb1Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn anytime,'**
+  String get onb1Lead;
+
+  /// No description provided for @onb1Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'anywhere'**
+  String get onb1Accent;
+
+  /// No description provided for @onb1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons, videos and notes from real teachers, right on your phone.'**
+  String get onb1Body;
+
+  /// No description provided for @onb2Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Powerful'**
+  String get onb2Lead;
+
+  /// No description provided for @onb2Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'learning tools'**
+  String get onb2Accent;
+
+  /// No description provided for @onb2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Video lessons, notes, quizzes and doubts answered by teachers, all in one place.'**
+  String get onb2Body;
+
+  /// No description provided for @onbToolVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video lessons'**
+  String get onbToolVideo;
+
+  /// No description provided for @onbToolNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get onbToolNotes;
+
+  /// No description provided for @onbToolQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Quizzes'**
+  String get onbToolQuiz;
+
+  /// No description provided for @onbToolDoubts.
+  ///
+  /// In en, this message translates to:
+  /// **'Doubts'**
+  String get onbToolDoubts;
+
+  /// No description provided for @onb3Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Track, practise'**
+  String get onb3Lead;
+
+  /// No description provided for @onb3Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'and succeed'**
+  String get onb3Accent;
+
+  /// No description provided for @onb3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow your child\'s progress and keep learning a little every day.'**
+  String get onb3Body;
+
+  /// No description provided for @onbReadyLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to'**
+  String get onbReadyLead;
+
+  /// No description provided for @onbReadyAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'start learning?'**
+  String get onbReadyAccent;
+
+  /// No description provided for @onbReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Join learners across India and take the next step towards your goals.'**
+  String get onbReadyBody;
+
+  /// No description provided for @onbSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get onbSignIn;
+
+  /// No description provided for @authLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Login'**
+  String get authLogin;
+
+  /// No description provided for @authSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get authSignUp;
+
+  /// No description provided for @authWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back 👋'**
+  String get authWelcomeBack;
+
+  /// No description provided for @authCreateLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account to start learning.'**
+  String get authCreateLead;
+
+  /// No description provided for @learnPercentDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% completed'**
+  String learnPercentDone(int percent);
 
   /// No description provided for @courseNotForSale.
   ///
@@ -6499,13 +6727,13 @@ abstract class AppLocalizations {
   /// No description provided for @navYou.
   ///
   /// In en, this message translates to:
-  /// **'You'**
+  /// **'Profile'**
   String get navYou;
 
   /// No description provided for @learnAppHomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Your learning'**
+  /// **'Keep learning!'**
   String get learnAppHomeTitle;
 
   /// No description provided for @learnAppHomeSubtitle.

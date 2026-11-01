@@ -558,13 +558,139 @@ class AppLocalizationsHi extends AppLocalizations {
   String get coursePriceErrorTitle => 'कीमत लोड नहीं हो सकी';
 
   @override
-  String courseBuy(String amount) {
-    return 'खरीदें · $amount';
+  String get courseBuy => 'अभी जुड़ें';
+
+  @override
+  String courseBuyFor(String name) {
+    return '$name के लिए खरीदें';
   }
 
   @override
-  String courseBuyFor(String name, String amount) {
-    return '$name के लिए खरीदें · $amount';
+  String get courseTotalInclGst => 'कुल, GST सहित';
+
+  @override
+  String get learnExploreCourses => 'कोर्स देखें';
+
+  @override
+  String learnCourseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count कोर्स',
+      one: '1 कोर्स',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learnRecommended => 'आपके लिए सुझाए गए';
+
+  @override
+  String get learnTagline => 'आपका संपूर्ण शिक्षण मंच';
+
+  @override
+  String get lessonTabDoubts => 'सवाल';
+
+  @override
+  String get courseSeatUnavailable =>
+      'आपने यह कोर्स खरीदा है, पर अभी इसके पाठ नहीं खुल रहे। कृपया सहायता से संपर्क करें, हम इसे ठीक कर देंगे।';
+
+  @override
+  String get youStatCourses => 'कोर्स';
+
+  @override
+  String get youStatOngoing => 'जारी';
+
+  @override
+  String get youStatCompleted => 'पूरे';
+
+  @override
+  String get youParentBadge => 'अभिभावक';
+
+  @override
+  String get courseTabAbout => 'परिचय';
+
+  @override
+  String get courseTabCurriculum => 'पाठ्यक्रम';
+
+  @override
+  String get courseTabReviews => 'समीक्षाएँ';
+
+  @override
+  String get onbSkip => 'छोड़ें';
+
+  @override
+  String get onbNext => 'आगे';
+
+  @override
+  String get onb1Lead => 'कभी भी सीखें,';
+
+  @override
+  String get onb1Accent => 'कहीं भी';
+
+  @override
+  String get onb1Body =>
+      'असली शिक्षकों के पाठ, वीडियो और नोट्स, सीधे आपके फ़ोन पर।';
+
+  @override
+  String get onb2Lead => 'दमदार';
+
+  @override
+  String get onb2Accent => 'सीखने के साधन';
+
+  @override
+  String get onb2Body =>
+      'वीडियो पाठ, नोट्स, क्विज़ और शिक्षकों के जवाब, सब एक जगह।';
+
+  @override
+  String get onbToolVideo => 'वीडियो पाठ';
+
+  @override
+  String get onbToolNotes => 'नोट्स';
+
+  @override
+  String get onbToolQuiz => 'क्विज़';
+
+  @override
+  String get onbToolDoubts => 'सवाल';
+
+  @override
+  String get onb3Lead => 'प्रगति देखें, अभ्यास करें';
+
+  @override
+  String get onb3Accent => 'और सफल हों';
+
+  @override
+  String get onb3Body => 'अपने बच्चे की प्रगति देखें और रोज़ थोड़ा सीखते रहें।';
+
+  @override
+  String get onbReadyLead => 'सीखना';
+
+  @override
+  String get onbReadyAccent => 'शुरू करें?';
+
+  @override
+  String get onbReadyBody =>
+      'पूरे भारत के विद्यार्थियों से जुड़ें और अपने लक्ष्य की ओर अगला कदम बढ़ाएँ।';
+
+  @override
+  String get onbSignIn => 'साइन इन';
+
+  @override
+  String get authLogin => 'लॉगिन';
+
+  @override
+  String get authSignUp => 'साइन अप';
+
+  @override
+  String get authWelcomeBack => 'फिर से स्वागत है 👋';
+
+  @override
+  String get authCreateLead => 'सीखना शुरू करने के लिए अपना खाता बनाएँ।';
+
+  @override
+  String learnPercentDone(int percent) {
+    return '$percent% पूरा';
   }
 
   @override
@@ -4332,10 +4458,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get navExplore => 'खोजें';
 
   @override
-  String get navYou => 'आप';
+  String get navYou => 'प्रोफ़ाइल';
 
   @override
-  String get learnAppHomeTitle => 'आपकी पढ़ाई';
+  String get learnAppHomeTitle => 'सीखते रहें!';
 
   @override
   String get learnAppHomeSubtitle => 'जहाँ छोड़ा था, वहीं से शुरू करें।';

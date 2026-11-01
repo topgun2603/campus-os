@@ -7,10 +7,11 @@ import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_course_parts.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_kit.dart';
 
-/// One of the learning app's own pages (S3-MOB-21): a back button on the
-/// page, a big title, and what the page holds under it - the look of the
-/// course and lesson pages, without a cover. [bottom] pins a call to action
-/// under the page, as the course page pins its buy bar.
+/// One of the learning app's own pages (S3-MOB-21): a real top bar with back
+/// and the page's name (S4-MOB-22 - never a lone back button over an empty
+/// band), and what the page holds under it. [bottom] pins a call to action
+/// under the page, as the course page pins its buy bar. The list ends clear
+/// of the phone's own navigation, which Android 15+ draws over the app.
 class LearnPage extends StatelessWidget {
   const LearnPage({
     super.key,
@@ -19,6 +20,7 @@ class LearnPage extends StatelessWidget {
     this.subtitle,
     this.bottom,
     this.onRefresh,
+    this.actions = const [],
   });
 
   final String title;
@@ -26,46 +28,30 @@ class LearnPage extends StatelessWidget {
   final List<Widget> children;
   final Widget? bottom;
   final Future<void> Function()? onRefresh;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final top = MediaQuery.paddingOf(context).top;
+    // With a bar pinned under the page, that bar keeps clear of the
+    // navigation; without one, the list's own end does.
+    final end = bottom == null ? learnBottomInset(context) : 0.0;
     Widget list = ListView(
       padding: EdgeInsets.fromLTRB(
         AisMobileLayout.gutter,
-        top + AisSpace.tight,
+        AisSpace.base,
         AisMobileLayout.gutter,
-        AisSpace.section,
+        AisSpace.section + end,
       ),
       children: [
-        const Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: LearnBackButton(onSurface: true),
-        ),
-        const SizedBox(height: AisSpace.base),
-        Appear(
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: context
-                  .scripted(AisMobileType.headline)
-                  .copyWith(
-                    color: t.colorTextPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-            ),
-          ),
-        ),
+        // The name is the top bar's; a page with more to say says it here.
         if (subtitle != null) ...[
-          const SizedBox(height: 4),
           Text(
             subtitle!,
             style: AisMobileType.body.copyWith(color: t.colorTextMuted),
           ),
+          const SizedBox(height: AisSpace.base),
         ],
-        const SizedBox(height: AisSpace.loose),
         ...children,
       ],
     );
@@ -77,6 +63,7 @@ class LearnPage extends StatelessWidget {
       );
     }
     return Scaffold(
+      appBar: LearnTopBar(title: title, actions: actions),
       body: list,
       bottomNavigationBar: bottom == null ? null : LearnCtaBar(child: bottom!),
     );

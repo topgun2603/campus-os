@@ -6,10 +6,13 @@ import 'package:ai_school_mobile_core/learn/store_screen.dart';
 import 'package:ai_school_mobile_core/push/notification_settings_screen.dart';
 import 'package:ai_school_mobile_core/sync/needs_attention.dart';
 import 'package:ai_school_mobile_core/sync/sync_debug_screen.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/theme/learn_style.dart';
 import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import 'learn_app/learn_app_routes.dart';
@@ -133,30 +136,121 @@ GoRoute _learn(Flavor flavor) => GoRoute(
   ],
 );
 
-/// The moment at launch while the stored session is read: the app's own ink
-/// and its mark, the same colour the system splash fades from.
+/// The moment at launch while the stored session is read (redrawn in
+/// S4-MOB-22 to the owner's docs/design/learn-app-design-system.png): the
+/// forest-green splash - the app's mark, its name, its promise, and a green
+/// and yellow swell along the foot. The system splash before it shows the
+/// same mark on the same green, so the hand-over does not flash.
 class _Starting extends StatelessWidget {
   const _Starting();
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Scaffold(
-      key: const Key('launch'),
-      backgroundColor: t.colorSurfaceInk,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const AppMark(size: 72, onInk: true),
-            const SizedBox(height: AisSpace.loose),
-            Text(
-              AppIdentity.current.title,
-              style: context.style(AisMobileType.title, t.colorTextOnInk),
+    final l = AppLocalizations.of(context);
+    final look = LearnStyle.of(context).look;
+    final mark = AppIdentity.current.mark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: learnSystemBars(onDark: true),
+      child: Scaffold(
+        key: const Key('launch'),
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [look.heroFrom, const Color(0xFF00371A)],
             ),
-          ],
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 150 + learnBottomInset(context),
+                child: const CustomPaint(painter: _Swell()),
+              ),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 80),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (mark != null)
+                        Image.asset(mark, width: 120, height: 120)
+                      else
+                        const AppMark(size: 96, onInk: true),
+                      const SizedBox(height: AisSpace.loose),
+                      Text(
+                        AppIdentity.current.title.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        style: context
+                            .scripted(AisMobileType.display)
+                            .copyWith(
+                              color: look.onHero,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 3,
+                            ),
+                      ),
+                      const SizedBox(height: AisSpace.tight),
+                      Text(
+                        l.learnTagline,
+                        textAlign: TextAlign.center,
+                        style: context
+                            .scripted(AisMobileType.subtitle)
+                            .copyWith(
+                              color: look.onHero.withValues(alpha: 0.9),
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// The splash's foot: a golden wave under an emerald one.
+class _Swell extends CustomPainter {
+  const _Swell();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final yellow = Path()
+      ..moveTo(0, h * 0.42)
+      ..quadraticBezierTo(w * 0.4, h * 0.05, w, h * 0.38)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      yellow,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xFFFFC107), Color(0xFFFFE082)],
+        ).createShader(Offset.zero & size),
+    );
+    final green = Path()
+      ..moveTo(0, h * 0.62)
+      ..quadraticBezierTo(w * 0.6, h * 0.25, w, h * 0.58)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      green,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xFF00A651), Color(0xFF005B2A)],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Swell old) => false;
 }

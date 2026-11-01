@@ -101,7 +101,9 @@ class CourseScreen extends ConsumerWidget {
         );
     final ready = entitlements.hasValue || entitlements.hasError;
 
+    // A real top bar (S4-MOB-22): back and the course's name, pinned.
     return Scaffold(
+      appBar: LearnTopBar(title: detail.value?.course.title),
       body: Stack(
         children: [
           switch (detail) {
@@ -114,14 +116,10 @@ class CourseScreen extends ConsumerWidget {
               ready: ready,
             ),
             AsyncError(:final error) => SafeArea(
+              top: false,
               child: ListView(
                 padding: const EdgeInsets.all(AisMobileLayout.gutter),
                 children: [
-                  const Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: LearnBackButton(onSurface: true),
-                  ),
-                  const SizedBox(height: AisSpace.base),
                   LearnFailurePanel(
                     error: error,
                     errorTitle: l.courseErrorTitle,
@@ -164,109 +162,15 @@ class CourseScreen extends ConsumerWidget {
     required Learner? learner,
     required bool held,
     required bool ready,
-  }) {
-    final l = AppLocalizations.of(context);
-    final subject = _subject(ref, detail);
-    final rows = learner == null
-        ? null
-        : ref.watch(courseProgressProvider(detail.course.id)).value;
-    final finished =
-        rows != null && (progressFor(rows, learner!)?.finished ?? false);
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        LearnCoverHeader(
-          seed: subject ?? detail.course.title,
-          heroTag: courseMarkTag(detail.course.id),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AisMobileLayout.gutter,
-            AisSpace.loose,
-            AisMobileLayout.gutter,
-            AisSpace.section,
-          ),
-          child: AisStack(
-            gap: AisSpace.loose,
-            children: [
-              Appear(
-                child: LearnCourseIntro(
-                  course: detail.course,
-                  lessons: detail.lessons,
-                  subject: subject,
-                  ownerName: detail.ownerName,
-                ),
-              ),
-              if (learner != null)
-                _ProgressLine(courseId: detail.course.id, learner: learner),
-              Appear(
-                index: 1,
-                child: _BuyCard(
-                  flavor: flavor,
-                  part: _BuyPart.summary,
-                  courseId: detail.course.id,
-                  title: detail.course.title,
-                  learner: learner,
-                  held: held,
-                  ready: ready,
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  LearnSectionTitle(title: l.courseLessonsTitle),
-                  const SizedBox(height: AisSpace.tight),
-                  if (detail.lessonsLocked)
-                    // The open catalogue shows a buyer's lessons only.
-                    LearnLockedLessons(count: detail.course.lessonCount)
-                  else if (detail.lessons.isEmpty)
-                    StatePanel(
-                      state: ScreenState.empty,
-                      title: l.courseNoLessons,
-                    )
-                  else
-                    LearnLessonPath(
-                      lessons: detail.lessons,
-                      finished: finished,
-                      done: _doneHere(ref, detail),
-                      onOpen: (lesson) => context.push(
-                        '/learn/course/${detail.course.id}/lesson/${lesson.contentItemId}',
-                      ),
-                    ),
-                ],
-              ),
-              // The learning app: what learners say, and their doubts
-              // (S4-MOB-10, owner 2026-10-29 - superseding C9's "no
-              // discussions at launch" for doubts on a course one holds).
-              if (flavor == Flavor.learn && detail.course.slug != null)
-                CourseReviewsSection(
-                  slug: detail.course.slug!,
-                  seatId: detail.seatId,
-                ),
-              if (flavor == Flavor.learn && detail.seatId != null)
-                CourseDoubtsSection(seatId: detail.seatId!),
-              // Present and disabled, naming the item that builds it, in the
-              // school apps.
-              if (flavor != Flavor.learn)
-                AisCard(
-                  key: const Key('course-discussion'),
-                  padding: EdgeInsets.zero,
-                  child: AisListRow(
-                    enabled: false,
-                    leading: const LearnIconDisc(
-                      icon: Icons.forum_rounded,
-                      size: 40,
-                    ),
-                    title: l.courseDiscussion,
-                    subtitle: l.courseDiscussionArrives('S3-API-17'),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  }) => _LearnCourseBody(
+    flavor: flavor,
+    detail: detail,
+    subject: _subject(ref, detail),
+    learner: learner,
+    held: held,
+    ready: ready,
+    done: _doneHere(ref, detail),
+  );
 
   /// The lessons this learner has finished: the server's ticks, and any the
   /// phone has finished but not sent yet - so a lesson watched offline is
@@ -407,6 +311,170 @@ class CourseScreen extends ConsumerWidget {
       ),
     ];
   }
+}
+
+/// The learning app's course page under its top bar (S4-MOB-22), as the
+/// showcase draws it: the wide cover, title, stars and facts, then About /
+/// Curriculum / Reviews - the tabs pinned once the header has scrolled away.
+class _LearnCourseBody extends ConsumerStatefulWidget {
+  const _LearnCourseBody({
+    required this.flavor,
+    required this.detail,
+    required this.subject,
+    required this.learner,
+    required this.held,
+    required this.ready,
+    required this.done,
+  });
+
+  final Flavor flavor;
+  final CourseDetail detail;
+  final String? subject;
+  final Learner? learner;
+  final bool held;
+  final bool ready;
+  final Set<String> done;
+
+  @override
+  ConsumerState<_LearnCourseBody> createState() => _LearnCourseBodyState();
+}
+
+class _LearnCourseBodyState extends ConsumerState<_LearnCourseBody> {
+  // A buyer goes straight to the lessons; anyone else reads about it first.
+  late int _tab = widget.held ? 1 : 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final detail = widget.detail;
+    final learner = widget.learner;
+    final rows = learner == null
+        ? null
+        : ref.watch(courseProgressProvider(detail.course.id)).value;
+    final finished =
+        rows != null && (progressFor(rows, learner!)?.finished ?? false);
+    final reviews = widget.flavor == Flavor.learn && detail.course.slug != null;
+    final labels = [
+      l.courseTabAbout,
+      l.courseTabCurriculum,
+      if (reviews) l.courseTabReviews,
+    ];
+    final tab = _tab.clamp(0, labels.length - 1);
+
+    final content = switch (tab) {
+      0 => <Widget>[
+        if (detail.course.summary != null)
+          Text(
+            detail.course.summary!,
+            style: AisMobileType.body.copyWith(
+              color: t.colorTextSecondary,
+              height: 1.5,
+            ),
+          ),
+        if (learner != null)
+          _ProgressLine(courseId: detail.course.id, learner: learner),
+        Appear(
+          index: 1,
+          child: _BuyCard(
+            flavor: widget.flavor,
+            part: _BuyPart.summary,
+            courseId: detail.course.id,
+            title: detail.course.title,
+            learner: learner,
+            held: widget.held,
+            ready: widget.ready,
+          ),
+        ),
+        if (widget.flavor == Flavor.learn && detail.seatId != null)
+          CourseDoubtsSection(seatId: detail.seatId!),
+      ],
+      1 => <Widget>[
+        if (detail.lessonsLocked && widget.held)
+          // Bought, and the seller refuses the seat: say so plainly rather
+          // than "open once bought" to someone who has (S4-MOB-22).
+          InlineNotice(
+            key: const Key('course-seat-unavailable'),
+            message: l.courseSeatUnavailable,
+          )
+        else if (detail.lessonsLocked)
+          // The open catalogue shows a buyer's lessons only.
+          LearnLockedLessons(count: detail.course.lessonCount)
+        else if (detail.lessons.isEmpty)
+          StatePanel(state: ScreenState.empty, title: l.courseNoLessons)
+        else
+          LearnLessonPath(
+            lessons: detail.lessons,
+            finished: finished,
+            done: widget.done,
+            onOpen: (lesson) => context.push(
+              '/learn/course/${detail.course.id}/lesson/${lesson.contentItemId}',
+            ),
+          ),
+      ],
+      _ => <Widget>[
+        CourseReviewsSection(slug: detail.course.slug!, seatId: detail.seatId),
+      ],
+    };
+
+    return CustomScrollView(
+      key: const Key('course-scroll'),
+      slivers: [
+        SliverToBoxAdapter(
+          child: LearnCourseHero(
+            course: detail.course,
+            lessons: detail.lessons,
+            subject: widget.subject,
+            ownerName: detail.ownerName,
+            heroTag: courseMarkTag(detail.course.id),
+          ),
+        ),
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: _TabsHeader(
+            LearnTabs(
+              labels: labels,
+              index: tab,
+              onSelect: (i) => setState(() => _tab = i),
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AisMobileLayout.gutter,
+            AisSpace.base,
+            AisMobileLayout.gutter,
+            AisSpace.section,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: AisStack(
+              key: ValueKey('course-tab-body-$tab'),
+              gap: AisSpace.loose,
+              children: content,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TabsHeader extends SliverPersistentHeaderDelegate {
+  const _TabsHeader(this.child);
+
+  final Widget child;
+
+  @override
+  double get minExtent => 46;
+
+  @override
+  double get maxExtent => 46;
+
+  @override
+  Widget build(BuildContext context, double shrink, bool overlaps) => child;
+
+  @override
+  bool shouldRebuild(_TabsHeader old) => old.child != child;
 }
 
 class _LessonRow extends StatelessWidget {
@@ -589,7 +657,6 @@ class _BuyCard extends ConsumerWidget {
     BuyState buy,
   ) {
     final l = AppLocalizations.of(context);
-    final t = context.tokens;
     if (held) {
       final first = firstLesson;
       if (first == null) return const SizedBox.shrink();
@@ -608,35 +675,22 @@ class _BuyCard extends ConsumerWidget {
     }
     return switch (price) {
       AsyncData(value: final Price p) => LearnCtaBar(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // A Wrap, not a Row: at large text the total goes under its
-            // label instead of squeezing "மொத்தம்" into two halves.
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  l.courseTotal,
-                  style: context.style(AisMobileType.label, t.colorTextMuted),
-                ),
-                Text(
-                  rupees(p.totalPaise),
-                  style: context
-                      .style(AisMobileType.title)
-                      .copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: tabularFigures,
-                      ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AisSpace.tight + 2),
-            ..._action(context, ref, p, buy),
-          ],
-        ),
+        child: () {
+          // The total on the left, the button on the right, on one line
+          // (S4-MOB-22); what became of the purchase underneath.
+          final action = _action(
+            context,
+            ref,
+            p,
+            buy,
+            priceLabel: rupees(p.totalPaise),
+          );
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [...action],
+          );
+        }(),
       ),
       _ => const SizedBox.shrink(),
     };
@@ -670,11 +724,11 @@ class _BuyCard extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     Price price,
-    BuyState buy,
-  ) {
+    BuyState buy, {
+    String? priceLabel,
+  }) {
     final l = AppLocalizations.of(context);
     final controller = ref.read(buyProvider(courseId).notifier);
-    final amount = rupees(price.totalPaise);
     final who = learner;
 
     if (who == null) {
@@ -711,9 +765,9 @@ class _BuyCard extends ConsumerWidget {
     }
     final allowed = access.value?.canStartPurchase ?? false;
 
-    final label = who.name == null
-        ? l.courseBuy(amount)
-        : l.courseBuyFor(who.name!, amount);
+    // The action, never the price strung on with a dot (S4-MOB-22): the
+    // total stands beside the button, or above it in the card.
+    final label = who.name == null ? l.courseBuy : l.courseBuyFor(who.name!);
     final working =
         buy is BuyOpening || buy is BuyPaying || buy is BuyConfirming;
     final button = AisButton(
@@ -721,7 +775,7 @@ class _BuyCard extends ConsumerWidget {
       label: label,
       size: AisButtonSize.large,
       expand: true,
-      icon: Icons.lock_rounded,
+      trailingText: priceLabel,
       busy: working,
       onPressed: buy.busy || !ready || !allowed || !price.onSale
           ? null

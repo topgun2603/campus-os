@@ -194,16 +194,15 @@ class _ChildCardState extends ConsumerState<_ChildCard> {
             },
           ),
           const SizedBox(height: AisSpace.tight),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AisButton(
-              key: Key('withdraw-${child.id}'),
-              label: l.learnWithdrawAction,
-              icon: Icons.person_remove_rounded,
-              variant: AisButtonVariant.tonal,
-              busy: _busy,
-              onPressed: _withdraw,
-            ),
+          // Full width, as the button above it: Tamil's words need the room.
+          AisButton(
+            key: Key('withdraw-${child.id}'),
+            label: l.learnWithdrawAction,
+            icon: Icons.person_remove_rounded,
+            variant: AisButtonVariant.tonal,
+            expand: true,
+            busy: _busy,
+            onPressed: _withdraw,
           ),
         ],
       ),

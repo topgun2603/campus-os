@@ -126,8 +126,10 @@ void main() {
         ),
       );
       await openCourse(tester);
-      expect(find.byKey(const Key('lessons-locked')), findsOneWidget);
       expect(find.byKey(const Key('refund-policy')), findsOneWidget);
+      await tapKey(tester, 'course-tab-1'); // Curriculum
+      expect(find.byKey(const Key('lessons-locked')), findsOneWidget);
+      await tapKey(tester, 'course-tab-0'); // About
       expect(find.textContaining('Within 7 days'), findsOneWidget);
       // Open learners do not join course discussions at launch (C9).
       expect(find.byKey(const Key('course-discussion')), findsNothing);
@@ -163,7 +165,7 @@ void main() {
       await tapKey(tester, 'my-course-${motion.id}');
       // Continue goes to the first lesson not finished.
       await tapKey(tester, 'course-start');
-      expect(find.text('Lesson 2 of 2'), findsOneWidget);
+      expect(find.textContaining('Lesson 2 of 2'), findsOneWidget);
     });
 
     testWidgets('paid: the server says so, and confetti', (tester) async {

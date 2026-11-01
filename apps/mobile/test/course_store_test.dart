@@ -236,7 +236,7 @@ void main() {
       expect(find.text('GST 18%'), findsOneWidget);
       expect(find.text('₹89.82'), findsOneWidget);
       expect(find.text('₹588.82'), findsOneWidget);
-      expect(find.text('Buy for Kavya Iyer · ₹588.82'), findsOneWidget);
+      expect(find.text('Buy for Kavya Iyer'), findsOneWidget);
       expect(find.text('What is speed?'), findsOneWidget);
       expect(
         find.textContaining('Best after the lesson before'),
@@ -487,7 +487,7 @@ void main() {
       ).push('/learn/course/${motion.id}');
       await tester.pumpAndSettle();
 
-      expect(find.text('Buy for Arjun Iyer · ₹588.82'), findsOneWidget);
+      expect(find.text('Buy for Arjun Iyer'), findsOneWidget);
       await buy(tester);
       expect(learn.buys.single.studentId, arjun.id);
     });
@@ -520,7 +520,7 @@ void main() {
         // the cell, and the student app buys for the person signed in.
         access: FakeAccessGateway({...pupilPreset, 'course_purchases': 'W'}),
       );
-      expect(find.text('Buy · ₹588.82'), findsOneWidget);
+      expect(find.text('Enroll now'), findsOneWidget);
       await buy(tester);
       expect(learn.buys.single.studentId, isNull);
       expect(find.text('You have this course'), findsNothing);

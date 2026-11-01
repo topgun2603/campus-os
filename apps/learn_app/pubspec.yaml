@@ -45,6 +45,10 @@ flutter:
   # The design system's faces, bundled from packages/mobile_core/lib/fonts
   # (SIL OFL 1.1; the licences are registered in lib/main.dart).
   assets:
+    # The Learn app's own icon, for its top bar (S4-MOB-22).
+    - assets/brand/learn_icon.png
+    # The owner's illustrations (docs/design/illustrations).
+    - assets/illustrations/
     - packages/ai_school_mobile_core/fonts/OFL-PlusJakartaSans.txt
     - packages/ai_school_mobile_core/fonts/OFL-NotoSansDevanagari.txt
     - packages/ai_school_mobile_core/fonts/OFL-NotoSansTamil.txt

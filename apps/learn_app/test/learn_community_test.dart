@@ -58,8 +58,15 @@ void main() {
     'the course page: the rating, the reviews paged, a star filters by asking again',
     (tester) async {
       final fake = await openCourse(tester);
+      await tapKey(tester, 'course-tab-2'); // Reviews
       await tester.ensureVisible(find.byKey(const Key('rating-summary')));
-      expect(find.text('4.1'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('rating-summary')),
+          matching: find.text('4.1'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('12 ratings'), findsOneWidget);
       expect(
         find.text('Clear and patient. The worked examples made it click.'),
@@ -89,6 +96,7 @@ void main() {
     'rating the course: stars and words go to the server, and the button shows them',
     (tester) async {
       final fake = await openCourse(tester);
+      await tapKey(tester, 'course-tab-2'); // Reviews
       await tapKey(tester, 'rate-course');
       expect(find.text('How was this course?'), findsOneWidget);
       await tester.tap(find.byKey(const Key('rate-save')));
@@ -113,6 +121,7 @@ void main() {
       final fake = FakeCommunity()
         ..writeFailure = const LearnFailure(LearnFailureKind.offline);
       await openCourse(tester, community: fake);
+      await tapKey(tester, 'course-tab-2'); // Reviews
       await tapKey(tester, 'rate-course');
       await tester.tap(find.byKey(const Key('star-5')));
       await tester.pump();
@@ -130,6 +139,7 @@ void main() {
     'doubts: waiting, answered and mine ask the server again; asking carries a key',
     (tester) async {
       final fake = await openCourse(tester);
+      await tapKey(tester, 'course-tab-0'); // About, with the doubts
       await tester.ensureVisible(find.byKey(const Key('course-doubts')));
       await tester.pumpAndSettle();
       expect(
@@ -170,6 +180,7 @@ void main() {
     'a thread: the teacher marked, the answer marked; a reply and a new answer go up',
     (tester) async {
       final fake = await openCourse(tester);
+      await tapKey(tester, 'course-tab-0'); // About, with the doubts
       await tapKey(tester, 'doubt-d1');
       expect(find.byKey(const Key('doubt-thread')), findsOneWidget);
       expect(find.text('Teacher'), findsOneWidget);
@@ -193,6 +204,7 @@ void main() {
   ) async {
     final fake = await openCourse(tester);
     await tapKey(tester, 'course-start');
+    await tapKey(tester, 'course-tab-1'); // the lesson's Doubts
     await tapKey(tester, 'doubts-lesson');
     expect(fake.doubtQueries.last.lessonId, 'item-1');
     expect(find.text('Why is the discriminant negative here?'), findsOneWidget);

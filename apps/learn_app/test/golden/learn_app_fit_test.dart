@@ -79,6 +79,7 @@ void main() {
 
   Future<void> signUp(WidgetTester tester, Locale locale) async {
     await pumpApp(tester, Flavor.learn, locale: locale);
+    await tapKey(tester, 'onboarding-skip-0');
     await tapKey(tester, 'welcome-start');
   }
 
@@ -254,6 +255,7 @@ void main() {
   fits('code, refused as not 18+', (tester, locale) async {
     final auth = FakeAuthGateway()..verifyFailure = const AdultOnlyRefusal();
     await pumpApp(tester, Flavor.learn, locale: locale, auth: auth);
+    await tapKey(tester, 'onboarding-skip-0');
     await tapKey(tester, 'welcome-start');
     await tester.enterText(find.byKey(const Key('name-field')), 'Priya');
     await tester.enterText(find.byKey(const Key('phone-field')), '9876543210');

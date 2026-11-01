@@ -71,182 +71,268 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
     final top = MediaQuery.paddingOf(context).top;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
 
+    final look = LearnStyle.of(context).look;
+    final code = shown == SignInStep.code;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: learnSystemBars(),
       child: Scaffold(
         key: const Key('learn-sign-in'),
-        body: DecoratedBox(
-          decoration: learnHero(context),
-          child: HeroRings(
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AisSpace.tight,
-                    top + AisSpace.tight,
-                    AisSpace.base,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      AisIconButton(
-                        icon: Icons.arrow_back_rounded,
-                        tooltip: l.learnBack,
-                        onInk: true,
-                        onPressed: () => shown == SignInStep.phone
-                            ? context.go('/welcome')
-                            : ref
-                                  .read(signInControllerProvider.notifier)
-                                  .back(),
-                      ),
-                      const Spacer(),
-                      const LanguageMenu(onInk: true),
-                    ],
-                  ),
+        backgroundColor: t.colorSurfaceCard,
+        // Laid out as docs/design/learn-app-design-system.png draws it: the
+        // mark and the name on white, "Welcome back", a Login / Sign up
+        // switch, the step, and a green-and-yellow swell along the foot.
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (!keyboard)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 90 + learnBottomInset(context),
+                child: const CustomPaint(painter: _Swell()),
+              ),
+            RiseIn(
+              animation: motion,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  AisMobileLayout.gutter + 4,
+                  top + AisSpace.tight,
+                  AisMobileLayout.gutter + 4,
+                  MediaQuery.viewInsetsOf(context).bottom +
+                      learnBottomInset(context) +
+                      110,
                 ),
-                if (!keyboard)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: AisSpace.base),
-                    child: LearnScene(size: 150),
-                  ),
-                Expanded(
-                  child: RiseIn(
-                    animation: motion,
-                    child: Container(
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: t.colorSurfacePaper,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(
-                            AppIdentity.current.brand.shape!.sheet,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        AisIconButton(
+                          icon: Icons.arrow_back_rounded,
+                          tooltip: l.learnBack,
+                          onPressed: () => !code
+                              ? context.go('/welcome')
+                              : ref
+                                    .read(signInControllerProvider.notifier)
+                                    .back(),
+                        ),
+                        const Spacer(),
+                        // Shrinks rather than pushing the row off a narrow
+                        // phone at large text.
+                        const Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: LanguageMenu(),
                           ),
                         ),
-                      ),
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.fromLTRB(
-                          AisMobileLayout.gutter + 4,
-                          AisSpace.section,
-                          AisMobileLayout.gutter + 4,
-                          MediaQuery.viewInsetsOf(context).bottom +
-                              MediaQuery.paddingOf(context).bottom +
-                              AisSpace.section,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _Dots(step: shown == SignInStep.code ? 2 : 1),
-                            const SizedBox(height: AisSpace.loose),
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                shown == SignInStep.code
-                                    ? l.codeStepTitle
-                                    : widget.returning
-                                    ? l.learnSignInTitle
-                                    : l.learnSignUpTitle,
-                                style: AisMobileType.headline.copyWith(
-                                  color: t.colorTextPrimary,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                      ],
+                    ),
+                    const SizedBox(height: AisSpace.tight),
+                    Center(
+                      child: AppIdentity.current.mark == null
+                          ? Container(
+                              width: 72,
+                              height: 72,
+                              decoration: BoxDecoration(
+                                color: look.cta,
+                                borderRadius: BorderRadius.circular(22),
                               ),
+                              child: Icon(
+                                Icons.eco_rounded,
+                                color: look.onCta,
+                                size: 40,
+                              ),
+                            )
+                          : Image.asset(
+                              AppIdentity.current.mark!,
+                              width: 72,
+                              height: 72,
                             ),
-                            if (widget.returning &&
-                                shown == SignInStep.phone) ...[
-                              const SizedBox(height: AisSpace.tight),
-                              Text(
-                                l.learnSignInLead,
-                                style: AisMobileType.body.copyWith(
-                                  color: t.colorTextMuted,
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: AisSpace.loose),
-                            Swap(
-                              child: KeyedSubtree(
-                                key: ValueKey(shown),
-                                child: shown == SignInStep.code
-                                    ? const _CodeStep()
-                                    : const _PhoneStep(),
-                              ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      AppIdentity.current.title.toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: context
+                          .scripted(AisMobileType.headline)
+                          .copyWith(
+                            color: t.colorAccentIndigo,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.5,
+                          ),
+                    ),
+                    const SizedBox(height: AisSpace.loose),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        code
+                            ? l.codeStepTitle
+                            : widget.returning
+                            ? l.authWelcomeBack
+                            : l.learnSignUpTitle,
+                        textAlign: TextAlign.center,
+                        style: context
+                            .scripted(AisMobileType.headline)
+                            .copyWith(
+                              color: t.colorTextPrimary,
+                              fontWeight: FontWeight.w800,
                             ),
-                            if (state.error != null) ...[
-                              const SizedBox(height: AisSpace.base),
-                              InlineNotice(
-                                key: const Key('sign-in-error'),
-                                message: signInErrorText(l, state.error!),
-                                offline: state.error == SignInError.offline,
-                              ),
-                            ],
-                            if (shown == SignInStep.phone) ...[
-                              const SizedBox(height: AisSpace.base),
-                              Center(
-                                child: TextButton(
-                                  key: const Key('sign-in-switch'),
-                                  onPressed: () => context.go(
-                                    widget.returning
-                                        ? '/sign-in'
-                                        : '/sign-in?returning=1',
-                                  ),
-                                  child: Text(
-                                    widget.returning
-                                        ? l.learnNoAccount
-                                        : l.learnHaveAccount,
-                                    textAlign: TextAlign.center,
-                                    style: AisMobileType.body.copyWith(
-                                      color: t.colorAccentIndigo,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
                       ),
                     ),
-                  ),
+                    if (!code) ...[
+                      const SizedBox(height: AisSpace.tight),
+                      Text(
+                        widget.returning ? l.learnSignInLead : l.authCreateLead,
+                        textAlign: TextAlign.center,
+                        style: AisMobileType.body.copyWith(
+                          color: t.colorTextMuted,
+                        ),
+                      ),
+                      const SizedBox(height: AisSpace.loose),
+                      _Switch(returning: widget.returning),
+                    ],
+                    const SizedBox(height: AisSpace.loose),
+                    Swap(
+                      child: KeyedSubtree(
+                        key: ValueKey(shown),
+                        child: code ? const _CodeStep() : const _PhoneStep(),
+                      ),
+                    ),
+                    if (state.error != null) ...[
+                      const SizedBox(height: AisSpace.base),
+                      InlineNotice(
+                        key: const Key('sign-in-error'),
+                        message: signInErrorText(l, state.error!),
+                        offline: state.error == SignInError.offline,
+                      ),
+                    ],
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Two dots: the form, then the code.
-class _Dots extends StatelessWidget {
-  const _Dots({required this.step});
+/// Login / Sign up: a pill switch, the side in use filled forest green.
+class _Switch extends StatelessWidget {
+  const _Switch({required this.returning});
 
-  final int step;
+  final bool returning;
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final l = AppLocalizations.of(context);
-    return Semantics(
-      label: l.signInStep(step, 2),
-      excludeSemantics: true,
-      child: Row(
-        children: [
-          for (var i = 1; i <= 2; i++) ...[
-            AnimatedContainer(
-              duration: context.reduceMotion ? Duration.zero : AisMotion.slow,
-              curve: AisMotion.ease,
-              width: i == step ? 32 : 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: i <= step ? t.colorAccentIndigo : t.colorBorderStrong,
-                borderRadius: BorderRadius.circular(5),
+    final t = context.tokens;
+    final look = LearnStyle.of(context).look;
+    Widget side(String label, bool on, String to, Key key) => Expanded(
+      child: Semantics(
+        button: true,
+        selected: on,
+        label: label,
+        excludeSemantics: true,
+        child: Pressable(
+          key: key,
+          button: false,
+          borderRadius: BorderRadius.circular(24),
+          onTap: on ? null : () => context.go(to),
+          decoration: BoxDecoration(
+            gradient: on
+                ? LinearGradient(colors: [look.heroFrom, look.heroTo])
+                : null,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          // At least a thumb tall, and taller when the words wrap.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Center(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: AisMobileType.body.copyWith(
+                    color: on ? look.onHero : t.colorTextPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
-            const SizedBox(width: 6),
-          ],
+          ),
+        ),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: t.colorSurfaceCard,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: t.colorBorderHairline),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          side(
+            l.authLogin,
+            returning,
+            '/sign-in?returning=1',
+            const Key('sign-in-switch-login'),
+          ),
+          side(
+            l.authSignUp,
+            !returning,
+            '/sign-in',
+            const Key('sign-in-switch'),
+          ),
         ],
       ),
     );
   }
+}
+
+/// The foot's swell: a yellow wave under a green one.
+class _Swell extends CustomPainter {
+  const _Swell();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final yellow = Path()
+      ..moveTo(0, h * 0.35)
+      ..quadraticBezierTo(w * 0.35, h * 0.05, w, h * 0.3)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(yellow, Paint()..color = const Color(0xFFFFC107));
+    final green = Path()
+      ..moveTo(0, h * 0.55)
+      ..quadraticBezierTo(w * 0.55, h * 0.2, w, h * 0.5)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      green,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xFF005B2A), Color(0xFF00A651)],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Swell old) => false;
 }
 
 /// The form's one required confirmation (ADR-0020 section 4, as amended):

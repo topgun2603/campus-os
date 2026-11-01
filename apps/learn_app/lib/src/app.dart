@@ -2,6 +2,7 @@ import 'package:ai_school_mobile_core/auth/auth_controller.dart';
 import 'package:ai_school_mobile_core/flavor.dart';
 import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import 'package:ai_school_mobile_core/locale.dart';
+import 'package:ai_school_mobile_core/theme/learn_text_scale.dart';
 import 'package:ai_school_mobile_core/theme/theme.dart';
 import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'package:ai_school_mobile_core/upgrade/update_screen.dart';
@@ -85,9 +86,13 @@ class _LearnAppState extends ConsumerState<LearnApp> {
       // Above the router, so a 426 replaces whatever screen is showing. No
       // school roll to sync and no school push to receive: running them would
       // only ask the server for what it must refuse.
-      builder: (context, child) => AisBrand(
-        glyph: _flavor.glyph,
-        child: _UpgradeGateView(child: child),
+      // The compact type of the Learn app (S4-MOB-22), over every screen it
+      // draws, a step smaller again in Tamil.
+      builder: (context, child) => LearnTextScale(
+        child: AisBrand(
+          glyph: _flavor.glyph,
+          child: _UpgradeGateView(child: child),
+        ),
       ),
     );
   }

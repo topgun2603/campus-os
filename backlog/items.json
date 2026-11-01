@@ -5045,6 +5045,17 @@
       "notes": "Registered by META-85 (2026-10-31). Builds on S4-API-40. The white-label build's brands/<key>.json already carries the brand's domain; pass it as AIS_BRAND_HOST and send it with every open catalogue read (the open gateway), so explore, search and the home shelves list the customer's courses. A brand that lists only its own hides the Shorts tab, as the LMS site hides Shorts. The Learn app itself sends nothing and is unchanged. Tests through the open gateway's fakes; the white-label goldens rendered with a brand file."
     },
     {
+      "id": "S4-MOB-22",
+      "slice": 4,
+      "area": "MOB",
+      "days": 4,
+      "title": "The Learn app redesigned compact and modern: a real top bar, room for the phone's buttons, a smaller type scale that fits Tamil, a pinned lesson player",
+      "deps": [
+        "S4-MOB-07"
+      ],
+      "notes": "Owner, 2026-11-01, on the phone: inner screens show a floating back button and an empty top bar; buttons sit on the phone's own navigation (Android 16 draws edge to edge, 3-button nav); type is so large that two or three words fill the screen, in Tamil too; buttons are oversized and badly aligned ('Buy · amount' - why the dot); a lesson tap rises the page up; the top bar and the hero must stay while the rest scrolls; 'a 2010 design, I could not sell this app'. Fix at the root, for every Learn screen: a top bar with back, title and actions on every inner page; bottom bars clear of the system navigation; a compact Learn type scale (page 22, section 17, card 15, body 14) that steps down for Tamil and wraps rather than grows; 48dp buttons, 12-16 radii, light shadows; the platform's own page transition; the course page with a pinned top bar, a short cover and a price-and-Buy-now bar; the lesson page with the top bar and the player pinned and the lessons scrolling under them. Pass 1: the foundations, the course and lesson pages, installed on the owner's phone for review; pass 2: every other Learn screen. Seen on the phone and in English, Hindi and Tamil goldens at 360dp."
+    },
+    {
       "id": "S4-WEB-23",
       "slice": 4,
       "area": "WEB",

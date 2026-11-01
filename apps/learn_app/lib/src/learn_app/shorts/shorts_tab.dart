@@ -6,6 +6,7 @@ import 'package:ai_school_mobile_core/auth/auth_controller.dart';
 import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import 'package:ai_school_mobile_core/learn/learn_widgets.dart' show rupees;
 import 'package:ai_school_mobile_core/learn/lesson_video.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
 import 'package:ai_school_mobile_core/ui/states.dart';
 import 'shorts_gateway.dart';
 
@@ -206,26 +207,44 @@ class _ShortsTabState extends ConsumerState<ShortsTab> {
           ),
         ),
       ),
-      _Ready() => ColoredBox(
-        key: const Key('shorts-feed'),
-        color: Colors.black,
-        child: PageView.builder(
-          controller: _pager,
-          scrollDirection: Axis.vertical,
-          itemCount: _items.length,
-          onPageChanged: (i) {
-            setState(() => _index = i);
-            if (i >= _items.length - 3) _fetchMore();
-          },
-          itemBuilder: (context, i) => _ShortPage(
-            key: ValueKey('short-${_items[i].id}'),
-            short: _items[i],
-            active: widget.visible && i == _index,
-            muted: _muted,
-            onMute: (m) => setState(() => _muted = m),
-            liked: _liked.contains(_items[i].id),
-            likeCount: _counts[_items[i].id] ?? _items[i].likeCount,
-            onLike: ({bool? to}) => _like(_items[i], to: to),
+      // The feed in a rounded card on the white page, clear of the floating
+      // bar under it, as docs/design/learn-app-design-system.png draws it.
+      _Ready() => Padding(
+        padding: EdgeInsets.fromLTRB(
+          AisMobileLayout.gutter - 4,
+          AisSpace.base - 4,
+          AisMobileLayout.gutter - 4,
+          MediaQuery.paddingOf(context).bottom + AisSpace.tight,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            removeBottom: true,
+            child: ColoredBox(
+              key: const Key('shorts-feed'),
+              color: Colors.black,
+              child: PageView.builder(
+                controller: _pager,
+                scrollDirection: Axis.vertical,
+                itemCount: _items.length,
+                onPageChanged: (i) {
+                  setState(() => _index = i);
+                  if (i >= _items.length - 3) _fetchMore();
+                },
+                itemBuilder: (context, i) => _ShortPage(
+                  key: ValueKey('short-${_items[i].id}'),
+                  short: _items[i],
+                  active: widget.visible && i == _index,
+                  muted: _muted,
+                  onMute: (m) => setState(() => _muted = m),
+                  liked: _liked.contains(_items[i].id),
+                  likeCount: _counts[_items[i].id] ?? _items[i].likeCount,
+                  onLike: ({bool? to}) => _like(_items[i], to: to),
+                ),
+              ),
+            ),
           ),
         ),
       ),

@@ -55,6 +55,7 @@ class AisButton extends StatelessWidget {
     this.doneLabel,
     this.expand = false,
     this.semanticLabel,
+    this.trailingText,
   });
 
   final String label;
@@ -72,6 +73,10 @@ class AisButton extends StatelessWidget {
   /// Fill the width it is given - the primary action at the foot of a form.
   final bool expand;
   final String? semanticLabel;
+
+  /// A second word after the label, set apart by space alone - the price on
+  /// "Enroll now   ₹942" (S4-MOB-22), never strung on with a dot.
+  final String? trailingText;
 
   bool get _enabled => onPressed != null && !busy && !done;
 
@@ -123,6 +128,15 @@ class AisButton extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        if (trailingText != null && !done)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: AisSpace.loose),
+            child: Text(
+              trailingText!,
+              maxLines: 1,
+              style: textStyle.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ),
         if (trailingIcon != null && !done)
           Padding(
             padding: const EdgeInsetsDirectional.only(start: AisSpace.tight),
@@ -195,7 +209,7 @@ class AisButton extends StatelessWidget {
     final button = Semantics(
       button: true,
       enabled: _enabled,
-      label: semanticLabel ?? shown,
+      label: semanticLabel ?? [shown, ?trailingText].join(', '),
       excludeSemantics: true,
       onTap: _enabled ? onPressed : null,
       child: target,

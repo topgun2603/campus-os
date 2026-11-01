@@ -41,9 +41,6 @@ class LearnHome extends ConsumerStatefulWidget {
   ConsumerState<LearnHome> createState() => _LearnHomeState();
 }
 
-/// How much room the tab lists leave at their end, above the docked bar.
-const double learnNavClearance = AisSpace.section;
-
 /// Every tab a link may name. A build shows the ones [tabsFor] gives it: a
 /// white-label brand of its own courses has no Shorts (S4-MOB-18).
 const List<String> learnTabs = ['home', 'explore', 'shorts', 'you'];
@@ -86,6 +83,18 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
       GoRouter.maybeOf(context)?.go(i == 0 ? '/' : '/?tab=${_tabs[i]}');
     }
 
+    // The raised button: back into the course being learned, or - with
+    // none bought yet - to the store.
+    void resume() {
+      final held = ref.read(entitlementsProvider).value ?? const [];
+      final active = held.where((e) => e.active);
+      if (active.isNotEmpty) {
+        context.push('/learn/course/${active.first.courseId}');
+      } else {
+        choose(_tabs.indexOf('explore'));
+      }
+    }
+
     return PopScope(
       canPop: _index == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -93,8 +102,10 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
       },
       child: Scaffold(
         key: const Key('learn-home'),
+        // The floating bar shows the page round its ends.
+        extendBody: true,
         appBar: LearnAppBar(
-          dark: destinations[_index].id == 'shorts',
+          hero: destinations[_index].id == 'home',
           onSearch: () => choose(_tabs.indexOf('explore')),
           onYou: () => choose(_tabs.indexOf('you')),
         ),
@@ -107,7 +118,11 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
           destinations: destinations,
           index: _index,
           onSelect: choose,
-          dark: destinations[_index].id == 'shorts',
+          centre: LearnNavAction(
+            icon: Icons.play_arrow_rounded,
+            label: l.learnContinueAction,
+            onTap: resume,
+          ),
         ),
         body: Stack(
           children: [
@@ -121,7 +136,13 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
                           'explore' => const LearnExploreTab(),
                           'shorts' => ShortsTab(visible: i == _index),
                           'you' => const LearnYouTab(),
-                          _ => _HomeTab(onExplore: () => _select(1)),
+                          _ => _HomeTab(
+                            tabs: _tabs,
+                            onTab: (id) {
+                              final i = _tabs.indexOf(id);
+                              if (i >= 0) choose(i);
+                            },
+                          ),
                         }
                       : const SizedBox.shrink(),
                 ),
@@ -144,9 +165,13 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
 // Home
 
 class _HomeTab extends ConsumerWidget {
-  const _HomeTab({required this.onExplore});
+  const _HomeTab({required this.onTab, required this.tabs});
 
-  final VoidCallback onExplore;
+  /// Moves to another tab by its id ('explore', 'shorts', ...).
+  final ValueChanged<String> onTab;
+
+  /// This build's tabs: a shortcut only to one it has.
+  final List<String> tabs;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -155,7 +180,7 @@ class _HomeTab extends ConsumerWidget {
     final top = MediaQuery.paddingOf(context).top;
     final entitlements = ref.watch(entitlementsProvider);
     final catalogue = ref.watch(catalogueProvider);
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.5);
+    final look = LearnStyle.of(context).look;
 
     return RefreshIndicator(
       color: t.colorAccentIndigo,
@@ -166,112 +191,456 @@ class _HomeTab extends ConsumerWidget {
             .then((_) {}, onError: (_) {});
       },
       child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          AisMobileLayout.gutter,
-          top + AisSpace.loose,
-          AisMobileLayout.gutter,
-          learnNavClearance,
-        ),
+        padding: EdgeInsets.only(bottom: learnNavClearance(context)),
         children: [
-          const Appear(child: _Greeting()),
-          // Learning for the parent or one of their children (S3-MOB-21).
-          const Appear(index: 1, child: LearnerSwitcher(top: AisSpace.base)),
-          // Just signed up, with no child added yet: point the parent there.
-          const Appear(index: 1, child: LearnAddChildCard()),
-          const SizedBox(height: AisSpace.loose + 4),
-          Appear(
-            index: 1,
-            child: switch (entitlements) {
-              AsyncData(:final value) => _Continue(
-                held: value,
-                onExplore: onExplore,
+          // The green head: the top bar's colour carried down under the
+          // greeting, so the two read as one (docs/design/learn-app-drawer.png).
+          Container(
+            key: const Key('home-head'),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [look.heroFrom, look.heroTo],
               ),
-              AsyncError(:final error) => LearnFailurePanel(
-                error: error,
-                errorTitle: l.myCoursesErrorTitle,
-                offlineBody: l.learnOfflineBody,
-                onRetry: () => ref.invalidate(entitlementsProvider),
-                compact: true,
+            ),
+            padding: EdgeInsets.fromLTRB(
+              AisMobileLayout.gutter,
+              top + AisSpace.tight,
+              AisMobileLayout.gutter,
+              AisSpace.loose,
+            ),
+            child: const Appear(child: _Greeting()),
+          ),
+          // The continue card rides over the head's foot: the green runs on
+          // behind its top half, so nothing leaves a gap under it.
+          Stack(
+            children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 64,
+                child: ColoredBox(color: look.heroTo),
               ),
-              _ => Shimmer(
-                key: const Key('state-loading'),
-                child: SkeletonBox(
-                  width: double.infinity,
-                  height: 132 * scale,
-                  radius: LearnStyle.of(context).shape.card,
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AisMobileLayout.gutter,
+                ),
+                child: Appear(
+                  index: 1,
+                  child: switch (entitlements) {
+                    AsyncData(:final value) => _Continue(
+                      held: value,
+                      onExplore: () => onTab('explore'),
+                    ),
+                    AsyncError(:final error) => LearnFailurePanel(
+                      error: error,
+                      errorTitle: l.myCoursesErrorTitle,
+                      offlineBody: l.learnOfflineBody,
+                      onRetry: () => ref.invalidate(entitlementsProvider),
+                      compact: true,
+                    ),
+                    _ => Shimmer(
+                      key: const Key('state-loading'),
+                      child: SkeletonBox(
+                        width: double.infinity,
+                        height: 150,
+                        radius: LearnStyle.of(context).shape.card,
+                      ),
+                    ),
+                  },
                 ),
               ),
-            },
-          ),
-          const SizedBox(height: AisSpace.section),
-          Appear(
-            index: 2,
-            child: LearnSectionTitle(
-              title: l.learnForYou,
-              action: l.learnSeeAll,
-              onAction: onExplore,
-            ),
+            ],
           ),
           const SizedBox(height: AisSpace.base),
-          ...switch (catalogue) {
-            AsyncData(:final value) when value.courses.isEmpty => [
-              StatePanel(
-                state: ScreenState.empty,
-                title: l.learnEmptyTitle,
-                message: l.learnEmptyBody,
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AisMobileLayout.gutter,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Learning for the parent or one of their children.
+                const Appear(index: 1, child: LearnerSwitcher()),
+                // Just signed up, with no child added yet: point the parent
+                // there.
+                const Appear(index: 1, child: LearnAddChildCard()),
+                Appear(
+                  index: 2,
+                  child: _Shortcuts(onTab: onTab, tabs: tabs),
+                ),
+                const SizedBox(height: AisSpace.loose),
+                ...switch (catalogue) {
+                  AsyncData(:final value) when value.courses.isEmpty => [
+                    StatePanel(
+                      state: ScreenState.empty,
+                      title: l.learnEmptyTitle,
+                      message: l.learnEmptyBody,
+                    ),
+                  ],
+                  AsyncData(:final value) => [
+                    if (value.classes.isNotEmpty) ...[
+                      Appear(
+                        index: 3,
+                        child: LearnSectionTitle(
+                          title: l.learnExploreCourses,
+                          action: l.learnSeeAll,
+                          onAction: () => onTab('explore'),
+                        ),
+                      ),
+                      const SizedBox(height: AisSpace.base - 4),
+                      Appear(
+                        index: 3,
+                        child: _ClassCards(
+                          catalogue: value,
+                          onOpen: () => onTab('explore'),
+                        ),
+                      ),
+                      const SizedBox(height: AisSpace.loose),
+                    ],
+                    Appear(
+                      index: 4,
+                      child: LearnSectionTitle(
+                        title: l.learnRecommended,
+                        action: l.learnSeeAll,
+                        onAction: () => onTab('explore'),
+                      ),
+                    ),
+                    const SizedBox(height: AisSpace.base - 4),
+                    Column(
+                      key: const Key('for-you'),
+                      children: [
+                        for (var i = 0; i < value.courses.length && i < 6; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AisSpace.base - 4,
+                            ),
+                            child: Appear(
+                              index: i + 5,
+                              child: _RecommendedCard(
+                                course: value.courses[i],
+                                catalogue: value,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                  AsyncError(:final error) => [
+                    LearnFailurePanel(
+                      error: error,
+                      errorTitle: l.learnErrorTitle,
+                      offlineBody: l.learnOfflineBody,
+                      onRetry: () => ref.invalidate(catalogueProvider),
+                      compact: true,
+                    ),
+                  ],
+                  _ => [
+                    Shimmer(
+                      child: AisStack(
+                        children: [
+                          for (var i = 0; i < 3; i++)
+                            SkeletonBox(
+                              width: double.infinity,
+                              height: 96,
+                              radius: LearnStyle.of(context).shape.card,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                },
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The row of round-cornered shortcut tiles under the continue card, each
+/// a tinted square with its icon and a name: only places the app has.
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts({required this.onTab, required this.tabs});
+
+  final ValueChanged<String> onTab;
+  final List<String> tabs;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final items = <(IconData, String, Color, Color, VoidCallback)>[
+      (
+        Icons.menu_book_rounded,
+        l.navExplore,
+        const Color(0xFFE2F5E9),
+        const Color(0xFF00843A),
+        () => onTab('explore'),
+      ),
+      if (tabs.contains('shorts'))
+        (
+          Icons.play_circle_fill_rounded,
+          l.navShorts,
+          const Color(0xFFFFF0E0),
+          const Color(0xFFE8730C),
+          () => onTab('shorts'),
+        ),
+      (
+        Icons.receipt_long_rounded,
+        l.learnPurchasesTitle,
+        const Color(0xFFEFEAFD),
+        const Color(0xFF6D4AD8),
+        () => context.push('/you/purchases'),
+      ),
+      (
+        Icons.family_restroom_rounded,
+        l.learnFamilyTitle,
+        const Color(0xFFFFF6D6),
+        const Color(0xFFB98900),
+        () => context.push('/you/family'),
+      ),
+    ];
+    return Row(
+      key: const Key('home-shortcuts'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (icon, label, fill, ink, onTap) in items)
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: label,
+              excludeSemantics: true,
+              child: Pressable(
+                button: false,
+                borderRadius: BorderRadius.circular(16),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: fill,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(icon, color: ink, size: 26),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AisMobileType.caption.copyWith(
+                          color: context.tokens.colorTextPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ],
-            AsyncData(:final value) => [
-              SizedBox(
-                // Grows with the text: the cover is fixed, the words are not.
-                height: 156 + 84 * scale,
-                child: ListView.separated(
-                  key: const Key('for-you'),
-                  scrollDirection: Axis.horizontal,
-                  clipBehavior: Clip.none,
-                  itemCount: value.courses.length.clamp(0, 8),
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(width: AisSpace.base + 2),
-                  itemBuilder: (context, i) => Appear(
-                    index: i + 3,
-                    child: _TallCard(
-                      course: value.courses[i],
-                      catalogue: value,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// "Explore courses": one soft card per class, with how many courses it
+/// has - the catalogue's own classes and counts, nothing made up.
+class _ClassCards extends StatelessWidget {
+  const _ClassCards({required this.catalogue, required this.onOpen});
+
+  final Catalogue catalogue;
+  final VoidCallback onOpen;
+
+  static const _tints = [
+    (Color(0xFFE2F5E9), Color(0xFF005B2A), Icons.school_rounded),
+    (Color(0xFFFFF4CC), Color(0xFFB98900), Icons.workspace_premium_rounded),
+    (Color(0xFFDDF3F0), Color(0xFF00796B), Icons.rocket_launch_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final classes = [
+      for (final c in catalogue.classes)
+        (c, catalogue.courses.where((x) => c.matches(x.classId)).length),
+    ];
+    // Grows with the text: the icon is fixed, the words are not.
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    return SizedBox(
+      height: 66 + 46 * scale,
+      child: ListView.separated(
+        key: const Key('home-classes'),
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: classes.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AisSpace.base - 4),
+        itemBuilder: (context, i) {
+          final (c, count) = classes[i];
+          final (fill, ink, icon) = _tints[i % _tints.length];
+          return Pressable(
+            semanticLabel: c.name,
+            borderRadius: BorderRadius.circular(18),
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            onTap: onOpen,
+            child: SizedBox(
+              width: 132 + 24 * scale,
+              child: Padding(
+                padding: const EdgeInsets.all(AisSpace.base - 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon, color: ink, size: 28),
+                    const Spacer(),
+                    Text(
+                      c.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context
+                          .scripted(AisMobileType.subtitle)
+                          .copyWith(
+                            color: t.colorTextPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    Text(
+                      l.learnCourseCount(count),
+                      maxLines: 1,
+                      style: AisMobileType.caption.copyWith(
+                        color: t.colorTextMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A course in "Recommended for you": its cover, title, subject and stars.
+class _RecommendedCard extends StatelessWidget {
+  const _RecommendedCard({required this.course, required this.catalogue});
+
+  final Course course;
+  final Catalogue catalogue;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final subject = catalogue.subjectName(course.subjectId);
+    final klass = catalogue.className(course.classId);
+    final rating = course.ratingAverage;
+    return AisCard(
+      key: Key('course-${course.id}'),
+      padding: const EdgeInsets.all(10),
+      onTap: () => context.push('/learn/course/${course.id}'),
+      child: Row(
+        children: [
+          Stack(
+            children: [
+              LearnCover(
+                seed: subject ?? course.title,
+                width: 112,
+                height: 76,
+                radius: 14,
+                iconSize: 28,
+              ),
+              PositionedDirectional(
+                end: 6,
+                bottom: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    l.learnLessons(course.lessonCount),
+                    style: AisMobileType.caption.copyWith(
+                      color: Colors.white,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
               ),
             ],
-            AsyncError(:final error) => [
-              LearnFailurePanel(
-                error: error,
-                errorTitle: l.learnErrorTitle,
-                offlineBody: l.learnOfflineBody,
-                onRetry: () => ref.invalidate(catalogueProvider),
-                compact: true,
-              ),
-            ],
-            _ => [
-              // The row of covers it will be: two tall cards, side by side.
-              Shimmer(
-                child: SizedBox(
-                  height: 156 + 84 * scale,
-                  child: Row(
+          ),
+          const SizedBox(width: AisSpace.base - 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  course.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context
+                      .scripted(AisMobileType.label)
+                      .copyWith(
+                        color: t.colorTextPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                if (subject != null || klass != null)
+                  Text(
+                    klass ?? subject!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AisMobileType.caption.copyWith(
+                      color: t.colorTextMuted,
+                    ),
+                  ),
+                if (rating != null) ...[
+                  const SizedBox(height: 2),
+                  Row(
                     children: [
-                      for (var i = 0; i < 2; i++) ...[
-                        if (i > 0) const SizedBox(width: AisSpace.base + 2),
-                        SkeletonBox(
-                          width: 196,
-                          height: 156 + 84 * scale,
-                          radius: LearnStyle.of(context).shape.card,
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 16,
+                        color: Color(0xFFFFB300),
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        rating.toStringAsFixed(1),
+                        style: AisMobileType.caption.copyWith(
+                          color: t.colorTextPrimary,
+                          fontWeight: FontWeight.w700,
                         ),
-                      ],
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '(${course.ratingCount})',
+                        style: AisMobileType.caption.copyWith(
+                          color: t.colorTextMuted,
+                        ),
+                      ),
                     ],
                   ),
-                ),
-              ),
-            ],
-          },
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -373,28 +742,24 @@ class _Greeting extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final t = context.tokens;
-    // No face of its own: the top bar carries it (S4-MOB-11).
-    return Row(
+    final look = LearnStyle.of(context).look;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                greeting(l),
-                style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
-              ),
-              Text(
-                l.learnAppHomeTitle,
-                style: context
-                    .scripted(AisMobileType.headline)
-                    .copyWith(
-                      color: t.colorTextPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
-              ),
-            ],
+        Text(
+          '${greeting(l)} \u{1F44B}',
+          style: context
+              .scripted(AisMobileType.subtitle)
+              .copyWith(color: look.onHero.withValues(alpha: 0.92)),
+        ),
+        const SizedBox(height: 2),
+        Semantics(
+          header: true,
+          child: Text(
+            l.learnAppHomeTitle,
+            style: context
+                .scripted(AisMobileType.display)
+                .copyWith(color: look.onHero, fontWeight: FontWeight.w800),
           ),
         ),
       ],
@@ -402,7 +767,7 @@ class _Greeting extends StatelessWidget {
   }
 }
 
-/// The big gradient card: the course to pick up, with how far along it is -
+/// The course to pick up, on a light card that rides over the green head -
 /// or, with none bought, an invitation to find one.
 class _Continue extends ConsumerWidget {
   const _Continue({required this.held, required this.onExplore});
@@ -413,274 +778,267 @@ class _Continue extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final look = LearnStyle.of(context).look;
+    final t = context.tokens;
     final active = [
       for (final e in held)
         if (e.active) e,
     ];
-    final radius = BorderRadius.circular(LearnStyle.of(context).shape.card);
 
     if (active.isEmpty) {
-      return Container(
+      return _ContinueShell(
         key: const Key('my-courses-empty'),
-        clipBehavior: Clip.antiAlias,
-        decoration: learnHero(
-          context,
-          radius: radius,
-        ).copyWith(boxShadow: LearnStyle.of(context).shadow(context)),
-        child: HeroRings(
-          child: Padding(
-            padding: const EdgeInsets.all(AisMobileLayout.gutter + 4),
-            // The scene goes above the words once they would be squeezed
-            // beside it.
-            child: LearnFlexRow(
-              reserve: AisSpace.tight + 96,
-              trailing: const LearnScene(size: 96, float: false),
-              body: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l.learnStartFirst,
-                    style: context
-                        .scripted(AisMobileType.title)
-                        .copyWith(
-                          color: look.onHero,
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    l.learnStartFirstBody,
-                    style: AisMobileType.body.copyWith(
-                      color: look.onHero.withValues(alpha: 0.88),
+        child: LearnFlexRow(
+          reserve: AisSpace.tight + 84,
+          trailing: Image.asset(
+            'assets/illustrations/06_assessments_achievement.png',
+            width: 84,
+            height: 84,
+            excludeFromSemantics: true,
+          ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l.learnStartFirst,
+                style: context
+                    .scripted(AisMobileType.title)
+                    .copyWith(
+                      color: t.colorTextPrimary,
+                      fontWeight: FontWeight.w700,
                     ),
-                  ),
-                  const SizedBox(height: AisSpace.base + 4),
-                  AisButton(
-                    key: const Key('browse-courses'),
-                    label: l.learnBrowse,
-                    trailingIcon: Icons.arrow_forward_rounded,
-                    onPressed: onExplore,
-                  ),
-                ],
               ),
-            ),
+              const SizedBox(height: 4),
+              Text(
+                l.learnStartFirstBody,
+                style: AisMobileType.body.copyWith(color: t.colorTextSecondary),
+              ),
+              const SizedBox(height: AisSpace.base - 2),
+              AisButton(
+                key: const Key('browse-courses'),
+                label: l.learnBrowse,
+                trailingIcon: Icons.arrow_forward_rounded,
+                onPressed: onExplore,
+              ),
+            ],
           ),
         ),
       );
     }
     return Column(
       children: [
-        for (final e in active.take(3))
+        for (final e in active.take(2))
           Padding(
-            padding: const EdgeInsets.only(bottom: AisSpace.base),
-            child: _ContinueCard(entitlement: e, radius: radius),
+            padding: const EdgeInsets.only(bottom: AisSpace.base - 4),
+            child: _ContinueCard(entitlement: e),
           ),
       ],
     );
   }
 }
 
-class _ContinueCard extends ConsumerWidget {
-  const _ContinueCard({required this.entitlement, required this.radius});
+/// The continue card's light face: a pale green card on white, its edge a
+/// hairline, lifted by a soft shadow.
+class _ContinueShell extends StatelessWidget {
+  const _ContinueShell({super.key, required this.child, this.onTap});
 
-  final Entitlement entitlement;
-  final BorderRadius radius;
+  final Widget child;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final look = LearnStyle.of(context).look;
-    final rows = ref.watch(courseProgressProvider(entitlement.courseId)).value;
-    final mine = rows == null || rows.isEmpty ? null : rows.first;
-    final seed = learnCoverSeed(
-      ref.watch(catalogueProvider).value,
-      entitlement.courseId,
-      entitlement.courseTitle,
-    );
-    final share = mine == null || mine.requiredTotal == 0
-        ? 0.0
-        : mine.requiredComplete / mine.requiredTotal;
-    final soft = look.onHero.withValues(alpha: 0.85);
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final radius = BorderRadius.circular(20);
     return Pressable(
-      key: Key('my-course-${entitlement.courseId}'),
-      semanticLabel: entitlement.courseTitle,
       borderRadius: radius,
-      decoration: learnHero(
-        context,
-        radius: radius,
-      ).copyWith(boxShadow: LearnStyle.of(context).shadow(context)),
-      onTap: () => context.push('/learn/course/${entitlement.courseId}'),
-      child: HeroRings(
-        child: Padding(
-          padding: const EdgeInsets.all(AisMobileLayout.cardPadding + 4),
-          child: LearnFlexRow(
-            reserve: 76 + AisSpace.base + 2 + AisSpace.tight + 44,
-            gap: AisSpace.base + 2,
-            leading: LearnCover(
-              seed: seed,
-              width: 76,
-              height: 76,
-              radius: 22,
-              iconSize: 30,
-            ),
-            body: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l.learnContinue,
-                  style: AisMobileType.caption.copyWith(
-                    color: soft,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  entitlement.courseTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context
-                      .scripted(AisMobileType.subtitle)
-                      .copyWith(
-                        color: look.onHero,
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
-                const SizedBox(height: AisSpace.tight + 2),
-                Row(
-                  children: [
-                    Expanded(
-                      child: LearnProgress(
-                        value: share,
-                        onHero: true,
-                        semanticLabel: l.courseProgressUnknown,
-                      ),
-                    ),
-                    const SizedBox(width: AisSpace.tight + 2),
-                    // The share, counting up as the bar fills.
-                    ExcludeSemantics(
-                      child: AnimatedCount(
-                        key: const Key('continue-percent'),
-                        value: (share * 100).round(),
-                        format: (v) => '$v%',
-                        style: AisMobileType.label.copyWith(
-                          color: look.onHero,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (mine != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    l.courseProgress(mine.requiredComplete, mine.requiredTotal),
-                    style: AisMobileType.caption.copyWith(color: soft),
-                  ),
-                ],
-              ],
-            ),
-            trailing: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: look.cta,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.play_arrow_rounded, color: look.onCta),
-            ),
-          ),
+      onTap: onTap,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [t.colorSurfaceCard, const Color(0xFFEAF7EF)],
         ),
+        borderRadius: radius,
+        border: Border.all(color: Colors.white, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AisSpace.base),
+        child: child,
       ),
     );
   }
 }
 
-/// A tall course card for the sideways list: the cover with its lesson
-/// count, the title, what it is filed under.
-class _TallCard extends StatelessWidget {
-  const _TallCard({required this.course, required this.catalogue});
+class _ContinueCard extends ConsumerWidget {
+  const _ContinueCard({required this.entitlement});
 
-  final Course course;
-  final Catalogue catalogue;
+  final Entitlement entitlement;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
-    final subject = catalogue.subjectName(course.subjectId);
-    return SizedBox(
-      width: 196,
-      child: AisCard(
-        key: Key('course-${course.id}'),
-        padding: const EdgeInsets.all(10),
-        onTap: () => context.push('/learn/course/${course.id}'),
+    final look = LearnStyle.of(context).look;
+    final rows = ref.watch(courseProgressProvider(entitlement.courseId)).value;
+    final mine = rows == null || rows.isEmpty ? null : rows.first;
+    final catalogue = ref.watch(catalogueProvider).value;
+    final seed = learnCoverSeed(
+      catalogue,
+      entitlement.courseId,
+      entitlement.courseTitle,
+    );
+    final course = catalogue?.courses
+        .where((c) => c.id == entitlement.courseId)
+        .firstOrNull;
+    final subject = course == null
+        ? null
+        : catalogue?.subjectName(course.subjectId);
+    final share = mine == null || mine.requiredTotal == 0
+        ? 0.0
+        : mine.requiredComplete / mine.requiredTotal;
+    void open() => context.push('/learn/course/${entitlement.courseId}');
+    return Semantics(
+      button: true,
+      label: '${l.learnContinue}. ${entitlement.courseTitle}',
+      excludeSemantics: true,
+      child: _ContinueShell(
+        key: Key('my-course-${entitlement.courseId}'),
+        onTap: open,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Stack(
+            // The tag: a forest pill with the app's mark.
+            Container(
+              padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [look.heroFrom, look.heroTo]),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.play_circle_rounded, size: 16, color: look.cta),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      l.learnContinue,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AisMobileType.caption.copyWith(
+                        color: look.onHero,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AisSpace.base - 4),
+            Row(
               children: [
-                LearnCover(
-                  seed: subject ?? course.title,
-                  height: 116,
-                  width: double.infinity,
-                  radius: 20,
-                  iconSize: 36,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      LearnCover(
+                        seed: seed,
+                        width: 92,
+                        height: 72,
+                        radius: 14,
+                        iconSize: 26,
+                      ),
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.black.withValues(alpha: 0.35),
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                PositionedDirectional(
-                  start: 8,
-                  top: 8,
-                  child: LearnTag(
-                    label: l.learnLessons(course.lessonCount),
-                    icon: Icons.play_circle_rounded,
-                    tone: LearnTagTone.highlight,
+                const SizedBox(width: AisSpace.base - 2),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entitlement.courseTitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context
+                            .scripted(AisMobileType.label)
+                            .copyWith(
+                              color: t.colorTextPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      if (subject != null)
+                        Text(
+                          subject,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AisMobileType.caption.copyWith(
+                            color: t.colorTextSecondary,
+                          ),
+                        ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l.learnPercentDone((share * 100).round()),
+                        key: const Key('continue-percent'),
+                        style: AisMobileType.caption.copyWith(
+                          color: t.colorTextMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      LearnProgress(
+                        value: share,
+                        height: 6,
+                        semanticLabel: l.courseProgressUnknown,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AisSpace.tight + 2),
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [look.heroTo, look.heroFrom],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: look.heroFrom.withValues(alpha: 0.3),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    color: look.onHero,
+                    size: 28,
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      course.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context
-                          .scripted(AisMobileType.label)
-                          .copyWith(
-                            color: t.colorTextPrimary,
-                            fontWeight: FontWeight.w800,
-                          ),
-                    ),
-                    const Spacer(),
-                    if (subject != null)
-                      Row(
-                        children: [
-                          Icon(
-                            subjectIcon(subject),
-                            size: 16,
-                            color: t.colorAccentIndigo,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              subject,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AisMobileType.caption.copyWith(
-                                color: t.colorTextMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
             ),
           ],
         ),
@@ -742,16 +1100,16 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
           AisMobileLayout.gutter,
           top + AisSpace.loose,
           AisMobileLayout.gutter,
-          learnNavClearance,
+          learnNavClearance(context),
         ),
         children: [
           Appear(
             child: Semantics(
               header: true,
               child: Text(
-                l.navExplore,
+                l.learnExploreCourses,
                 style: context
-                    .scripted(AisMobileType.display)
+                    .scripted(AisMobileType.headline)
                     .copyWith(
                       color: t.colorTextPrimary,
                       fontWeight: FontWeight.w800,
@@ -967,69 +1325,106 @@ class _RowCard extends StatelessWidget {
     final t = context.tokens;
     final subject = catalogue.subjectName(course.subjectId);
     final klass = catalogue.className(course.classId);
+    final rating = course.ratingAverage;
+    // A course row as the showcase draws it: the cover, the title, what it
+    // covers, then its stars on the left and its lessons on the right.
     return AisCard(
       key: Key('course-${course.id}'),
       padding: const EdgeInsets.all(10),
       onTap: () => context.push('/learn/course/${course.id}'),
-      child: LearnFlexRow(
-        reserve: 96 + AisSpace.base + 2 + 4 + 24,
-        gap: AisSpace.base + 2,
-        trailingGap: 4,
-        // The cover flies into the course's own header (the same tag).
-        leading: HeroMode(
-          enabled: !context.reduceMotion,
-          child: Hero(
-            tag: courseMarkTag(course.id),
-            child: LearnCover(
-              seed: subject ?? course.title,
-              width: 96,
-              height: 96,
-              radius: 22,
-              iconSize: 34,
+      child: Row(
+        children: [
+          // The cover flies into the course's own header (the same tag).
+          HeroMode(
+            enabled: !context.reduceMotion,
+            child: Hero(
+              tag: courseMarkTag(course.id),
+              child: LearnCover(
+                seed: subject ?? course.title,
+                width: 96,
+                height: 80,
+                radius: 14,
+                iconSize: 30,
+              ),
             ),
           ),
-        ),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              course.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: context
-                  .scripted(AisMobileType.subtitle)
-                  .copyWith(
-                    color: t.colorTextPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-            ),
-            if (subject != null || klass != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                [?subject, ?klass].join(' · '),
-                style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
-              ),
-            ],
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
+          const SizedBox(width: AisSpace.base - 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                LearnTag(
-                  label: l.learnLessons(course.lessonCount),
-                  icon: Icons.play_circle_rounded,
+                Text(
+                  course.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context
+                      .scripted(AisMobileType.label)
+                      .copyWith(
+                        color: t.colorTextPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
-                if (held)
-                  LearnTag(
-                    label: l.learnOwned,
-                    icon: Icons.check_rounded,
-                    tone: LearnTagTone.highlight,
+                if (subject != null || klass != null)
+                  Text(
+                    [?subject, ?klass].join(', '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AisMobileType.caption.copyWith(
+                      color: t.colorTextMuted,
+                    ),
                   ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    if (rating != null) ...[
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 16,
+                        color: Color(0xFFFFB300),
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        rating.toStringAsFixed(1),
+                        style: AisMobileType.caption.copyWith(
+                          color: t.colorTextPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '(${course.ratingCount})',
+                        style: AisMobileType.caption.copyWith(
+                          color: t.colorTextMuted,
+                        ),
+                      ),
+                    ],
+                    const Spacer(),
+                    if (held)
+                      Flexible(
+                        child: LearnTag(
+                          label: l.learnOwned,
+                          icon: Icons.check_rounded,
+                          tone: LearnTagTone.highlight,
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: Text(
+                          l.learnLessons(course.lessonCount),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AisMobileType.caption.copyWith(
+                            color: t.colorTextSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
-          ],
-        ),
-        trailing: Icon(Icons.chevron_right_rounded, color: t.colorTextFaint),
+          ),
+        ],
       ),
     );
   }

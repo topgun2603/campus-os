@@ -125,6 +125,7 @@ void main() {
   // confirmation, ticked. No age question before it.
   screen('phone', (tester, locale) async {
     await pumpApp(tester, Flavor.learn, locale: locale);
+    await tap(tester, 'onboarding-skip-0');
     await tap(tester, 'welcome-start');
     await tap(tester, 'adult-confirm');
   }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'ta')]);
@@ -367,6 +368,7 @@ void main() {
 
   screen('course-reviews', (tester, locale) async {
     await openCommunity(tester, locale);
+    await tap(tester, 'course-tab-2');
     await Scrollable.ensureVisible(
       tester.element(find.byKey(const Key('course-reviews'))),
     );
@@ -375,6 +377,7 @@ void main() {
 
   screen('course-doubts', (tester, locale) async {
     await openCommunity(tester, locale);
+    await tap(tester, 'course-tab-0');
     await Scrollable.ensureVisible(
       tester.element(find.byKey(const Key('course-doubts'))),
     );
@@ -383,6 +386,7 @@ void main() {
 
   screen('doubt-thread', (tester, locale) async {
     await openCommunity(tester, locale);
+    await tap(tester, 'course-tab-0');
     await tap(tester, 'doubt-d1');
   }, looks: const [(Brightness.light, 'en')]);
 }

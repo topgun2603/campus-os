@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
@@ -7,129 +5,186 @@ import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
 import 'package:ai_school_mobile_core/theme/learn_style.dart';
 import 'package:ai_school_mobile_core/ui/kit.dart';
 
-/// The learning app's bottom navigation (S4-MOB-02), redrawn flat in
-/// S4-MOB-11 after the owner found the round sheet and the big sunflower
-/// lozenge heavy.
+/// The learning app's bottom navigation (S4-MOB-02; floating in S4-MOB-22).
 ///
-/// Docked and full width: a card-white bar with one hairline along its top,
-/// reaching into the phone's gesture area so nothing of the page shows under
-/// it. Every tab keeps its icon and its name. The current tab's icon sits in
-/// a small mint pill and turns leaf green, and its name turns green and bold,
-/// so the selected state is carried by shape, colour and weight at once,
-/// never colour alone.
+/// Style 03 of the owner's reference, "Floating (Detached)": a white bar
+/// with round ends, lifted off the page by a deep, soft shadow and standing
+/// clear of the screen's sides and of the phone's own buttons - their height
+/// plus a gap, never one in place of the other.
 ///
-/// The lozenge is one thing that travels: it stretches as it leaves a tab and
-/// settles as it lands on the next, and the arriving icon lifts a little.
-/// With reduced motion it is simply there.
+/// Every tab keeps its icon and its name. The current one turns forest
+/// green, filled and bold, so the selected state is carried by shape, colour
+/// and weight at once - as docs/design/learn-app-design-system.png draws it.
 ///
-/// Names scale with the phone's text size and shrink to fit their slot only
-/// when they must (a Tamil word at 200% on a 320 dp phone), so a name is
-/// never cut and the bar only grows taller.
+/// [centre], when given, is the raised golden-yellow button in the middle of
+/// the bar - the one thing the app most wants a thumb on. Its name is read
+/// out, not printed: the showcase leaves the slot under it bare.
+///
+/// The Scaffold sets `extendBody: true`, so the page runs under the bar and
+/// shows round its ends; lists clear it with [learnNavClearance].
 class LearnNavBar extends StatelessWidget {
   const LearnNavBar({
     super.key,
     required this.destinations,
     required this.index,
     required this.onSelect,
+    this.centre,
     this.dark = false,
   });
 
   final List<AisDestination> destinations;
   final int index;
   final ValueChanged<int> onSelect;
+  final LearnNavAction? centre;
 
   /// Black, under the Shorts feed, as the top bar is above it.
   final bool dark;
 
-  /// The pill's resting size, Material's indicator size.
-  static const double sunWidth = 56;
-  static const double sunHeight = 30;
+  /// How far the centre button stands above the bar.
+  static const double rise = 26;
 
-  /// How much wider the pill gets halfway between two tabs.
-  static const double _stretch = 16;
+  /// The centre button's size, and the slot left for it in the bar.
+  static const double centreSize = 56;
+  static const double centreSlot = 72;
 
-  /// The lozenge's travel. Longer than a button's press: it crosses the bar.
-  static const Duration travel = Duration(milliseconds: 360);
+  /// The floating bar's corners.
+  static const double radius = 22;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final style = LearnStyle.of(context);
-    final duration = context.reduceMotion ? Duration.zero : travel;
+    final bottom = learnBottomInset(context);
+    final split = (destinations.length / 2).ceil();
+    final centre = this.centre;
+
+    Widget item(int i) => Expanded(
+      child: _NavItem(
+        destination: destinations[i],
+        selected: i == index,
+        dark: dark,
+        onTap: () => onSelect(i),
+      ),
+    );
+
+    final bar = DecoratedBox(
+      key: const Key('learn-nav'),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF16181D) : t.colorSurfaceCard,
+        borderRadius: BorderRadius.circular(radius),
+        border: dark ? Border.all(color: Colors.white12) : null,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.5 : 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AisSpace.tight),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < split; i++) item(i),
+            if (centre != null) const SizedBox(width: centreSlot),
+            for (var i = split; i < destinations.length; i++) item(i),
+          ],
+        ),
+      ),
+    );
+
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      child: DecoratedBox(
-        key: const Key('learn-nav'),
-        decoration: BoxDecoration(
-          color: dark ? Colors.black : t.colorSurfaceCard,
-          border: Border(
-            top: BorderSide(
-              color: dark ? Colors.white12 : t.colorBorderHairline,
-            ),
-          ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AisMobileLayout.gutter - 4,
+          0,
+          AisMobileLayout.gutter - 4,
+          bottom + AisSpace.tight + 2,
         ),
-        child: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.only(bottom: 2),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AisSpace.tight,
-              AisSpace.tight - 2,
-              AisSpace.tight,
-              0,
-            ),
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final slot = box.maxWidth / destinations.length;
-                final sun = math.min(sunWidth, slot - AisSpace.tight);
-                return Stack(
-                  children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(end: index.toDouble()),
-                      duration: duration,
-                      curve: Curves.easeOutCubic,
-                      builder: (context, at, _) {
-                        // Halfway between two tabs the lozenge is at its
-                        // widest; on a tab it is at rest.
-                        final between = math.sin(math.pi * (at - at.floor()));
-                        final width = sun + _stretch * between;
-                        return Positioned(
-                          key: const Key('learn-nav-sun'),
-                          left: slot * at + (slot - width) / 2,
-                          top: _NavItem.sunTop,
-                          width: width,
-                          height: sunHeight,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: dark ? Colors.white24 : style.look.mint,
-                              borderRadius: BorderRadius.circular(
-                                sunHeight / 2,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+        child: centre == null
+            ? bar
+            : Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: rise),
+                    child: bar,
+                  ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: _CentreButton(action: centre, dark: dark),
                     ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (var i = 0; i < destinations.length; i++)
-                          Expanded(
-                            child: _NavItem(
-                              destination: destinations[i],
-                              selected: i == index,
-                              dark: dark,
-                              onTap: () => onSelect(i),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                );
-              },
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// The raised button in the middle of [LearnNavBar].
+class LearnNavAction {
+  const LearnNavAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+}
+
+/// The room a tab's list leaves at its end, so its last card clears the
+/// floating bar and the phone's buttons under it. Under `extendBody` the
+/// Scaffold counts the bar into the page's bottom padding.
+double learnNavClearance(BuildContext context) =>
+    MediaQuery.paddingOf(context).bottom + AisSpace.loose;
+
+class _CentreButton extends StatelessWidget {
+  const _CentreButton({required this.action, required this.dark});
+
+  final LearnNavAction action;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = LearnStyle.of(context).look;
+    return Semantics(
+      button: true,
+      label: action.label,
+      excludeSemantics: true,
+      child: Pressable(
+        key: const Key('learn-nav-centre'),
+        button: false,
+        onTap: action.onTap,
+        borderRadius: BorderRadius.circular(LearnNavBar.centreSize),
+        child: Container(
+          width: LearnNavBar.centreSize,
+          height: LearnNavBar.centreSize,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                look.cta,
+                Color.lerp(look.cta, const Color(0xFFE09A00), 0.6)!,
+              ],
             ),
+            boxShadow: [
+              BoxShadow(
+                color: look.cta.withValues(alpha: 0.45),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
+          child: Icon(action.icon, color: look.onCta, size: 32),
         ),
       ),
     );
@@ -149,18 +204,16 @@ class _NavItem extends StatelessWidget {
   final bool dark;
   final VoidCallback onTap;
 
-  /// Where the lozenge sits in the tab: under the icon, with room above.
-  static const double sunTop = 4;
+  /// The icon's band at the top of the tab, under the indicator.
+  static const double iconBox = 34;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final look = LearnStyle.of(context).look;
-    final reduce = context.reduceMotion;
-    final duration = reduce ? Duration.zero : AisMotion.slow;
+    final duration = context.reduceMotion ? Duration.zero : AisMotion.slow;
     final on = dark ? Colors.white : look.mintInk;
-    final off = dark ? Colors.white70 : t.colorTextMuted;
-    final name = selected ? on : off;
+    final off = dark ? Colors.white70 : t.colorTextSecondary;
     return Semantics(
       button: true,
       selected: selected,
@@ -170,43 +223,31 @@ class _NavItem extends StatelessWidget {
         key: Key('tab-${destination.id}'),
         button: false,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(LearnNavBar.sunHeight / 2),
+        borderRadius: BorderRadius.circular(16),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            minHeight: AisMobileLayout.touchTarget + 12,
+            minHeight: AisMobileLayout.touchTarget + 10,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                height: LearnNavBar.sunHeight + sunTop * 2,
+                height: iconBox,
                 child: Center(
-                  child: AnimatedSlide(
-                    // The arriving icon lifts a touch as the pill lands.
-                    offset: selected ? const Offset(0, -0.02) : Offset.zero,
+                  child: AnimatedScale(
+                    scale: selected ? 1.08 : 1,
                     duration: duration,
                     curve: Curves.easeOutBack,
-                    child: AnimatedScale(
-                      scale: selected ? 1.05 : 1,
-                      duration: duration,
-                      curve: Curves.easeOutBack,
-                      child: TweenAnimationBuilder<Color?>(
-                        tween: ColorTween(end: selected ? on : off),
-                        duration: duration,
-                        builder: (context, colour, _) => Icon(
-                          selected
-                              ? destination.selectedIcon
-                              : destination.icon,
-                          size: 23,
-                          color: colour,
-                        ),
-                      ),
+                    child: Icon(
+                      selected ? destination.selectedIcon : destination.icon,
+                      size: 23,
+                      color: selected ? on : off,
                     ),
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+                padding: const EdgeInsets.fromLTRB(2, 0, 2, 4),
                 // Shrinks only when the name is wider than its slot, so it
                 // is never cut or ellipsed.
                 child: FittedBox(
@@ -215,11 +256,24 @@ class _NavItem extends StatelessWidget {
                     duration: duration,
                     curve: AisMotion.ease,
                     style: AisMobileType.caption.copyWith(
-                      color: name,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      fontSize: 11.5,
+                      color: selected ? on : off,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),
                     child: Text(destination.label, maxLines: 1),
                   ),
+                ),
+              ),
+              // The short green rule under the tab in use, as the
+              // showcase draws it.
+              AnimatedContainer(
+                duration: duration,
+                width: selected ? 20 : 0,
+                height: 3,
+                margin: const EdgeInsets.only(bottom: 4),
+                decoration: BoxDecoration(
+                  color: on,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ],
@@ -241,14 +295,14 @@ List<AisDestination> learnDestinations(AppLocalizations l) => [
   AisDestination(
     id: 'explore',
     label: l.navExplore,
-    icon: Icons.explore_outlined,
-    selectedIcon: Icons.explore_rounded,
+    icon: Icons.manage_search_rounded,
+    selectedIcon: Icons.manage_search_rounded,
   ),
   AisDestination(
     id: 'shorts',
     label: l.navShorts,
-    icon: Icons.slow_motion_video_outlined,
-    selectedIcon: Icons.slow_motion_video_rounded,
+    icon: Icons.video_library_outlined,
+    selectedIcon: Icons.video_library_rounded,
   ),
   AisDestination(
     id: 'you',

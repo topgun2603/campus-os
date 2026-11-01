@@ -4,20 +4,25 @@ import 'package:go_router/go_router.dart';
 
 import 'package:ai_school_mobile_core/auth/auth_controller.dart';
 import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/learn/learn_providers.dart';
 import 'package:ai_school_mobile_core/learn/learn_widgets.dart';
 import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
 import 'package:ai_school_mobile_core/theme/learn_style.dart';
 import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'language_menu.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_kit.dart';
-import 'learn_home.dart';
+import 'learn_app_bar.dart';
+import 'learn_nav_bar.dart';
 import 'learn_page.dart';
 import 'package:ai_school_mobile_core/learn_app/learner_switch.dart';
 import 'package:ai_school_mobile_core/learn_app/open_models.dart';
 import 'open_providers.dart';
 
-/// The You tab (S3-MOB-21): who is signed in, the language, the family, the
-/// linked schools, what was bought, privacy, and signing out.
+/// The Profile tab (S3-MOB-21; redrawn in S4-MOB-22 to the owner's
+/// docs/design/learn-app-design-system.png): a green card with who is signed
+/// in, a white card of their courses counted three ways riding over its foot,
+/// then plain rows - what was bought, the family, the linked schools,
+/// privacy, the language - and signing out.
 class LearnYouTab extends ConsumerWidget {
   const LearnYouTab({super.key});
 
@@ -30,187 +35,371 @@ class LearnYouTab extends ConsumerWidget {
     final family = ref.watch(openFamilyProvider);
     final phone = ref.watch(openPhoneProvider).value;
     final kids = family.value?.children.length;
+    final held = [
+      for (final e in ref.watch(entitlementsProvider).value ?? const [])
+        if (e.active) e,
+    ];
+    final completed = held.where((e) {
+      final rows = ref.watch(courseProgressProvider(e.courseId)).value;
+      return rows != null && rows.isNotEmpty && rows.first.finished;
+    }).length;
+
+    Widget divider() => Divider(
+      height: 1,
+      indent: AisSpace.base + 40,
+      color: t.colorBorderHairline,
+    );
+
     return RefreshIndicator(
       color: t.colorAccentIndigo,
-      onRefresh: () =>
-          ref.refresh(openFamilyProvider.future).then((_) {}, onError: (_) {}),
+      onRefresh: () async {
+        ref.invalidate(entitlementsProvider);
+        await ref
+            .refresh(openFamilyProvider.future)
+            .then((_) {}, onError: (_) {});
+      },
       child: ListView(
         key: const Key('you'),
-        padding: EdgeInsets.zero,
+        padding: EdgeInsets.fromLTRB(
+          AisMobileLayout.gutter,
+          top + AisSpace.base,
+          AisMobileLayout.gutter,
+          learnNavClearance(context),
+        ),
         children: [
-          Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: learnHero(
-              context,
-              radius: BorderRadius.vertical(
-                bottom: Radius.circular(LearnStyle.of(context).shape.sheet),
-              ),
-            ),
-            child: HeroRings(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AisMobileLayout.gutter,
-                  top + AisSpace.section,
-                  AisMobileLayout.gutter,
-                  AisSpace.section + 4,
+          // The green card, and the counts riding over its foot.
+          Stack(
+            children: [
+              Container(
+                margin: const EdgeInsets.only(bottom: 44),
+                padding: const EdgeInsets.fromLTRB(
+                  AisSpace.loose,
+                  AisSpace.loose,
+                  AisSpace.loose,
+                  AisSpace.loose + 44,
                 ),
-                child: LearnFlexRow(
-                  reserve: 68 + AisSpace.base + 2 + 72,
-                  gap: AisSpace.base + 2,
-                  trailingGap: 0,
-                  leading: Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: t.colorSurfaceCard,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: look.cta, width: 3),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [look.heroFrom, look.heroTo],
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: look.cta,
+                      ),
+                      child: const LearnAvatar(size: 68, ring: true),
                     ),
-                    child: Icon(
-                      Icons.face_rounded,
-                      size: 38,
-                      color: t.colorAccentIndigo,
+                    const SizedBox(width: AisSpace.base),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              family.value?.displayName ?? l.youTitle,
+                              key: const Key('you-name'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context
+                                  .scripted(AisMobileType.title)
+                                  .copyWith(
+                                    color: look.onHero,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                          ),
+                          if (phone != null)
+                            Text(
+                              phone,
+                              key: const Key('you-phone'),
+                              style: AisMobileType.caption.copyWith(
+                                color: look.onHero.withValues(alpha: 0.85),
+                                fontFeatures: tabularFigures,
+                              ),
+                            ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: look.cta),
+                              color: Colors.black.withValues(alpha: 0.12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.workspace_premium_rounded,
+                                  size: 15,
+                                  color: look.cta,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    l.youParentBadge,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AisMobileType.caption.copyWith(
+                                      color: look.cta,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: AisSpace.base,
+                right: AisSpace.base,
+                bottom: 0,
+                child: Container(
+                  key: const Key('you-stats'),
+                  padding: const EdgeInsets.symmetric(vertical: AisSpace.base),
+                  decoration: BoxDecoration(
+                    color: t.colorSurfaceCard,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        for (final (i, (n, label)) in [
+                          (held.length, l.youStatCourses),
+                          (held.length - completed, l.youStatOngoing),
+                          (completed, l.youStatCompleted),
+                        ].indexed) ...[
+                          if (i > 0)
+                            VerticalDivider(
+                              width: 1,
+                              color: t.colorBorderHairline,
+                            ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  '$n',
+                                  style: context
+                                      .scripted(AisMobileType.title)
+                                      .copyWith(
+                                        color: t.colorTextPrimary,
+                                        fontWeight: FontWeight.w800,
+                                        fontFeatures: tabularFigures,
+                                      ),
+                                ),
+                                Text(
+                                  label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AisMobileType.caption.copyWith(
+                                    color: t.colorTextMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  body: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AisSpace.loose),
+          // The family could not be read: say so, and keep the rest.
+          if (family case AsyncError(:final error)) ...[
+            LearnFailurePanel(
+              error: error,
+              errorTitle: l.learnFamilyErrorTitle,
+              offlineBody: l.learnOfflineBody,
+              onRetry: () => ref.invalidate(openFamilyProvider),
+              compact: true,
+            ),
+            const SizedBox(height: AisSpace.base),
+          ],
+          AisCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                _YouRow(
+                  key: const Key('you-purchases'),
+                  icon: Icons.receipt_long_outlined,
+                  title: l.learnPurchasesTitle,
+                  onTap: () => context.push('/you/purchases'),
+                ),
+                divider(),
+                _YouRow(
+                  key: const Key('you-family'),
+                  icon: Icons.family_restroom_outlined,
+                  title: l.learnFamilyTitle,
+                  detail: kids == null || kids == 0
+                      ? l.learnAddChild
+                      : l.learnChildren(kids),
+                  onTap: () => context.push('/you/family'),
+                ),
+                divider(),
+                _YouRow(
+                  key: const Key('you-schools'),
+                  icon: Icons.account_balance_outlined,
+                  title: l.learnSchoolsTitle,
+                  onTap: () => context.push('/you/schools'),
+                ),
+                divider(),
+                _YouRow(
+                  key: const Key('you-privacy'),
+                  icon: Icons.shield_outlined,
+                  title: l.learnPrivacyTitle,
+                  onTap: () => context.push('/you/privacy'),
+                ),
+                divider(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AisSpace.base,
+                    2,
+                    AisSpace.tight,
+                    2,
+                  ),
+                  child: Row(
                     children: [
-                      Semantics(
-                        header: true,
+                      Icon(
+                        Icons.translate_rounded,
+                        size: 22,
+                        color: t.colorTextPrimary,
+                      ),
+                      const SizedBox(width: AisSpace.base + 2),
+                      Expanded(
                         child: Text(
-                          family.value?.displayName ?? l.youTitle,
-                          key: const Key('you-name'),
+                          l.youLanguage,
                           style: context
-                              .scripted(AisMobileType.headline)
+                              .scripted(AisMobileType.body)
                               .copyWith(
-                                color: look.onHero,
-                                fontWeight: FontWeight.w800,
+                                color: t.colorTextPrimary,
+                                fontWeight: FontWeight.w600,
                               ),
                         ),
                       ),
-                      if (phone != null)
-                        Text(
-                          phone,
-                          key: const Key('you-phone'),
-                          style: AisMobileType.body.copyWith(
-                            color: look.onHero,
-                            fontFeatures: tabularFigures,
-                          ),
+                      const Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: LanguageMenu(),
                         ),
+                      ),
                     ],
-                  ),
-                  trailing: const LearnScene(size: 72, float: false),
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AisMobileLayout.gutter,
-              AisSpace.loose + 4,
-              AisMobileLayout.gutter,
-              learnNavClearance,
-            ),
-            child: AisStack(
-              gap: AisSpace.base,
-              children: [
-                // The family could not be read: say so, and keep the rest.
-                if (family case AsyncError(:final error))
-                  LearnFailurePanel(
-                    error: error,
-                    errorTitle: l.learnFamilyErrorTitle,
-                    offlineBody: l.learnOfflineBody,
-                    onRetry: () => ref.invalidate(openFamilyProvider),
-                    compact: true,
-                  ),
-                Appear(
-                  child: LearnMenuCard(
-                    key: const Key('you-purchases'),
-                    icon: Icons.receipt_long_rounded,
-                    warm: true,
-                    title: l.learnPurchasesTitle,
-                    subtitle: l.learnPurchasesMenu,
-                    onTap: () => context.push('/you/purchases'),
-                  ),
-                ),
-                Appear(
-                  index: 1,
-                  child: LearnMenuCard(
-                    key: const Key('you-family'),
-                    icon: Icons.family_restroom_rounded,
-                    title: l.learnFamilyTitle,
-                    subtitle: kids == null || kids == 0
-                        ? l.learnAddChild
-                        : l.learnChildren(kids),
-                    onTap: () => context.push('/you/family'),
-                  ),
-                ),
-                Appear(
-                  index: 2,
-                  child: LearnMenuCard(
-                    key: const Key('you-schools'),
-                    icon: Icons.account_balance_rounded,
-                    title: l.learnSchoolsTitle,
-                    subtitle: l.learnSchoolsMenu,
-                    onTap: () => context.push('/you/schools'),
-                  ),
-                ),
-                Appear(
-                  index: 3,
-                  child: AisCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AisMobileLayout.cardPadding,
-                      vertical: AisSpace.base,
-                    ),
-                    child: LearnFlexRow(
-                      reserve: 44 + AisSpace.base + LanguageMenu.width(context),
-                      trailingGap: 0,
-                      minEms: 6,
-                      leading: const LearnIconDisc(
-                        icon: Icons.translate_rounded,
-                        size: 44,
-                      ),
-                      body: Text(
-                        l.youLanguage,
-                        style: context
-                            .scripted(AisMobileType.subtitle)
-                            .copyWith(
-                              color: t.colorTextPrimary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                      trailing: const LanguageMenu(),
-                    ),
-                  ),
-                ),
-                Appear(
-                  index: 4,
-                  child: LearnMenuCard(
-                    key: const Key('you-privacy'),
-                    icon: Icons.shield_rounded,
-                    title: l.learnPrivacyTitle,
-                    subtitle: l.learnPrivacyMenu,
-                    onTap: () => context.push('/you/privacy'),
-                  ),
-                ),
-                const SizedBox(height: AisSpace.tight),
-                Appear(
-                  index: 5,
-                  child: AisButton(
-                    key: const Key('sign-out'),
-                    label: l.signOut,
-                    icon: Icons.logout_rounded,
-                    variant: AisButtonVariant.tonal,
-                    size: AisButtonSize.large,
-                    expand: true,
-                    onPressed: () =>
-                        ref.read(authControllerProvider.notifier).signOut(),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: AisSpace.base),
+          AisCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: _YouRow(
+              key: const Key('sign-out'),
+              icon: Icons.logout_rounded,
+              title: l.signOut,
+              danger: true,
+              onTap: () => ref.read(authControllerProvider.notifier).signOut(),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// A Profile row: an outline icon, the name, what is behind it, a chevron.
+class _YouRow extends StatelessWidget {
+  const _YouRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.detail,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? detail;
+  final bool danger;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final ink = danger ? t.pillHighRiskInk : t.colorTextPrimary;
+    return Semantics(
+      button: true,
+      label: detail == null ? title : '$title. $detail',
+      excludeSemantics: true,
+      child: Pressable(
+        button: false,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AisMobileLayout.touchTarget + 4,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AisSpace.base,
+              vertical: 6,
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 22, color: ink),
+                const SizedBox(width: AisSpace.base + 2),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: context
+                            .scripted(AisMobileType.body)
+                            .copyWith(color: ink, fontWeight: FontWeight.w600),
+                      ),
+                      if (detail != null)
+                        Text(
+                          detail!,
+                          style: AisMobileType.caption.copyWith(
+                            color: t.colorTextMuted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (!danger)
+                  Icon(Icons.chevron_right_rounded, color: t.colorTextFaint),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

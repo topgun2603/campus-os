@@ -3,6 +3,7 @@ import 'package:ai_school_mobile_core/brand_scope.dart';
 import 'package:ai_school_mobile_core/push/firebase_push_client.dart';
 import 'package:ai_school_mobile_core/push/push_client.dart';
 import 'package:ai_school_mobile_core/sync/background_sync.dart';
+import 'package:ai_school_mobile_core/theme/learn_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -20,6 +21,10 @@ import 'src/white_label.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(_fontLicences);
+  // Drawn edge to edge, the phone's bars see-through (S4-MOB-22): every
+  // screen leaves room for them itself, so nothing sits on a black band.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(learnSystemBars());
   // The outbox keeps sending while the app is closed (S3-MOB-19). Not
   // awaited: the first frame does not wait on the OS scheduler.
   final background = backgroundSyncSupported;

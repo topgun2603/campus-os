@@ -58,7 +58,7 @@ class LearnCoverHeader extends StatelessWidget {
       );
     }
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: learnSystemBars(onDark: true),
       child: Stack(
         children: [
           cover,
@@ -71,6 +71,111 @@ class LearnCoverHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The top bar of every inner Learn page (S4-MOB-22): back, the page's
+/// name on one line, and its actions - never a lone back button over an
+/// empty band.
+///
+/// A white bar lifted off the page by a soft shadow, the same as the tabs'
+/// [learnBarDecoration], so it never melts into the paper behind it. Back
+/// sits on a tinted square, so it reads as a button, not a stray glyph.
+class LearnTopBar extends StatelessWidget implements PreferredSizeWidget {
+  const LearnTopBar({super.key, this.title, this.actions = const []});
+
+  final String? title;
+  final List<Widget> actions;
+
+  static const double height = 60;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(height);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final look = LearnStyle.of(context).look;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: learnSystemBars(),
+      child: DecoratedBox(
+        key: const Key('learn-top-bar'),
+        decoration: learnBarDecoration(context),
+        child: SafeArea(
+          bottom: false,
+          child: SizedBox(
+            height: height,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AisSpace.tight + 4,
+              ),
+              child: Row(
+                children: [
+                  Semantics(
+                    button: true,
+                    label: MaterialLocalizations.of(context).backButtonTooltip,
+                    excludeSemantics: true,
+                    child: Pressable(
+                      key: const Key('learn-back'),
+                      button: false,
+                      borderRadius: BorderRadius.circular(12),
+                      decoration: BoxDecoration(
+                        color: look.mint,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: SizedBox.square(
+                        dimension: 40,
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          size: 22,
+                          color: look.mintInk,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AisSpace.base),
+                  Expanded(
+                    child: title == null
+                        ? const SizedBox.shrink()
+                        : Text(
+                            title!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context
+                                .scripted(AisMobileType.title)
+                                .copyWith(
+                                  color: t.colorTextPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                  ),
+                  ...actions,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A Learn top bar's look (S4-MOB-22): white, with a soft shadow under it,
+/// so the bar stands off the page; black under the Shorts feed ([dark]).
+BoxDecoration learnBarDecoration(BuildContext context, {bool dark = false}) {
+  final t = context.tokens;
+  return BoxDecoration(
+    color: dark ? Colors.black : t.colorSurfaceCard,
+    boxShadow: dark
+        ? const []
+        : [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.07),
+              blurRadius: 14,
+              offset: const Offset(0, 3),
+            ),
+          ],
+  );
 }
 
 /// Back, on a white disc that reads on any cover.
@@ -206,6 +311,245 @@ class LearnCourseIntro extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// A course's header as the showcase draws it (S4-MOB-22): a wide cover,
+/// the title, who made it, the stars, and its facts as soft chips - no dots
+/// strung between them.
+class LearnCourseHero extends StatelessWidget {
+  const LearnCourseHero({
+    super.key,
+    required this.course,
+    required this.lessons,
+    this.subject,
+    this.ownerName,
+    this.heroTag,
+  });
+
+  final Course course;
+  final List<Lesson> lessons;
+  final String? subject;
+  final String? ownerName;
+  final Object? heroTag;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final seconds = lessons.fold<int>(
+      0,
+      (sum, x) => sum + (x.durationSeconds ?? 0),
+    );
+    final count = lessons.isEmpty ? course.lessonCount : lessons.length;
+    final rating = course.ratingAverage;
+    Widget cover = LearnCover(
+      seed: subject ?? course.title,
+      height: 168,
+      width: double.infinity,
+      borderRadius: BorderRadius.circular(18),
+      iconSize: 64,
+    );
+    if (heroTag != null) {
+      cover = HeroMode(
+        enabled: !context.reduceMotion,
+        child: Hero(tag: heroTag!, child: cover),
+      );
+    }
+    final facts = <(IconData, String)>[
+      if (subject != null) (subjectIcon(subject), subject!),
+      (Icons.play_circle_outline_rounded, l.learnLessons(count)),
+      if (seconds > 0)
+        (Icons.schedule_rounded, l.lessonMinutes((seconds / 60).ceil())),
+    ];
+    return Padding(
+      key: const Key('course-hero'),
+      padding: const EdgeInsets.fromLTRB(
+        AisMobileLayout.gutter,
+        AisSpace.base - 4,
+        AisMobileLayout.gutter,
+        AisSpace.base - 4,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          cover,
+          const SizedBox(height: AisSpace.base),
+          Text(
+            course.title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: context
+                .scripted(AisMobileType.headline)
+                .copyWith(
+                  color: t.colorTextPrimary,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: AisSpace.base,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (rating != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.star_rounded,
+                      size: 18,
+                      color: Color(0xFFFFB300),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      rating.toStringAsFixed(1),
+                      style: AisMobileType.label.copyWith(
+                        color: const Color(0xFFB98900),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '(${course.ratingCount})',
+                      style: AisMobileType.caption.copyWith(
+                        color: t.colorTextMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              if (ownerName != null)
+                Text(
+                  l.courseBy(ownerName!),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AisMobileType.caption.copyWith(
+                    color: t.colorTextSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AisSpace.base - 4),
+          Wrap(
+            spacing: AisSpace.tight,
+            runSpacing: AisSpace.tight,
+            children: [
+              for (final (icon, label) in facts)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F4F2),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 15, color: t.colorTextSecondary),
+                      const SizedBox(width: 5),
+                      Text(
+                        label,
+                        style: AisMobileType.caption.copyWith(
+                          color: t.colorTextPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// About / Curriculum / Reviews: a pinned row of tabs, the current one on a
+/// pale green ground with a green rule under it (S4-MOB-22).
+class LearnTabs extends StatelessWidget {
+  const LearnTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onSelect,
+  });
+
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final look = LearnStyle.of(context).look;
+    return Container(
+      color: t.colorSurfacePaper,
+      padding: const EdgeInsets.symmetric(horizontal: AisMobileLayout.gutter),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: t.colorBorderHairline)),
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: i == index,
+                  label: labels[i],
+                  excludeSemantics: true,
+                  child: Pressable(
+                    key: Key('course-tab-$i'),
+                    button: false,
+                    onTap: () => onSelect(i),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(12),
+                    ),
+                    decoration: BoxDecoration(
+                      color: i == index ? look.mint : Colors.transparent,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(12),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: 43.5,
+                          child: Center(
+                            child: Text(
+                              labels[i],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AisMobileType.label.copyWith(
+                                color: i == index
+                                    ? look.mintInk
+                                    : t.colorTextSecondary,
+                                fontWeight: i == index
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        // The green rule under the tab in use.
+                        Container(
+                          height: 2.5,
+                          color: i == index ? look.mintInk : Colors.transparent,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Learn app's own launcher icon (S4-MOB-22): the owner's graduation
+     play mark, its artwork on a full-bleed layer of its own green, sized
+     inside the safe zone every launcher mask keeps, so neither a circle nor
+     a squircle cuts it. White-label flavors keep the vector mark in main/. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/learn_icon_background" />
+    <foreground android:drawable="@drawable/learn_icon_foreground" />
+</adaptive-icon>

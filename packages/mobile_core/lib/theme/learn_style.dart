@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'ais_tokens.dart';
 
@@ -63,3 +66,33 @@ class LearnStyle extends ThemeExtension<LearnStyle> {
   LearnStyle lerp(covariant ThemeExtension<LearnStyle>? other, double t) =>
       other is! LearnStyle ? this : (t < 0.5 ? this : other);
 }
+
+/// The phone's own bars over a Learn screen (S4-MOB-22): see-through, so the
+/// page runs under the 3-button bar instead of stopping at a black band, with
+/// icons dark on a light page and light on a dark one ([onDark]).
+///
+/// Every Learn screen that sets its bars uses this - never
+/// [SystemUiOverlayStyle.dark] or [SystemUiOverlayStyle.light], which paint
+/// the navigation bar solid black.
+SystemUiOverlayStyle learnSystemBars({bool onDark = false}) =>
+    SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: onDark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: onDark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness: onDark
+          ? Brightness.light
+          : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+      systemStatusBarContrastEnforced: false,
+    );
+
+/// How much of the screen's foot the phone keeps for itself - the 3-button
+/// bar or the gesture handle (S4-MOB-22). The larger of the two ways Flutter
+/// reports it: the view's padding, which a test sets, and its view padding,
+/// which a phone keeps even while a keyboard is up.
+double learnBottomInset(BuildContext context) => math.max(
+  MediaQuery.paddingOf(context).bottom,
+  MediaQuery.viewPaddingOf(context).bottom,
+);

@@ -17,6 +17,7 @@ class AppIdentity {
     required this.brand,
     this.brandHost,
     this.showsMarketplace = true,
+    this.mark,
   });
 
   /// The name on the launcher, the app's title and its headers.
@@ -34,10 +35,15 @@ class AppIdentity {
   /// are every creator's, as the LMS site does for such a brand.
   final bool showsMarketplace;
 
+  /// The app's own icon as an asset, drawn in its top bar (S4-MOB-22). Null
+  /// for a white-label build, which shows its colours' tile instead.
+  final String? mark;
+
   /// The Learn app.
   static final learn = AppIdentity(
     title: Flavor.learn.title,
     brand: Flavor.learn.brand!,
+    mark: 'assets/brand/learn_icon.png',
   );
 
   /// This build's identity, from its compile-time defines.

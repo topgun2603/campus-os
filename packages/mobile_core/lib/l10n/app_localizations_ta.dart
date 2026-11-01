@@ -561,13 +561,140 @@ class AppLocalizationsTa extends AppLocalizations {
   String get coursePriceErrorTitle => 'விலையை ஏற்ற முடியவில்லை';
 
   @override
-  String courseBuy(String amount) {
-    return 'வாங்கு · $amount';
+  String get courseBuy => 'இப்போதே சேருங்கள்';
+
+  @override
+  String courseBuyFor(String name) {
+    return '$name-க்கு வாங்கு';
   }
 
   @override
-  String courseBuyFor(String name, String amount) {
-    return '$name-க்கு வாங்கு · $amount';
+  String get courseTotalInclGst => 'மொத்தம், GST உட்பட';
+
+  @override
+  String get learnExploreCourses => 'படிப்புகளை ஆராயுங்கள்';
+
+  @override
+  String learnCourseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count படிப்புகள்',
+      one: '1 படிப்பு',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learnRecommended => 'உங்களுக்கான பரிந்துரைகள்';
+
+  @override
+  String get learnTagline => 'உங்கள் முழுமையான கற்றல் தளம்';
+
+  @override
+  String get lessonTabDoubts => 'சந்தேகங்கள்';
+
+  @override
+  String get courseSeatUnavailable =>
+      'இந்தப் படிப்பை வாங்கியுள்ளீர்கள், ஆனால் இப்போது பாடங்களைத் திறக்க முடியவில்லை. உதவி மையத்தைத் தொடர்பு கொள்ளுங்கள், சரிசெய்கிறோம்.';
+
+  @override
+  String get youStatCourses => 'படிப்புகள்';
+
+  @override
+  String get youStatOngoing => 'நடப்பில்';
+
+  @override
+  String get youStatCompleted => 'முடிந்தவை';
+
+  @override
+  String get youParentBadge => 'பெற்றோர்';
+
+  @override
+  String get courseTabAbout => 'அறிமுகம்';
+
+  @override
+  String get courseTabCurriculum => 'பாடத்திட்டம்';
+
+  @override
+  String get courseTabReviews => 'மதிப்புரைகள்';
+
+  @override
+  String get onbSkip => 'தவிர்';
+
+  @override
+  String get onbNext => 'அடுத்து';
+
+  @override
+  String get onb1Lead => 'எப்போதும் கற்கலாம்,';
+
+  @override
+  String get onb1Accent => 'எங்கும் கற்கலாம்';
+
+  @override
+  String get onb1Body =>
+      'உண்மையான ஆசிரியர்களின் பாடங்கள், வீடியோக்கள், குறிப்புகள் உங்கள் போனிலேயே.';
+
+  @override
+  String get onb2Lead => 'சக்திவாய்ந்த';
+
+  @override
+  String get onb2Accent => 'கற்றல் கருவிகள்';
+
+  @override
+  String get onb2Body =>
+      'வீடியோ பாடங்கள், குறிப்புகள், வினாடி வினா, ஆசிரியர் பதில்கள் எல்லாம் ஒரே இடத்தில்.';
+
+  @override
+  String get onbToolVideo => 'வீடியோ பாடங்கள்';
+
+  @override
+  String get onbToolNotes => 'குறிப்புகள்';
+
+  @override
+  String get onbToolQuiz => 'வினாடி வினா';
+
+  @override
+  String get onbToolDoubts => 'சந்தேகங்கள்';
+
+  @override
+  String get onb3Lead => 'கவனி, பயிற்சி செய்';
+
+  @override
+  String get onb3Accent => 'வெற்றி பெறு';
+
+  @override
+  String get onb3Body =>
+      'உங்கள் குழந்தையின் முன்னேற்றத்தைப் பாருங்கள், தினமும் கொஞ்சம் கற்றுக்கொண்டே இருங்கள்.';
+
+  @override
+  String get onbReadyLead => 'கற்கத்';
+
+  @override
+  String get onbReadyAccent => 'தொடங்கலாமா?';
+
+  @override
+  String get onbReadyBody =>
+      'இந்தியா முழுவதும் உள்ள கற்பவர்களுடன் சேர்ந்து உங்கள் இலக்கை நோக்கி அடுத்த அடி எடுங்கள்.';
+
+  @override
+  String get onbSignIn => 'உள்நுழை';
+
+  @override
+  String get authLogin => 'உள்நுழை';
+
+  @override
+  String get authSignUp => 'பதிவு செய்';
+
+  @override
+  String get authWelcomeBack => 'மீண்டும் வருக 👋';
+
+  @override
+  String get authCreateLead => 'கற்கத் தொடங்க உங்கள் கணக்கை உருவாக்குங்கள்.';
+
+  @override
+  String learnPercentDone(int percent) {
+    return '$percent% முடிந்தது';
   }
 
   @override
@@ -4335,10 +4462,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get navExplore => 'தேடு';
 
   @override
-  String get navYou => 'நீங்கள்';
+  String get navYou => 'சுயவிவரம்';
 
   @override
-  String get learnAppHomeTitle => 'உங்கள் கற்றல்';
+  String get learnAppHomeTitle => 'தொடர்ந்து கற்போம்!';
 
   @override
   String get learnAppHomeSubtitle => 'நிறுத்திய இடத்திலிருந்து தொடருங்கள்.';
@@ -5224,7 +5351,7 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get learnWithdrawAction => 'ஒப்புதலைத் திரும்பப் பெறு';
+  String get learnWithdrawAction => 'ஒப்புதலை நீக்கு';
 
   @override
   String learnWithdrawTitle(String name) {

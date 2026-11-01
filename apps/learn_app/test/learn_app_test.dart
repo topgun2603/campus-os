@@ -4,7 +4,6 @@ import 'package:ai_school_mobile_core/learn/learn_failure.dart';
 import 'package:ai_school_mobile_core/learn/learn_models.dart';
 import 'package:ai_school_mobile_core/flavor.dart';
 import 'package:ai_school_learn/src/learn_app/family_screens.dart';
-import 'package:ai_school_mobile_core/learn_app/learn_course_parts.dart';
 import 'package:ai_school_learn/src/learn_app/learn_home.dart';
 import 'package:ai_school_learn/src/learn_app/learn_sign_in.dart';
 import 'package:ai_school_learn/src/learn_app/welcome_screen.dart';
@@ -24,6 +23,9 @@ import 'support.dart';
 /// Signed out, the learning app greets first; one tap goes on to the
 /// sign-up form.
 Future<void> pastWelcome(WidgetTester tester) async {
+  // Past the slides to "Ready to start learning?" (S4-MOB-22).
+  await tester.tap(find.byKey(const Key('onboarding-skip-0')));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('welcome-start')));
   await tester.pumpAndSettle();
 }
@@ -105,7 +107,7 @@ void main() {
     ) async {
       await pumpApp(tester, Flavor.learn);
       expect(find.byType(WelcomeScreen), findsOneWidget);
-      expect(find.text('Learn smarter, start learning today'), findsOneWidget);
+      expect(find.byKey(const Key('onboarding')), findsOneWidget);
       expect(find.byKey(const Key('name-field')), findsNothing);
 
       await pastWelcome(tester);
@@ -198,10 +200,12 @@ void main() {
       final store = MemoryKeyValueStore();
       final auth = FakeAuthGateway();
       await pumpApp(tester, Flavor.learn, store: store, auth: auth);
+      await tester.tap(find.byKey(const Key('onboarding-skip-0')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('welcome-sign-in')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.textContaining('Welcome back'), findsOneWidget);
       // Nothing to fill but the number: the name and the 18+ declaration
       // were given at sign-up.
       expect(find.byKey(const Key('name-field')), findsNothing);
@@ -236,10 +240,10 @@ void main() {
       await pumpApp(tester, Flavor.learn);
       await pastWelcome(tester);
       expect(find.byKey(const Key('name-field')), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('sign-in-switch')));
-      await tester.tap(find.byKey(const Key('sign-in-switch')));
+      await tester.ensureVisible(find.byKey(const Key('sign-in-switch-login')));
+      await tester.tap(find.byKey(const Key('sign-in-switch-login')));
       await tester.pumpAndSettle();
-      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.textContaining('Welcome back'), findsOneWidget);
       expect(find.byKey(const Key('name-field')), findsNothing);
       await tester.ensureVisible(find.byKey(const Key('sign-in-switch')));
       await tester.tap(find.byKey(const Key('sign-in-switch')));
@@ -388,6 +392,8 @@ void main() {
         learn: FakeLearnGateway(catalogueValue: catalogue),
         open: FakeOpenGateway(),
       );
+      await tester.ensureVisible(find.byKey(const Key('first-run-later')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('first-run-later')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('first-run-add-child')), findsNothing);
@@ -448,7 +454,7 @@ void main() {
       for (final (id, name) in [
         ('home', 'Home'),
         ('explore', 'Explore'),
-        ('you', 'You'),
+        ('you', 'Profile'),
       ]) {
         expect(find.byKey(Key('tab-$id')), findsOneWidget);
         expect(
@@ -460,12 +466,14 @@ void main() {
         );
       }
       final screen = tester.getSize(find.byKey(const Key('learn-home')));
+      // Floating, detached (S4-MOB-22): inset from the sides and the foot.
       final bar = tester.getRect(find.byKey(const Key('learn-nav')));
-      expect(bar.width, screen.width);
-      expect(bar.bottom, screen.height);
+      expect(bar.left, greaterThan(0));
+      expect(bar.right, lessThan(screen.width));
+      expect(bar.bottom, lessThan(screen.height));
       expect(find.byType(NavigationBar), findsNothing);
       // No ink header band: the home leads with the learner's own greeting.
-      expect(find.text('Your learning'), findsOneWidget);
+      expect(find.text('Keep learning!'), findsOneWidget);
     });
 
     testWidgets('one top bar stays fixed over every tab', (tester) async {
@@ -533,7 +541,7 @@ void main() {
       await tester.tap(find.byKey(const Key('drawer-privacy')));
       await tester.pumpAndSettle();
       expect(find.byType(PrivacyScreen), findsOneWidget);
-      await tester.tap(find.byType(LearnBackButton));
+      await tester.tap(find.byKey(const Key('learn-back')));
       await tester.pumpAndSettle();
 
       await open();
@@ -554,7 +562,7 @@ void main() {
       );
       expect(
         tester.getSemantics(find.byKey(const Key('tab-you'))),
-        isSemantics(label: 'You', isButton: true, isSelected: false),
+        isSemantics(label: 'Profile', isButton: true, isSelected: false),
       );
       for (final id in learnTabs) {
         final size = tester.getSize(find.byKey(Key('tab-$id')));
@@ -565,7 +573,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.getSemantics(find.byKey(const Key('tab-you'))),
-        isSemantics(label: 'You', isSelected: true),
+        isSemantics(label: 'Profile', isSelected: true),
       );
       expect(
         tester.getSemantics(find.byKey(const Key('tab-home'))),
@@ -724,7 +732,9 @@ void main() {
             .first,
       );
       expect(scaffold.bottomNavigationBar, isNotNull);
-      // The lessons, as a path.
+      // The lessons, as a path, under Curriculum.
+      await tester.tap(find.byKey(const Key('course-tab-1')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('lesson-item-1')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('buy')));
@@ -753,7 +763,7 @@ void main() {
       expect(find.byKey(const Key('buy')), findsNothing);
       await tester.tap(find.byKey(const Key('course-start')));
       await tester.pumpAndSettle();
-      expect(find.text('Lesson 1 of 2'), findsOneWidget);
+      expect(find.textContaining('Lesson 1 of 2'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.byKey(const Key('next-lesson')),
         200,
@@ -772,7 +782,7 @@ void main() {
       await tester.tap(find.byKey(Key('course-${motion.id}')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('state-offline')), findsOneWidget);
-      await tester.tap(find.byType(LearnBackButton));
+      await tester.tap(find.byKey(const Key('learn-back')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('explore')), findsOneWidget);
     });

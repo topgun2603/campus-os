@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'ais_tokens.dart';
 import 'learn_style.dart';
-import 'learn_transitions.dart';
 
 /// The Material theme, built from the design tokens and nothing else.
 ///
@@ -299,13 +298,34 @@ ThemeData aisTheme(
     extensions: [
       t,
       if (brand?.shape != null && brand?.of(brightness).look != null)
-        LearnStyle(shape: brand!.shape!, look: brand.of(brightness).look!),
+        LearnStyle(
+          shape: phoneShape(brand!.shape!),
+          look: brand.of(brightness).look!,
+        ),
     ],
   );
 
   final shape = brand?.shape;
-  return shape == null ? themed : _learnOverrides(themed, t, shape);
+  return shape == null ? themed : _learnOverrides(themed, t, phoneShape(shape));
 }
+
+/// A brand's corners and heights on a phone (S4-MOB-22).
+///
+/// tokens.json's brand shapes are the web's - 28px cards, 32px sheets, 56px
+/// buttons and a deep shadow suit a wide marketplace page. On a 360dp phone
+/// they made every card a slab and every button a bar. The phone keeps the
+/// brand's character (rounder than the school apps) at a phone's size.
+AisBrandShape phoneShape(AisBrandShape web) => const AisBrandShape(
+  card: 16,
+  sheet: 20,
+  control: 12,
+  cover: 14,
+  button: 48,
+  nav: 20,
+  shadowBlur: 16,
+  shadowDrop: 4,
+  shadowAlpha: 0.07,
+);
 
 /// The learning app's corners over the school theme's: softer, rounder and
 /// borderless, so a stock widget (a text field, a chip, a sheet) is already
@@ -324,15 +344,28 @@ ThemeData _learnOverrides(ThemeData base, AisTokens t, AisBrandShape shape) {
         borderRadius: BorderRadius.circular(shape.card),
       ),
     ),
+    // An outlined field, as the showcase draws it: on a white page a
+    // borderless white field is not there at all (S4-MOB-22).
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
-      border: field(t.colorSurfaceCard),
-      enabledBorder: field(t.colorSurfaceCard),
-      disabledBorder: field(t.colorSurfaceCard),
+      border: field(t.colorBorderStrong),
+      enabledBorder: field(t.colorBorderStrong),
+      disabledBorder: field(t.colorBorderHairline),
       focusedBorder: field(t.colorAccentIndigo, 2),
       errorBorder: field(t.colorSemanticDanger, 1),
       focusedErrorBorder: field(t.colorSemanticDanger, 2),
     ),
     chipTheme: base.chipTheme.copyWith(side: BorderSide.none),
+    // Every inner page has a real top bar (S4-MOB-22): back, a one-line
+    // title, actions; a hairline shadow once the page scrolls under it.
+    appBarTheme: base.appBarTheme.copyWith(
+      scrolledUnderElevation: 1.5,
+      shadowColor: t.colorBorderHairline,
+      titleSpacing: 0,
+      titleTextStyle: AisMobileType.title.copyWith(
+        color: t.colorTextPrimary,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
     bottomSheetTheme: base.bottomSheetTheme.copyWith(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(shape.sheet)),
@@ -343,16 +376,17 @@ ThemeData _learnOverrides(ThemeData base, AisTokens t, AisBrandShape shape) {
         borderRadius: BorderRadius.circular(shape.sheet),
       ),
     ),
-    // Its own page transition (learn_transitions.dart), on every platform the
-    // app is built for.
+    // The platform's own way from one screen to the next (S4-MOB-22): a page
+    // that rose from the bottom read as the screen crawling up. Android's
+    // current fade-forwards, and iOS's slide with its swipe back.
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: LearnPageTransitionsBuilder(),
-        TargetPlatform.iOS: LearnPageTransitionsBuilder(),
-        TargetPlatform.windows: LearnPageTransitionsBuilder(),
-        TargetPlatform.linux: LearnPageTransitionsBuilder(),
-        TargetPlatform.macOS: LearnPageTransitionsBuilder(),
-        TargetPlatform.fuchsia: LearnPageTransitionsBuilder(),
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
       },
     ),
   );

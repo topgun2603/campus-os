@@ -91,6 +91,9 @@ class LessonScreen extends ConsumerStatefulWidget {
 }
 
 class _LessonScreenState extends ConsumerState<LessonScreen> {
+  /// The learning app's tab under the player: lessons, or doubts.
+  int _tab = 0;
+
   /// How much watching to collect before writing it to the queue.
   static const _recordEvery = Duration(seconds: 15);
 
@@ -443,7 +446,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
   }) {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
-    final top = MediaQuery.paddingOf(context).top;
     final courseId = widget.courseId;
     final title = course?.course.title ?? widget.title ?? '';
     final seed = courseId == null
@@ -464,113 +466,164 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       );
     }
 
+    // As the showcase draws it (S4-MOB-22): a real top bar, the player pinned
+    // under it, the lesson's name and its course, then Lessons / Doubts -
+    // only what is under the tabs scrolls, so the video never leaves.
+    final doubts = widget.flavor == Flavor.learn && course?.seatId != null;
+    final tabs = [l.courseLessonsTitle, if (doubts) l.lessonTabDoubts];
+    final tab = _tab.clamp(0, tabs.length - 1);
     return Scaffold(
+      appBar: LearnTopBar(title: course?.course.title ?? widget.title),
       body: Stack(
         children: [
-          ListView(
-            padding: EdgeInsets.fromLTRB(
-              AisMobileLayout.gutter,
-              top + AisSpace.tight,
-              AisMobileLayout.gutter,
-              AisSpace.section,
-            ),
-            children: [
-              Row(
+          // Pinned where the phone is tall enough for the player, the title
+          // and the tabs to leave room under them; on a short screen (a
+          // landscape phone, large text) the whole page scrolls instead.
+          LayoutBuilder(
+            builder: (context, box) {
+              // Only a wide video is pinned. A vertical (9:16) one is most
+              // of the screen by itself, and a quiz, a text or an assignment
+              // is the lesson itself, not a player: their pages scroll.
+              final pinned =
+                  box.maxHeight >= 560 &&
+                  lesson?.kind == LessonKind.video &&
+                  !lesson!.vertical;
+              final head = <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AisMobileLayout.gutter - 8,
+                    AisSpace.tight,
+                    AisMobileLayout.gutter - 8,
+                    0,
+                  ),
+                  child: _stage(context, lesson, course?.seatId),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AisMobileLayout.gutter,
+                    AisSpace.base - 2,
+                    AisMobileLayout.gutter,
+                    AisSpace.tight,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        lesson?.title ?? widget.title ?? l.lessonTitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context
+                            .scripted(AisMobileType.title)
+                            .copyWith(
+                              color: t.colorTextPrimary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              [
+                                if (title.isNotEmpty) title,
+                                if (lesson != null)
+                                  l.lessonOf(index + 1, lessons.length),
+                              ].join(', '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AisMobileType.caption.copyWith(
+                                color: t.colorTextMuted,
+                              ),
+                            ),
+                          ),
+                          if (_completed)
+                            PopIn(
+                              child: LearnTag(
+                                key: const Key('lesson-complete'),
+                                label: l.lessonComplete,
+                                icon: Icons.check_rounded,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (tabs.length > 1)
+                  LearnTabs(
+                    labels: tabs,
+                    index: tab,
+                    onSelect: (i) => setState(() => _tab = i),
+                  ),
+              ];
+              final pad = EdgeInsets.fromLTRB(
+                AisMobileLayout.gutter,
+                AisSpace.base,
+                AisMobileLayout.gutter,
+                learnBottomInset(context) + AisSpace.section,
+              );
+              final body = <Widget>[
+                _ProgressNotice(
+                  learner: learner,
+                  open: widget.flavor == Flavor.learn,
+                ),
+                if (tab == 0) ...[
+                  if (next != null) ...[
+                    LearnNextCard(
+                      key: const Key('next-lesson'),
+                      label: l.lessonNext(next.title),
+                      seed: seed,
+                      onTap: () => open(next),
+                    ),
+                    const SizedBox(height: AisSpace.base),
+                  ],
+                  if (lessons.length > 1)
+                    LearnLessonPath(
+                      lessons: lessons,
+                      current: widget.contentItemId,
+                      done: _doneHere(lessons, course?.seatId),
+                      onOpen: open,
+                    ),
+                ] else
+                  // Doubts on this lesson or the whole course (S4-MOB-10).
+                  CourseDoubtsSection(
+                    key: ValueKey('doubts-${widget.contentItemId}'),
+                    seatId: course!.seatId!,
+                    lesson: lesson == null
+                        ? null
+                        : (id: lesson.contentItemId, title: lesson.title),
+                  ),
+              ];
+              if (!pinned) {
+                return ListView(
+                  key: const Key('lesson-scroll'),
+                  padding: EdgeInsets.only(bottom: pad.bottom),
+                  children: [
+                    ...head,
+                    Padding(
+                      padding: pad.copyWith(bottom: 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: body,
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const LearnBackButton(onSurface: true),
-                  const SizedBox(width: AisSpace.tight),
+                  ...head,
                   Expanded(
-                    child: Text(
-                      course?.course.title ?? widget.title ?? l.lessonTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context
-                          .style(AisMobileType.label, t.colorTextMuted)
-                          .copyWith(fontWeight: AisWeight.bold),
+                    child: ListView(
+                      key: const Key('lesson-scroll'),
+                      padding: pad,
+                      children: body,
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: AisSpace.base),
-              _stage(context, lesson, course?.seatId),
-              const SizedBox(height: AisSpace.loose),
-              Appear(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        if (lesson != null)
-                          LearnTag(
-                            label: l.lessonOf(index + 1, lessons.length),
-                            icon: Icons.play_lesson_rounded,
-                            tone: LearnTagTone.highlight,
-                          ),
-                        if (_completed)
-                          PopIn(
-                            child: LearnTag(
-                              key: const Key('lesson-complete'),
-                              label: l.lessonComplete,
-                              icon: Icons.check_rounded,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: AisSpace.tight),
-                    Text(
-                      lesson?.title ?? widget.title ?? l.lessonTitle,
-                      style: context
-                          .style(AisMobileType.headline)
-                          .copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    if (lesson != null && lessons.length > 1) ...[
-                      const SizedBox(height: AisSpace.base),
-                      LearnProgress(
-                        value: (index + 1) / lessons.length,
-                        semanticLabel: l.lessonOf(index + 1, lessons.length),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              _ProgressNotice(
-                learner: learner,
-                open: widget.flavor == Flavor.learn,
-              ),
-              if (next != null) ...[
-                const SizedBox(height: AisSpace.loose),
-                LearnNextCard(
-                  key: const Key('next-lesson'),
-                  label: l.lessonNext(next.title),
-                  seed: seed,
-                  onTap: () => open(next),
-                ),
-              ],
-              // Doubts on this lesson or the whole course (S4-MOB-10).
-              if (widget.flavor == Flavor.learn && course?.seatId != null) ...[
-                const SizedBox(height: AisSpace.section),
-                CourseDoubtsSection(
-                  key: ValueKey('doubts-${widget.contentItemId}'),
-                  seatId: course!.seatId!,
-                  lesson: lesson == null
-                      ? null
-                      : (id: lesson.contentItemId, title: lesson.title),
-                ),
-              ],
-              if (lessons.length > 1) ...[
-                const SizedBox(height: AisSpace.section),
-                LearnSectionTitle(title: l.courseLessonsTitle),
-                const SizedBox(height: AisSpace.tight),
-                LearnLessonPath(
-                  lessons: lessons,
-                  current: widget.contentItemId,
-                  done: _doneHere(lessons, course?.seatId),
-                  onOpen: open,
-                ),
-              ],
-            ],
+              );
+            },
           ),
           if (finishedCourse) const Positioned.fill(child: LearnConfetti()),
         ],
