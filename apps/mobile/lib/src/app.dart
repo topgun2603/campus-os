@@ -7,6 +7,7 @@ import 'package:ai_school_mobile_core/flavor.dart';
 import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import 'package:ai_school_mobile_core/locale.dart';
 import 'push/push_lifecycle.dart';
+import 'package:ai_school_mobile_core/campus/campus_brand.dart';
 import 'campus/campus_welcome.dart';
 import 'router.dart';
 import 'sync/sync_lifecycle.dart';
@@ -109,6 +110,7 @@ class _AisAppState extends ConsumerState<AisApp> {
       // timer while the app is open.
       builder: (context, child) => AisBrand(
         glyph: widget.flavor.glyph,
+        icon: CampusBrand.of(widget.flavor).icon,
         child: _UpgradeGateView(
           child: PushLifecycle(
             flavor: widget.flavor,

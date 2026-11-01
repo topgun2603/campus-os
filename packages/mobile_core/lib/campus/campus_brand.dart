@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import '../flavor.dart';
+import '../l10n/app_localizations.dart';
 
 /// The Campus OS look of the three school apps (owner, 2026-11-01): one
 /// family - the cap in every mark, the navy night - and each app its own

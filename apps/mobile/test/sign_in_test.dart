@@ -182,6 +182,8 @@ void main() {
     await tester.pump(const Duration(seconds: 20));
     expect(label(), 'Resend code');
     expect(enabled(), isTrue);
+    await tester.ensureVisible(resend);
+    await tester.pumpAndSettle();
     await tester.tap(resend);
     await tester.pumpAndSettle();
 

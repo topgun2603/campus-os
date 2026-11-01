@@ -17,7 +17,7 @@ import 'student/student_routes.dart';
 import 'package:ai_school_mobile_core/sync/needs_attention.dart';
 import 'package:ai_school_mobile_core/sync/sync_debug_screen.dart';
 import 'teacher/teacher_routes.dart';
-import 'campus/campus_brand.dart';
+import 'package:ai_school_mobile_core/campus/campus_brand.dart';
 import 'campus/campus_welcome.dart';
 import 'crew/crew_screen.dart';
 

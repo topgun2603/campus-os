@@ -720,9 +720,21 @@ class _BrandMark extends StatelessWidget {
 /// app's mortarboard, the teacher app's tick. Set once at the top of the app
 /// (lib/src/app.dart, from the flavor) so the kit need not know the flavors.
 class AisBrand extends InheritedWidget {
-  const AisBrand({super.key, required this.glyph, required super.child});
+  const AisBrand({
+    super.key,
+    required this.glyph,
+    this.icon,
+    required super.child,
+  });
 
   final IconData glyph;
+
+  /// The app's own icon as an asset (Campus OS, 2026-11-01): drawn in place
+  /// of the glyph tile wherever the mark is shown.
+  final String? icon;
+
+  static String? iconOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AisBrand>()?.icon;
 
   /// The glyph, or the open book outside an app (the gallery, a test).
   static IconData glyphOf(BuildContext context) =>
@@ -730,7 +742,8 @@ class AisBrand extends InheritedWidget {
       Icons.auto_stories_rounded;
 
   @override
-  bool updateShouldNotify(AisBrand oldWidget) => glyph != oldWidget.glyph;
+  bool updateShouldNotify(AisBrand oldWidget) =>
+      glyph != oldWidget.glyph || icon != oldWidget.icon;
 }
 
 /// The product mark: the design system's lime brand tile with the app's
@@ -747,6 +760,15 @@ class AppMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final icon = AisBrand.iconOf(context);
+    if (icon != null) {
+      return ExcludeSemantics(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.24),
+          child: Image.asset(icon, width: size, height: size),
+        ),
+      );
+    }
     return ExcludeSemantics(
       child: Container(
         width: size,

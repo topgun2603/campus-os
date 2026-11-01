@@ -13,14 +13,14 @@ enum Flavor {
   /// Plum: warm and reassuring, and clear of every semantic colour - amber
   /// was the obvious warm choice and sits a shade from "pending", which is the
   /// one colour a parent must never confuse with the app's own.
-  parent('AI School Parent', AisAccents.plum),
+  parent('Campus OS Parent', AisAccents.navy),
 
   /// Indigo, the product's own action colour: the most vivid of the six, and
   /// the one lime celebrates best against.
-  student('AI School Student', AisAccents.indigo),
+  student('Campus OS Student', AisAccents.emerald),
 
   /// Teal: calm and professional, for a screen read between two classes.
-  teacher('AI School Teacher', AisAccents.teal),
+  teacher('Campus OS Teacher', AisAccents.violet),
 
   /// The learning app on its own (S3-MOB-20): Udemy for school students and
   /// teachers, sold apart from any school. The name is a placeholder until

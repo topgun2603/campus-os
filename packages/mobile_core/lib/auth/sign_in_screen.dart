@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../campus/campus_brand.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../locale.dart';
@@ -14,10 +15,11 @@ import 'sign_in_controller.dart';
 
 /// Sign-in for all three apps: school, phone, one-time code.
 ///
-/// The app's ink across the top with its mark and a line about what it is
-/// for, the language switch where somebody who does not read English meets
-/// it first, and one step at a time on a card below, with where they are in
-/// three.
+/// Campus OS (owner, 2026-11-01): white, the app's own icon at the top with
+/// "Sign in" and what the app is for, the language switch where somebody who
+/// does not read English meets it first, one step at a time with where they
+/// are in three, the button in the app's colour, and the app's waves along
+/// the foot.
 class SignInScreen extends ConsumerWidget {
   const SignInScreen({super.key, required this.flavor});
 
@@ -27,178 +29,154 @@ class SignInScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final state = ref.watch(signInControllerProvider);
-    final t = context.tokens;
+    final brand = CampusBrand.of(flavor);
+    final media = MediaQuery.of(context);
     final step = switch (state.step) {
       SignInStep.school => 1,
       SignInStep.phone => 2,
       SignInStep.code => 3,
     };
-
-    return Scaffold(
-      body: PaperStatusBar(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            _Hero(flavor: flavor, step: step),
-            AisContent(
-              child: Padding(
-                padding: const EdgeInsets.only(
-                  top: AisSpace.loose,
-                  bottom: AisSpace.section,
-                ),
-                child: AisCard(
-                  padding: const EdgeInsets.all(AisMobileLayout.gutter),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(switch (state.step) {
-                          SignInStep.school => l.schoolStepTitle,
-                          SignInStep.phone => l.phoneStepTitle,
-                          SignInStep.code => l.codeStepTitle,
-                        }, style: context.style(AisMobileType.title)),
-                      ),
-                      const SizedBox(height: AisSpace.loose),
-                      Swap(
-                        child: KeyedSubtree(
-                          key: ValueKey(state.step),
-                          child: switch (state.step) {
-                            SignInStep.school => const _SchoolStep(),
-                            SignInStep.phone => const _PhoneStep(),
-                            SignInStep.code => const _CodeStep(),
-                          },
-                        ),
-                      ),
-                      if (state.error != null) ...[
-                        const SizedBox(height: AisSpace.base),
-                        InlineNotice(
-                          message: signInErrorText(l, state.error!),
-                          offline: state.error == SignInError.offline,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.lock_rounded, size: 14, color: t.colorTextFaint),
-                  const SizedBox(width: 6),
-                  Text(
-                    flavor.title,
-                    style: context.style(
-                      AisMobileType.caption,
-                      t.colorTextFaint,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Hero extends ConsumerWidget {
-  const _Hero({required this.flavor, required this.step});
-
-  final Flavor flavor;
-  final int step;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tokens;
-    final l = AppLocalizations.of(context);
-    final top = MediaQuery.paddingOf(context).top;
     final tagline = switch (flavor) {
       Flavor.parent => l.taglineParent,
       Flavor.student => l.taglineStudent,
       Flavor.teacher => l.taglineTeacher,
       Flavor.learn => l.taglineLearn,
     };
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: aisSystemBars(context, onInk: true),
-      child: Container(
-        padding: EdgeInsets.fromLTRB(
-          AisMobileLayout.gutter,
-          top + AisSpace.base,
-          AisSpace.base,
-          AisSpace.section - 4,
-        ),
-        decoration: BoxDecoration(
-          color: t.colorSurfaceInk,
-          borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(AisMobileRadius.sheet),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Stack(
           children: [
-            Row(
-              children: [
-                const AppMark(size: 36, onInk: true),
-                const SizedBox(width: AisSpace.base),
-                Expanded(
-                  child: Text(
-                    flavor.title,
-                    style: AisMobileType.label.copyWith(
-                      color: t.colorTextOnInkSoft,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  key: const Key('language-toggle'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: t.colorTextOnInk,
-                    side: BorderSide(color: t.colorTextOnInkMuted),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                  ),
-                  onPressed: () => ref
-                      .read(localeProvider.notifier)
-                      .toggle(Localizations.localeOf(context)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+            if (media.viewInsets.bottom == 0)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 96 + media.viewPadding.bottom,
+                child: CustomPaint(painter: CampusWave(brand: brand)),
+              ),
+            // Everything built, not only what is on screen: the error under
+            // the form must exist whether or not it has been scrolled to.
+            SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                media.padding.top + 12,
+                24,
+                media.viewInsets.bottom + media.viewPadding.bottom + 120,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      const Icon(Icons.translate_rounded, size: 18),
-                      const SizedBox(width: 6),
-                      Text(l.languageToggle),
+                      const Spacer(),
+                      _LanguageToggle(brand: brand),
                     ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AisSpace.section),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: AisSpace.tight),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        boxShadow: [
+                          BoxShadow(
+                            color: brand.to.withValues(alpha: 0.3),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(30),
+                        child: Image.asset(
+                          brand.icon,
+                          width: 128,
+                          height: 128,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                   Semantics(
                     header: true,
                     child: Text(
                       l.signInTitle,
-                      style: context.style(
-                        AisMobileType.display,
-                        t.colorTextOnInk,
+                      textAlign: TextAlign.center,
+                      style: context
+                          .style(AisMobileType.headline)
+                          .copyWith(
+                            color: CampusBrand.navy,
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    tagline,
+                    textAlign: TextAlign.center,
+                    style: AisMobileType.body.copyWith(
+                      color: const Color(0xFF475569),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _StepDots(step: step, of: 3, brand: brand),
+                  const SizedBox(height: 24),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      switch (state.step) {
+                        SignInStep.school => l.schoolStepTitle,
+                        SignInStep.phone => l.phoneStepTitle,
+                        SignInStep.code => l.codeStepTitle,
+                      },
+                      style: context
+                          .style(AisMobileType.title)
+                          .copyWith(
+                            color: CampusBrand.navy,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Theme(
+                    // The fields in the Campus OS shape: rounded, a hairline,
+                    // the app's colour when focused.
+                    data: Theme.of(context).copyWith(
+                      inputDecorationTheme: Theme.of(context)
+                          .inputDecorationTheme
+                          .copyWith(
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: _field(const Color(0xFFE2E8F0)),
+                            enabledBorder: _field(const Color(0xFFE2E8F0)),
+                            focusedBorder: _field(brand.to, 2),
+                          ),
+                    ),
+                    child: Swap(
+                      child: KeyedSubtree(
+                        key: ValueKey(state.step),
+                        child: switch (state.step) {
+                          SignInStep.school => const _SchoolStep(),
+                          SignInStep.phone => const _PhoneStep(),
+                          SignInStep.code => const _CodeStep(),
+                        },
                       ),
                     ),
                   ),
-                  const SizedBox(height: AisSpace.tight),
-                  Text(
-                    tagline,
-                    style: AisMobileType.body.copyWith(
-                      color: t.colorTextOnInkSoft,
+                  if (state.error != null) ...[
+                    const SizedBox(height: AisSpace.base),
+                    InlineNotice(
+                      message: signInErrorText(l, state.error!),
+                      offline: state.error == SignInError.offline,
                     ),
-                  ),
-                  const SizedBox(height: AisSpace.loose),
-                  _StepDots(step: step, of: 3),
+                  ],
                 ],
               ),
             ),
@@ -207,46 +185,86 @@ class _Hero extends ConsumerWidget {
       ),
     );
   }
+
+  static OutlineInputBorder _field(Color colour, [double width = 1.2]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: colour, width: width),
+      );
 }
 
-/// Three short bars on the ink: done, here, to come.
+/// The language switch, as a pill with a globe.
+class _LanguageToggle extends ConsumerWidget {
+  const _LanguageToggle({required this.brand});
+
+  final CampusBrand brand;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    return OutlinedButton(
+      key: const Key('language-toggle'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: CampusBrand.navy,
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+      ),
+      onPressed: () => ref
+          .read(localeProvider.notifier)
+          .toggle(Localizations.localeOf(context)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.language_rounded, size: 18),
+          const SizedBox(width: 6),
+          Text(l.languageToggle),
+        ],
+      ),
+    );
+  }
+}
+
+/// Three short bars in the app's colour: done, here, to come.
 class _StepDots extends StatelessWidget {
-  const _StepDots({required this.step, required this.of});
+  const _StepDots({required this.step, required this.of, required this.brand});
 
   final int step;
   final int of;
+  final CampusBrand brand;
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final l = AppLocalizations.of(context);
     final duration = context.reduceMotion ? Duration.zero : AisMotion.slow;
     return Semantics(
       label: l.signInStep(step, of),
       excludeSemantics: true,
-      child: Row(
+      child: Column(
         children: [
-          for (var i = 1; i <= of; i++) ...[
-            AnimatedContainer(
-              duration: duration,
-              curve: AisMotion.ease,
-              width: i == step ? 28 : 12,
-              height: 6,
-              decoration: BoxDecoration(
-                color: i <= step ? t.colorAccentLime : t.colorBorderOnInk,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-            const SizedBox(width: 6),
-          ],
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              l.signInStep(step, of),
-              style: AisMobileType.caption.copyWith(
-                color: t.colorTextOnInkMuted,
-                fontWeight: AisWeight.semibold,
-              ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 1; i <= of; i++)
+                AnimatedContainer(
+                  duration: duration,
+                  curve: AisMotion.ease,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: i == step ? 28 : 12,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: i <= step ? brand.to : const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l.signInStep(step, of),
+            style: AisMobileType.caption.copyWith(
+              color: const Color(0xFF64748B),
+              fontWeight: AisWeight.semibold,
             ),
           ),
         ],
@@ -286,15 +304,77 @@ class _Submit extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => AisButton(
-    key: buttonKey,
-    label: label,
-    busy: busy,
-    onPressed: onPressed,
-    size: AisButtonSize.large,
-    trailingIcon: Icons.arrow_forward_rounded,
-    expand: true,
-  );
+  Widget build(BuildContext context) {
+    final flavor = context
+        .findAncestorWidgetOfExactType<SignInScreen>()
+        ?.flavor;
+    final brand = CampusBrand.of(flavor ?? Flavor.parent);
+    return Semantics(
+      key: buttonKey,
+      button: true,
+      enabled: !busy,
+      label: label,
+      excludeSemantics: true,
+      onTap: busy ? null : onPressed,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: brand.gradient,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            BoxShadow(
+              color: brand.to.withValues(alpha: 0.35),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(28),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: busy ? null : onPressed,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Center(
+                child: busy
+                    ? const SizedBox.square(
+                        key: Key('busy'),
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              label,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _SchoolStep extends ConsumerStatefulWidget {

@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ai_school_mobile_core/flavor.dart';
 import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import 'package:ai_school_mobile_core/store.dart';
-import 'campus_brand.dart';
+import 'package:ai_school_mobile_core/campus/campus_brand.dart';
 
 /// Whether this phone has seen the welcome slides (Campus OS, 2026-11-01).
 final onboardedProvider = AsyncNotifierProvider<OnboardedNotifier, bool>(
