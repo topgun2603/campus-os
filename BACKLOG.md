@@ -349,7 +349,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 151 items, 376.5 engineer-days
+Weeks 15-22 - 152 items, 378 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -502,7 +502,8 @@ Weeks 15-22 - 151 items, 376.5 engineer-days
 | `S4-TRA-07` | TRA | 2 | Not riding today and stop changes: a parent tells the bus, the crew's list follows, the transport desk approves a new stop | S4-TRA-01 |
 | `S4-TRA-08` | TRA | 2 | Compliance register: vehicle and crew papers with expiry dates, reminded 30, 15 and 7 days ahead, and a service and fuel log | S4-TRA-01, S4-API-21 |
 | `S4-MOB-16` | MOB | 3 | Crew mode, the rest: the pre-trip check and the drop-off handover on the crew's phone, in the school's language and English | S4-MOB-14, S4-TRA-05, S4-TRA-06, S4-WEB-32 |
-| `S4-MOB-17` | MOB | 2.5 | Parent Bus tab: minutes to the stop, the live bus, the handover code, not riding and change stop | S4-TRA-02, S4-TRA-05, S4-TRA-07, S4-MOB-13, S4-WEB-32 |
+| `S4-MOB-17` | MOB | 2.5 | Parent Bus tab: the live bus, minutes to the child's stop, today's boardings, and a bus card on Home | S4-TRA-02, S4-MOB-13, S4-WEB-32 |
 | `S4-WEB-33` | WEB | 3 | The transport desk in the console: parents' requests and the compliance register, in Transport's look | S4-TRA-07, S4-TRA-08, S4-WEB-32, S4-WEB-13 |
 | `S4-MOB-19` | MOB | 1 | Crew mode on a real phone: battery and data over a real route, and per-app iOS location settings | S4-MOB-14 |
 | `S4-MOB-20` | MOB | 0.5 | A redesigned top bar on every pushed screen: the app's dark colour, a smaller white title, a plain back arrow, a shorter bar | - |
+| `S4-MOB-21` | MOB | 1.5 | Parent Bus tab, the rest: the drop-off code, Not riding today and Change stop | S4-MOB-17, S4-TRA-05, S4-TRA-07 |

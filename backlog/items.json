@@ -5134,15 +5134,13 @@
       "slice": 4,
       "area": "MOB",
       "days": 2.5,
-      "title": "Parent Bus tab: minutes to the stop, the live bus, the handover code, not riding and change stop",
+      "title": "Parent Bus tab: the live bus, minutes to the child's stop, today's boardings, and a bus card on Home",
       "deps": [
         "S4-TRA-02",
-        "S4-TRA-05",
-        "S4-TRA-07",
         "S4-MOB-13",
         "S4-WEB-32"
       ],
-      "notes": "META-83. Replaces S3-MOB-06's basic Bus tab with the canvas design in brand.transport: minutes and stops to the pupil's stop from S4-TRA-02's stream, a small live map, today's events, the handover code with \"no phone? it's on your bus pass card\", the Not riding sheet and the Change stop request (S4-TRA-07). Offline shows the last position with its time. Five screen states. Design: the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner). Also a bus card on the parent home (minutes to the stop): since S4-MOB-13 a Transport-only parent's home holds only the child and notices."
+      "notes": "META-83. Replaces S3-MOB-06's basic Bus tab with the canvas design in brand.transport: minutes and stops to the pupil's stop from S4-TRA-02's stream, a small live map, today's events, the handover code with \"no phone? it's on your bus pass card\", the Not riding sheet and the Change stop request (S4-TRA-07). Offline shows the last position with its time. Five screen states. Design: the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner). Also a bus card on the parent home (minutes to the stop): since S4-MOB-13 a Transport-only parent's home holds only the child and notices. META-86 (2026-11-01): split. This item is what S4-TRA-02 already serves - the live view and stream for a pupil (GET /v1/transport/students/{id}/live and /stream), the pupil's stop and today's boardings (GET /v1/transport/students/{id}) - so it no longer waits for S4-TRA-05 and S4-TRA-07. The handover code, the Not riding sheet and Change stop moved to S4-MOB-21."
     },
     {
       "id": "S4-WEB-33",
@@ -5177,6 +5175,19 @@
       "title": "A redesigned top bar on every pushed screen: the app's dark colour, a smaller white title, a plain back arrow, a shorter bar",
       "deps": [],
       "notes": "Owner 2026-10-31: \"redesign the app top bar, make the text a little smaller\". AisAppBar (packages/mobile_core/lib/ui/shell.dart), used by every pushed screen in the three school apps: title from the 18px title step to the 16px subtitle step, the back button a plain arrow in its 48dp target rather than a bordered disc, the bar 56 rather than 60 tall (tokens mobile.layout.appBar). Then (owner, same day) \"give a different colour\": of three offered - the app's dark colour, a pale tint, a white bar - the app's dark colour, as its home header, with a white title and arrow and light status-bar icons. Goldens regenerated for Windows and Linux."
+    },
+    {
+      "id": "S4-MOB-21",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1.5,
+      "title": "Parent Bus tab, the rest: the drop-off code, Not riding today and Change stop",
+      "deps": [
+        "S4-MOB-17",
+        "S4-TRA-05",
+        "S4-TRA-07"
+      ],
+      "notes": "META-86: split from S4-MOB-17 so the live Bus tab could ship before the APIs these need. The handover code with \"no phone? it's on your bus pass card\" (S4-TRA-05), the Not riding sheet - days, morning, evening or both, a reason - and the Change stop request (S4-TRA-07), in brand.transport, from the owner's Smart Transport canvas. Five screen states; offline queues the request with an idempotency key."
     }
   ]
 }
