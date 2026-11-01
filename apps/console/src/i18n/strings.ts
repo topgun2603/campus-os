@@ -2063,6 +2063,44 @@ export interface Strings {
     notFound: string;
     module: string;
   };
+  /** The platform home (S4-PLT-13). */
+  platformHome: {
+    title: string;
+    greeting: (name: string) => string;
+    lead: string;
+    mrr: string;
+    perMonth: string;
+    schools: string;
+    active: string;
+    trialling: string;
+    suspended: string;
+    newThisMonth: (n: number) => string;
+    claude: string;
+    claudeSub: (proposals: number, pct: number) => string;
+    support: string;
+    supportSub: (waiting: number, inProgress: number) => string;
+    alerts: string;
+    noAlerts: string;
+    alert: {
+      trialEnding: (school: string, days: number) => string;
+      trialOver: (school: string) => string;
+      suspended: (school: string) => string;
+      noPlan: (n: number) => string;
+      capReached: (school: string) => string;
+      openTickets: (n: number) => string;
+    };
+    quick: string;
+    addSchool: string;
+    plans: string;
+    usage: string;
+    desk: string;
+    recent: string;
+    joined: (day: string) => string;
+    open: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4184,6 +4222,7 @@ const en: Strings = {
       'Claude add-on': 'Claude add-on',
       'Claude add-on switch': 'Claude add-on switch',
       'Claude usage': 'Claude usage',
+      Home: 'Home',
     },
   },
   states: {
@@ -6253,6 +6292,43 @@ const en: Strings = {
     already: 'It was already in that state. Reloaded.',
     reasonShort: 'Say why, in at least 3 letters: the school reads it.',
     notFound: 'There is no such school.',
+    module: 'platform tenants',
+  },
+  platformHome: {
+    title: 'Home',
+    greeting: (name) => `Good to see you, ${name}`,
+    lead: 'Every school on the platform at a glance: what it brings in, who is on a trial, Claude, support and what needs you.',
+    mrr: 'Monthly revenue',
+    perMonth: '/ month',
+    schools: 'Schools',
+    active: 'Active',
+    trialling: 'On trial',
+    suspended: 'Suspended',
+    newThisMonth: (n) => `${n} new this month`,
+    claude: 'Claude, 30 days',
+    claudeSub: (proposals, pct) => `${proposals.toLocaleString()} proposals, ${pct}% accepted`,
+    support: 'Support open',
+    supportSub: (waiting, inProgress) => `${waiting} waiting on a school, ${inProgress} in progress`,
+    alerts: 'Needs you',
+    noAlerts: 'Nothing needs you right now.',
+    alert: {
+      trialEnding: (school, days) => `${school}: trial ends in ${days} ${days === 1 ? 'day' : 'days'}. Put it on a plan.`,
+      trialOver: (school) => `${school}: trial is over and it is not on a plan.`,
+      suspended: (school) => `${school} is suspended: nobody can sign in.`,
+      noPlan: (n) => `${n} ${n === 1 ? 'school is' : 'schools are'} on no plan, counted at nothing.`,
+      capReached: (school) => `${school} has reached its Claude cap for the month.`,
+      openTickets: (n) => `${n} support ${n === 1 ? 'ticket is' : 'tickets are'} open.`,
+    },
+    quick: 'Quick actions',
+    addSchool: 'Add a school',
+    plans: 'Plans',
+    usage: 'Claude usage',
+    desk: 'Support desk',
+    recent: 'Newest schools',
+    joined: (day) => `Joined ${day}`,
+    open: 'Open',
+    failed: 'The home page could not be loaded.',
+    offline: 'You are offline. The home page will load when you are back.',
     module: 'platform tenants',
   },
   planModules: {
@@ -8603,6 +8679,7 @@ const hi: Strings = {
       'Claude add-on': 'Claude ऐड-ऑन',
       'Claude add-on switch': 'Claude ऐड-ऑन स्विच',
       'Claude usage': 'Claude उपयोग',
+      Home: 'होम',
     },
   },
   states: {
@@ -10681,6 +10758,43 @@ const hi: Strings = {
     already: 'यह पहले से उसी स्थिति में था। फिर से लोड किया।',
     reasonShort: 'कम से कम 3 अक्षरों में कारण बताएँ: स्कूल इसे पढ़ता है।',
     notFound: 'ऐसा कोई स्कूल नहीं है।',
+    module: 'platform tenants',
+  },
+  platformHome: {
+    title: 'होम',
+    greeting: (name) => `आपका स्वागत है, ${name}`,
+    lead: 'प्लेटफ़ॉर्म के हर स्कूल की झलक: आय, ट्रायल पर कौन है, Claude, सहायता और आपके लिए क्या ज़रूरी है।',
+    mrr: 'मासिक आय',
+    perMonth: '/ माह',
+    schools: 'स्कूल',
+    active: 'सक्रिय',
+    trialling: 'ट्रायल पर',
+    suspended: 'निलंबित',
+    newThisMonth: (n) => `इस माह ${n} नए`,
+    claude: 'Claude, 30 दिन',
+    claudeSub: (proposals, pct) => `${proposals.toLocaleString()} प्रस्ताव, ${pct}% स्वीकृत`,
+    support: 'खुली सहायता',
+    supportSub: (waiting, inProgress) => `${waiting} स्कूल की प्रतीक्षा में, ${inProgress} प्रगति में`,
+    alerts: 'आपके लिए',
+    noAlerts: 'अभी आपके लिए कुछ नहीं।',
+    alert: {
+      trialEnding: (school, days) => `${school}: ट्रायल ${days} दिन में समाप्त। इसे किसी योजना पर रखें।`,
+      trialOver: (school) => `${school}: ट्रायल समाप्त और किसी योजना पर नहीं।`,
+      suspended: (school) => `${school} निलंबित है: कोई साइन इन नहीं कर सकता।`,
+      noPlan: (n) => `${n} स्कूल किसी योजना पर नहीं, शून्य गिने गए।`,
+      capReached: (school) => `${school} इस माह अपनी Claude सीमा तक पहुँच गया है।`,
+      openTickets: (n) => `${n} सहायता टिकट खुले हैं।`,
+    },
+    quick: 'त्वरित कार्य',
+    addSchool: 'स्कूल जोड़ें',
+    plans: 'योजनाएँ',
+    usage: 'Claude उपयोग',
+    desk: 'सहायता डेस्क',
+    recent: 'नए स्कूल',
+    joined: (day) => `जुड़ा ${day}`,
+    open: 'खोलें',
+    failed: 'होम पेज लोड नहीं हो सका।',
+    offline: 'आप ऑफ़लाइन हैं। वापस आने पर होम पेज लोड होगा।',
     module: 'platform tenants',
   },
   planModules: {

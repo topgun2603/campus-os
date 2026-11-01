@@ -87,6 +87,7 @@ import { ClaudeUsageScreen } from '../platform/ClaudeUsageScreen.js';
 import { apiClaudeUsageSource } from '../platform/usage.source.js';
 import { apiSchoolsSource } from '../platform/schools.source.js';
 import { SchoolDetailScreen } from '../platform/SchoolDetailScreen.js';
+import { PlatformHomeScreen } from '../platform/PlatformHomeScreen.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
 import { AdoptionScreen } from '../platform/AdoptionScreen.js';
@@ -1024,6 +1025,28 @@ function SchoolPage() {
   );
 }
 
+// The platform home (S4-PLT-13).
+function PlatformHome() {
+  const navigate = useNavigate();
+  return (
+    <Gated path="/platform/home">
+      <PlatformHomeScreen
+        plans={plansSource}
+        schools={schoolsSource}
+        usage={claudeUsageSource}
+        support={apiPlatformSupportSource(api)}
+        onGo={(path) => void navigate({ to: path })}
+      />
+    </Gated>
+  );
+}
+
+const platformHomeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/home',
+  component: PlatformHome,
+});
+
 const schoolPageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/platform/schools/$schoolId',
@@ -1268,6 +1291,7 @@ export const routeTree = rootRoute.addChildren([
   commissionRoute,
   tenantsRoute,
   schoolPageRoute,
+  platformHomeRoute,
   platformPlansRoute,
   attendanceRoute,
   auditRoute,

@@ -355,6 +355,8 @@ export const NAV: readonly NavGroup[] = [
        * and a school user, who holds none of them, never sees the pillar at
        * all. The API stays the boundary; this only stops the rail lying.
        */
+      /* The platform home (S4-PLT-13): what needs the operator, first. */
+      { label: 'Home', to: '/platform/home', module: 'platform_tenants', icon: 'dashboard', hue: 'blue' },
       { label: 'Schools', to: '/platform/tenants', module: 'platform_tenants', icon: 'admissions', hue: 'blue' },
       /* Plans on a page of their own (owner, 2026-11-01): the schools list grows, and the plans should not sit under it. */
       { label: 'Plans', to: '/platform/plans', module: 'platform_tenants', icon: 'plans', hue: 'purple' },

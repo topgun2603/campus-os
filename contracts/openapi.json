@@ -29224,6 +29224,42 @@
         ],
         "type": "object"
       },
+      "SchoolState": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "suspended",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "trialEndsAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "createdAt",
+          "trialEndsAt"
+        ],
+        "type": "object"
+      },
       "ScoreBody": {
         "properties": {
           "comment": {
@@ -58762,6 +58798,39 @@
           }
         ],
         "summary": "Open a school: its address, campus, standard roles, lists and its principal, on a plan and a trial",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/states": {
+      "get": {
+        "operationId": "listSchoolStates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SchoolState"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every school’s status, when it joined and when its trial ends",
         "tags": [
           "platform"
         ]

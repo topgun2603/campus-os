@@ -127,3 +127,12 @@ export class SchoolProfile {
   @ApiProperty({ nullable: true, type: String, format: 'date-time', description: 'The latest audited change in the school.' })
   lastActivityAt!: string | null;
 }
+
+/** One school's state, for the platform home (S4-PLT-13). */
+export class SchoolState {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ enum: ['active', 'suspended', 'closed'] }) status!: 'active' | 'suspended' | 'closed';
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ nullable: true, type: String, format: 'date-time' }) trialEndsAt!: string | null;
+}

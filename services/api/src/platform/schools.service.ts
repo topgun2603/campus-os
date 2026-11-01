@@ -8,7 +8,7 @@ import { currentContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { DEFAULT_LISTS } from '../settings/lookup.defaults';
 import { PlansService } from './plans.service';
-import type { CreateSchool, CreatedSchool, SchoolProfile, SetSchoolStatus } from './schools.dto';
+import type { CreateSchool, CreatedSchool, SchoolProfile, SchoolState, SetSchoolStatus } from './schools.dto';
 
 interface ProfileRow {
   id: string;
@@ -165,6 +165,26 @@ export class SchoolsService {
         });
       },
     );
+  }
+
+  /** Every school's status and trial, for the platform home. */
+  async states(): Promise<SchoolState[]> {
+    return this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        name: string;
+        status: SchoolState['status'];
+        created_at: Date;
+        trial_ends_at: Date | null;
+      }>('SELECT * FROM app_platform_school_states()');
+      return rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        status: r.status,
+        createdAt: r.created_at.toISOString(),
+        trialEndsAt: r.trial_ends_at?.toISOString() ?? null,
+      }));
+    });
   }
 
   /** One school, for the platform's school page. Its tenant row and counts; nobody's details but its principals'. */

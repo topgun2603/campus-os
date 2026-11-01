@@ -8,11 +8,14 @@ export type CreateSchool = components['schemas']['CreateSchool'];
 export type CreatedSchool = components['schemas']['CreatedSchool'];
 export type SchoolProfile = components['schemas']['SchoolProfile'];
 export type SetSchoolStatus = components['schemas']['SetSchoolStatus'];
+export type SchoolState = components['schemas']['SchoolState'];
 
 export interface SchoolsSource {
   open(body: CreateSchool): Promise<CreatedSchool>;
   profile(id: string): Promise<SchoolProfile>;
   setStatus(id: string, body: SetSchoolStatus): Promise<SchoolProfile>;
+  /** Every school's status and trial, for the platform home. Optional: the forms do not need it. */
+  states?(): Promise<SchoolState[]>;
 }
 
 /** 0 is "never reached the server"; 400 a field the API refused; 409 a taken address or an unchanged status. */
@@ -50,6 +53,11 @@ export function apiSchoolsSource(client: ApiClient): SchoolsSource {
       const { data, error, response } = await reach(() =>
         client.GET('/v1/platform/schools/{id}/profile', { params: { path: { id } } }),
       );
+      if (!response.ok || !data) throw parse(response.status, error);
+      return data;
+    },
+    async states() {
+      const { data, error, response } = await reach(() => client.GET('/v1/platform/schools/states'));
       if (!response.ok || !data) throw parse(response.status, error);
       return data;
     },

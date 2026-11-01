@@ -11,7 +11,7 @@ import {
 } from '@nestjs/swagger';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
 import { TENANTS_MODULE } from './plans.service';
-import { CreateSchool, CreatedSchool, SchoolProfile, SetSchoolStatus } from './schools.dto';
+import { CreateSchool, CreatedSchool, SchoolProfile, SchoolState, SetSchoolStatus } from './schools.dto';
 import { SchoolsService } from './schools.service';
 
 /**
@@ -41,6 +41,15 @@ export class SchoolsController {
   @ApiConflictResponse({ description: 'The address (slug) is taken.' })
   open(@Body() body: CreateSchool): Promise<CreatedSchool> {
     return this.schools.open(body);
+  }
+
+  @Get('states')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
+  @ApiOperation({ operationId: 'listSchoolStates', summary: 'Every school’s status, when it joined and when its trial ends' })
+  @ApiOkResponse({ type: [SchoolState] })
+  @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_tenants.' })
+  states(): Promise<SchoolState[]> {
+    return this.schools.states();
   }
 
   @Get(':id/profile')
