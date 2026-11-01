@@ -95,6 +95,7 @@ import { apiAnnouncementsSource, setBannerSource } from '../platform/announcemen
 import { PlatformAnnouncementsScreen } from '../platform/PlatformAnnouncementsScreen.js';
 import { SystemScreen, apiSystemSource } from '../platform/SystemScreen.js';
 import { BillingScreen, apiBillingSource } from '../platform/BillingScreen.js';
+import { FlagsScreen, apiFlagsSource } from '../platform/FlagsScreen.js';
 import { authedFetch } from '../auth/session.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
@@ -1108,6 +1109,18 @@ const systemHealthRoute = createRoute({
   ),
 });
 
+// Feature flags per school (S4-PLT-19).
+const flagsSource = apiFlagsSource(api);
+const flagsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/flags',
+  component: () => (
+    <Gated path="/platform/flags">
+      <FlagsScreen source={flagsSource} />
+    </Gated>
+  ),
+});
+
 // The platform's billing (S4-PLT-21).
 const billingSource = apiBillingSource(api, (path) => authedFetch(path));
 const billingRoute = createRoute({
@@ -1382,6 +1395,7 @@ export const routeTree = rootRoute.addChildren([
   announcementsRoute,
   integrationsRoute,
   billingRoute,
+  flagsRoute,
   systemHealthRoute,
   platformPlansRoute,
   attendanceRoute,

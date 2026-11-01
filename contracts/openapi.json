@@ -11196,6 +11196,29 @@
         ],
         "type": "object"
       },
+      "CreateFlag": {
+        "properties": {
+          "defaultOn": {
+            "default": false,
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "key": {
+            "example": "new_report_card",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "type": "object"
+      },
       "CreateGradingScale": {
         "properties": {
           "academicYear": {
@@ -15458,6 +15481,46 @@
           "familyLabel",
           "relationship",
           "linkedAt"
+        ],
+        "type": "object"
+      },
+      "FeatureFlag": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "defaultOn": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "onFor": {
+            "description": "Schools it is on for, now.",
+            "type": "number"
+          },
+          "schools": {
+            "items": {
+              "$ref": "#/components/schemas/SchoolFlag"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "defaultOn",
+          "onFor",
+          "schools",
+          "createdAt"
         ],
         "type": "object"
       },
@@ -29634,6 +29697,36 @@
         ],
         "type": "object"
       },
+      "SchoolFlag": {
+        "properties": {
+          "enabled": {
+            "description": "What is in force: the setting, or the default.",
+            "type": "boolean"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "setting": {
+            "enum": [
+              "default",
+              "on",
+              "off"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolName",
+          "setting",
+          "enabled"
+        ],
+        "type": "object"
+      },
       "SchoolLinkDto": {
         "properties": {
           "id": {
@@ -30360,6 +30453,17 @@
         },
         "type": "object"
       },
+      "SetFlagDefault": {
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "type": "object"
+      },
       "SetGstRegistration": {
         "properties": {
           "gstin": {
@@ -30814,6 +30918,22 @@
         },
         "required": [
           "minimumBuild"
+        ],
+        "type": "object"
+      },
+      "SetSchoolFlag": {
+        "properties": {
+          "setting": {
+            "enum": [
+              "default",
+              "on",
+              "off"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "setting"
         ],
         "type": "object"
       },
@@ -54674,6 +54794,36 @@
         ]
       }
     },
+    "/v1/me/flags": {
+      "get": {
+        "operationId": "getMyFlags",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every feature flag as it stands for your school: key and on or off",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/v1/me/notices": {
       "get": {
         "description": "Newest first, at most 100. For example, a guardian is told here when their child is given an app login of their own. Nobody else’s notices are ever returned.",
@@ -57730,6 +57880,174 @@
           }
         ],
         "summary": "Approve, ask for information, reject or suspend a creator’s KYC",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/flags": {
+      "get": {
+        "operationId": "listFeatureFlags",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureFlag"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every flag, its default and where each school stands",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "createFeatureFlag",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFlag"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlag"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Define a flag and its default",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/flags/{key}/default": {
+      "put": {
+        "operationId": "setFeatureFlagDefault",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFlagDefault"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlag"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Turn a flag on or off by default",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/flags/{key}/schools/{schoolId}": {
+      "put": {
+        "operationId": "setSchoolFeatureFlag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSchoolFlag"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlag"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Turn a flag on or off for one school, or back to the default",
         "tags": [
           "platform"
         ]

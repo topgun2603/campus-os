@@ -375,6 +375,8 @@ export const NAV: readonly NavGroup[] = [
       /* Tell every school at once: a banner on their console (S4-PLT-17). */
       { label: 'Announcements', to: '/platform/announcements', module: 'platform_tenants', icon: 'events', hue: 'amber' },
       /* What the deployment is connected to, and how it is doing (S4-PLT-16, S4-PLT-18). */
+      /* A new feature to a few schools first (S4-PLT-19). */
+      { label: 'Feature flags', to: '/platform/flags', module: 'platform_tenants', icon: 'sparkle', hue: 'purple' },
       { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'settings', hue: 'teal' },
       { label: 'System health', to: '/platform/system', module: 'platform_tenants', icon: 'health', hue: 'green' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },

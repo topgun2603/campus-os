@@ -2275,6 +2275,31 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** Feature flags per school (S4-PLT-19). */
+  flags: {
+    title: string;
+    lead: string;
+    add: string;
+    key: string;
+    keyHint: string;
+    name: string;
+    description: string;
+    defaultOn: string;
+    create: string;
+    cancel: string;
+    onFor: (n: number, of: number) => string;
+    byDefault: string;
+    on: string;
+    off: string;
+    settings: Record<'default' | 'on' | 'off', string>;
+    none: string;
+    problems: { key: string; name: string };
+    taken: string;
+    failed: string;
+    offline: string;
+    saved: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4402,6 +4427,7 @@ const en: Strings = {
       Announcements: 'Announcements',
       Integrations: 'Integrations',
       Billing: 'Billing',
+      'Feature flags': 'Feature flags',
       'System health': 'System health',
     },
   },
@@ -6690,6 +6716,30 @@ const en: Strings = {
     stale: 'It had already changed. Reloaded.',
     failed: 'That did not go through. Nothing was changed.',
     offline: 'You are offline. Nothing was sent.',
+    module: 'platform tenants',
+  },
+  flags: {
+    title: 'Feature flags',
+    lead: 'Turn a new feature on for a few schools first. Each flag has a default; any school can be switched on or off against it.',
+    add: 'New flag',
+    key: 'Key',
+    keyHint: 'Lower case letters, digits and underscores; the code checks it.',
+    name: 'Name',
+    description: 'What it turns on',
+    defaultOn: 'On for every school by default',
+    create: 'Create flag',
+    cancel: 'Cancel',
+    onFor: (n, of) => `On for ${n} of ${of} ${of === 1 ? 'school' : 'schools'}`,
+    byDefault: 'By default',
+    on: 'On',
+    off: 'Off',
+    settings: { default: 'Default', on: 'On', off: 'Off' },
+    none: 'No flags yet. Create one to roll a feature out to a few schools first.',
+    problems: { key: 'The key is 2 to 48 lower case letters, digits and underscores, starting with a letter.', name: 'Give it a name.' },
+    taken: 'A flag with that key exists.',
+    failed: 'That did not go through. Nothing was changed.',
+    offline: 'You are offline. Nothing was sent.',
+    saved: 'Saved. Schools see it on their next page load.',
     module: 'platform tenants',
   },
   planModules: {
@@ -9046,6 +9096,7 @@ const hi: Strings = {
       Announcements: 'घोषणाएँ',
       Integrations: 'इंटीग्रेशन',
       Billing: 'बिलिंग',
+      'Feature flags': 'फ़ीचर फ़्लैग',
       'System health': 'सिस्टम स्वास्थ्य',
     },
   },
@@ -11343,6 +11394,30 @@ const hi: Strings = {
     stale: 'यह पहले ही बदल चुका था। फिर से लोड किया।',
     failed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'platform tenants',
+  },
+  flags: {
+    title: 'फ़ीचर फ़्लैग',
+    lead: 'नई सुविधा पहले कुछ स्कूलों के लिए चालू करें। हर फ़्लैग का एक डिफ़ॉल्ट है; किसी भी स्कूल को उसके विपरीत चालू या बंद किया जा सकता है।',
+    add: 'नया फ़्लैग',
+    key: 'कुंजी',
+    keyHint: 'छोटे अक्षर, अंक और अंडरस्कोर; कोड इसे जाँचता है।',
+    name: 'नाम',
+    description: 'यह क्या चालू करता है',
+    defaultOn: 'डिफ़ॉल्ट रूप से हर स्कूल के लिए चालू',
+    create: 'फ़्लैग बनाएँ',
+    cancel: 'रद्द करें',
+    onFor: (n, of) => `${of} में से ${n} स्कूलों के लिए चालू`,
+    byDefault: 'डिफ़ॉल्ट',
+    on: 'चालू',
+    off: 'बंद',
+    settings: { default: 'डिफ़ॉल्ट', on: 'चालू', off: 'बंद' },
+    none: 'अभी कोई फ़्लैग नहीं। कोई सुविधा पहले कुछ स्कूलों तक पहुँचाने के लिए एक बनाएँ।',
+    problems: { key: 'कुंजी 2 से 48 छोटे अक्षर, अंक और अंडरस्कोर की हो, अक्षर से शुरू।', name: 'इसे एक नाम दें।' },
+    taken: 'इस कुंजी का फ़्लैग पहले से है।',
+    failed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    saved: 'सहेजा गया। स्कूल इसे अगली बार पेज लोड होने पर देखेंगे।',
     module: 'platform tenants',
   },
   planModules: {

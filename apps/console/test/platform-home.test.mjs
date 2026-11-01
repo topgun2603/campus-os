@@ -39,6 +39,7 @@ const { PlatformTeamScreen } = await import('../dist-test/platform/PlatformTeamS
 const { TeamError } = await import('../dist-test/platform/team.source.js');
 const { PlatformAnnouncementsScreen, announcementFromDraft } = await import('../dist-test/platform/PlatformAnnouncementsScreen.js');
 const { BillingScreen, periodSpan } = await import('../dist-test/platform/BillingScreen.js');
+const { FlagsScreen } = await import('../dist-test/platform/FlagsScreen.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
 
@@ -300,5 +301,37 @@ test('billing: periods mean India-time spans, the year by default; paying needs 
   assert.deepEqual(paid, [['i1', 'UTR 4521']]);
   await click(q('[data-part="period"] [data-period="custom"]'));
   assert.ok(q('[data-part="custom-range"]'), 'Custom from/to, always');
+  await act(async () => root.unmount());
+});
+
+test('flags: a school switched on sends exactly that, and the count follows', async () => {
+  let flag = {
+    key: 'new_report_card', name: 'New report card', description: 'NEP holistic card', defaultOn: false, onFor: 0, createdAt: '2026-11-01T00:00:00Z',
+    schools: [{ schoolId: 'a', schoolName: 'Greenwood', setting: 'default', enabled: false }, { schoolId: 'b', schoolName: 'Lotus', setting: 'default', enabled: false }],
+  };
+  const sent = [];
+  const source = {
+    list: async () => [flag],
+    create: async () => flag,
+    setDefault: async () => flag,
+    setForSchool: async (key, id, setting) => {
+      sent.push([key, id, setting]);
+      flag = { ...flag, onFor: 1, schools: flag.schools.map((s) => (s.schoolId === id ? { ...s, setting, enabled: true } : s)) };
+      return flag;
+    },
+  };
+  const container = window.document.createElement('div');
+  window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(h(TenantProvider, { value: tenant({ user: { id: 'op', name: 'Priya', roles: ['platform_operator'] } }) }, h(FlagsScreen, { source })));
+  });
+  await settle();
+  const q = (sel) => container.querySelector(sel);
+  assert.match(q('[data-part="on-for"]').textContent, /On for 0 of 2/);
+  await act(async () => q('[data-school="b"] [data-setting="on"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
+  await settle();
+  assert.deepEqual(sent, [['new_report_card', 'b', 'on']]);
+  assert.match(q('[data-part="on-for"]').textContent, /On for 1 of 2/);
   await act(async () => root.unmount());
 });
