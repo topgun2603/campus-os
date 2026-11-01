@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:ai_school_mobile/src/api.dart';
-import 'package:ai_school_mobile/src/auth/auth_controller.dart';
-import 'package:ai_school_mobile/src/parent/parent_failure.dart';
+import 'package:ai_school_mobile_core/api.dart';
+import 'package:ai_school_mobile_core/auth/auth_controller.dart';
+import 'package:ai_school_mobile_core/parent/parent_failure.dart';
 import 'package:ai_school_mobile/src/parent/parent_gateway.dart';
 import 'package:ai_school_mobile/src/parent/parent_models.dart';
-import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile_core/store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

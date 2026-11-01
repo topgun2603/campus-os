@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:ai_school_mobile/src/parent/parent_failure.dart';
-import 'package:ai_school_mobile/src/push/push_client.dart';
-import 'package:ai_school_mobile/src/push/push_gateway.dart';
+import 'package:ai_school_mobile_core/parent/parent_failure.dart';
+import 'package:ai_school_mobile_core/push/push_client.dart';
+import 'package:ai_school_mobile_core/push/push_gateway.dart';
 
 /// Firebase, faked: the system's answer, a token, and streams a test pushes
 /// notifications down.

@@ -1,17 +1,18 @@
 import 'dart:async';
 
-import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/learn/checkout.dart';
-import 'package:ai_school_mobile/src/learn/learn_failure.dart';
-import 'package:ai_school_mobile/src/learn/learn_models.dart';
-import 'package:ai_school_mobile/src/learn/store_screen.dart';
-import 'package:ai_school_mobile/src/store.dart';
-import 'package:ai_school_mobile/src/ui/kit.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/learn/checkout.dart';
+import 'package:ai_school_mobile_core/learn/learn_failure.dart';
+import 'package:ai_school_mobile_core/learn/learn_models.dart';
+import 'package:ai_school_mobile_core/learn/store_screen.dart';
+import 'package:ai_school_mobile_core/store.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'learn_fakes.dart';
+import 'student_fakes.dart';
 import 'support.dart';
 
 MemoryKeyValueStore signedIn() =>
@@ -26,6 +27,7 @@ Future<void> openAt(
   FakeCheckoutLauncher? checkout,
   FakeFamilyGateway? family,
   Locale? locale,
+  FakeAccessGateway? access,
 }) async {
   await pumpApp(
     tester,
@@ -35,6 +37,7 @@ Future<void> openAt(
     learn: learn,
     checkout: checkout,
     locale: locale,
+    access: access,
   );
   GoRouter.of(tester.element(find.byType(Scaffold).first)).push(location);
   await tester.pumpAndSettle();
@@ -233,7 +236,7 @@ void main() {
       expect(find.text('GST 18%'), findsOneWidget);
       expect(find.text('₹89.82'), findsOneWidget);
       expect(find.text('₹588.82'), findsOneWidget);
-      expect(find.text('Buy for Kavya Iyer · ₹588.82'), findsOneWidget);
+      expect(find.text('Buy for Kavya Iyer'), findsOneWidget);
       expect(find.text('What is speed?'), findsOneWidget);
       expect(
         find.textContaining('Best after the lesson before'),
@@ -484,7 +487,7 @@ void main() {
       ).push('/learn/course/${motion.id}');
       await tester.pumpAndSettle();
 
-      expect(find.text('Buy for Arjun Iyer · ₹588.82'), findsOneWidget);
+      expect(find.text('Buy for Arjun Iyer'), findsOneWidget);
       await buy(tester);
       expect(learn.buys.single.studentId, arjun.id);
     });
@@ -513,8 +516,11 @@ void main() {
         flavor: Flavor.student,
         learn: learn,
         family: family,
+        // The pupil preset may not buy; a school that lets pupils buy gives
+        // the cell, and the student app buys for the person signed in.
+        access: FakeAccessGateway({...pupilPreset, 'course_purchases': 'W'}),
       );
-      expect(find.text('Buy · ₹588.82'), findsOneWidget);
+      expect(find.text('Enroll now'), findsOneWidget);
       await buy(tester);
       expect(learn.buys.single.studentId, isNull);
       expect(find.text('You have this course'), findsNothing);

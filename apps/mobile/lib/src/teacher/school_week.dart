@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:ai_school_api/ai_school_api.dart' as api;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../api.dart';
-import '../store.dart';
+import 'package:ai_school_mobile_core/api.dart';
+import 'package:ai_school_mobile_core/store.dart';
 import 'teacher_data.dart';
 
 // Which days a campus sits (S3-MOB-26). The server owns the answer: the

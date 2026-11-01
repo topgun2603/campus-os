@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsDateString,
   IsIn,
   IsInt,
@@ -14,6 +17,7 @@ import {
   Min,
   MinLength,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 
 export const VEHICLE_KINDS = ['bus', 'van', 'car'] as const;
@@ -364,4 +368,126 @@ export class RecordBoarding {
 
   @ApiPropertyOptional({ example: 12.9716 }) @IsOptional() @Type(() => Number) @IsNumber() @Min(-90) @Max(90) lat?: number;
   @ApiPropertyOptional({ example: 77.6409 }) @IsOptional() @Type(() => Number) @IsNumber() @Min(-180) @Max(180) lng?: number;
+}
+
+// ------------------------------------------------------- trips (S4-TRA-02)
+
+export const TRIP_DIRECTIONS = ['to_school', 'from_school'] as const;
+export type TripDirection = (typeof TRIP_DIRECTIONS)[number];
+
+/** The most fixes one post may carry: a few minutes offline at one every few seconds. */
+export const MAX_FIXES_PER_POST = 500;
+
+export class TripParams {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() tripId!: string;
+}
+
+export class StartTrip {
+  @ApiProperty({
+    example: 'dev-7f3a:trip:2026-10-31:am',
+    description: 'The device’s key for this Start press. Sending it again starts nothing new and answers the first trip.',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  idempotencyKey!: string;
+
+  @ApiProperty({ format: 'uuid' }) @IsUUID() routeId!: string;
+  @ApiProperty({ enum: TRIP_DIRECTIONS }) @IsIn(TRIP_DIRECTIONS) direction!: TripDirection;
+
+  @ApiProperty({ example: '2026-10-31T01:50:00.000Z', description: 'When the crew pressed Start, by the phone’s clock.' })
+  @IsDateString()
+  startedAt!: string;
+}
+
+export class EndTrip {
+  @ApiProperty({ example: '2026-10-31T02:45:00.000Z', description: 'When the crew pressed End, by the phone’s clock.' })
+  @IsDateString()
+  endedAt!: string;
+}
+
+export class TripView {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) routeId!: string;
+  @ApiProperty({ example: 'R-7' }) routeCode!: string;
+  @ApiProperty({ enum: TRIP_DIRECTIONS }) direction!: TripDirection;
+  @ApiProperty({ example: '2026-10-31' }) serviceDate!: string;
+  @ApiProperty() startedAt!: string;
+  @ApiProperty({ nullable: true, type: String }) endedAt!: string | null;
+}
+
+export class StartedTrip extends TripView {
+  @ApiProperty({
+    description: 'True when this key, or this trip’s End, had already been recorded: nothing new was written.',
+  })
+  replayed!: boolean;
+}
+
+export class Fix {
+  @ApiProperty({ example: '2026-10-31T01:52:05.000Z', description: 'When the phone took the fix.' })
+  @IsDateString()
+  recordedAt!: string;
+
+  @ApiProperty({ example: 11.0168 }) @Type(() => Number) @IsNumber() @Min(-90) @Max(90) lat!: number;
+  @ApiProperty({ example: 76.9558 }) @Type(() => Number) @IsNumber() @Min(-180) @Max(180) lng!: number;
+
+  @ApiPropertyOptional({ example: 32.5, description: 'km/h, as the phone reported it.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(250)
+  speedKmh?: number;
+
+  @ApiPropertyOptional({ example: 270, description: 'Degrees clockwise from north.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(359)
+  heading?: number;
+
+  @ApiPropertyOptional({ example: 8, description: 'The phone’s own estimate of its error, in metres.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(10000)
+  accuracyM?: number;
+}
+
+export class PostFixes {
+  @ApiProperty({ type: [Fix], maxItems: MAX_FIXES_PER_POST })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_FIXES_PER_POST)
+  @ValidateNested({ each: true })
+  @Type(() => Fix)
+  fixes!: Fix[];
+}
+
+export class FixesReceived {
+  @ApiProperty({ description: 'Fixes written now.' }) accepted!: number;
+  @ApiProperty({ description: 'Fixes already held for this trip at that moment: a replay, written nothing.' })
+  duplicates!: number;
+  @ApiProperty({ description: 'Fixes from before Start or after End: dropped, since location is shared only during a trip.' })
+  outside!: number;
+}
+
+export class LivePosition {
+  @ApiProperty({ example: 11.0168 }) lat!: number;
+  @ApiProperty({ example: 76.9558 }) lng!: number;
+  @ApiProperty({ nullable: true, type: Number }) speedKmh!: number | null;
+  @ApiProperty({ nullable: true, type: Number }) heading!: number | null;
+  @ApiProperty() recordedAt!: string;
+  @ApiProperty({ description: 'No fix for over two minutes: the phone may be out of signal.' }) stale!: boolean;
+}
+
+export class LiveRoute {
+  @ApiProperty({ format: 'uuid', nullable: true, type: String, description: 'Null when the pupil rides no route today.' })
+  routeId!: string | null;
+  @ApiProperty({ type: TripView, nullable: true, description: 'The trip running now, if any.' })
+  trip!: TripView | null;
+  @ApiProperty({ type: LivePosition, nullable: true, description: 'Where the bus is: null with no trip running, or before its first fix.' })
+  position!: LivePosition | null;
 }

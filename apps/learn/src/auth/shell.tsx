@@ -53,9 +53,16 @@ function AuthAside({ t }: { t: Strings }) {
           ))}
         </ul>
       </div>
-      <figure className="mt-12 rounded-[22px] bg-white/10 p-6 ring-1 ring-white/15 backdrop-blur-sm">
-        <CheckCircle2 className="mb-3 size-6 text-cta" aria-hidden="true" />
-        <blockquote className="text-pretty text-[15px] font-medium leading-relaxed text-white/90">{t.asideQuote}</blockquote>
+      {/* The owner's illustration of a family learning together (S4-WEB-37),
+          on a white card, with the promise under it. */}
+      <figure className="mt-10 overflow-hidden rounded-[24px] bg-white/10 ring-1 ring-white/15 backdrop-blur-sm">
+        <div className="bg-white p-3">
+          <img src="/illustrations/04_parent_student.png" alt="" width={512} height={512} className="mx-auto aspect-[4/3] w-full object-contain" />
+        </div>
+        <blockquote className="flex gap-3 p-5 text-pretty text-[15px] font-medium leading-relaxed text-white/90">
+          <CheckCircle2 className="mt-0.5 size-5 flex-none text-cta" aria-hidden="true" />
+          {t.asideQuote}
+        </blockquote>
       </figure>
     </aside>
   );

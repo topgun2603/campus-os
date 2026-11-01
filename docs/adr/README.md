@@ -48,3 +48,5 @@ worse than none, because it is read as complete.
 | [0024](0024-shorts.md) | Shorts - free vertical clips for discovery, and vertical lessons in courses | Accepted |
 | [0025](0025-lms-separate-product-shared-core.md) | The LMS is a separate product on a shared core | Accepted; "not sold separately" superseded by [0026](0026-five-products-sold-alone-or-bundled.md) |
 | [0026](0026-five-products-sold-alone-or-bundled.md) | Five products (ERP, LMS, Transport, Marketplace, Careers) sold alone or bundled, per student, on a shared school roster filled by import | Accepted |
+| [0028](0028-bus-positions-are-telemetry.md) | Bus positions are telemetry: trips are audited, fixes are not; newest fix in Redis, history in Postgres, streamed as server-sent events | Accepted |
+| [0029](0029-modules-plug-in-inside-five-products.md) | Fourteen plug-in modules inside five products: switched per school from a date, priced as add-ons, not loaded when not held | Accepted |

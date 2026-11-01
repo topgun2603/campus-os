@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/chat_controller.dart';
-import '../flavor.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
 import '../home/home_parts.dart';
-import '../l10n/app_localizations.dart';
-import '../ui/kit.dart';
+import '../home/school_tabs.dart';
+import '../crew/crew_controller.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import '../learn/learn_tabs.dart';
 import 'attendance_tab.dart';
 import 'class_tab.dart';
@@ -25,6 +27,9 @@ class TeacherShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
+    // A trip left running when the app was closed carries on sharing from
+    // here (S4-MOB-14): the controller reads it back as it starts.
+    ref.watch(crewControllerProvider.select((c) => c.loaded));
     final queued = ref.watch(queuedMarksProvider).value ?? const [];
     final attention = queued.where((q) => !q.waiting).length;
     // Messages live in Class: its tab carries the unread count.
@@ -32,7 +37,12 @@ class TeacherShell extends ConsumerWidget {
       chatControllerProvider.select((c) => c.unreadTotal),
     );
     final destinations = [
-      for (final d in destinationsFor(Flavor.teacher, l))
+      // Only the tabs of what the school holds (S4-MOB-13).
+      for (final d in visibleTabs(
+        Flavor.teacher,
+        destinationsFor(Flavor.teacher, l),
+        ref.watch(heldModulesProvider),
+      ))
         switch (d.id) {
           'attendance' when attention > 0 => d.withBadge(attention),
           'class' when unread > 0 => d.withBadge(unread),
@@ -40,6 +50,7 @@ class TeacherShell extends ConsumerWidget {
         },
     ];
     return AisTabScaffold(
+      key: ValueKey(destinations.map((d) => d.id).join('|')),
       destinations: destinations,
       builder: (context, d) => switch (d.id) {
         'home' => const TodayTab(),

@@ -3,15 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/chat_controller.dart';
 import '../chat/chat_list_screen.dart';
-import '../flavor.dart';
-import '../l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import '../learn/learn_tabs.dart';
 import '../parent/parent_tabs.dart';
 import '../student/class_tab.dart';
 import '../student/today_tab.dart';
 import '../teacher/teacher_shell.dart';
-import '../ui/kit.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'home_parts.dart';
+import 'school_tabs.dart';
 
 /// The three apps' homes, on the kit's shell: an ink header, insight cards
 /// on the paper, and the flavour's five tabs.
@@ -68,9 +69,19 @@ class _FlavorShell extends ConsumerWidget {
     final unread = ref.watch(
       chatControllerProvider.select((c) => c.unreadTotal),
     );
+    // Only the tabs of what the school holds (S4-MOB-13): a Transport-only
+    // parent sees Home and Bus.
+    final shown = visibleTabs(
+      flavor,
+      destinationsFor(flavor, l),
+      ref.watch(heldModulesProvider),
+    );
     return AisTabScaffold(
+      // A new set of tabs is a new scaffold, so the selected index never
+      // points past the end of a shorter list.
+      key: ValueKey(shown.map((d) => d.id).join('|')),
       destinations: [
-        for (final d in destinationsFor(flavor, l))
+        for (final d in shown)
           (d.id == 'messages' || d.id == 'class') && unread > 0
               ? d.withBadge(unread)
               : d,

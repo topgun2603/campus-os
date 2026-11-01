@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../sync/local_database.dart';
-import '../sync/local_first.dart';
-import '../sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/sync/local_database.dart';
+import 'package:ai_school_mobile_core/sync/local_first.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
 import 'student_failure.dart';
 import 'student_gateway.dart';
 import 'student_models.dart';

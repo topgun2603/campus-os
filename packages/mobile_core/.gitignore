@@ -1,0 +1,7 @@
+# A package the apps depend on by path: their own pubspec.lock decides the
+# versions, so this one is not committed.
+pubspec.lock
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies

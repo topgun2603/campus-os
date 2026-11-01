@@ -170,11 +170,42 @@ test('/platform/creators without creator_kyc says so rather than opening', async
   assert.match(profile, /You cannot open creator kyc/);
 });
 
-test('the platform pillar and its entries are translated into Hindi', async () => {
+// The LMS operator's cells and school support's, as authz/platform-preset.json gives them (S4-PLT-06).
+const LMS_OPERATOR = ['network_review', 'network_disputes', 'network_commission', 'market_moderation', 'creator_kyc', 'creator_payouts', 'marketplace_analytics', 'white_label'];
+const SCHOOL_SUPPORT = ['platform_tenants', 'platform_ai_addon', 'marketplace_vendors', 'platform_impersonate', 'platform_support', 'platform_sandbox'];
+const LMS_PATHS = ['/platform/reviews', '/platform/shorts', '/platform/community', '/platform/reported', '/platform/creators', '/platform/payouts', '/platform/commission', '/platform/disputes', '/platform/marketplace', '/platform/brands'];
+const SUPPORT_PATHS = ['/platform/tenants', '/platform/claude-addon', '/platform/support', '/platform/adoption'];
+const pillarHeading = (name) => new RegExp(`rail-pillar[^>]*>${name}<`);
+
+test('the LMS operator sees the Learn marketplace section and nothing of school support', async () => {
+  const html = await render(modulesFor(LMS_OPERATOR));
+  for (const path of LMS_PATHS) assert.match(html, new RegExp(`href="${path}"`), `${path} missing`);
+  for (const path of SUPPORT_PATHS) assert.ok(!html.includes(`href="${path}"`), `${path} shown to the LMS operator`);
+  assert.match(html, pillarHeading('Learn marketplace'), 'no Learn marketplace heading');
+  assert.doesNotMatch(html, pillarHeading('Platform'), 'the school support pillar was drawn');
+});
+
+test('school support sees the Platform section and no Learn marketplace entry', async () => {
+  const html = await render(modulesFor(SCHOOL_SUPPORT));
+  for (const path of SUPPORT_PATHS) assert.match(html, new RegExp(`href="${path}"`), `${path} missing`);
+  for (const path of LMS_PATHS) assert.ok(!html.includes(`href="${path}"`), `${path} shown to school support`);
+  assert.match(html, pillarHeading('Platform'), 'no Platform heading');
+  assert.doesNotMatch(html, pillarHeading('Learn marketplace'), 'the Learn marketplace pillar was drawn');
+});
+
+test('every Learn marketplace entry sits on one of the LMS operator cells', async () => {
+  const { NAV } = await import('../dist-test/shell/nav.js');
+  const learn = NAV.find((g) => g.pillar === 'Learn marketplace');
+  assert.deepEqual(learn.items.map((i) => i.to).sort(), [...LMS_PATHS].sort());
+  for (const item of learn.items) assert.ok(LMS_OPERATOR.includes(item.module), `${item.to} is on ${item.module}`);
+});
+
+test('the platform pillars and their entries are translated into Hindi', async () => {
   const { stringsFor } = await import('../dist-test/i18n/strings.js');
   const hi = stringsFor('hi').nav;
   const en = stringsFor('en').nav;
   assert.notEqual(hi.pillars.Platform, en.pillars.Platform);
+  assert.ok(hi.pillars['Learn marketplace'] && hi.pillars['Learn marketplace'] !== en.pillars['Learn marketplace']);
   for (const label of ['Schools & plans', 'Course reviews', 'Network commission', 'Refund disputes', 'Claude add-on switch', 'Creators']) {
     assert.ok(hi.items[label] && hi.items[label] !== label, `${label} has no Hindi`);
   }

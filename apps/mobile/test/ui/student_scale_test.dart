@@ -1,5 +1,5 @@
-import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/store.dart';
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';

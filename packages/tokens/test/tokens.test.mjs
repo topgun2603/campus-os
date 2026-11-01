@@ -482,6 +482,28 @@ test('a warm call to action is a fill with dark ink, never words on white', () =
   assert.deepEqual(failures, []);
 });
 
+test('each product brand is told apart from the others at a glance', () => {
+  /*
+   * Transport and the LMS are sold alone (ADR-0026) and share a shape, so
+   * their colours are all that tells a parent which app they are in. No two
+   * brands share a base, a band or a call to action.
+   */
+  const failures = [];
+  const seen = new Map();
+  for (const [key, b] of Object.entries(tokens.brand)) {
+    if (key.startsWith('$')) continue;
+    const marks = { base: b.base, heroFrom: b.look?.heroFrom, cta: b.look?.cta };
+    for (const [field, value] of Object.entries(marks)) {
+      if (!value) continue;
+      const id = `${field}:${value.toUpperCase()}`;
+      if (seen.has(id)) failures.push(`brand.${key}.${field} is brand.${seen.get(id)}'s too`);
+      else seen.set(id, key);
+    }
+  }
+  assert.ok(tokens.brand.transport, 'brand.transport exists');
+  assert.deepEqual(failures, []);
+});
+
 test('every accent palette holds 4.5:1 everywhere text sits on them', () => {
   /*
    * Six palettes times both themes times every place the accent carries

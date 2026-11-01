@@ -25,6 +25,12 @@ import { ShortsReviewScreen } from '../platform/ShortsReviewScreen.js';
 import { apiShortsSource } from '../platform/shorts.source.js';
 import { CommunityScreen } from '../platform/CommunityScreen.js';
 import { apiCommunitySource } from '../platform/community.source.js';
+import { ReportedCoursesScreen } from '../platform/ReportedCoursesScreen.js';
+import { apiModerationSource } from '../platform/moderation.source.js';
+import { CreatorPayoutsScreen } from '../platform/CreatorPayoutsScreen.js';
+import { apiPayoutsSource } from '../platform/payouts.source.js';
+import { BrandsScreen } from '../platform/BrandsScreen.js';
+import { apiBrandsSource } from '../platform/brands.source.js';
 import { MarketplaceScreen } from '../platform/MarketplaceScreen.js';
 import { apiMarketplaceSource } from '../platform/marketplace.source.js';
 import { apiPreviewPlayerSource } from '../platform/preview.source.js';
@@ -60,6 +66,8 @@ import { LibraryScreen } from '../library/LibraryScreen.js';
 import { apiLibrarySource } from '../library/library.source.js';
 import { TransportScreen } from '../transport/TransportScreen.js';
 import { apiTransportSource } from '../transport/transport.source.js';
+import { TransportLiveScreen } from '../transport/TransportLiveScreen.js';
+import { apiLiveSource } from '../transport/live.source.js';
 import { FacilitiesScreen } from '../facilities/FacilitiesScreen.js';
 import { apiFacilitiesSource } from '../facilities/facilities.source.js';
 import { ConsentScreen } from '../consent/ConsentScreen.js';
@@ -604,6 +612,23 @@ const transportRoute = createRoute({
   ),
 });
 
+/*
+ * Live tracking (S4-WEB-02): the same `transport` cell, so it is gated as
+ * /transport is. The stream is read by hand (the browser's EventSource cannot
+ * send the token), so the source takes the base URL and the session's token.
+ */
+const transportLive = apiLiveSource(api, baseUrl(), async () => (await ensureSession())?.accessToken ?? null);
+
+const transportLiveRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/transport/live',
+  component: () => (
+    <Gated path="/transport">
+      <TransportLiveScreen source={transportLive} />
+    </Gated>
+  ),
+});
+
 /** Alumni & donations (S4-WEB-06): `alumni` for the register and give-back, `donations` (money) for campaigns, donations and 80G receipts; the screen draws the tabs a person's cells allow. */
 const alumniRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -762,6 +787,31 @@ const communityRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/platform/community',
   component: () => <CommunityScreen source={communitySource} />,
+});
+
+const moderationSource = apiModerationSource(api);
+const payoutsSource = apiPayoutsSource(api);
+
+/** Reported courses (S4-WEB-17), on the market_moderation cell. */
+const reportedRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/reported',
+  component: () => <ReportedCoursesScreen source={moderationSource} />,
+});
+
+/** Creators' payout lines and statements (S4-WEB-17), on the creator_payouts cell. */
+const payoutsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/payouts',
+  component: () => <CreatorPayoutsScreen source={payoutsSource} />,
+});
+
+/** White-label brands (S4-PLT-08), on the white_label cell. */
+const brandsSource = apiBrandsSource(api);
+const brandsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/brands',
+  component: () => <BrandsScreen source={brandsSource} />,
 });
 
 const creatorKycSource = apiCreatorKycSource(api);
@@ -1144,6 +1194,9 @@ export const routeTree = rootRoute.addChildren([
   reviewsRoute,
   shortsReviewRoute,
   communityRoute,
+  reportedRoute,
+  payoutsRoute,
+  brandsRoute,
   marketplaceRoute,
   disputesRoute,
   creatorsRoute,
@@ -1174,6 +1227,7 @@ export const routeTree = rootRoute.addChildren([
   libraryRoute,
   facilitiesRoute,
   transportRoute,
+  transportLiveRoute,
   consentRoute,
   feeRiskRoute,
   groupBenchmarkRoute,

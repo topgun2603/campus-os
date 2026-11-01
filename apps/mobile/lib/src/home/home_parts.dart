@@ -1,19 +1,20 @@
-import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../auth/auth_controller.dart';
-import '../flavor.dart';
-import '../l10n/app_localizations.dart';
-import '../locale.dart';
-import '../push/notification_settings_screen.dart';
+import 'package:ai_school_mobile_core/auth/auth_controller.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/locale.dart';
+import 'package:ai_school_mobile_core/push/notification_settings_screen.dart';
 import '../router.dart';
-import '../sync/needs_attention.dart';
-import '../sync/outbox_providers.dart';
-import '../theme/ais_tokens.dart';
-import '../ui/kit.dart';
+import 'package:ai_school_mobile_core/sync/needs_attention.dart';
+import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
+
+export 'package:ai_school_mobile_core/ui/greeting.dart';
 
 /// The account menu on a home header. Sign-out is one tap behind it so it
 /// is not hit by accident: signing back in costs an SMS. The language switch
@@ -119,14 +120,6 @@ Future<void> signOutChecked(BuildContext context, WidgetRef ref) async {
   await ref.read(authControllerProvider.notifier).signOut();
 }
 
-/// "Good morning" by the phone's clock.
-String greeting(AppLocalizations l) {
-  final hour = clock.now().hour;
-  if (hour < 12) return l.greetingMorning;
-  if (hour < 17) return l.greetingAfternoon;
-  return l.greetingEvening;
-}
-
 /// The tabs of each app, from the prototype (docs/design/prototype.dc.html):
 /// five per flavour, the first always home.
 List<AisDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
@@ -227,32 +220,8 @@ List<AisDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
           selectedIcon: Icons.forum_rounded,
         ),
       ],
-      Flavor.learn => [
-        AisDestination(
-          id: 'home',
-          label: l.navHome,
-          icon: Icons.home_outlined,
-          selectedIcon: Icons.home_rounded,
-        ),
-        AisDestination(
-          id: 'explore',
-          label: l.navExplore,
-          icon: Icons.explore_outlined,
-          selectedIcon: Icons.explore_rounded,
-        ),
-        AisDestination(
-          id: 'shorts',
-          label: l.navShorts,
-          icon: Icons.slow_motion_video_outlined,
-          selectedIcon: Icons.slow_motion_video_rounded,
-        ),
-        AisDestination(
-          id: 'you',
-          label: l.navYou,
-          icon: Icons.person_outline_rounded,
-          selectedIcon: Icons.person_rounded,
-        ),
-      ],
+      // The Learn app's tabs are its own (apps/learn_app, S4-MOB-07).
+      Flavor.learn => const [],
     };
 
 /// Which backlog item builds a tab that is not here yet, and its picture.

@@ -2,27 +2,24 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'auth/sign_in_screen.dart';
+import 'package:ai_school_mobile_core/auth/sign_in_screen.dart';
 import 'chat/chat_routes.dart';
-import 'flavor.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
 import 'gallery/gallery_screen.dart';
 import 'home/homes.dart';
-import 'learn/course_screen.dart';
-import 'learn/learn_routes.dart';
-import 'learn/lesson_screen.dart';
-import 'learn/store_screen.dart';
-import 'learn_app/learn_app_routes.dart';
-import 'learn_app/learn_home.dart';
-import 'learn_app/learn_sign_in.dart';
-import 'learn_app/welcome_screen.dart';
+import 'package:ai_school_mobile_core/learn/course_screen.dart';
+import 'package:ai_school_mobile_core/learn/learn_routes.dart';
+import 'package:ai_school_mobile_core/learn/lesson_screen.dart';
+import 'package:ai_school_mobile_core/learn/store_screen.dart';
 import 'parent/parent_routes.dart';
-import 'push/notification_settings_screen.dart';
+import 'package:ai_school_mobile_core/push/notification_settings_screen.dart';
 import 'student/student_routes.dart';
-import 'sync/needs_attention.dart';
-import 'sync/sync_debug_screen.dart';
+import 'package:ai_school_mobile_core/sync/needs_attention.dart';
+import 'package:ai_school_mobile_core/sync/sync_debug_screen.dart';
 import 'teacher/teacher_routes.dart';
-import 'theme/ais_tokens.dart';
-import 'ui/kit.dart';
+import 'crew/crew_screen.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 
 /// Whether anybody is signed in, as far as routing cares.
 enum AuthStatus {
@@ -48,7 +45,8 @@ const String debugSyncPath = '/debug/sync';
 /// to the teacher's register cannot open in the parent app. The screens
 /// arrive with S3-MOB-06/07/08.
 ///
-/// The course store (S3-MOB-12) is in the parent, student and learning apps.
+/// The course store (S3-MOB-12) is in the parent and student apps; the Learn
+/// app is a project of its own (apps/learn_app, S4-MOB-07).
 /// Not the teacher's: a teacher's courses are the console's authoring screens.
 ///
 /// Signed out, every route leads to sign-in; signed in, sign-in leads home.
@@ -69,16 +67,9 @@ GoRouter buildRouter(
       if (gallery && at == galleryPath) return null;
       return switch (status()) {
         AuthStatus.unknown => at == '/starting' ? null : '/starting',
-        // The learning app greets before it asks; the others go straight to
-        // asking.
-        AuthStatus.signedOut =>
-          at == '/sign-in' || (flavor == Flavor.learn && at == '/welcome')
-              ? null
-              : (flavor == Flavor.learn ? '/welcome' : '/sign-in'),
+        AuthStatus.signedOut => at == '/sign-in' ? null : '/sign-in',
         AuthStatus.signedIn =>
-          at == '/sign-in' || at == '/starting' || at == '/welcome'
-              ? '/'
-              : null,
+          at == '/sign-in' || at == '/starting' ? '/' : null,
       };
     },
     routes: [
@@ -89,26 +80,8 @@ GoRouter buildRouter(
       ),
       GoRoute(
         path: '/sign-in',
-        builder: (context, state) => flavor == Flavor.learn
-            ? LearnSignInScreen(
-                // A new key per mode, so switching forms starts the right one.
-                key: ValueKey(state.uri.queryParameters['returning']),
-                returning: state.uri.queryParameters['returning'] == '1',
-              )
-            : SignInScreen(flavor: flavor),
+        builder: (context, state) => SignInScreen(flavor: flavor),
       ),
-      if (flavor == Flavor.learn) ...[
-        GoRoute(
-          path: '/welcome',
-          builder: (context, state) => const WelcomeScreen(),
-        ),
-        // A link to a tab (S4-MOB-02) lands on the one home page with that
-        // tab chosen, rather than a second home stacked on the first.
-        for (final tab in learnTabs.skip(1))
-          GoRoute(path: '/$tab', redirect: (context, state) => '/?tab=$tab'),
-        // Purchases, family, linked schools, privacy (S3-MOB-21).
-        ...openLearnerAppRoutes(),
-      ],
       GoRoute(
         path: '/starting',
         builder: (context, state) => _Starting(flavor: flavor),
@@ -117,11 +90,11 @@ GoRouter buildRouter(
       if (flavor == Flavor.parent) ...parentRoutes(),
       if (flavor == Flavor.student) ...studentRoutes,
       if (flavor == Flavor.teacher) ...teacherRoutes,
-      // The learning app lists no school routes at all: a deep link to a
-      // register, a fee or a bus cannot open in it.
+      // Bus crew mode (S4-MOB-14): drivers and attendants are staff, in the
+      // teacher app.
+      if (flavor == Flavor.teacher) ...crewRoutes,
       ...learnRoutes(flavor),
-      // School chat is a school's: not in the learning app's table.
-      if (flavor != Flavor.learn) ...chatRoutes(flavor),
+      ...chatRoutes(flavor),
       if (gallery)
         GoRoute(
           path: galleryPath,
@@ -177,7 +150,8 @@ Widget _home(Flavor flavor, {String? tab}) => switch (flavor) {
   Flavor.parent => const ParentHome(),
   Flavor.student => const StudentHome(),
   Flavor.teacher => const TeacherHome(),
-  Flavor.learn => LearnHome(tab: tab),
+  // The Learn app is apps/learn_app (S4-MOB-07); this project has no learn flavor to build.
+  Flavor.learn => throw StateError('The Learn app is apps/learn_app.'),
 };
 
 /// The moment at launch while the stored session is read: the app's own ink

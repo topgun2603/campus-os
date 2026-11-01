@@ -120,6 +120,24 @@
       "owner": "Gowtham",
       "resolved": true,
       "chose": "One leg - every rupee settles to the school's own linked account. See docs/adr/0009-one-settlement-leg.md. No vendor leg and no platform leg: the platform is billed outside the payment rail, and money a school holds for somebody else is a ledger liability rather than a settlement destination."
+    },
+    {
+      "id": "DEC-09",
+      "blocks_slice": 4,
+      "question": "Which pupils must be handed to a verified collector at drop-off, and may older pupils walk home alone?",
+      "assumed": "LKG to class 5 always need a verified handover; class 6 and above alight with one tap when a parent has given walk-home consent.",
+      "owner": "Gowtham",
+      "resolved": false,
+      "notes": "Gates S4-TRA-05. Asked 2026-10-31 alongside the handover design; a school may want to set its own cut-off."
+    },
+    {
+      "id": "DEC-10",
+      "blocks_slice": 4,
+      "question": "What does each product cost per student, and what does each optional module add?",
+      "assumed": "Each product has a per-student monthly base covering its core modules; each optional module (Examinations, Accounts, Library, Inventory, Hostel, Events, Sports) adds its own per-student price; switching one off removes it from the next invoice. Prices are entered by the operator, not fixed in code.",
+      "owner": "Gowtham",
+      "resolved": false,
+      "notes": "ADR-0029. Gates nothing to build, since prices are data; it decides what the console shows by default and what the first invoices say."
     }
   ],
   "items": [
@@ -1894,8 +1912,8 @@
       "id": "S3-MOB-14",
       "slice": 3,
       "area": "MOB",
-      "days": 3,
-      "title": "The course store, the rest: open learners, pupils, the course discussion, and lessons that are not video",
+      "days": 2,
+      "title": "The course store in the school apps, the rest: the course discussion, and a pupil's own progress and lesson locks",
       "deps": [
         "S3-MOB-12",
         "S3-API-18",
@@ -1903,7 +1921,7 @@
         "S3-API-16",
         "S3-API-17"
       ],
-      "notes": "What S3-MOB-12 could not build because the API refuses it today. S3-MOB-12 ships browse, search by class and subject, the price from the listing, buying through Razorpay's sheet with the server's word on whether it was paid, the video lesson player with an offline progress queue, and the selected child's course progress on the parent home - for a parent at a school, though the server refuses that parent's progress packets until S3-API-15, so they wait on the phone. Left: move the store onto S3-API-18's catalogue; record a pupil's own progress and enforce lesson locks from per-lesson progress (S3-API-15); the open learner's store (S3-API-16); the course discussion, reusing the chat thread with its offline send queue and report button (S3-API-17); notes, packs and checkpoints in the player (a PDF viewer, and the checkpoint questions, which have no endpoint yet); and putting the progress queue onto the general outbox when S3-MOB-04 lands."
+      "notes": "What S3-MOB-12 could not build because the API refuses it today. S3-MOB-12 ships browse, search by class and subject, the price from the listing, buying through Razorpay's sheet with the server's word on whether it was paid, the video lesson player with an offline progress queue, and the selected child's course progress on the parent home - for a parent at a school, though the server refuses that parent's progress packets until S3-API-15, so they wait on the phone. Left: move the store onto S3-API-18's catalogue; record a pupil's own progress and enforce lesson locks from per-lesson progress (S3-API-15); the open learner's store (S3-API-16); the course discussion, reusing the chat thread with its offline send queue and report button (S3-API-17); notes, packs and checkpoints in the player (a PDF viewer, and the checkpoint questions, which have no endpoint yet); and putting the progress queue onto the general outbox when S3-MOB-04 lands. Re-scoped by META-82 (2026-10-31): later items built most of this - the catalogue and the open learner's store (S3-MOB-21), text, quiz, assignment and file lessons (S4-MOB-09), doubts on a course one holds in the Learn app (S4-MOB-10), and checkpoint scores through the outbox (learn_outbox.dart). What is left is the school apps' side only: the course discussion card in the student and parent apps is still drawn disabled naming S3-API-17, which has shipped - wire it to the course channel, reusing the chat thread with its offline send queue and report button; and confirm a pupil records their own progress and that lessons lock until the previous one is done, from per-lesson progress. That makes it school integration, built after the LMS stands on its own (META-79 order)."
     },
     {
       "id": "S2-WEB-13",
@@ -2428,11 +2446,11 @@
       "slice": 4,
       "area": "TRA",
       "days": 5,
-      "title": "EMQX ingestion, Redis geo store, SSE fan-out to parent apps",
+      "title": "Trips and live bus positions: the crew phone posts fixes over HTTPS, Redis holds the newest, parents stream it",
       "deps": [
         "S4-TRA-01"
       ],
-      "notes": "Re-scoped by ADR-0026 (owner 2026-10-30): the tracker is the crew's phone or iPad (S4-MOB-14), posting positions over HTTPS; no EMQX and no GPS device until a school brings devices. Redis geo store and SSE fan-out to parents stay."
+      "notes": "Re-scoped by ADR-0026 (owner 2026-10-30): the tracker is the crew's phone or iPad (S4-MOB-14), posting positions over HTTPS; no EMQX and no GPS device until a school brings devices. Redis geo store and SSE fan-out to parents stay. Built 2026-10-31 (ADR-0028): trips start and end through the crew (audited, idempotent), fixes are telemetry with no audit row each and exist only inside a trip, the newest per route is in Redis with an in-process fallback, history is 90 days in Postgres (0208), and the office, the crew and a guardian read the live view or stream it as server-sent events."
     },
     {
       "id": "S4-TRA-03",
@@ -2635,8 +2653,10 @@
       "title": "Smart Transport: route select, live map, timeline, safety signals",
       "deps": [
         "S4-TRA-02",
-        "S1-WEB-03"
-      ]
+        "S1-WEB-03",
+        "S4-WEB-32"
+      ],
+      "notes": "META-83: drawn in brand.transport (S4-WEB-32) from the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner) - routes as cover cards with stops done, the live map with the stop timeline, the safety-alert panel. Built 2026-10-31: /transport/live, linked from /transport. Route chips in cover colours on the brand.transport band; the map is drawn from the route's own stops and geofences (no street tiles, so no map vendor sees where children wait), with the bus placed on the leg it is on; a stop timeline; driver, attendant and seats; and the signals the live view already carries (no fix for two minutes, over 40 km/h, not started after the first pickup). The stream reconnects with backoff and stops on a 403. Signals that need history are S4-TRA-04's."
     },
     {
       "id": "S4-API-01",
@@ -4884,7 +4904,7 @@
       "deps": [
         "S4-API-07"
       ],
-      "notes": "ADR-0026. Five products - school_erp, lms, transport, marketplace, careers - each a list of module keys kept in code beside the module list; a test fails when a module belongs to no product or to two. tenant_product_change, insert-only, in the platform tenant beside tenant_plan_change: a school holds a product from a date. app_tenant_has_module becomes (the modules of the products held, or the plan's for a school that has none yet) AND modules_enabled. A per-student monthly list price on each product; MRR is the sum and says so. A school with no product rows behaves exactly as today. Order (owner 2026-10-30, META-79): each product is finished on its own first - the LMS, then Transport - in the one codebase, database and sign-in; Marketplace and Careers after; integration with the school SaaS (S4-API-37, S4-PLT-07, S4-PAY-05) last. A product is complete when every screen the design documents give it is built, works end to end on the phone and the web, and a new customer can be set up without a developer; anything beyond that is listed for after it ships."
+      "notes": "ADR-0026. Five products - school_erp, lms, transport, marketplace, careers - each a list of module keys kept in code beside the module list; a test fails when a module belongs to no product or to two. tenant_product_change, insert-only, in the platform tenant beside tenant_plan_change: a school holds a product from a date. app_tenant_has_module becomes (the modules of the products held, or the plan's for a school that has none yet) AND modules_enabled. A per-student monthly list price on each product; MRR is the sum and says so. A school with no product rows behaves exactly as today. Order (owner 2026-10-30, META-79): each product is finished on its own first - the LMS, then Transport - in the one codebase, database and sign-in; Marketplace and Careers after; integration with the school SaaS (S4-API-37, S4-PLT-07, S4-PAY-05) last. A product is complete when every screen the design documents give it is built, works end to end on the phone and the web, and a new customer can be set up without a developer; anything beyond that is listed for after it ships. META-87 (ADR-0029): a product is a bundle of plug-in modules (S4-API-41): its core ones always, its optional ones as the school chooses."
     },
     {
       "id": "S4-PLT-07",
@@ -4896,7 +4916,7 @@
         "S4-API-37",
         "S4-PLT-01"
       ],
-      "notes": "ADR-0026. On Schools & plans: a school's products as tinted cards, add or end one from a date with a reason (audited), the student count and the monthly figure per product, MRR split by product. Ending a product lists the modules it closes and asks to acknowledge them, as plan changes do. META-79: integration phase, after the LMS and Transport are complete."
+      "notes": "ADR-0026. On Schools & plans: a school's products as tinted cards, add or end one from a date with a reason (audited), the student count and the monthly figure per product, MRR split by product. Ending a product lists the modules it closes and asks to acknowledge them, as plan changes do. META-79: integration phase, after the LMS and Transport are complete. META-87 (ADR-0029): the price is the product's per-student base plus each optional module switched on (DEC-10); S4-PLT-09 is the module tiles."
     },
     {
       "id": "S4-API-38",
@@ -4917,102 +4937,6 @@
         "S4-API-38"
       ],
       "notes": "ADR-0026. A school sold Transport or LMS alone lands on a short checklist: campuses, classes and sections, then students, guardians and staff by spreadsheet with a preview of every problem, then the product's own first step (a route; a course). Never a fee structure or a timetable. The five screen states, shadcn, screenshots against the reference look. META-79: pulled into the Transport phase; until S4-PLT-07 the operator switches a single-product school's modules on by hand."
-    },
-    {
-      "id": "S4-MOB-13",
-      "slice": 4,
-      "area": "MOB",
-      "days": 2,
-      "title": "The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else",
-      "deps": [],
-      "notes": "ADR-0026. Parent, student and teacher apps: the tabs come from /v1/me/context's modules instead of a fixed list per app. Home stays; Bus with transport, Learn with lms, Fees with the ERP's fees, Messages with chat. Goldens for an ERP school, a Transport-only school and an LMS + Transport school. META-79: pulled into the Transport phase. It reads the modules /v1/me/context already returns, so it does not wait for S4-API-37."
-    },
-    {
-      "id": "S4-MOB-14",
-      "slice": 4,
-      "area": "MOB",
-      "days": 4,
-      "title": "Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings",
-      "deps": [
-        "S4-TRA-01",
-        "S4-TRA-02",
-        "S4-MOB-13"
-      ],
-      "notes": "ADR-0026. Owner 2026-10-30: crew carry a smartphone or an iPad; no GPS device. In the teacher app, for a person on transport_crew: today's trips, Start trip, location every few seconds while the trip runs (foreground service on Android, background location on iOS, with the OS prompts explained first), board and alight per pupil at each stop, End trip. Offline: positions and boardings queue with idempotency keys and replay safely. Battery and data use measured on a real phone."
-    },
-    {
-      "id": "S4-PAY-05",
-      "slice": 4,
-      "area": "PAY",
-      "days": 4,
-      "title": "Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay",
-      "deps": [
-        "S4-API-37"
-      ],
-      "parked": {
-        "reason": "Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.",
-        "unpark_when": "The owner sends the Razorpay test keys and the platform account id."
-      },
-      "notes": "ADR-0026. The platform's revenue, not a family's money, so ADR-0009's settlement rules do not apply. On the 1st: each school's products held, students counted on the day, the per-student prices, GST on the platform's own GSTIN, an invoice PDF and a Razorpay payment link or mandate. Dunning: reminders, then a banner, never a lock-out without the operator choosing it. META-79: integration phase, after the LMS and Transport are complete."
-    },
-    {
-      "id": "S4-PUB-25",
-      "slice": 4,
-      "area": "PUB",
-      "days": 1,
-      "title": "Request a refund in My learning: says first whether it is refunded at once or goes to AI School, asks why, and shows where it stands",
-      "deps": [
-        "S4-PUB-04",
-        "S3-API-51"
-      ],
-      "notes": "Owner's LMS list, item 7 (2026-10-29); LMS phase per META-79. Built: a \"...\" menu over each paid course tile (beside its link, never inside it) with Request a refund; a dialog with the amount paid and the share watched that says before anything is sent which way it goes - inside the promise (the window and the watch limit), refunded at once to how they paid and the course stops playing; outside it, the reason it is outside and that AI School decides, not the teacher - and asks why (3 to 1000 characters; only AI School reads it). The tile then shows Refund on its way / Refund requested / Refund declined. One request per purchase. The BFF passes refundable, refundableUntil, refundRefusal, refundRequestStatus and totalPaise through, and maps 409 already, 422 never paid, 502/503 the payment provider (nothing charged). The API was already there (S3-API-51) and the Learn app already had it."
-    },
-    {
-      "id": "S4-PUB-24",
-      "slice": 4,
-      "area": "PUB",
-      "days": 3,
-      "title": "White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration",
-      "deps": [
-        "S4-API-37"
-      ],
-      "notes": "ADR-0026. A white-label customer is a tenant with a brand record: name, logo, the brand tokens' colours, a domain (verified, TLS by the host). The LMS site resolves the brand from the host it is asked on, light by default, shadcn on those tokens. Their catalogue is their own courses; the public marketplace is not shown unless they choose it."
-    },
-    {
-      "id": "S4-MOB-15",
-      "slice": 4,
-      "area": "MOB",
-      "days": 3,
-      "title": "White-label Learn app: a build per customer from configuration - name, icon, colours, API host - never a fork",
-      "deps": [
-        "S4-PUB-24"
-      ],
-      "notes": "ADR-0026. One script turns a brand record into an Android flavor and an iOS scheme (app id, name, icon, splash, tokens) and builds it; the code is the Learn app's. Each customer is its own store listing - ours or their developer account - so the item ends at a signed build and a checklist for the listing."
-    },
-    {
-      "id": "S4-WEB-23",
-      "slice": 4,
-      "area": "WEB",
-      "days": 1.5,
-      "title": "Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables",
-      "deps": [
-        "S4-API-34",
-        "S4-API-35"
-      ],
-      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The console already uses @tanstack/react-table. A reported review, doubt or comment joins the S4-API-19 queue with its course; hide or dismiss with a reason; a table of all reviews and doubts per course with the list contract's filters. Built 2026-10-29 as its own screen, /platform/community (Reviews & doubts) on the market_moderation cell, rather than inside the S4-API-19 flagged-course queue: doubts and reviews have their own APIs (S4-API-34, S4-API-35) and their own decisions (dismiss, hide the doubt or the one reply, hide or show a review), so one queue would have mixed three action sets. Reported doubts filter by status and search; reviews filter by status, stars and teacher reply with the server facets, sort by stars or date, and page. Follow-up: a per-course view and course filter (the API takes entryId)."
-    },
-    {
-      "id": "S4-PUB-23",
-      "slice": 4,
-      "area": "PUB",
-      "days": 1.5,
-      "title": "Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server",
-      "deps": [
-        "S4-PUB-22",
-        "S4-PUB-07",
-        "S4-PUB-10"
-      ],
-      "notes": "Owner 2026-10-29: \"do the sales and shorts\" (the rest of S4-PUB-22). API: GET /v1/creator/payouts/sales/courses (search, sort by sales, orders, net or title, paged) and GET /v1/creator/payouts/lines (states with counts, settled dates, sort, paged); GET /v1/creator/shorts now answers the list contract (search, states with counts, course, sort). Each is worked out in code (aggregates, a derived state), so the API filters and pages after - still the server. Website: Sales keeps its period chips and totals, with sales per course and payout lines as kit tables (prefixes c. and p.); Shorts is the kit with a poster grid by default and a table in View, polling while a clip processes. Kit gains a tile grid, a refetch interval and an optional search."
     },
     {
       "id": "S4-WEB-25",
@@ -5058,6 +4982,395 @@
         "S4-WEB-20"
       ],
       "notes": "Owner, 2026-10-28: shadcn is not followed in many places. docs/design/README.md row 13: fees, finance (invoices), certificates, audit, approvals, platform ops and sign-in still render the old components/ family (Button, Pill, Select, Screen/ScreenState, Skeleton family, DataTable/Pagination). Move each onto apps/console/src/ui (shadcn: Button, Badge, Select, Table, Tabs, Dialog, Sheet, Skeleton), delete the old components nothing draws any more, and update row 13. Also open every screen in the rail as the principal and fix any that never leaves its loading skeleton (Library did on 2026-10-28) or shows an empty page where the seeded year has data. Registered as S4-WEB-24 on 2026-10-28 and renumbered on 2026-10-30, because main had meanwhile given S4-WEB-24 to other work."
+    },
+    {
+      "id": "S4-MOB-13",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2,
+      "title": "The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else",
+      "deps": [],
+      "notes": "ADR-0026. Parent, student and teacher apps: the tabs come from /v1/me/context's modules instead of a fixed list per app. Home stays; Bus with transport, Learn with lms, Fees with the ERP's fees, Messages with chat. Goldens for an ERP school, a Transport-only school and an LMS + Transport school. META-79: pulled into the Transport phase. It reads the modules /v1/me/context already returns, so it does not wait for S4-API-37. Built 2026-10-31: each tab needs any one of its permission modules (parent Bus transport; Fees invoicing_payments or fee_payments; Learn smart_lms, learning_progress or course_purchases; Messages and Class smart_lms; teacher Attendance attendance, Library library), read from /v1/me/context through myAccessProvider and kept per person on the phone so the tabs hold offline; never known means every tab. The parent home's cards follow the same cells, so a Transport-only home asks for no register, fees or results. Goldens: tabs.erp, tabs.transport-only, tabs.lms-transport."
+    },
+    {
+      "id": "S4-MOB-14",
+      "slice": 4,
+      "area": "MOB",
+      "days": 4,
+      "title": "Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings",
+      "deps": [
+        "S4-TRA-01",
+        "S4-TRA-02",
+        "S4-MOB-13"
+      ],
+      "notes": "ADR-0026. Owner 2026-10-30: crew carry a smartphone or an iPad; no GPS device. In the teacher app, for a person on transport_crew: today's trips, Start trip, location every few seconds while the trip runs (foreground service on Android, background location on iOS, with the OS prompts explained first), board and alight per pupil at each stop, End trip. Offline: positions and boardings queue with idempotency keys and replay safely. Battery and data use measured on a real phone. Built 2026-10-31: in the teacher app, Bus duty on Today for anyone who crews a route (a driver with no class sees only it) and /crew/:routeId. Start trip queues Start; positions come from geolocator (Android foreground service with its notification, iOS background location) every 5 s or 15 m and are queued every 10 s, merged into a batch still waiting; End sends what is held, then End. A trip, its positions and End are one outbox entity, so they land in order; every later entry carries what Start sent, and the trip id comes from the accepted Start or from sending Start again, which the server answers with the same trip. Boardings and drops per pupil, each with its own key and the bus's last position. Our explainer before the system prompt; the settings when refused for good. A running trip is kept on the phone and resumes on reopening. English, Hindi and Tamil. Battery and data on a real phone are S4-MOB-19."
+    },
+    {
+      "id": "S4-PAY-05",
+      "slice": 4,
+      "area": "PAY",
+      "days": 4,
+      "title": "Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay",
+      "deps": [
+        "S4-API-37"
+      ],
+      "parked": {
+        "reason": "Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.",
+        "unpark_when": "The owner sends the Razorpay test keys and the platform account id."
+      },
+      "notes": "ADR-0026. The platform's revenue, not a family's money, so ADR-0009's settlement rules do not apply. On the 1st: each school's products held, students counted on the day, the per-student prices, GST on the platform's own GSTIN, an invoice PDF and a Razorpay payment link or mandate. Dunning: reminders, then a banner, never a lock-out without the operator choosing it. META-79: integration phase, after the LMS and Transport are complete. META-87 (ADR-0029): the invoice lists each optional module held in the month as its own line, so switching one off shows on the next invoice."
+    },
+    {
+      "id": "S4-PUB-25",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1,
+      "title": "Request a refund in My learning: says first whether it is refunded at once or goes to AI School, asks why, and shows where it stands",
+      "deps": [
+        "S4-PUB-04",
+        "S3-API-51"
+      ],
+      "notes": "Owner's LMS list, item 7 (2026-10-29); LMS phase per META-79. Built: a \"...\" menu over each paid course tile (beside its link, never inside it) with Request a refund; a dialog with the amount paid and the share watched that says before anything is sent which way it goes - inside the promise (the window and the watch limit), refunded at once to how they paid and the course stops playing; outside it, the reason it is outside and that AI School decides, not the teacher - and asks why (3 to 1000 characters; only AI School reads it). The tile then shows Refund on its way / Refund requested / Refund declined. One request per purchase. The BFF passes refundable, refundableUntil, refundRefusal, refundRequestStatus and totalPaise through, and maps 409 already, 422 never paid, 502/503 the payment provider (nothing charged). The API was already there (S3-API-51) and the Learn app already had it."
+    },
+    {
+      "id": "S4-PUB-24",
+      "slice": 4,
+      "area": "PUB",
+      "days": 3,
+      "title": "White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration",
+      "deps": [
+        "S4-PUB-08"
+      ],
+      "notes": "ADR-0026. A white-label customer is a tenant with a brand record: name, logo, the brand tokens' colours, a domain (verified, TLS by the host). The LMS site resolves the brand from the host it is asked on, light by default, shadcn on those tokens. Their catalogue is their own courses; the public marketplace is not shown unless they choose it. META-82 (2026-10-31): no longer waits on S4-API-37. A white-label customer is an LMS on its own, not a school holding products; the brand record and the host lookup need nothing from products, and a tenant with no product rows behaves as today. The owner's order (META-79) is the LMS on its own first and school integration last, and S4-API-37 is integration - the edge would have held white-label behind it. It builds on the Tailwind marketplace site (S4-PUB-08)."
+    },
+    {
+      "id": "S4-MOB-15",
+      "slice": 4,
+      "area": "MOB",
+      "days": 3,
+      "title": "White-label Learn app: a build per customer from configuration - name, icon, colours, API host - never a fork",
+      "deps": [
+        "S4-PUB-24"
+      ],
+      "notes": "ADR-0026. One script turns a brand record into an Android flavor and an iOS scheme (app id, name, icon, splash, tokens) and builds it; the code is the Learn app's. Each customer is its own store listing - ours or their developer account - so the item ends at a signed build and a checklist for the listing."
+    },
+    {
+      "id": "S4-PLT-08",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "White-label brands in the platform console: create, colour, domain and its TXT proof, pause",
+      "deps": [
+        "S4-PUB-24",
+        "S4-PLT-06"
+      ],
+      "notes": "Registered by META-85 (2026-10-31). S4-PUB-24 shipped the API (/v1/platform/brands, the white_label cell, migration 0210) and no screen, so setting up a white-label customer means calling the API by hand - and a product is complete only when a new customer can be set up without a developer (META-79). A 'White-label brands' entry in the Learn marketplace pillar, on white_label: the brands with whether each is live; a form for a seller (picked by their marketplace name), name, https logo, the four colours with a live preview of the site's header and call to action and the API's contrast refusal shown in its words; the domain and the TXT record to add, copyable, with a Check button (POST verify) whose 422 names the record; show marketplace; pause and resume. R reads, A writes; five screen states; console design rules; seen in a browser at desktop and phone width."
+    },
+    {
+      "id": "S4-API-40",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "The open catalogue takes a brand: a white-label app lists its own seller's courses only",
+      "deps": [
+        "S4-PUB-24"
+      ],
+      "notes": "Registered by META-85 (2026-10-31). The LMS site scopes the marketplace catalogue by brand (S4-PUB-24, ?brand=<host>), but the Learn app reads the open catalogue (/v1/open/courses and the course, lesson and shorts reads behind it), which takes none - so a white-label build (S4-MOB-15) lists the whole marketplace and its shorts. Accept the same brand (its proven domain) on the open catalogue's reads, scoped exactly as MarketService is through BrandsService.scope: another seller's course 404, categories counted over the brand, shorts empty unless the brand shows the marketplace. Purchases, seats and progress are untouched: a learner keeps what they bought wherever they bought it. Tests: scoped and unscoped lists, another seller's course refused, an unproven or paused brand is the marketplace, cross-tenant zero rows."
+    },
+    {
+      "id": "S4-MOB-18",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "A white-label Learn app sends its brand: its catalogue, explore and shorts are the customer's",
+      "deps": [
+        "S4-API-40",
+        "S4-MOB-15"
+      ],
+      "notes": "Registered by META-85 (2026-10-31). Builds on S4-API-40. The white-label build's brands/<key>.json already carries the brand's domain; pass it as AIS_BRAND_HOST and send it with every open catalogue read (the open gateway), so explore, search and the home shelves list the customer's courses. A brand that lists only its own hides the Shorts tab, as the LMS site hides Shorts. The Learn app itself sends nothing and is unchanged. Tests through the open gateway's fakes; the white-label goldens rendered with a brand file."
+    },
+    {
+      "id": "S4-MOB-22",
+      "slice": 4,
+      "area": "MOB",
+      "days": 4,
+      "title": "The Learn app redesigned compact and modern: a real top bar, room for the phone's buttons, a smaller type scale that fits Tamil, a pinned lesson player",
+      "deps": [
+        "S4-MOB-07"
+      ],
+      "notes": "Owner, 2026-11-01, on the phone: inner screens show a floating back button and an empty top bar; buttons sit on the phone's own navigation (Android 16 draws edge to edge, 3-button nav); type is so large that two or three words fill the screen, in Tamil too; buttons are oversized and badly aligned ('Buy · amount' - why the dot); a lesson tap rises the page up; the top bar and the hero must stay while the rest scrolls; 'a 2010 design, I could not sell this app'. Fix at the root, for every Learn screen: a top bar with back, title and actions on every inner page; bottom bars clear of the system navigation; a compact Learn type scale (page 22, section 17, card 15, body 14) that steps down for Tamil and wraps rather than grows; 48dp buttons, 12-16 radii, light shadows; the platform's own page transition; the course page with a pinned top bar, a short cover and a price-and-Buy-now bar; the lesson page with the top bar and the player pinned and the lessons scrolling under them. Pass 1: the foundations, the course and lesson pages, installed on the owner's phone for review; pass 2: every other Learn screen. Seen on the phone and in English, Hindi and Tamil goldens at 360dp."
+    },
+    {
+      "id": "S4-WEB-23",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables",
+      "deps": [
+        "S4-API-34",
+        "S4-API-35"
+      ],
+      "notes": "Owner request 2026-10-29: \"pupils will ask doubts, and reviews and comments - mapped against each course; everything paginated, filtered with TanStack with full customization.\" The console already uses @tanstack/react-table. A reported review, doubt or comment joins the S4-API-19 queue with its course; hide or dismiss with a reason; a table of all reviews and doubts per course with the list contract's filters. Built 2026-10-29 as its own screen, /platform/community (Reviews & doubts) on the market_moderation cell, rather than inside the S4-API-19 flagged-course queue: doubts and reviews have their own APIs (S4-API-34, S4-API-35) and their own decisions (dismiss, hide the doubt or the one reply, hide or show a review), so one queue would have mixed three action sets. Reported doubts filter by status and search; reviews filter by status, stars and teacher reply with the server facets, sort by stars or date, and page. Follow-up: a per-course view and course filter (the API takes entryId)."
+    },
+    {
+      "id": "S4-PUB-23",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1.5,
+      "title": "Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server",
+      "deps": [
+        "S4-PUB-22",
+        "S4-PUB-07",
+        "S4-PUB-10"
+      ],
+      "notes": "Owner 2026-10-29: \"do the sales and shorts\" (the rest of S4-PUB-22). API: GET /v1/creator/payouts/sales/courses (search, sort by sales, orders, net or title, paged) and GET /v1/creator/payouts/lines (states with counts, settled dates, sort, paged); GET /v1/creator/shorts now answers the list contract (search, states with counts, course, sort). Each is worked out in code (aggregates, a derived state), so the API filters and pages after - still the server. Website: Sales keeps its period chips and totals, with sales per course and payout lines as kit tables (prefixes c. and p.); Shorts is the kit with a poster grid by default and a table in View, polling while a clip processes. Kit gains a tile grid, a refetch interval and an optional search."
+    },
+    {
+      "id": "S4-WEB-32",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Transport's own look: brand.transport tokens - a deep-blue band and school-bus orange, measured for contrast",
+      "deps": [],
+      "notes": "META-83, owner 2026-10-31: \"it should have the LMS kind of style but in different colors\". The shape of brand.learn - hero gradient, one call-to-action colour, a highlight, six covers, the larger corners and the tinted shadow - in Transport's colours: band #0E2F7A to #1F57D6, call to action #FF8A1F with dark ink #2B1400 (never as text on white), canvas #F2F6FF, six route covers (blue, orange, teal, violet, rose, green). Every pair measured in packages/tokens/test the way brand.learn's are, dark values included. Transport screens read it in the console and the Flutter apps; the rest of the console keeps its accent (S4-WEB-29). Mockups of every transport screen: the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner)."
+    },
+    {
+      "id": "S4-TRA-05",
+      "slice": 4,
+      "area": "TRA",
+      "days": 2.5,
+      "title": "Drop-off handover: a young pupil goes only to a verified collector - by code, photo, a phone call to the parent, or stays on the bus",
+      "deps": [
+        "S4-TRA-01"
+      ],
+      "blocked_by_decision": "DEC-09",
+      "notes": "META-83, owner 2026-10-31: \"some times parent wont bring mobile\". Per pupil, the authorised collectors a parent adds (name, relation, photo) and a 4-digit handover code per term, printed on each collector's bus pass card and shown in the parent app. An alight records how it was verified: code (checked by the server, attempts limited), photo (the collector picked, an optional handover photo), call (the crew dials the parent with the phone's own dialler; the app records whom, when and where - no voice provider, owner 2026-10-31), or kept on bus, which raises S4-TRA-04's unclaimed-child signal. Never an unverified handover. Which pupils need it is DEC-09. Every alight writes audit_event; offline alights carry idempotency keys. Tests: wrong code, another tenant's pupil, a collector removed mid-term, a replayed alight."
+    },
+    {
+      "id": "S4-TRA-06",
+      "slice": 4,
+      "area": "TRA",
+      "days": 1.5,
+      "title": "Pre-trip check: the crew ticks the bus's safety list before Start trip, and a failed item lands on the transport desk",
+      "deps": [
+        "S4-TRA-01"
+      ],
+      "notes": "META-83. Per vehicle per trip: tyres and brakes, first-aid box, fire extinguisher, speed governor, CCTV, woman attendant on board, an optional photo of the empty bus. The list is the school's: a preset from the school-bus safety guidelines, editable per school. A failed item does not stop the trip but alerts the desk; the fleet screen counts results per item. Audited, offline-safe."
+    },
+    {
+      "id": "S4-TRA-07",
+      "slice": 4,
+      "area": "TRA",
+      "days": 2,
+      "title": "Not riding today and stop changes: a parent tells the bus, the crew's list follows, the transport desk approves a new stop",
+      "deps": [
+        "S4-TRA-01"
+      ],
+      "notes": "META-83. Not riding: per pupil, a date or range, morning, evening or both, an optional reason; takes effect at once with no approval; the crew's stop list shows it and no missed-bus signal fires. Stop change: from a date or on recurring days (Fridays only), to a stop on the same or another route; the desk approves or rejects with a reason, seeing the seats left on the target route; an approved change moves the assignment from that date. The parent is notified either way. Audited."
+    },
+    {
+      "id": "S4-TRA-08",
+      "slice": 4,
+      "area": "TRA",
+      "days": 2,
+      "title": "Compliance register: vehicle and crew papers with expiry dates, reminded 30, 15 and 7 days ahead, and a service and fuel log",
+      "deps": [
+        "S4-TRA-01",
+        "S4-API-21"
+      ],
+      "notes": "META-83. Vehicle: fitness certificate, insurance, PUC, permit, road tax, each with a scan and an expiry. Crew: driving licence (drivers), police verification, medical, first-aid training. Reminders to the transport desk at 30, 15 and 7 days and on the day; an expired fitness certificate or licence is flagged on route assignment (a warning, not a block - the school decides). Per vehicle: odometer, fuel and service entries, next service by km or date, cost per km. Scans under the tenant's storage prefix. Audited."
+    },
+    {
+      "id": "S4-MOB-16",
+      "slice": 4,
+      "area": "MOB",
+      "days": 3,
+      "title": "Crew mode, the rest: the pre-trip check and the drop-off handover on the crew's phone, in the school's language and English",
+      "deps": [
+        "S4-MOB-14",
+        "S4-TRA-05",
+        "S4-TRA-06",
+        "S4-WEB-32"
+      ],
+      "notes": "META-83. Builds on S4-MOB-14. The pre-trip check before Start trip; at each stop a handover sheet with four tabs - Code, Photo, Call (tel: to the parent, then the next collector), No one (keep on bus) - ending in Handed over, Parent said yes or Keep on bus. 48px targets, labels in the school's language with English beneath. Everything queues offline with idempotency keys. Five screen states; goldens per tab. Design: the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner)."
+    },
+    {
+      "id": "S4-MOB-17",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2.5,
+      "title": "Parent Bus tab: the live bus, minutes to the child's stop, today's boardings, and a bus card on Home",
+      "deps": [
+        "S4-TRA-02",
+        "S4-MOB-13",
+        "S4-WEB-32"
+      ],
+      "notes": "META-83. Replaces S3-MOB-06's basic Bus tab with the canvas design in brand.transport: minutes and stops to the pupil's stop from S4-TRA-02's stream, a small live map, today's events, the handover code with \"no phone? it's on your bus pass card\", the Not riding sheet and the Change stop request (S4-TRA-07). Offline shows the last position with its time. Five screen states. Design: the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner). Also a bus card on the parent home (minutes to the stop): since S4-MOB-13 a Transport-only parent's home holds only the child and notices. META-86 (2026-11-01): split. This item is what S4-TRA-02 already serves - the live view and stream for a pupil (GET /v1/transport/students/{id}/live and /stream), the pupil's stop and today's boardings (GET /v1/transport/students/{id}) - so it no longer waits for S4-TRA-05 and S4-TRA-07. The handover code, the Not riding sheet and Change stop moved to S4-MOB-21. Built 2026-11-01: the Bus tab leads with one answer in the brand.transport band - minutes to the stop (straight-line distance, a 1.3 road factor, the bus's speed with a 15 km/h floor), at the stop, on the bus, dropped, or not on the road with the next pickup or drop - then the stop and today's boardings. Live by server-sent events read through the app's dio (so the token rides along), the last view kept while a dropped stream reconnects with backoff, a stale fix said to be old, and no bus at all between trips. The same answer leads Home for a child who rides. Five states; English, Hindi, Tamil."
+    },
+    {
+      "id": "S4-WEB-33",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "The transport desk in the console: parents' requests and the compliance register, in Transport's look",
+      "deps": [
+        "S4-TRA-07",
+        "S4-TRA-08",
+        "S4-WEB-32",
+        "S4-WEB-13"
+      ],
+      "notes": "META-83. Requests: stop changes with the target route's seats left, approve or reject with a reason; today's not-riding counts per route. Fleet and compliance: a card per vehicle with its papers coloured by expiry, crew papers, pre-trip results per item (S4-TRA-06), upload a renewal. Five screen states, shadcn, screenshots against the owner's Smart Transport UI canvas (claude.ai/artifact/UZECri5cf4BS5YvhJwD25b, private to the owner)."
+    },
+    {
+      "id": "S4-MOB-19",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Crew mode on a real phone: battery and data over a real route, and per-app iOS location settings",
+      "deps": [
+        "S4-MOB-14"
+      ],
+      "notes": "Registered by S4-MOB-14, whose item asked for battery and data use measured on a real phone; that needs a trip driven with the API reachable from the phone, which a desk session could not do. On the owner's Android (and an iPhone when one is at hand): a 45-minute trip with the screen off, battery drop and mobile data used, the foreground notification, and the OS killing nothing; tune the 5 s / 15 m sampling and the 10 s batching from what is seen. Also: the three school apps share one iOS Info.plist, so the background location mode and its strings reach the parent and student builds too; give them per-flavour plists or build settings before an App Store submission, or review will ask why a parent app tracks location."
+    },
+    {
+      "id": "S4-MOB-20",
+      "slice": 4,
+      "area": "MOB",
+      "days": 0.5,
+      "title": "A redesigned top bar on every pushed screen: the app's dark colour, a smaller white title, a plain back arrow, a shorter bar",
+      "deps": [],
+      "notes": "Owner 2026-10-31: \"redesign the app top bar, make the text a little smaller\". AisAppBar (packages/mobile_core/lib/ui/shell.dart), used by every pushed screen in the three school apps: title from the 18px title step to the 16px subtitle step, the back button a plain arrow in its 48dp target rather than a bordered disc, the bar 56 rather than 60 tall (tokens mobile.layout.appBar). Then (owner, same day) \"give a different colour\": of three offered - the app's dark colour, a pale tint, a white bar - the app's dark colour, as its home header, with a white title and arrow and light status-bar icons. Goldens regenerated for Windows and Linux."
+    },
+    {
+      "id": "S4-MOB-21",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1.5,
+      "title": "Parent Bus tab, the rest: the drop-off code, Not riding today and Change stop",
+      "deps": [
+        "S4-MOB-17",
+        "S4-TRA-05",
+        "S4-TRA-07"
+      ],
+      "notes": "META-86: split from S4-MOB-17 so the live Bus tab could ship before the APIs these need. The handover code with \"no phone? it's on your bus pass card\" (S4-TRA-05), the Not riding sheet - days, morning, evening or both, a reason - and the Change stop request (S4-TRA-07), in brand.transport, from the owner's Smart Transport canvas. Five screen states; offline queues the request with an idempotency key."
+    },
+    {
+      "id": "S4-API-41",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "The plug-in module catalogue: fourteen modules, their permission keys, product, core or optional, and dependencies",
+      "deps": [
+        "S4-API-37"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). The table in ADR-0029 as code beside the module list: each plug-in module names its permission keys, its product, whether it is core, and what it needs (Store and Hostel need Accounts when fees are collected through us; Examinations needs Academics). GET /v1/platform/modules for the console. A test fails when a permission key belongs to no plug-in module or to two, and when a dependency names a module that does not exist."
+    },
+    {
+      "id": "S4-API-42",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Switch a school's optional modules on or off from a date: audited, dependencies enforced, nothing deleted",
+      "deps": [
+        "S4-API-41"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Replaces writing tenant.modules_enabled from migrations. The operator switches an optional module of a product the school holds, from a date, with a reason; insert-only history like plan changes; turning off a module another one needs is refused with which one. Switching off hides and gates, never deletes. A school admin reads its modules and can request one (lands in the operator's queue). Cross-tenant test; every switch writes audit_event."
+    },
+    {
+      "id": "S4-API-43",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Communication is its own module: chat, notices and push move off the smart_lms cell",
+      "deps": [],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Chat is gated by smart_lms today, so a Transport-only school cannot message its parents without the LMS. A communication cell, granted by migration wherever smart_lms is held so no one loses anything; the chat, notice and push routes move to it; withdrawn_body's field mask moves with them. The mobile tab rules (school_tabs.dart) follow."
+    },
+    {
+      "id": "S4-API-44",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Background jobs, reminders, sync feeds and the dashboard skip the modules a school does not hold",
+      "deps": [
+        "S4-API-41"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). \"Not held means not loaded\" on the server: a school without Hostel runs no hostel query in the nightly jobs, no hostel feed in mobile sync, no hostel tile on the dashboard. One helper the jobs ask, tested with a school holding only Transport."
+    },
+    {
+      "id": "S4-PLT-09",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Console: a school's modules as tiles - on or off from a date, what each needs, and what it does to the price",
+      "deps": [
+        "S4-API-42",
+        "S4-PLT-07"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). On Schools & plans: the fourteen plug-in modules as tinted tiles grouped by product; core ones shown as included; optional ones switched from a date with a reason; a module another needs says so before refusing; the per-student price before and after. The school's own settings show the same tiles read-only with \"Ask for this module\". Five screen states, shadcn, screenshots."
+    },
+    {
+      "id": "S4-WEB-34",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "The console loads a module's screens only for a school that holds it",
+      "deps": [],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Code split by plug-in module (React.lazy per route group), so a school without Hostel downloads no hostel code; the rail prefetches a module's chunk on hover. Bundle size measured before and after and written in the PR; the first screen of a Transport-only school measured on a slow 3G profile."
+    },
+    {
+      "id": "S4-API-45",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Sports: teams, players and coaches, practice schedules, fixtures and results, and achievements on the pupil",
+      "deps": [
+        "S4-API-41"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). A new plug-in module under ERP, cell `sports`. Teams per campus and age group; pupils and coach staff on a team; practice slots on the school calendar; fixtures (inter-house, inter-school) with results; achievements (position, medal, certificate) that appear on the pupil's record. Every table with tenant_id and branch_id under RLS, audited, cross-tenant test."
+    },
+    {
+      "id": "S4-WEB-35",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "Sports in the console: teams, the practice week, fixtures and results, achievements",
+      "deps": [
+        "S4-API-45"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). The colourful card look (S4-WEB-20): stat cards, teams as cards, a week of practice, fixtures with results, an achievements list. Five screen states, shadcn, screenshots."
+    },
+    {
+      "id": "S4-API-46",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Inventory: stock items, purchases received, issue and return to staff or rooms, stock levels, reorder alerts, suppliers, write-offs",
+      "deps": [
+        "S4-API-41"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). A new plug-in module under ERP, cell `inventory`; inventory_asset (0106) moves here from Library. Items and categories; suppliers; a purchase received adds stock; issue to a staff member or a room and return; damaged and written-off with a reason; stock level per campus and a reorder level that raises an alert. Every movement audited; RLS; cross-tenant test."
+    },
+    {
+      "id": "S4-WEB-36",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "Inventory in the console: stock, receive, issue and return, reorder alerts, suppliers",
+      "deps": [
+        "S4-API-46"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Stat cards (items, low stock, issued out, written off this term), a TanStack stock table, receive and issue dialogs, a reorder list. Five screen states, shadcn, screenshots."
+    },
+    {
+      "id": "S4-WEB-37",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "The Learn website in the app's new design: the owner's palette, mark and illustrations, one look with the phone",
+      "deps": [
+        "S4-MOB-22"
+      ],
+      "notes": "Owner 2026-11-01: \"do the design changes for the web as well, not only the mobile\". The Learn site (apps/learn) follows docs/design/learn-app-design-system.png and docs/design/mobile-design-rules.md as the phone does since S4-MOB-22: forest #005B2A, emerald #00A651, golden #FFC107 (tokens brand.learn), the graduation-play mark in the header, the owner's illustrations on the welcome and sign-in pages, course cards with stars and lessons, the course page's Enroll button with the price in it, no dots strung between words. Tailwind + shadcn, light only (ADR-0023). Screenshot every page against the showcase."
     }
   ]
 }

@@ -16,7 +16,7 @@ import { DEMO_PASSWORD } from '../seed/demo-school';
  *   and a settlement; a bell schedule, a timetable and eight school days of
  *   attendance; an exam with marks, published; payroll and a pending leave
  *   request; a course, a library, a hostel, an event; and the roles the
- *   sandbox lacked - a group director and a platform operator.
+ *   sandbox lacked - a group director, a platform operator and an LMS operator.
  *
  * How it writes, and why:
  *
@@ -920,8 +920,13 @@ async function extraRoles(world: World, pool: Pool): Promise<void> {
     const roleId = (await client.query<{ id: string }>("SELECT id FROM role WHERE tenant_id = $1 AND key = 'platform_operator'", [platformId])).rows[0]!.id;
     const grant = await client.query('INSERT INTO role_grant (tenant_id, user_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [platformId, userId, roleId]);
     if (grant.rowCount) audit({ action: 'role_grant.created', entityType: 'user', entityId: userId, summary: 'Platform operator granted', after: { role: 'platform_operator' } });
+    // The Learn marketplace's own staff (S4-PLT-06, ADR-0025): a person of their own, who sees that section and no school.
+    const lmsUserId = await login(client, audit, platformId, { name: 'Kavya Raman', email: 'lms@platform.example' }, hash);
+    const lmsRoleId = (await client.query<{ id: string }>("SELECT id FROM role WHERE tenant_id = $1 AND key = 'lms_operator'", [platformId])).rows[0]!.id;
+    const lmsGrant = await client.query('INSERT INTO role_grant (tenant_id, user_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [platformId, lmsUserId, lmsRoleId]);
+    if (lmsGrant.rowCount) audit({ action: 'role_grant.created', entityType: 'user', entityId: lmsUserId, summary: 'LMS operator granted', after: { role: 'lms_operator' } });
   });
-  log('roles: group director and platform operator can sign in');
+  log('roles: group director, platform operator and LMS operator can sign in');
 }
 
 function printLogins(world: World): void {
@@ -934,6 +939,7 @@ function printLogins(world: World): void {
     ['Class teacher (6 A, Anna Nagar)', SLUG, teacher.teacherEmail, PASSWORD],
     ['Group director', SLUG, 'group.director@greenwood.example', PASSWORD],
     ['Platform operator', process.env['PLATFORM_SLUG'] ?? 'platform', 'operator@platform.example', PASSWORD],
+    ['LMS operator', process.env['PLATFORM_SLUG'] ?? 'platform', 'lms@platform.example', PASSWORD],
     ['Parent (mobile)', SLUG, '+9190000xxxxx, e.g. +919000010001', 'one-time code in the API log'],
     ['Pupil (mobile)', SLUG, '+91900020xxxx, Grade 10 Anna Nagar', 'one-time code in the API log'],
   ];

@@ -2,17 +2,17 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ai_school_mobile/src/api.dart';
-import 'package:ai_school_mobile/src/auth/auth_controller.dart';
-import 'package:ai_school_mobile/src/learn/learn_failure.dart';
-import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
-import 'package:ai_school_mobile/src/learn/learn_models.dart';
-import 'package:ai_school_mobile/src/learn/progress_queue.dart';
-import 'package:ai_school_mobile/src/store.dart';
-import 'package:ai_school_mobile/src/sync/local_database_host.dart';
-import 'package:ai_school_mobile/src/sync/outbox_handlers.dart';
-import 'package:ai_school_mobile/src/sync/outbox_providers.dart';
-import 'package:ai_school_mobile/src/sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/api.dart';
+import 'package:ai_school_mobile_core/auth/auth_controller.dart';
+import 'package:ai_school_mobile_core/learn/learn_failure.dart';
+import 'package:ai_school_mobile_core/learn/learn_gateway.dart';
+import 'package:ai_school_mobile_core/learn/learn_models.dart';
+import 'package:ai_school_mobile_core/learn/progress_queue.dart';
+import 'package:ai_school_mobile_core/store.dart';
+import 'package:ai_school_mobile_core/sync/local_database_host.dart';
+import 'package:ai_school_mobile_core/sync/outbox_handlers.dart';
+import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

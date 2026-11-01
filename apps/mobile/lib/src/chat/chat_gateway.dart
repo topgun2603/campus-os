@@ -4,8 +4,8 @@ import 'package:ai_school_api/ai_school_api.dart' as api;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../api.dart';
-import '../auth/auth_interceptor.dart';
+import 'package:ai_school_mobile_core/api.dart';
+import 'package:ai_school_mobile_core/auth/auth_interceptor.dart';
 import 'chat_failure.dart';
 import 'chat_models.dart';
 

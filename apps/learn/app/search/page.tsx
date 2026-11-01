@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { describe } from '../../src/seo';
+import { brandApi } from '../../src/brand';
 import { loadSearch } from '../../src/load';
 import { parseSearch } from '../../src/market';
 import { SearchView } from '../../src/views';
+import { requestBrand } from '../brand';
 import { requestStrings } from '../strings';
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
@@ -30,6 +32,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Params 
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: Params }) {
-  const [{ t }, data] = await Promise.all([requestStrings(), loadSearch(await searchParams)]);
+  // On a white-label host, the brand's own courses only (S4-PUB-24).
+  const [{ t }, brand] = await Promise.all([requestStrings(), requestBrand()]);
+  const data = await loadSearch(await searchParams, brandApi(brand));
   return <SearchView data={data} t={t} />;
 }

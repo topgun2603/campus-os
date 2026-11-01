@@ -2,7 +2,7 @@ import 'package:ai_school_api/ai_school_api.dart' as api;
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../api.dart';
+import 'package:ai_school_mobile_core/api.dart';
 import 'student_failure.dart';
 import 'student_models.dart';
 

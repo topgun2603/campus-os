@@ -1,10 +1,10 @@
 import 'package:ai_school_api/ai_school_api.dart' as api;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../api.dart';
-import '../auth/auth_interceptor.dart';
-import '../learn/learn_models.dart' show Checkout;
-import 'parent_failure.dart';
+import 'package:ai_school_mobile_core/api.dart';
+import 'package:ai_school_mobile_core/auth/auth_interceptor.dart';
+import 'package:ai_school_mobile_core/learn/learn_models.dart' show Checkout;
+import 'package:ai_school_mobile_core/parent/parent_failure.dart';
 import 'parent_models.dart';
 
 /// The API calls behind the parent's own screens (S3-MOB-06), behind an

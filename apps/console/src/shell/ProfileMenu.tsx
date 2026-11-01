@@ -39,10 +39,17 @@ export function initialsOf(name: string): string {
   return `${first}${last}`.toUpperCase() || '?';
 }
 
+/** Words in a role key that are initialisms, written as such: "lms_operator" -> "LMS operator" (S4-PLT-06). */
+const INITIALISMS = new Set(['lms']);
+
 /** "class_teacher" -> "Class teacher". The role's key until roles carry a display name of their own. */
 export function roleLabel(role: string | undefined): string | null {
   if (!role) return null;
-  const words = role.replaceAll('_', ' ').trim();
+  const words = role
+    .split('_')
+    .map((w) => (INITIALISMS.has(w) ? w.toUpperCase() : w))
+    .join(' ')
+    .trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : null;
 }
 

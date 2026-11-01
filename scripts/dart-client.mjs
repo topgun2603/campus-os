@@ -59,4 +59,4 @@ run('docker', [
 run('dart', ['pub', 'get'], OUT);
 run('dart', ['run', 'build_runner', 'build', '--delete-conflicting-outputs'], OUT);
 
-console.log('\n  contracts/dart is ready. apps/mobile can `flutter pub get`.\n');
+console.log('\n  contracts/dart is ready. apps/mobile, apps/learn_app and packages/mobile_core can `flutter pub get`.\n');

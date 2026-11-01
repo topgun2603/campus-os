@@ -27,7 +27,7 @@ import { currentContext } from '../database/tenant-context';
  */
 export const PLATFORM_MODULES = {
   network_review:
-    'Courses offered to the network: R previews one under review, read-only and time-boxed (S3-API-53)',
+    'Courses offered to the network: R reads the queue and previews one under review, read-only and time-boxed (S3-API-53); A approves and rejects (S4-PLT-06)',
   network_disputes:
     'Refund disputes on network purchases: R reads the queue, A decides - refunds or declines (S3-API-51)',
   network_commission:
@@ -54,6 +54,8 @@ export const PLATFORM_MODULES = {
     'Marketplace analytics: R reads sales, commission, refunds, signups, top courses, completion and creators\' sales, from copies in the open tenant (S4-API-18, migration 0204)',
   creator_payouts:
     'Creators’ payouts: R reads every creator’s payout lines, copied into the open tenant; A flags a line for follow-up (S4-PAY-03, migration 0172)',
+  white_label:
+    'White-label LMS brands: R reads them, A creates and changes one and checks its domain (S4-PUB-24, migration 0210)',
 } as const;
 
 export type PlatformModule = keyof typeof PLATFORM_MODULES;

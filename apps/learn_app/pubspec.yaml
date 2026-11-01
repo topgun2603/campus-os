@@ -1,0 +1,98 @@
+name: ai_school_learn
+description: >-
+  The Learn app: courses and shorts for learners, sold apart from any school.
+  Its own project, versions and releases (S4-MOB-07, ADR-0025), on
+  packages/mobile_core, which it shares with the school apps.
+publish_to: 'none'
+# Versioned on its own from here. It starts where the learn flavor of
+# apps/mobile was, so a build number never goes backwards against the
+# forced-upgrade floor (platform/app-builds/learn).
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  ai_school_mobile_core:
+    path: ../../packages/mobile_core
+  # Generated from contracts/openapi.json; `pnpm mobile:client` produces it.
+  ai_school_api:
+    path: ../../contracts/dart
+  clock: ^1.1.2
+  dio: ^5.11.1
+  flutter_riverpod: ^3.3.2
+  go_router: ^17.5.0
+
+# The local database is encrypted at rest (S3-MOB-19, DPDP): SQLite3MultipleCiphers
+# in place of plain SQLite. A build hook option, so the app sets it, not the core.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # The design system's faces, bundled from packages/mobile_core/lib/fonts
+  # (SIL OFL 1.1; the licences are registered in lib/main.dart).
+  assets:
+    # The Learn app's own icon, for its top bar (S4-MOB-22).
+    - assets/brand/learn_icon.png
+    # The owner's illustrations (docs/design/illustrations).
+    - assets/illustrations/
+    - packages/ai_school_mobile_core/fonts/OFL-PlusJakartaSans.txt
+    - packages/ai_school_mobile_core/fonts/OFL-NotoSansDevanagari.txt
+    - packages/ai_school_mobile_core/fonts/OFL-NotoSansTamil.txt
+    - packages/ai_school_mobile_core/fonts/OFL-JetBrainsMono.txt
+  fonts:
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: packages/ai_school_mobile_core/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: packages/ai_school_mobile_core/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: packages/ai_school_mobile_core/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: packages/ai_school_mobile_core/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: packages/ai_school_mobile_core/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
+    - family: Noto Sans Devanagari
+      fonts:
+        - asset: packages/ai_school_mobile_core/fonts/NotoSansDevanagari-Regular.ttf
+          weight: 400
+        - asset: packages/ai_school_mobile_core/fonts/NotoSansDevanagari-Medium.ttf
+          weight: 500
+        - asset: packages/ai_school_mobile_core/fonts/NotoSansDevanagari-SemiBold.ttf
+          weight: 600
+        - asset: packages/ai_school_mobile_core/fonts/NotoSansDevanagari-Bold.ttf
+          weight: 700
+        - asset: packages/ai_school_mobile_core/fonts/NotoSansDevanagari-ExtraBold.ttf
+          weight: 800
+    - family: Noto Sans Tamil
+      fonts:
+        - asset: packages/ai_school_mobile_core/fonts/NotoSansTamil-Regular.ttf
+          weight: 400
+        - asset: packages/ai_school_mobile_core/fonts/NotoSansTamil-Medium.ttf
+          weight: 500
+        - asset: packages/ai_school_mobile_core/fonts/NotoSansTamil-SemiBold.ttf
+          weight: 600
+        - asset: packages/ai_school_mobile_core/fonts/NotoSansTamil-Bold.ttf
+          weight: 700
+        - asset: packages/ai_school_mobile_core/fonts/NotoSansTamil-ExtraBold.ttf
+          weight: 800
+    - family: JetBrains Mono
+      fonts:
+        - asset: packages/ai_school_mobile_core/fonts/JetBrainsMono-Medium.ttf
+          weight: 500
+        - asset: packages/ai_school_mobile_core/fonts/JetBrainsMono-Bold.ttf
+          weight: 700

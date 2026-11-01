@@ -1,17 +1,17 @@
 import 'dart:convert';
 
 import 'package:ai_school_api/ai_school_api.dart' show AiSchoolApi;
-import 'package:ai_school_mobile/src/api.dart';
-import 'package:ai_school_mobile/src/sync/feed.dart';
-import 'package:ai_school_mobile/src/auth/auth_controller.dart';
-import 'package:ai_school_mobile/src/store.dart';
-import 'package:ai_school_mobile/src/sync/local_database.dart';
-import 'package:ai_school_mobile/src/sync/local_database_host.dart';
-import 'package:ai_school_mobile/src/sync/outbox.dart';
-import 'package:ai_school_mobile/src/sync/outbox_handlers.dart';
-import 'package:ai_school_mobile/src/sync/outbox_providers.dart';
-import 'package:ai_school_mobile/src/sync/sync_providers.dart';
-import 'package:ai_school_mobile/src/sync/synced_tables.dart';
+import 'package:ai_school_mobile_core/api.dart';
+import 'package:ai_school_mobile_core/sync/feed.dart';
+import 'package:ai_school_mobile_core/auth/auth_controller.dart';
+import 'package:ai_school_mobile_core/store.dart';
+import 'package:ai_school_mobile_core/sync/local_database.dart';
+import 'package:ai_school_mobile_core/sync/local_database_host.dart';
+import 'package:ai_school_mobile_core/sync/outbox.dart';
+import 'package:ai_school_mobile_core/sync/outbox_handlers.dart';
+import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/sync/synced_tables.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

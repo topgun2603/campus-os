@@ -1,6 +1,6 @@
-import 'package:ai_school_mobile/src/learn/library/library_gateway.dart';
-import 'package:ai_school_mobile/src/learn/library/library_mirror.dart';
-import 'package:ai_school_mobile/src/learn/library/library_models.dart';
+import 'package:ai_school_mobile_core/learn/library/library_gateway.dart';
+import 'package:ai_school_mobile_core/learn/library/library_mirror.dart';
+import 'package:ai_school_mobile_core/learn/library/library_models.dart';
 import 'package:ai_school_mobile/src/parent/parent_gateway.dart';
 import 'package:ai_school_mobile/src/parent/parent_mirror.dart';
 import 'package:ai_school_mobile/src/parent/parent_models.dart' as parent;

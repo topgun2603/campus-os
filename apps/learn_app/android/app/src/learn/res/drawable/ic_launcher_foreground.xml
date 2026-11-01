@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Learn app's mark (S4-MOB-22): the owner's graduation play icon, in
+     place of main/'s vector leaf. The splash (Android 12+ and before) reads
+     this, so the app opens on the same picture as its launcher icon. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/learn_icon_foreground"
+    android:filter="true"
+    android:gravity="fill" />

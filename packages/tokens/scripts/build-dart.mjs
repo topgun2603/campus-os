@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Emits the Flutter side of the design system from src/tokens.json:
- * apps/mobile/lib/src/theme/ais_tokens.dart.
+ * packages/mobile_core/lib/theme/ais_tokens.dart (shared by the school apps and
+ * the Learn app, S4-MOB-07).
  *
  * The same file build-css.mjs reads, walked the same way - keys beginning with
  * $ are documentation and skipped, and `dark` is not a group but a set of
@@ -34,7 +35,7 @@ import { ACCENT_FIELDS, darkField } from './accent-fields.mjs';
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = join(PKG, '..', '..');
-const OUT = join(ROOT, 'apps', 'mobile', 'lib', 'src', 'theme', 'ais_tokens.dart');
+const OUT = join(ROOT, 'packages', 'mobile_core', 'lib', 'theme', 'ais_tokens.dart');
 const tokens = JSON.parse(readFileSync(join(PKG, 'src', 'tokens.json'), 'utf8'));
 
 /** The groups whose values differ between light and dark. */

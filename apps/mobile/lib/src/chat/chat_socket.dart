@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
-import '../api.dart';
+import 'package:ai_school_mobile_core/api.dart';
 import 'chat_models.dart';
 
 /// What the chat socket tells the handset (README section 9). It only

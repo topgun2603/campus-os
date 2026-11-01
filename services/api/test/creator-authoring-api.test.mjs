@@ -71,8 +71,13 @@ test.before(async () => {
   );
   await auth.setPassword(id.platform, op.rows[0].id, PASSWORD);
   const role = await owner.query(
-    "INSERT INTO role (tenant_id, key, name) VALUES ($1, 'platform_operator', 'platform_operator') RETURNING id",
+    "INSERT INTO role (tenant_id, key, name) VALUES ($1, 'lms_operator', 'lms_operator') RETURNING id",
     [id.platform],
+  );
+  // Deciding a course review is asked of the cell, not the role's name (S4-PLT-06).
+  await owner.query(
+    "INSERT INTO role_permission (tenant_id, role_id, module, level) VALUES ($1, $2, 'network_review', 'A')",
+    [id.platform, role.rows[0].id],
   );
   await owner.query(
     'INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, NULL, NULL)',

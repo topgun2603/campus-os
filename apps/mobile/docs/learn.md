@@ -2,7 +2,8 @@
 
 The LMS in the three apps (S3-MOB-17): the class library, homework and
 assignments, practice, doubts and study groups, and each child's courses.
-Code: `lib/src/learn/`. Tests: `test/learn/`, goldens in
+Code: `packages/mobile_core/lib/learn/` (shared with the Learn app since
+S4-MOB-07). Tests: `test/learn/`, goldens in
 `test/golden/learn_golden_test.dart`. Read `design.md` (the kit) and
 `sync.md` (the outbox) first.
 

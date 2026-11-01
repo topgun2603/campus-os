@@ -379,6 +379,33 @@ const PATHS = {
     </>
   ),
 
+  /* An open book with a flag over it: a course someone reported. */
+  reported: (
+    <>
+      <path d="M12 7.2c-1.9-1.3-4.4-1.8-7.6-1.6v12.2c3.2-.2 5.7.3 7.6 1.6 1.9-1.3 4.4-1.8 7.6-1.6V5.6c-3.2-.2-5.7.3-7.6 1.6Zm0 0v12.2" />
+      <path d="M15 3.4v6m0-6h3.4l-.9 1.4.9 1.4H15" />
+    </>
+  ),
+
+  /* A banknote with an arrow out of it: money paid on to a creator. */
+  payouts: (
+    <>
+      <rect x="3.4" y="6.4" width="13.2" height="9.2" rx="1.6" />
+      <circle cx="10" cy="11" r="2.1" />
+      <path d="M15.4 18.4h5.2m0 0-2-2m2 2-2 2" />
+    </>
+  ),
+
+  /* A painter's palette: a white-label customer's own colours. */
+  brands: (
+    <>
+      <path d="M12 3.6a8.4 8.4 0 1 0 0 16.8c1.2 0 1.9-.8 1.9-1.7 0-1-.8-1.4-.8-2.3 0-.9.7-1.6 1.6-1.6h2.1a3.8 3.8 0 0 0 3.8-3.8c0-4.1-3.8-7.4-8.6-7.4Z" />
+      <circle cx="7.6" cy="11.4" r="1.2" />
+      <circle cx="9.8" cy="7.6" r="1.2" />
+      <circle cx="14.4" cy="7.4" r="1.2" />
+    </>
+  ),
+
   /* An ID card with a face on it: a creator, and their KYC. */
   creators: (
     <>

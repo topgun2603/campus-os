@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../auth/auth_gateway.dart';
-import '../flavor.dart';
+import 'package:ai_school_mobile_core/auth/auth_gateway.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
 import '../home/home_parts.dart';
-import '../l10n/app_localizations.dart';
-import '../ui/kit.dart';
-import 'children.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:ai_school_mobile_core/parent/children.dart';
 
 /// The parent app's header: the child it is showing, and the way to switch
 /// to another - chips on the ink for a quick tap, the name for the full list.

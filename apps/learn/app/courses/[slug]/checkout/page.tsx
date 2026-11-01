@@ -3,9 +3,11 @@ import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft, GraduationCap } from 'lucide-react';
 import { CheckoutApp } from '../../../../src/checkout/app';
 import { checkoutStrings } from '../../../../src/checkout/strings';
+import { brandApi } from '../../../../src/brand';
 import { getCourse } from '../../../../src/market';
 import { PageWrap, StateView } from '../../../../src/ui/parts';
 import { SignOutButton } from '../../../../src/auth/flows';
+import { requestBrand } from '../../../brand';
 import { currentWho } from '../../../session';
 import { requestStrings } from '../../../strings';
 
@@ -21,7 +23,9 @@ type Params = Promise<{ slug: string }>;
 export default async function CheckoutPage({ params }: { params: Params }) {
   const { slug } = await params;
   const here = `/courses/${slug}/checkout`;
-  const [{ t }, who, course] = await Promise.all([requestStrings(), currentWho(), getCourse(slug)]);
+  // Not another seller's course on a white-label host (S4-PUB-24).
+  const brand = await requestBrand();
+  const [{ t }, who, course] = await Promise.all([requestStrings(), currentWho(), getCourse(slug, brandApi(brand))]);
   if (!who) redirect(`/sign-in?next=${encodeURIComponent(here)}`);
   if (course.kind === 'notFound') notFound();
   const s = checkoutStrings();

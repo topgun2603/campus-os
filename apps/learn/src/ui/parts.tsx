@@ -16,15 +16,38 @@ import { Button } from './button.tsx';
 import { LiftLink, PressLink, Reveal, StaggerGrid, StaggerItem } from './motion.tsx';
 import { Skeleton } from './skeleton.tsx';
 
-/** The leaf mark. Drawn, not an image, so it takes the theme's colours. */
-export function Logo({ name, onDark = false }: { name: string; onDark?: boolean }) {
+/**
+ * The site's mark beside its name: Learn's graduation-play icon (the app's
+ * own, S4-WEB-37), or a white-label customer's logo. A white-label host with
+ * no logo of its own keeps the drawn leaf in its colours, never Learn's.
+ */
+export function Logo({
+  name,
+  onDark = false,
+  logoUrl = null,
+  learn = false,
+}: {
+  name: string;
+  onDark?: boolean;
+  logoUrl?: string | null;
+  /** The Learn marketplace itself, not a white-label host. */
+  learn?: boolean;
+}) {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" className="flex-none">
-        <rect width="32" height="32" rx="10" fill="var(--primary)" />
-        <path d="M9 22c0-8 6-13 14-13 0 8-5 14-13 14" fill="var(--cta)" />
-        <path d="M10 23c3-5 6-8 10-10" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" fill="none" />
-      </svg>
+      {logoUrl ? (
+        // A white-label customer's own mark (S4-PUB-24): an https address the
+        // operator entered. Decorative beside the name, which is the text.
+        <img src={logoUrl} alt="" width={32} height={32} className="size-8 flex-none rounded-[10px] object-contain" />
+      ) : learn ? (
+        <img src="/brand/learn-mark.png" alt="" width={36} height={36} className="size-9 flex-none" />
+      ) : (
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" className="flex-none">
+          <rect width="32" height="32" rx="10" fill="var(--primary)" />
+          <path d="M9 22c0-8 6-13 14-13 0 8-5 14-13 14" fill="var(--cta)" />
+          <path d="M10 23c3-5 6-8 10-10" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" fill="none" />
+        </svg>
+      )}
       <span className={cn('text-xl font-extrabold tracking-tight', onDark ? 'text-white' : 'text-foreground')}>{name}</span>
     </span>
   );

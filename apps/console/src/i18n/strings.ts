@@ -128,6 +128,151 @@ export interface ShortsReviewStrings {
   emptyAction: string;
   noThumb: string;
 }
+/** White-label brands for the LMS operator (S4-PLT-08, ADR-0026). */
+export interface BrandsStrings {
+  title: string;
+  lead: string;
+  module: string;
+  stats: { brands: string; live: string; waiting: string; paused: string };
+  statsNote: { live: string; waiting: string; paused: string };
+  col: { brand: string; seller: string; domain: string; shows: string; actions: string };
+  states: { live: string; waiting: string; noDomain: string; paused: string };
+  showsMarketplace: string;
+  showsOwn: string;
+  add: string;
+  edit: string;
+  check: string;
+  pause: string;
+  resume: string;
+  formNew: string;
+  formEdit: (name: string) => string;
+  seller: string;
+  sellerHint: string;
+  sellerPick: string;
+  sellerNone: string;
+  name: string;
+  logo: string;
+  logoHint: string;
+  colours: string;
+  colour: { primary: string; deep: string; cta: string; ink: string };
+  colourHint: { primary: string; deep: string; cta: string; ink: string };
+  domain: string;
+  domainHint: string;
+  showMarketplace: string;
+  showMarketplaceHint: string;
+  preview: string;
+  previewCta: string;
+  previewLead: string;
+  record: string;
+  recordLead: string;
+  recordName: string;
+  recordValue: string;
+  copy: string;
+  copied: string;
+  proven: (day: string) => string;
+  save: string;
+  saving: string;
+  cancel: string;
+  checking: string;
+  invalidHex: (label: string) => string;
+  nameMissing: string;
+  sellerMissing: string;
+  created: (name: string) => string;
+  saved: (name: string) => string;
+  provenNow: (domain: string) => string;
+  pausedNow: (name: string) => string;
+  resumedNow: (name: string) => string;
+  conflict: string;
+  offline: string;
+  failed: string;
+  offlineAction: string;
+  saveFailed: string;
+  emptyWhat: string;
+  emptyAction: string;
+}
+
+/** Reported courses on the marketplace (S4-WEB-17, ADR-0020). */
+export interface ReportedCoursesStrings {
+  title: string;
+  lead: string;
+  module: string;
+  filterLabel: string;
+  tabs: Record<'open' | 'actioned' | 'dismissed', string>;
+  stats: { open: string; courses: string; actioned: string; dismissed: string };
+  reasons: Record<'misleading' | 'inappropriate' | 'copyright' | 'unsafe_for_children' | 'spam' | 'other', string>;
+  sellerKind: Record<'school' | 'creator', string>;
+  entryStatus: Record<'listed' | 'under_review' | 'withdrawn' | 'delisted', string>;
+  by: (name: string) => string;
+  reported: (day: string) => string;
+  decided: (by: string, day: string) => string;
+  detailsIs: string;
+  decisionIs: string;
+  open: string;
+  detailTitle: (course: string) => string;
+  onCourse: (n: number) => string;
+  reportsLabel: string;
+  onShelf: string;
+  suspended: string;
+  history: string;
+  historyEmpty: string;
+  revision: (n: number, decision: string) => string;
+  detailFailed: string;
+  dismiss: string;
+  delist: string;
+  suspend: string;
+  cancel: string;
+  actionTitle: Record<'dismiss' | 'delist' | 'suspend', (name: string) => string>;
+  actionLead: Record<'dismiss' | 'delist' | 'suspend', string>;
+  reasonLabel: string;
+  reasonShort: string;
+  confirmLabel: Record<'delist' | 'suspend', string>;
+  confirmNeeded: string;
+  confirm: Record<'dismiss' | 'delist' | 'suspend', string>;
+  working: string;
+  done: { dismissed: string; delisted: string; suspended: (n: number) => string };
+  stale: string;
+  offline: string;
+  failed: string;
+  offlineAction: string;
+  decideFailed: string;
+  emptyWhat: Record<'open' | 'actioned' | 'dismissed', string>;
+  emptyAction: { open: string; other: string };
+}
+/** Creators' payouts, across the marketplace (S4-WEB-17, ADR-0020). */
+export interface CreatorPayoutsStrings {
+  title: string;
+  lead: string;
+  module: string;
+  filterLabel: string;
+  tabs: Record<'all' | 'failed' | 'reversed' | 'pending' | 'settled', string>;
+  stats: { attention: string; pending: string; settled: string; flagged: string };
+  statsNote: { attention: (flagged: number) => string; pending: (n: number) => string; settled: (n: number) => string };
+  states: Record<'pending' | 'settled' | 'failed' | 'reversed', string>;
+  col: { creator: string; state: string; orders: string; sales: string; commission: string; refunds: string; net: string; settled: string; follow: string };
+  statement: (name: string) => string;
+  statementLead: string;
+  statementBack: string;
+  openStatement: (name: string) => string;
+  short: (diff: string) => string;
+  ref: (ref: string) => string;
+  flagged: (by: string, day: string) => string;
+  flag: string;
+  flagTitle: (name: string) => string;
+  flagLead: string;
+  noteLabel: string;
+  noteShort: string;
+  confirmFlag: string;
+  flagging: string;
+  cancel: string;
+  done: string;
+  stale: string;
+  offline: string;
+  failed: string;
+  offlineAction: string;
+  flagFailed: string;
+  emptyWhat: Record<'all' | 'failed' | 'reversed' | 'pending' | 'settled', string>;
+  emptyAction: { all: string; filtered: string };
+}
 
 export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -862,6 +1007,9 @@ export interface Strings {
   };
   /** The platform's shorts queue (S4-WEB-21). */
   shorts: ShortsReviewStrings;
+  reported: ReportedCoursesStrings;
+  payouts: CreatorPayoutsStrings;
+  brands: BrandsStrings;
   /** Reviews and doubts, moderated by the platform (S4-WEB-23). */
   community: CommunityModerationStrings;
   /** The platform's course review queue (S3-WEB-14). */
@@ -2746,6 +2894,53 @@ export interface Strings {
       };
     };
   };
+  transportLive: {
+    title: string;
+    lead: string;
+    module: string;
+    openLive: string;
+    back: string;
+    routes: string;
+    connecting: string;
+    reconnecting: string;
+    refused: string;
+    live: string;
+    updated: (seconds: number) => string;
+    offline: string;
+    offlineLead: string;
+    failed: string;
+    emptyRoutes: string;
+    emptyRoutesLead: string;
+    openRoutes: string;
+    notRunning: string;
+    notRunningLead: string;
+    noFixYet: string;
+    toSchool: string;
+    fromSchool: string;
+    startedAt: (time: string) => string;
+    speed: (kmh: number) => string;
+    stopsTitle: string;
+    passed: string;
+    here: string;
+    next: string;
+    pickup: (time: string) => string;
+    geofence: (m: number) => string;
+    driver: string;
+    attendant: string;
+    unassigned: string;
+    seats: string;
+    riders: (riders: number, capacity: number | null) => string;
+    signalsTitle: string;
+    allClear: string;
+    stale: (minutes: number) => string;
+    staleLead: string;
+    overspeed: (kmh: number) => string;
+    overspeedLead: (limit: number) => string;
+    lateStart: (minutes: number) => string;
+    lateStartLead: string;
+    laterSignals: string;
+    mapLabel: (code: string) => string;
+  };
   transport: {
     title: string;
     lead: string;
@@ -3692,6 +3887,7 @@ const en: Strings = {
       Group: 'Group',
       Governance: 'Governance',
       Platform: 'Platform',
+      'Learn marketplace': 'Learn marketplace',
     },
     items: {
       Dashboard: 'Dashboard',
@@ -3723,6 +3919,7 @@ const en: Strings = {
       'Network commission': 'Network commission',
       'Refund disputes': 'Refund disputes',
       Creators: 'Creators',
+      'White-label brands': 'White-label brands',
       'Claude add-on': 'Claude add-on',
       'Claude add-on switch': 'Claude add-on switch',
     },
@@ -4485,6 +4682,178 @@ const en: Strings = {
     emptyWhat: { pending: 'No shorts waiting for review', listed: 'No shorts live yet', rejected: 'No rejected shorts', delisted: 'No shorts taken down', withdrawn: 'No withdrawn shorts' },
     emptyAction: 'New ones appear here as creators send them',
     noThumb: 'No thumbnail',
+  },
+  reported: {
+    title: 'Reported courses',
+    lead: 'Courses learners and parents have reported. Read the report beside the course and its review history, then dismiss it, take the course off sale, or suspend the creator. Every decision keeps your reason in the audit trail.',
+    module: 'Reported courses',
+    filterLabel: 'Show reports that are',
+    tabs: { open: 'Open', actioned: 'Acted on', dismissed: 'Dismissed' },
+    stats: { open: 'Open reports', courses: 'Courses reported', actioned: 'Acted on', dismissed: 'Dismissed' },
+    reasons: {
+      misleading: 'Misleading',
+      inappropriate: 'Inappropriate',
+      copyright: 'Copyright',
+      unsafe_for_children: 'Unsafe for children',
+      spam: 'Spam',
+      other: 'Other',
+    },
+    sellerKind: { school: 'School', creator: 'Creator' },
+    entryStatus: { listed: 'On sale', under_review: 'Under review', withdrawn: 'Withdrawn', delisted: 'Off sale' },
+    by: (name) => `by ${name}`,
+    reported: (day) => `Reported on ${day}`,
+    decided: (by, day) => `Decided by ${by} on ${day}`,
+    detailsIs: 'What the reporter saw',
+    decisionIs: 'Reason recorded',
+    open: 'Review',
+    detailTitle: (course) => course,
+    onCourse: (n) => (n === 1 ? 'The only report on this course' : `${n} reports on this course`),
+    reportsLabel: 'Reports',
+    onShelf: 'Course status',
+    suspended: 'Creator suspended',
+    history: 'Review history',
+    historyEmpty: 'No review decisions recorded for this course.',
+    revision: (n, decision) => `Revision ${n} · ${decision}`,
+    detailFailed: 'The report could not be loaded. Nothing was decided.',
+    dismiss: 'Dismiss',
+    delist: 'Take off sale',
+    suspend: 'Suspend creator',
+    cancel: 'Cancel',
+    actionTitle: {
+      dismiss: (c) => `Dismiss the report on “${c}”`,
+      delist: (c) => `Take “${c}” off sale`,
+      suspend: (n) => `Suspend ${n}`,
+    },
+    actionLead: {
+      dismiss: 'The report was not borne out. The course stays on sale.',
+      delist: 'The course leaves the catalogue. Learners who already bought it keep their access.',
+      suspend: 'Every course of theirs leaves the shelf and checkout refuses them. Money already settled stays theirs.',
+    },
+    reasonLabel: 'Reason, kept in the audit trail',
+    reasonShort: 'Write a reason of at least 3 characters.',
+    confirmLabel: {
+      delist: 'I understand this course stops selling now.',
+      suspend: 'I understand every course by this creator stops selling now.',
+    },
+    confirmNeeded: 'Tick the box to confirm.',
+    confirm: { dismiss: 'Dismiss report', delist: 'Take off sale', suspend: 'Suspend creator' },
+    working: 'Saving…',
+    done: {
+      dismissed: 'Dismissed. The course stays on sale.',
+      delisted: 'Taken off sale. Buyers keep their access.',
+      suspended: (n) => (n === 1 ? 'Suspended. 1 course left the shelf.' : `Suspended. ${n} courses left the shelf.`),
+    },
+    stale: 'Someone else decided this report first. The list is refreshed.',
+    offline: 'The reports could not be loaded: you appear to be offline.',
+    failed: 'The reports could not be loaded.',
+    offlineAction: 'You are offline. Nothing was decided.',
+    decideFailed: 'That did not go through. Nothing was decided; try again.',
+    emptyWhat: { open: 'No open reports', actioned: 'No reports acted on yet', dismissed: 'No dismissed reports' },
+    emptyAction: { open: 'See dismissed reports', other: 'Back to open reports' },
+  },
+  brands: {
+    title: 'White-label brands',
+    lead: "A customer's name, logo, colours and domain on the LMS site. Nothing is served on a domain until its TXT record proves the customer owns it.",
+    module: 'White-label brands',
+    stats: { brands: 'Brands', live: 'Live', waiting: 'Waiting for DNS', paused: 'Paused' },
+    statsNote: { live: 'Served on their domain', waiting: 'TXT record not seen yet', paused: 'Serving nothing' },
+    col: { brand: 'Brand', seller: 'Seller', domain: 'Domain', shows: 'Lists', actions: 'Actions' },
+    states: { live: 'Live', waiting: 'Waiting for DNS', noDomain: 'No domain', paused: 'Paused' },
+    showsMarketplace: 'The whole marketplace',
+    showsOwn: 'Their own courses',
+    add: 'New brand',
+    edit: 'Edit',
+    check: 'Check DNS',
+    pause: 'Pause',
+    resume: 'Resume',
+    formNew: 'A new white-label brand',
+    formEdit: (name) => `Edit ${name}`,
+    seller: 'Seller',
+    sellerHint: 'The customer, as the marketplace names them. They need a course on sale.',
+    sellerPick: 'Choose a seller',
+    sellerNone: 'No seller has a course on sale yet.',
+    name: 'Name on the site',
+    logo: 'Logo address',
+    logoHint: 'An https image address. Leave empty to use the leaf mark in their colours.',
+    colours: 'Colours',
+    colour: { primary: 'Primary', deep: 'Deep', cta: 'Call to action', ink: 'Text' },
+    colourHint: {
+      primary: 'Buttons, links, the selected tab',
+      deep: 'The hero and the footer',
+      cta: 'Enrol and Buy',
+      ink: 'Body text: must read on white',
+    },
+    domain: 'Domain',
+    domainHint: 'A host name like learn.customer.in - no https:// and no path. Changing it means proving it again.',
+    showMarketplace: 'Show the whole marketplace',
+    showMarketplaceHint: 'Off: the site lists only their own courses, with no shorts.',
+    preview: 'Preview',
+    previewCta: 'Enrol now',
+    previewLead: 'Courses from teachers who know your syllabus',
+    record: 'Prove the domain',
+    recordLead: 'Ask the customer to add this TXT record where their DNS is kept, then check it here.',
+    recordName: 'Record name',
+    recordValue: 'Value',
+    copy: 'Copy',
+    copied: 'Copied',
+    proven: (day) => `Proven on ${day}`,
+    save: 'Save',
+    saving: 'Saving…',
+    cancel: 'Cancel',
+    checking: 'Checking…',
+    invalidHex: (label) => `${label} must be a colour like #1F6FEB.`,
+    nameMissing: 'Give the brand a name.',
+    sellerMissing: 'Choose the seller this brand is for.',
+    created: (name) => `${name} was created. Its domain goes live once the TXT record is checked.`,
+    saved: (name) => `${name} was saved.`,
+    provenNow: (domain) => `${domain} is proven. The brand is live.`,
+    pausedNow: (name) => `${name} is paused: its domain shows the marketplace.`,
+    resumedNow: (name) => `${name} is serving again.`,
+    conflict: 'That seller already has a brand, or another brand has that domain.',
+    offline: 'The brands could not be loaded: you appear to be offline.',
+    failed: 'The brands could not be loaded.',
+    offlineAction: 'You are offline. Nothing was saved.',
+    saveFailed: 'That did not go through. Nothing was saved; try again.',
+    emptyWhat: 'No white-label brands yet',
+    emptyAction: 'Create the first brand',
+  },
+  payouts: {
+    title: 'Creator payouts',
+    lead: 'What each creator is owed and what reached their bank, copied from their own books after every settlement import. Failed and reversed lines come first. A flag marks a line for follow-up; it moves no money.',
+    module: 'Creator payouts',
+    filterLabel: 'Show payout lines that are',
+    tabs: { all: 'All', failed: 'Failed', reversed: 'Reversed', pending: 'On its way', settled: 'Settled' },
+    stats: { attention: 'Need follow-up', pending: 'Net on its way', settled: 'Net settled', flagged: 'Flagged' },
+    statsNote: {
+      attention: (f) => (f === 1 ? '1 already flagged' : `${f} already flagged`),
+      pending: (n) => (n === 1 ? '1 line' : `${n} lines`),
+      settled: (n) => (n === 1 ? '1 line' : `${n} lines`),
+    },
+    states: { pending: 'On its way', settled: 'Settled', failed: 'Failed', reversed: 'Reversed' },
+    col: { creator: 'Creator', state: 'State', orders: 'Sales', sales: 'Paid by learners', commission: 'Commission + GST', refunds: 'Refunds', net: 'Creator’s net', settled: 'Reached the bank', follow: 'Follow-up' },
+    statement: (name) => `Statement: ${name}`,
+    statementLead: 'Every payout line for this creator, in every state.',
+    statementBack: 'All creators',
+    openStatement: (name) => `Open ${name}’s statement`,
+    short: (diff) => `${diff} short of net`,
+    ref: (ref) => `Ref ${ref}`,
+    flagged: (by, day) => `Flagged by ${by} on ${day}`,
+    flag: 'Flag',
+    flagTitle: (name) => `Flag a payout to ${name}`,
+    flagLead: 'Say what is wrong, for whoever picks it up. Nothing is moved.',
+    noteLabel: 'Note',
+    noteShort: 'Write a note of at least 3 characters.',
+    confirmFlag: 'Flag line',
+    flagging: 'Flagging…',
+    cancel: 'Cancel',
+    done: 'Flagged for follow-up.',
+    stale: 'Someone else flagged this line first. The list is refreshed.',
+    offline: 'The payouts could not be loaded: you appear to be offline.',
+    failed: 'The payouts could not be loaded.',
+    offlineAction: 'You are offline. Nothing was flagged.',
+    flagFailed: 'That did not go through. Nothing was flagged; try again.',
+    emptyWhat: { all: 'No payout lines yet', failed: 'No failed payouts', reversed: 'No reversed payouts', pending: 'Nothing on its way', settled: 'Nothing settled yet' },
+    emptyAction: { all: 'Check again', filtered: 'Show every line' },
   },
   reviews: {
     title: 'Course review',
@@ -6495,6 +6864,53 @@ const en: Strings = {
       },
     },
   },
+  transportLive: {
+    title: 'Live tracking',
+    lead: 'Where every bus is right now, against its own stops.',
+    module: 'transport',
+    openLive: 'Live map',
+    back: 'Routes & fleet',
+    routes: 'Routes',
+    connecting: 'Connecting…',
+    reconnecting: 'Reconnecting…',
+    refused: 'Live position for this route is not yours to see.',
+    live: 'Live',
+    updated: (s) => (s < 60 ? `updated ${s} s ago` : `updated ${Math.round(s / 60)} min ago`),
+    offline: 'You are offline. The map shows the last position it heard, with its time.',
+    offlineLead: 'It will catch up by itself when the connection is back.',
+    failed: 'The live view could not be loaded. Nothing has been changed.',
+    emptyRoutes: 'No routes yet',
+    emptyRoutesLead: 'Add a route with its stops first; its bus shows here once the crew starts a trip.',
+    openRoutes: 'Open routes',
+    notRunning: 'Not on the road',
+    notRunningLead: 'The bus appears here when its crew presses Start trip. Nothing is shared between trips.',
+    noFixYet: 'Trip started. Waiting for the first position from the crew’s phone.',
+    toSchool: 'To school',
+    fromSchool: 'Home',
+    startedAt: (time) => `started ${time}`,
+    speed: (kmh) => `${kmh} km/h`,
+    stopsTitle: 'Stops',
+    passed: 'Passed',
+    here: 'At the stop',
+    next: 'Next',
+    pickup: (time) => `pickup ${time}`,
+    geofence: (m) => `${m} m around the stop`,
+    driver: 'Driver',
+    attendant: 'Attendant',
+    unassigned: 'Not assigned',
+    seats: 'Seats',
+    riders: (riders, capacity) => (capacity === null ? `${riders} riding` : `${riders} of ${capacity} seats taken`),
+    signalsTitle: 'Signals',
+    allClear: 'Nothing needs you on this route right now.',
+    stale: (m) => `No position for ${m} min`,
+    staleLead: 'The phone may be out of signal. Its positions arrive when it is back.',
+    overspeed: (kmh) => `${kmh} km/h`,
+    overspeedLead: (limit) => `Faster than a school bus’s ${limit} km/h.`,
+    lateStart: (m) => `Not started, ${m} min past the first pickup`,
+    lateStartLead: 'The crew has not pressed Start trip.',
+    laterSignals: 'A child boarded but never dropped, and unplanned stops, come with safety alerts.',
+    mapLabel: (code) => `Route ${code} on its stops, with the bus where its crew’s phone last reported it`,
+  },
   transport: {
     title: 'Transport',
     lead: 'Routes and their stops, the fleet and its papers, who drives and who rides, and today’s manifest. Live position and the parent’s view are separate.',
@@ -7617,6 +8033,7 @@ const hi: Strings = {
       Group: 'समूह',
       Governance: 'प्रशासन',
       Platform: 'प्लेटफ़ॉर्म',
+      'Learn marketplace': 'लर्न मार्केटप्लेस',
     },
     items: {
       Dashboard: 'डैशबोर्ड',
@@ -7648,6 +8065,7 @@ const hi: Strings = {
       'Network commission': 'नेटवर्क कमीशन',
       'Refund disputes': 'धनवापसी विवाद',
       Creators: 'क्रिएटर',
+      'White-label brands': 'व्हाइट-लेबल ब्रांड',
       'Claude add-on': 'Claude ऐड-ऑन',
       'Claude add-on switch': 'Claude ऐड-ऑन स्विच',
     },
@@ -8409,6 +8827,178 @@ const hi: Strings = {
     emptyWhat: { pending: 'समीक्षा के लिए कोई शॉर्ट नहीं', listed: 'अभी कोई शॉर्ट लाइव नहीं', rejected: 'कोई अस्वीकृत शॉर्ट नहीं', delisted: 'कोई हटाया गया शॉर्ट नहीं', withdrawn: 'कोई वापस लिया गया शॉर्ट नहीं' },
     emptyAction: 'रचनाकार जैसे भेजेंगे, नए यहाँ दिखेंगे',
     noThumb: 'कोई थंबनेल नहीं',
+  },
+  reported: {
+    title: 'शिकायत वाले पाठ्यक्रम',
+    lead: 'जिन पाठ्यक्रमों की शिक्षार्थियों और अभिभावकों ने शिकायत की है। शिकायत को पाठ्यक्रम और उसके समीक्षा इतिहास के साथ पढ़ें, फिर उसे खारिज करें, पाठ्यक्रम की बिक्री बंद करें, या रचनाकार को निलंबित करें। हर निर्णय का कारण ऑडिट में रहता है।',
+    module: 'शिकायत वाले पाठ्यक्रम',
+    filterLabel: 'ये शिकायतें दिखाएँ',
+    tabs: { open: 'खुली', actioned: 'कार्रवाई हुई', dismissed: 'खारिज' },
+    stats: { open: 'खुली शिकायतें', courses: 'शिकायत वाले पाठ्यक्रम', actioned: 'कार्रवाई हुई', dismissed: 'खारिज' },
+    reasons: {
+      misleading: 'भ्रामक',
+      inappropriate: 'अनुचित',
+      copyright: 'कॉपीराइट',
+      unsafe_for_children: 'बच्चों के लिए असुरक्षित',
+      spam: 'स्पैम',
+      other: 'अन्य',
+    },
+    sellerKind: { school: 'विद्यालय', creator: 'रचनाकार' },
+    entryStatus: { listed: 'बिक्री पर', under_review: 'समीक्षा में', withdrawn: 'वापस लिया गया', delisted: 'बिक्री बंद' },
+    by: (name) => `${name} द्वारा`,
+    reported: (day) => `${day} को शिकायत`,
+    decided: (by, day) => `${day} को ${by} ने तय किया`,
+    detailsIs: 'शिकायतकर्ता ने क्या देखा',
+    decisionIs: 'दर्ज कारण',
+    open: 'समीक्षा करें',
+    detailTitle: (course) => course,
+    onCourse: (n) => (n === 1 ? 'इस पाठ्यक्रम पर अकेली शिकायत' : `इस पाठ्यक्रम पर ${n} शिकायतें`),
+    reportsLabel: 'शिकायतें',
+    onShelf: 'पाठ्यक्रम की स्थिति',
+    suspended: 'रचनाकार निलंबित',
+    history: 'समीक्षा इतिहास',
+    historyEmpty: 'इस पाठ्यक्रम का कोई समीक्षा निर्णय दर्ज नहीं।',
+    revision: (n, decision) => `संशोधन ${n} · ${decision}`,
+    detailFailed: 'शिकायत लोड नहीं हो सकी। कुछ तय नहीं हुआ।',
+    dismiss: 'खारिज करें',
+    delist: 'बिक्री बंद करें',
+    suspend: 'रचनाकार निलंबित करें',
+    cancel: 'रद्द करें',
+    actionTitle: {
+      dismiss: (c) => `“${c}” पर शिकायत खारिज करें`,
+      delist: (c) => `“${c}” की बिक्री बंद करें`,
+      suspend: (n) => `${n} को निलंबित करें`,
+    },
+    actionLead: {
+      dismiss: 'शिकायत सही नहीं निकली। पाठ्यक्रम बिक्री पर रहेगा।',
+      delist: 'पाठ्यक्रम सूची से हट जाएगा। जिन्होंने पहले खरीदा है, उनकी पहुँच बनी रहेगी।',
+      suspend: 'उनके सभी पाठ्यक्रम हट जाएँगे और चेकआउट उन्हें मना करेगा। जो पैसा निपट चुका है, वह उनका रहेगा।',
+    },
+    reasonLabel: 'कारण, जो ऑडिट में रहेगा',
+    reasonShort: 'कम से कम 3 अक्षरों का कारण लिखें।',
+    confirmLabel: {
+      delist: 'मैं समझता/समझती हूँ कि यह पाठ्यक्रम अभी से नहीं बिकेगा।',
+      suspend: 'मैं समझता/समझती हूँ कि इस रचनाकार का कोई पाठ्यक्रम अभी से नहीं बिकेगा।',
+    },
+    confirmNeeded: 'पुष्टि के लिए बॉक्स चुनें।',
+    confirm: { dismiss: 'शिकायत खारिज करें', delist: 'बिक्री बंद करें', suspend: 'रचनाकार निलंबित करें' },
+    working: 'सहेजा जा रहा है…',
+    done: {
+      dismissed: 'खारिज। पाठ्यक्रम बिक्री पर है।',
+      delisted: 'बिक्री बंद। खरीदारों की पहुँच बनी है।',
+      suspended: (n) => `निलंबित। ${n} पाठ्यक्रम हटाए गए।`,
+    },
+    stale: 'किसी और ने यह शिकायत पहले तय कर दी। सूची ताज़ा कर दी गई।',
+    offline: 'शिकायतें लोड नहीं हो सकीं: आप ऑफ़लाइन लगते हैं।',
+    failed: 'शिकायतें लोड नहीं हो सकीं।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ तय नहीं हुआ।',
+    decideFailed: 'यह नहीं हुआ। कुछ तय नहीं हुआ; फिर कोशिश करें।',
+    emptyWhat: { open: 'कोई खुली शिकायत नहीं', actioned: 'अभी किसी शिकायत पर कार्रवाई नहीं', dismissed: 'कोई खारिज शिकायत नहीं' },
+    emptyAction: { open: 'खारिज शिकायतें देखें', other: 'खुली शिकायतों पर लौटें' },
+  },
+  brands: {
+    title: 'व्हाइट-लेबल ब्रांड',
+    lead: 'LMS साइट पर ग्राहक का नाम, लोगो, रंग और डोमेन। जब तक TXT रिकॉर्ड यह साबित न करे कि डोमेन ग्राहक का है, उस डोमेन पर कुछ नहीं दिखाया जाता।',
+    module: 'व्हाइट-लेबल ब्रांड',
+    stats: { brands: 'ब्रांड', live: 'लाइव', waiting: 'DNS की प्रतीक्षा', paused: 'रुके हुए' },
+    statsNote: { live: 'अपने डोमेन पर चल रहे', waiting: 'TXT रिकॉर्ड अभी नहीं मिला', paused: 'कुछ नहीं दिखा रहे' },
+    col: { brand: 'ब्रांड', seller: 'विक्रेता', domain: 'डोमेन', shows: 'सूची', actions: 'कार्रवाई' },
+    states: { live: 'लाइव', waiting: 'DNS की प्रतीक्षा', noDomain: 'कोई डोमेन नहीं', paused: 'रुका हुआ' },
+    showsMarketplace: 'पूरा मार्केटप्लेस',
+    showsOwn: 'केवल अपने कोर्स',
+    add: 'नया ब्रांड',
+    edit: 'बदलें',
+    check: 'DNS जाँचें',
+    pause: 'रोकें',
+    resume: 'फिर शुरू करें',
+    formNew: 'नया व्हाइट-लेबल ब्रांड',
+    formEdit: (name) => `${name} बदलें`,
+    seller: 'विक्रेता',
+    sellerHint: 'ग्राहक, जैसा मार्केटप्लेस उन्हें नाम देता है। उनका कम से कम एक कोर्स बिक्री पर होना चाहिए।',
+    sellerPick: 'विक्रेता चुनें',
+    sellerNone: 'अभी किसी विक्रेता का कोई कोर्स बिक्री पर नहीं है।',
+    name: 'साइट पर नाम',
+    logo: 'लोगो का पता',
+    logoHint: 'https वाली छवि का पता। खाली छोड़ें तो उनके रंगों में पत्ती का चिह्न दिखेगा।',
+    colours: 'रंग',
+    colour: { primary: 'मुख्य', deep: 'गहरा', cta: 'कार्रवाई बटन', ink: 'पाठ' },
+    colourHint: {
+      primary: 'बटन, लिंक, चुना हुआ टैब',
+      deep: 'ऊपरी भाग और फ़ुटर',
+      cta: 'नामांकन और ख़रीद',
+      ink: 'मुख्य पाठ: सफ़ेद पर पढ़ा जाना चाहिए',
+    },
+    domain: 'डोमेन',
+    domainHint: 'learn.customer.in जैसा होस्ट नाम - https:// और पाथ के बिना। बदलने पर फिर से साबित करना होगा।',
+    showMarketplace: 'पूरा मार्केटप्लेस दिखाएँ',
+    showMarketplaceHint: 'बंद: साइट पर केवल उनके अपने कोर्स, शॉर्ट्स नहीं।',
+    preview: 'पूर्वावलोकन',
+    previewCta: 'अभी नामांकन करें',
+    previewLead: 'आपके पाठ्यक्रम को जानने वाले शिक्षकों के कोर्स',
+    record: 'डोमेन साबित करें',
+    recordLead: 'ग्राहक से कहें कि वे अपने DNS में यह TXT रिकॉर्ड जोड़ें, फिर यहाँ जाँचें।',
+    recordName: 'रिकॉर्ड का नाम',
+    recordValue: 'मान',
+    copy: 'कॉपी करें',
+    copied: 'कॉपी हो गया',
+    proven: (day) => `${day} को साबित`,
+    save: 'सहेजें',
+    saving: 'सहेजा जा रहा है…',
+    cancel: 'रद्द करें',
+    checking: 'जाँच हो रही है…',
+    invalidHex: (label) => `${label} #1F6FEB जैसा रंग होना चाहिए।`,
+    nameMissing: 'ब्रांड को एक नाम दें।',
+    sellerMissing: 'चुनें कि यह ब्रांड किस विक्रेता का है।',
+    created: (name) => `${name} बन गया। TXT रिकॉर्ड की जाँच के बाद उसका डोमेन लाइव होगा।`,
+    saved: (name) => `${name} सहेजा गया।`,
+    provenNow: (domain) => `${domain} साबित हो गया। ब्रांड लाइव है।`,
+    pausedNow: (name) => `${name} रोका गया: उसके डोमेन पर मार्केटप्लेस दिखेगा।`,
+    resumedNow: (name) => `${name} फिर से चल रहा है।`,
+    conflict: 'उस विक्रेता का ब्रांड पहले से है, या वह डोमेन किसी और ब्रांड का है।',
+    offline: 'ब्रांड लोड नहीं हो सके: लगता है आप ऑफ़लाइन हैं।',
+    failed: 'ब्रांड लोड नहीं हो सके।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ नहीं सहेजा गया।',
+    saveFailed: 'यह नहीं हो सका। कुछ नहीं सहेजा गया; फिर कोशिश करें।',
+    emptyWhat: 'अभी कोई व्हाइट-लेबल ब्रांड नहीं',
+    emptyAction: 'पहला ब्रांड बनाएँ',
+  },
+  payouts: {
+    title: 'रचनाकार भुगतान',
+    lead: 'हर रचनाकार को कितना देय है और उनके बैंक तक क्या पहुँचा, हर निपटान आयात के बाद उनकी अपनी बही से। विफल और उलटी पंक्तियाँ पहले। फ़्लैग केवल ध्यान दिलाता है; कोई पैसा नहीं हिलता।',
+    module: 'रचनाकार भुगतान',
+    filterLabel: 'ये भुगतान पंक्तियाँ दिखाएँ',
+    tabs: { all: 'सभी', failed: 'विफल', reversed: 'उलटे', pending: 'रास्ते में', settled: 'निपटे' },
+    stats: { attention: 'ध्यान चाहिए', pending: 'रास्ते में शुद्ध राशि', settled: 'निपटी शुद्ध राशि', flagged: 'फ़्लैग किए' },
+    statsNote: {
+      attention: (f) => `${f} पहले से फ़्लैग`,
+      pending: (n) => `${n} पंक्तियाँ`,
+      settled: (n) => `${n} पंक्तियाँ`,
+    },
+    states: { pending: 'रास्ते में', settled: 'निपटा', failed: 'विफल', reversed: 'उलटा' },
+    col: { creator: 'रचनाकार', state: 'स्थिति', orders: 'बिक्री', sales: 'शिक्षार्थियों ने दिया', commission: 'कमीशन + GST', refunds: 'रिफ़ंड', net: 'रचनाकार की शुद्ध राशि', settled: 'बैंक पहुँचा', follow: 'अनुवर्ती' },
+    statement: (name) => `विवरण: ${name}`,
+    statementLead: 'इस रचनाकार की हर भुगतान पंक्ति, हर स्थिति में।',
+    statementBack: 'सभी रचनाकार',
+    openStatement: (name) => `${name} का विवरण खोलें`,
+    short: (diff) => `शुद्ध राशि से ${diff} कम`,
+    ref: (ref) => `संदर्भ ${ref}`,
+    flagged: (by, day) => `${day} को ${by} ने फ़्लैग किया`,
+    flag: 'फ़्लैग करें',
+    flagTitle: (name) => `${name} के भुगतान को फ़्लैग करें`,
+    flagLead: 'बताएँ क्या गलत है, जो भी इसे देखे उसके लिए। कुछ नहीं हिलता।',
+    noteLabel: 'टिप्पणी',
+    noteShort: 'कम से कम 3 अक्षरों की टिप्पणी लिखें।',
+    confirmFlag: 'पंक्ति फ़्लैग करें',
+    flagging: 'फ़्लैग हो रहा है…',
+    cancel: 'रद्द करें',
+    done: 'अनुवर्ती के लिए फ़्लैग किया गया।',
+    stale: 'किसी और ने यह पंक्ति पहले फ़्लैग कर दी। सूची ताज़ा कर दी गई।',
+    offline: 'भुगतान लोड नहीं हो सके: आप ऑफ़लाइन लगते हैं।',
+    failed: 'भुगतान लोड नहीं हो सके।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ फ़्लैग नहीं हुआ।',
+    flagFailed: 'यह नहीं हुआ। कुछ फ़्लैग नहीं हुआ; फिर कोशिश करें।',
+    emptyWhat: { all: 'अभी कोई भुगतान पंक्ति नहीं', failed: 'कोई विफल भुगतान नहीं', reversed: 'कोई उलटा भुगतान नहीं', pending: 'रास्ते में कुछ नहीं', settled: 'अभी कुछ नहीं निपटा' },
+    emptyAction: { all: 'फिर से देखें', filtered: 'सभी पंक्तियाँ दिखाएँ' },
   },
   reviews: {
     title: 'पाठ्यक्रम समीक्षा',
@@ -10427,6 +11017,53 @@ const hi: Strings = {
         added: (name) => `${name} के लिए दर्ज हुआ।`,
       },
     },
+  },
+  transportLive: {
+    title: 'लाइव ट्रैकिंग',
+    lead: 'हर बस अभी कहाँ है, अपने स्टॉप के हिसाब से।',
+    module: 'transport',
+    openLive: 'लाइव नक्शा',
+    back: 'रूट और बसें',
+    routes: 'रूट',
+    connecting: 'जुड़ रहा है…',
+    reconnecting: 'फिर से जुड़ रहा है…',
+    refused: 'इस रूट की लाइव जगह देखने की अनुमति आपके पास नहीं है।',
+    live: 'लाइव',
+    updated: (s) => (s < 60 ? `${s} सेकंड पहले` : `${Math.round(s / 60)} मिनट पहले`),
+    offline: 'आप ऑफ़लाइन हैं। नक्शा आख़िरी मिली जगह उसके समय के साथ दिखा रहा है।',
+    offlineLead: 'कनेक्शन लौटते ही यह अपने आप अपडेट हो जाएगा।',
+    failed: 'लाइव जानकारी लोड नहीं हो सकी। कुछ भी बदला नहीं गया।',
+    emptyRoutes: 'अभी कोई रूट नहीं',
+    emptyRoutesLead: 'पहले स्टॉप के साथ एक रूट जोड़ें; ट्रिप शुरू होते ही उसकी बस यहाँ दिखेगी।',
+    openRoutes: 'रूट खोलें',
+    notRunning: 'सड़क पर नहीं',
+    notRunningLead: 'क्रू के ट्रिप शुरू करते ही बस यहाँ दिखेगी। ट्रिप के बीच कुछ भी साझा नहीं होता।',
+    noFixYet: 'ट्रिप शुरू हो गई। क्रू के फ़ोन से पहली जगह का इंतज़ार है।',
+    toSchool: 'स्कूल की ओर',
+    fromSchool: 'घर की ओर',
+    startedAt: (time) => `${time} पर शुरू`,
+    speed: (kmh) => `${kmh} किमी/घंटा`,
+    stopsTitle: 'स्टॉप',
+    passed: 'निकल गई',
+    here: 'स्टॉप पर',
+    next: 'अगला',
+    pickup: (time) => `पिकअप ${time}`,
+    geofence: (m) => `स्टॉप के आसपास ${m} मीटर`,
+    driver: 'ड्राइवर',
+    attendant: 'सहायक',
+    unassigned: 'तय नहीं',
+    seats: 'सीटें',
+    riders: (riders, capacity) => (capacity === null ? `${riders} सवार` : `${capacity} में से ${riders} सीटें भरी`),
+    signalsTitle: 'संकेत',
+    allClear: 'इस रूट पर अभी आपके ध्यान लायक कुछ नहीं।',
+    stale: (m) => `${m} मिनट से कोई जगह नहीं मिली`,
+    staleLead: 'फ़ोन शायद नेटवर्क से बाहर है। नेटवर्क लौटते ही जगहें आ जाएँगी।',
+    overspeed: (kmh) => `${kmh} किमी/घंटा`,
+    overspeedLead: (limit) => `स्कूल बस की ${limit} किमी/घंटा सीमा से तेज़।`,
+    lateStart: (m) => `शुरू नहीं हुई, पहले पिकअप से ${m} मिनट ऊपर`,
+    lateStartLead: 'क्रू ने अभी ट्रिप शुरू नहीं की।',
+    laterSignals: 'बच्चा चढ़ा पर उतरा नहीं, और बिना योजना के रुकना — ये सुरक्षा अलर्ट के साथ आएँगे।',
+    mapLabel: (code) => `रूट ${code} अपने स्टॉप पर, बस वहाँ जहाँ क्रू के फ़ोन ने आख़िरी बार बताया`,
   },
   transport: {
     title: 'परिवहन',

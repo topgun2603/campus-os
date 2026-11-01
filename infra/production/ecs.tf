@@ -197,6 +197,10 @@ resource "aws_ecs_task_definition" "api" {
        * note in infra/dev/ecs.tf before ever raising it.
        */
       { name = "TRUST_PROXY_HOPS", value = "1" },
+
+      # Once learn-api serves the LMS in this account (learn.tf), the school
+      # API stops registering the LMS routes (S4-API-30): one service each.
+      { name = "LMS_ON_LEARN_API", value = local.lms_on_learn_api },
     ]
 
     # Injected at launch by ECS, never templated into the task definition.

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { GoLink } from '../lib/go.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -45,9 +46,9 @@ import type {
  * whatever the API still refuses, in the API's words: a full vehicle, a pupil
  * already on a route.
  *
- * Not here: live position (S4-TRA-02) and the parent's view. A stop is a
- * point and a circular geofence typed in as numbers (ADR-0019); there is no
- * map.
+ * Not here: live position, which is /transport/live (S4-WEB-02, linked from
+ * the header), and the parent's view. A stop is a point and a circular
+ * geofence typed in as numbers (ADR-0019).
  */
 const MODULE = 'transport';
 const SEARCH_DELAY_MS = 250;
@@ -363,9 +364,19 @@ function TransportBody({ source, write }: { source: TransportSource; write: bool
 function Header() {
   const t = useStrings();
   return (
-    <header className="min-w-0">
-      <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.transport.title}</h1>
-      <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.transport.lead}</p>
+    <header className="flex min-w-0 flex-wrap items-start gap-3">
+      <div className="min-w-0 flex-1">
+        <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.transport.title}</h1>
+        <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.transport.lead}</p>
+      </div>
+      <GoLink
+        to="/transport/live"
+        className="transport-look inline-flex h-10 items-center gap-2 rounded-[var(--tr-radius-button)] bg-[var(--tr-cta)] px-4 text-body font-bold text-[var(--tr-on-cta)] no-underline shadow-[var(--tr-shadow)]"
+        data-part="open-live"
+      >
+        <span aria-hidden="true" className="size-2 rounded-full bg-[var(--tr-on-cta)]" />
+        {t.transportLive.openLive}
+      </GoLink>
     </header>
   );
 }

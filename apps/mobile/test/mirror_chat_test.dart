@@ -1,7 +1,7 @@
 import 'package:ai_school_mobile/src/chat/chat_failure.dart';
-import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/sync/feed.dart';
-import 'package:ai_school_mobile/src/ui/kit.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/sync/feed.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

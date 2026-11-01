@@ -58,25 +58,6 @@ import { HomeworkFilesService } from './homework-files.service';
   // AiModule because a practice suggestion is accepted through the one
   // route that commits a model's output (S4-AI-02).
   imports: [PaymentsModule, ChatModule, VideoModule, AiModule, OpenLearningModule],
-  controllers: [
-    LibraryController,
-    LessonVideoController,
-    PlaybackController,
-    VideoWebhookController,
-    CoursesController,
-    ProgressController,
-    PurchasesController,
-    // The store's shelf (S3-API-18): what is on sale, priced and named, in one call.
-    StoreController,
-    // Homework (S3-API-35): set it, hand it in, mark it. HOMEWORK.md.
-    HomeworkController,
-    // Practice sets and attempts (S3-API-36).
-    PracticeController,
-    // Course quizzes (S4-API-32).
-    QuizzesController,
-    // Course assignments (S4-API-33).
-    AssignmentsController,
-  ],
   providers: [
     LibraryService,
     QuizzesService,
@@ -100,9 +81,57 @@ import { HomeworkFilesService } from './homework-files.service';
     ProgressService,
     PurchasesService,
     StoreService,
+    HomeworkService,
+    HomeworkFilesService,
     PracticeService,
     QuizzesService,
     AssignmentsService,
+    LessonNotesService,
+    // Re-exported so the route modules below resolve what the controllers
+    // inject from them - a course's discussion channel, a payment - without
+    // repeating this list.
+    PaymentsModule,
+    ChatModule,
+    VideoModule,
+    AiModule,
+    OpenLearningModule,
   ],
 })
 export class LearningModule {}
+
+/**
+ * Authoring and playback: the routes both APIs serve (S4-API-30).
+ *
+ * A school's teacher builds a course in the console against the school api; a
+ * creator builds one in the creator studio against learn-api. It is the same
+ * library, the same courses and the same listing in either case, scoped by the
+ * tenant in the token, so these are registered by both entrypoints rather
+ * than moved.
+ */
+@Module({
+  imports: [LearningModule],
+  controllers: [
+    LibraryController,
+    LessonVideoController,
+    QuizzesController,
+    AssignmentsController,
+    CoursesController,
+    PurchasesController,
+    PlaybackController,
+  ],
+})
+export class LearningSharedRoutesModule {}
+
+/**
+ * The school's own learning routes: homework, practice, a pupil's progress,
+ * the school store and Mux's webhook. Never on learn-api.
+ *
+ * The webhook stays with the school api because Mux delivers to one URL, and
+ * what it updates is a row the database shares - whichever service receives
+ * it, both see the result.
+ */
+@Module({
+  imports: [LearningModule],
+  controllers: [VideoWebhookController, ProgressController, StoreController, HomeworkController, PracticeController],
+})
+export class LearningRoutesModule {}

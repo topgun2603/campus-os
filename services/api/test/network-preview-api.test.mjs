@@ -83,7 +83,8 @@ test.before(async () => {
   // Ravi holds the cell through a second role, Nalini holds the operator role
   // alone, and Chitra holds the cell through a role of another name.
   id.operator = await person(auth, id.platform, 'Reviewer Ravi', 'ops@aischool.example', 'platform_operator');
-  const reviewerRole = await role(id.platform, 'network_reviewer', [['network_review', 'R']]);
+  // A, not R: approving and rejecting is asked of the cell too since S4-PLT-06.
+  const reviewerRole = await role(id.platform, 'network_reviewer', [['network_review', 'A']]);
   await grant(id.platform, id.operator, reviewerRole);
   const named = await person(auth, id.platform, 'Named Nalini', 'named@aischool.example', null);
   const operatorRole = (

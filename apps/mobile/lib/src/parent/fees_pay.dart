@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../learn/checkout.dart';
-import '../learn/learn_models.dart' show Checkout;
-import 'parent_failure.dart';
+import 'package:ai_school_mobile_core/learn/checkout.dart';
+import 'package:ai_school_mobile_core/learn/learn_models.dart' show Checkout;
+import 'package:ai_school_mobile_core/parent/parent_failure.dart';
 import 'parent_gateway.dart';
 import 'parent_models.dart';
 import 'parent_providers.dart';

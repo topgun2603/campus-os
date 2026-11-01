@@ -95,6 +95,22 @@ test.before(async () => {
   await old.query("INSERT INTO role (tenant_id, key, name) VALUES ($1, 'platform_operator', 'Operator')", [id.oldPlatform]);
   id.oldSchool = (await old.query("INSERT INTO tenant (slug, name) VALUES ('old-school', 'Old School') RETURNING id")).rows[0].id;
   await old.query("INSERT INTO role (tenant_id, key, name) VALUES ($1, 'platform_operator', 'Look-alike')", [id.oldSchool]);
+  // Somebody holding the operator role before 0207 split it (S4-PLT-06), and a school user holding the look-alike.
+  for (const [tenantId, email] of [
+    [id.oldPlatform, 'ops@old.example'],
+    [id.oldSchool, 'head@old.example'],
+  ]) {
+    const u = await old.query(
+      "INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, 'Old Hand', $2, 'active') RETURNING id",
+      [tenantId, email],
+    );
+    await old.query(
+      "INSERT INTO role_grant (tenant_id, user_id, role_id) SELECT $1, $2, id FROM role WHERE tenant_id = $1 AND key = 'platform_operator'",
+      [tenantId, u.rows[0].id],
+    );
+    if (tenantId === id.oldPlatform) id.oldOperator = u.rows[0].id;
+    else id.oldHead = u.rows[0].id;
+  }
   await migrate({ databaseUrl: urlFor(oldName), dir: MIGRATIONS });
 
   // A deployment with no platform tenant at all: the bootstrap's path.
@@ -124,6 +140,10 @@ test.before(async () => {
     await fresh.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'platform_operator'", [id.platform])
   ).rows[0].id;
   id.operator = await person(auth, id.platform, 'ops', id.operatorRole);
+  id.lmsRole = (
+    await fresh.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'lms_operator'", [id.platform])
+  ).rows[0].id;
+  id.lms = await person(auth, id.platform, 'lms', id.lmsRole);
 
   id.school = (await fresh.query("INSERT INTO tenant (slug, name) VALUES ('preset-school', 'Preset School') RETURNING id")).rows[0].id;
   await fresh.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main')", [id.school]);
@@ -151,6 +171,7 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
   token.operator = await signIn('platform', 'ops');
+  token.lms = await signIn('platform', 'lms');
   token.head = await signIn('preset-school', 'head');
 });
 
@@ -213,18 +234,47 @@ const cells = async (client, tenantId) =>
     )
   ).rows;
 
+// The network cells are the LMS operator's since S4-PLT-06 (ADR-0025): school support holds none.
 const EXPECTED = [
-  { key: 'platform_operator', module: 'network_commission', level: 'A' },
-  { key: 'platform_operator', module: 'network_disputes', level: 'A' },
-  { key: 'platform_operator', module: 'network_review', level: 'R' },
+  { key: 'lms_operator', module: 'network_commission', level: 'A' },
+  { key: 'lms_operator', module: 'network_disputes', level: 'A' },
+  { key: 'lms_operator', module: 'network_review', level: 'A' },
 ];
 
-test('a fresh platform tenant gets the operator and vendor roles and their fourteen cells from the preset', async () => {
-  // Operator: six (platform_impersonate, S4-PLT-03), marketplace_vendors (S4-MKT-01), support and sandbox
-  // (S4-API-22), creator_kyc (S4-PAY-01), market_moderation (S4-API-19), creator_payouts (S4-PAY-03)
-  // and marketplace_analytics (S4-API-18).
-  // Vendor: vendor_portal.
-  assert.deepEqual(id.first, { rolesCreated: 2, cellsWritten: 14 });
+const LMS_CELLS = [
+  'creator_kyc',
+  'creator_payouts',
+  'market_moderation',
+  'marketplace_analytics',
+  'network_commission',
+  'network_disputes',
+  'network_review',
+  'white_label',
+];
+
+const held = async (client, tenantId, roleKey) =>
+  (
+    await client.query(
+      `SELECT p.module FROM role_permission p JOIN role r ON r.id = p.role_id
+        WHERE p.tenant_id = $1 AND r.key = $2 ORDER BY p.module`,
+      [tenantId, roleKey],
+    )
+  ).rows.map((r) => r.module);
+
+test('a fresh platform tenant gets the operator, LMS operator and vendor roles and their fifteen cells from the preset', async () => {
+  // Operator, school support: platform_tenants, platform_ai_addon, marketplace_vendors (S4-MKT-01),
+  // platform_impersonate (S4-PLT-03), support and sandbox (S4-API-22).
+  // LMS operator (S4-PLT-06): the Learn marketplace cells, white_label among them (S4-PUB-24). Vendor: vendor_portal.
+  assert.deepEqual(id.first, { rolesCreated: 3, cellsWritten: 15 });
+  assert.deepEqual(await held(fresh, id.platform, 'lms_operator'), LMS_CELLS);
+  assert.deepEqual(await held(fresh, id.platform, 'platform_operator'), [
+    'marketplace_vendors',
+    'platform_ai_addon',
+    'platform_impersonate',
+    'platform_sandbox',
+    'platform_support',
+    'platform_tenants',
+  ]);
   const marketplace = await fresh.query(
     `SELECT r.key, p.module, p.level FROM role_permission p JOIN role r ON r.id = p.role_id
       WHERE p.tenant_id = $1 AND p.module IN ('marketplace_vendors', 'vendor_portal') ORDER BY p.module`,
@@ -256,23 +306,47 @@ test('a fresh platform tenant gets the operator and vendor roles and their fourt
   assert.deepEqual(impersonate.rows, [{ level: 'A' }]);
 });
 
-test('its operator reaches disputes, review and commission', async () => {
-  const queue = await call('operator', 'GET', 'platform/network/refunds');
+test('its LMS operator reaches disputes, review and commission', async () => {
+  const queue = await call('lms', 'GET', 'platform/network/refunds');
   assert.equal(queue.status, 200, queue.text);
-  const rates = await call('operator', 'GET', 'platform/network/commission');
+  const rates = await call('lms', 'GET', 'platform/network/commission');
   assert.equal(rates.status, 200, rates.text);
+  const reviews = await call('lms', 'GET', 'platform/network/reviews');
+  assert.equal(reviews.status, 200, reviews.text);
   // Past the guard: a review that does not exist is a 404, not a refusal.
-  const preview = await call('operator', 'POST', `platform/network/reviews/${randomUUID()}/preview`, {});
+  const preview = await call('lms', 'POST', `platform/network/reviews/${randomUUID()}/preview`, {});
   assert.notEqual(preview.status, 403, preview.text);
   assert.notEqual(preview.status, 401, preview.text);
+  for (const verb of ['approve', 'reject']) {
+    const decide = await call('lms', 'POST', `platform/network/reviews/${randomUUID()}/${verb}`, { note: 'Checked' });
+    assert.notEqual(decide.status, 403, `${verb}: ${decide.text}`);
+    assert.notEqual(decide.status, 401, `${verb}: ${decide.text}`);
+  }
 });
 
-test('deciding a dispute is in the preset (G2): a fresh operator is past the guard on approve and decline', async () => {
+test('deciding a dispute is in the preset (G2): a fresh LMS operator is past the guard on approve and decline', async () => {
   // A dispute that does not exist is a 404 from the service, not a 403 from the guard.
   for (const verb of ['approve', 'decline']) {
-    const decide = await call('operator', 'POST', `platform/network/refunds/${randomUUID()}/${verb}`, { note: 'Fair enough' });
+    const decide = await call('lms', 'POST', `platform/network/refunds/${randomUUID()}/${verb}`, { note: 'Fair enough' });
     assert.equal(decide.status, 404, `${verb}: ${decide.text}`);
   }
+});
+
+test('school support (the operator) reaches no Learn marketplace queue, and the LMS operator no school', async () => {
+  for (const [method, path] of [
+    ['GET', 'platform/network/refunds'],
+    ['GET', 'platform/network/commission'],
+    ['GET', 'platform/network/reviews'],
+    ['POST', `platform/network/reviews/${randomUUID()}/approve`],
+    ['POST', `platform/network/reviews/${randomUUID()}/preview`],
+  ]) {
+    const r = await call('operator', method, path, method === 'POST' ? { note: 'x' } : undefined);
+    assert.equal(r.status, 403, `operator ${path}: ${r.text}`);
+  }
+  const schools = await call('operator', 'GET', 'platform/tenants');
+  assert.equal(schools.status, 200, schools.text);
+  const refused = await call('lms', 'GET', 'platform/tenants');
+  assert.equal(refused.status, 403, refused.text);
 });
 
 test('a school admin reaches none of them, even holding the same cells in its own tenant', async () => {
@@ -281,6 +355,8 @@ test('a school admin reaches none of them, even holding the same cells in its ow
     ['POST', `platform/network/refunds/${randomUUID()}/approve`],
     ['POST', `platform/network/refunds/${randomUUID()}/decline`],
     ['GET', 'platform/network/commission'],
+    ['GET', 'platform/network/reviews'],
+    ['POST', `platform/network/reviews/${randomUUID()}/approve`],
     ['POST', `platform/network/reviews/${randomUUID()}/preview`],
   ]) {
     const r = await call('head', method, path, method === 'POST' ? {} : undefined);
@@ -320,34 +396,75 @@ test('it is refused for a school, and the refusal rolls back', async () => {
   assert.equal(roles.rowCount, 0);
 });
 
-test('migrations 0121 and 0122 granted the existing platform operator all three, and only the platform', async () => {
+test('migrations 0121 and 0122 granted the existing platform the three, which 0207 moved to the LMS operator', async () => {
   assert.deepEqual(await cells(old, id.oldPlatform), EXPECTED);
   // A school role that happens to share the key holds nothing.
   assert.deepEqual(await cells(old, id.oldSchool), []);
 });
 
-test('migration 0122 raised the existing operator disputes cell to A, and left every school alone', async () => {
-  // 0121 left R here; 0122 ran after it in before(). Rebuild that state, then run 0122 on its own.
-  const sql = await readFile(join(MIGRATIONS, '0122_platform_operator_decides_disputes.sql'), 'utf8');
-  const schoolRole = (await old.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'platform_operator'", [id.oldSchool])).rows[0].id;
-  await old.query(
-    "INSERT INTO role_permission (tenant_id, role_id, module, level) VALUES ($1, $2, 'network_disputes', 'R') ON CONFLICT (role_id, module) DO UPDATE SET level = 'R'",
-    [id.oldSchool, schoolRole],
+test('migration 0207 split the operator: the Learn marketplace cells moved, and its holders kept them, audited', async () => {
+  assert.deepEqual(await held(old, id.oldPlatform, 'lms_operator'), LMS_CELLS);
+  for (const module of await held(old, id.oldPlatform, 'platform_operator')) {
+    assert.ok(!LMS_CELLS.includes(module), `${module} stayed with the operator`);
+  }
+  // The person who held the operator role holds both now, so nobody lost a screen.
+  const roles = await old.query(
+    'SELECT r.key FROM role_grant g JOIN role r ON r.id = g.role_id WHERE g.user_id = $1 ORDER BY r.key',
+    [id.oldOperator],
   );
-  await old.query("UPDATE role_permission SET level = 'R' WHERE tenant_id = $1 AND module = 'network_disputes'", [id.oldPlatform]);
+  assert.deepEqual(
+    roles.rows.map((r) => r.key),
+    ['lms_operator', 'platform_operator'],
+  );
+  const audit = await old.query(
+    "SELECT action, entity_id FROM audit_event WHERE tenant_id = $1 AND actor_label = 'Migration 0207 (S4-PLT-06)' ORDER BY action",
+    [id.oldPlatform],
+  );
+  assert.deepEqual(
+    audit.rows.map((r) => r.action),
+    ['role_grant.created', 'role_permission.revoked'],
+  );
+  assert.equal(audit.rows[0].entity_id, id.oldOperator);
+  // A school's look-alike role and its holder are untouched: no LMS role, no grant, no audit.
+  assert.equal((await old.query("SELECT 1 FROM role WHERE tenant_id = $1 AND key = 'lms_operator'", [id.oldSchool])).rowCount, 0);
+  assert.equal((await old.query('SELECT 1 FROM role_grant WHERE user_id = $1', [id.oldHead])).rowCount, 1);
+  assert.equal(
+    (await old.query("SELECT 1 FROM audit_event WHERE tenant_id = $1 AND actor_label LIKE 'Migration 0207%'", [id.oldSchool]))
+      .rowCount,
+    0,
+  );
+});
+
+test('migration 0122 raised the existing operator disputes cell to A, and left every school alone', async () => {
+  // 0121 left R on the operator; 0122 ran after it in before(), and 0207 later moved the cell to the LMS
+  // operator. Rebuild the operator's R, then run 0122 on its own.
+  const sql = await readFile(join(MIGRATIONS, '0122_platform_operator_decides_disputes.sql'), 'utf8');
+  const operatorRole = (await old.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'platform_operator'", [id.oldPlatform])).rows[0].id;
+  const schoolRole = (await old.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'platform_operator'", [id.oldSchool])).rows[0].id;
+  for (const [tenantId, roleId] of [
+    [id.oldPlatform, operatorRole],
+    [id.oldSchool, schoolRole],
+  ]) {
+    await old.query(
+      "INSERT INTO role_permission (tenant_id, role_id, module, level) VALUES ($1, $2, 'network_disputes', 'R') ON CONFLICT (role_id, module) DO UPDATE SET level = 'R'",
+      [tenantId, roleId],
+    );
+  }
+  const operatorLevel = async () =>
+    (await old.query("SELECT level FROM role_permission WHERE role_id = $1 AND module = 'network_disputes'", [operatorRole])).rows[0].level;
   await old.query(sql);
-  assert.deepEqual(await cells(old, id.oldPlatform), EXPECTED);
+  assert.equal(await operatorLevel(), 'A');
   assert.deepEqual(await cells(old, id.oldSchool), [{ key: 'platform_operator', module: 'network_disputes', level: 'R' }]);
 
   // Idempotent, and a cell the platform set to something else is not raised.
   await old.query(sql);
-  assert.deepEqual(await cells(old, id.oldPlatform), EXPECTED);
-  await old.query("UPDATE role_permission SET level = 'W' WHERE tenant_id = $1 AND module = 'network_disputes'", [id.oldPlatform]);
+  assert.equal(await operatorLevel(), 'A');
+  await old.query("UPDATE role_permission SET level = 'W' WHERE role_id = $1 AND module = 'network_disputes'", [operatorRole]);
   await old.query(sql);
-  const kept = await old.query("SELECT level FROM role_permission WHERE tenant_id = $1 AND module = 'network_disputes'", [id.oldPlatform]);
-  assert.equal(kept.rows[0].level, 'W');
-  await old.query("UPDATE role_permission SET level = 'A' WHERE tenant_id = $1 AND module = 'network_disputes'", [id.oldPlatform]);
-  await old.query("DELETE FROM role_permission WHERE tenant_id = $1", [id.oldSchool]);
+  assert.equal(await operatorLevel(), 'W');
+  await old.query("DELETE FROM role_permission WHERE role_id = $1 AND module = 'network_disputes'", [operatorRole]);
+  await old.query('DELETE FROM role_permission WHERE tenant_id = $1', [id.oldSchool]);
+  assert.deepEqual(await cells(old, id.oldPlatform), EXPECTED);
 });
 
 test('migration 0129 granted the existing platform operator platform_tenants A, and only the platform', async () => {
@@ -385,10 +502,16 @@ test('migrations 0155 and 0185 granted the existing platform the marketplace cel
 });
 
 test('migration 0121 is idempotent', async () => {
+  // Run again it grants the operator its three once more (0207 had moved them); a second run adds nothing.
   const sql = await readFile(join(MIGRATIONS, '0121_platform_operator_network_preset.sql'), 'utf8');
-  const before = await cells(old, id.oldPlatform);
   await old.query(sql);
-  assert.deepEqual(await cells(old, id.oldPlatform), before);
+  const once = await cells(old, id.oldPlatform);
+  await old.query(sql);
+  assert.deepEqual(await cells(old, id.oldPlatform), once);
+  await old.query(
+    "DELETE FROM role_permission p USING role r WHERE p.role_id = r.id AND r.tenant_id = $1 AND r.key = 'platform_operator' AND p.module IN ('network_review', 'network_disputes', 'network_commission')",
+    [id.oldPlatform],
+  );
 });
 
 test('a school-scoped session reads zero rows of the platform tenant, and the platform none of the school', async () => {

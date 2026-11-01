@@ -2,13 +2,13 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../l10n/app_localizations.dart';
-import '../sync/sync_providers.dart';
-import '../theme/ais_tokens.dart';
-import '../ui/kit.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'attendance_math.dart';
 import 'child_switcher.dart';
-import 'children.dart';
+import 'package:ai_school_mobile_core/parent/children.dart';
 import 'parent_parts.dart';
 import 'parent_providers.dart';
 

@@ -1,22 +1,22 @@
 import 'dart:convert';
 
-import 'package:ai_school_mobile/src/api.dart';
+import 'package:ai_school_mobile_core/api.dart';
 import 'package:ai_school_mobile/src/app.dart';
-import 'package:ai_school_mobile/src/auth/auth_controller.dart';
+import 'package:ai_school_mobile_core/auth/auth_controller.dart';
 import 'package:ai_school_mobile/src/chat/chat_gateway.dart';
 import 'package:ai_school_mobile/src/chat/chat_socket.dart';
-import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
-import 'package:ai_school_mobile/src/store.dart';
-import 'package:ai_school_mobile/src/sync/local_database.dart';
-import 'package:ai_school_mobile/src/sync/local_database_host.dart';
-import 'package:ai_school_mobile/src/sync/outbox.dart';
-import 'package:ai_school_mobile/src/sync/outbox_handlers.dart';
-import 'package:ai_school_mobile/src/sync/outbox_providers.dart';
-import 'package:ai_school_mobile/src/sync/sync_failure.dart';
-import 'package:ai_school_mobile/src/sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/learn/learn_gateway.dart';
+import 'package:ai_school_mobile_core/store.dart';
+import 'package:ai_school_mobile_core/sync/local_database.dart';
+import 'package:ai_school_mobile_core/sync/local_database_host.dart';
+import 'package:ai_school_mobile_core/sync/outbox.dart';
+import 'package:ai_school_mobile_core/sync/outbox_handlers.dart';
+import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
+import 'package:ai_school_mobile_core/sync/sync_failure.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
 import 'package:ai_school_mobile/src/teacher/teacher_data.dart';
-import 'package:ai_school_mobile/src/upgrade/upgrade_gate.dart';
+import 'package:ai_school_mobile_core/upgrade/upgrade_gate.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,6 +107,8 @@ Future<ProviderContainer> pumpTeacher(
   List<Override> overrides = const [],
   Locale? locale,
   Future<void> Function(LocalDatabase db)? seed,
+  // More of the outbox, faked: crew mode's handlers (S4-MOB-14).
+  List<OutboxHandler> extraHandlers = const [],
 }) async {
   tester.platformDispatcher.accessibilityFeaturesTestValue =
       const FakeAccessibilityFeatures(disableAnimations: true);
@@ -124,6 +126,7 @@ Future<ProviderContainer> pumpTeacher(
       outboxHandlersProvider.overrideWithValue([
         register ?? FakeRegisterHandler(),
         clear ?? FakeClearHandler(),
+        ...extraHandlers,
       ]),
       teacherUserIdProvider.overrideWithValue(me),
       teacherTodayProvider.overrideWithValue(today),

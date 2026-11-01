@@ -4,6 +4,7 @@ import { OpenTenant } from '../open/open-tenant';
 import { saleAmounts } from '../payments/sale-split';
 import { FileStore, tenantOf } from '../storage/storage.service';
 import { ratingAverage } from './reviews.service';
+import type { BrandScope } from './brands.service';
 import type { ObjectStream } from '../storage/storage.service';
 import type {
   MarketCategoryList,
@@ -102,7 +103,7 @@ export class MarketService {
     private readonly files: FileStore,
   ) {}
 
-  async courses(query: MarketCoursesQuery): Promise<MarketCoursePage> {
+  async courses(query: MarketCoursesQuery, scope: BrandScope = null): Promise<MarketCoursePage> {
     const { tenantId } = await this.open.ids();
     const limit = query.limit ?? DEFAULT_LIMIT;
     const offset = decodeCursor(query.cursor);
@@ -121,6 +122,8 @@ export class MarketService {
       return `$${params.length}`;
     };
     const where = [`e.status = 'listed'`];
+    // A white-label site lists its own seller's courses only (S4-PUB-24).
+    if (scope) where.push(`e.seller_tenant_id = ${arg(scope.sellerTenantId)}`);
     let rank = '0';
     if (q) {
       const text = arg(q);
@@ -167,13 +170,14 @@ export class MarketService {
     };
   }
 
-  async course(slug: string): Promise<MarketCourse> {
+  async course(slug: string, scope: BrandScope = null): Promise<MarketCourse> {
     const { tenantId } = await this.open.ids();
     const row = await this.db.withTenant(tenantId, async (client) => {
+      // On a white-label site another seller's course is not there at all.
       const { rows } = await client.query<Row>(
         `SELECT ${PUBLIC_COLUMNS} FROM network_catalogue_entry e
-          WHERE e.status = 'listed' AND e.slug = $1`,
-        [slug],
+          WHERE e.status = 'listed' AND e.slug = $1 AND ($2::uuid IS NULL OR e.seller_tenant_id = $2)`,
+        [slug, scope?.sellerTenantId ?? null],
       );
       return rows[0];
     });
@@ -181,16 +185,19 @@ export class MarketService {
     return toCourse(row);
   }
 
-  async categories(): Promise<MarketCategoryList> {
+  async categories(scope: BrandScope = null): Promise<MarketCategoryList> {
     const { tenantId } = await this.open.ids();
     const rows = await this.db.withTenant(tenantId, async (client) => {
+      // Counted over what this site lists: a white-label site counts its own.
       const { rows } = await client.query<{ slug: string; name: string; course_count: string }>(
         `SELECT c.slug, c.name, count(e.id) AS course_count
            FROM market_category c
            LEFT JOIN network_catalogue_entry e
              ON e.tenant_id = c.tenant_id AND e.category_slug = c.slug AND e.status = 'listed'
+            AND ($1::uuid IS NULL OR e.seller_tenant_id = $1)
           GROUP BY c.slug, c.name, c.ordinal
           ORDER BY c.ordinal, c.name`,
+        [scope?.sellerTenantId ?? null],
       );
       return rows;
     });
@@ -198,15 +205,15 @@ export class MarketService {
   }
 
   /** A seller's page. Unknown, or with nothing on sale, is not found. */
-  async creator(slug: string): Promise<MarketCreator> {
+  async creator(slug: string, scope: BrandScope = null): Promise<MarketCreator> {
     const { tenantId } = await this.open.ids();
     const rows = await this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<Row>(
         `SELECT ${PUBLIC_COLUMNS} FROM network_catalogue_entry e
-          WHERE e.status = 'listed' AND e.seller_slug = $1
+          WHERE e.status = 'listed' AND e.seller_slug = $1 AND ($2::uuid IS NULL OR e.seller_tenant_id = $2)
           ORDER BY e.listed_at DESC, e.id
           LIMIT 50`,
-        [slug],
+        [slug, scope?.sellerTenantId ?? null],
       );
       return rows;
     });

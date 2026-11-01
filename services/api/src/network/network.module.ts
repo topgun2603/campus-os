@@ -4,6 +4,7 @@ import { Module } from '@nestjs/common';
 import { LearningModule } from '../learning/learning.module';
 import { OpenLearningModule } from '../open/open.module';
 import { PlatformPermissionGuard } from '../platform/platform-permission';
+import { BrandsModule } from '../market/brands.module';
 import { PlatformGuard } from '../platform/platform.guard';
 import { PaymentsModule } from '../payments/payments.module';
 import { CommissionInvoicesPlatformController, CommissionInvoiceSweepService } from './commission-invoices.controller';
@@ -40,22 +41,6 @@ import {
  */
 @Module({
   imports: [LearningModule, OpenLearningModule, PaymentsModule],
-  controllers: [
-    NetworkListingController,
-    NetworkReviewController,
-    NetworkPreviewController,
-    NetworkRefundDisputeController,
-    NetworkStoreController,
-    CourseReportController,
-    MarketModerationController,
-    CommissionRatesController,
-    CommissionInvoicesPlatformController,
-    NetworkAssignmentsController,
-    AssignmentInboxController,
-    PurchaseDoubtsController,
-    CreatorDoubtsController,
-    PlatformDoubtsController,
-  ],
   providers: [
     CommissionInvoiceSweepService,
     NetworkReviewService,
@@ -70,5 +55,59 @@ import {
     PlatformGuard,
     PlatformPermissionGuard,
   ],
+  exports: [
+    CommissionInvoiceSweepService,
+    NetworkReviewService,
+    ModerationService,
+    NetworkStoreService,
+    NetworkPlaybackService,
+    AssignmentInboxService,
+    DoubtsService,
+    NetworkPreviewService,
+    NetworkRefundService,
+    CommissionRatesService,
+    PlatformGuard,
+    PlatformPermissionGuard,
+    LearningModule,
+    OpenLearningModule,
+    PaymentsModule,
+  ],
 })
 export class NetworkModule {}
+
+/**
+ * Listing a course on the network and marking what its learners hand in.
+ *
+ * Shared by both APIs (S4-API-30): a school lists its course from the console,
+ * a creator lists theirs from the creator studio, and both mark submissions.
+ */
+@Module({
+  imports: [NetworkModule],
+  controllers: [NetworkListingController, AssignmentInboxController],
+})
+export class NetworkSharedRoutesModule {}
+
+/**
+ * The open learner's store, playback, refunds, doubts and reports, and the
+ * platform's review, moderation and commission desks over them. LMS routes:
+ * learn-api serves them, and the school api stops once LMS_ON_LEARN_API is set.
+ */
+@Module({
+  // BrandsModule: the open store scopes a white-label app's catalogue (S4-API-40).
+  imports: [NetworkModule, BrandsModule],
+  controllers: [
+    NetworkReviewController,
+    NetworkPreviewController,
+    NetworkRefundDisputeController,
+    NetworkStoreController,
+    CourseReportController,
+    MarketModerationController,
+    CommissionRatesController,
+    CommissionInvoicesPlatformController,
+    NetworkAssignmentsController,
+    PurchaseDoubtsController,
+    CreatorDoubtsController,
+    PlatformDoubtsController,
+  ],
+})
+export class NetworkLmsRoutesModule {}

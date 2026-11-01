@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:ai_school_api/ai_school_api.dart' hide LearningStreak;
-import 'package:ai_school_mobile/src/auth/my_access.dart';
-import 'package:ai_school_mobile/src/flavor.dart';
+import 'package:ai_school_mobile_core/auth/my_access.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
 import 'package:ai_school_mobile/src/learn/homework/student_homework_tab.dart';
-import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile_core/store.dart';
 import 'package:ai_school_mobile/src/student/notices_screen.dart';
 import 'package:ai_school_mobile/src/student/results_screen.dart';
 import 'package:ai_school_mobile/src/student/student_failure.dart';
@@ -14,7 +14,7 @@ import 'package:ai_school_mobile/src/student/student_models.dart';
 import 'package:ai_school_mobile/src/student/student_widgets.dart';
 import 'package:ai_school_mobile/src/student/timetable_screen.dart';
 import 'package:ai_school_mobile/src/student/today_tab.dart';
-import 'package:ai_school_mobile/src/ui/kit.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -1170,11 +1170,7 @@ void main() {
           'offDays': [7],
           'days': [
             for (var i = 0; i < 7; i++)
-              {
-                'date': '2026-10-${16 + i}',
-                'learned': i >= 4,
-                'off': i == 3,
-              },
+              {'date': '2026-10-${16 + i}', 'learned': i >= 4, 'off': i == 3},
           ],
         },
       );

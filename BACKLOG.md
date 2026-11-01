@@ -23,6 +23,8 @@ node scripts/backlog.mjs status
 | DEC-06 | Slice 4 | What is the consent model for children's data (DPDP)? | **undefined** | owner |
 | DEC-07 | Slice 1 | Do permissions live in OpenFGA, or as module/level/scope/field_mask rows on role_grant? | **Postgres columns on role_grant - see docs/adr/0006-permissions-in-postgres.md** | Gowtham |
 | DEC-08 | Slice 2 | How many legs does a payment split into, and what constrains each? | **One leg - every rupee settles to the school's own linked account. See docs/adr/0009-one-settlement-leg.md. No vendor leg and no platform leg: the platform is billed outside the payment rail, and money a school holds for somebody else is a ledger liability rather than a settlement destination.** | Gowtham |
+| DEC-09 | Slice 4 | Which pupils must be handed to a verified collector at drop-off, and may older pupils walk home alone? | open - assumed LKG to class 5 always need a verified handover; class 6 and above alight with one tap when a parent has given walk-home consent. | Gowtham |
+| DEC-10 | Slice 4 | What does each product cost per student, and what does each optional module add? | open - assumed Each product has a per-student monthly base covering its core modules; each optional module (Examinations, Accounts, Library, Inventory, Hostel, Events, Sports) adds its own per-student price; switching one off removes it from the next invoice. Prices are entered by the operator, not fixed in code. | Gowtham |
 
 ## Slice 1 - Tenant spine
 
@@ -219,7 +221,7 @@ Weeks 4-9 - 76 items, 161.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 120 items, 281.5 engineer-days
+Weeks 9-15 - 120 items, 280.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -238,7 +240,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 | `S3-MOB-11` | MOB | 1 | iOS flavors: an Xcode scheme, bundle id and display name per app | S3-MOB-01 |
 | `S3-MOB-12` | MOB | 4 | The course store in the student and parent apps: browse, buy, learn | S3-API-11, S3-MOB-05 |
 | `S3-MOB-13` | MOB | 5 | The change feed for timetable, results, chat and LMS, and tombstone pruning | S3-MOB-03 |
-| `S3-MOB-14` | MOB | 3 | The course store, the rest: open learners, pupils, the course discussion, and lessons that are not video | S3-MOB-12, S3-API-18, S3-API-15, S3-API-16, S3-API-17 |
+| `S3-MOB-14` | MOB | 2 | The course store in the school apps, the rest: the course discussion, and a pupil's own progress and lesson locks | S3-MOB-12, S3-API-18, S3-API-15, S3-API-16, S3-API-17 |
 | `S3-DAT-01` | DAT | 3 | Timetable, period and substitution schema | S1-DAT-02 |
 | `S3-DAT-02` | DAT | 4 | Exam, paper and question_bank schema with pgvector embeddings | S1-DAT-02 |
 | `S3-DAT-03` | DAT | 3 | LMS content, enrolment progress and transcript schema | S1-DAT-02 |
@@ -348,7 +350,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 142 items, 372 engineer-days
+Weeks 15-22 - 168 items, 426 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -367,7 +369,7 @@ Weeks 15-22 - 142 items, 372 engineer-days
 | `S4-AI-09` | AI | 3 | Embed the question bank: multilingual-e5 in the gateway image, backfill and keep current | S4-AI-04 |
 | `S4-AI-08` | AI | 1 | The teacher who requested an AI reading may confirm it themselves (owner decision G1) | S4-AI-02 |
 | `S4-TRA-01` | TRA | 4 | Route, stop, vehicle and boarding schema with PostGIS geofences | S1-DAT-02 |
-| `S4-TRA-02` | TRA | 5 | EMQX ingestion, Redis geo store, SSE fan-out to parent apps | S4-TRA-01 |
+| `S4-TRA-02` | TRA | 5 | Trips and live bus positions: the crew phone posts fixes over HTTPS, Redis holds the newest, parents stream it | S4-TRA-01 |
 | `S4-TRA-03` | TRA | 4 | OR-Tools VRP route optimisation and traffic re-route proposals | S4-TRA-01, S4-AI-01 |
 | `S4-TRA-04` | TRA | 3 | Safety signals and unclaimed-child escalation call tree | S4-TRA-02, S3-MOB-10 |
 | `S4-MKT-01` | MKT | 3 | Vendor, SKU and order schema with KYC state machine | S2-DAT-02 |
@@ -384,7 +386,7 @@ Weeks 15-22 - 142 items, 372 engineer-days
 | `S4-GRP-03` | GRP | 4 | Policy and template push-down with per-branch overrides | S4-GRP-01 |
 | `S4-GRP-04` | GRP | 3 | Shared teacher pool: lend staff, group vacancies | S2-API-03, S4-GRP-01 |
 | `S4-WEB-01` | WEB | 5 | Student 360 profile: risk with reasons, mastery heatmap, next actions | S4-AI-03, S1-WEB-06 |
-| `S4-WEB-02` | WEB | 4 | Smart Transport: route select, live map, timeline, safety signals | S4-TRA-02, S1-WEB-03 |
+| `S4-WEB-02` | WEB | 4 | Smart Transport: route select, live map, timeline, safety signals | S4-TRA-02, S1-WEB-03, S4-WEB-32 |
 | `S4-API-01` | API | 3 | Library and inventory API: titles, copies, issue, return, fines, assets | S1-API-17 |
 | `S4-API-03` | API | 2 | Claude add-on setting: the platform switches it on, the school picks Haiku, Sonnet, Opus or auto | S4-AI-04 |
 | `S4-API-06` | API | 3 | Consent evidence: the school records, per pupil and purpose, the parental consent it collected | S3-API-23 |
@@ -484,15 +486,41 @@ Weeks 15-22 - 142 items, 372 engineer-days
 | `S4-PLT-07` | PLT | 2.5 | Console: sell products to a school - bundles and add-ons from a date, the per-student price, MRR by product | S4-API-37, S4-PLT-01 |
 | `S4-API-38` | API | 3 | Roster import for a school on other software: guardians and staff beside students, and re-import that updates by external id | - |
 | `S4-WEB-24` | WEB | 3 | Console onboarding for one product: the roster by spreadsheet, and only the setup the product uses | S4-API-38 |
-| `S4-MOB-13` | MOB | 2 | The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else | - |
-| `S4-MOB-14` | MOB | 4 | Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings | S4-TRA-01, S4-TRA-02, S4-MOB-13 |
-| `S4-PAY-05` | PAY | 4 | Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay **(parked: Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.)** | S4-API-37 |
-| `S4-PUB-25` | PUB | 1 | Request a refund in My learning: says first whether it is refunded at once or goes to AI School, asks why, and shows where it stands | S4-PUB-04, S3-API-51 |
-| `S4-PUB-24` | PUB | 3 | White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration | S4-API-37 |
-| `S4-MOB-15` | MOB | 3 | White-label Learn app: a build per customer from configuration - name, icon, colours, API host - never a fork | S4-PUB-24 |
-| `S4-WEB-23` | WEB | 1.5 | Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables | S4-API-34, S4-API-35 |
-| `S4-PUB-23` | PUB | 1.5 | Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server | S4-PUB-22, S4-PUB-07, S4-PUB-10 |
 | `S4-WEB-25` | WEB | 4 | Staff & payroll: add, edit, mark left or on leave, and delete a mistaken entry; role and status shown | S3-API-61, S4-WEB-20 |
 | `S4-WEB-26` | WEB | 4 | Dashboard: real content in the reference look, no stock photo or quote, waiting-on-you includes pending leave | S4-WEB-20 |
 | `S4-WEB-27` | WEB | 5 | Calendars and schedules on shadcn: school calendar, events, timetable and every date picker, showing real content | S4-WEB-20 |
 | `S4-WEB-28` | WEB | 6 | The legacy screens move to shadcn: fees, finance, certificates, audit, approvals, platform ops, sign-in; every rail screen loads real content | S4-WEB-20 |
+| `S4-MOB-13` | MOB | 2 | The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else | - |
+| `S4-MOB-14` | MOB | 4 | Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings | S4-TRA-01, S4-TRA-02, S4-MOB-13 |
+| `S4-PAY-05` | PAY | 4 | Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay **(parked: Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.)** | S4-API-37 |
+| `S4-PUB-25` | PUB | 1 | Request a refund in My learning: says first whether it is refunded at once or goes to AI School, asks why, and shows where it stands | S4-PUB-04, S3-API-51 |
+| `S4-PUB-24` | PUB | 3 | White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration | S4-PUB-08 |
+| `S4-MOB-15` | MOB | 3 | White-label Learn app: a build per customer from configuration - name, icon, colours, API host - never a fork | S4-PUB-24 |
+| `S4-PLT-08` | PLT | 2 | White-label brands in the platform console: create, colour, domain and its TXT proof, pause | S4-PUB-24, S4-PLT-06 |
+| `S4-API-40` | API | 1.5 | The open catalogue takes a brand: a white-label app lists its own seller's courses only | S4-PUB-24 |
+| `S4-MOB-18` | MOB | 1 | A white-label Learn app sends its brand: its catalogue, explore and shorts are the customer's | S4-API-40, S4-MOB-15 |
+| `S4-MOB-22` | MOB | 4 | The Learn app redesigned compact and modern: a real top bar, room for the phone's buttons, a smaller type scale that fits Tamil, a pinned lesson player | S4-MOB-07 |
+| `S4-WEB-23` | WEB | 1.5 | Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables | S4-API-34, S4-API-35 |
+| `S4-PUB-23` | PUB | 1.5 | Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server | S4-PUB-22, S4-PUB-07, S4-PUB-10 |
+| `S4-WEB-32` | WEB | 1 | Transport's own look: brand.transport tokens - a deep-blue band and school-bus orange, measured for contrast | - |
+| `S4-TRA-05` | TRA | 2.5 | Drop-off handover: a young pupil goes only to a verified collector - by code, photo, a phone call to the parent, or stays on the bus | S4-TRA-01, DEC-09 |
+| `S4-TRA-06` | TRA | 1.5 | Pre-trip check: the crew ticks the bus's safety list before Start trip, and a failed item lands on the transport desk | S4-TRA-01 |
+| `S4-TRA-07` | TRA | 2 | Not riding today and stop changes: a parent tells the bus, the crew's list follows, the transport desk approves a new stop | S4-TRA-01 |
+| `S4-TRA-08` | TRA | 2 | Compliance register: vehicle and crew papers with expiry dates, reminded 30, 15 and 7 days ahead, and a service and fuel log | S4-TRA-01, S4-API-21 |
+| `S4-MOB-16` | MOB | 3 | Crew mode, the rest: the pre-trip check and the drop-off handover on the crew's phone, in the school's language and English | S4-MOB-14, S4-TRA-05, S4-TRA-06, S4-WEB-32 |
+| `S4-MOB-17` | MOB | 2.5 | Parent Bus tab: the live bus, minutes to the child's stop, today's boardings, and a bus card on Home | S4-TRA-02, S4-MOB-13, S4-WEB-32 |
+| `S4-WEB-33` | WEB | 3 | The transport desk in the console: parents' requests and the compliance register, in Transport's look | S4-TRA-07, S4-TRA-08, S4-WEB-32, S4-WEB-13 |
+| `S4-MOB-19` | MOB | 1 | Crew mode on a real phone: battery and data over a real route, and per-app iOS location settings | S4-MOB-14 |
+| `S4-MOB-20` | MOB | 0.5 | A redesigned top bar on every pushed screen: the app's dark colour, a smaller white title, a plain back arrow, a shorter bar | - |
+| `S4-MOB-21` | MOB | 1.5 | Parent Bus tab, the rest: the drop-off code, Not riding today and Change stop | S4-MOB-17, S4-TRA-05, S4-TRA-07 |
+| `S4-API-41` | API | 1.5 | The plug-in module catalogue: fourteen modules, their permission keys, product, core or optional, and dependencies | S4-API-37 |
+| `S4-API-42` | API | 2 | Switch a school's optional modules on or off from a date: audited, dependencies enforced, nothing deleted | S4-API-41 |
+| `S4-API-43` | API | 1.5 | Communication is its own module: chat, notices and push move off the smart_lms cell | - |
+| `S4-API-44` | API | 1 | Background jobs, reminders, sync feeds and the dashboard skip the modules a school does not hold | S4-API-41 |
+| `S4-PLT-09` | PLT | 2 | Console: a school's modules as tiles - on or off from a date, what each needs, and what it does to the price | S4-API-42, S4-PLT-07 |
+| `S4-WEB-34` | WEB | 2 | The console loads a module's screens only for a school that holds it | - |
+| `S4-API-45` | API | 3 | Sports: teams, players and coaches, practice schedules, fixtures and results, and achievements on the pupil | S4-API-41 |
+| `S4-WEB-35` | WEB | 3 | Sports in the console: teams, the practice week, fixtures and results, achievements | S4-API-45 |
+| `S4-API-46` | API | 3 | Inventory: stock items, purchases received, issue and return to staff or rooms, stock levels, reorder alerts, suppliers, write-offs | S4-API-41 |
+| `S4-WEB-36` | WEB | 3 | Inventory in the console: stock, receive, issue and return, reorder alerts, suppliers | S4-API-46 |
+| `S4-WEB-37` | WEB | 3 | The Learn website in the app's new design: the owner's palette, mark and illustrations, one look with the phone | S4-MOB-22 |

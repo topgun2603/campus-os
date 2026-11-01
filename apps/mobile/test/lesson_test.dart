@@ -1,8 +1,8 @@
-import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/learn/learn_failure.dart';
-import 'package:ai_school_mobile/src/learn/learn_models.dart';
-import 'package:ai_school_mobile/src/learn/lesson_screen.dart';
-import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/learn/learn_failure.dart';
+import 'package:ai_school_mobile_core/learn/learn_models.dart';
+import 'package:ai_school_mobile_core/learn/lesson_screen.dart';
+import 'package:ai_school_mobile_core/store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -291,57 +291,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Lesson 2 of 2'), findsOneWidget);
     expect(find.byKey(const Key('next-lesson')), findsNothing);
-  });
-
-  group('a vertical lesson (S4-MOB-06)', () {
-    CourseDetail withFirst({required bool vertical}) => CourseDetail(
-      course: motion,
-      ownerName: 'Meera Pillai',
-      lessons: [
-        Lesson(
-          contentItemId: lessonOne.contentItemId,
-          position: 1,
-          title: lessonOne.title,
-          kind: LessonKind.video,
-          durationSeconds: 60,
-          vertical: vertical,
-        ),
-        lessonTwo,
-      ],
-    );
-
-    testWidgets('fills the screen in a 9:16 frame in the learning app', (
-      tester,
-    ) async {
-      await openLesson(
-        tester,
-        flavor: Flavor.learn,
-        learn: FakeLearnGateway(
-          courses: {motion.id: withFirst(vertical: true)},
-        ),
-        videos: FakeVideos(),
-      );
-      final frame = find.byKey(const Key('lesson-vertical'));
-      expect(frame, findsOneWidget);
-      final picture = tester.getSize(
-        find.descendant(of: frame, matching: find.byType(SizedBox)).first,
-      );
-      expect(picture.height / picture.width, closeTo(16 / 9, 0.01));
-      // Taller than the wide frame would be, and near the screen's height.
-      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
-      expect(picture.height, greaterThan(screen.height * 0.6));
-    });
-
-    testWidgets('a wide lesson keeps the wide frame', (tester) async {
-      await openLesson(
-        tester,
-        flavor: Flavor.learn,
-        learn: FakeLearnGateway(
-          courses: {motion.id: withFirst(vertical: false)},
-        ),
-        videos: FakeVideos(),
-      );
-      expect(find.byKey(const Key('lesson-vertical')), findsNothing);
-    });
   });
 }

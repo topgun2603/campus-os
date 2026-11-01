@@ -105,6 +105,17 @@ export class NetworkCatalogueQuery {
   @IsString()
   @MaxLength(100)
   q?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "A white-label app's brand host (S4-API-40): a live brand there lists only its own seller's courses, " +
+      'unless it shows the marketplace. Any other host, or none, is the whole catalogue.',
+    maxLength: 253,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(253)
+  brand?: string;
 }
 
 export class NetworkCourse {

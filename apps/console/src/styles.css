@@ -1118,4 +1118,77 @@ textarea::placeholder {
   font-size: var(--ais-type-meta-size);
   color: var(--ais-color-text-faint);
   opacity: 1;
+/*
+ * Transport's own look (S4-WEB-32, S4-WEB-02): the transport screens wear
+ * brand.transport - a blue band, school-bus orange for the one thing to press,
+ * six route covers - over the console's own surfaces. tokens.css names the
+ * dark values separately, so they are chosen here under the same two
+ * selectors tokens.css uses for dark.
+ */
+.transport-look {
+  --tr-hero-from: var(--ais-brand-transport-look-hero-from);
+  --tr-hero-to: var(--ais-brand-transport-look-hero-to);
+  --tr-on-hero: var(--ais-brand-transport-look-on-hero);
+  --tr-cta: var(--ais-brand-transport-look-cta);
+  --tr-on-cta: var(--ais-brand-transport-look-on-cta);
+  --tr-tint: var(--ais-brand-transport-look-mint);
+  --tr-tint-ink: var(--ais-brand-transport-look-mint-ink);
+  --tr-highlight: var(--ais-brand-transport-look-highlight);
+  --tr-highlight-ink: var(--ais-brand-transport-look-highlight-ink);
+  --tr-base: var(--ais-brand-transport-base);
+  --tr-paper: var(--ais-brand-transport-paper);
+  --tr-card: var(--ais-brand-transport-card);
+  --tr-ink: var(--ais-brand-transport-ink);
+  --tr-radius: var(--ais-brand-transport-shape-card);
+  --tr-radius-cover: var(--ais-brand-transport-shape-cover);
+  --tr-radius-button: var(--ais-brand-transport-shape-button);
+  --tr-shadow: 0 10px 28px -6px rgb(31 87 214 / 0.16);
+  --tr-cover0: linear-gradient(135deg, var(--ais-brand-transport-look-cover0-from), var(--ais-brand-transport-look-cover0-to));
+  --tr-cover1: linear-gradient(135deg, var(--ais-brand-transport-look-cover1-from), var(--ais-brand-transport-look-cover1-to));
+  --tr-cover2: linear-gradient(135deg, var(--ais-brand-transport-look-cover2-from), var(--ais-brand-transport-look-cover2-to));
+  --tr-cover3: linear-gradient(135deg, var(--ais-brand-transport-look-cover3-from), var(--ais-brand-transport-look-cover3-to));
+  --tr-cover4: linear-gradient(135deg, var(--ais-brand-transport-look-cover4-from), var(--ais-brand-transport-look-cover4-to));
+  --tr-cover5: linear-gradient(135deg, var(--ais-brand-transport-look-cover5-from), var(--ais-brand-transport-look-cover5-to));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .transport-look {
+    --tr-hero-from: var(--ais-brand-transport-look-dark-hero-from);
+    --tr-hero-to: var(--ais-brand-transport-look-dark-hero-to);
+    --tr-on-hero: var(--ais-brand-transport-look-dark-on-hero);
+    --tr-cta: var(--ais-brand-transport-look-dark-cta);
+    --tr-on-cta: var(--ais-brand-transport-look-dark-on-cta);
+    --tr-tint: var(--ais-brand-transport-look-dark-mint);
+    --tr-tint-ink: var(--ais-brand-transport-look-dark-mint-ink);
+    --tr-highlight: var(--ais-brand-transport-look-dark-highlight);
+    --tr-highlight-ink: var(--ais-brand-transport-look-dark-highlight-ink);
+    --tr-base: var(--ais-brand-transport-dark-base);
+    --tr-paper: var(--ais-brand-transport-dark-paper);
+    --tr-card: var(--ais-brand-transport-dark-card);
+    --tr-ink: var(--ais-brand-transport-dark-ink);
+    --tr-shadow: 0 10px 28px -6px rgb(0 0 0 / 0.5);
+  }
+}
+
+:root[data-theme='dark'] .transport-look {
+  --tr-hero-from: var(--ais-brand-transport-look-dark-hero-from);
+  --tr-hero-to: var(--ais-brand-transport-look-dark-hero-to);
+  --tr-on-hero: var(--ais-brand-transport-look-dark-on-hero);
+  --tr-cta: var(--ais-brand-transport-look-dark-cta);
+  --tr-on-cta: var(--ais-brand-transport-look-dark-on-cta);
+  --tr-tint: var(--ais-brand-transport-look-dark-mint);
+  --tr-tint-ink: var(--ais-brand-transport-look-dark-mint-ink);
+  --tr-highlight: var(--ais-brand-transport-look-dark-highlight);
+  --tr-highlight-ink: var(--ais-brand-transport-look-dark-highlight-ink);
+  --tr-base: var(--ais-brand-transport-dark-base);
+  --tr-paper: var(--ais-brand-transport-dark-paper);
+  --tr-card: var(--ais-brand-transport-dark-card);
+  --tr-ink: var(--ais-brand-transport-dark-ink);
+  --tr-shadow: 0 10px 28px -6px rgb(0 0 0 / 0.5);
+}
+
+/* The band's dot pattern, as the learning site draws it. */
+.transport-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.09) 1.4px, transparent 1.4px);
+  background-size: 22px 22px;
 }

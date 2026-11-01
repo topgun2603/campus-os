@@ -85,6 +85,11 @@ export interface ApiOptions {
   /** Seconds the server may reuse a catalogue read. */
   revalidate?: number;
   timeoutMs?: number;
+  /**
+   * The host of a white-label brand (S4-PUB-24, src/brand.ts). Sent with the
+   * read as `brand`, so the API lists only the brand's own courses.
+   */
+  brand?: string;
 }
 
 export const apiBase = (): string => process.env['API_URL'] ?? 'http://127.0.0.1:3000';
@@ -93,7 +98,8 @@ async function read<T>(path: string, opts: ApiOptions = {}): Promise<Loaded<T>> 
   const doFetch: FetchLike = opts.fetch ?? ((input, init) => fetch(input, init));
   let response: Response;
   try {
-    response = await doFetch(`${opts.baseUrl ?? apiBase()}${path}`, {
+    const branded = opts.brand ? `${path}${path.includes('?') ? '&' : '?'}brand=${encodeURIComponent(opts.brand)}` : path;
+    response = await doFetch(`${opts.baseUrl ?? apiBase()}${branded}`, {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(opts.timeoutMs ?? 6000),
       next: { revalidate: opts.revalidate ?? 60 },

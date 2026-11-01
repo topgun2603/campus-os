@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:ai_school_mobile/src/auth/my_access.dart';
+import 'package:ai_school_mobile_core/auth/my_access.dart';
 import 'package:ai_school_mobile/src/student/homework_due.dart';
 import 'package:ai_school_mobile/src/student/student_failure.dart';
 import 'package:ai_school_mobile/src/student/student_gateway.dart';
@@ -436,3 +436,41 @@ const guardianModules = {
 
 /// The pupil preset (authz/default-matrix.json): may learn, may not buy.
 const pupilModules = {'smart_lms': 'R', 'learning_progress': 'W'};
+
+/// Each app's whole preset (authz/default-matrix.json) at a school that holds
+/// every product: what a home reaches by default in a test, so all its tabs
+/// show (S4-MOB-13). The parent's holds [guardianModules].
+const parentPreset = {
+  ...guardianModules,
+  'student_records': 'R',
+  'attendance': 'R',
+  'exams_grading': 'R',
+  'invoicing_payments': 'R',
+  'fee_payments': 'W',
+  'events': 'R',
+  'school_store': 'R',
+  'transport': 'R',
+};
+const pupilPreset = {
+  ...pupilModules,
+  'student_records': 'R',
+  'attendance': 'R',
+  'exams_grading': 'R',
+  'homework_submissions': 'W',
+  'events': 'R',
+};
+const teacherPreset = {
+  'student_records': 'R',
+  'attendance': 'W',
+  'exams_grading': 'W',
+  'ai_student_insights': 'R',
+  'smart_lms': 'W',
+  'learning_progress': 'W',
+  'course_purchases': 'W',
+  'library': 'R',
+  'facilities': 'W',
+  'appraisal': 'R',
+  'events': 'W',
+  'consent': 'R',
+  'transport': 'R',
+};

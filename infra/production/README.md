@@ -237,9 +237,58 @@ CI never applies this root. It runs `terraform validate` and `terraform
 test` (against mock providers, so with no account and no credentials) on
 every pull request, and nothing else.
 
+## The LMS, on its own (`learn.tf`)
+
+The LMS is a separate product on the same core (ADR-0025): `learn-api` and
+the marketplace site run as their own ECS services and images, so an LMS
+release never touches the school API and the reverse. Nothing of it exists
+until `learn_domain` is set; the school product runs alone without it.
+
+| Name | Serves | Service |
+| --- | --- | --- |
+| `learn_domain` | the marketplace site | `marketplace`, port 3200 |
+| `api.<learn_domain>` | learn-api (the Learn app and the site call it) | `learn-api`, port 3001 |
+| `api_domain` | the school API, unchanged | `api` |
+
+Both LMS names share one certificate and the existing load balancer, which
+routes by host - no second ALB. learn-api runs in the API's security group,
+because it uses the same database and Redis. The site has its own group and
+no database path: it calls learn-api by its public name, like any client. Once
+learn-api is deployed, the school API gets `LMS_ON_LEARN_API=true` and stops
+registering the LMS routes (S4-API-30).
+
+**Launching it** (owner, after the school product is up):
+
+1. Set `learn_domain` (and `learn_route53_zone_id` if its DNS is in Route 53),
+   `learn_api_desired_count = 0`, `marketplace_desired_count = 0`, and any
+   placeholder shas. Apply: this makes the repositories, the certificate, the
+   routing, the alarms and the dashboard. Without Route 53, add the two
+   `learn_acm_validation_records` CNAMEs first, as for the API.
+2. Confirm the SNS subscription email the alert address receives, or the LMS
+   alarms fire into nothing.
+3. Set `PRODUCTION_LEARN_API_ECR_REPOSITORY` and
+   `PRODUCTION_MARKETPLACE_ECR_REPOSITORY` from `learn_ecr_repositories`, run
+   **LMS production images** on `main`, and approve it.
+4. Apply with both shas and the counts back at 2. Without Route 53, point both
+   names at `alb_dns_name`.
+5. `curl https://api.<learn_domain>/healthz` answers `ok`; the site opens.
+6. Point the Learn app's builds at `https://api.<learn_domain>` (`API_BASE_URL`).
+
+**Deploying an LMS release** is the same as the API's, with the LMS's own
+variables: run **LMS production images**, then `terraform apply -var
+learn_api_image_tag=<sha> -var marketplace_image_tag=<sha>`. The school API's
+sha is not in that plan.
+
+**What it adds a month:** four of the smallest Fargate tasks (two of each),
+about $38; six alarms, $0.60. The certificate, the listener rules, the SNS
+topic and the dashboard are free. The ALB's LCUs rise with LMS traffic.
+
+A white-label customer's own domain (S4-PUB-24) needs its own certificate on
+this listener. That is a step per customer, not part of this root yet.
+
 ## Known gaps — before the first school
 
-- **No alarms beyond the budget.** Unhealthy targets, ALB 5xx, RDS CPU and
+- **No alarms on the school API beyond the budget** (the LMS has its own, `learn.tf`). Unhealthy targets, ALB 5xx, RDS CPU and
   free storage should page somebody. About $0.10 per alarm.
 - **No autoscaling.** Two tasks, fixed. The exam-result and fee-due-date
   spikes in the blueprint are date-certain and roughly 50× normal; until a

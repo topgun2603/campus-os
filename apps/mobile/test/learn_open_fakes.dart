@@ -1,6 +1,6 @@
-import 'package:ai_school_mobile/src/learn/learn_failure.dart';
-import 'package:ai_school_mobile/src/learn_app/open_gateway.dart';
-import 'package:ai_school_mobile/src/learn_app/open_models.dart';
+import 'package:ai_school_mobile_core/learn/learn_failure.dart';
+import 'package:ai_school_mobile_core/learn_app/open_gateway.dart';
+import 'package:ai_school_mobile_core/learn_app/open_models.dart';
 
 // The learning app's family endpoints, faked (S3-MOB-21).
 

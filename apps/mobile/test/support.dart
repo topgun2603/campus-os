@@ -1,39 +1,38 @@
-import 'package:ai_school_mobile/src/learn_app/shorts/shorts_gateway.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:ai_school_mobile/src/api.dart';
+import 'package:ai_school_mobile_core/api.dart';
 import 'package:ai_school_mobile/src/app.dart';
-import 'package:ai_school_mobile/src/auth/auth_controller.dart';
-import 'package:ai_school_mobile/src/auth/auth_gateway.dart';
-import 'package:ai_school_mobile/src/auth/my_access.dart';
-import 'package:ai_school_mobile/src/auth/session.dart';
+import 'package:ai_school_mobile_core/auth/auth_controller.dart';
+import 'package:ai_school_mobile_core/auth/auth_gateway.dart';
+import 'package:ai_school_mobile_core/auth/my_access.dart';
+import 'package:ai_school_mobile_core/auth/session.dart';
 import 'package:ai_school_mobile/src/chat/chat_gateway.dart';
 import 'package:ai_school_mobile/src/chat/chat_media.dart';
 import 'package:ai_school_mobile/src/chat/chat_socket.dart';
-import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/learn/checkout.dart';
-import 'package:ai_school_mobile/src/learn/doubts/doubts_gateway.dart';
-import 'package:ai_school_mobile/src/learn/learn_files.dart';
-import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
-import 'package:ai_school_mobile/src/learn/lesson_video.dart';
-import 'package:ai_school_mobile/src/learn/library/library_gateway.dart';
-import 'package:ai_school_mobile/src/learn/library/library_mirror.dart';
-import 'package:ai_school_mobile/src/learn_app/open_gateway.dart';
-import 'package:ai_school_mobile/src/parent/children.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/learn/checkout.dart';
+import 'package:ai_school_mobile_core/learn/doubts/doubts_gateway.dart';
+import 'package:ai_school_mobile_core/learn/learn_files.dart';
+import 'package:ai_school_mobile_core/learn/learn_gateway.dart';
+import 'package:ai_school_mobile_core/learn/lesson_video.dart';
+import 'package:ai_school_mobile_core/learn/library/library_gateway.dart';
+import 'package:ai_school_mobile_core/learn/library/library_mirror.dart';
+import 'package:ai_school_mobile_core/learn_app/open_gateway.dart';
+import 'package:ai_school_mobile_core/parent/children.dart';
 import 'package:ai_school_mobile/src/parent/homework_due.dart';
 import 'package:ai_school_mobile/src/parent/parent_gateway.dart';
 import 'package:ai_school_mobile/src/parent/parent_mirror.dart';
 import 'package:ai_school_mobile/src/parent/parent_models.dart';
 import 'package:ai_school_mobile/src/parent/parent_providers.dart';
-import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile_core/store.dart';
 import 'package:ai_school_mobile/src/student/homework_due.dart'
     hide HomeworkDue;
 import 'package:ai_school_mobile/src/student/student_gateway.dart';
 import 'package:ai_school_mobile/src/student/student_mirror.dart';
-import 'package:ai_school_mobile/src/upgrade/upgrade_gate.dart';
-import 'package:ai_school_mobile/src/sync/local_database_host.dart';
-import 'package:ai_school_mobile/src/sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/upgrade/upgrade_gate.dart';
+import 'package:ai_school_mobile_core/sync/local_database_host.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
@@ -48,7 +47,8 @@ import 'learn_open_fakes.dart';
 import 'parent_fakes.dart';
 import 'mirror_fakes.dart';
 import 'student_fakes.dart';
-import 'shorts_fakes.dart';
+import 'bus_fakes.dart';
+import 'package:ai_school_mobile/src/parent/bus_live.dart';
 
 /// The auth API, faked. The code is [goodCode]; anything else is refused.
 class FakeAuthGateway implements AuthGateway {
@@ -200,8 +200,6 @@ Future<ProviderContainer> pumpApp(
   FakeOpenGateway? open,
   FakeCheckoutLauncher? checkout,
   FakeVideos? videos,
-  // The learning app's Shorts tab (S4-MOB-05): a feed with one short unless a test brings its own.
-  FakeShortsGateway? shorts,
   int build = 0,
   Future<void> Function(Uri)? storeLauncher,
   FakeParentGateway? parent,
@@ -215,6 +213,8 @@ Future<ProviderContainer> pumpApp(
   StudentSource? studentSource,
   FakeHomeworkDue? studentHomework,
   FakeAccessGateway? access,
+  // The child's bus (S4-MOB-17): a child on no route unless a test says.
+  FakeBusGateway? bus,
   // Learning (S3-MOB-17): faked unless a test brings its own, so a screen
   // that is not about it never reaches for the network or the disk.
   FakeLibraryGateway? library,
@@ -264,7 +264,6 @@ Future<ProviderContainer> pumpApp(
       checkoutLauncherProvider.overrideWithValue(
         checkout ?? FakeCheckoutLauncher(),
       ),
-      shortsGatewayProvider.overrideWithValue(shorts ?? FakeShortsGateway()),
       lessonVideoFactoryProvider.overrideWithValue(
         (videos ?? FakeVideos()).create,
       ),
@@ -280,7 +279,17 @@ Future<ProviderContainer> pumpApp(
       homeworkDueSourceProvider.overrideWithValue(
         studentHomework ?? FakeHomeworkDue(),
       ),
-      accessGatewayProvider.overrideWithValue(access ?? FakeAccessGateway()),
+      // A home's tabs follow these (S4-MOB-13): each app's whole preset by
+      // default, so every tab shows unless a test says what the school holds.
+      busGatewayProvider.overrideWithValue(bus ?? FakeBusGateway()),
+      accessGatewayProvider.overrideWithValue(
+        access ??
+            FakeAccessGateway(switch (flavor) {
+              Flavor.student => pupilPreset,
+              Flavor.teacher => teacherPreset,
+              _ => parentPreset,
+            }),
+      ),
       purchasePollingProvider.overrideWithValue((
         interval: Duration.zero,
         attempts: 3,

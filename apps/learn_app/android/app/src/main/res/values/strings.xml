@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a push says, by the resource names the server sends (title_loc_key,
+     body_loc_key; services/api notifications/events.ts). Deliberately generic:
+     a notification only says that something is waiting, never what. -->
+<resources>
+    <string name="push_title_chat_message">New message</string>
+    <string name="push_body_chat_message">Open the app to read it.</string>
+    <string name="push_title_notice">New notice</string>
+    <string name="push_body_notice">Your school has posted a notice. Open the app to read it.</string>
+    <string name="push_title_homework">New homework</string>
+    <string name="push_body_homework">Open the app to see it.</string>
+    <string name="push_title_fee_due">Fee due soon</string>
+    <string name="push_body_fee_due">Open the app to see the details.</string>
+    <string name="push_title_payment_receipt">Payment received</string>
+    <string name="push_body_payment_receipt">Your receipt is in the app.</string>
+    <string name="push_title_absence_alert">Absence alert</string>
+    <string name="push_body_absence_alert">Your child was marked absent today. Open the app for details.</string>
+    <string name="push_title_pupil_login">Your child signed in</string>
+    <string name="push_body_pupil_login">Open the app for details.</string>
+</resources>

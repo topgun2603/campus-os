@@ -27,18 +27,6 @@ import { SettlementsService } from './settlements.service';
  */
 @Module({
   imports: [SmsModule, OpenLearningModule],
-  controllers: [
-    PaymentsController,
-    PaymentWebhookController,
-    InvoicePaymentsController,
-    MandatesController,
-    SettlementsController,
-    CommissionInvoicesController,
-    CreatorKycController,
-    CreatorKycQueueController,
-    CreatorPayoutsController,
-    PlatformCreatorPayoutsController,
-  ],
   providers: [
     CommissionInvoicesService,
     PaymentsService,
@@ -55,9 +43,44 @@ import { SettlementsService } from './settlements.service';
     PaymentsService,
     MandatesService,
     SettlementsService,
+    PayoutProposalsService,
     CourseSalesService,
     CommissionInvoicesService,
+    CreatorKycService,
     CreatorPayoutsService,
+    PlatformPermissionGuard,
+    Razorpay,
+    SmsModule,
+    OpenLearningModule,
   ],
 })
 export class PaymentsModule {}
+
+/**
+ * The school's money routes: fees, mandates, settlements, the commission
+ * invoices a school is sent, and Razorpay's webhook.
+ *
+ * The webhook stays here because the platform has one Razorpay account and
+ * Razorpay delivers to one URL (ADR-0025: payments are shared). A course
+ * order and a fee order are reconciled by the same handler into the same
+ * database, so learn-api sees a paid course the moment this service records it.
+ */
+@Module({
+  imports: [PaymentsModule],
+  controllers: [
+    PaymentsController,
+    PaymentWebhookController,
+    InvoicePaymentsController,
+    MandatesController,
+    SettlementsController,
+    CommissionInvoicesController,
+  ],
+})
+export class PaymentsRoutesModule {}
+
+/** A creator's KYC and payouts, and the platform's queues for both: LMS routes (S4-API-30). */
+@Module({
+  imports: [PaymentsModule],
+  controllers: [CreatorKycController, CreatorKycQueueController, CreatorPayoutsController, PlatformCreatorPayoutsController],
+})
+export class CreatorMoneyRoutesModule {}

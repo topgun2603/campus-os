@@ -120,3 +120,30 @@ output "monthly_cost_note" {
     local.cost.other,
   )
 }
+
+# ------------------------------------------------------------------ the LMS
+
+output "learn_urls" {
+  description = "The marketplace site and learn-api, once learn_domain is set (S4-OPS-20)."
+  value = local.learn ? {
+    marketplace = "https://${var.learn_domain}"
+    learn_api   = "https://${local.learn_api_host}"
+  } : null
+}
+
+output "learn_ecr_repositories" {
+  description = "Where the learn-production-image workflow pushes: set PRODUCTION_LEARN_API_ECR_REPOSITORY and PRODUCTION_MARKETPLACE_ECR_REPOSITORY to these."
+  value = local.learn ? {
+    learn_api   = aws_ecr_repository.learn_api[0].repository_url
+    marketplace = aws_ecr_repository.marketplace[0].repository_url
+  } : null
+}
+
+output "learn_acm_validation_records" {
+  description = "The two CNAMEs that prove the LMS names, to add by hand when learn_route53_zone_id is null."
+  value = [for v in local.learn_validations : {
+    name  = v.resource_record_name
+    type  = v.resource_record_type
+    value = v.resource_record_value
+  }]
+}

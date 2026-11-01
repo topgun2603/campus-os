@@ -9,7 +9,7 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "eslint scripts load && turbo run lint",
-    "test": "node --test scripts/test/backlog.test.mjs load/test/model.test.mjs && turbo run test",
+    "test": "node --test scripts/test/backlog.test.mjs scripts/test/white-label-app.test.mjs load/test/model.test.mjs && turbo run test",
     "dev": "turbo run dev",
     "backlog": "node scripts/backlog.mjs",
     "mobile:client": "node scripts/dart-client.mjs",

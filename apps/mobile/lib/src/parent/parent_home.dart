@@ -3,23 +3,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../flavor.dart';
-import '../l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import '../learn/my_courses_card.dart';
-import '../sync/needs_attention.dart';
-import '../sync/sync_providers.dart';
-import '../theme/ais_tokens.dart';
-import '../ui/kit.dart';
+import 'package:ai_school_mobile_core/sync/needs_attention.dart';
+import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'attendance_math.dart';
 import 'child_day.dart';
 import 'child_switcher.dart';
-import 'children.dart';
+import 'package:ai_school_mobile_core/parent/children.dart';
 import 'homework_due.dart';
-import 'parent_failure.dart';
+import 'package:ai_school_mobile_core/parent/parent_failure.dart';
 import 'parent_models.dart';
 import 'parent_parts.dart';
 import 'parent_providers.dart';
 import 'parent_routes.dart';
+import '../home/school_tabs.dart';
+import 'bus_live.dart';
+import 'bus_tab.dart';
 
 /// The parent app's home (S3-MOB-06): the screen a parent opens a few times a
 /// week for a few seconds.
@@ -82,7 +85,11 @@ class ParentHomeTab extends ConsumerWidget {
                 child: _ChildCards(child: child),
               ),
             ),
-            const MyCoursesCard(flavor: Flavor.parent),
+            if (holds(
+              ref.watch(heldModulesProvider),
+              ParentCardModules.courses,
+            ))
+              const MyCoursesCard(flavor: Flavor.parent),
           ];
 
     return AisTabPage(
@@ -144,18 +151,31 @@ class _ChildCards extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final homework = ref.watch(homeworkDueProvider(child.id)).value;
+    // Only the cards of what the school holds (S4-MOB-13): a Transport-only
+    // school sold no register, fees or results to show.
+    final held = ref.watch(heldModulesProvider);
+    final bus = holds(held, ParentCardModules.bus)
+        ? ref.watch(childBusProvider(child.id)).value
+        : null;
+    final homework = holds(held, ParentCardModules.homework)
+        ? ref.watch(homeworkDueProvider(child.id)).value
+        : null;
     return AisStack(
       gap: AisSpace.loose,
       children: [
-        AttendanceInsight(child: child),
-        FeesInsight(child: child),
-        ResultsInsight(child: child),
-        const MessagesInsight(),
-        ChildDayCard(child: child),
+        // The bus first while the child rides one (S4-MOB-17): it is the
+        // card with a clock on it.
+        if (bus != null && bus.rides) BusInsight(child: child, bus: bus),
+        if (holds(held, ParentCardModules.attendance))
+          AttendanceInsight(child: child),
+        if (holds(held, ParentCardModules.fees)) FeesInsight(child: child),
+        if (holds(held, ParentCardModules.results))
+          ResultsInsight(child: child),
+        if (holds(held, ParentCardModules.messages)) const MessagesInsight(),
+        if (holds(held, ParentCardModules.day)) ChildDayCard(child: child),
         if (homework != null) _HomeworkInsight(child: child, due: homework),
         AisSectionHeader(title: l.parentForChild(firstName(child.fullName))),
-        _ChildLinks(child: child, homework: homework != null),
+        _ChildLinks(child: child, homework: homework != null, held: held),
       ],
     );
   }
@@ -614,10 +634,17 @@ class _HomeworkInsight extends StatelessWidget {
 /// The detail, one tap each: attendance, results, notices, and homework
 /// (greyed, saying why, until it can be read).
 class _ChildLinks extends ConsumerWidget {
-  const _ChildLinks({required this.child, required this.homework});
+  const _ChildLinks({
+    required this.child,
+    required this.homework,
+    required this.held,
+  });
 
   final Child child;
   final bool homework;
+
+  /// What the school holds, or null when not known (heldModulesProvider).
+  final Set<String>? held;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -635,20 +662,22 @@ class _ChildLinks extends ConsumerWidget {
       padding: EdgeInsets.zero,
       child: AisListGroup(
         children: [
-          AisListRow(
-            key: const Key('open-attendance'),
-            leading: mark(Icons.event_available_rounded, AisHue.academics),
-            title: l.parentAttendanceTitle,
-            subtitle: l.parentAttendanceRowSub,
-            onTap: () => context.push(ParentPaths.attendance),
-          ),
-          AisListRow(
-            key: const Key('open-results'),
-            leading: mark(Icons.insights_rounded, AisHue.exams),
-            title: l.parentResultsTitle,
-            subtitle: l.parentResultsRowSub,
-            onTap: () => context.push(ParentPaths.results),
-          ),
+          if (holds(held, ParentCardModules.attendance))
+            AisListRow(
+              key: const Key('open-attendance'),
+              leading: mark(Icons.event_available_rounded, AisHue.academics),
+              title: l.parentAttendanceTitle,
+              subtitle: l.parentAttendanceRowSub,
+              onTap: () => context.push(ParentPaths.attendance),
+            ),
+          if (holds(held, ParentCardModules.results))
+            AisListRow(
+              key: const Key('open-results'),
+              leading: mark(Icons.insights_rounded, AisHue.exams),
+              title: l.parentResultsTitle,
+              subtitle: l.parentResultsRowSub,
+              onTap: () => context.push(ParentPaths.results),
+            ),
           AisListRow(
             key: const Key('open-notices'),
             leading: mark(Icons.campaign_rounded, AisHue.operations),
@@ -659,7 +688,7 @@ class _ChildLinks extends ConsumerWidget {
                 : null,
             onTap: () => context.push(ParentPaths.notices),
           ),
-          if (!homework)
+          if (!homework && holds(held, ParentCardModules.homework))
             AisListRow(
               key: const Key('homework-coming'),
               leading: mark(Icons.edit_note_rounded, AisHue.finance),

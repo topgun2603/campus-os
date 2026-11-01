@@ -106,9 +106,37 @@ export function PhoneField({ id, t, value, onChange, error, disabled, autoFocus 
   );
 }
 
+/**
+ * Sign in / Join free: a pill switch over the form, the side in use filled
+ * forest green - the app's Login / Sign up switch (S4-WEB-37). Links, so it
+ * works before any script arrives.
+ */
+function AuthSwitch({ t, at }: { t: Strings; at: 'sign-in' | 'sign-up' }) {
+  const side = (href: '/sign-in' | '/sign-up', label: string, on: boolean) => (
+    <a
+      href={href}
+      aria-current={on ? 'page' : undefined}
+      className={
+        on
+          ? 'flex h-11 flex-1 items-center justify-center rounded-full bg-linear-to-r from-hero-from to-hero-to text-[15px] font-bold text-on-hero'
+          : 'flex h-11 flex-1 items-center justify-center rounded-full text-[15px] font-bold text-foreground hover:bg-muted'
+      }
+    >
+      {label}
+    </a>
+  );
+  return (
+    <nav aria-label={t.signIn} className="mb-7 flex rounded-full border bg-card p-1 shadow-card">
+      {side('/sign-in', t.signIn, at === 'sign-in')}
+      {side('/sign-up', t.signUp, at === 'sign-up')}
+    </nav>
+  );
+}
+
 function SubmitButton({ busy, busyLabel, children, disabled }: { busy: boolean; busyLabel: string; children: ReactNode; disabled?: boolean }) {
   return (
-    <Button type="submit" size="lg" className="h-12 w-full" disabled={busy || disabled} aria-disabled={busy || undefined}>
+    // The one call to action, golden as the app's (S4-WEB-37).
+    <Button type="submit" variant="cta" size="lg" className="h-12 w-full" disabled={busy || disabled} aria-disabled={busy || undefined}>
       {busy ? (
         <>
           <Spinner className="size-5" />
@@ -353,7 +381,12 @@ export function SignInFlow({ locale, next, expired = false, as = 'learner' }: { 
               </a>
             </p>
           }
-          heading={<AuthHeading kicker={t.signIn} title={t.signInTitle} body={t.signInBody} />}
+          heading={
+            <>
+              <AuthSwitch t={t} at="sign-in" />
+              <AuthHeading title={t.signInTitle} body={t.signInBody} />
+            </>
+          }
           notice={expired ? <Alert tone="info" title={t.sessionExpiredTitle} className="mb-6">{t.signInToContinue}.</Alert> : null}
         />
       ) : (
@@ -625,6 +658,7 @@ function DetailsStep({ t, details, setDetails, errors, setErrors, onSent, next }
 
   return (
     <form noValidate onSubmit={(e) => void submit(e)}>
+      <AuthSwitch t={t} at="sign-up" />
       <AuthHeading kicker={t.stepOf(1, 2)} title={t.signUpTitle} body={t.signUpBody} />
       <div className="grid gap-6">
         <KindChoice t={t} value={details.kind} onChange={(k) => set('kind', k)} />

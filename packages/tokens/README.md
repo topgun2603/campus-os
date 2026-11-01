@@ -5,7 +5,7 @@ The design system, written down once.
 Every colour, type style, radius and spacing value in the product comes from
 `src/tokens.json`. The React console consumes the generated CSS custom
 properties; the Flutter apps consume `AisTokens`, a `ThemeExtension` generated
-from the same file into `apps/mobile/lib/src/theme/ais_tokens.dart`
+from the same file into `packages/mobile_core/lib/theme/ais_tokens.dart`
 (`pnpm --filter @ai-school/tokens build:dart`, committed, checked in CI). Choosing Flutter for mobile means the design system is implemented
 twice — this package is what stops it being *decided* twice.
 
