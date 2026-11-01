@@ -224,7 +224,8 @@ class CampusSplash extends StatelessWidget {
   }
 }
 
-/// The foot's waves: the app's colour under Campus blue.
+/// The foot's waves, in the app's own colour (owner, 2026-11-01: no blue
+/// under a green or purple app): a light wave behind a deep one.
 class CampusWave extends CustomPainter {
   const CampusWave({required this.brand});
 
@@ -244,7 +245,10 @@ class CampusWave extends CustomPainter {
       back,
       Paint()
         ..shader = LinearGradient(
-          colors: [brand.from, brand.to],
+          colors: [
+            Color.lerp(brand.from, Colors.white, 0.35)!,
+            brand.from,
+          ],
         ).createShader(Offset.zero & size),
     );
     final front = Path()
@@ -256,8 +260,8 @@ class CampusWave extends CustomPainter {
     canvas.drawPath(
       front,
       Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xFF0647D9), CampusBrand.blue, Color(0xFF38BDF8)],
+        ..shader = LinearGradient(
+          colors: [brand.to, brand.from],
         ).createShader(Offset.zero & size),
     );
   }
