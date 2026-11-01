@@ -131,7 +131,7 @@ export function PlatformTenantsScreen({ section = 'schools', source, acting, onA
           >
             {section === 'schools' ? (
             <>
-            <MrrCard mrr={loaded.overview.mrr} t={t} />
+            <Overview overview={loaded.overview} plans={loaded.plans} t={t} />
             <Tenants
               rows={loaded.overview.items}
               plans={loaded.plans}
@@ -241,31 +241,131 @@ export const rupees = (paise: number): string =>
   `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const when = (iso: string): string => iso.slice(0, 10);
 
-function MrrCard({ mrr, t }: { mrr: TenantOverview['mrr']; t: Strings }) {
+/** A stat tile beside the revenue band. */
+function Kpi({
+  label,
+  value,
+  hint,
+  icon,
+  tone,
+  part,
+}: {
+  label: string;
+  value: number;
+  hint?: string;
+  icon: 'admissions' | 'plans' | 'risk';
+  tone: string;
+  part: string;
+}) {
   return (
-    <Card pad="default" className="flex flex-col gap-1" data-part="mrr">
-      <CardTitle>{t.platformTenants.mrrTitle}</CardTitle>
-      <span className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-        <span className="flex flex-col">
-          <span className="text-meta text-muted-foreground">{t.platformTenants.mrrNow}</span>
-          <span className="ais-type-page-title tabular-nums" data-part="mrr-now">
-            {rupees(mrr.currentPaise)}
+    <div
+      className="flex flex-1 items-center gap-4 rounded-[20px] border border-border bg-card px-5 py-4 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.55)]"
+      data-part={part}
+    >
+      <span
+        aria-hidden="true"
+        className={cn('flex size-12 flex-none items-center justify-center rounded-2xl bg-gradient-to-br text-white [&_svg]:size-6', tone)}
+      >
+        <Icon name={icon} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-body font-semibold text-foreground">{label}</span>
+        {hint ? <span className="text-meta text-muted-foreground">{hint}</span> : null}
+      </span>
+      <span className="text-[32px] font-extrabold leading-none tabular-nums text-foreground">{value}</span>
+    </div>
+  );
+}
+
+/**
+ * The top of the schools page: what the plans bring in a month, how that
+ * splits by plan, and how many schools there are, on a plan and not.
+ */
+function Overview({ overview, plans, t }: { overview: TenantOverview; plans: Plan[]; t: Strings }) {
+  const { mrr } = overview;
+  const ordered = [...plans].sort((a, b) => listPrice(a) - listPrice(b));
+  const toneOf = (planId: string) =>
+    PLAN_TONES[Math.max(0, ordered.findIndex((p) => p.id === planId)) % PLAN_TONES.length] ?? PLAN_TONES[0]!;
+  const largest = Math.max(1, ...mrr.byPlan.map((b) => b.paise));
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3" data-part="overview">
+      <section
+        className="relative flex flex-col gap-5 overflow-hidden rounded-[20px] bg-gradient-to-br from-[#0B1E4A] via-[#0D2A6B] to-[#1D4ED8] p-6 text-white shadow-[0_24px_50px_-30px_rgba(13,42,107,0.9)] lg:col-span-2"
+        data-part="mrr"
+      >
+        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-white/10" />
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 right-24 size-40 rounded-full bg-[#38BDF8]/20" />
+        <span className="relative text-body font-semibold text-white/80">{t.platformTenants.mrrTitle}</span>
+        <span className="relative flex flex-wrap items-end gap-x-8 gap-y-3">
+          <span className="flex flex-col gap-1">
+            <span className="text-meta uppercase tracking-wider text-white/60">{t.platformTenants.mrrNow}</span>
+            <span className="flex items-baseline gap-1.5">
+              <span className="text-[40px] font-extrabold leading-none tabular-nums" data-part="mrr-now">
+                {rupees(mrr.currentPaise)}
+              </span>
+              <span className="text-body text-white/70">{t.platformTenants.perMonthShort}</span>
+            </span>
+          </span>
+          <span className="flex flex-col gap-1">
+            <span className="text-meta text-white/60">{t.platformTenants.mrrAfter}</span>
+            <span className="text-[20px] font-bold tabular-nums" data-part="mrr-after">
+              {rupees(mrr.afterScheduledPaise)}
+            </span>
           </span>
         </span>
-        <span className="flex flex-col">
-          <span className="text-meta text-muted-foreground">{t.platformTenants.mrrAfter}</span>
-          <span className="text-body tabular-nums" data-part="mrr-after">
-            {rupees(mrr.afterScheduledPaise)}
-          </span>
+        <span className="relative flex flex-col gap-2.5">
+          <span className="text-meta font-semibold uppercase tracking-wider text-white/60">{t.platformTenants.byPlan}</span>
+          {mrr.byPlan.filter((b) => b.schools > 0).length === 0 ? (
+            <span className="text-meta text-white/70">{t.platformTenants.noRevenueYet}</span>
+          ) : (
+            mrr.byPlan
+              .filter((b) => b.schools > 0)
+              .map((b) => (
+                <span key={b.planId} className="flex items-center gap-3 text-meta">
+                  <span className="w-20 truncate font-semibold">{b.name}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/15">
+                    <span
+                      className={cn('block h-full rounded-full bg-gradient-to-r', toneOf(b.planId))}
+                      style={{ width: `${Math.max(4, (b.paise / largest) * 100)}%` }}
+                    />
+                  </span>
+                  <span className="w-24 text-right tabular-nums text-white/85">{rupees(b.paise)}</span>
+                </span>
+              ))
+          )}
         </span>
-      </span>
-      <span className="text-meta text-muted-foreground" data-part="mrr-counts">
-        {t.platformTenants.mrrOnPlan(mrr.schoolsOnPlan)} · {t.platformTenants.mrrNoPlan(mrr.schoolsWithoutPlan)}
-      </span>
-      <span className="text-meta text-muted-foreground" data-part="mrr-basis">
-        {mrr.basis}
-      </span>
-    </Card>
+        <span className="relative text-meta text-white/60" data-part="mrr-counts">
+          {t.platformTenants.mrrOnPlan(mrr.schoolsOnPlan)}, {t.platformTenants.mrrNoPlan(mrr.schoolsWithoutPlan)}
+        </span>
+        <span className="relative text-[11px] leading-snug text-white/50" data-part="mrr-basis">
+          {mrr.basis}
+        </span>
+      </section>
+      <div className="flex flex-col gap-4">
+      <Kpi
+        part="kpi-schools"
+        label={t.platformTenants.kpiSchools}
+        value={overview.items.length}
+        icon="admissions"
+        tone="from-[#38BDF8] to-[#0A66FF]"
+      />
+      <Kpi
+        part="kpi-on-plan"
+        label={t.platformTenants.kpiOnPlan}
+        value={mrr.schoolsOnPlan}
+        icon="plans"
+        tone="from-[#22C55E] to-[#15803D]"
+      />
+      <Kpi
+        part="kpi-no-plan"
+        label={t.platformTenants.kpiNoPlan}
+        value={mrr.schoolsWithoutPlan}
+        hint={t.platformTenants.kpiNoPlanHint}
+        icon="risk"
+        tone="from-[#F59E0B] to-[#C2410C]"
+      />
+      </div>
+    </div>
   );
 }
 
@@ -379,6 +479,157 @@ function DateRange({
   );
 }
 
+/** A school as a card: who it is, its plan, its modules, and what to do. */
+function SchoolCard({
+  row,
+  tone,
+  planTone,
+  t,
+  locale,
+  onChange,
+  onAct,
+  onStop,
+  started,
+}: {
+  row: TenantRow;
+  tone: string;
+  planTone: string | null;
+  t: Strings;
+  locale: string;
+  onChange: (row: TenantRow) => void;
+  onAct?: ((row: TenantRow) => void) | undefined;
+  onStop?: ((row: TenantRow) => void) | undefined;
+  started?: ReadonlySet<string> | undefined;
+}) {
+  const open = row.modules.length;
+  const total = open + row.closedModules.length;
+  const initials = row.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+  return (
+    <article className="flex h-full flex-col gap-4 rounded-[20px] border border-border bg-card p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.55)] transition-shadow hover:shadow-[0_24px_48px_-28px_rgba(15,23,42,0.6)]">
+      <header className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className={cn('flex size-12 flex-none items-center justify-center rounded-2xl bg-gradient-to-br text-[17px] font-extrabold text-white', tone)}
+        >
+          {initials}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[17px] font-bold text-foreground">{row.name}</span>
+          <span className="truncate text-meta text-muted-foreground">{row.slug}</span>
+        </span>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {row.plan ? (
+          <span
+            className={cn('rounded-full bg-gradient-to-r px-3 py-1 text-meta font-bold text-white', planTone ?? PLAN_TONES[0])}
+          >
+            {row.plan.name}
+          </span>
+        ) : (
+          <span className="rounded-full bg-[#FEF3C7] px-3 py-1 text-meta font-semibold text-[#92400E]" data-part="no-plan">
+            {t.platformTenants.noPlan}
+          </span>
+        )}
+        {row.scheduled ? (
+          <Badge tone="pending">
+            {t.platformTenants.scheduledAt(row.scheduled.plan.name, when(row.scheduled.effectiveFrom))}
+          </Badge>
+        ) : null}
+      </div>
+
+      <dl className="m-0 grid grid-cols-2 gap-3 rounded-2xl bg-[#F6F8FC] p-3 text-meta">
+        <span className="flex flex-col gap-0.5">
+          <dt className="text-muted-foreground">{t.platformTenants.colJoined}</dt>
+          <dd className="m-0 font-semibold tabular-nums text-foreground" data-part="joined">
+            {day(row.createdAt, locale)}
+          </dd>
+        </span>
+        <span className="flex flex-col gap-0.5">
+          <dt className="text-muted-foreground">{t.platformTenants.colPlan}</dt>
+          <dd className="m-0 font-semibold tabular-nums text-foreground">
+            {row.planSince ? t.platformTenants.since(day(row.planSince, locale)) : t.platformTenants.planFilterNone}
+          </dd>
+        </span>
+      </dl>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="flex items-center justify-between text-meta">
+          <span className="font-semibold text-muted-foreground">{t.platformTenants.modulesMeter}</span>
+          <span className="tabular-nums text-foreground" data-part="module-counts">
+            {t.platformTenants.modulesOpen(open, row.closedModules.length)}
+          </span>
+        </span>
+        <span className="h-2 overflow-hidden rounded-full bg-[#E2E8F0]" aria-hidden="true">
+          <span
+            className="block h-full rounded-full bg-gradient-to-r from-[#22C55E] to-[#15803D]"
+            style={{ width: `${total === 0 ? 0 : (open / total) * 100}%` }}
+          />
+        </span>
+        {row.closedModules.length > 0 ? (
+          <span className="text-meta text-muted-foreground" data-part="closed-modules">
+            {row.closedModules.join(', ')}
+          </span>
+        ) : null}
+      </div>
+
+      <span className="mt-auto flex flex-wrap gap-2 border-t border-dashed border-border pt-4">
+        <Button size="sm" data-part="change-plan" onClick={() => onChange(row)}>
+          {t.platformTenants.changePlan}
+        </Button>
+        {onAct ? (
+          <Button variant="secondary" size="sm" data-part="act-as" onClick={() => onAct(row)}>
+            {t.actingAs.act}
+          </Button>
+        ) : null}
+        {onStop && started?.has(row.id) ? (
+          <Button variant="secondary" size="sm" data-part="stop-acting" onClick={() => onStop(row)}>
+            {t.actingAs.stop}
+          </Button>
+        ) : null}
+      </span>
+    </article>
+  );
+}
+
+/** Cards or a table: the same rows either way. */
+function ViewSwitch({
+  view,
+  onView,
+  t,
+  part,
+}: {
+  view: 'grid' | 'table';
+  onView: (view: 'grid' | 'table') => void;
+  t: Strings;
+  part: string;
+}) {
+  return (
+    <span className="flex rounded-full border border-border bg-card p-0.5" role="group" data-part={part}>
+      {(['grid', 'table'] as const).map((v) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={view === v}
+          data-view={v}
+          className={cn(
+            'rounded-full px-3 py-1 text-meta font-semibold',
+            view === v ? 'bg-[#0A66FF] text-white' : 'text-muted-foreground hover:text-foreground',
+          )}
+          onClick={() => onView(v)}
+        >
+          {v === 'grid' ? t.platformTenants.viewCards : t.platformTenants.viewTable}
+        </button>
+      ))}
+    </span>
+  );
+}
+
 function Tenants({
   rows,
   plans,
@@ -397,6 +648,7 @@ function Tenants({
   started?: ReadonlySet<string>;
 }) {
   const locale = useLanguage()?.locale ?? 'en';
+  const [view, setView] = useState<'grid' | 'table'>('grid');
   const [query, setQuery] = useState('');
   // 'all', 'none' (no plan on file), or a plan's id.
   const [planFilter, setPlanFilter] = useState('all');
@@ -411,6 +663,17 @@ function Tenants({
       inRange(row.createdAt, from, to),
   );
   const { shown, pager, reset } = usePaged(matching);
+  const ordered = [...plans].sort((a, b) => listPrice(a) - listPrice(b));
+  const planTone = (row: TenantRow): string | null => {
+    const at = row.plan ? ordered.findIndex((p) => p.id === row.plan?.id) : -1;
+    return at < 0 ? null : (PLAN_TONES[at % PLAN_TONES.length] ?? null);
+  };
+  // A colour per school from its name, so a school keeps its colour across pages.
+  const schoolTone = (row: TenantRow): string => {
+    let hash = 0;
+    for (const ch of row.id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    return PLAN_TONES[hash % PLAN_TONES.length] ?? PLAN_TONES[0]!;
+  };
 
   const columns = useMemo<Column<TenantRow>[]>(
     () => [
@@ -500,8 +763,7 @@ function Tenants({
 
   const filtered = q !== '' || planFilter !== 'all' || from !== '' || to !== '';
   return (
-    <section className="flex flex-col gap-2" data-part="tenants">
-      <h2 className="ais-type-section-label m-0">{t.platformTenants.tenantsTitle}</h2>
+    <section className="flex flex-col gap-4" data-part="tenants">
       <div
         className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-2.5 shadow-[0_8px_24px_-20px_rgba(15,23,42,0.5)]"
         data-part="tenants-toolbar"
@@ -560,6 +822,9 @@ function Tenants({
             {t.platformTenants.clearFilters}
           </Button>
         ) : null}
+        <span className="ml-auto">
+          <ViewSwitch view={view} onView={setView} t={t} part="schools-view" />
+        </span>
       </div>
       {matching.length === 0 ? (
         <p className="m-0 rounded-card border border-dashed border-border p-6 text-center text-muted-foreground" data-part="no-match">
@@ -571,6 +836,21 @@ function Tenants({
           columns={columns}
           data={shown}
           pager={pager}
+          view={view}
+          cardMin="320px"
+          card={(row) => (
+            <SchoolCard
+              row={row}
+              tone={schoolTone(row)}
+              planTone={planTone(row)}
+              t={t}
+              locale={locale}
+              onChange={onChange}
+              onAct={onAct}
+              onStop={onStop}
+              started={started}
+            />
+          )}
           rowData={(row) => ({ 'data-tenant': row.id })}
         />
       )}
@@ -1080,23 +1360,7 @@ function Plans({
           </Button>
         ) : null}
         <span className="ml-auto flex items-center gap-2">
-          <span className="flex rounded-full border border-border bg-card p-0.5" role="group" data-part="plans-view">
-            {(['grid', 'table'] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={view === v}
-                data-view={v}
-                className={cn(
-                  'rounded-full px-3 py-1 text-meta font-semibold',
-                  view === v ? 'bg-[#0A66FF] text-white' : 'text-muted-foreground hover:text-foreground',
-                )}
-                onClick={() => setView(v)}
-              >
-                {v === 'grid' ? t.platformTenants.viewCards : t.platformTenants.viewTable}
-              </button>
-            ))}
-          </span>
+          <ViewSwitch view={view} onView={setView} t={t} part="plans-view" />
           <Button size="sm" data-part="new-plan" onClick={onNew}>
             {t.platformTenants.newPlan}
           </Button>

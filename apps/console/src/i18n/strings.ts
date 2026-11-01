@@ -1556,6 +1556,16 @@ export interface Strings {
     schoolsCount: (n: number) => string;
     capShort: string;
     moreModules: (n: number) => string;
+    /** The schools page, revamped (owner, 2026-11-01). */
+    kpiSchools: string;
+    kpiOnPlan: string;
+    kpiNoPlan: string;
+    kpiNoPlanHint: string;
+    byPlan: string;
+    noRevenueYet: string;
+    perMonthShort: string;
+    joinedOn: (day: string) => string;
+    modulesMeter: string;
     colSchool: string;
     colPlan: string;
     colModules: string;
@@ -5521,6 +5531,15 @@ const en: Strings = {
     schoolsCount: (n) => (n === 1 ? '1 school' : `${n} schools`),
     capShort: 'Student cap',
     moreModules: (n) => `+${n} more`,
+    kpiSchools: 'Schools',
+    kpiOnPlan: 'On a plan',
+    kpiNoPlan: 'Without a plan',
+    kpiNoPlanHint: 'Counted at nothing',
+    byPlan: 'By plan',
+    noRevenueYet: 'No school is on a plan yet.',
+    perMonthShort: '/ month',
+    joinedOn: (day) => `Joined ${day}`,
+    modulesMeter: 'Modules open',
     colSchool: 'School',
     colPlan: 'Plan',
     colModules: 'Modules',
@@ -9763,6 +9782,15 @@ const hi: Strings = {
     schoolsCount: (n) => `${n} स्कूल`,
     capShort: 'विद्यार्थी सीमा',
     moreModules: (n) => `+${n} और`,
+    kpiSchools: 'स्कूल',
+    kpiOnPlan: 'योजना पर',
+    kpiNoPlan: 'बिना योजना',
+    kpiNoPlanHint: 'शून्य गिने गए',
+    byPlan: 'योजना के अनुसार',
+    noRevenueYet: 'अभी कोई स्कूल किसी योजना पर नहीं है।',
+    perMonthShort: '/ माह',
+    joinedOn: (day) => `जुड़ा ${day}`,
+    modulesMeter: 'खुले मॉड्यूल',
     colSchool: 'स्कूल',
     colPlan: 'योजना',
     colModules: 'मॉड्यूल',

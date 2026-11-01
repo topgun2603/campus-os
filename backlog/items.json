@@ -5459,6 +5459,17 @@
       "notes": "Owner, 2026-11-01: 'create an application level loader'. A branded full-screen loader from the first paint (index.html) through signing back in and opening the console, and a bar along the top while any API request or route change is in flight, counted in the API client's middleware."
     },
     {
+      "id": "S4-WEB-43",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Platform schools page revamped: revenue band, counts and school cards",
+      "deps": [
+        "S4-WEB-41"
+      ],
+      "notes": "Owner, 2026-11-01: 'for schools, do a revamp design'. A navy revenue band with MRR now, after scheduled changes and a bar per plan; tiles for schools, on a plan and without; each school as a card with its plan in that plan's colour, dates, a module meter and its actions; the table stays a switch away."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",
