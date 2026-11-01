@@ -1527,6 +1527,17 @@ export interface Strings {
     mrrOnPlan: (n: number) => string;
     mrrNoPlan: (n: number) => string;
     tenantsTitle: string;
+    /** The plans page of its own (owner, 2026-11-01). */
+    plansPageTitle: string;
+    plansLead: string;
+    /** Finding a school or a plan once the lists grow. */
+    searchSchools: string;
+    searchPlans: string;
+    planFilterLabel: string;
+    planFilterAll: string;
+    planFilterNone: string;
+    noMatch: string;
+    clearFilters: string;
     colSchool: string;
     colPlan: string;
     colModules: string;
@@ -3986,7 +3997,8 @@ const en: Strings = {
       'Teacher appraisal': 'Teacher appraisal',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
-      'Schools & plans': 'Schools & plans',
+      Schools: 'Schools',
+      Plans: 'Plans',
       'Course reviews': 'Course reviews',
       'Network commission': 'Network commission',
       'Refund disputes': 'Refund disputes',
@@ -5458,7 +5470,7 @@ const en: Strings = {
     offline: 'You are offline, so the schools could not be loaded.',
   },
   platformTenants: {
-    title: 'Schools and plans',
+    title: 'Schools',
     lead: 'The plan each school is on, the modules it gets, and the MRR the plans add up to. A plan change takes effect from a date and is audited.',
     mrrTitle: 'Monthly recurring revenue (list prices)',
     mrrNow: 'Now',
@@ -5466,6 +5478,15 @@ const en: Strings = {
     mrrOnPlan: (n) => `${n} ${n === 1 ? 'school' : 'schools'} on a plan`,
     mrrNoPlan: (n) => `${n} ${n === 1 ? 'school' : 'schools'} with no plan, counted at nothing`,
     tenantsTitle: 'Schools',
+    plansPageTitle: 'Plans',
+    plansLead: 'What a school can be on: the price, per student per year or per school per month, and the modules it opens. A change to a plan is audited.',
+    searchSchools: 'Search schools...',
+    searchPlans: 'Search plans...',
+    planFilterLabel: 'Plan',
+    planFilterAll: 'All plans',
+    planFilterNone: 'No plan',
+    noMatch: 'Nothing matches the search.',
+    clearFilters: 'Clear',
     colSchool: 'School',
     colPlan: 'Plan',
     colModules: 'Modules',
@@ -8208,7 +8229,8 @@ const hi: Strings = {
       'Teacher appraisal': 'शिक्षक मूल्यांकन',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
-      'Schools & plans': 'विद्यालय और योजनाएँ',
+      Schools: 'स्कूल',
+      Plans: 'योजनाएँ',
       'Course reviews': 'पाठ्यक्रम समीक्षा',
       'Network commission': 'नेटवर्क कमीशन',
       'Refund disputes': 'धनवापसी विवाद',
@@ -9674,7 +9696,7 @@ const hi: Strings = {
     offline: 'आप ऑफ़लाइन हैं, इसलिए स्कूल लोड नहीं हो सके।',
   },
   platformTenants: {
-    title: 'स्कूल और योजनाएँ',
+    title: 'स्कूल',
     lead: 'हर स्कूल किस योजना पर है, कौन से मॉड्यूल उसे मिलते हैं, और योजनाओं से बनने वाला एमआरआर। योजना बदलना एक तारीख से लागू होता है और लेखा-परीक्षा में दर्ज होता है।',
     mrrTitle: 'मासिक आवर्ती राजस्व (सूची मूल्य)',
     mrrNow: 'अभी',
@@ -9682,6 +9704,15 @@ const hi: Strings = {
     mrrOnPlan: (n) => `${n} स्कूल किसी योजना पर`,
     mrrNoPlan: (n) => `${n} स्कूल बिना योजना के, शून्य गिने गए`,
     tenantsTitle: 'स्कूल',
+    plansPageTitle: 'योजनाएँ',
+    plansLead: 'स्कूल किस योजना पर हो सकता है: मूल्य, प्रति विद्यार्थी प्रति वर्ष या प्रति स्कूल प्रति माह, और उससे खुलने वाले मॉड्यूल। योजना में हर बदलाव लेखा-परीक्षा में दर्ज होता है।',
+    searchSchools: 'स्कूल खोजें...',
+    searchPlans: 'योजनाएँ खोजें...',
+    planFilterLabel: 'योजना',
+    planFilterAll: 'सभी योजनाएँ',
+    planFilterNone: 'कोई योजना नहीं',
+    noMatch: 'खोज से कुछ नहीं मिला।',
+    clearFilters: 'हटाएँ',
     colSchool: 'स्कूल',
     colPlan: 'योजना',
     colModules: 'मॉड्यूल',

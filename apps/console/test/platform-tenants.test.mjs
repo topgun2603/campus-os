@@ -64,11 +64,11 @@ const settle = () =>
     await new Promise((r) => setTimeout(r, 30));
   });
 
-async function mount(source, { locale } = {}) {
+async function mount(source, { locale, section } = {}) {
   const container = window.document.createElement('div');
   window.document.body.append(container);
   const root = createRoot(container);
-  const element = h(PlatformTenantsScreen, { source });
+  const element = h(PlatformTenantsScreen, { source, ...(section ? { section } : {}) });
   const screen = locale ? h(LanguageProvider, { locale, setLocale: noop }, element) : element;
   await act(async () => {
     root.render(h(TenantProvider, { value: tenant({ user: { id: 'op', name: 'Ops', roles: ['platform_operator'] } }) }, screen));
@@ -267,8 +267,32 @@ test('ready: MRR with its basis, each school with plan and modules, scheduled ch
   assert.match(m.q('[data-tenant="sch-2"]').textContent, /Lite from 2026-12-01/);
   assert.match(m.q('[data-tenant="sch-3"] [data-part="module-counts"]').textContent, /1 open, 3 closed/);
   assert.match(m.q('[data-tenant="sch-3"] [data-part="closed-modules"]').textContent, /student_records, library, transport/);
-  assert.equal(m.all('[data-plan]').length, 2);
-  assert.match(m.q('[data-plan="plan-lite"]').textContent, /Uncapped/);
+  // The plans live on a page of their own now (owner, 2026-11-01).
+  assert.equal(m.all('[data-plan]').length, 0);
+  await m.unmount();
+
+  const plans = await mount(fake().source, { section: 'plans' });
+  assert.equal(plans.q('[data-part="mrr"]'), null);
+  assert.equal(plans.all('[data-tenant]').length, 0);
+  assert.equal(plans.all('[data-plan]').length, 2);
+  assert.match(plans.q('[data-plan="plan-lite"]').textContent, /Uncapped/);
+  await plans.unmount();
+});
+
+test('schools: the search and the plan filter narrow the list, and Clear brings it back', async () => {
+  const m = await mount(fake().source);
+  const search = m.q('[data-part="tenants-toolbar"] [data-part="search"]');
+  await act(async () => {
+    const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    set.call(search, 'zzz-no-school');
+    search.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await settle();
+  assert.equal(m.all('[data-tenant]').length, 0);
+  assert.ok(m.q('[data-part="no-match"]'));
+  await click(m.q('[data-part="clear-filters"]'));
+  assert.equal(m.all('[data-tenant]').length, 3);
+  assert.equal(m.q('[data-part="clear-filters"]'), null);
   await m.unmount();
 });
 
@@ -381,7 +405,7 @@ test('a reader is told they may not change, and offline sends nothing', async ()
 
 test('a new plan: a bad key is refused here, a good one is sent in paise with its modules', async () => {
   const { source, calls } = fake();
-  const m = await mount(source);
+  const m = await mount(source, { section: 'plans' });
   await click(m.q('[data-part="new-plan"]'));
   await settle();
   const form = m.q('[data-form="plan"]');
@@ -418,7 +442,7 @@ test('editing a plan to drop a module a school holds data in asks for confirmati
       return plan();
     },
   });
-  const m = await mount(source);
+  const m = await mount(source, { section: 'plans' });
   await click(m.q('[data-plan="plan-full"] [data-part="edit-plan"]'));
   await settle();
   const form = m.q('[data-form="plan"]');
@@ -468,7 +492,7 @@ test('tenantsStatus maps every failure to its state', () => {
 
 test('Hindi: the screen and every problem are translated', async () => {
   const m = await mount(fake().source, { locale: 'hi' });
-  assert.match(m.container.textContent, /स्कूल और योजनाएँ/);
+  assert.match(m.container.textContent, /स्कूल/);
   assert.match(m.container.textContent, /योजना बदलें/);
   for (const key of Object.keys(t.platformTenants.problems)) {
     assert.ok(hi.platformTenants.problems[key] && hi.platformTenants.problems[key] !== t.platformTenants.problems[key], key);

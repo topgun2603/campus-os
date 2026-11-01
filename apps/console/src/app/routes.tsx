@@ -952,6 +952,7 @@ function Tenants() {
   const modules = useModules();
   return (
     <PlatformTenantsScreen
+      section="schools"
       source={plansSource}
       acting={actingSource}
       onActing={(session) => {
@@ -972,6 +973,13 @@ const tenantsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/platform/tenants',
   component: Tenants,
+});
+
+// The plans, on a page of their own (owner, 2026-11-01).
+const platformPlansRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/plans',
+  component: () => <PlatformTenantsScreen section="plans" source={plansSource} />,
 });
 
 function Ops() {
@@ -1204,6 +1212,7 @@ export const routeTree = rootRoute.addChildren([
   reviewPreviewRoute,
   commissionRoute,
   tenantsRoute,
+  platformPlansRoute,
   attendanceRoute,
   auditRoute,
   rolesRoute,

@@ -355,7 +355,9 @@ export const NAV: readonly NavGroup[] = [
        * and a school user, who holds none of them, never sees the pillar at
        * all. The API stays the boundary; this only stops the rail lying.
        */
-      { label: 'Schools & plans', to: '/platform/tenants', module: 'platform_tenants', icon: 'plans', hue: 'blue' },
+      { label: 'Schools', to: '/platform/tenants', module: 'platform_tenants', icon: 'admissions', hue: 'blue' },
+      /* Plans on a page of their own (owner, 2026-11-01): the schools list grows, and the plans should not sit under it. */
+      { label: 'Plans', to: '/platform/plans', module: 'platform_tenants', icon: 'plans', hue: 'purple' },
       /* The Claude add-on switch per school (S4-WEB-12), on its own platform_ai_addon cell. */
       { label: 'Claude add-on switch', to: '/platform/claude-addon', module: 'platform_ai_addon', icon: 'sparkle', hue: 'purple' },
       /* The support desk and adoption health (S4-PLT-02), each on its own cell. */

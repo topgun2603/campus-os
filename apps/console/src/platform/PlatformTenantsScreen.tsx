@@ -1,8 +1,9 @@
 import { ModulePicker } from './ModulePicker.js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Search } from 'lucide-react';
 import { Screen, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, Field, Input, Label, Select, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableWrapper, Textarea } from '../ui/index.js';
+import { Badge, Button, Card, CardTitle, DataTable, Field, Input, Label, Select, Skeleton, Textarea, type Column } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -25,6 +26,11 @@ import type { ActingAsSession, ImpersonationSource, StartActingAs } from './impe
  * already on that plan, or the moment is taken: nothing was recorded.
  */
 export interface PlatformTenantsScreenProps {
+  /**
+   * Which page this is (owner, 2026-11-01): the schools with the MRR, or the
+   * plans. Each has its own place on the rail. Defaults to the schools.
+   */
+  section?: 'schools' | 'plans';
   source: PlansSource;
   /**
    * Acting as one user of a school (S4-PLT-03). Absent, the screen offers no
@@ -41,7 +47,7 @@ interface Loaded {
   modules: string[];
 }
 
-export function PlatformTenantsScreen({ source, acting, onActing }: PlatformTenantsScreenProps) {
+export function PlatformTenantsScreen({ section = 'schools', source, acting, onActing }: PlatformTenantsScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -79,10 +85,14 @@ export function PlatformTenantsScreen({ source, acting, onActing }: PlatformTena
   const status = tenantsStatus({ t, loaded, failure, roles: user.roles, onRetry: load });
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="platform-tenants">
+    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="platform-tenants" data-section={section}>
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.platformTenants.title}</h1>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.platformTenants.lead}</p>
+        <h1 className="ais-type-page-title m-0">
+          {section === 'plans' ? t.platformTenants.plansPageTitle : t.platformTenants.title}
+        </h1>
+        <p className="ais-type-body m-0 text-muted-foreground">
+          {section === 'plans' ? t.platformTenants.plansLead : t.platformTenants.lead}
+        </p>
       </header>
 
       {message ? (
@@ -117,9 +127,12 @@ export function PlatformTenantsScreen({ source, acting, onActing }: PlatformTena
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
+            {section === 'schools' ? (
+            <>
             <MrrCard mrr={loaded.overview.mrr} t={t} />
             <Tenants
               rows={loaded.overview.items}
+              plans={loaded.plans}
               t={t}
               onChange={(row) => setAssigning(row)}
               {...(acting
@@ -187,6 +200,9 @@ export function PlatformTenantsScreen({ source, acting, onActing }: PlatformTena
                 </motion.div>
               ) : null}
             </AnimatePresence>
+            </>
+            ) : (
+            <>
             <Plans plans={loaded.plans} t={t} onEdit={(plan) => setEditing(plan)} onNew={() => setEditing('new')} />
             <AnimatePresence initial={false}>
               {editing ? (
@@ -209,6 +225,8 @@ export function PlatformTenantsScreen({ source, acting, onActing }: PlatformTena
                 </motion.div>
               ) : null}
             </AnimatePresence>
+            </>
+            )}
           </motion.div>
         ) : null}
       </Screen>
@@ -249,8 +267,60 @@ function MrrCard({ mrr, t }: { mrr: TenantOverview['mrr']; t: Strings }) {
   );
 }
 
+/**
+ * Rows a page, offered on both lists. The API hands back every school and
+ * every plan in one read, so the search, the plan filter and the paging are
+ * over everything the screen holds - "3 of 3" is the whole roster, not a page
+ * of it.
+ */
+const PAGE_SIZES = [10, 25, 50] as const;
+
+/** A page of what matched, and the pager that walks it. */
+function usePaged<T>(matching: T[]) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
+  const last = Math.max(1, Math.ceil(matching.length / pageSize));
+  // A search that leaves fewer pages pulls the reader back onto one that exists.
+  const current = Math.min(page, last);
+  return {
+    shown: matching.slice((current - 1) * pageSize, current * pageSize),
+    reset: () => setPage(1),
+    pager: {
+      kind: 'pages' as const,
+      page: current,
+      pageSize,
+      total: matching.length,
+      onPage: setPage,
+      onPageSize: (size: number) => {
+        setPageSize(size);
+        setPage(1);
+      },
+      sizes: PAGE_SIZES,
+    },
+  };
+}
+
+/** A search box in the list's toolbar. */
+function SearchBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  return (
+    <label className="relative flex min-w-[220px] flex-1 items-center sm:max-w-sm">
+      <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground" aria-hidden="true" />
+      <Input
+        type="search"
+        className="pl-9"
+        value={value}
+        placeholder={label}
+        aria-label={label}
+        data-part="search"
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  );
+}
+
 function Tenants({
   rows,
+  plans,
   t,
   onChange,
   onAct,
@@ -258,85 +328,156 @@ function Tenants({
   started,
 }: {
   rows: TenantRow[];
+  plans: Plan[];
   t: Strings;
   onChange: (row: TenantRow) => void;
   onAct?: (row: TenantRow) => void;
   onStop?: (row: TenantRow) => void;
   started?: ReadonlySet<string>;
 }) {
+  const [query, setQuery] = useState('');
+  // 'all', 'none' (no plan on file), or a plan's id.
+  const [planFilter, setPlanFilter] = useState('all');
+  const q = query.trim().toLowerCase();
+  const matching = rows.filter(
+    (row) =>
+      (q === '' || row.name.toLowerCase().includes(q) || (row.plan?.name.toLowerCase().includes(q) ?? false)) &&
+      (planFilter === 'all' || (planFilter === 'none' ? row.plan === null : row.plan?.id === planFilter)),
+  );
+  const { shown, pager, reset } = usePaged(matching);
+
+  const columns = useMemo<Column<TenantRow>[]>(
+    () => [
+      {
+        id: 'school',
+        header: t.platformTenants.colSchool,
+        cell: ({ row }) => <span className="font-semibold text-foreground">{row.original.name}</span>,
+      },
+      {
+        id: 'plan',
+        header: t.platformTenants.colPlan,
+        cell: ({ row }) =>
+          row.original.plan ? (
+            <span className="flex flex-col">
+              <span>{row.original.plan.name}</span>
+              {row.original.planSince ? (
+                <span className="text-meta text-muted-foreground">
+                  {t.platformTenants.since(when(row.original.planSince))}
+                </span>
+              ) : null}
+            </span>
+          ) : (
+            <span className="text-muted-foreground" data-part="no-plan">
+              {t.platformTenants.noPlan}
+            </span>
+          ),
+      },
+      {
+        id: 'modules',
+        header: t.platformTenants.colModules,
+        cell: ({ row }) => (
+          <span className="flex flex-col gap-1">
+            <span className="tabular-nums" data-part="module-counts">
+              {t.platformTenants.modulesOpen(row.original.modules.length, row.original.closedModules.length)}
+            </span>
+            {row.original.closedModules.length > 0 ? (
+              <span className="text-meta text-muted-foreground" data-part="closed-modules">
+                {row.original.closedModules.join(', ')}
+              </span>
+            ) : null}
+          </span>
+        ),
+      },
+      {
+        id: 'scheduled',
+        header: t.platformTenants.colScheduled,
+        cell: ({ row }) =>
+          row.original.scheduled ? (
+            <Badge tone="pending">
+              {t.platformTenants.scheduledAt(row.original.scheduled.plan.name, when(row.original.scheduled.effectiveFrom))}
+            </Badge>
+          ) : null,
+      },
+      {
+        id: 'actions',
+        header: '',
+        cell: ({ row }) => (
+          <span className="flex flex-wrap justify-end gap-2">
+            <Button variant="secondary" size="sm" data-part="change-plan" onClick={() => onChange(row.original)}>
+              {t.platformTenants.changePlan}
+            </Button>
+            {onAct ? (
+              <Button variant="secondary" size="sm" data-part="act-as" onClick={() => onAct(row.original)}>
+                {t.actingAs.act}
+              </Button>
+            ) : null}
+            {onStop && started?.has(row.original.id) ? (
+              <Button variant="secondary" size="sm" data-part="stop-acting" onClick={() => onStop(row.original)}>
+                {t.actingAs.stop}
+              </Button>
+            ) : null}
+          </span>
+        ),
+      },
+    ],
+    [t, onChange, onAct, onStop, started],
+  );
+
+  const filtered = q !== '' || planFilter !== 'all';
   return (
     <section className="flex flex-col gap-2" data-part="tenants">
       <h2 className="ais-type-section-label m-0">{t.platformTenants.tenantsTitle}</h2>
-      <TableWrapper>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t.platformTenants.colSchool}</TableHead>
-              <TableHead>{t.platformTenants.colPlan}</TableHead>
-              <TableHead>{t.platformTenants.colModules}</TableHead>
-              <TableHead>{t.platformTenants.colScheduled}</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id} data-tenant={row.id}>
-                <TableCell>{row.name}</TableCell>
-                <TableCell>
-                  {row.plan ? (
-                    <span className="flex flex-col">
-                      <span>{row.plan.name}</span>
-                      {row.planSince ? (
-                        <span className="text-meta text-muted-foreground">{t.platformTenants.since(when(row.planSince))}</span>
-                      ) : null}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground" data-part="no-plan">
-                      {t.platformTenants.noPlan}
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <span className="flex flex-col gap-1">
-                    <span className="tabular-nums" data-part="module-counts">
-                      {t.platformTenants.modulesOpen(row.modules.length, row.closedModules.length)}
-                    </span>
-                    {row.closedModules.length > 0 ? (
-                      <span className="text-meta text-muted-foreground" data-part="closed-modules">
-                        {row.closedModules.join(', ')}
-                      </span>
-                    ) : null}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  {row.scheduled ? (
-                    <Badge tone="pending">
-                      {t.platformTenants.scheduledAt(row.scheduled.plan.name, when(row.scheduled.effectiveFrom))}
-                    </Badge>
-                  ) : null}
-                </TableCell>
-                <TableCell>
-                  <span className="flex flex-wrap gap-2">
-                    <Button variant="secondary" size="sm" data-part="change-plan" onClick={() => onChange(row)}>
-                      {t.platformTenants.changePlan}
-                    </Button>
-                    {onAct ? (
-                      <Button variant="secondary" size="sm" data-part="act-as" onClick={() => onAct(row)}>
-                        {t.actingAs.act}
-                      </Button>
-                    ) : null}
-                    {onStop && started?.has(row.id) ? (
-                      <Button variant="secondary" size="sm" data-part="stop-acting" onClick={() => onStop(row)}>
-                        {t.actingAs.stop}
-                      </Button>
-                    ) : null}
-                  </span>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableWrapper>
+      <div className="flex flex-wrap items-center gap-2" data-part="tenants-toolbar">
+        <SearchBox
+          value={query}
+          label={t.platformTenants.searchSchools}
+          onChange={(v) => {
+            setQuery(v);
+            reset();
+          }}
+        />
+        <Select
+          className="w-48"
+          label={t.platformTenants.planFilterLabel}
+          value={planFilter}
+          onChange={(v) => {
+            setPlanFilter(v);
+            reset();
+          }}
+          options={[
+            { value: 'all', label: t.platformTenants.planFilterAll },
+            { value: 'none', label: t.platformTenants.planFilterNone },
+            ...plans.map((p) => ({ value: p.id, label: p.name })),
+          ]}
+        />
+        {filtered ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            data-part="clear-filters"
+            onClick={() => {
+              setQuery('');
+              setPlanFilter('all');
+              reset();
+            }}
+          >
+            {t.platformTenants.clearFilters}
+          </Button>
+        ) : null}
+      </div>
+      {matching.length === 0 ? (
+        <p className="m-0 rounded-card border border-dashed border-border p-6 text-center text-muted-foreground" data-part="no-match">
+          {t.platformTenants.noMatch}
+        </p>
+      ) : (
+        <DataTable
+          label={t.platformTenants.tenantsTitle}
+          columns={columns}
+          data={shown}
+          pager={pager}
+          rowData={(row) => ({ 'data-tenant': row.id })}
+        />
+      )}
     </section>
   );
 }
@@ -598,48 +739,88 @@ function Plans({
   onEdit: (plan: Plan) => void;
   onNew: () => void;
 }) {
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const matching = plans.filter((p) => q === '' || p.name.toLowerCase().includes(q) || p.key.includes(q));
+  const { shown, pager, reset } = usePaged(matching);
+
+  const columns = useMemo<Column<Plan>[]>(
+    () => [
+      {
+        id: 'name',
+        header: t.platformTenants.colName,
+        cell: ({ row }) => (
+          <span className="font-semibold text-foreground">
+            {row.original.name}{' '}
+            {row.original.state === 'retired' ? <Badge tone="skipped">{t.platformTenants.retired}</Badge> : null}
+          </span>
+        ),
+      },
+      { id: 'key', header: t.platformTenants.colKey, cell: ({ row }) => row.original.key },
+      {
+        id: 'price',
+        header: t.platformTenants.colPrice,
+        cell: ({ row }) => <span className="tabular-nums">{planPrice(row.original, t)}</span>,
+      },
+      {
+        id: 'cap',
+        header: t.platformTenants.colCap,
+        cell: ({ row }) => <span className="tabular-nums">{row.original.studentCap ?? t.platformTenants.uncapped}</span>,
+      },
+      {
+        id: 'modules',
+        header: t.platformTenants.colModules,
+        cell: ({ row }) => <span className="tabular-nums">{row.original.modules.length}</span>,
+      },
+      {
+        id: 'schools',
+        header: t.platformTenants.colSchools,
+        cell: ({ row }) => <span className="tabular-nums">{row.original.schools}</span>,
+      },
+      {
+        id: 'actions',
+        header: '',
+        cell: ({ row }) => (
+          <span className="flex justify-end">
+            <Button variant="secondary" size="sm" data-part="edit-plan" onClick={() => onEdit(row.original)}>
+              {t.platformTenants.editPlan}
+            </Button>
+          </span>
+        ),
+      },
+    ],
+    [t, onEdit],
+  );
+
   return (
     <section className="flex flex-col gap-2" data-part="plans">
-      <span className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="ais-type-section-label m-0">{t.platformTenants.plansTitle}</h2>
+      <h2 className="ais-type-section-label m-0">{t.platformTenants.plansTitle}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2" data-part="plans-toolbar">
+        <SearchBox
+          value={query}
+          label={t.platformTenants.searchPlans}
+          onChange={(v) => {
+            setQuery(v);
+            reset();
+          }}
+        />
         <Button size="sm" data-part="new-plan" onClick={onNew}>
           {t.platformTenants.newPlan}
         </Button>
-      </span>
-      <TableWrapper>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t.platformTenants.colName}</TableHead>
-              <TableHead>{t.platformTenants.colKey}</TableHead>
-              <TableHead>{t.platformTenants.colPrice}</TableHead>
-              <TableHead>{t.platformTenants.colCap}</TableHead>
-              <TableHead>{t.platformTenants.colModules}</TableHead>
-              <TableHead>{t.platformTenants.colSchools}</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {plans.map((plan) => (
-              <TableRow key={plan.id} data-plan={plan.id}>
-                <TableCell>
-                  {plan.name} {plan.state === 'retired' ? <Badge tone="skipped">{t.platformTenants.retired}</Badge> : null}
-                </TableCell>
-                <TableCell>{plan.key}</TableCell>
-                <TableCell className="tabular-nums">{planPrice(plan, t)}</TableCell>
-                <TableCell className="tabular-nums">{plan.studentCap ?? t.platformTenants.uncapped}</TableCell>
-                <TableCell className="tabular-nums">{plan.modules.length}</TableCell>
-                <TableCell className="tabular-nums">{plan.schools}</TableCell>
-                <TableCell>
-                  <Button variant="secondary" size="sm" data-part="edit-plan" onClick={() => onEdit(plan)}>
-                    {t.platformTenants.editPlan}
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableWrapper>
+      </div>
+      {matching.length === 0 ? (
+        <p className="m-0 rounded-card border border-dashed border-border p-6 text-center text-muted-foreground" data-part="no-match">
+          {t.platformTenants.noMatch}
+        </p>
+      ) : (
+        <DataTable
+          label={t.platformTenants.plansTitle}
+          columns={columns}
+          data={shown}
+          pager={pager}
+          rowData={(plan) => ({ 'data-plan': plan.id })}
+        />
+      )}
     </section>
   );
 }

@@ -136,6 +136,11 @@ export interface DataTableProps<T extends RowData> {
    */
   rowTone?: (row: T) => string | undefined;
   /**
+   * `data-*` attributes for a table row, so a screen's rows keep the hooks
+   * its tests and its own stylesheet already find them by.
+   */
+  rowData?: (row: T) => Record<`data-${string}`, string>;
+  /**
    * Draws one row as a card. Required when `view` is 'grid'.
    *
    * The columns are still declared and still used for sorting, because a grid
@@ -166,6 +171,7 @@ export function DataTable<T extends RowData>({
   view = 'table',
   card,
   rowTone,
+  rowData,
   cardAction,
 }: DataTableProps<T>) {
   /*
@@ -348,6 +354,7 @@ export function DataTable<T extends RowData>({
                   'focus-visible:outline focus-visible:outline-2',
                   'focus-visible:-outline-offset-2 focus-visible:outline-ring',
                 )}
+                {...rowData?.(row.original)}
                 data-tone={rowTone?.(row.original)}
                 data-clickable={onRow ? 'true' : undefined}
                 // The whole row is the target, as the design system says of a

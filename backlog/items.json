@@ -5426,6 +5426,17 @@
       "notes": "Owner, 2026-11-01: 'design more modular, modules are not looking good'. The plan form's raw-key checkboxes become cards grouped by area, with select or clear per group and for all. English and Hindi."
     },
     {
+      "id": "S4-WEB-40",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Platform schools on a filtered, paged TanStack table; plans on their own rail entry",
+      "deps": [
+        "S4-WEB-39"
+      ],
+      "notes": "Owner, 2026-11-01: 'tanstack table filter, pagination, because the page will grow, move the plans to another side section'. Schools get search, a plan filter and pages on the shared DataTable; plans move to /platform/plans with their own search."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",
