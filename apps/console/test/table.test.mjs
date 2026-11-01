@@ -14,7 +14,7 @@ import { createElement as h } from 'react';
 globalThis.SVGElement = class SVGElement {};
 globalThis.HTMLElement = class HTMLElement {};
 
-const { DataTable } = await import('../dist-test/components/DataTable.js');
+const { DataTable } = await import('../dist-test/ui/data-table.js');
 
 const columns = [
   { id: 'name', header: 'Name', cell: ({ row }) => row.original.name },

@@ -38,7 +38,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let online = true;
 Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => online });
 
-const { act, createElement: h } = await import('react');
+const { act, createElement: h, StrictMode } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { AlumniScreen, sectionStatus, writeFailure } = await import('../dist-test/alumni/AlumniScreen.js');
 const helpers = await import('../dist-test/alumni/alumni.js');
@@ -238,13 +238,15 @@ function fakeSource(over = {}) {
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 40))));
 const settleMotion = () => act(async () => void (await new Promise((r) => setTimeout(r, 300))));
 
-async function mount(source, { modules, locale = 'en' } = {}) {
+async function mount(source, { modules, locale = 'en', strict = false } = {}) {
   const container = window.document.createElement('div');
   window.document.body.append(container);
   const root = createRoot(container);
   const screen = h(LanguageProvider, { locale, setLocale: noop }, h(AlumniScreen, { source }));
+  const tree = h(TenantProvider, { value: tenant() }, modules ? h(ModulesProvider, { value: { modules, signOut: noop } }, screen) : screen);
   await act(async () => {
-    root.render(h(TenantProvider, { value: tenant() }, modules ? h(ModulesProvider, { value: { modules, signOut: noop } }, screen) : screen));
+    // The console's main.tsx renders under StrictMode, which runs a mount's effects twice.
+    root.render(strict ? h(StrictMode, null, tree) : tree);
   });
   await settle();
   const $ = (sel) => container.querySelector(sel);
@@ -552,6 +554,35 @@ test('Form 10BD: a refusal for want of the finance permission is shown in the AP
 });
 
 // ------------------------------------------------------------ register
+
+test('register under StrictMode: mounting is not a search, so a slow first read is kept', async () => {
+  // StrictMode's second effect run used to search for '' after the pause. That
+  // re-read took the token from a slower first read, and when it failed the
+  // quiet refresh said nothing and the skeleton stayed.
+  const base = fakeSource();
+  let n = 0;
+  const slow = {
+    ...base,
+    register: (q) => {
+      base.calls.register.push(q);
+      const k = ++n;
+      return new Promise((resolve, reject) =>
+        setTimeout(() => (k > 2 ? reject(new AlumniError(500)) : resolve(REGISTER)), 400),
+      );
+    },
+  };
+  const { $, unmount } = await mount(slow, { modules: OFFICE, strict: true });
+  try {
+    await act(async () => void (await new Promise((r) => setTimeout(r, 900))));
+    await settle();
+    // Booleans, not elements: a failing assert would print a whole DOM node.
+    assert.equal(Boolean($('[data-part="skeleton"]')), false, 'the skeleton leaves');
+    assert.equal(Boolean($('[data-alumnus="a-1"]')), true, 'the register is drawn');
+    assert.ok(base.calls.register.length <= 2, `one read per mount run, no search: ${base.calls.register.length}`);
+  } finally {
+    await unmount();
+  }
+});
 
 test('register: states, opt-in only, consent shown, and contact only sent with consent', async () => {
   let release;

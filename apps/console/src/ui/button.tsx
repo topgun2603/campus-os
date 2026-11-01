@@ -126,6 +126,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         // and a "Cancel" that submits the form is a bug found by users.
         {...(asChild ? {} : { type })}
         className={cn(button({ variant, size }), className)}
+        // Which of the variants, as data: a test that counts the primaries on a
+        // screen reads this rather than a class list Tailwind may reorder.
+        data-variant={variant ?? 'default'}
         {...(confirms
           ? { disabled: props.disabled || done, 'data-done': done ? 'true' : undefined }
           : {})}

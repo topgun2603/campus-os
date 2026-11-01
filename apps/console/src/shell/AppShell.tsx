@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
@@ -10,6 +10,8 @@ import { useRail } from './rail-state.js';
 import { Bell, CalendarDays, Check, ChevronDown, MapPin, Palette } from 'lucide-react';
 import { ACCENTS, DEFAULT_ACCENT, useAccent } from './accent.js';
 import { tintRail } from '../ui/tint.js';
+import { Select } from '../ui/select.js';
+import type { Tint } from '../ui/tint.js';
 import { GoLink } from '../lib/go.js';
 import type { Accent } from './accent.js';
 import { cn } from '../lib/cn.js';
@@ -19,7 +21,6 @@ import { ProfileMenu } from './ProfileMenu.js';
 import { useTenant } from './tenant-context.js';
 import { endInsideSchool, leaveSupport } from '../auth/session.js';
 import { useModules } from './modules-context.js';
-import { Select } from '../components/Select.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import { LOCALES, LOCALE_NAMES } from '../i18n/strings.js';
 import type { Locale } from '../i18n/strings.js';
@@ -93,8 +94,9 @@ export function AppShell({
    */
   alerts?: { count: number | null; to: string } | undefined;
 }) {
+  const hue = useSectionHue();
   return (
-    <div className="shell">
+    <div className="shell" style={hue}>
       <NavRail awaiting={awaiting} />
       <div className="shell-body">
         <SupportBand />
@@ -107,6 +109,21 @@ export function AppShell({
     </div>
   );
 }
+
+/*
+ * Across the whole top of the console, above the header, and it cannot be
+ * dismissed. Warning-coloured rather than danger-coloured on purpose: nothing
+ * has gone wrong, and a red bar that means "this is normal but be careful" is
+ * a red bar people learn to ignore.
+ */
+const SUPPORT_BAND =
+  'flex items-center gap-[var(--ais-space-base)] border-b border-border px-[var(--ais-space-loose)] py-[var(--ais-space-tight)] ' +
+  'bg-[var(--ais-pill-pending-bg)] text-[var(--ais-pill-pending-ink)]';
+
+/* Outlined in the band's own ink, so it reads as part of the band. */
+const SUPPORT_LEAVE =
+  'ais-type-meta shrink-0 cursor-pointer rounded-pill border border-current bg-transparent px-[var(--ais-space-base)] py-0.5 text-inherit ' +
+  'hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)]';
 
 /**
  * A platform operator is inside this school.
@@ -136,20 +153,20 @@ export function SupportBand() {
   if (actingAs) {
     const until = new Date(actingAs.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     return (
-      <div className="shell-support" role="status" data-band="acting-as">
-        <span className="shell-support-mark" aria-hidden="true" />
-        <p className="shell-support-text ais-type-body">{t.actingAs.banner(user.name, school.name)}</p>
+      <div className={SUPPORT_BAND} role="status" data-band="acting-as">
+        <span className="size-2 shrink-0 rounded-pill bg-current" aria-hidden="true" />
+        <p className="ais-type-body m-0 min-w-0 flex-1">{t.actingAs.banner(user.name, school.name)}</p>
         {actingAs.readOnly ? (
-          <span className="shell-support-who ais-type-meta" data-part="read-only">
+          <span className="ais-type-meta shrink-0 opacity-85" data-part="read-only">
             {t.actingAs.bannerReadOnly}
           </span>
         ) : null}
-        <span className="shell-support-who ais-type-meta">
+        <span className="ais-type-meta shrink-0 opacity-85">
           {actingAs.operator} · {t.actingAs.bannerUntil(until)}
         </span>
         <button
           type="button"
-          className="shell-support-leave ais-type-meta"
+          className={SUPPORT_LEAVE}
           data-part="stop-acting"
           onClick={() => {
             void endInsideSchool().finally(() => modules?.reload?.());
@@ -162,13 +179,13 @@ export function SupportBand() {
   }
 
   return (
-    <div className="shell-support" role="status">
-      <span className="shell-support-mark" aria-hidden="true" />
-      <p className="shell-support-text ais-type-body">{t.shell.supportBand(school.name)}</p>
-      <span className="shell-support-who ais-type-meta">{impersonatedBy}</span>
+    <div className={SUPPORT_BAND} role="status">
+      <span className="size-2 shrink-0 rounded-pill bg-current" aria-hidden="true" />
+      <p className="ais-type-body m-0 min-w-0 flex-1">{t.shell.supportBand(school.name)}</p>
+      <span className="ais-type-meta shrink-0 opacity-85">{impersonatedBy}</span>
       <button
         type="button"
-        className="shell-support-leave ais-type-meta"
+        className={SUPPORT_LEAVE}
         onClick={() => {
           /*
            * Leaving puts the operator's own session back and re-reads
@@ -533,9 +550,8 @@ function ThemeSwitch() {
 function ContextPickers({ stacked = false }: { stacked?: boolean }) {
   const { branches, branch, setBranch, terms, term, setTerm } = useTenant();
   const t = useStrings();
-  // The legacy .select-trigger rule sets no width, so a utility can give it
-  // the row without a stylesheet of its own.
-  const picker = cn('header-picker', stacked && 'w-full [&_.select-trigger]:w-full');
+  // At rest each picker is as wide as what it says; stacked, it takes the row.
+  const picker = cn('header-picker', stacked && 'w-full');
 
   return (
     <>
@@ -549,6 +565,7 @@ function ContextPickers({ stacked = false }: { stacked?: boolean }) {
       <span className={picker}>
         <MapPin className="header-picker-icon" aria-hidden="true" />
         <Select
+          className={stacked ? 'w-full' : 'w-auto'}
           label={t.shell.campus}
           value={branch?.id ?? ''}
           onChange={(next) => setBranch(next || null)}
@@ -564,6 +581,7 @@ function ContextPickers({ stacked = false }: { stacked?: boolean }) {
       <span className={picker}>
         <CalendarDays className="header-picker-icon" aria-hidden="true" />
         <Select
+          className={stacked ? 'w-full' : 'w-auto'}
           label={t.shell.term}
           value={term?.id ?? ''}
           onChange={setTerm}
@@ -708,30 +726,77 @@ function ContextSummary() {
 function HeaderTitle() {
   const t = useStrings();
   const { school } = useTenant();
-  const path = useRouterState({ select: (state) => state.location.pathname });
+  const found = useCurrentSection();
 
-  // The longest nav path this one sits under: /lms/author beats /lms.
-  let found: { pillar: string; label: string } | null = null;
+  return (
+    <div className="header-title-row" data-part="header-title">
+      {found ? (
+        <span className="header-title-tile" aria-hidden="true">
+          <Icon name={found.item.icon} />
+        </span>
+      ) : null}
+      <div className="header-title">
+        <span className="header-title-pillar ais-type-section-label">
+          {found ? (t.nav.pillars[found.pillar] ?? found.pillar) : school.slug}
+        </span>
+        <span className="header-title-name">
+          {found ? (t.nav.items[found.item.label] ?? found.item.label) : school.name}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The nav section the current path sits under: the longest nav path this one
+ * sits under, so /lms/author beats /lms. Null off the rail (a profile page).
+ */
+function useCurrentSection(): { pillar: string; item: NavItem } | null {
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  let found: { pillar: string; item: NavItem } | null = null;
   let best = -1;
   for (const group of NAV) {
     for (const item of group.items) {
       const under = item.to === '/' ? path === '/' : path === item.to || path.startsWith(`${item.to}/`);
       if (under && item.to.length > best) {
         best = item.to.length;
-        found = { pillar: group.pillar, label: item.label };
+        found = { pillar: group.pillar, item };
       }
     }
   }
-
-  return (
-    <div className="header-title" data-part="header-title">
-      <span className="header-title-pillar ais-type-section-label">
-        {found ? (t.nav.pillars[found.pillar] ?? found.pillar) : school.slug}
-      </span>
-      <span className="header-title-name">{found ? (t.nav.items[found.label] ?? found.label) : school.name}</span>
-    </div>
-  );
+  return found;
 }
+
+/**
+ * The page takes its section's colour (owner, 2026-10-28): the same tint as
+ * the section's icon in the rail, as custom properties the page CSS reads -
+ * the wash behind the page head, the title's accent, table heads, the chosen
+ * tab. Custom properties pointing at tokens rather than classes, so a screen
+ * that draws its own markup is coloured too, and no screen holds a colour.
+ */
+function useSectionHue(): CSSProperties {
+  const found = useCurrentSection();
+  return SECTION_HUES[found?.item.hue ?? 'blue'];
+}
+
+/**
+ * Spelled out per tint, as ui/tint.ts does, rather than assembled from the
+ * name: test/tokens-exist.test.mjs can only check a token it can read.
+ */
+const hueVars = (bg: string, ink: string, solid: string): CSSProperties => ({
+  ['--page-hue-bg' as string]: bg,
+  ['--page-hue-ink' as string]: ink,
+  ['--page-hue-solid' as string]: solid,
+});
+
+const SECTION_HUES: Record<Tint, CSSProperties> = {
+  blue: hueVars('var(--ais-tint-blue-bg)', 'var(--ais-tint-blue-ink)', 'var(--ais-tint-blue-solid)'),
+  green: hueVars('var(--ais-tint-green-bg)', 'var(--ais-tint-green-ink)', 'var(--ais-tint-green-solid)'),
+  amber: hueVars('var(--ais-tint-amber-bg)', 'var(--ais-tint-amber-ink)', 'var(--ais-tint-amber-solid)'),
+  purple: hueVars('var(--ais-tint-purple-bg)', 'var(--ais-tint-purple-ink)', 'var(--ais-tint-purple-solid)'),
+  rose: hueVars('var(--ais-tint-rose-bg)', 'var(--ais-tint-rose-ink)', 'var(--ais-tint-rose-solid)'),
+  teal: hueVars('var(--ais-tint-teal-bg)', 'var(--ais-tint-teal-ink)', 'var(--ais-tint-teal-solid)'),
+};
 
 /**
  * The bell. Approvals waiting on this person, and nothing invented.
@@ -920,6 +985,7 @@ function Header({ alerts }: { alerts?: { count: number | null; to: string } | un
 
         {language ? (
           <Select
+            className="w-auto"
             label={t.shell.language}
             value={language.locale}
             onChange={(next) => language.setLocale(next as Locale)}

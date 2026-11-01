@@ -108,8 +108,10 @@ test('a waiting row offers both decisions and neither is red-filled', () => {
   assert.match(html, /Reject/);
   // The design system rules out a red-filled button: it is the easiest one
   // to hit by accident, and the word does the warning.
-  assert.match(html, /btn--destructive/);
-  assert.ok(!html.includes('btn--primary btn--destructive'));
+  assert.match(html, /data-variant="destructive"/);
+  // Tinted, never filled: the destructive variant's background is the card,
+  // and only its hover carries a wash of the danger colour.
+  assert.ok(!/[\s"]bg-destructive[\s"]/.test(html));
 });
 
 test('the row says what it is about, who asked, and how much turns on it', () => {
@@ -132,12 +134,14 @@ test('an approval about nothing financial shows no amount at all', () => {
   // Zero would be a lie about a request that has no amount: a role change is
   // not a nil-value payment.
   const html = row({ kind: 'waiting' }, { amountPaise: null, amount: null });
-  assert.ok(!html.includes('queue-amount'));
+  assert.ok(!html.includes('data-part="amount"'));
+  assert.ok(!html.includes('₹'));
 });
 
 test('a request with no stated reason does not draw an empty paragraph', () => {
   const html = row({ kind: 'waiting' }, { reason: null });
-  assert.ok(!html.includes('queue-why'));
+  assert.ok(!html.includes('data-part="why"'));
+  assert.ok(!html.includes('<p'));
 });
 
 // ------------------------------------------------------- resolving in place
@@ -158,10 +162,10 @@ test('confirming is refused until there is a reason', () => {
    * after the press.
    */
   const empty = row({ kind: 'asking', verdict: 'approved', reason: '' });
-  assert.match(empty, /Confirm approval<\/span><\/button>/);
-  assert.match(empty, /disabled=""/);
+  assert.match(empty, /<button[^>]*disabled=""[^>]*>Confirm approval<\/button>/);
 
   const written = row({ kind: 'asking', verdict: 'approved', reason: 'Minuted on 12 September.' });
+  assert.match(written, /Confirm approval<\/button>/);
   assert.ok(!written.includes('disabled=""'));
 });
 
@@ -188,8 +192,8 @@ test('a confirmed decision becomes its own done state, in place', () => {
 
 test('a rejection is decided, not dangerous, so it is not drawn in red', () => {
   const html = row({ kind: 'done', verdict: 'rejected' });
-  assert.match(html, /pill--skipped/);
-  assert.ok(!html.includes('pill--highRisk'));
+  assert.match(html, /data-tone="skipped"/);
+  assert.ok(!html.includes('data-tone="highRisk"'));
 });
 
 test('while it is in flight the row says so and offers no second press', () => {
@@ -225,6 +229,27 @@ test('a decision that never reached the server can be sent again', () => {
   const html = row({ kind: 'failed', verdict: 'approved', reason: 'Minuted.' });
   assert.match(html, /did not reach the server/);
   assert.match(html, /Try again/);
+});
+
+test('a failed send is not drawn as being beaten to it, nor as done', () => {
+  // The failure path has to stay distinct from the other two endings: a row
+  // that read "decided" after a 500 would tell somebody their press counted
+  // when nothing was recorded.
+  const html = row({ kind: 'failed', verdict: 'rejected', reason: 'Already on a scholarship.' });
+  assert.match(html, /data-state="failed"/);
+  assert.ok(!html.includes('decided this a moment ago'));
+  assert.ok(!html.includes('data-tone='));
+  assert.match(html, /<button[^>]*>Try again<\/button>/);
+});
+
+test('a failed load keeps a retry, and the retry is the load', () => {
+  let retried = 0;
+  const s = state({ failure: 0, onRetry: () => (retried += 1) });
+  assert.equal(s.kind, 'error');
+  assert.equal(s.wrote, 'nothing');
+  assert.match(s.traceId, /^web_/);
+  s.onRetry();
+  assert.equal(retried, 1);
 });
 
 // -------------------------------------------------------------- the source

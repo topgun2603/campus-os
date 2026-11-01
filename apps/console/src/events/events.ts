@@ -6,6 +6,7 @@ import type {
   EventStatus,
   SchoolEvent,
 } from './events.source.js';
+import type { DayChip } from './MonthCalendar.js';
 
 /** Why a form cannot be sent, as data - the screen words it in the reader's language. */
 export type EventProblem = 'title' | 'campus' | 'start' | 'end' | 'order' | 'span' | 'times' | 'timeOrder' | 'audience';
@@ -221,4 +222,31 @@ export function tally(events: readonly SchoolEvent[]): Record<EventStatus, numbe
 /** "9:00 to 13:30", or null for an all-day event. */
 export function timeSpan(e: Pick<SchoolEvent, 'startsAt' | 'endsAt'>): string | null {
   return e.startsAt && e.endsAt ? `${e.startsAt}–${e.endsAt}` : null;
+}
+
+/**
+ * What a day carries as chips, in the colours the calendars share: a holiday
+ * green, a closure rose, an exam day purple, a published event blue, a draft
+ * amber and a cancelled one rose, struck through.
+ */
+export function chipsFor(
+  events: readonly SchoolEvent[],
+  holidays: readonly CalendarEntry[],
+  day: string,
+): DayChip[] {
+  const off = holidaysOn(holidays, day).map<DayChip>((h) => ({
+    key: `h-${h.id}`,
+    label: h.title,
+    kind: 'holiday',
+    tint: h.kind === 'exam' ? 'purple' : h.kind === 'non_working' ? 'rose' : h.kind === 'event' ? 'blue' : 'green',
+  }));
+  const on = eventsOn(events, day).map<DayChip>((e) => ({
+    key: `e-${e.id}`,
+    label: e.title,
+    kind: 'event',
+    tint: e.status === 'published' ? 'blue' : e.status === 'draft' ? 'amber' : 'rose',
+    ...(e.status === 'draft' ? { draft: true } : {}),
+    ...(e.status === 'cancelled' ? { struck: true } : {}),
+  }));
+  return [...off, ...on];
 }

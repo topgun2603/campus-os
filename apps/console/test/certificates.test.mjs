@@ -27,8 +27,18 @@ const { apiCertificateSource, CertificateError } = await import(
 );
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
 const { NAV } = await import('../dist-test/shell/nav.js');
+const { Screen } = await import('../dist-test/ui/index.js');
 
 const t = stringsFor('en');
+
+/** A string as react-dom/server writes it into the markup. */
+const esc = (text) =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
 
 const TYPES = [
   {
@@ -237,7 +247,9 @@ test('a cancelled certificate still renders, and the header says so', () => {
     }),
   );
   assert.match(html, /GPS\/TC\/2026-27\/0042/);
-  assert.match(html, /pill--highRisk/);
+  // The Badge names its tone as data; a class list Tailwind may reorder.
+  assert.match(html, /data-tone="highRisk"/);
+  assert.match(html, /Cancelled|cancelled/);
 });
 
 // ------------------------------------------------------------- the register
@@ -262,6 +274,48 @@ test('a refusal is not a failure', () => {
   assert.equal(register({ failure: 403 }).kind, 'noPermission');
   assert.equal(register({ failure: 500 }).kind, 'error');
   assert.equal(register({ failure: 500 }).wrote, 'nothing');
+});
+
+test('a register that failed says nothing was written, with a trace to quote', () => {
+  /*
+   * Reading the register writes nothing, so the error says so - a clerk
+   * wondering whether a half-read list cancelled something should not have
+   * to ask. And a trace id on the screen as text, for the helpdesk.
+   */
+  const status = register({ failure: 0 });
+  assert.equal(status.kind, 'error');
+  assert.match(status.traceId, /^web_/);
+  const html = renderToStaticMarkup(
+    h(Screen, { status, skeleton: h('p', null, 'loading') }, h('p', null, 'the register')),
+  );
+  assert.match(html, /data-state="error"/);
+  assert.ok(html.includes(esc(t.certificates.registerFailed)), 'the error does not say what failed');
+  assert.ok(html.includes(esc(t.states.wroteNothing)), 'the error does not say nothing was written');
+  assert.match(html, /data-slot="trace"/);
+  assert.match(html, new RegExp(status.traceId));
+  assert.ok(!html.includes('the register'), 'a failed register drew its rows');
+});
+
+test('a refused register names the module and offers no retry', () => {
+  // 403 is reach, not a fault: a retry button would only be refused again.
+  const status = register({ failure: 403 });
+  assert.equal(status.module, t.certificates.title.toLowerCase());
+  assert.deepEqual(status.roles, ['clerk']);
+  const html = renderToStaticMarkup(
+    h(Screen, { status, skeleton: h('p', null, 'loading') }, h('p', null, 'the register')),
+  );
+  assert.match(html, /data-state="noPermission"/);
+  assert.ok(!html.includes('the register'));
+});
+
+test('the form is drawn on the design system, not on the deleted stylesheet', () => {
+  // certificates.css is gone; a class from it left behind is a class
+  // nothing draws, and the form would render as unstyled browser chrome.
+  const html = form(TYPES) + form([]) + form(null);
+  assert.ok(!/class="[^"]*\bcert-/.test(html), 'a cert-* class outlived its stylesheet');
+  assert.ok(!/ais-type-/.test(html), 'a legacy type class is still in use');
+  // The pickers are the ui Select, and the issue press is the ui Button.
+  assert.match(html, /data-variant="default"/);
 });
 
 // -------------------------------------------------------------- the source

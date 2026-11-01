@@ -62,7 +62,7 @@ test('and every stylesheet main.tsx imports exists', () => {
  * rules S1-WEB-30 had deleted. Every stylesheet was imported; the classes
  * pointed at nothing.
  *
- * So for the four screens S1-WEB-34 moved onto the design system, every static
+ * So for the screens moved onto the design system, every static
  * class token must be either a utility Tailwind generates from theme.css - it
  * is asked, through its own design system, rather than guessed at with a
  * pattern - or a class some imported stylesheet defines. Only static strings
@@ -70,7 +70,20 @@ test('and every stylesheet main.tsx imports exists', () => {
  * class-string constants beside them. A class built at run time is not seen,
  * which is a gap and not a pass.
  */
-const SCREENS = ['students', 'admissions', 'dash', 'attendance', 'lms'];
+const SCREENS = [
+  'students',
+  'admissions',
+  'dash',
+  'attendance',
+  'lms',
+  // S4-WEB-28: the legacy screens, off their own stylesheets.
+  'fees',
+  'finance',
+  'certificates',
+  'audit',
+  'approvals',
+  'auth',
+];
 
 /** Markers that carry no style of their own and are read by a selector elsewhere. */
 const MARKERS = new Set(['group', 'peer']);

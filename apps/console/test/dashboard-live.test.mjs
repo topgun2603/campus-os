@@ -259,7 +259,7 @@ test('a trail that fails takes only its own panel down', async () => {
   assert.match(panel(container).textContent, /Recent activity could not be loaded/);
   // The rest of the dashboard is untouched.
   assert.ok(tile(container, 'Fees collected today'));
-  assert.ok(container.querySelector('[data-rate]'), 'the chart should still be drawn');
+  assert.ok(container.querySelector('[data-part="bar-chart"]'), 'the chart should still be drawn');
   await unmount();
 });
 

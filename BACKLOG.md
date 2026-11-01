@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 165 items, 408 engineer-days
+Weeks 15-22 - 170 items, 428 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -486,6 +486,11 @@ Weeks 15-22 - 165 items, 408 engineer-days
 | `S4-PLT-07` | PLT | 2.5 | Console: sell products to a school - bundles and add-ons from a date, the per-student price, MRR by product | S4-API-37, S4-PLT-01 |
 | `S4-API-38` | API | 3 | Roster import for a school on other software: guardians and staff beside students, and re-import that updates by external id | - |
 | `S4-WEB-24` | WEB | 3 | Console onboarding for one product: the roster by spreadsheet, and only the setup the product uses | S4-API-38 |
+| `S4-WEB-25` | WEB | 4 | Staff & payroll: add, edit, mark left or on leave, and delete a mistaken entry; role and status shown | S3-API-61, S4-WEB-20 |
+| `S4-WEB-26` | WEB | 4 | Dashboard: real content in the reference look, no stock photo or quote, waiting-on-you includes pending leave | S4-WEB-20 |
+| `S4-WEB-38` | WEB | 1 | Events tests for the event and holiday forms in their Radix sheet | S4-WEB-26 |
+| `S4-WEB-27` | WEB | 5 | Calendars and schedules on shadcn: school calendar, events, timetable and every date picker, showing real content | S4-WEB-20 |
+| `S4-WEB-28` | WEB | 6 | The legacy screens move to shadcn: fees, finance, certificates, audit, approvals, platform ops, sign-in; every rail screen loads real content | S4-WEB-20 |
 | `S4-MOB-13` | MOB | 2 | The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else | - |
 | `S4-MOB-14` | MOB | 4 | Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings | S4-TRA-01, S4-TRA-02, S4-MOB-13 |
 | `S4-PAY-05` | PAY | 4 | Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay **(parked: Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.)** | S4-API-37 |

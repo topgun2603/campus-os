@@ -1,21 +1,33 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Plus, Search } from 'lucide-react';
-import { EmptyState, Pagination, Screen, SkeletonTable } from '../components/index.js';
-import type { ScreenStatus } from '../components/index.js';
 import {
   Badge,
   Button,
   ConfirmDelete,
+  EmptyPanel,
   Input,
+  OfflineBanner,
+  Pagination,
+  Screen,
   Select,
+  SkeletonTable,
   Table,
   TableBody,
+  TableCell,
+  TableHead,
   TableHeader,
+  TableRow,
   TableWrapper,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
 } from '../ui/index.js';
+import type { ScreenStatus } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useStrings } from '../i18n/context.js';
+import { cn } from '../lib/cn.js';
 import type { Strings } from '../i18n/strings.js';
 import { rupees } from '../money.js';
 import { FeesError } from './fees.source.js';
@@ -33,11 +45,11 @@ import type {
 } from './fees.source.js';
 import {
   FeeStats,
-  FeesTabs,
   HeadRow,
   SchemeRow,
   StructureColumns,
   StructureRow,
+  isFeesTab,
   statusWord,
   toneOf,
 } from './FeesParts.js';
@@ -105,6 +117,8 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
   const [classes, setClasses] = useState<PriceableClass[]>([]);
   const [chosen, setChosen] = useState<FeeStructureDetail | null>(null);
   const [failure, setFailure] = useState<FeesError | null>(null);
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  const [offline, setOffline] = useState(isOffline);
 
   const [tab, setTab] = useState<FeesTab>('classes');
   const [q, setQ] = useState('');
@@ -133,7 +147,10 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
     setFailure(null);
     source
       .structures({})
-      .then(setStructures)
+      .then((list) => {
+        setStructures(list);
+        setLoadedAt(new Date());
+      })
       .catch((error: unknown) => {
         setStructures(null);
         setFailure(error instanceof FeesError ? error : new FeesError(0));
@@ -141,6 +158,25 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
   }, [source]);
 
   useEffect(load, [load]);
+
+  /*
+   * Offline is a banner over what was last loaded, not a state instead of it.
+   * The figures a bursar was reading stay readable, with the time they are
+   * from, and coming back online reloads them rather than leaving them stale.
+   */
+  useEffect(() => {
+    const down = () => setOffline(true);
+    const up = () => {
+      setOffline(false);
+      load();
+    };
+    window.addEventListener('offline', down);
+    window.addEventListener('online', up);
+    return () => {
+      window.removeEventListener('offline', down);
+      window.removeEventListener('online', up);
+    };
+  }, [load]);
 
   /*
    * The heads, the discounts and the classes are not the screen.
@@ -228,7 +264,7 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
               <ArrowLeft />
               {t.fees.backToList}
             </Button>
-            <h1 className="ais-type-page-title">{chosen.className ?? t.fees.campusDefault}</h1>
+            <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{chosen.className ?? t.fees.campusDefault}</h1>
             <p className="m-0 flex items-center gap-2 text-[12.5px] text-muted-foreground">
               {t.fees.plan(chosen.name, chosen.academicYear)}
               <Badge tone={toneOf(chosen.status)}>{statusWord(t, chosen.status)}</Badge>
@@ -256,7 +292,7 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="ais-type-page-title">{t.fees.title}</h1>
+          <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.fees.title}</h1>
           <p className="m-0 mt-1 max-w-prose text-[12.5px] text-muted-foreground">{t.fees.lead}</p>
         </div>
         {canWrite ? (
@@ -267,6 +303,8 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
         ) : null}
       </header>
 
+      {offline && loadedAt ? <OfflineBanner since={loadedAt} /> : null}
+
       <FeeStats
         t={t}
         structures={structures ?? []}
@@ -275,25 +313,26 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
         academicYear={academicYear}
       />
 
-      <FeesTabs
-        tab={tab}
-        onTab={setTab}
-        label={t.fees.title}
-        tabs={[
-          { key: 'classes', label: t.fees.tabClasses, count: structures?.length },
-          { key: 'heads', label: t.fees.tabHeads, count: heads.length },
-          { key: 'schemes', label: t.fees.tabSchemes, count: schemes.length },
-        ]}
-      />
+      <Tabs value={tab} onValueChange={(next) => (isFeesTab(next) ? setTab(next) : undefined)}>
+        <TabsList aria-label={t.fees.title}>
+          <TabsTrigger value="classes" count={structures?.length}>
+            {t.fees.tabClasses}
+          </TabsTrigger>
+          <TabsTrigger value="heads" count={heads.length}>
+            {t.fees.tabHeads}
+          </TabsTrigger>
+          <TabsTrigger value="schemes" count={schemes.length}>
+            {t.fees.tabSchemes}
+          </TabsTrigger>
+        </TabsList>
 
-      {refused ? (
-        <p className="m-0 text-[12.5px] text-destructive" role="alert">
-          {refused}
-        </p>
-      ) : null}
+        {refused ? (
+          <p className="m-0 text-[12.5px] text-destructive" role="alert">
+            {refused}
+          </p>
+        ) : null}
 
-      {tab === 'classes' ? (
-        <>
+        <TabsContent value="classes" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-56 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ais-color-text-faint)]" />
@@ -376,14 +415,12 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
               shown={shown.length}
             />
           </Screen>
-        </>
-      ) : null}
+        </TabsContent>
 
-      {tab === 'heads' ? (
-        <>
+        <TabsContent value="heads" className="flex flex-col gap-4">
           <p className="m-0 max-w-prose text-[12.5px] text-muted-foreground">{t.fees.headsLead}</p>
           {heads.length === 0 ? (
-            <EmptyState
+            <EmptyPanel
               what={t.fees.noHeads}
               action={t.fees.noHeadsAction}
               {...(canWrite ? { onAction: () => setAsking({ kind: 'head' }) } : {})}
@@ -392,20 +429,12 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
             <TableWrapper>
               <Table>
                 <TableHeader>
-                  <tr>
-                    <th className="h-10 bg-muted px-4 text-left align-middle text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
-                      {t.fees.headName}
-                    </th>
-                    <th className="h-10 bg-muted px-4 text-left align-middle text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
-                      {t.fees.colKey}
-                    </th>
-                    <th className="h-10 bg-muted px-4 text-left align-middle text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
-                      {t.fees.colWaivable}
-                    </th>
-                    <th className="h-10 bg-muted px-4 text-left align-middle text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
-                      {t.fees.colInUse}
-                    </th>
-                  </tr>
+                  <TableRow>
+                    <TableHead>{t.fees.headName}</TableHead>
+                    <TableHead>{t.fees.colKey}</TableHead>
+                    <TableHead>{t.fees.colWaivable}</TableHead>
+                    <TableHead>{t.fees.colInUse}</TableHead>
+                  </TableRow>
                 </TableHeader>
                 <TableBody>
                   {heads.map((head) => (
@@ -415,16 +444,14 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
               </Table>
             </TableWrapper>
           )}
-        </>
-      ) : null}
+        </TabsContent>
 
-      {tab === 'schemes' ? (
-        <>
+        <TabsContent value="schemes" className="flex flex-col gap-4">
           <p className="m-0 max-w-prose text-[12.5px] text-muted-foreground">
             {t.fees.schemesLead}
           </p>
           {schemes.length === 0 ? (
-            <EmptyState
+            <EmptyPanel
               what={t.fees.noSchemes}
               action={t.fees.noSchemesAction}
               {...(canWrite ? { onAction: () => setAsking({ kind: 'scheme' }) } : {})}
@@ -433,7 +460,7 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
             <TableWrapper>
               <Table>
                 <TableHeader>
-                  <tr>
+                  <TableRow>
                     {[
                       t.fees.colScheme,
                       t.fees.colKind,
@@ -443,14 +470,9 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
                       t.fees.colStatus,
                       '',
                     ].map((label, i) => (
-                      <th
-                        key={i}
-                        className="h-10 bg-muted px-4 text-left align-middle text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]"
-                      >
-                        {label}
-                      </th>
+                      <TableHead key={i}>{label}</TableHead>
                     ))}
-                  </tr>
+                  </TableRow>
                 </TableHeader>
                 <TableBody>
                   {schemes.map((scheme) => (
@@ -474,8 +496,8 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
               </Table>
             </TableWrapper>
           )}
-        </>
-      ) : null}
+        </TabsContent>
+      </Tabs>
 
       {/* ------------------------------------------------------ dialogs */}
 
@@ -711,12 +733,12 @@ export function Grid({
   };
 
   return (
-    <div className="fees-grid-wrap">
-      <div className="fees-grid-bar">
-        <p className="ais-type-meta fees-grid-meta">
+    <div className="mt-[var(--ais-space-base)] flex flex-col gap-[var(--ais-space-base)]">
+      <div className="flex flex-wrap items-center justify-between gap-[var(--ais-space-base)]">
+        <p className="m-0 text-meta text-[var(--ais-color-text-faint)]">
           {t.fees.gridMeta(structure.instalments, structure.academicYear)}
         </p>
-        <div className="fees-grid-actions">
+        <div className="flex flex-wrap gap-[var(--ais-space-tight)]">
           {structure.editable ? (
             <Button variant="secondary" onClick={() => void save()} disabled={saving}>
               {saving ? t.fees.saving : t.fees.save}
@@ -739,51 +761,74 @@ export function Grid({
       </div>
 
       {refused ? (
-        <p className="fees-refused ais-type-body" role="status">
+        <p
+          className="m-0 rounded-inner bg-[var(--ais-state-error-bg)] p-[var(--ais-space-base)] text-body text-[var(--ais-state-error-ink)]"
+          role="status"
+        >
           {refused}
         </p>
       ) : null}
 
+      {/*
+        Neutral, not green. The first version borrowed the empty state's pale
+        green and read as good news. "These amounts are closed" is neither good
+        nor bad - it is the reason a button is missing, and colouring it as a
+        success makes somebody look twice for what succeeded.
+      */}
       {!structure.editable ? (
-        <p className="fees-frozen ais-type-meta">
+        <p className="m-0 rounded-inner border border-border bg-muted p-[var(--ais-space-base)] text-meta text-muted-foreground">
           {t.fees.frozen(statusWord(t, structure.status))}
         </p>
       ) : null}
 
-      <div className="fees-grid-scroll">
-        <table className="fees-grid">
-          <caption className="fees-grid-caption ais-type-meta">
-            {t.fees.gridCaption(structure.name)}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">{t.fees.colHead}</th>
+      {/* The grid is the one thing here that can outgrow its column - twelve
+          instalments is allowed - so TableWrapper scrolls it inside its own box
+          rather than pushing the page sideways. */}
+      <TableWrapper>
+        <Table>
+          {/* For a screen reader, not for the page: "what is this a table of"
+              is the first question somebody navigating by table gets asked,
+              but the heading above already says it to anybody who can see. */}
+          <caption className="sr-only">{t.fees.gridCaption(structure.name)}</caption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{t.fees.colHead}</TableHead>
               {instalments.map((n) => (
-                <th key={n} scope="col" className="fees-num">
+                <TableHead key={n} scope="col" className={cn(NUM, 'whitespace-nowrap')}>
                   {t.fees.instalment(n)}
-                </th>
+                </TableHead>
               ))}
-              <th scope="col" className="fees-num">
+              <TableHead scope="col" className={cn(NUM, 'whitespace-nowrap')}>
                 {t.fees.colYear}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((head) => {
               const rowTotal = instalments.reduce(
                 (sum, n) => sum + (cells[`${head.id}#${n}`] ?? 0),
                 0,
               );
               return (
-                <tr key={head.id}>
-                  <th scope="row" className="fees-grid-head">
+                <TableRow key={head.id}>
+                  {/*
+                    Not `flex`, which was the first thing written here and was
+                    wrong in a way only a screenshot showed: a `th` given a flex
+                    display stops being a table cell, so the row's borders
+                    stopped at the first column. The tag is inline instead, and
+                    `w-[1%]` lets the column take the width its longest name
+                    needs and no more.
+                  */}
+                  <th scope="row" className="w-[1%] whitespace-nowrap px-4 py-2.5 text-left align-middle font-medium">
                     {head.name}
                     {head.concessionable ? null : (
-                      <span className="fees-tag ais-type-meta">{t.fees.notWaivable}</span>
+                      <span className="ml-[var(--ais-space-tight)] text-meta font-normal text-[var(--ais-color-text-faint)]">
+                        {t.fees.notWaivable}
+                      </span>
                     )}
                   </th>
                   {instalments.map((n) => (
-                    <td key={n} className="fees-num">
+                    <TableCell key={n} className={NUM}>
                       <AmountCell
                         label={t.fees.cellLabel(head.name, n)}
                         paise={cells[`${head.id}#${n}`] ?? 0}
@@ -792,32 +837,40 @@ export function Grid({
                           setCells((was) => ({ ...was, [`${head.id}#${n}`]: paise }))
                         }
                       />
-                    </td>
+                    </TableCell>
                   ))}
-                  <td className="fees-num fees-rowtotal">{rupees(rowTotal)}</td>
-                </tr>
+                  <TableCell className={cn(NUM, 'font-medium')}>{rupees(rowTotal)}</TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
+          </TableBody>
           <tfoot>
-            <tr>
-              <th scope="row">{t.fees.colTotal}</th>
+            <TableRow className="border-b-0 border-t border-border-strong hover:bg-transparent">
+              <th scope="row" className="px-4 py-2.5 text-left align-middle font-medium">
+                {t.fees.colTotal}
+              </th>
               {instalments.map((n) => {
                 const column = rows.reduce((sum, h) => sum + (cells[`${h.id}#${n}`] ?? 0), 0);
                 return (
-                  <td key={n} className="fees-num">
+                  <TableCell key={n} className={NUM}>
                     {rupees(column)}
-                  </td>
+                  </TableCell>
                 );
               })}
-              <td className="fees-num fees-total">{rupees(total)}</td>
-            </tr>
+              <TableCell className={cn(NUM, 'font-medium')}>{rupees(total)}</TableCell>
+            </TableRow>
           </tfoot>
-        </table>
-      </div>
+        </Table>
+      </TableWrapper>
     </div>
   );
 }
+
+/*
+ * Amounts line up as a column of digits, which is the only way a person adds
+ * them up by eye and catches the one that is wrong.
+ */
+const NUM = 'text-right tabular-nums';
 
 /**
  * One amount, in rupees, stored in paise.
@@ -839,12 +892,12 @@ function AmountCell({
   onChange: (paise: number) => void;
 }) {
   if (readOnly) {
-    return <span className="fees-cell-read">{paise > 0 ? rupees(paise) : '—'}</span>;
+    return <span className="text-muted-foreground">{paise > 0 ? rupees(paise) : '—'}</span>;
   }
 
   return (
-    <input
-      className="fees-cell"
+    <Input
+      className="w-28 bg-muted text-right tabular-nums shadow-none"
       type="text"
       inputMode="numeric"
       aria-label={label}
@@ -859,6 +912,11 @@ function AmountCell({
 }
 
 export { statusWord, toneOf };
+
+/** `=== false` rather than `!navigator.onLine`: a renderer with no browser is not offline. */
+export function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
 
 const cellsOf = (structure: FeeStructureDetail): Record<string, number> =>
   Object.fromEntries(

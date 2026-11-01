@@ -88,7 +88,7 @@ test('every section is drawn with an icon', async () => {
   // One glyph per section and not one more. A missing icon collapses to an
   // empty 20px square, which is exactly the thing that is invisible in an
   // expanded rail and fatal in a collapsed one.
-  assert.equal(count(html, 'class="rail-glyph"'), items.length);
+  assert.equal(count(railOf(html), 'class="rail-glyph"'), items.length);
 });
 
 test('no section names an icon that does not exist', () => {

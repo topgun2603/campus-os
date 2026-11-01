@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Screen, Skeleton } from '../components/index.js';
-import type { ScreenStatus } from '../components/index.js';
+import { Button, Field, Screen, Skeleton, Textarea } from '../ui/index.js';
+import type { ScreenStatus } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { PlatformError } from './platform.source.js';
@@ -19,7 +19,18 @@ import type { PlatformSource, School, SupportSession } from './platform.source.j
  * So this screen is deliberately small, and the most prominent thing
  * on it is the box where somebody types why they are opening a
  * school - because that sentence is what the school reads afterwards.
+ *
+ * Deliberately plain, too. This is the one screen in the product whose
+ * job is to be used carefully rather than quickly, and a list of
+ * schools that looks inviting is a list somebody clicks through.
  */
+
+/** One school's row, and its skeleton, so nothing shifts when the list lands. */
+const ITEM =
+  'flex flex-wrap items-center justify-between gap-[var(--ais-space-base)] ' +
+  'rounded-card border border-border bg-card p-[var(--ais-space-base)]';
+const LIST = 'm-0 flex list-none flex-col gap-[var(--ais-space-tight)] p-0';
+
 export interface OpsScreenProps {
   source: PlatformSource;
   /** Hands the console a support token. Separate so a test can watch it. */
@@ -46,35 +57,42 @@ export function OpsScreen({ source, onOpened }: OpsScreenProps) {
   useEffect(load, [load]);
 
   return (
-    <div className="ops">
-      <header className="ops-head">
-        <h1 className="ais-type-page-title">{t.ops.title}</h1>
-        <p className="ops-lead ais-type-body">{t.ops.lead}</p>
+    <div className="flex min-w-0 max-w-[54rem] flex-col gap-[var(--ais-space-section)]">
+      <header className="flex flex-col gap-[var(--ais-space-tight)]">
+        <h1 className="ais-type-page-title m-0">{t.ops.title}</h1>
+        <p className="ais-type-body m-0 max-w-[62ch] text-muted-foreground">{t.ops.lead}</p>
       </header>
 
       <Screen
         status={opsStatus({ t, schools, failure, onRetry: load })}
         skeleton={
-          <ul className="ops-list">
+          <ul className={LIST} data-skeleton="ops">
             {Array.from({ length: 5 }, (_, i) => (
-              <li key={i} className="ops-item">
-                <Skeleton width="42%" />
-                <Skeleton width="18%" />
+              <li key={i} className={ITEM}>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <Skeleton width="42%" height={12} />
+                  <Skeleton width="24%" height={12} />
+                </span>
+                {/* The button's own footprint, so the row keeps its height. */}
+                <Skeleton className="h-9 w-20 shrink-0 rounded-pill" />
               </li>
             ))}
           </ul>
         }
       >
-        <ul className="ops-list">
+        <ul className={LIST}>
           {(schools ?? []).map((school) => (
-            <li key={school.id} className="ops-item">
-              <span className="ops-item-name">
+            <li key={school.id} className={ITEM}>
+              <span className="flex min-w-0 flex-col gap-0.5 break-words">
                 {school.name}
-                <span className="ops-item-sub ais-type-meta">{school.slug}</span>
+                <span className="font-mono text-meta text-[var(--ais-color-text-faint)]">
+                  {school.slug}
+                </span>
               </span>
-              <span className="ops-item-right">
-                {school.open ? <span className="ops-open ais-type-meta">{t.ops.alreadyOpen}</span> : null}
-                <Button onClick={() => setChosen(school)}>
+              <span className="flex shrink-0 items-center gap-[var(--ais-space-base)]">
+                {school.open ? <span className="ais-type-meta text-warning">{t.ops.alreadyOpen}</span> : null}
+                {/* Secondary: the one filled control here is the form's confirm. */}
+                <Button variant="secondary" onClick={() => setChosen(school)}>
                   {school.open ? t.ops.resume : t.ops.open}
                 </Button>
               </span>
@@ -142,33 +160,42 @@ export function OpsForm({
   };
 
   return (
-    <section className="ops-form" aria-labelledby="ops-form-title">
-      <h2 id="ops-form-title" className="ais-type-section-label">
+    // The form is the serious half of the screen, so it is the only thing
+    // here with a border that draws the eye.
+    <section
+      className="flex flex-col gap-[var(--ais-space-base)] rounded-card border border-border-strong bg-card p-[var(--ais-space-loose)]"
+      aria-labelledby="ops-form-title"
+    >
+      <h2 id="ops-form-title" className="ais-type-section-label m-0">
         {t.ops.openTitle(school.name)}
       </h2>
-      <p className="ops-form-lead ais-type-body">{t.ops.openLead}</p>
+      <p className="ais-type-body m-0 max-w-[62ch] text-muted-foreground">{t.ops.openLead}</p>
 
-      <label className="ops-field">
-        <span className="ais-type-meta">{t.ops.reasonLabel}</span>
-        <textarea
-          className="ops-reason"
+      <Field label={t.ops.reasonLabel}>
+        <Textarea
           rows={3}
           value={reason}
           placeholder={t.ops.reasonPlaceholder}
           onChange={(event) => setReason(event.target.value)}
         />
-      </label>
+      </Field>
 
       {refused ? (
-        <p className="ops-refused ais-type-body" role="status">
+        <p
+          className="ais-type-body m-0 rounded-inner bg-[var(--ais-state-error-bg)] p-[var(--ais-space-base)] text-[var(--ais-state-error-ink)]"
+          role="status"
+          data-state="refused"
+        >
           {refused}
         </p>
       ) : null}
 
-      <div className="ops-form-actions">
-        <Button onClick={onCancel}>{t.ops.cancel}</Button>
+      <div className="flex flex-wrap justify-end gap-[var(--ais-space-tight)]">
+        <Button variant="secondary" onClick={onCancel}>
+          {t.ops.cancel}
+        </Button>
         <Button
-          variant="primary"
+          variant="default"
           // Eight characters is the API's own floor. Checked here so the
           // button is plainly unavailable rather than pressable and refused.
           disabled={busy || reason.trim().length < 8}

@@ -40,6 +40,9 @@ globalThis.ResizeObserver = window.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
+window.HTMLElement.prototype.hasPointerCapture ??= () => false;
+window.HTMLElement.prototype.releasePointerCapture ??= () => {};
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement: h } = await import('react');
@@ -96,6 +99,19 @@ async function type(el, value) {
     set.call(el, value);
     el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   });
+}
+
+/**
+ * Picks an option from one of the console's Radix selects: opened from the
+ * keyboard, as nothing in jsdom lays out a pointer target, and the option
+ * chosen from the portal it opens into.
+ */
+async function choose(scope, label, option) {
+  const trigger = scope.querySelector(`[role="combobox"][aria-label="${label}"]`);
+  await act(async () => {
+    trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  });
+  await click([...window.document.querySelectorAll('[role="option"]')].find((o) => o.textContent.startsWith(option)));
 }
 
 const MODULES = ['student_records', 'attendance', 'library', 'transport'];
@@ -262,7 +278,7 @@ test('a change without a plan or a reason is refused before anything is sent', a
   const form = await openAssign(m);
   await click(form.querySelector('[data-part="assign"]'));
   assert.match(form.querySelector('[data-part="refused"]').textContent, /Choose a plan first/);
-  await type(form.querySelector('[data-field="plan"]'), 'plan-lite');
+  await choose(form, t.platformTenants.planLabel, 'Lite');
   await click(form.querySelector('[data-part="assign"]'));
   assert.match(form.querySelector('[data-part="refused"]').textContent, /Say why/);
   await type(form.querySelector('[data-field="reason"]'), 'Moving down');
@@ -277,7 +293,7 @@ test('a good change is sent with its reason and date, then the list reloads', as
   const { source, calls } = fake();
   const m = await mount(source);
   const form = await openAssign(m);
-  await type(form.querySelector('[data-field="plan"]'), 'plan-lite');
+  await choose(form, t.platformTenants.planLabel, 'Lite');
   await type(form.querySelector('[data-field="from"]'), '2099-01-01T00:00');
   await type(form.querySelector('[data-field="reason"]'), 'New term');
   await click(form.querySelector('[data-part="assign"]'));
@@ -302,7 +318,7 @@ test('a downgrade that strands data names the modules and needs a second, delibe
   });
   const m = await mount(source);
   const form = await openAssign(m);
-  await type(form.querySelector('[data-field="plan"]'), 'plan-lite');
+  await choose(form, t.platformTenants.planLabel, 'Lite');
   await type(form.querySelector('[data-field="reason"]'), 'Moving down');
   await click(form.querySelector('[data-part="assign"]'));
   await settle();
@@ -328,7 +344,7 @@ test('a double change: the plain 409 says nothing was recorded and keeps the for
   });
   const m = await mount(source);
   const form = await openAssign(m);
-  await type(form.querySelector('[data-field="plan"]'), 'plan-lite');
+  await choose(form, t.platformTenants.planLabel, 'Lite');
   await type(form.querySelector('[data-field="reason"]'), 'Pressed twice');
   await click(form.querySelector('[data-part="assign"]'));
   await settle();
@@ -347,7 +363,7 @@ test('a reader is told they may not change, and offline sends nothing', async ()
   });
   const m = await mount(denied.source);
   const form = await openAssign(m);
-  await type(form.querySelector('[data-field="plan"]'), 'plan-lite');
+  await choose(form, t.platformTenants.planLabel, 'Lite');
   await type(form.querySelector('[data-field="reason"]'), 'Trying');
   await click(form.querySelector('[data-part="assign"]'));
   await settle();

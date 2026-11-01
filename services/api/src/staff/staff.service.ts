@@ -10,6 +10,9 @@ import { rupees } from '../finance/finance.service';
 import { raiseLeaveCovers, withdrawLeaveCovers } from '../timetable/leave-covers';
 import type {
   AddPayslip,
+  DeleteStaff,
+  UpdateStaff,
+  StaffMember,
   CreatePayrollRun,
   CreateStaff,
   LeaveDecision,
@@ -44,6 +47,50 @@ import type {
  */
 
 const DEFAULT_PAGE_SIZE = 25;
+
+interface StaffRow {
+  id: string;
+  employee_no: string;
+  full_name: string;
+  category: string | null;
+  designation: string | null;
+  status: string;
+  joined_on: string;
+  left_on: string | null;
+  department: string | null;
+  phone: string | null;
+  email: string | null;
+  status_note: string | null;
+  branch_id: string;
+  user_id: string | null;
+  has_login: boolean;
+  login_phone: string | null;
+}
+
+const STAFF_SELECT = `SELECT s.id, s.employee_no, s.full_name, s.category, s.designation, s.status,
+       s.joined_on::text, s.left_on::text, s.department, s.phone, s.email, s.status_note,
+       s.branch_id, s.user_id, (s.user_id IS NOT NULL) AS has_login, u.phone AS login_phone
+  FROM staff s LEFT JOIN app_user u ON u.id = s.user_id`;
+
+function staffMember(r: StaffRow): StaffMember {
+  return {
+    id: r.id,
+    employeeNo: r.employee_no,
+    fullName: r.full_name,
+    category: r.category,
+    designation: r.designation,
+    status: r.status,
+    joinedOn: r.joined_on,
+    leftOn: r.left_on,
+    department: r.department,
+    phone: r.phone,
+    email: r.email,
+    statusNote: r.status_note,
+    branchId: r.branch_id,
+    hasLogin: r.has_login,
+    loginPhone: r.login_phone,
+  };
+}
 
 @Injectable()
 export class StaffService {
@@ -94,12 +141,18 @@ export class StaffService {
         status: string;
         joined_on: string;
         left_on: string | null;
+        department: string | null;
+        phone: string | null;
+        email: string | null;
+        status_note: string | null;
+        branch_id: string;
         has_login: boolean;
         login_phone: string | null;
         total: string;
       }>(
         `SELECT s.id, s.employee_no, s.full_name, s.category, s.designation, s.status,
                 s.joined_on::text, s.left_on::text,
+                s.department, s.phone, s.email, s.status_note, s.branch_id,
                 (s.user_id IS NOT NULL) AS has_login,
                 u.phone AS login_phone,
                 count(*) OVER () AS total
@@ -121,6 +174,11 @@ export class StaffService {
           status: r.status,
           joinedOn: r.joined_on,
           leftOn: r.left_on,
+          department: r.department,
+          phone: r.phone,
+          email: r.email,
+          statusNote: r.status_note,
+          branchId: r.branch_id,
           hasLogin: r.has_login,
           loginPhone: r.login_phone,
         })),
@@ -316,8 +374,9 @@ export class StaffService {
       try {
         const { rows } = await client.query<{ id: string }>(
           `INSERT INTO staff
-             (tenant_id, branch_id, employee_no, full_name, joined_on, category, designation, user_id)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7)
+             (tenant_id, branch_id, employee_no, full_name, joined_on, category, designation, user_id,
+              department, phone, email)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
            RETURNING id`,
           [
             body.branchId,
@@ -327,6 +386,9 @@ export class StaffService {
             body.category ?? null,
             body.designation ?? null,
             body.userId ?? null,
+            body.department ?? null,
+            body.phone ?? null,
+            body.email ?? null,
           ],
         );
         const created = rows[0];
@@ -342,6 +404,163 @@ export class StaffService {
       } catch (error) {
         throw translateStaff(error);
       }
+    });
+  }
+
+  /** One member of staff, as the register shows them. */
+  async get(tenantId: string, id: string): Promise<StaffMember> {
+    const { rows } = await this.db.withTenant(tenantId, (client) =>
+      client.query<StaffRow>(`${STAFF_SELECT} WHERE s.id = $1`, [id]),
+    );
+    const row = rows[0];
+    if (!row) throw new NotFoundException('No such member of staff.');
+    return staffMember(row);
+  }
+
+  /**
+   * Corrects a record, or marks somebody on leave or left.
+   *
+   * Only the fields sent change; null clears an optional one. Left needs a
+   * date and a reason, and ends the login's role grants the same day, in the
+   * same transaction: somebody who has left must not keep signing in.
+   * Moving back to another status clears the date, which the database insists
+   * goes with status left.
+   */
+  async update(tenantId: string, id: string, body: UpdateStaff): Promise<StaffMember> {
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<StaffRow>(
+        `${STAFF_SELECT} WHERE s.id = $1 FOR UPDATE OF s`,
+        [id],
+      );
+      const before = rows[0];
+      if (!before) throw new NotFoundException('No such member of staff.');
+
+      const status = body.status ?? before.status;
+      if (status === 'left') {
+        if (!(body.leftOn ?? before.left_on)) {
+          throw new UnprocessableEntityException('Say which day they left.');
+        }
+        if (!(body.statusNote ?? before.status_note)) {
+          throw new UnprocessableEntityException('Say why they left.');
+        }
+      }
+      const leftOn = status === 'left' ? (body.leftOn ?? before.left_on) : null;
+      const blank = (v: string | null | undefined): string | null | undefined =>
+        typeof v === 'string' && v.trim() === '' ? null : v;
+      const pick = (sent: string | null | undefined, current: string | null): string | null =>
+        sent === undefined ? current : sent;
+      const note = status === 'active' && body.statusNote === undefined ? null : blank(body.statusNote);
+
+      try {
+        await client.query(
+          `UPDATE staff
+              SET full_name = $2, designation = $3, category = $4, department = $5,
+                  phone = $6, email = $7, joined_on = $8, status = $9, left_on = $10,
+                  status_note = $11
+            WHERE id = $1`,
+          [
+            id,
+            body.fullName ?? before.full_name,
+            pick(blank(body.designation), before.designation),
+            pick(blank(body.category), before.category),
+            pick(blank(body.department), before.department),
+            pick(blank(body.phone), before.phone),
+            pick(blank(body.email), before.email),
+            body.joinedOn ?? before.joined_on,
+            status,
+            leftOn,
+            pick(note, before.status_note),
+          ],
+        );
+
+        let grantsEnded = 0;
+        if (status === 'left' && before.status !== 'left' && before.user_id) {
+          const ended = await client.query(
+            `UPDATE role_grant SET valid_until = GREATEST(now(), valid_from)
+              WHERE user_id = $1 AND (valid_until IS NULL OR valid_until > now())`,
+            [before.user_id],
+          );
+          grantsEnded = ended.rowCount ?? 0;
+        }
+
+        audit({
+          action: status !== before.status ? `staff.${status}` : 'staff.updated',
+          entityType: 'staff',
+          entityId: id,
+          summary: before.full_name,
+          before: {
+            fullName: before.full_name,
+            designation: before.designation,
+            department: before.department,
+            status: before.status,
+            leftOn: before.left_on,
+          },
+          after: {
+            fullName: body.fullName ?? before.full_name,
+            status,
+            leftOn,
+            statusNote: pick(note, before.status_note),
+            grantsEnded,
+          },
+        });
+      } catch (error) {
+        throw translateStaff(error);
+      }
+    });
+
+    return this.get(tenantId, id);
+  }
+
+  /**
+   * Removes a record added by mistake, with a reason.
+   *
+   * Only while nothing hangs off it. A person with a payslip, salary, leave
+   * or timetable period stays on the register and is marked left instead,
+   * because last year's payroll has to keep reconciling.
+   */
+  async remove(id: string, body: DeleteStaff): Promise<void> {
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<StaffRow>(
+        `${STAFF_SELECT} WHERE s.id = $1 FOR UPDATE OF s`,
+        [id],
+      );
+      const gone = rows[0];
+      if (!gone) throw new NotFoundException('No such member of staff.');
+
+      const used = await client.query<{ what: string }>(
+        `SELECT 'payslips' AS what WHERE EXISTS (SELECT 1 FROM payslip WHERE staff_id = $1)
+         UNION ALL SELECT 'salary lines' WHERE EXISTS (SELECT 1 FROM staff_salary WHERE staff_id = $1)
+         UNION ALL SELECT 'leave requests' WHERE EXISTS (SELECT 1 FROM leave_request WHERE staff_id = $1)
+         UNION ALL SELECT 'timetable periods' WHERE EXISTS (SELECT 1 FROM timetable_entry WHERE teacher_staff_id = $1)`,
+        [id],
+      );
+      if (used.rows.length) {
+        throw new ConflictException(
+          `${gone.full_name} has ${used.rows.map((r) => r.what).join(', ')} on record, so the entry ` +
+            'cannot be deleted. Mark them as left instead.',
+        );
+      }
+
+      try {
+        await client.query('DELETE FROM staff WHERE id = $1', [id]);
+      } catch (error) {
+        if ((error as { code?: string }).code === '23503') {
+          throw new ConflictException(
+            `${gone.full_name} is referenced by other records, so the entry cannot be deleted. ` +
+              'Mark them as left instead.',
+          );
+        }
+        throw error;
+      }
+
+      audit({
+        action: 'staff.deleted',
+        entityType: 'staff',
+        entityId: id,
+        summary: `${gone.full_name} (${gone.employee_no}): ${body.reason}`,
+        before: { employeeNo: gone.employee_no, fullName: gone.full_name, status: gone.status },
+        after: { reason: body.reason },
+      });
     });
   }
 

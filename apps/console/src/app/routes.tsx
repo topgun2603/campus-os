@@ -105,7 +105,7 @@ import { PlayerScreen } from '../lms/PlayerScreen.js';
 import { apiPlayerSource } from '../lms/player.source.js';
 import { useGo } from '../lib/go.js';
 import { api, baseUrl, ensureSession, enterSupport } from '../auth/session.js';
-import { NoPermissionState } from '../components/index.js';
+import { NoPermissionState } from '../ui/index.js';
 import { useModules } from '../shell/modules-context.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useWaitingOnMe } from '../shell/alerts.js';
@@ -224,6 +224,24 @@ function Shell() {
     </AppShell>
   );
 }
+
+/** One source per page load: a fresh one per render re-runs a screen's load effect forever (S4-WEB-28). */
+const inlineSettingsSource = apiSettingsSource(api);
+const inlineAcademicSource = apiAcademicSource(api);
+const inlineAppraisalSource = apiAppraisalSource(api);
+const inlineBenchmarkSource = apiBenchmarkSource(api);
+const inlineGroupFinanceSource = apiGroupFinanceSource(api);
+const inlineFeeRiskSource = apiFeeRiskSource(api);
+const inlineConsentSource = apiConsentSource(api);
+const inlineFacilitiesSource = apiFacilitiesSource(api);
+const inlineTransportSource = apiTransportSource(api);
+const inlineAlumniSource = apiAlumniSource(api);
+const inlineAddonSource = apiAddonSource(api);
+const inlinePlatformAddonSource = apiPlatformAddonSource(api);
+const inlineSchoolSupportSource = apiSchoolSupportSource(api);
+const inlineAdoptionSource = apiAdoptionSource(api);
+const inlineGstSource = apiGstSource(api);
+const inlineLibrarySource = apiLibrarySource(api);
 
 /** The bell's source: the same endpoint the dashboard's approval queue reads. */
 const shellApprovals = apiApprovalSource(api);
@@ -456,7 +474,7 @@ const settingsRoute = createRoute({
   path: '/settings',
   component: () => (
     <Gated path="/settings">
-      <SettingsScreen source={apiSettingsSource(api)} />
+      <SettingsScreen source={inlineSettingsSource} />
     </Gated>
   ),
 });
@@ -476,7 +494,7 @@ const academicRoute = createRoute({
   path: '/settings/academic',
   component: () => (
     <Gated path="/settings/academic">
-      <AcademicScreen source={apiAcademicSource(api)} />
+      <AcademicScreen source={inlineAcademicSource} />
     </Gated>
   ),
 });
@@ -512,7 +530,7 @@ const libraryRoute = createRoute({
   path: '/library',
   component: () => (
     <Gated path="/library">
-      <LibraryScreen source={apiLibrarySource(api)} />
+      <LibraryScreen source={inlineLibrarySource} />
     </Gated>
   ),
 });
@@ -523,7 +541,7 @@ const appraisalRoute = createRoute({
   path: '/appraisal',
   component: () => (
     <Gated path="/appraisal">
-      <AppraisalScreen source={apiAppraisalSource(api)} />
+      <AppraisalScreen source={inlineAppraisalSource} />
     </Gated>
   ),
 });
@@ -534,7 +552,7 @@ const groupBenchmarkRoute = createRoute({
   path: '/group/benchmark',
   component: () => (
     <Gated path="/group/benchmark">
-      <BenchmarkScreen source={apiBenchmarkSource(api)} />
+      <BenchmarkScreen source={inlineBenchmarkSource} />
     </Gated>
   ),
 });
@@ -545,7 +563,7 @@ const groupFinanceRoute = createRoute({
   path: '/group/finance',
   component: () => (
     <Gated path="/group/finance">
-      <GroupFinanceScreen source={apiGroupFinanceSource(api)} />
+      <GroupFinanceScreen source={inlineGroupFinanceSource} />
     </Gated>
   ),
 });
@@ -556,7 +574,7 @@ const feeRiskRoute = createRoute({
   path: '/fee-risk',
   component: () => (
     <Gated path="/fee-risk">
-      <FeeRiskScreen source={apiFeeRiskSource(api)} />
+      <FeeRiskScreen source={inlineFeeRiskSource} />
     </Gated>
   ),
 });
@@ -567,7 +585,7 @@ const consentRoute = createRoute({
   path: '/consent',
   component: () => (
     <Gated path="/consent">
-      <ConsentScreen source={apiConsentSource(api)} />
+      <ConsentScreen source={inlineConsentSource} />
     </Gated>
   ),
 });
@@ -578,7 +596,7 @@ const facilitiesRoute = createRoute({
   path: '/facilities',
   component: () => (
     <Gated path="/facilities">
-      <FacilitiesScreen source={apiFacilitiesSource(api)} />
+      <FacilitiesScreen source={inlineFacilitiesSource} />
     </Gated>
   ),
 });
@@ -589,7 +607,7 @@ const transportRoute = createRoute({
   path: '/transport',
   component: () => (
     <Gated path="/transport">
-      <TransportScreen source={apiTransportSource(api)} />
+      <TransportScreen source={inlineTransportSource} />
     </Gated>
   ),
 });
@@ -617,7 +635,7 @@ const alumniRoute = createRoute({
   path: '/alumni',
   component: () => (
     <Gated path="/alumni">
-      <AlumniScreen source={apiAlumniSource(api)} />
+      <AlumniScreen source={inlineAlumniSource} />
     </Gated>
   ),
 });
@@ -642,7 +660,7 @@ const claudeAddonRoute = createRoute({
   path: '/settings/claude',
   component: () => (
     <Gated path="/settings/claude">
-      <AddonScreen source={apiAddonSource(api)} />
+      <AddonScreen source={inlineAddonSource} />
     </Gated>
   ),
 });
@@ -653,7 +671,7 @@ const platformAddonRoute = createRoute({
   path: '/platform/claude-addon',
   component: () => (
     <Gated path="/platform/claude-addon">
-      <PlatformAddonScreen source={apiPlatformAddonSource(api)} />
+      <PlatformAddonScreen source={inlinePlatformAddonSource} />
     </Gated>
   ),
 });
@@ -664,7 +682,7 @@ const supportRoute = createRoute({
   path: '/support',
   component: () => (
     <Gated path="/support">
-      <SchoolSupportScreen source={apiSchoolSupportSource(api)} />
+      <SchoolSupportScreen source={inlineSchoolSupportSource} />
     </Gated>
   ),
 });
@@ -686,7 +704,7 @@ const platformAdoptionRoute = createRoute({
   path: '/platform/adoption',
   component: () => (
     <Gated path="/platform/adoption">
-      <AdoptionScreen source={apiAdoptionSource(api)} />
+      <AdoptionScreen source={inlineAdoptionSource} />
     </Gated>
   ),
 });
@@ -697,7 +715,7 @@ const gstRoute = createRoute({
   path: '/settings/gst',
   component: () => (
     <Gated path="/settings/gst">
-      <GstScreen source={apiGstSource(api)} />
+      <GstScreen source={inlineGstSource} />
     </Gated>
   ),
 });

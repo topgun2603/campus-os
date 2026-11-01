@@ -99,7 +99,7 @@ test('every colour utility src/ui writes is one theme.css declares', () => {
   const notAColour = new RegExp(
     '^(?:b|t|l|r|x|y|s|e|collapse|separate|solid|dashed|dotted|double|none|hidden' +
       '|offset-.*|[0-9].*|xs|sm|md|lg|xl|left|right|center|justify|start|end' +
-      '|wrap|nowrap|balance|pretty|clip|ellipsis)$',
+      '|wrap|nowrap|balance|pretty|clip|ellipsis|inset)$',
   );
 
   const missing = new Map();

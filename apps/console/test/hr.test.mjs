@@ -98,8 +98,8 @@ test('a run is named by the month it pays, not by a date', () => {
 });
 
 test('only a paid run is final, and a status nobody wrote a word for still reads', () => {
-  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'paid', t })), /pill--paid/);
-  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'cancelled', t })), /pill--skipped/);
+  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'paid', t })), /data-tone="paid"/);
+  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'cancelled', t })), /data-tone="skipped"/);
   assert.match(renderToStaticMarkup(h(RunStatus, { status: 'draft', t })), /Draft/);
   // A status from a newer server renders its key rather than nothing.
   assert.match(renderToStaticMarkup(h(RunStatus, { status: 'reopened', t })), /reopened/);
@@ -144,25 +144,27 @@ test('a waiting request offers both decisions', () => {
   const html = leaveRow({ kind: 'idle' });
   assert.match(html, /Approve/);
   assert.match(html, /Reject/);
-  assert.match(html, /btn--destructive/);
 });
 
 test('the dates and the day count come from the server', () => {
   // The fourteenth to the sixteenth is three days. A console that counted
   // it itself could send two, which reaches payroll as the wrong deduction.
   const html = leaveRow({ kind: 'idle' });
-  assert.match(html, /2026-05-04 to 2026-05-06 · 3 days/);
+  assert.match(html, /2026-05-04 to 2026-05-06/);
+  assert.match(html, /3 days/);
   assert.match(html, /Casual leave/);
 });
 
 test('one day of leave is not "1 days"', () => {
   const html = leaveRow({ kind: 'idle' }, { endsOn: '2026-05-04', days: 1 });
-  assert.match(html, /2026-05-04 · 1 day/);
+  assert.match(html, /2026-05-04/);
+  assert.match(html, /1 day</);
+  assert.doesNotMatch(html, /1 days/);
 });
 
 test('a decided request shows its outcome and its note, and offers nothing', () => {
   const html = leaveRow({ kind: 'idle' }, { status: 'approved', decisionNote: 'Cover arranged.' });
-  assert.match(html, /pill--paid/);
+  assert.match(html, /data-tone="paid"/);
   assert.match(html, /Cover arranged/);
   assert.ok(!html.includes('<button'));
 });
@@ -192,13 +194,22 @@ test('while it is in flight the row offers no second press', () => {
   assert.match(html, /role="status"/);
 });
 
-test('the note is offered and never demanded', () => {
-  // Unlike an approval decision, which cannot be taken twice, leave is a
-  // yes or a no about three named days. A required note here would be a
-  // box people type a full stop into.
-  const html = leaveRow({ kind: 'asking', verdict: 'approved', note: '' });
-  assert.match(html, /A note, if you want one/);
-  assert.ok(!html.includes('disabled=""'));
+test('approving is one press; rejecting asks for a reason in a dialog, not inline', () => {
+  // A refusal with no reason is the one decision the requester phones about,
+  // so Reject opens a dialog that needs one. The dialog lives in a portal and
+  // is not in the row's own markup until it is opened.
+  const html = leaveRow({ kind: 'idle' });
+  assert.match(html, /Approve/);
+  assert.doesNotMatch(html, /Reason, shown with the decision/);
+  assert.doesNotMatch(html, /A note, if you want one/);
+});
+
+test('a request is a card with the person, the kind of leave and a status', () => {
+  const html = leaveRow({ kind: 'idle' });
+  assert.match(html, /Meera Iyer/);
+  assert.match(html, /Casual leave/);
+  assert.match(html, /Waiting/);
+  assert.match(html, /Family wedding in Madurai/);
 });
 
 // ------------------------------------------------------- out of reach (S2-API-15)
@@ -351,6 +362,43 @@ test('a run with no loss of pay does not send lopDays at all', async () => {
   assert.deepEqual(Object.keys(body).sort(), ['lines', 'staffId']);
 });
 
+test('a record is corrected, left, and deleted through the staff routes', async () => {
+  const calls = [];
+  const client = {
+    PATCH: (path, options) => {
+      calls.push(['PATCH', path, options.params.path.id, options.body]);
+      return Promise.resolve({ data: { id: 'p1', status: 'left' }, response: { ok: true, status: 200 } });
+    },
+    DELETE: (path, options) => {
+      calls.push(['DELETE', path, options.params.path.id, options.body]);
+      return Promise.resolve({ response: { ok: true, status: 204 } });
+    },
+  };
+  const source = apiStaffSource(client);
+  const updated = await source.updateStaff('p1', { status: 'left', leftOn: '2026-10-01', statusNote: 'Resigned' });
+  assert.equal(updated.status, 'left');
+  await source.deleteStaff('p1', 'Entered twice');
+  assert.deepEqual(calls[0].slice(0, 3), ['PATCH', '/v1/staff/{id}', 'p1']);
+  assert.equal(calls[0][3].leftOn, '2026-10-01');
+  assert.deepEqual(calls[1], ['DELETE', '/v1/staff/{id}', 'p1', { reason: 'Entered twice' }]);
+});
+
+test('a refused delete carries the server’s own sentence, so the form can say why', async () => {
+  const client = {
+    DELETE: () =>
+      Promise.resolve({
+        error: { message: 'Meera has payslips on record. Mark them as left instead.' },
+        response: { ok: false, status: 409 },
+      }),
+  };
+  await assert.rejects(apiStaffSource(client).deleteStaff('p1', 'oops'), (error) => {
+    assert.ok(error instanceof StaffError);
+    assert.equal(error.status, 409);
+    assert.match(error.message, /payslips on record/);
+    return true;
+  });
+});
+
 test('the status is carried through, because 409 means something specific here', async () => {
   const client = {
     POST: () => Promise.resolve({ data: undefined, response: { ok: false, status: 409 } }),
@@ -387,4 +435,21 @@ test('Hindi has every key English has', () => {
   assert.equal(Object.keys(hi.hr.runStatus).length, Object.keys(t.hr.runStatus).length);
   assert.equal(Object.keys(hi.hr.staffStatus).length, Object.keys(t.hr.staffStatus).length);
   assert.match(hi.hr.lop(2), /2/);
+});
+
+// ------------------------------------------------- the stat cards, loading
+
+const { StaffScreen } = await import('../dist-test/staff/StaffScreen.js');
+const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
+const { tenant } = await import('./fixture.mjs');
+
+test('while the register loads the stat cards are skeletons, not "Unavailable"', () => {
+  // S4-WEB-28's walk of the rail: the four cards were drawn with no value
+  // while the first read was out, and a card with no value says the number is
+  // not measured - which reads as a fault on every slow morning.
+  const pending = () => new Promise(() => undefined);
+  const source = { register: pending, leave: pending, runs: pending };
+  const html = renderToStaticMarkup(h(TenantProvider, { value: tenant() }, h(StaffScreen, { source })));
+  assert.equal((html.match(/data-skeleton="stat-card"/g) ?? []).length, 4);
+  assert.ok(!/Unavailable/.test(html), 'a loading card says it is unavailable');
 });

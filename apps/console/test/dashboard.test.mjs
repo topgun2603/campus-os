@@ -156,5 +156,5 @@ test('the school is named before its numbers are known', async () => {
   // that looks like it lost the school.
   const html = render({ load: () => new Promise(() => {}) });
   assert.match(html, /Greenwood Public School/);
-  assert.match(html, /Today/);
+  assert.match(html, /Welcome back/);
 });

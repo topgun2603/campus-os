@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Pill, Screen, Select, Skeleton } from '../components/index.js';
-import type { ScreenStatus } from '../components/index.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Badge, Button, Field, Input, Screen, Select, Skeleton, Textarea } from '../ui/index.js';
+import type { ScreenStatus } from '../ui/index.js';
+import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -33,7 +34,33 @@ import type { StudentSource, StudentSummary } from '../students/students.source.
  * endpoint that took unsaved input is a different item; what this screen
  * does instead is show the document immediately after issue, which is when
  * somebody checks it anyway.
+ *
+ * The layout: the form and the document side by side, the register
+ * underneath at full width. The register is the part a school trusts the
+ * screen for - a number that never skips and never repeats - so it gets
+ * the room.
  */
+
+/** The three panels share one frame: form, document and register. */
+const PANEL =
+  'flex min-w-0 flex-col gap-[var(--ais-space-tight)] rounded-card border border-border ' +
+  'bg-card p-[var(--ais-space-loose)] shadow-card';
+
+/** `type.sectionLabel` on an h2, because each panel title is a heading. */
+const PANEL_TITLE =
+  'm-0 text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]';
+
+/*
+ * An admission number is a code, and the design system reserves mono for
+ * codes - which is also what a certificate number is.
+ */
+const NUMBER = 'font-mono text-row-title font-semibold tracking-row-title text-foreground';
+
+/** `=== false`: a renderer with no browser is not offline. */
+function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
 export interface CertificatesScreenProps {
   source: CertificateSource;
   students: StudentSource;
@@ -46,12 +73,17 @@ export function CertificatesScreen({ source, students }: CertificatesScreenProps
   const [register, setRegister] = useState<CertificateSummary[] | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [issued, setIssued] = useState<CertificateSummary | null>(null);
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  const [offline, setOffline] = useState(isOffline);
 
   const load = useCallback(() => {
     setFailure(null);
     source
       .list()
-      .then(setRegister)
+      .then((list) => {
+        setRegister(list);
+        setLoadedAt(new Date());
+      })
       .catch((error: unknown) => {
         setRegister(null);
         setFailure(error instanceof CertificateError ? error.status : 0);
@@ -59,6 +91,26 @@ export function CertificatesScreen({ source, students }: CertificatesScreenProps
   }, [source]);
 
   useEffect(load, [load]);
+
+  // The register already on screen stays readable without a connection, with
+  // the banner saying since when; back online, it is read again without
+  // anybody having to ask, because the reader did nothing wrong.
+  const reload = useRef(load);
+  reload.current = load;
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const down = () => setOffline(true);
+    const up = () => {
+      setOffline(false);
+      reload.current();
+    };
+    window.addEventListener('offline', down);
+    window.addEventListener('online', up);
+    return () => {
+      window.removeEventListener('offline', down);
+      window.removeEventListener('online', up);
+    };
+  }, []);
 
   useEffect(() => {
     source
@@ -70,13 +122,18 @@ export function CertificatesScreen({ source, students }: CertificatesScreenProps
   }, [source]);
 
   return (
-    <div className="cert">
-      <header className="cert-head">
-        <h1 className="ais-type-page-title">{t.certificates.title}</h1>
-        <p className="cert-lead ais-type-body">{t.certificates.lead}</p>
+    <div className="flex flex-col gap-[var(--ais-space-section)]">
+      <header>
+        <h1 className="m-0 text-page-title font-extrabold tracking-page-title">
+          {t.certificates.title}
+        </h1>
+        <p className="mt-1 mb-0 max-w-[62ch] text-body text-muted-foreground">
+          {t.certificates.lead}
+        </p>
       </header>
 
-      <div className="cert-body">
+      {/* One column below 900px: side by side, the form would be a sliver. */}
+      <div className="grid grid-cols-1 items-start gap-[var(--ais-space-base)] min-[901px]:grid-cols-[minmax(300px,2fr)_minmax(280px,3fr)]">
         <IssueForm
           types={types}
           students={students}
@@ -91,26 +148,27 @@ export function CertificatesScreen({ source, students }: CertificatesScreenProps
         <Document source={source} certificate={issued} t={t} />
       </div>
 
-      <section className="cert-register" aria-labelledby="cert-register-title">
-        <h2 id="cert-register-title" className="ais-type-section-label cert-panel-title">
+      <section className={PANEL} aria-labelledby="cert-register-title">
+        <h2 id="cert-register-title" className={PANEL_TITLE}>
           {t.certificates.registerTitle}
         </h2>
         <Screen
           status={registerStatus({ t, register, failure, roles: user.roles, onRetry: load })}
+          {...(offline && register && loadedAt ? { offline: { since: loadedAt } } : {})}
           skeleton={
-            <ul className="cert-list">
+            <ul className={LIST}>
               {Array.from({ length: 3 }, (_, i) => (
-                <li key={i} className="cert-item">
-                  <Skeleton width="48%" />
-                  <Skeleton width="28%" />
+                <li key={i} className={cn(ITEM, 'flex flex-col gap-2 py-[var(--ais-space-base)]')}>
+                  <Skeleton width="48%" height={12} />
+                  <Skeleton width="28%" height={12} />
                 </li>
               ))}
             </ul>
           }
         >
-          <ul className="cert-list">
+          <ul className={LIST}>
             {(register ?? []).map((certificate) => (
-              <li key={certificate.id} className="cert-item">
+              <li key={certificate.id} className={ITEM}>
                 <RegisterRow
                   certificate={certificate}
                   source={source}
@@ -126,6 +184,9 @@ export function CertificatesScreen({ source, students }: CertificatesScreenProps
     </div>
   );
 }
+
+const LIST = 'm-0 flex list-none flex-col p-0';
+const ITEM = 'border-b border-border last:border-b-0';
 
 // -------------------------------------------------------------- the form
 
@@ -185,19 +246,19 @@ export function IssueForm({
 
   if (types === null) {
     return (
-      <section className="cert-form">
+      <section className={PANEL}>
         <Skeleton width="60%" height={18} />
-        <Skeleton width="80%" />
+        <Skeleton width="80%" height={12} />
       </section>
     );
   }
 
   if (types.length === 0) {
     return (
-      <section className="cert-form">
+      <section className={PANEL}>
         {/* A school with no types cannot issue anything, and saying so beats
             three empty pickers that look like a screen that failed. */}
-        <p className="ais-type-body">{t.certificates.noTypes}</p>
+        <p className="m-0 text-body">{t.certificates.noTypes}</p>
       </section>
     );
   }
@@ -205,8 +266,8 @@ export function IssueForm({
   const ready = typeId !== '' && studentId !== '' && period !== '' && !sending;
 
   return (
-    <section className="cert-form" aria-labelledby="cert-issue-title">
-      <h2 id="cert-issue-title" className="ais-type-section-label cert-panel-title">
+    <section className={PANEL} aria-labelledby="cert-issue-title">
+      <h2 id="cert-issue-title" className={PANEL_TITLE}>
         {t.certificates.issueTitle}
       </h2>
 
@@ -228,15 +289,16 @@ export function IssueForm({
         Said before the press, not after. A transfer certificate means the
         child is leaving, and the flag is the type's own rather than this
         file guessing from the word "transfer" - a school may call it a
-        school leaving certificate.
+        school leaving certificate. A transfer certificate is not an ordinary
+        piece of paper, and the warning is a sentence rather than a colour.
       */}
       {type?.onLeaving ? (
-        <p className="cert-leaving ais-type-meta">{t.certificates.meansLeaving}</p>
+        <p className="m-0 text-meta text-warning">{t.certificates.meansLeaving}</p>
       ) : null}
 
       {type ? (
         type.series.length === 0 ? (
-          <p className="cert-noseries ais-type-body">{t.certificates.noSeries(type.name)}</p>
+          <p className="m-0 text-body text-muted-foreground">{t.certificates.noSeries(type.name)}</p>
         ) : (
           <Select
             label={t.certificates.year}
@@ -251,10 +313,8 @@ export function IssueForm({
         )
       ) : null}
 
-      <label className="cert-field">
-        <span className="ais-type-meta">{t.certificates.student}</span>
-        <input
-          className="cert-input ais-type-body"
+      <Field label={t.certificates.student}>
+        <Input
           type="search"
           value={text}
           onChange={(e) => {
@@ -263,39 +323,43 @@ export function IssueForm({
           }}
           placeholder={t.certificates.findStudent}
         />
-      </label>
+      </Field>
 
       {found.length > 0 ? (
-        <ul className="cert-found">
+        <ul className="m-0 flex max-h-[200px] list-none flex-col gap-0.5 overflow-y-auto p-0">
           {found.map((student) => (
             <li key={student.id}>
-              <button
-                type="button"
-                className={studentId === student.id ? 'cert-pick cert-pick--on' : 'cert-pick'}
+              <Button
+                variant="ghost"
+                className={cn(
+                  'h-auto w-full items-baseline justify-between rounded-chip border border-transparent',
+                  'px-[var(--ais-space-tight)] py-1.5 text-left font-normal',
+                  studentId === student.id && 'border-primary bg-muted',
+                )}
                 aria-pressed={studentId === student.id}
                 onClick={() => {
                   setStudentId(student.id);
                   setText(student.fullName);
                 }}
               >
-                <span className="ais-type-body">{student.fullName}</span>
-                <span className="cert-admission ais-type-meta">{student.admissionNo}</span>
-              </button>
+                <span className="min-w-0 truncate text-body">{student.fullName}</span>
+                <span className="font-mono text-meta text-[var(--ais-color-text-faint)]">
+                  {student.admissionNo}
+                </span>
+              </Button>
             </li>
           ))}
         </ul>
       ) : null}
 
-      <label className="cert-field">
-        <span className="ais-type-meta">{t.certificates.particulars}</span>
-        <textarea
-          className="cert-input ais-type-body"
+      <Field label={t.certificates.particulars}>
+        <Textarea
           rows={3}
           value={particulars}
           onChange={(e) => setParticulars(e.target.value)}
           placeholder={t.certificates.particularsHint}
         />
-      </label>
+      </Field>
 
       {/*
         The number, before anybody commits to it.
@@ -305,13 +369,13 @@ export function IssueForm({
         number is the thing a school notices at the printer otherwise.
       */}
       {series ? (
-        <p className="cert-number ais-type-meta">
+        <p className="m-0 font-mono text-meta text-foreground">
           {t.certificates.willBeNumbered(series.nextNumber)}
         </p>
       ) : null}
 
       {refused !== null ? (
-        <p className="cert-refused ais-type-meta" role="status">
+        <p className="m-0 text-meta text-destructive" role="status">
           {refusalWords(refused, t)}
         </p>
       ) : null}
@@ -439,25 +503,25 @@ export function Document({
 
   if (!certificate) {
     return (
-      <aside className="cert-doc cert-doc--empty">
-        <p className="ais-type-body">{t.certificates.nothingToShow}</p>
+      <aside className={cn(PANEL, 'border-dashed text-muted-foreground shadow-none')}>
+        <p className="m-0 text-body">{t.certificates.nothingToShow}</p>
       </aside>
     );
   }
 
   return (
-    <aside className="cert-doc" aria-label={t.certificates.documentLabel}>
-      <header className="cert-doc-head">
-        <span className="cert-doc-number ais-type-row-title">{certificate.number}</span>
-        {certificate.cancelled ? <Pill tone="highRisk">{t.certificates.cancelled}</Pill> : null}
+    <aside className={PANEL} aria-label={t.certificates.documentLabel}>
+      <header className="flex items-center justify-between gap-[var(--ais-space-tight)]">
+        <span className={cn(NUMBER, 'min-w-0 break-all')}>{certificate.number}</span>
+        {certificate.cancelled ? <Badge tone="highRisk">{t.certificates.cancelled}</Badge> : null}
       </header>
 
       {failed !== null ? (
-        <p className="ais-type-body" role="status">
+        <p className="m-0 text-body" role="status">
           {documentFailureWords(failed, t)}
         </p>
       ) : html === null ? (
-        <Skeleton height={220} />
+        <Skeleton width="100%" height={220} className="rounded-inner" />
       ) : (
         <Paper html={html} title={t.certificates.documentLabel} />
       )}
@@ -478,9 +542,21 @@ export function Document({
  *
  * `srcDoc` rather than `dangerouslySetInnerHTML` for the same reason: the
  * document is paper, not part of this page.
+ *
+ * White whatever the console's theme is: it is a piece of paper, and the
+ * document inside sets its own colours. A dark surround round a white page
+ * is what a print preview looks like. `text-on-ink` is the token that is
+ * white in both themes, so the frame borrows it rather than writing #fff.
  */
 export function Paper({ html, title }: { html: string; title: string }) {
-  return <iframe className="cert-frame" title={title} sandbox="" srcDoc={html} />;
+  return (
+    <iframe
+      className="block min-h-[420px] w-full rounded-inner border border-border-strong bg-[var(--ais-color-text-on-ink)]"
+      title={title}
+      sandbox=""
+      srcDoc={html}
+    />
+  );
 }
 
 // ---------------------------------------------------------- the register
@@ -503,25 +579,31 @@ function RegisterRow({
   const [refused, setRefused] = useState<number | null>(null);
 
   return (
-    <article className="cert-row" data-cancelled={certificate.cancelled ? 'true' : undefined}>
-      <div className="cert-what">
-        <span className="cert-number ais-type-row-title">{certificate.number}</span>
-        <span className="ais-type-meta">
+    <article
+      className="grid grid-cols-1 items-start gap-[var(--ais-space-base)] py-[var(--ais-space-base)] min-[901px]:grid-cols-[minmax(0,1fr)_auto]"
+      data-cancelled={certificate.cancelled ? 'true' : undefined}
+    >
+      {/* Greyed, not hidden. A cancelled certificate keeps its number and
+          stays in the register, so the paper somebody is holding still
+          matches a row. */}
+      <div className={cn('flex min-w-0 flex-col gap-0.5', certificate.cancelled && 'opacity-[0.66]')}>
+        <span className={cn(NUMBER, 'break-all')}>{certificate.number}</span>
+        <span className="text-meta text-[var(--ais-color-text-faint)]">
           {certificate.typeName} · {certificate.studentName} · {certificate.issuedOn}
         </span>
         {/* A cancelled one keeps its number and its reason. Never deleted:
             the paper somebody is holding still matches a row. */}
         {certificate.cancelledReason ? (
-          <span className="cert-cancelled-why ais-type-meta">
+          <span className="text-meta text-destructive">
             {t.certificates.cancelledFor(certificate.cancelledReason)}
           </span>
         ) : null}
       </div>
 
-      <div className="cert-act">
+      <div className="flex justify-start min-[901px]:justify-end">
         {asking ? (
           <form
-            className="cert-cancel"
+            className="flex min-w-[260px] flex-col gap-[var(--ais-space-tight)]"
             onSubmit={(e) => {
               e.preventDefault();
               if (!reason.trim()) return;
@@ -538,22 +620,16 @@ function RegisterRow({
                 });
             }}
           >
-            <label className="cert-field">
-              <span className="ais-type-meta">{t.certificates.whyCancel}</span>
-              <input
-                className="cert-input ais-type-body"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                autoFocus
-              />
-            </label>
+            <Field label={t.certificates.whyCancel}>
+              <Input value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+            </Field>
             {refused !== null ? (
-              <p className="cert-refused ais-type-meta" role="status">
+              <p className="m-0 text-meta text-destructive" role="status">
                 {cancelRefusalWords(refused, t)}
               </p>
             ) : null}
-            <div className="cert-buttons">
-              <Button type="submit" destructive disabled={!reason.trim()}>
+            <div className={BUTTONS}>
+              <Button type="submit" variant="destructive" disabled={!reason.trim()}>
                 {t.certificates.confirmCancel}
               </Button>
               <Button variant="secondary" onClick={() => setAsking(false)}>
@@ -562,12 +638,12 @@ function RegisterRow({
             </div>
           </form>
         ) : (
-          <div className="cert-buttons">
+          <div className={BUTTONS}>
             <Button variant="secondary" onClick={onOpen}>
               {t.certificates.view}
             </Button>
             {certificate.cancelled ? null : (
-              <Button destructive onClick={() => setAsking(true)}>
+              <Button variant="destructive" onClick={() => setAsking(true)}>
                 {t.certificates.cancelIt}
               </Button>
             )}
@@ -577,6 +653,8 @@ function RegisterRow({
     </article>
   );
 }
+
+const BUTTONS = 'flex flex-wrap justify-start gap-[var(--ais-space-tight)] min-[901px]:justify-end';
 
 // ------------------------------------------------------------- the states
 

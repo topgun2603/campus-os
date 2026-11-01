@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  Patch,
   Param,
   ParseUUIDPipe,
   Post,
@@ -28,6 +30,9 @@ import {
   AddPayslip,
   CreatePayrollRun,
   CreateStaff,
+  DeleteStaff,
+  StaffMember,
+  UpdateStaff,
   LeaveDecision,
   LeaveQuery,
   LeaveRequest,
@@ -407,6 +412,62 @@ export class StaffController {
   ): Promise<LeaveRequest> {
     const { tenantId, userId, name } = who(request);
     return this.staff.decideLeave(tenantId, userId, id, name, decision);
+  }
+
+  /*
+   * The routes on a bare :id go last. Nest matches in declaration order, so
+   * declared above them /staff/payroll and /staff/leave were read as an id and
+   * refused with "id must be a UUID" (found 2026-10-28).
+   */
+  @Get(':id')
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'R', row: STAFF_IN_PATH })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({ operationId: 'getStaffMember', summary: 'One member of staff' })
+  @ApiOkResponse({ type: StaffMember })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
+  one(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<StaffMember> {
+    const { tenantId } = who(request);
+    return this.staff.get(tenantId, id);
+  }
+
+  @Patch(':id')
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'W', row: STAFF_IN_PATH })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'updateStaff',
+    summary: 'Correct a record, or mark somebody on leave or left',
+    description:
+      'Only the fields sent change; null clears an optional one. Status left needs leftOn and ' +
+      'a statusNote, and ends the login’s role grants in the same transaction.',
+  })
+  @ApiOkResponse({ type: StaffMember })
+  @ApiConflictResponse({ description: 'That employee number or login is already in use.' })
+  @ApiUnprocessableEntityResponse({ description: 'Left needs a date and a reason.' })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateStaff,
+    @Req() request: Request,
+  ): Promise<StaffMember> {
+    const { tenantId } = who(request);
+    return this.staff.update(tenantId, id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'A', row: STAFF_IN_PATH })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'deleteStaff',
+    summary: 'Delete an entry made by mistake',
+    description:
+      'Only while nothing references the person (payslip, salary, leave, timetable). ' +
+      'Otherwise 409 and the person should be marked left. The reason is audited.',
+  })
+  @ApiConflictResponse({ description: 'Records reference this person; mark them left instead.' })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
+  async remove(@Param('id', ParseUUIDPipe) id: string, @Body() body: DeleteStaff): Promise<void> {
+    await this.staff.remove(id, body);
   }
 }
 

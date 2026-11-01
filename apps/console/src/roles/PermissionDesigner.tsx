@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Screen, SkeletonRow, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, Input, SectionLabel } from '../ui/index.js';
+import { Badge, Button, Card, Input, Screen, SectionLabel, SkeletonRow } from '../ui/index.js';
+import type { ScreenStatus } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';

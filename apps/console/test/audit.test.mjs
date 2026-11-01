@@ -16,10 +16,25 @@ import { tenant } from './fixture.mjs';
 globalThis.SVGElement = class SVGElement {};
 globalThis.HTMLElement = class HTMLElement {};
 
-const { AuditScreen, DetailPanel, ActorPill, ExportPanel, when } = await import(
+const { AuditScreen, DetailPanel, ActorPill, ExportPanel, auditStatus, when } = await import(
   '../dist-test/audit/AuditScreen.js'
 );
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
+const { Screen } = await import('../dist-test/ui/index.js');
+const { stringsFor } = await import('../dist-test/i18n/strings.js');
+
+const t = stringsFor('en');
+const status = (over = {}) =>
+  auditStatus({
+    t,
+    page: null,
+    failure: null,
+    filters: { entity: '', actor: '' },
+    roles: ['principal'],
+    onRetry: () => undefined,
+    onClear: () => undefined,
+    ...over,
+  });
 
 const entry = (over = {}) => ({
   id: 'evt-1',
@@ -78,7 +93,46 @@ test('the designer is linked, and the half still missing is named', async () => 
 });
 
 test('the loading state is rows, not a spinner', async () => {
-  assert.match(screen(), /row--skeleton/);
+  assert.match(screen(), /data-slot="skeleton"/);
+});
+
+// ------------------------------------------------------------- five states
+
+test('a trail that failed to load says nothing was written, and how to quote it', async () => {
+  // Effects do not run here, so the screen is never seen failing; the state
+  // it would show is rendered through the same Screen instead.
+  let retried = 0;
+  const s = status({ failure: 500, onRetry: () => (retried += 1) });
+  assert.equal(s.kind, 'error');
+  assert.equal(s.wrote, 'nothing');
+  assert.match(s.traceId, /^web_/);
+  const html = renderToStaticMarkup(h(Screen, { status: s, skeleton: h('i') }, h('p', null, 'rows')));
+  assert.ok(html.includes(s.traceId), 'the trace id is not on the page');
+  assert.ok(!html.includes('rows'), 'the trail drew under its own error');
+  s.onRetry();
+  assert.equal(retried, 1);
+});
+
+test('a request that never reached the server is an error, not a page left loading', async () => {
+  // Status 0 is falsy. Read as "no failure", it left the skeleton breathing
+  // forever on a dropped connection.
+  assert.equal(status({ failure: 0 }).kind, 'error');
+});
+
+test('a refusal is not a failure', async () => {
+  const s = status({ failure: 403 });
+  assert.equal(s.kind, 'noPermission');
+  assert.deepEqual(s.roles, ['principal']);
+});
+
+test('an empty trail and a filter that matched nothing say different things', async () => {
+  const none = status({ page: { items: [] } });
+  const filtered = status({ page: { items: [] }, filters: { entity: 'student', actor: '' } });
+  assert.equal(none.kind, 'empty');
+  assert.equal(filtered.kind, 'empty');
+  assert.notEqual(none.what, filtered.what);
+  assert.equal(filtered.action, t.audit.clearFilters);
+  assert.equal(status({ page: { items: [entry()] } }).kind, 'ready');
 });
 
 // -------------------------------------------------------------- the export
@@ -107,7 +161,7 @@ test('an AI actor is visible without reading the row', async () => {
   // trail that cannot show the rule held.
   const html = renderToStaticMarkup(h(ActorPill, { entry: entry({ actorKind: 'ai' }) }));
   assert.match(html, /AI/);
-  assert.match(html, /pill--selected/);
+  assert.match(html, /data-tone="selected"/);
 });
 
 test('an impersonated action says so above everything else', async () => {
@@ -117,7 +171,7 @@ test('an impersonated action says so above everything else', async () => {
     h(ActorPill, { entry: entry({ impersonatedBy: 'Support: priya@ai-school.example' }) }),
   );
   assert.match(html, /impersonated/);
-  assert.match(html, /pill--highRisk/);
+  assert.match(html, /data-tone="highRisk"/);
 });
 
 test('an ordinary human action carries no badge', async () => {

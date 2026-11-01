@@ -20,7 +20,7 @@ import type { Tint } from './tint.js';
  * the colour theme and the dark switch like everything else. Its motion is
  * transforms only, which MotionConfig stills for a reduced-motion reader.
  *
- * components/ScreenState's EmptyState is still the one Screen draws inside a
+ * ui/screen's EmptyPanel is the one Screen draws inside a
  * panel; this is for a whole screen with nothing in it.
  */
 export function EmptyState({

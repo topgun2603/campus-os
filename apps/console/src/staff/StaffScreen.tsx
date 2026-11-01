@@ -1,13 +1,66 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Button, DataTable, Pill, Screen, Select, Skeleton, SkeletonTable } from '../components/index.js';
-import type { Column, ScreenStatus } from '../components/index.js';
+import {
+  CalendarDays,
+  CalendarOff,
+  Check,
+  FileText,
+  Hourglass,
+  KeyRound,
+  Landmark,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Smartphone,
+  Trash2,
+  UserMinus,
+  Users,
+  X,
+} from 'lucide-react';
+import { Skeleton as LegacySkeleton, Screen, SkeletonTable } from '../components/index.js';
+import type { ScreenStatus } from '../components/index.js';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  EmptyState,
+  Field,
+  Input,
+  Select,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  StatCard,
+  StatCardSkeleton,
+  StatRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Textarea,
+} from '../ui/index.js';
+import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { rupees } from '../money.js';
 import { StaffError } from './staff.source.js';
 import { StaffLoginPhone } from './StaffLoginPhone.js';
+import { DeleteStaffDialog, MarkStatusDialog, StaffSheet } from './StaffForms.js';
 import type {
   LeaveRequest,
   LeaveStatus,
@@ -39,16 +92,13 @@ import type {
  * overlap, enforced by an exclusion constraint - which means two heads of
  * department can both see no conflict, both press approve, and one of them
  * has to be told, properly, that they lost.
+ *
+ * S4-WEB-25 gives it the owner's reference look: a row of stat cards, a
+ * segmented control with counts, and every list inside a card with an avatar
+ * and a status badge, so nothing sits bare on the page background.
  */
 const PAGE_SIZE = 10;
 
-/**
- * The statuses the filters offer, typed against the contract.
- *
- * Listed rather than derived because a filter is a set of choices somebody
- * made - on_leave is in the contract and is worth filtering by, and if the
- * API adds one, this failing to compile is the right way to find out.
- */
 const STAFF_STATUSES: StaffStatus[] = ['active', 'on_leave', 'suspended', 'left'];
 const LEAVE_STATUSES: LeaveStatus[] = ['pending', 'approved', 'rejected'];
 
@@ -58,37 +108,175 @@ export interface StaffScreenProps {
   source: StaffSource;
 }
 
+/** What the header cards and the tab counts are made of. Null is "unavailable". */
+interface Overview {
+  total: number | null;
+  active: number | null;
+  onLeaveToday: number | null;
+  leaveWaiting: number | null;
+  lastRun: PayrollRun | null;
+  runsNeedingAction: number | null;
+}
+
+const NO_OVERVIEW: Overview = {
+  total: null,
+  active: null,
+  onLeaveToday: null,
+  leaveWaiting: null,
+  lastRun: null,
+  runsNeedingAction: null,
+};
+
+function useOverview(source: StaffSource): { overview: Overview; loaded: boolean; refresh: () => void } {
+  const { branch } = useTenant();
+  const [overview, setOverview] = useState<Overview>(NO_OVERVIEW);
+  const [loaded, setLoaded] = useState(false);
+  const token = useRef(0);
+
+  const refresh = useCallback(() => {
+    const mine = ++token.current;
+    const today = new Date().toISOString().slice(0, 10);
+    const orNull = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
+    Promise.all([
+      orNull(source.register({ branchId: branch?.id, pageSize: 1 })),
+      orNull(source.register({ branchId: branch?.id, status: 'active', pageSize: 1 })),
+      orNull(source.leave('pending')),
+      orNull(source.leave('approved')),
+      orNull(source.runs(branch?.id)),
+    ]).then(([all, active, pending, approved, runs]) => {
+      if (mine !== token.current) return;
+      setOverview({
+        total: all?.total ?? null,
+        active: active?.total ?? null,
+        leaveWaiting: pending ? pending.length : null,
+        onLeaveToday: approved
+          ? approved.filter((r) => r.startsOn <= today && r.endsOn >= today).length
+          : null,
+        lastRun: runs?.[0] ?? null,
+        runsNeedingAction: runs ? runs.filter((r) => r.status === 'draft' || r.status === 'approved').length : null,
+      });
+      setLoaded(true);
+    });
+  }, [source, branch]);
+
+  useEffect(refresh, [refresh]);
+  return { overview, loaded, refresh };
+}
+
 export function StaffScreen({ source }: StaffScreenProps) {
   const t = useStrings();
   const [tab, setTab] = useState<StaffTab>('register');
+  const { overview, loaded, refresh } = useOverview(source);
+  // The header's primary action opens a sheet that belongs to the tab; the
+  // counter changes each press so the same tab can be told twice.
+  const [addSignal, setAddSignal] = useState(0);
+  const [runSignal, setRunSignal] = useState(0);
 
+  const run = overview.lastRun;
   return (
-    <div className="hr">
-      <header className="hr-head">
-        <h1 className="ais-type-page-title">{t.hr.title}</h1>
+    <div className="hr flex flex-col gap-[var(--ais-space-loose)]">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="ais-type-page-title m-0">{t.hr.title}</h1>
+        {tab === 'register' ? (
+          <Button onClick={() => setAddSignal((n) => n + 1)}>
+            <Plus aria-hidden="true" />
+            {t.hr.addStaff}
+          </Button>
+        ) : tab === 'payroll' ? (
+          <Button onClick={() => setRunSignal((n) => n + 1)}>
+            <Plus aria-hidden="true" />
+            {t.hr.openRunTitle}
+          </Button>
+        ) : null}
       </header>
 
-      <Tabs tab={tab} onTab={setTab} t={t} />
+      {/* Skeletons until the register lands: a card with no value draws
+          "Unavailable", which says the number is not measured rather than
+          that it is on the way. */}
+      <StatRow>
+        {!loaded ? (
+          Array.from({ length: 4 }, (_, i) => <StatCardSkeleton key={i} />)
+        ) : (
+          <>
+            <StatCard
+              tint="blue"
+              icon={<Users />}
+              label={t.hr.statTotal}
+              value={loaded && overview.total !== null ? String(overview.total) : null}
+              note={overview.active !== null ? t.hr.statTotalNote(overview.active) : null}
+            />
+            <StatCard
+              tint="teal"
+              icon={<CalendarOff />}
+              label={t.hr.statOnLeave}
+              value={loaded && overview.onLeaveToday !== null ? String(overview.onLeaveToday) : null}
+              note={t.hr.statOnLeaveNote}
+            />
+            <StatCard
+              tint="amber"
+              icon={<Hourglass />}
+              label={t.hr.statLeaveWaiting}
+              value={loaded && overview.leaveWaiting !== null ? String(overview.leaveWaiting) : null}
+              note={t.hr.statLeaveWaitingNote}
+            />
+            <StatCard
+              tint="purple"
+              icon={<Landmark />}
+              label={t.hr.statLastRun}
+              value={loaded && run ? rupees(run.netPaise) : null}
+              note={run ? `${monthOf(run.period)} · ${t.hr.runStatus[run.status] ?? run.status}` : null}
+            />
+          </>
+        )}
+      </StatRow>
 
-      {tab === 'register' ? <Register source={source} /> : null}
-      {tab === 'payroll' ? <Payroll source={source} /> : null}
-      {tab === 'leave' ? <Leave source={source} /> : null}
+      <Tabs
+        tab={tab}
+        onTab={setTab}
+        t={t}
+        counts={{ payroll: overview.runsNeedingAction ?? 0, leave: overview.leaveWaiting ?? 0 }}
+      />
+
+      {tab === 'register' ? (
+        <Register source={source} addSignal={addSignal} onChanged={refresh} />
+      ) : null}
+      {tab === 'payroll' ? <Payroll source={source} runSignal={runSignal} onChanged={refresh} /> : null}
+      {tab === 'leave' ? <Leave source={source} onChanged={refresh} /> : null}
     </div>
   );
 }
 
-function Tabs({ tab, onTab, t }: { tab: StaffTab; onTab: (next: StaffTab) => void; t: Strings }) {
-  const tabs: { value: StaffTab; label: string }[] = [
-    { value: 'register', label: t.hr.tabRegister },
-    { value: 'payroll', label: t.hr.tabPayroll },
-    { value: 'leave', label: t.hr.tabLeave },
+/**
+ * The three tabs as a segmented control.
+ *
+ * A tablist rather than three buttons: it is one setting with three
+ * positions, and a screen reader should be told that rather than left to
+ * infer it from the styling. The count is a Badge, and only where something
+ * is waiting - a zero on every tab says nothing.
+ */
+function Tabs({
+  tab,
+  onTab,
+  t,
+  counts,
+}: {
+  tab: StaffTab;
+  onTab: (next: StaffTab) => void;
+  t: Strings;
+  counts: { payroll: number; leave: number };
+}) {
+  const tabs: { value: StaffTab; label: string; count: number }[] = [
+    { value: 'register', label: t.hr.tabRegister, count: 0 },
+    { value: 'payroll', label: t.hr.tabPayroll, count: counts.payroll },
+    { value: 'leave', label: t.hr.tabLeave, count: counts.leave },
   ];
 
   return (
-    // A tablist rather than three buttons: it is one setting with three
-    // positions, and a screen reader should be told that rather than left
-    // to infer it from the styling.
-    <div className="hr-tabs" role="tablist" aria-label={t.hr.title}>
+    <div
+      className="inline-flex w-fit max-w-full gap-1 self-start rounded-pill border border-border bg-muted p-1"
+      role="tablist"
+      aria-label={t.hr.title}
+    >
       {tabs.map((one) => {
         const on = tab === one.value;
         return (
@@ -97,18 +285,21 @@ function Tabs({ tab, onTab, t }: { tab: StaffTab; onTab: (next: StaffTab) => voi
             type="button"
             role="tab"
             aria-selected={on}
-            className={on ? 'hr-tab hr-tab--on' : 'hr-tab'}
+            className={cn(
+              'inline-flex h-9 items-center gap-2 rounded-pill px-5 text-body font-semibold outline-none',
+              'transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+              on
+                ? 'bg-card text-foreground shadow-card'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
             onClick={() => onTab(one.value)}
           >
-            {on ? (
-              <motion.span
-                layoutId="hr-tab-marker"
-                className="hr-tab-marker"
-                transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
-                aria-hidden="true"
-              />
+            {one.label}
+            {one.count > 0 ? (
+              <Badge tone="pending" aria-label={t.hr.tabCount(one.count)}>
+                {one.count}
+              </Badge>
             ) : null}
-            <span className="hr-tab-label">{one.label}</span>
           </button>
         );
       })}
@@ -116,21 +307,57 @@ function Tabs({ tab, onTab, t }: { tab: StaffTab; onTab: (next: StaffTab) => voi
   );
 }
 
+/** One card with the same padding on all three tabs, so nothing floats on the page. */
+function Panel({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <Card role="region" className="flex flex-col gap-[var(--ais-space-base)]" aria-label={label}>
+      {children}
+    </Card>
+  );
+}
+
+/** The status of one member of staff, as a badge. */
+function StaffStatusBadge({ status, t }: { status: string; t: Strings }) {
+  const tone =
+    status === 'active' ? 'paid' : status === 'on_leave' ? 'pending' : status === 'suspended' ? 'highRisk' : 'skipped';
+  return <Badge tone={tone}>{t.hr.staffStatus[status] ?? status}</Badge>;
+}
+
+/** The role, from the real fields: the designation, else the category, else the plain words. */
+function roleOf(m: StaffMember, t: Strings): { label: string; recorded: boolean } {
+  const label = m.designation ?? (m.category ? (t.hr.categories[m.category] ?? m.category) : null);
+  return label ? { label, recorded: true } : { label: t.hr.notRecorded, recorded: false };
+}
+
 // ----------------------------------------------------------- the register
 
-function Register({ source }: { source: StaffSource }) {
+function Register({
+  source,
+  addSignal,
+  onChanged,
+}: {
+  source: StaffSource;
+  addSignal: number;
+  onChanged: () => void;
+}) {
   const { user, branch } = useTenant();
   const t = useStrings();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  // The contract's own union, so a filter cannot send a status the server
-  // has never heard of and silently get nothing back.
   const [status, setStatus] = useState<StaffStatus | null>(null);
   const [page, setPage] = useState(1);
   const [listed, setListed] = useState<StaffPage | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   /** Whose app login phone is open, if anybody's. */
   const [phoneFor, setPhoneFor] = useState<StaffMember | null>(null);
+  const [editing, setEditing] = useState<StaffMember | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [marking, setMarking] = useState<StaffMember | null>(null);
+  const [deleting, setDeleting] = useState<StaffMember | null>(null);
+
+  useEffect(() => {
+    if (addSignal > 0) setAdding(true);
+  }, [addSignal]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -164,118 +391,176 @@ function Register({ source }: { source: StaffSource }) {
 
   useEffect(load, [load]);
 
-  const columns = useMemo<Column<StaffMember>[]>(
-    () => [
-      {
-        id: 'name',
-        header: t.hr.colPerson,
-        cell: ({ row }) => (
-          <span className="hr-who">
-            <span className="ais-type-row-title">{row.original.fullName}</span>
-            <span className="hr-empno ais-type-meta">{row.original.employeeNo}</span>
-          </span>
-        ),
-      },
-      {
-        id: 'designation',
-        header: t.hr.colRole,
-        cell: ({ row }) => (
-          <span className="ais-type-body">
-            {row.original.designation ?? row.original.category ?? t.hr.notRecorded}
-          </span>
-        ),
-      },
-      {
-        id: 'joined',
-        header: t.hr.colJoined,
-        cell: ({ row }) => <span className="hr-date ais-type-body">{row.original.joinedOn}</span>,
-      },
-      {
-        id: 'login',
-        header: t.hr.colLogin,
-        // Said plainly rather than implied. Most support staff have no
-        // account, and a blank cell reads as one that failed to load. The
-        // phone is the teacher app's sign-in, so it is shown, and a click
-        // sets it (S3-API-13).
-        cell: ({ row }) => (
-          <button
-            type="button"
-            className="ais-type-meta cursor-pointer border-0 bg-transparent p-0 text-left underline-offset-4 hover:underline"
-            onClick={() => setPhoneFor(row.original)}
-            title={t.appAccess.staffTitle}
-          >
-            {row.original.loginPhone ?? (row.original.hasLogin ? t.hr.hasLogin : t.hr.noLogin)}
-          </button>
-        ),
-      },
-      {
-        id: 'status',
-        header: t.hr.colStatus,
-        // Only an unusual status gets a badge: sixty rows each saying
-        // "active" hides the one that says "suspended".
-        cell: ({ row }) =>
-          row.original.status === 'active' ? null : (
-            <Pill tone={row.original.status === 'left' ? 'skipped' : 'highRisk'}>
-              {row.original.status}
-            </Pill>
-          ),
-      },
-    ],
-    [t],
-  );
+  const changed = () => {
+    load();
+    onChanged();
+  };
 
   const total = listed?.total ?? 0;
+  const filtered = status !== null || q !== '';
+  const screenStatus = registerStatus({
+    t,
+    listed,
+    failure,
+    filtered,
+    roles: user.roles,
+    onRetry: load,
+    onClear: () => {
+      setStatus(null);
+      setText('');
+      setQ('');
+      setPage(1);
+    },
+  });
+  const columns = [t.hr.colPerson, t.hr.colRole, t.hr.colDepartment, t.hr.colStatus, t.hr.colJoined, t.hr.colLogin, ''];
+
+  const empty =
+    screenStatus.kind === 'empty' && !filtered ? (
+      <EmptyState
+        tint="blue"
+        icon={<Users />}
+        title={t.hr.emptyRegisterTitle}
+        line={t.hr.emptyRegisterLine}
+        action={{ label: t.hr.addStaff, onClick: () => setAdding(true), icon: <Plus /> }}
+      />
+    ) : null;
 
   return (
-    <section className="hr-panel" aria-label={t.hr.tabRegister}>
-      <div className="hr-filters">
-        <label className="hr-search">
-          <span className="sr-only">{t.hr.search}</span>
-          <input
-            className="hr-search-input ais-type-body"
-            type="search"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={t.hr.search}
-          />
-        </label>
-        <Select
-          label={t.hr.statusFilter}
-          value={status ?? ''}
-          onChange={(next) => {
-            setStatus(next ? (next as StaffStatus) : null);
-            setPage(1);
-          }}
-          clearable
-          placeholder={t.hr.everybody}
-          options={STAFF_STATUSES.map((value) => ({ value, label: t.hr.staffStatus[value] ?? value }))}
-        />
-      </div>
+    <section aria-label={t.hr.tabRegister} className="flex flex-col gap-[var(--ais-space-base)]">
+      {empty ?? (
+        <Card className="flex flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="min-w-56 flex-1">
+              <span className="sr-only">{t.hr.search}</span>
+              <Input
+                type="search"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder={t.hr.search}
+              />
+            </label>
+            <div className="w-48">
+              <Select
+                label={t.hr.statusFilter}
+                value={status ?? ''}
+                onChange={(next) => {
+                  setStatus(next ? (next as StaffStatus) : null);
+                  setPage(1);
+                }}
+                clearable
+                placeholder={t.hr.everybody}
+                options={STAFF_STATUSES.map((value) => ({ value, label: t.hr.staffStatus[value] ?? value }))}
+              />
+            </div>
+          </div>
 
-      <Screen
-        status={registerStatus({
-          t,
-          listed,
-          failure,
-          filtered: status !== null || q !== '',
-          roles: user.roles,
-          onRetry: load,
-          onClear: () => {
-            setStatus(null);
-            setText('');
-            setQ('');
-            setPage(1);
-          },
-        })}
-        skeleton={<SkeletonTable columns={columns.map((c) => String(c.header))} rows={PAGE_SIZE} />}
-      >
-        <DataTable
-          label={t.hr.tabRegister}
-          columns={columns}
-          data={listed?.items ?? []}
-          pager={{ kind: 'pages', page, pageSize: PAGE_SIZE, total, onPage: setPage }}
-        />
-      </Screen>
+          <Screen
+            status={screenStatus}
+            skeleton={<SkeletonTable columns={columns} rows={PAGE_SIZE} />}
+          >
+            <div className="overflow-x-auto rounded-inner border border-border">
+              <Table aria-label={t.hr.tabRegister}>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    {columns.map((c, i) => (
+                      <TableHead key={i}>{c || <span className="sr-only">{t.hr.rowActions('')}</span>}</TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(listed?.items ?? []).map((m) => {
+                    const role = roleOf(m, t);
+                    return (
+                      <TableRow key={m.id}>
+                        <TableCell>
+                          <span className="flex items-center gap-3">
+                            <Avatar name={m.fullName} />
+                            <span className="flex min-w-0 flex-col">
+                              <span className="ais-type-row-title">{m.fullName}</span>
+                              <span className="ais-type-meta text-muted-foreground">{m.employeeNo}</span>
+                            </span>
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          {role.recorded ? (
+                            <Badge tone="selected">{role.label}</Badge>
+                          ) : (
+                            <span className="ais-type-meta text-muted-foreground">{role.label}</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <span className="ais-type-body">{m.department ?? '—'}</span>
+                        </TableCell>
+                        <TableCell>
+                          <StaffStatusBadge status={m.status} t={t} />
+                        </TableCell>
+                        <TableCell>
+                          <span className="ais-type-body whitespace-nowrap">{m.joinedOn}</span>
+                        </TableCell>
+                        <TableCell>
+                          {/* Said plainly rather than implied: most support staff have no
+                              account. The phone is the teacher app's sign-in, so a click
+                              sets it (S3-API-13). */}
+                          <button
+                            type="button"
+                            className="cursor-pointer border-0 bg-transparent p-0"
+                            onClick={() => setPhoneFor(m)}
+                            title={t.appAccess.staffTitle}
+                          >
+                            <Badge tone={m.hasLogin ? 'read' : 'skipped'} className="gap-1.5">
+                              {m.hasLogin ? (
+                                <Smartphone className="size-3.5" aria-hidden="true" />
+                              ) : (
+                                <KeyRound className="size-3.5" aria-hidden="true" />
+                              )}
+                              {m.loginPhone ?? (m.hasLogin ? t.hr.hasLogin : t.hr.noLogin)}
+                            </Badge>
+                          </button>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" aria-label={t.hr.rowActions(m.fullName)}>
+                                <MoreHorizontal />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                              <DropdownMenuItem onSelect={() => setEditing(m)}>
+                                <Pencil /> {t.hr.editStaff}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => setMarking(m)}>
+                                <UserMinus /> {t.hr.markStatus}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem destructive onSelect={() => setDeleting(m)}>
+                                <Trash2 /> {t.hr.deleteStaff}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <Pager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
+          </Screen>
+        </Card>
+      )}
+
+      <StaffSheet
+        open={adding || editing !== null}
+        staff={editing}
+        source={source}
+        onClose={() => {
+          setAdding(false);
+          setEditing(null);
+        }}
+        onSaved={changed}
+      />
+      <MarkStatusDialog staff={marking} source={source} onClose={() => setMarking(null)} onSaved={changed} />
+      <DeleteStaffDialog staff={deleting} source={source} onClose={() => setDeleting(null)} onSaved={changed} />
 
       {phoneFor ? (
         <StaffLoginPhone
@@ -283,21 +568,68 @@ function Register({ source }: { source: StaffSource }) {
           staff={phoneFor}
           roles={user.roles}
           onClose={() => setPhoneFor(null)}
-          onSaved={load}
+          onSaved={changed}
         />
       ) : null}
     </section>
   );
 }
 
+/** Previous and next, with where you are. Absent when everything fits on one page. */
+function Pager({
+  page,
+  pageSize,
+  total,
+  onPage,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  onPage: (next: number) => void;
+}) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if (pages <= 1) return null;
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(total, page * pageSize);
+  return (
+    <div className="flex items-center justify-between gap-2 pt-1">
+      <span className="ais-type-meta text-muted-foreground">
+        {from}–{to} / {total}
+      </span>
+      <span className="flex gap-2">
+        <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+          ‹
+        </Button>
+        <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+          ›
+        </Button>
+      </span>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------- the payroll
 
-function Payroll({ source }: { source: StaffSource }) {
+function Payroll({
+  source,
+  runSignal,
+  onChanged,
+}: {
+  source: StaffSource;
+  runSignal: number;
+  onChanged: () => void;
+}) {
   const { user, branch } = useTenant();
   const t = useStrings();
   const [runs, setRuns] = useState<PayrollRun[] | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (runSignal > 0) setSheet(true);
+  }, [runSignal]);
 
   const load = useCallback(() => {
     setFailure(null);
@@ -312,56 +644,148 @@ function Payroll({ source }: { source: StaffSource }) {
 
   useEffect(load, [load]);
 
-  return (
-    <section className="hr-panel" aria-label={t.hr.tabPayroll}>
-      <OpenRun source={source} onOpened={load} />
+  const changed = () => {
+    load();
+    onChanged();
+  };
 
-      <Screen
-        status={panelStatus({
-          t,
-          data: runs,
-          failure,
-          roles: user.roles,
-          onRetry: load,
-          what: t.hr.runsFailed,
-          empty: {
-            what: t.hr.noRuns,
-            action: t.hr.refresh,
-          },
-        })}
-        skeleton={
-          <div className="hr-runs">
-            {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} height={54} />
-            ))}
-          </div>
-        }
-      >
-        <ul className="hr-runs">
-          {(runs ?? []).map((run) => (
-            <li key={run.id}>
-              <button
-                type="button"
-                className={openId === run.id ? 'hr-run hr-run--on' : 'hr-run'}
-                aria-expanded={openId === run.id}
-                onClick={() => setOpenId(openId === run.id ? null : run.id)}
-              >
-                <span className="hr-run-period ais-type-row-title">{monthOf(run.period)}</span>
-                <RunStatus status={run.status} t={t} />
-                <span className="hr-run-net ais-type-row-title">{rupees(run.netPaise)}</span>
-                <span className="hr-run-count ais-type-meta">{t.hr.payslipCount(run.payslips)}</span>
-              </button>
-              {openId === run.id ? <RunDetail id={run.id} source={source} onChanged={load} /> : null}
-            </li>
-          ))}
-        </ul>
-      </Screen>
+  const decide = (run: PayrollRun, verdict: RunVerdict) => {
+    setRefused(null);
+    source
+      .decideRun(run.id, verdict)
+      .then(changed)
+      .catch((error: unknown) => {
+        setRefused(writeRefusal(t, error instanceof StaffError ? error.status : 0, t.hr.runSealed));
+        load();
+      });
+  };
+
+  const status = panelStatus({
+    t,
+    data: runs,
+    failure,
+    roles: user.roles,
+    onRetry: load,
+    what: t.hr.runsFailed,
+    empty: { what: t.hr.noRuns, action: t.hr.refresh },
+  });
+
+  const empty =
+    status.kind === 'empty' ? (
+      <EmptyState
+        tint="purple"
+        icon={<FileText />}
+        title={t.hr.emptyRunsTitle}
+        line={t.hr.emptyRunsLine}
+        action={{ label: t.hr.openRunTitle, onClick: () => setSheet(true), icon: <Plus /> }}
+      />
+    ) : null;
+
+  return (
+    <section aria-label={t.hr.tabPayroll} className="flex flex-col gap-[var(--ais-space-base)]">
+      {empty ?? (
+        <Card className="flex flex-col gap-[var(--ais-space-base)]">
+          {refused ? (
+            <p className="hr-refused ais-type-meta m-0" role="status">
+              {refused}
+            </p>
+          ) : null}
+          <Screen
+            status={status}
+            skeleton={
+              <div className="flex flex-col gap-2">
+                {Array.from({ length: 4 }, (_, i) => (
+                  <LegacySkeleton key={i} height={48} />
+                ))}
+              </div>
+            }
+          >
+            <div className="overflow-x-auto rounded-inner border border-border">
+              <Table aria-label={t.hr.tabPayroll}>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>{t.hr.colMonth}</TableHead>
+                    <TableHead>{t.hr.colStaffCount}</TableHead>
+                    <TableHead>{t.hr.colGross}</TableHead>
+                    <TableHead>{t.hr.colNet}</TableHead>
+                    <TableHead>{t.hr.colRunStatus}</TableHead>
+                    <TableHead>
+                      <span className="sr-only">{t.hr.rowActions('')}</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(runs ?? []).flatMap((run) => [
+                    <TableRow key={run.id} data-clickable="true" onClick={() => setOpenId(openId === run.id ? null : run.id)}>
+                      <TableCell>
+                        <span className="flex items-center gap-3">
+                          <span className="flex size-9 items-center justify-center rounded-inner bg-[var(--ais-tint-purple-bg)] text-[var(--ais-tint-purple-ink)]">
+                            <CalendarDays className="size-4" aria-hidden="true" />
+                          </span>
+                          <span className="ais-type-row-title">{monthOf(run.period)}</span>
+                        </span>
+                      </TableCell>
+                      <TableCell>{t.hr.payslipCount(run.payslips)}</TableCell>
+                      <TableCell className="tabular-nums">{rupees(run.grossPaise)}</TableCell>
+                      <TableCell className="ais-type-row-title tabular-nums">{rupees(run.netPaise)}</TableCell>
+                      <TableCell>
+                        <RunStatus status={run.status} t={t} />
+                      </TableCell>
+                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label={t.hr.rowActions(monthOf(run.period))}>
+                              <MoreHorizontal />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent>
+                            <DropdownMenuItem onSelect={() => setOpenId(openId === run.id ? null : run.id)}>
+                              <FileText /> {t.hr.viewRun}
+                            </DropdownMenuItem>
+                            {run.status === 'draft' ? (
+                              <DropdownMenuItem onSelect={() => decide(run, 'approved')}>
+                                <Check /> {t.hr.approveRun}
+                              </DropdownMenuItem>
+                            ) : null}
+                            {run.status === 'approved' ? (
+                              <DropdownMenuItem onSelect={() => decide(run, 'paid')}>
+                                <Check /> {t.hr.markPaid}
+                              </DropdownMenuItem>
+                            ) : null}
+                            {run.status === 'draft' || run.status === 'approved' ? (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem destructive onSelect={() => decide(run, 'cancelled')}>
+                                  <X /> {t.hr.cancelRun}
+                                </DropdownMenuItem>
+                              </>
+                            ) : null}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>,
+                    openId === run.id ? (
+                      <TableRow key={`${run.id}-open`} className="hover:bg-transparent">
+                        <TableCell colSpan={6} className="bg-muted/40">
+                          <RunDetail id={run.id} source={source} onChanged={changed} />
+                        </TableCell>
+                      </TableRow>
+                    ) : null,
+                  ])}
+                </TableBody>
+              </Table>
+            </div>
+          </Screen>
+        </Card>
+      )}
+
+      <OpenRun open={sheet} source={source} onClose={() => setSheet(false)} onOpened={changed} />
     </section>
   );
 }
 
 /**
- * Opening a run for a month.
+ * Opening a run for a month, in a sheet.
  *
  * A month input rather than a date picker, because a run pays a month and
  * the API truncates whatever day it is given to the first. Asking for a
@@ -372,60 +796,89 @@ function Payroll({ source }: { source: StaffSource }) {
  * rather than checked first - two clerks opening April at the same moment
  * both see no run.
  */
-function OpenRun({ source, onOpened }: { source: StaffSource; onOpened: () => void }) {
+function OpenRun({
+  open,
+  source,
+  onClose,
+  onOpened,
+}: {
+  open: boolean;
+  source: StaffSource;
+  onClose: () => void;
+  onOpened: () => void;
+}) {
   const { branch } = useTenant();
   const t = useStrings();
   const [month, setMonth] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'refused'>('idle');
   const [refused, setRefused] = useState(0);
 
-  // Without a campus there is nothing to open a run for: a payroll run
-  // belongs to one campus, and "every campus" is not a campus.
-  if (!branch) {
-    return <p className="hr-needs-branch ais-type-body">{t.hr.pickACampus}</p>;
-  }
+  useEffect(() => {
+    if (open) {
+      setMonth('');
+      setState('idle');
+    }
+  }, [open]);
 
   return (
-    <form
-      className="hr-open"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!month) return;
-        setState('sending');
-        source
-          .openRun(branch.id, `${month}-01`)
-          .then(() => {
-            setState('idle');
-            setMonth('');
-            onOpened();
-          })
-          .catch((error: unknown) => {
-            setRefused(error instanceof StaffError ? error.status : 0);
-            setState('refused');
-          });
-      }}
-    >
-      <label className="hr-open-month">
-        <span className="ais-type-meta">{t.hr.openFor(branch.name)}</span>
-        <input
-          className="hr-open-input ais-type-body"
-          type="month"
-          value={month}
-          onChange={(e) => {
-            setMonth(e.target.value);
-            setState('idle');
-          }}
-        />
-      </label>
-      <Button type="submit" disabled={!month || state === 'sending'}>
-        {state === 'sending' ? t.hr.opening : t.hr.openRun}
-      </Button>
-      {state === 'refused' ? (
-        <span className="hr-refused ais-type-meta" role="status">
-          {writeRefusal(t, refused, t.hr.runExists)}
-        </span>
-      ) : null}
-    </form>
+    <Sheet open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
+      <SheetContent>
+        <div className="flex flex-col gap-1 pr-8">
+          <SheetTitle>{t.hr.openRunTitle}</SheetTitle>
+          <SheetDescription>{t.hr.openRunLead}</SheetDescription>
+        </div>
+        {/* Without a campus there is nothing to open a run for: a payroll run
+            belongs to one campus, and "every campus" is not a campus. */}
+        {!branch ? (
+          <p className="hr-needs-branch ais-type-body m-0">{t.hr.pickACampus}</p>
+        ) : (
+          <form
+            className="flex flex-1 flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!month) return;
+              setState('sending');
+              source
+                .openRun(branch.id, `${month}-01`)
+                .then(() => {
+                  setState('idle');
+                  onOpened();
+                  onClose();
+                })
+                .catch((error: unknown) => {
+                  setRefused(error instanceof StaffError ? error.status : 0);
+                  setState('refused');
+                });
+            }}
+          >
+            <Field label={t.hr.openFor(branch.name)}>
+              <Input
+                type="month"
+                value={month}
+                onChange={(e) => {
+                  setMonth(e.target.value);
+                  setState('idle');
+                }}
+                required
+              />
+            </Field>
+            {state === 'refused' ? (
+              <p className="hr-refused ais-type-meta m-0 text-destructive" role="status">
+                {writeRefusal(t, refused, t.hr.runExists)}
+              </p>
+            ) : null}
+            <div className="mt-auto flex items-center justify-end gap-2 border-t border-border pt-4">
+              <Button type="button" variant="ghost" onClick={onClose}>
+                {t.hr.cancel}
+              </Button>
+              <Button type="submit" disabled={!month || state === 'sending'}>
+                {state === 'sending' ? t.hr.opening : t.hr.openRun}
+              </Button>
+            </div>
+          </form>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -439,7 +892,7 @@ function OpenRun({ source, onOpened }: { source: StaffSource; onOpened: () => vo
  */
 export function RunStatus({ status, t }: { status: string; t: Strings }) {
   const tone = status === 'paid' ? 'paid' : status === 'cancelled' ? 'skipped' : 'pending';
-  return <Pill tone={tone}>{t.hr.runStatus[status] ?? status}</Pill>;
+  return <Badge tone={tone}>{t.hr.runStatus[status] ?? status}</Badge>;
 }
 
 function RunDetail({
@@ -474,8 +927,8 @@ function RunDetail({
     if (failure !== null) return <RunUnopened t={t} status={failure} onRetry={load} />;
     return (
       <div className="hr-run-body">
-        <Skeleton width="50%" />
-        <Skeleton width="70%" />
+        <LegacySkeleton width="50%" />
+        <LegacySkeleton width="70%" />
       </div>
     );
   }
@@ -539,7 +992,7 @@ function RunDetail({
             {run.status === 'approved' ? (
               <Button onClick={() => decide('paid')}>{t.hr.markPaid}</Button>
             ) : null}
-            <Button destructive onClick={() => decide('cancelled')}>
+            <Button variant="destructive" onClick={() => decide('cancelled')}>
               {t.hr.cancelRun}
             </Button>
           </div>
@@ -646,7 +1099,7 @@ export function AddToRun({
       />
 
       {components === null ? (
-        <Skeleton width="60%" />
+        <LegacySkeleton width="60%" />
       ) : components.length === 0 ? (
         // A school with no salary structure cannot be paid by this screen,
         // and saying so beats an empty list that looks like a bug.
@@ -765,7 +1218,7 @@ type LeaveState =
   /** A 403: the person is on a campus this role does not cover. */
   | { kind: 'outOfReach' };
 
-function Leave({ source }: { source: StaffSource }) {
+function Leave({ source, onChanged }: { source: StaffSource; onChanged: () => void }) {
   const { user } = useTenant();
   const t = useStrings();
   const [status, setStatus] = useState<LeaveStatus | null>('pending');
@@ -787,18 +1240,22 @@ function Leave({ source }: { source: StaffSource }) {
 
   useEffect(load, [load]);
 
-  const set = (id: string, next: LeaveState) =>
-    setStates((current) => ({ ...current, [id]: next }));
+  const set = (id: string, next: LeaveState) => setStates((current) => ({ ...current, [id]: next }));
 
   const decide = (request: LeaveRequest, verdict: LeaveVerdict, note: string) => {
     set(request.id, { kind: 'sending' });
     source
       .decideLeave(request.id, verdict, note || undefined)
       .then((updated) => {
-        setList((current) =>
-          current ? current.map((r) => (r.id === updated.id ? updated : r)) : current,
-        );
+        setList((current) => {
+          if (!current) return current;
+          // Leaving the Waiting filter: a decided request is no longer in it.
+          return status === 'pending'
+            ? current.filter((r) => r.id !== updated.id)
+            : current.map((r) => (r.id === updated.id ? updated : r));
+        });
         set(request.id, { kind: 'idle' });
+        onChanged();
       })
       .catch((error: unknown) => {
         const code = error instanceof StaffError ? error.status : 0;
@@ -817,73 +1274,125 @@ function Leave({ source }: { source: StaffSource }) {
       });
   };
 
+  const screenStatus = panelStatus({
+    t,
+    data: list,
+    failure,
+    roles: user.roles,
+    onRetry: load,
+    what: t.hr.leaveFailed,
+    empty: {
+      what: status === 'pending' ? t.hr.noLeavePending : t.hr.noLeaveAtAll,
+      action: t.hr.refresh,
+    },
+  });
+
+  const filters: { value: LeaveStatus | null; label: string }[] = [
+    { value: 'pending', label: t.hr.leavePending },
+    { value: 'approved', label: t.hr.leaveApproved },
+    { value: 'rejected', label: t.hr.leaveRejected },
+    { value: null, label: t.hr.leaveAll },
+  ];
+  void LEAVE_STATUSES;
+
   return (
-    <section className="hr-panel" aria-label={t.hr.tabLeave}>
-      <div className="hr-filters">
-        <Select
-          label={t.hr.statusFilter}
-          value={status ?? ''}
-          onChange={(next) => setStatus(next ? (next as LeaveStatus) : null)}
-          clearable
-          placeholder={t.hr.everyRequest}
-          options={LEAVE_STATUSES.map((value) => ({
-            value,
-            label: t.hr.leaveStatus[value] ?? value,
-          }))}
-        />
+    <section aria-label={t.hr.tabLeave} className="flex flex-col gap-[var(--ais-space-base)]">
+      <div
+        className="inline-flex w-fit gap-1 rounded-pill border border-border bg-card p-1 shadow-card"
+        role="group"
+        aria-label={t.hr.statusFilter}
+      >
+        {filters.map((f) => (
+          <button
+            key={f.label}
+            type="button"
+            aria-pressed={status === f.value}
+            onClick={() => setStatus(f.value)}
+            className={cn(
+              'h-8 rounded-pill px-4 text-meta font-semibold outline-none transition-colors',
+              'focus-visible:ring-2 focus-visible:ring-ring',
+              status === f.value
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            {f.label}
+          </button>
+        ))}
       </div>
 
-      <Screen
-        status={panelStatus({
-          t,
-          data: list,
-          failure,
-          roles: user.roles,
-          onRetry: load,
-          what: t.hr.leaveFailed,
-          empty: {
-            what: status === 'pending' ? t.hr.noLeavePending : t.hr.noLeaveAtAll,
-            action: t.hr.refresh,
-          },
-        })}
-        skeleton={
-          <div className="hr-leaves">
-            {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} height={48} />
+      {screenStatus.kind === 'empty' ? (
+        <EmptyState
+          tint={status === 'pending' ? 'green' : 'blue'}
+          icon={<CalendarDays />}
+          title={status === 'pending' ? t.hr.noLeaveTitle : t.hr.noLeaveTitleAll}
+          line={status === 'pending' ? t.hr.noLeavePending : t.hr.noLeaveAtAll}
+        />
+      ) : (
+        <Screen
+          status={screenStatus}
+          skeleton={
+            <div className="flex flex-col gap-3">
+              {Array.from({ length: 3 }, (_, i) => (
+                <Card key={i}>
+                  <LegacySkeleton height={56} />
+                </Card>
+              ))}
+            </div>
+          }
+        >
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {(list ?? []).map((request) => (
+              <li key={request.id}>
+                <LeaveRow
+                  request={request}
+                  state={states[request.id] ?? { kind: 'idle' }}
+                  t={t}
+                  onAsk={(verdict) => set(request.id, { kind: 'asking', verdict, note: '' })}
+                  onNote={(note) => {
+                    const current = states[request.id];
+                    if (current?.kind === 'asking') set(request.id, { ...current, note });
+                  }}
+                  onCancel={() => set(request.id, { kind: 'idle' })}
+                  onConfirm={(verdict, note) => decide(request, verdict, note)}
+                />
+              </li>
             ))}
-          </div>
-        }
-      >
-        <ul className="hr-leaves">
-          {(list ?? []).map((request) => (
-            <li key={request.id} className="hr-leave">
-              <LeaveRow
-                request={request}
-                state={states[request.id] ?? { kind: 'idle' }}
-                t={t}
-                onAsk={(verdict) => set(request.id, { kind: 'asking', verdict, note: '' })}
-                onNote={(note) => {
-                  const current = states[request.id];
-                  if (current?.kind === 'asking') set(request.id, { ...current, note });
-                }}
-                onCancel={() => set(request.id, { kind: 'idle' })}
-                onConfirm={(verdict, note) => decide(request, verdict, note)}
-              />
-            </li>
-          ))}
-        </ul>
-      </Screen>
+          </ul>
+        </Screen>
+      )}
     </section>
   );
 }
 
+/** A tint for the kind of leave: decoration by name, not a meaning. */
+function leaveTint(kind: string): 'blue' | 'rose' | 'green' | 'purple' | 'amber' {
+  const k = kind.toLowerCase();
+  if (k.includes('casual')) return 'blue';
+  if (k.includes('sick') || k.includes('medical')) return 'rose';
+  if (k.includes('earned') || k.includes('privilege')) return 'green';
+  if (k.includes('unpaid') || k.includes('loss')) return 'amber';
+  return 'purple';
+}
+
+const LEAVE_WASH: Record<ReturnType<typeof leaveTint>, string> = {
+  blue: 'bg-[var(--ais-tint-blue-bg)] text-[var(--ais-tint-blue-ink)]',
+  rose: 'bg-[var(--ais-tint-rose-bg)] text-[var(--ais-tint-rose-ink)]',
+  green: 'bg-[var(--ais-tint-green-bg)] text-[var(--ais-tint-green-ink)]',
+  amber: 'bg-[var(--ais-tint-amber-bg)] text-[var(--ais-tint-amber-ink)]',
+  purple: 'bg-[var(--ais-tint-purple-bg)] text-[var(--ais-tint-purple-ink)]',
+};
+
 /**
- * One leave request.
+ * One leave request, as a card.
  *
  * The dates are inclusive of both ends and the day count comes from the
  * server, which computes it - the fourteenth to the sixteenth is three
  * days, and a console that counted it itself could send two, which reaches
  * payroll as the wrong deduction.
+ *
+ * Approve is one press; Reject opens a dialog asking why, because a refusal
+ * with no reason is the one decision the requester will phone about.
  */
 export function LeaveRow({
   request,
@@ -902,92 +1411,116 @@ export function LeaveRow({
   onCancel: () => void;
   onConfirm: (verdict: LeaveVerdict, note: string) => void;
 }) {
-  return (
-    <article className="hr-leave-row" data-state={state.kind}>
-      <div className="hr-leave-what">
-        <span className="ais-type-row-title">{request.staffName}</span>
-        <span className="ais-type-meta">
-          {t.hr.leaveDates(request.startsOn, request.endsOn, request.days)} · {request.leaveType}
-        </span>
-        {request.reason ? <p className="hr-leave-why ais-type-body">{request.reason}</p> : null}
-        {request.decisionNote ? (
-          <p className="hr-leave-note ais-type-meta">{request.decisionNote}</p>
-        ) : null}
-      </div>
+  const pending = request.status === 'pending';
+  const tone = request.status === 'approved' ? 'paid' : request.status === 'rejected' ? 'highRisk' : 'pending';
+  const rejecting = state.kind === 'asking' && state.verdict === 'rejected' ? state : null;
 
-      <div className="hr-leave-act">
-        {request.status !== 'pending' ? (
-          <Pill tone={request.status === 'approved' ? 'paid' : 'skipped'}>
-            {t.hr.leaveStatus[request.status] ?? request.status}
-          </Pill>
-        ) : state.kind === 'asking' ? (
-          <form
-            className="hr-leave-ask"
-            onSubmit={(e) => {
-              e.preventDefault();
-              onConfirm(state.verdict, state.note.trim());
-            }}
+  return (
+    <Card
+      className="flex flex-wrap items-start gap-x-4 gap-y-3"
+      data-state={state.kind}
+      role="article"
+    >
+      <Avatar name={request.staffName} size="lg" />
+
+      <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="ais-type-row-title">{request.staffName}</span>
+          <span
+            className={cn(
+              'inline-flex items-center rounded-pill px-2.5 py-0.5 text-meta font-semibold',
+              LEAVE_WASH[leaveTint(request.leaveType)],
+            )}
           >
-            <label className="hr-leave-note-field">
-              <span className="ais-type-meta">{t.hr.noteOptional}</span>
-              <textarea
-                className="hr-leave-input ais-type-body"
-                rows={2}
-                value={state.note}
-                onChange={(e) => onNote(e.target.value)}
-                autoFocus
-              />
-            </label>
-            <div className="hr-leave-buttons">
-              <Button type="submit" destructive={state.verdict === 'rejected'}>
-                {state.verdict === 'approved' ? t.hr.confirmApprove : t.hr.confirmReject}
-              </Button>
-              <Button variant="secondary" onClick={onCancel}>
-                {t.hr.cancel}
-              </Button>
-            </div>
-          </form>
-        ) : state.kind === 'sending' ? (
-          <span className="ais-type-meta" role="status">
-            {t.hr.deciding}
+            {request.leaveType}
           </span>
-        ) : state.kind === 'outOfReach' ? (
+          <Badge tone={tone}>{t.hr.leaveStatus[request.status] ?? request.status}</Badge>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+          <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+          <span className="ais-type-meta">{leaveRange(request)}</span>
+          <span className="rounded-chip bg-muted px-2 py-0.5 text-meta font-semibold text-foreground">
+            {t.hr.daysChip(request.days)}
+          </span>
+        </div>
+        {request.reason ? <p className="ais-type-body m-0 text-muted-foreground">{request.reason}</p> : null}
+        {request.decisionNote ? (
+          <p className="hr-leave-note ais-type-meta m-0 text-muted-foreground">{request.decisionNote}</p>
+        ) : null}
+        {state.kind === 'clash' || state.kind === 'failed' ? (
+          <span className="hr-refused ais-type-meta text-destructive" role="status">
+            {state.kind === 'clash' ? t.hr.leaveClash : t.hr.decisionFailed}
+          </span>
+        ) : null}
+        {state.kind === 'outOfReach' ? (
           /*
            * Not offered again. Unlike a clash, pressing approve a second time
            * asks the same question of the same grants and gets the same 403;
            * what changes the answer is the principal widening the role.
            */
-          <span className="hr-refused ais-type-meta" role="status">
+          <span className="hr-refused ais-type-meta text-destructive" role="status">
             {t.hr.outOfReach}
           </span>
-        ) : (
-          /*
-           * Refused, and still a live request.
-           *
-           * The clash is the exclusion constraint in words - not "something
-           * went wrong", because the reader needs to know their approval
-           * did not happen and why. But the request is still pending and
-           * rejecting it is still open to them, so the buttons come back
-           * under the message. A row that only said "no" would be a dead
-           * end somebody has to reload the page to escape.
-           */
-          <div className="hr-leave-decide">
-            {state.kind === 'clash' || state.kind === 'failed' ? (
-              <span className="hr-refused ais-type-meta" role="status">
-                {state.kind === 'clash' ? t.hr.leaveClash : t.hr.decisionFailed}
-              </span>
-            ) : null}
-            <div className="hr-leave-buttons">
-              <Button onClick={() => onAsk('approved')}>{t.hr.approve}</Button>
-              <Button destructive onClick={() => onAsk('rejected')}>
-                {t.hr.reject}
-              </Button>
-            </div>
-          </div>
-        )}
+        ) : null}
       </div>
-    </article>
+
+      {pending && state.kind === 'sending' ? (
+        <span className="ais-type-meta self-center text-muted-foreground" role="status">
+          {t.hr.deciding}
+        </span>
+      ) : pending && state.kind !== 'outOfReach' ? (
+        <div className="flex items-center gap-2 self-center">
+          <Button size="sm" onClick={() => onConfirm('approved', '')}>
+            <Check aria-hidden="true" />
+            {t.hr.approve}
+          </Button>
+          <Button size="sm" variant="destructive" onClick={() => onAsk('rejected')}>
+            <X aria-hidden="true" />
+            {t.hr.reject}
+          </Button>
+        </div>
+      ) : null}
+
+      <Dialog open={rejecting !== null} onOpenChange={(next) => (next ? undefined : onCancel())}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t.hr.rejectTitle(request.staffName)}</DialogTitle>
+            <DialogDescription>{leaveRange(request)}</DialogDescription>
+          </DialogHeader>
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (rejecting && rejecting.note.trim()) onConfirm('rejected', rejecting.note.trim());
+            }}
+          >
+            <Field label={t.hr.rejectReason}>
+              <Textarea
+                rows={3}
+                value={rejecting?.note ?? ''}
+                onChange={(e) => onNote(e.target.value)}
+                maxLength={300}
+                autoFocus
+              />
+            </Field>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={onCancel}>
+                {t.hr.cancel}
+              </Button>
+              <Button type="submit" variant="destructive" disabled={!rejecting?.note.trim()}>
+                {t.hr.confirmReject}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </Card>
   );
+}
+
+/** '2026-05-04 to 2026-05-06', or the one day when it is one. */
+function leaveRange(r: LeaveRequest): string {
+  return r.days === 1 || r.startsOn === r.endsOn ? r.startsOn : `${r.startsOn} to ${r.endsOn}`;
 }
 
 // --------------------------------------------------------------- the states

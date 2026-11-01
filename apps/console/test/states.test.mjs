@@ -17,11 +17,9 @@ import { createElement as h } from 'react';
  * that the refusal copy names the role and the module. The record that counts
  * is written by the API when it refuses, not by the browser.
  */
-const { Screen } = await import('../dist-test/components/Screen.js');
-const { EmptyState, ErrorState, NoPermissionState, OfflineBanner, TraceId } = await import(
-  '../dist-test/components/ScreenState.js'
-);
-const { SkeletonRow } = await import('../dist-test/components/Skeleton.js');
+const { Screen, EmptyPanel: EmptyState, ErrorState, NoPermissionState, OfflineBanner, TraceId } =
+  await import('../dist-test/ui/screen.js');
+const { SkeletonRow } = await import('../dist-test/ui/skeleton.js');
 
 const skeleton = h(SkeletonRow, null);
 const screen = (status, extra = {}) =>
@@ -53,7 +51,7 @@ test('empty says what belongs here and offers exactly one primary action', () =>
   assert.match(html, /No students in 9-B yet/);
   assert.match(html, /Add a student/);
   // One primary. Two primaries is no primary, and the person is new here.
-  assert.equal((html.match(/btn--primary/g) ?? []).length, 1);
+  assert.equal((html.match(/data-variant="default"/g) ?? []).length, 1);
   assert.match(html, /data-state="empty"/);
 });
 
@@ -71,8 +69,8 @@ test('an import path is offered only where one exists, and never as the primary'
     }),
   );
   assert.match(with_, /Import from a spreadsheet/);
-  assert.equal((with_.match(/btn--primary/g) ?? []).length, 1, 'the import is not a second primary');
-  assert.match(with_, /btn--secondary/);
+  assert.equal((with_.match(/data-variant="default"/g) ?? []).length, 1, 'the import is not a second primary');
+  assert.match(with_, /data-variant="secondary"/);
 });
 
 // --------------------------------------------- the frame the four share
@@ -102,18 +100,25 @@ test('a state is not a card, because it is always inside one', () => {
    * border and `max-width: 560px`, an empty queue drew a box inside an
    * identical box, left-aligned, with half the panel empty beside it.
    *
-   * Asserted on the class rather than the CSS: `.state` is the hook the
-   * stylesheet hangs the centred, borderless, full-width layout on, and
-   * the mark must not be the old tinted square with a character in it.
+   * Asserted on the frame's own classes: full width, centred, and no
+   * border, ground, radius or shadow of its own - and the mark must not be
+   * the old tinted square with a character in it.
    */
   const html = renderToStaticMarkup(
     h(EmptyState, { what: 'Nothing is waiting on you.', action: 'Check again' }),
   );
-  assert.match(html, /class="state state--empty"/);
+  const frame = /<section data-state="empty" class="([^"]*)"/.exec(html)?.[1];
+  assert.ok(frame, 'the empty state is a section marked empty');
+  assert.match(frame, /\bw-full\b/);
+  assert.match(frame, /\btext-center\b/);
+  for (const card of [/\bborder\b/, /\bbg-card\b/, /\brounded-card\b/, /\bshadow-card\b/, /max-w-/]) {
+    assert.ok(!card.test(frame), `the state draws a card of its own: ${card}`);
+  }
   // The mark is drawn, not typed. A "+" on a green square is what every
   // piece of software uses for "add one", so a status read as a button
   // offering to create an approval.
-  assert.match(html, /class="state-mark"/);
+  assert.match(html, /data-slot="state-mark"/);
+  assert.match(html, /\brounded-pill\b/, 'the mark is a circle, not the shape of a button');
   assert.match(html, /<svg/);
   assert.ok(!/>\+</.test(html), 'the empty mark is a plus again');
 });
@@ -139,7 +144,7 @@ test('offline is a banner over content that stays readable', () => {
   assert.match(html, /nineteen students/, 'content survives going offline');
   assert.match(html, /Offline\. Showing what we had at 14:32\./);
   // Above the content, not below it.
-  assert.ok(html.indexOf('banner--offline') < html.indexOf('nineteen students'));
+  assert.ok(html.indexOf('data-state="offline"') < html.indexOf('nineteen students'));
 });
 
 test('the banner counts the writes waiting on the device', () => {
@@ -203,7 +208,8 @@ test('the trace id is on the screen as text, not only behind a copy button', () 
   // A browser with no clipboard, or a page served over plain http, still has
   // to let somebody read the id out.
   const html = renderToStaticMarkup(h(TraceId, { value: 'trc_01J8XQ' }));
-  assert.match(html, /<code class="trace-id">trc_01J8XQ<\/code>/);
+  assert.match(html, /<code[^>]*>trc_01J8XQ<\/code>/);
+  assert.match(html, /<code[^>]*select-all/, 'one press selects the whole id');
   assert.match(html, /Copy trace id/);
 });
 
@@ -268,6 +274,6 @@ test('a state nobody wrote a face for fails loudly rather than rendering nothing
 test('ready shows the screen and nothing else', () => {
   const html = screen({ kind: 'ready' });
   assert.match(html, /nineteen students/);
-  assert.ok(!html.includes('class="state'));
-  assert.ok(!html.includes('banner'));
+  assert.ok(!html.includes('data-state='));
+  assert.ok(!/Offline/.test(html));
 });

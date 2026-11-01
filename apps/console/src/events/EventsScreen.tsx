@@ -1,7 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { CalendarCheck, CalendarDays, CalendarX, FileText, Plus, Sun } from 'lucide-react';
+import {
+  Badge,
+  Button,
+  Card,
+  CardDescription,
+  CardTitle,
+  DatePicker,
+  Input,
+  Label,
+  Select,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  StatCard,
+  StatRow,
+  tintSolid,
+  tintWash,
+} from '../ui/index.js';
+import type { Tint } from '../ui/index.js';
+import { MonthCalendar } from './MonthCalendar.js';
 import { cn } from '../lib/cn.js';
 import { GoLink } from '../lib/go.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -11,6 +32,7 @@ import type { Strings } from '../i18n/strings.js';
 import { dayLabel, monthLabel } from '../calendar/calendar.js';
 import {
   STATUS_TONE,
+  chipsFor,
   classesAt,
   daysBetween,
   draftOf,
@@ -19,7 +41,6 @@ import {
   formFromEvent,
   formProblem,
   holidaysOn,
-  monthGrid,
   monthOf,
   monthWindow,
   patchOf,
@@ -52,10 +73,6 @@ const MODULE = 'events';
 /** The calendar's holidays are written under attendance. */
 const HOLIDAY_MODULE = 'attendance';
 const ease = [0.22, 1, 0.36, 1] as const;
-const CHIPS_PER_DAY = 2;
-
-const selectClass =
-  'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground disabled:opacity-60';
 
 export function isOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -141,6 +158,8 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
   const [editing, setEditing] = useState<Editing>(null);
   const [holidayOpen, setHolidayOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The day whose list the side panel shows. Today when it is in the month shown. */
+  const [pickedDay, setPickedDay] = useState<string | null>(null);
 
   const asked = useRef(month);
   asked.current = month;
@@ -214,6 +233,9 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
     };
   }, [snapshot, campusId]);
 
+  const selectedDay = pickedDay && monthOf(pickedDay) === month ? pickedDay : monthOf(now) === month ? now : null;
+  const setSelectedDay = (day: string): void => setPickedDay(day);
+
   const campusName = (id: string): string => snapshot?.campuses.find((c) => c.id === id)?.name ?? '';
 
   return (
@@ -249,95 +271,140 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
 
             <Tally events={shown.events} holidays={shown.holidays} t={t} />
 
-            <Card pad="default" className="flex flex-col gap-3" data-panel="month">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    aria-label={t.events.previousMonth}
-                    data-action="month-previous"
-                    onClick={() => goTo(shiftMonth(month, -1))}
-                  >
-                    ‹
-                  </Button>
-                  <CardTitle className="min-w-[10ch] text-center" data-part="month-label">
-                    {monthLabel(month, locale)}
-                  </CardTitle>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    aria-label={t.events.nextMonth}
-                    data-action="month-next"
-                    onClick={() => goTo(shiftMonth(month, 1))}
-                  >
-                    ›
-                  </Button>
-                  {month !== monthOf(now) ? (
-                    <Button size="sm" variant="ghost" data-action="month-today" onClick={() => goTo(monthOf(now))}>
-                      {t.events.thisMonth}
+            <div className="grid gap-[var(--ais-space-base)] xl:grid-cols-[minmax(0,1fr)_22rem]">
+              <Card pad="default" className="flex min-w-0 flex-col gap-3" data-panel="month">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={t.events.previousMonth}
+                      data-action="month-previous"
+                      onClick={() => goTo(shiftMonth(month, -1))}
+                    >
+                      ‹
                     </Button>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-end gap-3">
-                  {snapshot.campuses.length > 1 ? (
-                    <div className="flex min-w-[200px] flex-col gap-1.5">
-                      <Label htmlFor="events-campus">{t.events.campus}</Label>
-                      <select
-                        id="events-campus"
-                        className={selectClass}
-                        value={campusId}
-                        onChange={(e) => setCampusId(e.target.value)}
-                      >
-                        <option value="">{t.events.allCampuses}</option>
-                        {snapshot.campuses.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  ) : null}
-                  {write ? (
-                    <div className="flex gap-2">
-                      <Button size="sm" data-action="new-event" onClick={() => { setHolidayOpen(false); setEditing({ mode: 'new' }); }}>
-                        {t.events.newEvent}
+                    <CardTitle className="min-w-[10ch] text-center" data-part="month-label">
+                      {monthLabel(month, locale)}
+                    </CardTitle>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={t.events.nextMonth}
+                      data-action="month-next"
+                      onClick={() => goTo(shiftMonth(month, 1))}
+                    >
+                      ›
+                    </Button>
+                    {month !== monthOf(now) ? (
+                      <Button size="sm" variant="ghost" data-action="month-today" onClick={() => goTo(monthOf(now))}>
+                        {t.events.thisMonth}
                       </Button>
-                      {mayHoliday ? (
-                        <Button size="sm" variant="secondary" data-action="add-holiday" onClick={() => { setEditing(null); setHolidayOpen(true); }}>
-                          {t.events.addHoliday}
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {snapshot.campuses.length > 1 ? (
+                      <Select
+                        label={t.events.campus}
+                        className="w-[11rem]"
+                        value={campusId}
+                        onChange={setCampusId}
+                        placeholder={t.events.allCampuses}
+                        clearable
+                        options={snapshot.campuses.map((c) => ({ value: c.id, label: c.name }))}
+                      />
+                    ) : null}
+                    {write ? (
+                      <>
+                        <Button
+                          size="sm"
+                          data-action="new-event"
+                          onClick={() => {
+                            setHolidayOpen(false);
+                            setEditing({ mode: 'new' });
+                          }}
+                        >
+                          <Plus aria-hidden="true" />
+                          {t.events.newEvent}
                         </Button>
-                      ) : null}
-                    </div>
-                  ) : null}
+                        {mayHoliday ? (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            data-action="add-holiday"
+                            onClick={() => {
+                              setEditing(null);
+                              setHolidayOpen(true);
+                            }}
+                          >
+                            <Sun aria-hidden="true" />
+                            {t.events.addHoliday}
+                          </Button>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
 
-              <MonthGrid
-                month={month}
-                today={now}
+                <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-meta text-muted-foreground" data-part="legend">
+                  {LEGEND.map((l) => (
+                    <li key={l.key} className="flex items-center gap-1.5">
+                      <span aria-hidden="true" className={cn('size-2.5 rounded-full', tintSolid({ tint: l.tint }))} />
+                      {l.label(t)}
+                    </li>
+                  ))}
+                </ul>
+
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={month}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.16, ease }}
+                  >
+                    <MonthCalendar
+                      month={month}
+                      today={now}
+                      selected={selectedDay}
+                      onSelect={setSelectedDay}
+                      chipsOn={(day) => chipsFor(shown.events, shown.holidays, day)}
+                      locale={locale}
+                      moreLabel={t.calendarsUi.moreChips}
+                    />
+                  </motion.div>
+                </AnimatePresence>
+              </Card>
+
+              <DayPanel
+                day={selectedDay}
                 events={shown.events}
                 holidays={shown.holidays}
                 t={t}
+                locale={locale}
+                campusName={snapshot.campuses.length > 1 ? campusName : () => ''}
+                onAdd={
+                  write
+                    ? () => {
+                        setHolidayOpen(false);
+                        setEditing({ mode: 'new' });
+                      }
+                    : null
+                }
               />
-            </Card>
+            </div>
 
-            <AnimatePresence initial={false}>
-              {write && editing ? (
-                <motion.div
-                  key={editing.mode === 'edit' ? `edit-${editing.event.id}` : 'new'}
-                  className="overflow-hidden"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.2, ease }}
-                >
+            <Sheet open={write && editing !== null} onOpenChange={(open) => (open ? undefined : setEditing(null))}>
+              <SheetContent aria-describedby={undefined}>
+                {editing ? (
                   <EventFormCard
+                    key={editing.mode === 'edit' ? `edit-${editing.event.id}` : 'new'}
                     editing={editing}
                     snapshot={snapshot}
                     defaultCampus={campusId || snapshot.campuses[0]?.id || ''}
-                    today={now}
+                    today={selectedDay ?? now}
                     t={t}
+                    locale={locale}
                     source={source}
                     onClose={() => setEditing(null)}
                     onSaved={(event) => {
@@ -345,32 +412,26 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
                       changed(t.events.saved(event.title));
                     }}
                   />
-                </motion.div>
-              ) : null}
-              {write && mayHoliday && holidayOpen ? (
-                <motion.div
-                  key="holiday"
-                  className="overflow-hidden"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.2, ease }}
-                >
-                  <HolidayFormCard
-                    snapshot={snapshot}
-                    defaultCampus={campusId || snapshot.campuses[0]?.id || ''}
-                    today={now}
-                    t={t}
-                    source={source}
-                    onClose={() => setHolidayOpen(false)}
-                    onAdded={(entry) => {
-                      setHolidayOpen(false);
-                      changed(t.events.holidayForm.added(entry.title));
-                    }}
-                  />
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+                ) : null}
+              </SheetContent>
+            </Sheet>
+            <Sheet open={write && mayHoliday && holidayOpen} onOpenChange={(open) => (open ? undefined : setHolidayOpen(false))}>
+              <SheetContent aria-describedby={undefined}>
+                <HolidayFormCard
+                  snapshot={snapshot}
+                  defaultCampus={campusId || snapshot.campuses[0]?.id || ''}
+                  today={selectedDay ?? now}
+                  t={t}
+                  locale={locale}
+                  source={source}
+                  onClose={() => setHolidayOpen(false)}
+                  onAdded={(entry) => {
+                    setHolidayOpen(false);
+                    changed(t.events.holidayForm.added(entry.title));
+                  }}
+                />
+              </SheetContent>
+            </Sheet>
 
             <Card pad="default" className="flex flex-col gap-3" data-panel="agenda">
               <div>
@@ -465,116 +526,145 @@ function EventsSkeleton() {
   );
 }
 
+/** The colour key under the month: what each chip colour means. */
+const LEGEND: { key: string; tint: Tint; label: (t: Strings) => string }[] = [
+  { key: 'event', tint: 'blue', label: (t) => t.calendarsUi.legend.event },
+  { key: 'draft', tint: 'amber', label: (t) => t.events.status.draft },
+  { key: 'holiday', tint: 'green', label: (t) => t.calendarsUi.legend.holiday },
+  { key: 'closure', tint: 'rose', label: (t) => t.calendarsUi.legend.closure },
+  { key: 'exam', tint: 'purple', label: (t) => t.calendarsUi.legend.exam },
+];
+
+/** Real counts for the visible month and campus: what the API returned, never a placeholder. */
 function Tally({ events, holidays, t }: { events: readonly SchoolEvent[]; holidays: readonly CalendarEntry[]; t: Strings }) {
   const n = tally(events);
-  const cells: { key: string; label: string; value: number }[] = [
-    { key: 'published', label: t.events.tally.published, value: n.published },
-    { key: 'draft', label: t.events.tally.draft, value: n.draft },
-    { key: 'cancelled', label: t.events.tally.cancelled, value: n.cancelled },
-    { key: 'holidays', label: t.events.tally.holidays, value: holidays.filter((h) => h.schoolClosed).length },
+  const cells: { key: string; label: string; value: number; tint: Tint; icon: React.ReactNode }[] = [
+    { key: 'published', label: t.events.tally.published, value: n.published, tint: 'green', icon: <CalendarCheck /> },
+    { key: 'draft', label: t.events.tally.draft, value: n.draft, tint: 'amber', icon: <FileText /> },
+    { key: 'cancelled', label: t.events.tally.cancelled, value: n.cancelled, tint: 'rose', icon: <CalendarX /> },
+    { key: 'holidays', label: t.events.tally.holidays, value: holidays.filter((h) => h.schoolClosed).length, tint: 'purple', icon: <Sun /> },
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-part="tally">
+    <div data-part="tally">
+    <StatRow>
       {cells.map((c) => (
-        <Card key={c.key} pad="default" className="flex flex-col gap-1" data-stat={c.key}>
-          <span className="text-meta text-muted-foreground">{c.label}</span>
-          <span className="text-page-title font-extrabold" data-part="value">
-            {c.value.toLocaleString('en-IN')}
-          </span>
-        </Card>
+        <div key={c.key} data-stat={c.key} className="min-w-0">
+          <StatCard label={c.label} value={c.value.toLocaleString('en-IN')} icon={c.icon} tint={c.tint} />
+        </div>
       ))}
+    </StatRow>
     </div>
   );
 }
 
-/** The month as weeks, each day with what is on it. Chips are a glance; the agenda below acts. */
-function MonthGrid({
-  month,
-  today,
+/** One row in the side panel: an icon tile, what it is, when and for whom, and its status. */
+function DayItem({
+  tint,
+  icon,
+  title,
+  lines,
+  badge,
+  struck = false,
+  id,
+}: {
+  tint: Tint;
+  icon: React.ReactNode;
+  title: string;
+  lines: readonly (string | null)[];
+  badge: React.ReactNode;
+  struck?: boolean;
+  id: string;
+}) {
+  return (
+    <li className="flex items-start gap-3 rounded-inner border border-border bg-card p-3" data-day-item={id}>
+      <span
+        aria-hidden="true"
+        className={cn('flex size-10 shrink-0 items-center justify-center rounded-inner [&_svg]:size-5', tintWash({ tint }))}
+      >
+        {icon}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className={cn('text-row-title font-semibold', struck && 'line-through')}>{title}</span>
+        {lines.map((line, i) => (line ? (
+          <span key={i} className="text-meta text-muted-foreground">
+            {line}
+          </span>
+        ) : null))}
+      </span>
+      {badge}
+    </li>
+  );
+}
+
+/** The chosen day's events and holidays beside the month. */
+function DayPanel({
+  day,
   events,
   holidays,
   t,
+  locale,
+  campusName,
+  onAdd,
 }: {
-  month: string;
-  today: string;
+  day: string | null;
   events: readonly SchoolEvent[];
   holidays: readonly CalendarEntry[];
   t: Strings;
+  locale: string;
+  campusName: (id: string) => string;
+  onAdd: (() => void) | null;
 }) {
-  const weeks = useMemo(() => monthGrid(month), [month]);
+  const on = day ? eventsOn(events, day) : [];
+  const off = day ? holidaysOn(holidays, day) : [];
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={month}
-        initial={{ opacity: 0, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.16, ease }}
-        className="overflow-x-auto"
-        data-part="grid"
-        role="grid"
-        aria-label={t.events.gridLabel}
-      >
-        <div className="grid min-w-[640px] grid-cols-7 gap-px rounded-inner border border-border bg-border" role="row">
-          {t.events.weekdays.map((w) => (
-            <div key={w} className="bg-card px-2 py-1 text-meta font-semibold text-muted-foreground" role="columnheader">
-              {w}
-            </div>
-          ))}
-          {weeks.flat().map(({ day, inMonth }) => {
-            const dayEvents = inMonth ? eventsOn(events, day) : [];
-            const off = inMonth ? holidaysOn(holidays, day) : [];
-            const chips = [
-              ...off.map((h) => ({ key: `h-${h.id}`, label: h.title, kind: 'holiday' as const, closed: h.schoolClosed })),
-              ...dayEvents.map((e) => ({ key: `e-${e.id}`, label: e.title, kind: 'event' as const, status: e.status })),
-            ];
-            const hidden = Math.max(0, chips.length - CHIPS_PER_DAY);
-            return (
-              <div
-                key={day}
-                role="gridcell"
-                className={cn(
-                  'flex min-h-[84px] flex-col gap-1 bg-card px-2 py-1',
-                  !inMonth && 'bg-[var(--ais-state-loading-bg)] opacity-60',
-                  off.some((h) => h.schoolClosed) && 'bg-[var(--ais-pill-high-risk-bg)]',
-                )}
-                data-day={day}
-                data-in-month={inMonth ? 'true' : 'false'}
-                data-today={day === today ? 'true' : 'false'}
-              >
-                <span className={cn('text-meta', day === today ? 'font-extrabold text-foreground' : 'text-muted-foreground')}>
-                  {Number(day.slice(8))}
-                </span>
-                {chips.slice(0, CHIPS_PER_DAY).map((chip) => (
-                  <span
-                    key={chip.key}
-                    className={cn(
-                      'truncate rounded-inner px-1.5 py-0.5 text-meta',
-                      chip.kind === 'holiday'
-                        ? 'bg-[var(--ais-pill-read-bg)] text-[var(--ais-pill-read-ink)]'
-                        : chip.status === 'published'
-                          ? 'bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]'
-                          : chip.status === 'draft'
-                            ? 'bg-[var(--ais-pill-pending-bg)] text-[var(--ais-pill-pending-ink)]'
-                            : 'bg-[var(--ais-pill-skipped-bg)] text-[var(--ais-pill-skipped-ink)] line-through',
-                    )}
-                    title={chip.label}
-                    data-chip={chip.kind}
-                  >
-                    {chip.label}
-                  </span>
-                ))}
-                {hidden > 0 ? (
-                  <span className="text-meta text-muted-foreground" data-part="more">
-                    {t.events.moreOnDay(hidden)}
-                  </span>
-                ) : null}
-              </div>
-            );
-          })}
+    <Card pad="default" className="flex min-w-0 flex-col gap-3 self-start" data-panel="day">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <CardTitle>{t.calendarsUi.dayPanel}</CardTitle>
+          <CardDescription data-part="day-label">
+            {day ? new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`)) : t.calendarsUi.pickDay}
+          </CardDescription>
         </div>
-      </motion.div>
-    </AnimatePresence>
+        {day && onAdd ? (
+          <Button size="sm" variant="secondary" onClick={onAdd} data-action="add-on-day" aria-label={t.calendarsUi.addOnDay}>
+            <Plus aria-hidden="true" />
+          </Button>
+        ) : null}
+      </div>
+      {day && on.length === 0 && off.length === 0 ? (
+        <p className="m-0 text-body text-muted-foreground" data-part="nothing-on-day">
+          {t.calendarsUi.nothingOnDay}
+        </p>
+      ) : null}
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {off.map((h) => (
+          <DayItem
+            key={h.id}
+            id={h.id}
+            tint={h.kind === 'exam' ? 'purple' : h.kind === 'non_working' ? 'rose' : 'green'}
+            icon={<Sun />}
+            title={h.title}
+            lines={[campusName(h.branchId) || null, h.schoolClosed ? t.events.closedDay : null]}
+            badge={<Badge tone={h.schoolClosed ? 'highRisk' : 'read'}>{t.events.holidayKinds[h.kind]}</Badge>}
+          />
+        ))}
+        {on.map((e) => (
+          <DayItem
+            key={e.id}
+            id={e.id}
+            tint={e.status === 'published' ? 'blue' : e.status === 'draft' ? 'amber' : 'rose'}
+            icon={<CalendarDays />}
+            title={e.title}
+            struck={e.status === 'cancelled'}
+            lines={[
+              `${timeSpan(e) ?? t.events.allDay}${e.location ? ` · ${t.events.locationAt(e.location)}` : ''}`,
+              `${t.events.audienceFor(e.audience.label ?? t.events.wholeCampus)}${campusName(e.branchId) ? ` · ${campusName(e.branchId)}` : ''}`,
+            ]}
+            badge={<Badge tone={STATUS_TONE[e.status]}>{t.events.status[e.status]}</Badge>}
+          />
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -778,6 +868,7 @@ function EventFormCard({
   defaultCampus,
   today,
   t,
+  locale,
   source,
   onClose,
   onSaved,
@@ -787,6 +878,7 @@ function EventFormCard({
   defaultCampus: string;
   today: string;
   t: Strings;
+  locale: string;
   source: EventsSource;
   onClose: () => void;
   onSaved: (event: SchoolEvent) => void;
@@ -834,9 +926,9 @@ function EventFormCard({
   };
 
   return (
-    <Card pad="default" className="flex flex-col gap-3" data-panel="event-form">
+    <div className="flex flex-col gap-3" data-panel="event-form">
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         data-form="event"
         data-mode={editing.mode}
         noValidate
@@ -845,7 +937,8 @@ function EventFormCard({
           submit();
         }}
       >
-        <CardTitle>{isNew ? t.events.form.newTitle : t.events.form.editTitle}</CardTitle>
+        <SheetTitle>{isNew ? t.events.form.newTitle : t.events.form.editTitle}</SheetTitle>
+        <SheetDescription className="sr-only">{t.events.lead}</SheetDescription>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="flex flex-col gap-1.5 md:col-span-2">
             <Label htmlFor="event-title">{t.events.form.eventTitle}</Label>
@@ -854,22 +947,16 @@ function EventFormCard({
           {isNew && snapshot.campuses.length > 1 ? (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="event-campus">{t.events.form.campus}</Label>
-              <select
-                id="event-campus"
-                className={selectClass}
+              <Select
+                label={t.events.form.campus}
                 value={form.branchId}
-                onChange={(e) => {
+                onChange={(next) => {
                   // The classes belong to a campus: a choice made at another is not a choice here.
-                  setForm((f) => ({ ...f, branchId: e.target.value, audience: 'campus', classId: '', sectionId: '' }));
+                  setForm((f) => ({ ...f, branchId: next, audience: 'campus', classId: '', sectionId: '' }));
                   setProblem(null);
                 }}
-              >
-                {snapshot.campuses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                options={snapshot.campuses.map((c) => ({ value: c.id, label: c.name }))}
+              />
             </div>
           ) : null}
           <div className="flex flex-col gap-1.5">
@@ -882,11 +969,11 @@ function EventFormCard({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="event-starts-on">{t.events.form.startsOn}</Label>
-            <Input id="event-starts-on" type="date" value={form.startsOn} onChange={(e) => set('startsOn', e.target.value)} />
+            <DatePicker id="event-starts-on" label={t.events.form.startsOn} locale={locale} placeholder={t.calendarsUi.pickDate} value={form.startsOn} onChange={(day) => set('startsOn', day)} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="event-ends-on">{t.events.form.endsOn}</Label>
-            <Input id="event-ends-on" type="date" value={form.endsOn} onChange={(e) => set('endsOn', e.target.value)} />
+            <DatePicker id="event-ends-on" label={t.events.form.endsOn} locale={locale} placeholder={t.calendarsUi.pickDate} clearLabel={t.calendarsUi.clearDate} value={form.endsOn} onChange={(day) => set('endsOn', day)} />
             <span className="text-meta text-muted-foreground">{t.events.form.endsHint}</span>
           </div>
           <div className="flex flex-col gap-1.5">
@@ -926,27 +1013,25 @@ function EventFormCard({
           {form.audience === 'class' ? (
             <div className="flex max-w-[320px] flex-col gap-1.5">
               <Label htmlFor="event-class">{t.events.form.classLabel}</Label>
-              <select id="event-class" className={selectClass} value={form.classId} onChange={(e) => set('classId', e.target.value)}>
-                <option value="">{t.events.form.pickClass}</option>
-                {classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <Select
+                label={t.events.form.classLabel}
+                value={form.classId}
+                onChange={(next) => set('classId', next)}
+                placeholder={t.events.form.pickClass}
+                options={classes.map((c) => ({ value: c.id, label: c.name }))}
+              />
             </div>
           ) : null}
           {form.audience === 'section' ? (
             <div className="flex max-w-[320px] flex-col gap-1.5">
               <Label htmlFor="event-section">{t.events.form.sectionLabel}</Label>
-              <select id="event-section" className={selectClass} value={form.sectionId} onChange={(e) => set('sectionId', e.target.value)}>
-                <option value="">{t.events.form.pickSection}</option>
-                {sections.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
+              <Select
+                label={t.events.form.sectionLabel}
+                value={form.sectionId}
+                onChange={(next) => set('sectionId', next)}
+                placeholder={t.events.form.pickSection}
+                options={sections.map((x) => ({ value: x.id, label: x.label }))}
+              />
             </div>
           ) : null}
         </fieldset>
@@ -970,7 +1055,7 @@ function EventFormCard({
           </Button>
         </div>
       </form>
-    </Card>
+    </div>
   );
 }
 
@@ -980,6 +1065,7 @@ function HolidayFormCard({
   defaultCampus,
   today,
   t,
+  locale,
   source,
   onClose,
   onAdded,
@@ -988,6 +1074,7 @@ function HolidayFormCard({
   defaultCampus: string;
   today: string;
   t: Strings;
+  locale: string;
   source: EventsSource;
   onClose: () => void;
   onAdded: (entry: CalendarEntry) => void;
@@ -1042,9 +1129,9 @@ function HolidayFormCard({
   };
 
   return (
-    <Card pad="default" className="flex flex-col gap-3" data-panel="holiday-form">
+    <div className="flex flex-col gap-3" data-panel="holiday-form">
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         data-form="holiday"
         noValidate
         onSubmit={(e) => {
@@ -1053,27 +1140,31 @@ function HolidayFormCard({
         }}
       >
         <div>
-          <CardTitle>{t.events.holidayForm.title}</CardTitle>
-          <CardDescription>{t.events.holidayForm.lead}</CardDescription>
+          <SheetTitle>{t.events.holidayForm.title}</SheetTitle>
+          <SheetDescription>{t.events.holidayForm.lead}</SheetDescription>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="holiday-kind">{t.events.holidayForm.kind}</Label>
-            <select id="holiday-kind" className={selectClass} value={kind} onChange={(e) => setKind(e.target.value as 'holiday' | 'non_working')}>
-              <option value="holiday">{t.events.holidayKinds.holiday}</option>
-              <option value="non_working">{t.events.holidayKinds.non_working}</option>
-            </select>
+            <Select
+              label={t.events.holidayForm.kind}
+              value={kind}
+              onChange={(next) => setKind(next as 'holiday' | 'non_working')}
+              options={[
+                { value: 'holiday', label: t.events.holidayKinds.holiday },
+                { value: 'non_working', label: t.events.holidayKinds.non_working },
+              ]}
+            />
           </div>
           {snapshot.campuses.length > 1 ? (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="holiday-campus">{t.events.form.campus}</Label>
-              <select id="holiday-campus" className={selectClass} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-                {snapshot.campuses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <Select
+                label={t.events.form.campus}
+                value={branchId}
+                onChange={setBranchId}
+                options={snapshot.campuses.map((c) => ({ value: c.id, label: c.name }))}
+              />
             </div>
           ) : null}
           <div className="flex flex-col gap-1.5 md:col-span-2">
@@ -1082,11 +1173,11 @@ function HolidayFormCard({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="holiday-starts-on">{t.events.form.startsOn}</Label>
-            <Input id="holiday-starts-on" type="date" value={startsOn} onChange={(e) => { setStartsOn(e.target.value); setProblem(null); }} />
+            <DatePicker id="holiday-starts-on" label={t.events.form.startsOn} locale={locale} placeholder={t.calendarsUi.pickDate} value={startsOn} onChange={(day) => { setStartsOn(day); setProblem(null); }} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="holiday-ends-on">{t.events.form.endsOn}</Label>
-            <Input id="holiday-ends-on" type="date" value={endsOn} onChange={(e) => { setEndsOn(e.target.value); setProblem(null); }} />
+            <DatePicker id="holiday-ends-on" label={t.events.form.endsOn} locale={locale} placeholder={t.calendarsUi.pickDate} clearLabel={t.calendarsUi.clearDate} value={endsOn} onChange={(day) => { setEndsOn(day); setProblem(null); }} />
             <span className="text-meta text-muted-foreground">{t.events.form.endsHint}</span>
           </div>
         </div>
@@ -1109,6 +1200,6 @@ function HolidayFormCard({
           </Button>
         </div>
       </form>
-    </Card>
+    </div>
   );
 }

@@ -1,23 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import {
-  Badge,
-  Button,
-  Card,
-  CardTitle,
-  Field,
-  Input,
-  Label,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableWrapper,
-  Textarea,
-} from '../ui/index.js';
+import { Screen, type ScreenStatus } from '../components/index.js';
+import { Badge, Button, Card, CardTitle, Field, Input, Label, Select, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableWrapper, Textarea } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -111,16 +95,16 @@ export function PlatformTenantsScreen({ source, acting, onActing }: PlatformTena
         skeleton={
           <div className="flex flex-col gap-2" aria-hidden="true" data-skeleton="platform-tenants">
             <Card pad="default" className="flex flex-col gap-2">
-              <Skeleton width="35%" height={18} />
-              <Skeleton width="25%" height={28} />
+              <Skeleton style={{ width: '35%', height: 18 }} />
+              <Skeleton style={{ width: '25%', height: 28 }} />
             </Card>
             <Card pad="default" className="flex flex-col gap-2">
-              <Skeleton width="30%" height={18} />
-              <Skeleton width="100%" height={140} />
+              <Skeleton style={{ width: '30%', height: 18 }} />
+              <Skeleton style={{ width: '100%', height: 140 }} />
             </Card>
             <Card pad="default" className="flex flex-col gap-2">
-              <Skeleton width="20%" height={18} />
-              <Skeleton width="100%" height={100} />
+              <Skeleton style={{ width: '20%', height: 18 }} />
+              <Skeleton style={{ width: '100%', height: 100 }} />
             </Card>
           </div>
         }
@@ -445,19 +429,12 @@ function ActAsForm({
         </Field>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="act-as-minutes">{t.actingAs.minutesLabel}</Label>
-          <select
-            id="act-as-minutes"
-            className={selectClass}
-            value={draft.minutes}
-            data-field="minutes"
-            onChange={(e) => setDraft((d) => ({ ...d, minutes: Number(e.target.value) }))}
-          >
-            {ACT_AS_MINUTES.map((n) => (
-              <option key={n} value={n}>
-                {t.actingAs.minutes(n)}
-              </option>
-            ))}
-          </select>
+          <Select
+            label={t.actingAs.minutesLabel}
+            value={String(draft.minutes)}
+            onChange={(v) => setDraft((d) => ({ ...d, minutes: Number(v) }))}
+            options={ACT_AS_MINUTES.map((n) => ({ value: String(n), label: t.actingAs.minutes(n) }))}
+          />
         </div>
       </div>
       <Field label={t.actingAs.reasonLabel}>
@@ -485,9 +462,6 @@ function ActAsForm({
     </Card>
   );
 }
-
-const selectClass =
-  'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground disabled:opacity-60';
 
 export interface AssignDraft {
   planId: string;
@@ -574,14 +548,13 @@ function AssignForm({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="assign-plan">{t.platformTenants.planLabel}</Label>
-          <select id="assign-plan" className={selectClass} value={draft.planId} data-field="plan" onChange={set('planId')}>
-            <option value="">{t.platformTenants.planPick}</option>
-            {choices.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} · {rupees(p.monthlyPaise)}
-              </option>
-            ))}
-          </select>
+          <Select
+            label={t.platformTenants.planLabel}
+            value={draft.planId}
+            onChange={(v) => set('planId')({ target: { value: v } })}
+            placeholder={t.platformTenants.planPick}
+            options={choices.map((p) => ({ value: p.id, label: `${p.name} · ${rupees(p.monthlyPaise)}` }))}
+          />
         </div>
         <Field label={t.platformTenants.fromLabel} hint={t.platformTenants.fromHint}>
           <Input type="datetime-local" value={draft.effectiveFrom} data-field="from" onChange={set('effectiveFrom')} />

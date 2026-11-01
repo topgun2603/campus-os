@@ -17,16 +17,12 @@ import { cn } from './lib/cn.js';
 import { useStrings } from './i18n/context.js';
 import { ACCENTS, useAccent } from './shell/accent.js';
 import {
+  Badge,
   Button,
   LoadingLabel,
-  Pill,
   Screen,
   SkeletonKpi,
   SkeletonRow,
-} from './components/index.js';
-import type { ScreenStatus } from './components/index.js';
-import {
-  Badge,
   BarChart,
   Card,
   CellStack,
@@ -55,6 +51,7 @@ import {
   TableRow,
   TableWrapper,
 } from './ui/index.js';
+import type { ScreenStatus } from './ui/index.js';
 
 /**
  * Every component, on one page, with the design system's own examples.
@@ -69,10 +66,10 @@ import {
  * the AI footer on it is a product rule rather than a style, and the module
  * tile is gone with no replacement - it was a shape only this page ever drew.
  *
- * The button and the pill below are still the hand-rolled ones, because eight
- * screens outside that item still render them. They go the day the last of
- * those converts, and this page is where you will notice if two families are
- * alive again.
+ * S4-WEB-28 moved the last eight screens over and deleted the hand-rolled
+ * button, pill and select; the five states, the skeletons and the paged table
+ * live in `src/ui` too. There is one family now, and this page is where you
+ * will notice if a second one comes back.
  */
 export function Gallery() {
   return (
@@ -85,7 +82,7 @@ export function Gallery() {
         <div className="gallery-row">
           <Button>Primary</Button>
           <Button variant="secondary">Secondary</Button>
-          <Button destructive>Delete student</Button>
+          <Button variant="destructive">Delete student</Button>
           <Button disabled>Disabled</Button>
           <ConfirmInPlace />
         </div>
@@ -98,12 +95,12 @@ export function Gallery() {
 
       <Section label="Status pills · semantic pairs">
         <div className="gallery-row">
-          <Pill tone="paid">Paid</Pill>
-          <Pill tone="pending">Pending</Pill>
-          <Pill tone="highRisk">High risk</Pill>
-          <Pill tone="selected">Selected</Pill>
-          <Pill tone="read">Read</Pill>
-          <Pill tone="skipped">Skipped</Pill>
+          <Badge tone="paid">Paid</Badge>
+          <Badge tone="pending">Pending</Badge>
+          <Badge tone="highRisk">High risk</Badge>
+          <Badge tone="selected">Selected</Badge>
+          <Badge tone="read">Read</Badge>
+          <Badge tone="skipped">Skipped</Badge>
         </div>
       </Section>
 
@@ -580,7 +577,7 @@ function StateSwitcher() {
         {STATES.map((s) => (
           <Button
             key={s.key}
-            variant={s.key === which ? 'primary' : 'secondary'}
+            variant={s.key === which ? 'default' : 'secondary'}
             onClick={() => setWhich(s.key)}
           >
             {s.key}

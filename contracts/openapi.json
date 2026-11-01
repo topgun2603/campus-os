@@ -11442,9 +11442,20 @@
             "maxLength": 40,
             "type": "string"
           },
+          "department": {
+            "example": "Science",
+            "maxLength": 80,
+            "type": "string"
+          },
           "designation": {
             "example": "Senior Teacher",
             "maxLength": 80,
+            "type": "string"
+          },
+          "email": {
+            "example": "meera@school.example",
+            "format": "email",
+            "maxLength": 160,
             "type": "string"
           },
           "employeeNo": {
@@ -11461,6 +11472,11 @@
           },
           "joinedOn": {
             "example": "2020-06-01",
+            "type": "string"
+          },
+          "phone": {
+            "example": "+919876543210",
+            "maxLength": 32,
             "type": "string"
           },
           "userId": {
@@ -13529,6 +13545,20 @@
         },
         "required": [
           "to"
+        ],
+        "type": "object"
+      },
+      "DeleteStaff": {
+        "properties": {
+          "reason": {
+            "example": "Entered twice by mistake",
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -30607,13 +30637,27 @@
       },
       "StaffMember": {
         "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "category": {
             "example": "teaching",
             "nullable": true,
             "type": "string"
           },
+          "department": {
+            "example": "Science",
+            "nullable": true,
+            "type": "string"
+          },
           "designation": {
             "example": "Senior Teacher",
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "example": "meera@school.example",
             "nullable": true,
             "type": "string"
           },
@@ -30648,8 +30692,18 @@
             "nullable": true,
             "type": "string"
           },
+          "phone": {
+            "example": "+919876543210",
+            "nullable": true,
+            "type": "string"
+          },
           "status": {
             "example": "active",
+            "type": "string"
+          },
+          "statusNote": {
+            "description": "Why somebody is on leave or has left, in the school’s words.",
+            "nullable": true,
             "type": "string"
           }
         },
@@ -30659,6 +30713,7 @@
           "fullName",
           "status",
           "joinedOn",
+          "branchId",
           "hasLogin"
         ],
         "type": "object"
@@ -33937,6 +33992,73 @@
             "maximum": 120,
             "minimum": 0,
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateStaff": {
+        "properties": {
+          "category": {
+            "example": "teaching",
+            "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
+          "department": {
+            "example": "Science",
+            "maxLength": 80,
+            "nullable": true,
+            "type": "string"
+          },
+          "designation": {
+            "example": "Senior Teacher",
+            "maxLength": 80,
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "example": "meera@school.example",
+            "format": "email",
+            "maxLength": 160,
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Meera Iyer",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "joinedOn": {
+            "example": "2020-06-01",
+            "type": "string"
+          },
+          "leftOn": {
+            "description": "Required with status left.",
+            "example": "2026-10-28",
+            "type": "string"
+          },
+          "phone": {
+            "example": "+919876543210",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "description": "Marking someone left needs leftOn and ends their login grants. Any other status clears leftOn.",
+            "enum": [
+              "active",
+              "on_leave",
+              "suspended",
+              "left"
+            ],
+            "type": "string"
+          },
+          "statusNote": {
+            "description": "Why on leave or left. Required when left.",
+            "maxLength": 300,
+            "nullable": true,
+            "type": "string"
           }
         },
         "type": "object"
@@ -61378,6 +61500,143 @@
           }
         ],
         "summary": "What a payslip line may be made of",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/{id}": {
+      "delete": {
+        "description": "Only while nothing references the person (payslip, salary, leave, timetable). Otherwise 409 and the person should be marked left. The reason is audited.",
+        "operationId": "deleteStaff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteStaff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
+          },
+          "409": {
+            "description": "Records reference this person; mark them left instead."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Delete an entry made by mistake",
+        "tags": [
+          "staff"
+        ]
+      },
+      "get": {
+        "operationId": "getStaffMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMember"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One member of staff",
+        "tags": [
+          "staff"
+        ]
+      },
+      "patch": {
+        "description": "Only the fields sent change; null clears an optional one. Status left needs leftOn and a statusNote, and ends the login’s role grants in the same transaction.",
+        "operationId": "updateStaff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStaff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMember"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
+          },
+          "409": {
+            "description": "That employee number or login is already in use."
+          },
+          "422": {
+            "description": "Left needs a date and a reason."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Correct a record, or mark somebody on leave or left",
         "tags": [
           "staff"
         ]

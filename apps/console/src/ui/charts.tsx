@@ -50,7 +50,7 @@ export function ChartCard({
   /** One link: where the full numbers live. */
   action?: ReactNode;
   children: ReactNode;
-  className?: string;
+  className?: string | undefined;
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'title'>) {
   return (
     <Card className={cn('flex min-w-0 flex-col gap-[var(--ais-space-base)]', className)} {...rest}>

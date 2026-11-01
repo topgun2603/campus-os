@@ -66,6 +66,28 @@ test('any other failure says nothing was written', () => {
   assert.equal(state.wrote, 'nothing');
 });
 
+test('a failed load renders as the error state, with nothing written and a trace', async () => {
+  // The failure path drawn, not only decided: the screen's own status handed
+  // to the shared Screen, as OpsScreen does, must say that nothing was
+  // written and carry a trace id somebody can paste into a ticket.
+  const { Screen } = await import('../dist-test/ui/index.js');
+  const status = opsStatus({ t, schools: null, failure: new PlatformError(502), onRetry: () => {} });
+  const html = renderToStaticMarkup(h(Screen, { status, skeleton: h('span') }, h('p', {}, 'ready')));
+  assert.match(html, /data-state="error"/);
+  assert.ok(html.includes(t.states.wroteNothing));
+  assert.match(html, /ops-502/);
+  assert.ok(!html.includes('ready'));
+});
+
+test('while the schools load, the skeleton is the list it stands in for', () => {
+  // Five rows in the same frame as a school's row, each holding the button's
+  // footprint, so the list does not jump when it lands.
+  const html = screen({ schools: () => new Promise(() => {}) });
+  assert.match(html, /data-skeleton="ops"/);
+  assert.equal((html.match(/data-slot="skeleton"/g) ?? []).length, 15);
+  assert.ok(!html.includes('Open Greenwood'));
+});
+
 test('no schools is an empty state, not an error', () => {
   const state = opsStatus({ t, schools: [], failure: null, onRetry: () => {} });
   assert.equal(state.kind, 'empty');

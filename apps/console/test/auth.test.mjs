@@ -340,6 +340,35 @@ test('a login that works and opens nothing is a refusal, not a wrong password', 
   assert.match(en.signIn.noAccess, /Ask your school office/);
 });
 
+test('a failed sign-in is said beside the button, tinted as the fact it is', async () => {
+  /*
+   * What the screen draws from an outcome. A wrong password is the error
+   * state; a login that works and opens nothing is the no-permission state,
+   * tinted as a door rather than a mistake. Both are an alert, because the
+   * person has just pressed a button and is waiting for an answer.
+   */
+  const { SignInProblem } = await import('../dist-test/auth/SignInScreen.js');
+  const draw = (status) => {
+    const outcome = outcomeFor('password', status, en);
+    assert.equal(outcome.kind, 'problem');
+    return renderToStaticMarkup(h(SignInProblem, { problem: outcome }));
+  };
+
+  const wrong = draw(401);
+  assert.match(wrong, /role="alert"/);
+  assert.match(wrong, /data-state="error"/);
+  assert.match(wrong, /--ais-state-error-bg/);
+  assert.ok(wrong.includes(en.signIn.wrongDetails.replace(/'/g, '&#x27;')));
+
+  const refused = draw(403);
+  assert.match(refused, /data-state="no-permission"/);
+  assert.match(refused, /--ais-state-no-permission-bg/);
+  assert.ok(!refused.includes('--ais-state-error-bg'));
+
+  // And the screen does not draw one before anything has been tried.
+  assert.ok(!render().includes('role="alert"'));
+});
+
 test('a wrong code is about the code, not about everything already accepted', async () => {
   assert.equal(outcomeFor('verify', 401, en).text, en.signIn.wrongCode);
   assert.notEqual(outcomeFor('verify', 401, en).text, en.signIn.wrongDetails);

@@ -1213,12 +1213,12 @@ function RegisterTab({ source, write }: { source: AlumniSource; write: boolean }
   const [adding, setAdding] = useState(false);
   const snapshot = section.data;
   const can = write && !offline;
-  const firstSearch = useRef(true);
+  // Only a query that differs from the last one asked for reads again. A
+  // first-run flag here was spent by StrictMode's first effect run, so the
+  // second searched for '' as well: a needless re-read that took the token from
+  // a slow first read, and left the skeleton up for good if it failed.
   useEffect(() => {
-    if (firstSearch.current) {
-      firstSearch.current = false;
-      return undefined;
-    }
+    if (query === asked.current) return undefined;
     const timer = setTimeout(() => {
       asked.current = query;
       section.refresh();

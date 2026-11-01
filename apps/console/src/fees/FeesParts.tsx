@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import {
   BadgePercent,
   Copy,
@@ -99,70 +98,14 @@ export function FeeStats({
 
 // ---------------------------------------------------------------- the tabs
 
+/*
+ * The strip itself is the ui `Tabs`, which carries the Framer underline and
+ * the phone-width scroll; all this file owns is the three nouns.
+ */
 export type FeesTab = 'classes' | 'heads' | 'schemes';
 
-/**
- * Three tabs, with the underline sliding between them.
- *
- * Framer Motion's shared layout id rather than a transition on `left`: the
- * console's animation rule is that anything that moves moves through Framer,
- * so `prefers-reduced-motion` is honoured in one place rather than in every
- * component that happened to animate something.
- */
-export function FeesTabs({
-  tab,
-  onTab,
-  label,
-  tabs,
-}: {
-  tab: FeesTab;
-  onTab: (next: FeesTab) => void;
-  label: string;
-  tabs: readonly { key: FeesTab; label: string; count?: number | undefined }[];
-}) {
-  return (
-    // Scrolls within itself on a phone. Three tabs whose longest is
-    // "Discounts & scholarships" do not fit in 390px, and a strip that
-    // widens the document puts a horizontal scrollbar under the whole page.
-    <div
-      className="flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      role="tablist"
-      aria-label={label}
-    >
-      {tabs.map((entry) => {
-        const on = entry.key === tab;
-        return (
-          <button
-            key={entry.key}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            onClick={() => onTab(entry.key)}
-            className={[
-              'relative flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5',
-              'text-[12.5px] font-semibold',
-              'outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-t-inner',
-              on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
-            ].join(' ')}
-          >
-            {entry.label}
-            {entry.count === undefined ? null : (
-              <span className="rounded-pill bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                {entry.count}
-              </span>
-            )}
-            {on ? (
-              <motion.span
-                layoutId="fees-tab-underline"
-                className="absolute inset-x-2 -bottom-px h-0.5 rounded-pill bg-primary"
-              />
-            ) : null}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+export const isFeesTab = (value: string): value is FeesTab =>
+  value === 'classes' || value === 'heads' || value === 'schemes';
 
 // ------------------------------------------------------------- the classes
 

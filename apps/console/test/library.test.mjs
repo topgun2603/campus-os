@@ -49,7 +49,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let online = true;
 Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => online });
 
-const { act, createElement: h } = await import('react');
+const { act, createElement: h, StrictMode } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { LibraryScreen, libraryStatus, writeFailure } = await import('../dist-test/library/LibraryScreen.js');
 const { paise, shelfCopy, isOverdue, titleStanding, stockStanding } = await import('../dist-test/library/library.js');
@@ -197,19 +197,19 @@ const settle = () => act(async () => void (await new Promise((r) => setTimeout(r
 const settleSearch = () => act(async () => void (await new Promise((r) => setTimeout(r, 330))));
 const settleMotion = () => act(async () => void (await new Promise((r) => setTimeout(r, 260))));
 
-async function mount(source, { modules, ctx, locale = 'en' } = {}) {
+async function mount(source, { modules, ctx, locale = 'en', strict = false } = {}) {
   const container = window.document.createElement('div');
   window.document.body.append(container);
   const root = createRoot(container);
   const screen = h(LanguageProvider, { locale, setLocale: noop }, h(LibraryScreen, { source }));
+  const tree = h(
+    TenantProvider,
+    { value: tenant(ctx) },
+    modules ? h(ModulesProvider, { value: { modules, signOut: noop } }, screen) : screen,
+  );
   await act(async () => {
-    root.render(
-      h(
-        TenantProvider,
-        { value: tenant(ctx) },
-        modules ? h(ModulesProvider, { value: { modules, signOut: noop } }, screen) : screen,
-      ),
-    );
+    // The console's main.tsx renders under StrictMode, which runs a mount's effects twice.
+    root.render(strict ? h(StrictMode, null, tree) : tree);
   });
   await settle();
   const $ = (sel) => container.querySelector(sel);
@@ -291,6 +291,27 @@ test('loading: the skeleton mirrors the cards, and nothing is offered yet', asyn
   assert.ok($('[data-panel="catalogue"]'));
   assert.equal($('[data-part="skeleton"]'), null);
   await unmount();
+});
+
+test('loading under StrictMode: a first read slower than the search pause still lands, and nothing searches', async () => {
+  // 2026-10-28: Library sat on its skeleton. StrictMode's second effect run
+  // searched for '' after 250ms and took the token, so a slower first read
+  // was thrown away and the skeleton never left.
+  const source = fakeSource();
+  const slow = { ...source, read: (q) => new Promise((r) => setTimeout(() => r(source.read(q)), 400)) };
+  const { $, unmount } = await mount(slow, { modules: WRITER, strict: true });
+  try {
+    assert.ok($('[data-part="skeleton"]'), 'still loading');
+    await act(async () => void (await new Promise((r) => setTimeout(r, 500))));
+    await settle();
+    // Booleans, not elements: a failing assert would print a whole DOM node.
+    assert.equal(Boolean($('[data-part="skeleton"]')), false, 'the skeleton leaves');
+    assert.equal(Boolean($('[data-panel="catalogue"]')), true, 'the catalogue is drawn');
+    assert.deepEqual(source.calls.titles, [], 'mounting is not a search');
+  } finally {
+    // Unmounted even on failure, so a broken screen is not left for the tests after it.
+    await unmount();
+  }
 });
 
 test('ready: the catalogue, the loans with their fines, the stock and the numbers', async () => {
