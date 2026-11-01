@@ -129,6 +129,15 @@
       "owner": "Gowtham",
       "resolved": false,
       "notes": "Gates S4-TRA-05. Asked 2026-10-31 alongside the handover design; a school may want to set its own cut-off."
+    },
+    {
+      "id": "DEC-10",
+      "blocks_slice": 4,
+      "question": "What does each product cost per student, and what does each optional module add?",
+      "assumed": "Each product has a per-student monthly base covering its core modules; each optional module (Examinations, Accounts, Library, Inventory, Hostel, Events, Sports) adds its own per-student price; switching one off removes it from the next invoice. Prices are entered by the operator, not fixed in code.",
+      "owner": "Gowtham",
+      "resolved": false,
+      "notes": "ADR-0029. Gates nothing to build, since prices are data; it decides what the console shows by default and what the first invoices say."
     }
   ],
   "items": [
@@ -4895,7 +4904,7 @@
       "deps": [
         "S4-API-07"
       ],
-      "notes": "ADR-0026. Five products - school_erp, lms, transport, marketplace, careers - each a list of module keys kept in code beside the module list; a test fails when a module belongs to no product or to two. tenant_product_change, insert-only, in the platform tenant beside tenant_plan_change: a school holds a product from a date. app_tenant_has_module becomes (the modules of the products held, or the plan's for a school that has none yet) AND modules_enabled. A per-student monthly list price on each product; MRR is the sum and says so. A school with no product rows behaves exactly as today. Order (owner 2026-10-30, META-79): each product is finished on its own first - the LMS, then Transport - in the one codebase, database and sign-in; Marketplace and Careers after; integration with the school SaaS (S4-API-37, S4-PLT-07, S4-PAY-05) last. A product is complete when every screen the design documents give it is built, works end to end on the phone and the web, and a new customer can be set up without a developer; anything beyond that is listed for after it ships."
+      "notes": "ADR-0026. Five products - school_erp, lms, transport, marketplace, careers - each a list of module keys kept in code beside the module list; a test fails when a module belongs to no product or to two. tenant_product_change, insert-only, in the platform tenant beside tenant_plan_change: a school holds a product from a date. app_tenant_has_module becomes (the modules of the products held, or the plan's for a school that has none yet) AND modules_enabled. A per-student monthly list price on each product; MRR is the sum and says so. A school with no product rows behaves exactly as today. Order (owner 2026-10-30, META-79): each product is finished on its own first - the LMS, then Transport - in the one codebase, database and sign-in; Marketplace and Careers after; integration with the school SaaS (S4-API-37, S4-PLT-07, S4-PAY-05) last. A product is complete when every screen the design documents give it is built, works end to end on the phone and the web, and a new customer can be set up without a developer; anything beyond that is listed for after it ships. META-87 (ADR-0029): a product is a bundle of plug-in modules (S4-API-41): its core ones always, its optional ones as the school chooses."
     },
     {
       "id": "S4-PLT-07",
@@ -4907,7 +4916,7 @@
         "S4-API-37",
         "S4-PLT-01"
       ],
-      "notes": "ADR-0026. On Schools & plans: a school's products as tinted cards, add or end one from a date with a reason (audited), the student count and the monthly figure per product, MRR split by product. Ending a product lists the modules it closes and asks to acknowledge them, as plan changes do. META-79: integration phase, after the LMS and Transport are complete."
+      "notes": "ADR-0026. On Schools & plans: a school's products as tinted cards, add or end one from a date with a reason (audited), the student count and the monthly figure per product, MRR split by product. Ending a product lists the modules it closes and asks to acknowledge them, as plan changes do. META-79: integration phase, after the LMS and Transport are complete. META-87 (ADR-0029): the price is the product's per-student base plus each optional module switched on (DEC-10); S4-PLT-09 is the module tiles."
     },
     {
       "id": "S4-API-38",
@@ -4964,7 +4973,7 @@
         "reason": "Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.",
         "unpark_when": "The owner sends the Razorpay test keys and the platform account id."
       },
-      "notes": "ADR-0026. The platform's revenue, not a family's money, so ADR-0009's settlement rules do not apply. On the 1st: each school's products held, students counted on the day, the per-student prices, GST on the platform's own GSTIN, an invoice PDF and a Razorpay payment link or mandate. Dunning: reminders, then a banner, never a lock-out without the operator choosing it. META-79: integration phase, after the LMS and Transport are complete."
+      "notes": "ADR-0026. The platform's revenue, not a family's money, so ADR-0009's settlement rules do not apply. On the 1st: each school's products held, students counted on the day, the per-student prices, GST on the platform's own GSTIN, an invoice PDF and a Razorpay payment link or mandate. Dunning: reminders, then a banner, never a lock-out without the operator choosing it. META-79: integration phase, after the LMS and Transport are complete. META-87 (ADR-0029): the invoice lists each optional module held in the month as its own line, so switching one off shows on the next invoice."
     },
     {
       "id": "S4-PUB-25",
@@ -5188,6 +5197,113 @@
         "S4-TRA-07"
       ],
       "notes": "META-86: split from S4-MOB-17 so the live Bus tab could ship before the APIs these need. The handover code with \"no phone? it's on your bus pass card\" (S4-TRA-05), the Not riding sheet - days, morning, evening or both, a reason - and the Change stop request (S4-TRA-07), in brand.transport, from the owner's Smart Transport canvas. Five screen states; offline queues the request with an idempotency key."
+    },
+    {
+      "id": "S4-API-41",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "The plug-in module catalogue: fourteen modules, their permission keys, product, core or optional, and dependencies",
+      "deps": [
+        "S4-API-37"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). The table in ADR-0029 as code beside the module list: each plug-in module names its permission keys, its product, whether it is core, and what it needs (Store and Hostel need Accounts when fees are collected through us; Examinations needs Academics). GET /v1/platform/modules for the console. A test fails when a permission key belongs to no plug-in module or to two, and when a dependency names a module that does not exist."
+    },
+    {
+      "id": "S4-API-42",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Switch a school's optional modules on or off from a date: audited, dependencies enforced, nothing deleted",
+      "deps": [
+        "S4-API-41"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Replaces writing tenant.modules_enabled from migrations. The operator switches an optional module of a product the school holds, from a date, with a reason; insert-only history like plan changes; turning off a module another one needs is refused with which one. Switching off hides and gates, never deletes. A school admin reads its modules and can request one (lands in the operator's queue). Cross-tenant test; every switch writes audit_event."
+    },
+    {
+      "id": "S4-API-43",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Communication is its own module: chat, notices and push move off the smart_lms cell",
+      "deps": [],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Chat is gated by smart_lms today, so a Transport-only school cannot message its parents without the LMS. A communication cell, granted by migration wherever smart_lms is held so no one loses anything; the chat, notice and push routes move to it; withdrawn_body's field mask moves with them. The mobile tab rules (school_tabs.dart) follow."
+    },
+    {
+      "id": "S4-API-44",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Background jobs, reminders, sync feeds and the dashboard skip the modules a school does not hold",
+      "deps": [
+        "S4-API-41"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). \"Not held means not loaded\" on the server: a school without Hostel runs no hostel query in the nightly jobs, no hostel feed in mobile sync, no hostel tile on the dashboard. One helper the jobs ask, tested with a school holding only Transport."
+    },
+    {
+      "id": "S4-PLT-09",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Console: a school's modules as tiles - on or off from a date, what each needs, and what it does to the price",
+      "deps": [
+        "S4-API-42",
+        "S4-PLT-07"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). On Schools & plans: the fourteen plug-in modules as tinted tiles grouped by product; core ones shown as included; optional ones switched from a date with a reason; a module another needs says so before refusing; the per-student price before and after. The school's own settings show the same tiles read-only with \"Ask for this module\". Five screen states, shadcn, screenshots."
+    },
+    {
+      "id": "S4-WEB-34",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "The console loads a module's screens only for a school that holds it",
+      "deps": [],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Code split by plug-in module (React.lazy per route group), so a school without Hostel downloads no hostel code; the rail prefetches a module's chunk on hover. Bundle size measured before and after and written in the PR; the first screen of a Transport-only school measured on a slow 3G profile."
+    },
+    {
+      "id": "S4-API-45",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Sports: teams, players and coaches, practice schedules, fixtures and results, and achievements on the pupil",
+      "deps": [
+        "S4-API-41"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). A new plug-in module under ERP, cell `sports`. Teams per campus and age group; pupils and coach staff on a team; practice slots on the school calendar; fixtures (inter-house, inter-school) with results; achievements (position, medal, certificate) that appear on the pupil's record. Every table with tenant_id and branch_id under RLS, audited, cross-tenant test."
+    },
+    {
+      "id": "S4-WEB-35",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "Sports in the console: teams, the practice week, fixtures and results, achievements",
+      "deps": [
+        "S4-API-45"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). The colourful card look (S4-WEB-20): stat cards, teams as cards, a week of practice, fixtures with results, an achievements list. Five screen states, shadcn, screenshots."
+    },
+    {
+      "id": "S4-API-46",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Inventory: stock items, purchases received, issue and return to staff or rooms, stock levels, reorder alerts, suppliers, write-offs",
+      "deps": [
+        "S4-API-41"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). A new plug-in module under ERP, cell `inventory`; inventory_asset (0106) moves here from Library. Items and categories; suppliers; a purchase received adds stock; issue to a staff member or a room and return; damaged and written-off with a reason; stock level per campus and a reorder level that raises an alert. Every movement audited; RLS; cross-tenant test."
+    },
+    {
+      "id": "S4-WEB-36",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "Inventory in the console: stock, receive, issue and return, reorder alerts, suppliers",
+      "deps": [
+        "S4-API-46"
+      ],
+      "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Stat cards (items, low stock, issued out, written off this term), a TanStack stock table, receive and issue dialogs, a reorder list. Five screen states, shadcn, screenshots."
     }
   ]
 }

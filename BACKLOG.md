@@ -24,6 +24,7 @@ node scripts/backlog.mjs status
 | DEC-07 | Slice 1 | Do permissions live in OpenFGA, or as module/level/scope/field_mask rows on role_grant? | **Postgres columns on role_grant - see docs/adr/0006-permissions-in-postgres.md** | Gowtham |
 | DEC-08 | Slice 2 | How many legs does a payment split into, and what constrains each? | **One leg - every rupee settles to the school's own linked account. See docs/adr/0009-one-settlement-leg.md. No vendor leg and no platform leg: the platform is billed outside the payment rail, and money a school holds for somebody else is a ledger liability rather than a settlement destination.** | Gowtham |
 | DEC-09 | Slice 4 | Which pupils must be handed to a verified collector at drop-off, and may older pupils walk home alone? | open - assumed LKG to class 5 always need a verified handover; class 6 and above alight with one tap when a parent has given walk-home consent. | Gowtham |
+| DEC-10 | Slice 4 | What does each product cost per student, and what does each optional module add? | open - assumed Each product has a per-student monthly base covering its core modules; each optional module (Examinations, Accounts, Library, Inventory, Hostel, Events, Sports) adds its own per-student price; switching one off removes it from the next invoice. Prices are entered by the operator, not fixed in code. | Gowtham |
 
 ## Slice 1 - Tenant spine
 
@@ -349,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 152 items, 378 engineer-days
+Weeks 15-22 - 162 items, 400 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -507,3 +508,13 @@ Weeks 15-22 - 152 items, 378 engineer-days
 | `S4-MOB-19` | MOB | 1 | Crew mode on a real phone: battery and data over a real route, and per-app iOS location settings | S4-MOB-14 |
 | `S4-MOB-20` | MOB | 0.5 | A redesigned top bar on every pushed screen: the app's dark colour, a smaller white title, a plain back arrow, a shorter bar | - |
 | `S4-MOB-21` | MOB | 1.5 | Parent Bus tab, the rest: the drop-off code, Not riding today and Change stop | S4-MOB-17, S4-TRA-05, S4-TRA-07 |
+| `S4-API-41` | API | 1.5 | The plug-in module catalogue: fourteen modules, their permission keys, product, core or optional, and dependencies | S4-API-37 |
+| `S4-API-42` | API | 2 | Switch a school's optional modules on or off from a date: audited, dependencies enforced, nothing deleted | S4-API-41 |
+| `S4-API-43` | API | 1.5 | Communication is its own module: chat, notices and push move off the smart_lms cell | - |
+| `S4-API-44` | API | 1 | Background jobs, reminders, sync feeds and the dashboard skip the modules a school does not hold | S4-API-41 |
+| `S4-PLT-09` | PLT | 2 | Console: a school's modules as tiles - on or off from a date, what each needs, and what it does to the price | S4-API-42, S4-PLT-07 |
+| `S4-WEB-34` | WEB | 2 | The console loads a module's screens only for a school that holds it | - |
+| `S4-API-45` | API | 3 | Sports: teams, players and coaches, practice schedules, fixtures and results, and achievements on the pupil | S4-API-41 |
+| `S4-WEB-35` | WEB | 3 | Sports in the console: teams, the practice week, fixtures and results, achievements | S4-API-45 |
+| `S4-API-46` | API | 3 | Inventory: stock items, purchases received, issue and return to staff or rooms, stock levels, reorder alerts, suppliers, write-offs | S4-API-41 |
+| `S4-WEB-36` | WEB | 3 | Inventory in the console: stock, receive, issue and return, reorder alerts, suppliers | S4-API-46 |
