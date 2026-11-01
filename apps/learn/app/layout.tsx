@@ -81,7 +81,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-xl backdrop-saturate-150">
             <div className="page-wrap flex flex-wrap items-center gap-x-6 gap-y-3 py-3 md:flex-nowrap">
               <a href="/" className="rounded-xl" aria-label={`${name} - ${t.home}`}>
-                <Logo name={name} logoUrl={brand?.logoUrl ?? null} />
+                <Logo name={name} logoUrl={brand?.logoUrl ?? null} learn={!brand} />
               </a>
               <form action="/search" method="get" role="search" className="relative order-last w-full md:order-none md:max-w-xl md:flex-1">
                 <label htmlFor="top-q" className="sr-only">
@@ -162,7 +162,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <footer className="bg-ink text-white/75">
             <div className="page-wrap grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_1fr_1fr]">
               <div className="max-w-sm">
-                <Logo name={name} logoUrl={brand?.logoUrl ?? null} onDark />
+                <Logo name={name} logoUrl={brand?.logoUrl ?? null} learn={!brand} onDark />
                 <p className="mt-4 text-sm leading-relaxed">{marketplace ? t.footerAbout : t.footerAboutBrand(name)}</p>
               </div>
               <nav aria-label={t.footerExplore}>

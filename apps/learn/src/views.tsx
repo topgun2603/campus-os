@@ -154,38 +154,35 @@ function Hero({ t, children }: { t: Strings; children?: ReactNode }) {
   );
 }
 
-/** Three course cards, stacked and tilted, one mid-lesson. Pure decoration. */
+/**
+ * The owner's illustration (docs/design/illustrations, S4-WEB-37) on a white
+ * card lifted off the green band, with a small "continue" chip in the
+ * brand's yellow - the same picture the app's onboarding opens on.
+ * Decorative: the heading beside it says what the page is.
+ */
 function HeroArt() {
-  const card = 'absolute rounded-card bg-card p-2 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.45)]';
-  const bars = (
-    <div className="space-y-2 px-2 pb-2 pt-3">
-      <div className="h-2.5 w-4/5 rounded-full bg-muted" />
-      <div className="h-2.5 w-1/2 rounded-full bg-muted" />
-    </div>
-  );
   return (
-    <Reveal delay={0.12} className="relative mx-auto hidden aspect-[6/5] w-full max-w-[520px] lg:block">
-      <div aria-hidden="true">
-        <div className={cn(card, 'left-0 top-[8%] w-[58%] -rotate-6')}>
-          <div className="cover-2 aspect-[16/10] rounded-[20px]" />
-          {bars}
+    <Reveal delay={0.12} className="relative mx-auto w-full max-w-[340px] sm:max-w-[420px] lg:max-w-[500px]">
+      <div aria-hidden="true" className="relative">
+        <div className="overflow-hidden rounded-[32px] bg-white p-4 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.45)]">
+          <img
+            src="/illustrations/01_student_learning.png"
+            alt=""
+            width={512}
+            height={512}
+            className="aspect-square w-full object-contain"
+          />
         </div>
-        <div className={cn(card, 'right-0 top-0 w-[54%] rotate-[5deg]')}>
-          <div className="cover-1 aspect-[16/10] rounded-[20px]" />
-          {bars}
-        </div>
-        <div className={cn(card, 'bottom-0 left-[20%] w-[62%]')}>
-          <div className="cover-0 relative flex aspect-[16/10] items-center justify-center rounded-[20px]">
-            <span className="flex size-14 items-center justify-center rounded-full bg-cta text-cta-foreground shadow-lg">
-              <PlayCircle className="size-7" />
+        <div className="absolute -bottom-5 -left-4 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-card sm:-left-8">
+          <span className="flex size-10 items-center justify-center rounded-full bg-cta text-cta-foreground">
+            <PlayCircle className="size-6" />
+          </span>
+          <span className="space-y-1.5">
+            <span className="block h-2.5 w-28 rounded-full bg-muted" />
+            <span className="block h-2 w-20 overflow-hidden rounded-full bg-muted">
+              <span className="block h-full w-[64%] rounded-full bg-primary" />
             </span>
-          </div>
-          <div className="space-y-2.5 px-2 pb-2 pt-3">
-            <div className="h-2.5 w-3/4 rounded-full bg-muted" />
-            <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div className="h-full w-[64%] rounded-full bg-primary" />
-            </div>
-          </div>
+          </span>
         </div>
       </div>
     </Reveal>
@@ -742,9 +739,12 @@ export function CourseView({ data, t, locale = 'en' }: { data: CourseData; t: St
                     </div>
                   </dl>
                 ) : null}
-                <Button asChild variant="cta" size="lg" className="mt-5 w-full">
+                {/* "Enroll now" with the total beside it, as the app's button
+                    has it (S4-WEB-37) - set apart by space, never a dot. */}
+                <Button asChild variant="cta" size="lg" className="mt-5 h-12 w-full gap-6 text-base">
                   <a href={`/courses/${c.slug}/checkout`} aria-describedby="buy-note" data-action="buy">
-                    {t.buy}
+                    <span>{t.buy}</span>
+                    <span className="font-extrabold tabular-nums">{rupees(c.totalPaise)}</span>
                   </a>
                 </Button>
                 <p className="mt-2.5 text-center text-xs text-muted-foreground" id="buy-note">

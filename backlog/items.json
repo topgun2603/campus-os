@@ -5315,6 +5315,17 @@
         "S4-API-46"
       ],
       "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). Stat cards (items, low stock, issued out, written off this term), a TanStack stock table, receive and issue dialogs, a reorder list. Five screen states, shadcn, screenshots."
+    },
+    {
+      "id": "S4-WEB-37",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "The Learn website in the app's new design: the owner's palette, mark and illustrations, one look with the phone",
+      "deps": [
+        "S4-MOB-22"
+      ],
+      "notes": "Owner 2026-11-01: \"do the design changes for the web as well, not only the mobile\". The Learn site (apps/learn) follows docs/design/learn-app-design-system.png and docs/design/mobile-design-rules.md as the phone does since S4-MOB-22: forest #005B2A, emerald #00A651, golden #FFC107 (tokens brand.learn), the graduation-play mark in the header, the owner's illustrations on the welcome and sign-in pages, course cards with stars and lessons, the course page's Enroll button with the price in it, no dots strung between words. Tailwind + shadcn, light only (ADR-0023). Screenshot every page against the showcase."
     }
   ]
 }
