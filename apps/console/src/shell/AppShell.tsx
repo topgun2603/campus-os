@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
@@ -7,6 +7,7 @@ import { NAV, isExactPath } from './nav.js';
 import type { NavItem } from './nav.js';
 import { Icon, ThemeIcon } from './icons.js';
 import { useRail } from './rail-state.js';
+import { CampusMark } from '../auth/CampusMark.js';
 import { Bell, CalendarDays, Check, ChevronDown, MapPin, Palette } from 'lucide-react';
 import { ACCENTS, DEFAULT_ACCENT, useAccent } from './accent.js';
 import { tintRail } from '../ui/tint.js';
@@ -229,29 +230,44 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
     ),
   })).filter((group) => group.items.length > 0);
 
+  // Search the menu (Campus OS rail): the sections whose name holds what
+  // was typed, every group open while searching. Ctrl+K jumps to the box.
+  const [query, setQuery] = useState('');
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (collapsed) toggle();
+        search.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [collapsed, toggle]);
+  const q = query.trim().toLowerCase();
+  const shown = q
+    ? groups
+        .map((group) => ({
+          ...group,
+          items: group.items.filter((item) => (t.nav.items[item.label] ?? item.label).toLowerCase().includes(q)),
+        }))
+        .filter((group) => group.items.length > 0)
+    : groups;
+
   return (
     <motion.nav
       className={collapsed ? 'rail rail--collapsed' : 'rail'}
       aria-label={t.shell.sections}
-      /*
-       * The width is animated on the rail itself and the grid column that
-       * holds it is `auto`, so the layout follows one animated value. Driving
-       * the column and the rail separately is how the two end up a frame
-       * apart and the content edge visibly lags the rail edge.
-       */
       initial={false}
       animate={{ width: collapsed ? 'var(--ais-layout-nav-rail-collapsed)' : 'var(--ais-layout-nav-rail)' }}
       transition={SPRING}
     >
+      {/* The product's mark and name (Campus OS, 2026-11-01), and the toggle
+          on the edge that moves. */}
       <div className="rail-brand">
-        {/*
-          The mark is the one thing that never leaves. Collapsed, it is the
-          only evidence of which school this is, so it stays put rather than
-          animating out and back - a logo that moves on every toggle is a logo
-          that draws the eye away from what was actually clicked.
-        */}
-        <span className="rail-brand-mark" aria-hidden="true" />
-
+        <CampusMark onDark className="rail-brand-mark" />
         <AnimatePresence initial={false}>
           {collapsed ? null : (
             <motion.span
@@ -261,32 +277,14 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
               exit={{ opacity: 0 }}
               transition={FADE}
             >
-              {school.name}
+              Campus <span className="rail-brand-os">OS</span>
             </motion.span>
           )}
         </AnimatePresence>
-
-        {/*
-          Inside the brand row, at the trailing edge - the edge that moves
-          when it is pressed.
-
-          It used to be a sibling of this row pulled up by a negative margin
-          the width of the rail's flex gap, which put it exactly on the
-          hairline underneath: the only rule in the whole rail, with a button
-          sitting on it. Nothing here is positioned by subtraction now, so
-          there is nothing to land in the wrong place.
-
-          Collapsed, 68px has no room beside a 22px mark, so CSS turns this
-          row into a column and the button drops underneath - still in the
-          same element, still with no negative margin.
-        */}
         <button
           type="button"
           className="rail-toggle"
           onClick={toggle}
-          // The button controls the rail's shape, not a disclosure of hidden
-          // content, but aria-expanded is still what a screen reader user
-          // needs to know before deciding whether to press it.
           aria-expanded={!collapsed}
           aria-label={collapsed ? t.shell.expandRail : t.shell.collapseRail}
           title={collapsed ? t.shell.expandRail : t.shell.collapseRail}
@@ -308,47 +306,80 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
         </button>
       </div>
 
-      {/*
-        One LayoutGroup around every group, because the marker travels between
-        items in different groups - Students to Invoices crosses two pillars.
-        Scoped to the rail rather than left global so a layoutId reused
-        elsewhere in the console later cannot pull this marker across the page.
-      */}
-      <LayoutGroup id="rail">
-        {groups.map((group) => (
-          <div className="rail-group" key={group.pillar}>
-            {/*
-              The pillar's English name is its key. A translation missing from
-              the table falls back to it rather than to a blank heading.
-
-              Collapsed it is removed rather than hidden: a 68px rail cannot
-              show "GOVERNANCE", and a heading clipped to "GOV" is worse than
-              the gap between groups doing the same job on its own.
-            */}
-            <AnimatePresence initial={false}>
-              {collapsed ? null : (
-                <motion.div
-                  className="rail-pillar ais-type-section-label"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={FADE}
-                >
-                  {t.nav.pillars[group.pillar] ?? group.pillar}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {group.items.map((item) => (
-              <RailItem
-                key={item.to}
-                item={item}
-                collapsed={collapsed}
-                count={awaiting[item.label] ?? 0}
-              />
-            ))}
+      {collapsed ? null : (
+        <>
+          {/* Whose console this is: the school, on a card of its own. */}
+          <div className="rail-school" title={school.name}>
+            <span className="rail-school-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m5 12 5 5 9-10" />
+              </svg>
+            </span>
+            <span className="rail-school-name">{school.name}</span>
           </div>
-        ))}
+          <label className="rail-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              ref={search}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setQuery('');
+              }}
+              placeholder={t.shell.searchMenu}
+              aria-label={t.shell.searchMenu}
+            />
+            <kbd>Ctrl + K</kbd>
+          </label>
+        </>
+      )}
+
+      <LayoutGroup id="rail">
+        {shown.map((group) => {
+          const name = t.nav.pillars[group.pillar] ?? group.pillar;
+          const open = q !== '' || collapsed || !folded.has(group.pillar);
+          return (
+            <div className="rail-group" key={group.pillar}>
+              <AnimatePresence initial={false}>
+                {collapsed ? null : (
+                  <motion.button
+                    type="button"
+                    className="rail-pillar ais-type-section-label"
+                    aria-expanded={open}
+                    aria-label={t.shell.toggleGroup(name)}
+                    onClick={() =>
+                      setFolded((was) => {
+                        const next = new Set(was);
+                        if (next.has(group.pillar)) next.delete(group.pillar);
+                        else next.add(group.pillar);
+                        return next;
+                      })
+                    }
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={FADE}
+                  >
+                    <span>{name}</span>
+                    <svg className="rail-pillar-chevron" data-open={open} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </motion.button>
+                )}
+              </AnimatePresence>
+              {open
+                ? group.items.map((item) => (
+                    <RailItem key={item.to} item={item} collapsed={collapsed} count={awaiting[item.label] ?? 0} />
+                  ))
+                : null}
+            </div>
+          );
+        })}
+        {shown.length === 0 ? <p className="rail-none">{t.shell.searchNone}</p> : null}
       </LayoutGroup>
     </motion.nav>
   );

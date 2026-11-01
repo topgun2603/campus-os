@@ -388,6 +388,11 @@ export interface Strings {
     leaveSupport: string;
     /** The rail's toggle, named for what pressing it does rather than for its state. */
     collapseRail: string;
+    /** The rail's search box (Campus OS rail, 2026-11-01). */
+    searchMenu: string;
+    searchNone: string;
+    /** Folding a group of the rail. */
+    toggleGroup: (group: string) => string;
     expandRail: string;
     theme: string;
     themeSystem: string;
@@ -3906,6 +3911,9 @@ const en: Strings = {
     leaveSupport: 'Leave this school',
     supportBand: (school) => `Support session — you are inside ${school}, and everything you do is in their audit trail.`,
     collapseRail: 'Collapse sections',
+    searchMenu: 'Search menu...',
+    searchNone: 'Nothing in the menu matches.',
+    toggleGroup: (group: string) => `Show or hide ${group}`,
     expandRail: 'Expand sections',
     theme: 'Theme',
     // "System" rather than "Auto": it names what it follows, so somebody who
@@ -8072,6 +8080,9 @@ const hi: Strings = {
     leaveSupport: 'यह स्कूल छोड़ें',
     supportBand: (school) => `सहायता सत्र — आप ${school} के अंदर हैं, और आपका हर कार्य उनके ऑडिट रिकॉर्ड में दर्ज है।`,
     collapseRail: 'खंड छोटे करें',
+    searchMenu: 'मेन्यू खोजें...',
+    searchNone: 'मेन्यू में कुछ नहीं मिला।',
+    toggleGroup: (group: string) => `${group} दिखाएँ या छिपाएँ`,
     expandRail: 'खंड बड़े करें',
     theme: 'थीम',
     themeSystem: 'सिस्टम',

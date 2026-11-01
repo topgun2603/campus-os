@@ -189,16 +189,21 @@ body {
    * mixed toward black, not a second colour - so every accent and both themes
    * get the same depth without a value written here.
    */
-  background: linear-gradient(
-    180deg,
-    var(--ais-color-surface-ink) 0%,
-    color-mix(in oklab, var(--ais-color-surface-ink) 80%, black) 100%
-  );
-  color: var(--ais-color-text-on-ink);
+  /* Campus OS (owner's reference, 2026-11-01): the navy night, a blue wave
+     rising at the foot. */
+  background:
+    radial-gradient(120% 30% at 0% 100%, rgb(10 102 255 / 0.55) 0%, transparent 60%),
+    radial-gradient(90% 18% at 100% 100%, rgb(0 212 255 / 0.35) 0%, transparent 70%),
+    linear-gradient(180deg, #0b1b3b 0%, #0a1838 60%, #081233 100%);
+  color: #fff;
+  --ais-color-text-on-ink: #fff;
+  --ais-color-text-on-ink-soft: rgb(255 255 255 / 0.86);
+  --ais-color-text-on-ink-muted: rgb(255 255 255 / 0.6);
+  --ais-color-border-on-ink: rgb(255 255 255 / 0.1);
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-section);
-  padding: var(--ais-space-loose) var(--ais-space-base);
+  gap: var(--ais-space-base);
+  padding: var(--ais-space-base) var(--ais-space-base) var(--ais-space-section);
   /* No longer sticky: the shell no longer scrolls, so there is nothing for
      the rail to stick to. It simply is the full height. */
   height: 100dvh;
@@ -246,11 +251,7 @@ body {
   display: flex;
   align-items: center;
   gap: var(--ais-space-tight);
-  padding: 0 var(--ais-space-tight) var(--ais-space-base);
-  /* The school's name is not one of the sections. A hairline says so, and it
-     is the only rule in the rail - a second one would start to look like a
-     list of boxes rather than a list of places. */
-  border-bottom: 1px solid var(--ais-color-border-on-ink);
+  padding: 4px 2px 2px;
 }
 
 /*
@@ -269,16 +270,113 @@ body {
 }
 
 .rail-brand-mark {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--ais-radius-chip);
-  background: var(--ais-color-accent-lime);
+  width: 40px;
+  height: 40px;
   flex: none;
 }
 
+.rail-brand-os {
+  color: #0a66ff;
+}
+
+/* The school, on a card of its own: a green check tile and its name. */
+.rail-school {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.rail-school-tile {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #22c55e, #15803d);
+  color: #fff;
+}
+
+.rail-school-tile svg {
+  width: 16px;
+  height: 16px;
+}
+
+.rail-school-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--ais-weight-bold);
+  font-size: var(--ais-type-body-size);
+}
+
+/* Search menu, with the shortcut that reaches it. */
+.rail-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  min-height: 40px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  color: rgb(255 255 255 / 0.7);
+}
+
+.rail-search:focus-within {
+  border-color: #0a66ff;
+  box-shadow: 0 0 0 3px rgb(10 102 255 / 0.35);
+}
+
+.rail-search svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.rail-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #fff;
+  font: inherit;
+  font-size: var(--ais-type-body-size);
+}
+
+.rail-search input::placeholder {
+  color: rgb(255 255 255 / 0.6);
+}
+
+.rail-search kbd {
+  flex: none;
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.1);
+  color: rgb(255 255 255 / 0.75);
+}
+
+.rail-none {
+  margin: 0;
+  padding: 8px;
+  color: rgb(255 255 255 / 0.6);
+  font-size: var(--ais-type-meta-size);
+}
+
 .rail-brand-name {
-  font-weight: var(--ais-weight-semibold);
-  font-size: var(--ais-type-row-title-size);
+  font-family: var(--ais-font-display);
+  font-weight: var(--ais-weight-bold);
+  font-size: 23px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
   line-height: 1.3;
   /* Takes the space between the mark and the toggle, so the toggle is on the
      trailing edge without anything being positioned absolutely. */
@@ -351,20 +449,38 @@ body {
  * items sit visibly underneath it.
  */
 .rail-pillar {
-  color: var(--ais-color-text-on-ink-muted);
-  /* Dimmer still than the token alone: a heading in a rail is a signpost, and
-     a signpost as bright as the road is a signpost you read instead of the
-     road. */
-  opacity: 0.75;
-  padding: 0 var(--ais-space-tight) 6px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: rgb(255 255 255 / 0.62);
+  padding: 8px var(--ais-space-tight) 4px 6px;
+  text-align: left;
+}
+
+.rail-pillar:hover {
+  color: #fff;
+}
+
+.rail-pillar-chevron {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.2s ease;
+}
+
+.rail-pillar-chevron[data-open='false'] {
+  transform: rotate(-90deg);
 }
 
 .rail-item {
   display: block;
   /* 44px, the touch target from the tokens - the console is used on tablets in
      corridors, not only on desks. */
-  min-height: var(--ais-layout-touch-target);
-  border-radius: var(--ais-radius-chip);
+  min-height: 40px;
+  border-radius: 12px;
   /* Brighter than the pillar above it. The items are the thing being chosen
      between; the pillar only says which kind of thing they are. */
   color: var(--ais-color-text-on-ink-soft);
@@ -384,9 +500,9 @@ body {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--ais-space-tight);
-  min-height: var(--ais-layout-touch-target);
-  padding: 0 var(--ais-space-tight);
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
   border-radius: inherit;
 }
 
@@ -416,10 +532,9 @@ body {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--ais-color-accent-indigo);
-  /* The reference's bright pill glows a little against the navy. The glow is
-     the accent itself, faded, so it follows the colour theme. */
-  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--ais-color-accent-indigo) 80%, transparent);
+  /* Campus OS: the current section is a bright blue pill that glows. */
+  background: linear-gradient(90deg, #0a66ff, #1e88ff 60%, #3ba7ff);
+  box-shadow: 0 8px 22px -6px rgb(10 102 255 / 0.75);
   z-index: 0;
 }
 
@@ -438,7 +553,7 @@ body {
  * reason text.onAccent exists as a token separate from text.onInk.
  */
 .rail-item--current {
-  color: var(--ais-color-text-on-accent);
+  color: #fff;
   font-weight: var(--ais-weight-semibold);
 }
 
