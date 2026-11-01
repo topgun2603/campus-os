@@ -792,6 +792,17 @@ void main() {
       await tester.tap(find.byKey(const Key('tab-you')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('language-menu')), findsOneWidget);
+      // The page stops above the floating bar (S4-MOB-23): scroll to the end.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('sign-out')),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('you')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(find.byKey(const Key('sign-out')), findsOneWidget);
     });
   });

@@ -20,8 +20,8 @@ import 'package:ai_school_mobile_core/ui/kit.dart';
 /// the bar - the one thing the app most wants a thumb on. Its name is read
 /// out, not printed: the showcase leaves the slot under it bare.
 ///
-/// The Scaffold sets `extendBody: true`, so the page runs under the bar and
-/// shows round its ends; lists clear it with [learnNavClearance].
+/// The page stops above the bar's band (S4-MOB-23, the owner: content behind
+/// the bar "should not be shown"); lists end with [learnNavClearance].
 class LearnNavBar extends StatelessWidget {
   const LearnNavBar({
     super.key,
@@ -139,9 +139,7 @@ class LearnNavAction {
   final VoidCallback onTap;
 }
 
-/// The room a tab's list leaves at its end, so its last card clears the
-/// floating bar and the phone's buttons under it. Under `extendBody` the
-/// Scaffold counts the bar into the page's bottom padding.
+/// The room a tab's list leaves at its end, above the floating bar's band.
 double learnNavClearance(BuildContext context) =>
     MediaQuery.paddingOf(context).bottom + AisSpace.loose;
 
