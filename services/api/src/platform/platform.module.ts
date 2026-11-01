@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { ExportModule } from '../export/export.module';
 import { ImpersonationController, ImpersonationPolicyController } from './impersonation.controller';
 import { ImpersonationService } from './impersonation.service';
 import { PlatformController, SupportSessionsController } from './platform.controller';
@@ -24,7 +25,7 @@ import { BillingController, BillingService } from './billing';
  * permission service.
  */
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, ExportModule],
   controllers: [
     PlatformController,
     SupportSessionsController,

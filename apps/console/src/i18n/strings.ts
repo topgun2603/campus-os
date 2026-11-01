@@ -2061,6 +2061,11 @@ export interface Strings {
     already: string;
     reasonShort: string;
     notFound: string;
+    exportTitle: string;
+    exportLead: string;
+    exportButton: string;
+    exporting: string;
+    exported: string;
     module: string;
   };
   /** The platform home (S4-PLT-13). */
@@ -6467,6 +6472,11 @@ const en: Strings = {
     already: 'It was already in that state. Reloaded.',
     reasonShort: 'Say why, in at least 3 letters: the school reads it.',
     notFound: 'There is no such school.',
+    exportTitle: 'All of its data',
+    exportLead: 'Everything this school holds, as one file: when it leaves, or when it asks. Passwords and sign-in codes are never in it. The school sees in its own trail that you took it.',
+    exportButton: 'Download all data',
+    exporting: 'Preparing the file...',
+    exported: 'The download has started.',
     module: 'platform tenants',
   },
   platformHome: {
@@ -11115,6 +11125,11 @@ const hi: Strings = {
     already: 'यह पहले से उसी स्थिति में था। फिर से लोड किया।',
     reasonShort: 'कम से कम 3 अक्षरों में कारण बताएँ: स्कूल इसे पढ़ता है।',
     notFound: 'ऐसा कोई स्कूल नहीं है।',
+    exportTitle: 'इसका पूरा डेटा',
+    exportLead: 'इस स्कूल के पास जो कुछ है, एक फ़ाइल में: जब यह छोड़े, या जब माँगे। पासवर्ड और साइन इन कोड इसमें कभी नहीं होते। स्कूल अपनी ट्रेल में देखता है कि आपने इसे लिया।',
+    exportButton: 'पूरा डेटा डाउनलोड करें',
+    exporting: 'फ़ाइल तैयार हो रही है...',
+    exported: 'डाउनलोड शुरू हो गया है।',
     module: 'platform tenants',
   },
   platformHome: {

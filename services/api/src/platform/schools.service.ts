@@ -236,6 +236,36 @@ export class SchoolsService {
     return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 500);
   }
 
+  /**
+   * A school's full export is about to stream (S4-PLT-12): recorded first,
+   * in the platform's trail and the school's own, so an export cut off half
+   * way is still on record.
+   */
+  async exportStarted(schoolId: string): Promise<{ slug: string; label: string }> {
+    const me = caller();
+    const school = await this.profile(schoolId);
+    await this.db.mutate(async (_client, audit) => {
+      audit({
+        action: 'school.exported',
+        entityType: 'tenant',
+        entityId: schoolId,
+        summary: `Started a full export of ${school.name}`,
+      });
+    });
+    await this.db.mutateAsTenant(
+      { tenantId: schoolId, actorLabel: `${me.label} (platform)`, requestId: currentRequestId() },
+      async (_client, audit) => {
+        audit({
+          action: 'tenant.exported',
+          entityType: 'tenant',
+          entityId: schoolId,
+          summary: 'The platform started a full export of this school',
+        });
+      },
+    );
+    return { slug: school.slug, label: `${me.label} (platform)` };
+  }
+
   /** Every school's status and trial, for the platform home. */
   async states(): Promise<SchoolState[]> {
     return this.db.withCurrentTenant(async (client) => {

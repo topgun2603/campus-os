@@ -60013,6 +60013,42 @@
         ]
       }
     },
+    "/v1/platform/schools/{id}/export": {
+      "get": {
+        "description": "The same export a school takes of itself (newline-delimited JSON, a manifest first; credentials, sessions and one-time codes left out), audited in the platform’s trail and the school’s before a byte is sent.",
+        "operationId": "exportSchoolForPlatform",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "application/x-ndjson, one JSON object per line."
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_tenants."
+          },
+          "404": {
+            "description": "No such school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Everything a school holds, as a download: when it leaves, or when it asks",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/schools/{id}/open": {
       "post": {
         "description": "Writes a time-boxed grant in that school, records it in that school’s own audit trail, and returns an access token for it. The token expires long before the session does - asking again while the session is live mints another rather than starting a second one, so a school sees one session and not one per quarter hour.",

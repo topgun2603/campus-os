@@ -9,8 +9,10 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -19,12 +21,14 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiProduces,
   ApiTags,
 } from '@nestjs/swagger';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
 import { TENANTS_MODULE } from './plans.service';
 import { CreateSchool, CreatedSchool, PlatformAuditEntry, SchoolProfile, SchoolState, SetSchoolStatus } from './schools.dto';
 import { SchoolsService } from './schools.service';
+import { ExportService } from '../export/export.service';
 
 /**
  * Opening, reading, suspending and reopening a school from the platform
@@ -36,7 +40,10 @@ import { SchoolsService } from './schools.service';
 @Controller({ path: 'platform/schools', version: '1' })
 @UseGuards(PlatformPermissionGuard)
 export class SchoolsController {
-  constructor(private readonly schools: SchoolsService) {}
+  constructor(
+    private readonly schools: SchoolsService,
+    private readonly exports: ExportService,
+  ) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -109,6 +116,29 @@ export class SchoolsController {
   @ApiNotFoundResponse({ description: 'No such school.' })
   profile(@Param('id', ParseUUIDPipe) id: string): Promise<SchoolProfile> {
     return this.schools.profile(id);
+  }
+
+  @Get(':id/export')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'A' })
+  @ApiProduces('application/x-ndjson')
+  @ApiOperation({
+    operationId: 'exportSchoolForPlatform',
+    summary: 'Everything a school holds, as a download: when it leaves, or when it asks',
+    description:
+      'The same export a school takes of itself (newline-delimited JSON, a manifest first; credentials, ' +
+      'sessions and one-time codes left out), audited in the platform’s trail and the school’s before a byte is sent.',
+  })
+  @ApiOkResponse({ description: 'application/x-ndjson, one JSON object per line.' })
+  @ApiForbiddenResponse({ description: 'Not a platform operator holding A on platform_tenants.' })
+  @ApiNotFoundResponse({ description: 'No such school.' })
+  async export(@Param('id', ParseUUIDPipe) id: string, @Res() response: Response): Promise<void> {
+    const { slug, label } = await this.schools.exportStarted(id);
+    const at = new Date().toISOString().slice(0, 10);
+    response.setHeader('content-type', 'application/x-ndjson; charset=utf-8');
+    response.setHeader('content-disposition', `attachment; filename="${slug}-export-${at}.ndjson"`);
+    response.setHeader('cache-control', 'no-store');
+    await this.exports.stream(id, response, label);
+    response.end();
   }
 
   @Post(':id/status')

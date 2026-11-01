@@ -335,6 +335,7 @@ function Detail({
         </Panel>
       </div>
 
+      {schools.exportData ? <ExportPanel profile={profile} schools={schools} t={t} /> : null}
       <AccessPanel profile={profile} schools={schools} t={t} onChanged={onChanged} onStale={onStale} />
     </motion.div>
   );
@@ -348,6 +349,52 @@ function Panel({ title, part, children }: { title: string; part: string; childre
     >
       <h2 className="m-0 text-[16px] font-bold text-foreground">{title}</h2>
       {children}
+    </section>
+  );
+}
+
+/** Everything the school holds, as one file: audited in both trails first. */
+function ExportPanel({ profile, schools, t }: { profile: SchoolProfile; schools: SchoolsSource; t: Strings }) {
+  const s = t.platformSchool;
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const download = async () => {
+    if (!schools.exportData) return;
+    if (isOffline()) return setSaid(s.offline);
+    setBusy(true);
+    setSaid(null);
+    try {
+      const blob = await schools.exportData(profile.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${profile.slug}-export-${new Date().toISOString().slice(0, 10)}.ndjson`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setSaid(s.exported);
+    } catch {
+      setSaid(s.failed);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section
+      className="flex flex-wrap items-center gap-4 rounded-[20px] border border-border bg-card p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.55)]"
+      data-part="export"
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <h2 className="m-0 text-[16px] font-bold text-foreground">{s.exportTitle}</h2>
+        <p className="m-0 text-body text-muted-foreground">{s.exportLead}</p>
+        {said ? (
+          <span className="text-meta text-foreground" role="status" data-part="export-said">
+            {said}
+          </span>
+        ) : null}
+      </span>
+      <Button variant="secondary" disabled={busy} data-part="download-export" onClick={() => void download()}>
+        {busy ? s.exporting : s.exportButton}
+      </Button>
     </section>
   );
 }

@@ -19,6 +19,8 @@ export interface SchoolsSource {
   states?(): Promise<SchoolState[]>;
   /** What the platform did (S4-PLT-14). */
   audit?(range: { days: number } | { from: string; to: string }, signIns: boolean): Promise<PlatformAuditEntry[]>;
+  /** Everything a school holds, as a file (S4-PLT-12). */
+  exportData?(id: string): Promise<Blob>;
 }
 
 /** 0 is "never reached the server"; 400 a field the API refused; 409 a taken address or an unchanged status. */
@@ -45,8 +47,22 @@ async function reach<T>(call: () => Promise<T>): Promise<T> {
   }
 }
 
-export function apiSchoolsSource(client: ApiClient): SchoolsSource {
+export function apiSchoolsSource(client: ApiClient, fetcher?: (path: string) => Promise<Response>): SchoolsSource {
   return {
+    ...(fetcher
+      ? {
+          async exportData(id: string) {
+            let response: Response;
+            try {
+              response = await fetcher(`/v1/platform/schools/${id}/export`);
+            } catch {
+              throw new SchoolsError(0);
+            }
+            if (!response.ok) throw new SchoolsError(response.status);
+            return response.blob();
+          },
+        }
+      : {}),
     async open(body) {
       const { data, error, response } = await reach(() => client.POST('/v1/platform/schools', { body }));
       if (!response.ok || !data) throw parse(response.status, error);

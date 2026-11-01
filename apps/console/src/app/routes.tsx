@@ -252,7 +252,7 @@ const inlineAlumniSource = apiAlumniSource(api);
 const inlineAddonSource = apiAddonSource(api);
 const inlinePlatformAddonSource = apiPlatformAddonSource(api);
 const claudeUsageSource = apiClaudeUsageSource(api);
-const schoolsSource = apiSchoolsSource(api);
+const schoolsSource = apiSchoolsSource(api, (path) => authedFetch(path));
 const inlineSchoolSupportSource = apiSchoolSupportSource(api);
 const inlineAdoptionSource = apiAdoptionSource(api);
 const inlineGstSource = apiGstSource(api);
