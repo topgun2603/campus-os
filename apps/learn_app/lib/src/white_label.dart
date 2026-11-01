@@ -1,6 +1,7 @@
 import 'package:ai_school_mobile_core/flavor.dart';
 import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Who this build of the Learn app is (S4-MOB-15, ADR-0026): Learn itself, or
 /// a white-label customer's app built from the same code.
@@ -11,13 +12,27 @@ import 'package:flutter/painting.dart';
 /// with the customer's colours where the Learn brand has its own. Never a
 /// fork: a build without the defines is the Learn app, unchanged.
 class AppIdentity {
-  const AppIdentity({required this.title, required this.brand});
+  const AppIdentity({
+    required this.title,
+    required this.brand,
+    this.brandHost,
+    this.showsMarketplace = true,
+  });
 
   /// The name on the launcher, the app's title and its headers.
   final String title;
 
   /// The look every screen wears.
   final AisBrand brand;
+
+  /// The brand's proven domain (S4-MOB-18): sent with every catalogue read,
+  /// so the API lists this customer's courses alone (S4-API-40). Null for the
+  /// Learn app, which lists everything.
+  final String? brandHost;
+
+  /// Whether the brand lists the whole marketplace. False hides Shorts, which
+  /// are every creator's, as the LMS site does for such a brand.
+  final bool showsMarketplace;
 
   /// The Learn app.
   static final learn = AppIdentity(
@@ -32,6 +47,10 @@ class AppIdentity {
     'AIS_BRAND_DEEP': String.fromEnvironment('AIS_BRAND_DEEP'),
     'AIS_BRAND_CTA': String.fromEnvironment('AIS_BRAND_CTA'),
     'AIS_BRAND_INK': String.fromEnvironment('AIS_BRAND_INK'),
+    'AIS_BRAND_HOST': String.fromEnvironment('AIS_BRAND_HOST'),
+    'AIS_BRAND_SHOWS_MARKETPLACE': String.fromEnvironment(
+      'AIS_BRAND_SHOWS_MARKETPLACE',
+    ),
   });
 
   /// The identity [defines] describe, or the Learn app's when they describe
@@ -54,8 +73,15 @@ class AppIdentity {
       );
     }
     final c = [for (final k in keys) _hex(k, defines[k]!)];
+    final host = (defines['AIS_BRAND_HOST'] ?? '').trim().toLowerCase();
+    if (host.isNotEmpty && !_host.hasMatch(host)) {
+      throw StateError('AIS_BRAND_HOST is not a host name: "$host".');
+    }
     return AppIdentity(
       title: name,
+      brandHost: host.isEmpty ? null : host,
+      // A brand lists its own courses unless its record says otherwise.
+      showsMarketplace: defines['AIS_BRAND_SHOWS_MARKETPLACE'] == 'true',
       brand: brandFrom(
         name: name,
         primary: c[0],
@@ -144,6 +170,20 @@ Color inkOn(Color background) {
 
 /// [a] with [amount] of it kept over [b]: 0.14 is a 14% tint of [a] on [b].
 Color _mix(Color a, Color b, double amount) => Color.lerp(b, a, amount)!;
+
+final _host = RegExp(r'^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$');
+
+/// This build's identity, as a provider so a test can be any brand.
+final appIdentityProvider = Provider<AppIdentity>((ref) => AppIdentity.current);
+
+/// The Learn home's tabs for [identity]: Shorts only where the whole
+/// marketplace is listed.
+List<String> tabsFor(AppIdentity identity) => [
+  'home',
+  'explore',
+  if (identity.showsMarketplace) 'shorts',
+  'you',
+];
 
 Color _hex(String key, String value) {
   final m = RegExp(r'^#([0-9A-Fa-f]{6})$').firstMatch(value.trim());

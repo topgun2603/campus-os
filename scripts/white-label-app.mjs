@@ -87,6 +87,11 @@ export function brandFile({ key, appId, brand, api, glyph = 'leaf' }) {
     AIS_BRAND_DEEP: c.deep.toUpperCase(),
     AIS_BRAND_CTA: c.cta.toUpperCase(),
     AIS_BRAND_INK: c.ink.toUpperCase(),
+    // The catalogue is the customer's (S4-MOB-18): the app sends its proven
+    // domain with every catalogue read, and hides Shorts unless the brand
+    // lists the whole marketplace - as the LMS site does for it.
+    ...(brand.domain ? { AIS_BRAND_HOST: brand.domain } : {}),
+    AIS_BRAND_SHOWS_MARKETPLACE: brand.showMarketplace === true ? 'true' : 'false',
     ...(api ? { API_BASE_URL: api } : {}),
   };
 }
@@ -105,6 +110,9 @@ export function checklist(file, { bundle, signed, version }) {
     `- Launcher name: ${file.AIS_APP_NAME}`,
     `- Colours: primary ${file.AIS_BRAND_PRIMARY}, deep ${file.AIS_BRAND_DEEP}, call to action ${file.AIS_BRAND_CTA}, text ${file.AIS_BRAND_INK}`,
     `- API: ${file.API_BASE_URL ?? 'the default for this build (API_BASE_URL not set)'}`,
+    file.AIS_BRAND_HOST
+      ? `- Catalogue: ${file.AIS_BRAND_SHOWS_MARKETPLACE === 'true' ? 'the whole marketplace' : 'their own courses only, no Shorts'}, as ${file.AIS_BRAND_HOST} (proven) lists it`
+      : '- [ ] **No domain on the brand yet**: the app lists the whole marketplace until the brand has a proven domain and is added again.',
     signed
       ? `- [x] Signed with the customer's upload key (brands/${file.key}.keystore.properties).`
       : `- [ ] **Not signed for a store.** Signed with the debug key, which Play refuses. Put the upload key in brands/${file.key}.keystore.properties and build again.`,

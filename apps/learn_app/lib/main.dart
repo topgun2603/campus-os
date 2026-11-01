@@ -1,4 +1,5 @@
 import 'package:ai_school_mobile_core/auth/session_lock.dart';
+import 'package:ai_school_mobile_core/brand_scope.dart';
 import 'package:ai_school_mobile_core/push/firebase_push_client.dart';
 import 'package:ai_school_mobile_core/push/push_client.dart';
 import 'package:ai_school_mobile_core/sync/background_sync.dart';
@@ -8,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'src/app.dart';
+import 'src/white_label.dart';
 
 /// The Learn app (S4-MOB-07, ADR-0025): its own project, versions and
 /// releases, on packages/mobile_core.
@@ -30,6 +32,8 @@ Future<void> main() async {
         if (push != null) pushClientProvider.overrideWithValue(push),
         // Shared with the background isolate: one refresh at a time.
         sessionLockProvider.overrideWithValue(FileSessionLock()),
+        // A white-label build's catalogue is its customer's (S4-MOB-18).
+        brandHostProvider.overrideWithValue(AppIdentity.current.brandHost),
         if (background)
           backgroundSyncProvider.overrideWithValue(
             const WorkmanagerBackgroundSync(),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'auth/auth_controller.dart';
 import 'auth/auth_interceptor.dart';
+import 'brand_scope.dart';
 import 'config.dart';
 import 'upgrade/upgrade_gate.dart';
 
@@ -43,5 +44,8 @@ final apiProvider = Provider<AiSchoolApi>((ref) {
       refresh: auth.refresh,
     ),
   );
+  // A white-label build's catalogue is its customer's (S4-MOB-18).
+  final brand = ref.watch(brandHostProvider);
+  if (brand != null) dio.interceptors.add(BrandScopeInterceptor(brand));
   return AiSchoolApi(dio: dio, interceptors: const []);
 });

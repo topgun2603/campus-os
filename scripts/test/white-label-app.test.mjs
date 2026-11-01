@@ -27,6 +27,14 @@ test('a brand record becomes a flat file Gradle and Dart both read', () => {
   assert.equal(file.AIS_BRAND_PRIMARY, '#2563EB');
   assert.equal(file.API_BASE_URL, 'https://api.meenakshi.example');
   assert.equal(file.brandId, BRAND.id);
+  // The catalogue is the customer's: their domain, and their own courses (S4-MOB-18).
+  assert.equal(file.AIS_BRAND_HOST, 'learn.meenakshi.example');
+  assert.equal(file.AIS_BRAND_SHOWS_MARKETPLACE, 'false');
+  assert.equal(
+    wl.brandFile({ key: 'meenakshi', appId: 'com.meenakshi.learn', brand: { ...BRAND, showMarketplace: true } }).AIS_BRAND_SHOWS_MARKETPLACE,
+    'true',
+  );
+  assert.equal(wl.brandFile({ key: 'meenakshi', appId: 'com.meenakshi.learn', brand: { ...BRAND, domain: null } }).AIS_BRAND_HOST, undefined);
   // The leaf, read from the Learn flavor's own brand.xml.
   assert.match(file.glyph, /^M6\.05,8\.05/);
   // Flat: every value a string or null, as --dart-define-from-file takes them.
@@ -61,6 +69,7 @@ test('the checklist says plainly whether the bundle is signed for a store', () =
   assert.match(signed, /- \[x\] Signed with the customer's upload key/);
   assert.match(signed, /com\.meenakshi\.learn/);
   assert.match(signed, /https:\/\/learn\.meenakshi\.example/);
+  assert.match(signed, /their own courses only, no Shorts/);
   const unsigned = wl.checklist(file, { bundle: 'app.aab', signed: false, version: '0.1.0+1' });
   assert.match(unsigned, /\*\*Not signed for a store\.\*\*/);
   assert.doesNotMatch(unsigned, /\[x\] Signed/);

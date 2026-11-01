@@ -10,6 +10,7 @@ import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
 import 'package:ai_school_mobile_core/theme/learn_style.dart';
 import 'package:ai_school_mobile_core/ui/greeting.dart';
 import 'package:ai_school_mobile_core/ui/kit.dart';
+import '../white_label.dart';
 import 'shorts/shorts_tab.dart';
 import 'learn_app_bar.dart';
 import 'learn_arrival.dart';
@@ -43,15 +44,18 @@ class LearnHome extends ConsumerStatefulWidget {
 /// How much room the tab lists leave at their end, above the docked bar.
 const double learnNavClearance = AisSpace.section;
 
-/// The learning app's tabs, by the id a link names.
+/// Every tab a link may name. A build shows the ones [tabsFor] gives it: a
+/// white-label brand of its own courses has no Shorts (S4-MOB-18).
 const List<String> learnTabs = ['home', 'explore', 'shorts', 'you'];
 
 class _LearnHomeState extends ConsumerState<LearnHome> {
+  // This build's tabs. Fixed for its life: a build is one identity.
+  late final List<String> _tabs = tabsFor(ref.read(appIdentityProvider));
   late int _index = _named(widget.tab) ?? 0;
   late final _built = {_index};
 
-  static int? _named(String? tab) {
-    final i = learnTabs.indexOf(tab ?? '');
+  int? _named(String? tab) {
+    final i = _tabs.indexOf(tab ?? '');
     return i < 0 ? null : i;
   }
 
@@ -70,13 +74,16 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final destinations = learnDestinations(l);
+    final destinations = [
+      for (final d in learnDestinations(l))
+        if (_tabs.contains(d.id)) d,
+    ];
     final arriving = ref.watch(learnArrivalProvider);
     void choose(int i) {
       _select(i);
       // The address follows the tab, so a link to the tab the learner just
       // left still moves them back to it.
-      GoRouter.maybeOf(context)?.go(i == 0 ? '/' : '/?tab=${learnTabs[i]}');
+      GoRouter.maybeOf(context)?.go(i == 0 ? '/' : '/?tab=${_tabs[i]}');
     }
 
     return PopScope(
@@ -88,8 +95,8 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
         key: const Key('learn-home'),
         appBar: LearnAppBar(
           dark: destinations[_index].id == 'shorts',
-          onSearch: () => choose(learnTabs.indexOf('explore')),
-          onYou: () => choose(learnTabs.indexOf('you')),
+          onSearch: () => choose(_tabs.indexOf('explore')),
+          onYou: () => choose(_tabs.indexOf('you')),
         ),
         drawer: LearnDrawer(
           destinations: destinations,
