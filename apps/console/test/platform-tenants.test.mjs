@@ -400,7 +400,10 @@ test('a new plan: a bad key is refused here, a good one is sent in paise with it
   assert.deepEqual(calls.createPlan[0], {
     key: 'starter',
     name: 'Starter',
-    monthlyPaise: 99950,
+    // A new plan is priced per student per year by default (owner, 2026-11-01).
+    priceBasis: 'per_student_year',
+    perStudentYearPaise: 99950,
+    monthlyPaise: 0,
     studentCap: null,
     modules: ['attendance'],
   });

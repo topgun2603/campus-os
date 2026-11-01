@@ -11201,6 +11201,22 @@
             "minLength": 1,
             "type": "string"
           },
+          "perStudentYearPaise": {
+            "description": "Per student per year, in paise, when priceBasis is per_student_year.",
+            "example": 49900,
+            "maximum": 10000000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "priceBasis": {
+            "default": "per_school_month",
+            "description": "How the plan is priced: one price per school per month, or a price per enrolled student per year.",
+            "enum": [
+              "per_school_month",
+              "per_student_year"
+            ],
+            "type": "string"
+          },
           "studentCap": {
             "description": "Recorded and shown. Not enforced yet.",
             "maximum": 1000000,
@@ -24056,6 +24072,17 @@
           "name": {
             "type": "string"
           },
+          "perStudentYearPaise": {
+            "description": "Per student per year, in paise; 0 for a per-school plan.",
+            "type": "number"
+          },
+          "priceBasis": {
+            "enum": [
+              "per_school_month",
+              "per_student_year"
+            ],
+            "type": "string"
+          },
           "schools": {
             "description": "Schools on this plan today.",
             "type": "number"
@@ -24077,6 +24104,8 @@
           "key",
           "name",
           "monthlyPaise",
+          "priceBasis",
+          "perStudentYearPaise",
           "studentCap",
           "modules",
           "state",
@@ -33928,6 +33957,22 @@
           "name": {
             "maxLength": 80,
             "minLength": 1,
+            "type": "string"
+          },
+          "perStudentYearPaise": {
+            "description": "Per student per year, in paise, when priceBasis is per_student_year.",
+            "example": 49900,
+            "maximum": 10000000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "priceBasis": {
+            "default": "per_school_month",
+            "description": "How the plan is priced: one price per school per month, or a price per enrolled student per year.",
+            "enum": [
+              "per_school_month",
+              "per_student_year"
+            ],
             "type": "string"
           },
           "state": {

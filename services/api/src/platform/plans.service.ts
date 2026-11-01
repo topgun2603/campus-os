@@ -43,6 +43,8 @@ interface PlanRow {
   key: string;
   name: string;
   monthly_paise: string;
+  price_basis: 'per_school_month' | 'per_student_year';
+  per_student_year_paise: string;
   student_cap: number | null;
   modules: string[];
   state: 'active' | 'retired';
@@ -62,7 +64,8 @@ interface ChangeRow {
   effective_from: Date;
 }
 
-const PLAN_COLUMNS = 'p.id, p.key, p.name, p.monthly_paise, p.student_cap, p.modules, p.state';
+const PLAN_COLUMNS =
+  'p.id, p.key, p.name, p.monthly_paise, p.price_basis, p.per_student_year_paise, p.student_cap, p.modules, p.state';
 
 /**
  * Plans, putting a school on one, and the MRR that follows (S4-API-07).
@@ -94,10 +97,20 @@ export class PlansService {
       const branchId = await platformBranch(client);
       const { rows } = await client
         .query<{ id: string }>(
-          `INSERT INTO plan (tenant_id, branch_id, key, name, monthly_paise, student_cap, modules)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6::jsonb)
+          `INSERT INTO plan (tenant_id, branch_id, key, name, monthly_paise, student_cap, modules,
+                             price_basis, per_student_year_paise)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6::jsonb, $7, $8)
            RETURNING id`,
-          [branchId, body.key, body.name.trim(), body.monthlyPaise, body.studentCap ?? null, JSON.stringify(modules)],
+          [
+            branchId,
+            body.key,
+            body.name.trim(),
+            body.monthlyPaise,
+            body.studentCap ?? null,
+            JSON.stringify(modules),
+            body.priceBasis ?? 'per_school_month',
+            body.perStudentYearPaise ?? 0,
+          ],
         )
         .catch((error: unknown) => {
           if ((error as { constraint?: string }).constraint === 'plan_key_unique') {
@@ -117,6 +130,8 @@ export class PlansService {
           key: body.key,
           name: body.name.trim(),
           monthlyPaise: body.monthlyPaise,
+          priceBasis: body.priceBasis ?? 'per_school_month',
+          perStudentYearPaise: body.perStudentYearPaise ?? 0,
           studentCap: body.studentCap ?? null,
           modules,
         },
@@ -139,6 +154,8 @@ export class PlansService {
       const next = {
         name: body.name === undefined ? before.name : body.name.trim(),
         monthlyPaise: body.monthlyPaise ?? Number(before.monthly_paise),
+        priceBasis: body.priceBasis ?? before.price_basis,
+        perStudentYearPaise: body.perStudentYearPaise ?? Number(before.per_student_year_paise),
         studentCap: body.studentCap === undefined ? before.student_cap : body.studentCap,
         modules: modules ?? before.modules,
         state: body.state ?? before.state,
@@ -168,9 +185,19 @@ export class PlansService {
 
       await client.query(
         `UPDATE plan
-            SET name = $2, monthly_paise = $3, student_cap = $4, modules = $5::jsonb, state = $6
+            SET name = $2, monthly_paise = $3, student_cap = $4, modules = $5::jsonb, state = $6,
+                price_basis = $7, per_student_year_paise = $8
           WHERE id = $1`,
-        [id, next.name, next.monthlyPaise, next.studentCap, JSON.stringify(next.modules), next.state],
+        [
+          id,
+          next.name,
+          next.monthlyPaise,
+          next.studentCap,
+          JSON.stringify(next.modules),
+          next.state,
+          next.priceBasis,
+          next.perStudentYearPaise,
+        ],
       );
       audit({
         action: 'plan.updated',
@@ -180,6 +207,8 @@ export class PlansService {
         before: {
           name: before.name,
           monthlyPaise: Number(before.monthly_paise),
+          priceBasis: before.price_basis,
+          perStudentYearPaise: Number(before.per_student_year_paise),
           studentCap: before.student_cap,
           modules: before.modules,
           state: before.state,
@@ -225,7 +254,12 @@ export class PlansService {
         };
       });
 
-      return { items, mrr: mrr(roster, plans, inForce, last) };
+      const students = new Map(
+        (await client.query<{ id: string; students: string }>('SELECT * FROM app_platform_school_students()')).rows.map(
+          (r) => [r.id, Number(r.students)],
+        ),
+      );
+      return { items, mrr: mrr(roster, plans, inForce, last, students) };
     });
   }
 
@@ -481,6 +515,8 @@ const toPlan = (p: PlanRow, schools: number): Plan => ({
   key: p.key,
   name: p.name,
   monthlyPaise: Number(p.monthly_paise),
+  priceBasis: p.price_basis,
+  perStudentYearPaise: Number(p.per_student_year_paise),
   studentCap: p.student_cap,
   modules: SCHOOL_MODULES.filter((m) => p.modules.includes(m)),
   state: p.state,
@@ -492,9 +528,21 @@ function mrr(
   plans: readonly PlanRow[],
   inForce: ReadonlyMap<string, ChangeRow>,
   latest: ReadonlyMap<string, ChangeRow>,
+  students: ReadonlyMap<string, number> = new Map(),
 ): Mrr {
-  const price = new Map(plans.map((p) => [p.id, Number(p.monthly_paise)]));
+  const byId = new Map(plans.map((p) => [p.id, p]));
+  // What one school pays a month on a plan: the flat price, or - per student
+  // per year - its enrolled students times the price, over twelve.
+  const monthly = (planId: string, schoolId: string): number => {
+    const p = byId.get(planId);
+    if (!p) return 0;
+    if (p.price_basis === 'per_student_year') {
+      return Math.round(((students.get(schoolId) ?? 0) * Number(p.per_student_year_paise)) / 12);
+    }
+    return Number(p.monthly_paise);
+  };
   const per = new Map<string, number>();
+  const perPaise = new Map<string, number>();
   let current = 0;
   let after = 0;
   let onPlan = 0;
@@ -502,11 +550,13 @@ function mrr(
     const now = inForce.get(school.id);
     if (now) {
       onPlan += 1;
-      current += price.get(now.plan_id) ?? 0;
+      const paid = monthly(now.plan_id, school.id);
+      current += paid;
       per.set(now.plan_id, (per.get(now.plan_id) ?? 0) + 1);
+      perPaise.set(now.plan_id, (perPaise.get(now.plan_id) ?? 0) + paid);
     }
     const last = latest.get(school.id);
-    if (last) after += price.get(last.plan_id) ?? 0;
+    if (last) after += monthly(last.plan_id, school.id);
   }
   return {
     currentPaise: current,
@@ -520,7 +570,7 @@ function mrr(
         key: p.key,
         name: p.name,
         schools: per.get(p.id) ?? 0,
-        paise: (per.get(p.id) ?? 0) * Number(p.monthly_paise),
+        paise: perPaise.get(p.id) ?? 0,
       })),
     basis: MRR_BASIS,
   };

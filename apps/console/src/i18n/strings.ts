@@ -1563,6 +1563,13 @@ export interface Strings {
     keyHint: string;
     nameLabel: string;
     priceLabel: string;
+    /** Per student per year (owner, 2026-11-01). */
+    basisLabel: string;
+    basisPerSchool: string;
+    basisPerStudent: string;
+    pricePerStudentLabel: string;
+    perStudentYear: (rupees: string) => string;
+    perMonth: (rupees: string) => string;
     capLabel: string;
     capHint: string;
     modulesLabel: string;
@@ -5484,6 +5491,12 @@ const en: Strings = {
     keyHint: 'Lower case letters, digits and _. Cannot change later.',
     nameLabel: 'Name',
     priceLabel: 'Price per month (₹)',
+    basisLabel: 'Priced',
+    basisPerSchool: 'Per school, per month',
+    basisPerStudent: 'Per student, per year',
+    pricePerStudentLabel: 'Price per student per year (₹)',
+    perStudentYear: (rupees) => `${rupees} per student / year`,
+    perMonth: (rupees) => `${rupees} / month`,
     capLabel: 'Student cap',
     capHint: 'Recorded and shown; not enforced yet.',
     modulesLabel: 'Included modules',
@@ -9648,6 +9661,12 @@ const hi: Strings = {
     keyHint: 'छोटे अक्षर, अंक और _। बाद में नहीं बदलती।',
     nameLabel: 'नाम',
     priceLabel: 'प्रति माह मूल्य (₹)',
+    basisLabel: 'मूल्य का आधार',
+    basisPerSchool: 'प्रति स्कूल, प्रति माह',
+    basisPerStudent: 'प्रति विद्यार्थी, प्रति वर्ष',
+    pricePerStudentLabel: 'प्रति विद्यार्थी प्रति वर्ष मूल्य (₹)',
+    perStudentYear: (rupees) => `${rupees} प्रति विद्यार्थी / वर्ष`,
+    perMonth: (rupees) => `${rupees} / माह`,
     capLabel: 'विद्यार्थी सीमा',
     capHint: 'दर्ज होती है और दिखती है; अभी लागू नहीं की जाती।',
     modulesLabel: 'शामिल मॉड्यूल',

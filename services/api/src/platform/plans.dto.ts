@@ -39,6 +39,26 @@ export class CreatePlan {
   @Max(MAX_MONTHLY_PAISE)
   monthlyPaise!: number;
 
+  @ApiPropertyOptional({
+    enum: ['per_school_month', 'per_student_year'],
+    default: 'per_school_month',
+    description: 'How the plan is priced: one price per school per month, or a price per enrolled student per year.',
+  })
+  @IsOptional()
+  @IsIn(['per_school_month', 'per_student_year'])
+  priceBasis?: 'per_school_month' | 'per_student_year';
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    example: 49900,
+    description: 'Per student per year, in paise, when priceBasis is per_student_year.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_MONTHLY_PAISE)
+  perStudentYearPaise?: number;
+
   @ApiPropertyOptional({ minimum: 1, nullable: true, description: 'Recorded and shown. Not enforced yet.' })
   @IsOptional()
   @IsInt()
@@ -71,6 +91,26 @@ export class UpdatePlan {
   @Min(0)
   @Max(MAX_MONTHLY_PAISE)
   monthlyPaise?: number;
+
+  @ApiPropertyOptional({
+    enum: ['per_school_month', 'per_student_year'],
+    default: 'per_school_month',
+    description: 'How the plan is priced: one price per school per month, or a price per enrolled student per year.',
+  })
+  @IsOptional()
+  @IsIn(['per_school_month', 'per_student_year'])
+  priceBasis?: 'per_school_month' | 'per_student_year';
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    example: 49900,
+    description: 'Per student per year, in paise, when priceBasis is per_student_year.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_MONTHLY_PAISE)
+  perStudentYearPaise?: number;
 
   @ApiPropertyOptional({ minimum: 1, nullable: true })
   @IsOptional()
@@ -142,6 +182,8 @@ export class Plan {
   @ApiProperty() key!: string;
   @ApiProperty() name!: string;
   @ApiProperty({ description: 'List price per month, in paise.' }) monthlyPaise!: number;
+  @ApiProperty({ enum: ['per_school_month', 'per_student_year'] }) priceBasis!: 'per_school_month' | 'per_student_year';
+  @ApiProperty({ description: 'Per student per year, in paise; 0 for a per-school plan.' }) perStudentYearPaise!: number;
   @ApiProperty({ nullable: true }) studentCap!: number | null;
   @ApiProperty({ type: [String] }) modules!: string[];
   @ApiProperty({ enum: ['active', 'retired'] }) state!: 'active' | 'retired';

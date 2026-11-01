@@ -553,7 +553,7 @@ function AssignForm({
             value={draft.planId}
             onChange={(v) => set('planId')({ target: { value: v } })}
             placeholder={t.platformTenants.planPick}
-            options={choices.map((p) => ({ value: p.id, label: `${p.name} · ${rupees(p.monthlyPaise)}` }))}
+            options={choices.map((p) => ({ value: p.id, label: `${p.name}, ${planPrice(p, t)}` }))}
           />
         </div>
         <Field label={t.platformTenants.fromLabel} hint={t.platformTenants.fromHint}>
@@ -625,7 +625,7 @@ function Plans({
                   {plan.name} {plan.state === 'retired' ? <Badge tone="skipped">{t.platformTenants.retired}</Badge> : null}
                 </TableCell>
                 <TableCell>{plan.key}</TableCell>
-                <TableCell className="tabular-nums">{rupees(plan.monthlyPaise)}</TableCell>
+                <TableCell className="tabular-nums">{planPrice(plan, t)}</TableCell>
                 <TableCell className="tabular-nums">{plan.studentCap ?? t.platformTenants.uncapped}</TableCell>
                 <TableCell className="tabular-nums">{plan.modules.length}</TableCell>
                 <TableCell className="tabular-nums">{plan.schools}</TableCell>
@@ -643,10 +643,22 @@ function Plans({
   );
 }
 
+/** A plan's price as a person reads it: per student per year, or per month. */
+export function planPrice(
+  plan: { priceBasis?: string; perStudentYearPaise?: number; monthlyPaise: number },
+  t: Strings,
+): string {
+  return plan.priceBasis === 'per_student_year'
+    ? t.platformTenants.perStudentYear(rupees(plan.perStudentYearPaise ?? 0))
+    : t.platformTenants.perMonth(rupees(plan.monthlyPaise));
+}
+
 export interface PlanDraft {
   key: string;
   name: string;
-  /** Rupees, as typed. */
+  /** How the plan is priced (owner, 2026-11-01: per student per year). */
+  basis: 'per_school_month' | 'per_student_year';
+  /** Rupees, as typed: per month, or per student per year. */
   price: string;
   cap: string;
   modules: string[];
@@ -665,16 +677,20 @@ export function planFromDraft(
   if (!name) return { problem: 'name' };
   const rupeesTyped = Number(draft.price);
   if (draft.price.trim() === '' || !Number.isFinite(rupeesTyped) || rupeesTyped < 0) return { problem: 'price' };
-  const monthlyPaise = Math.round(rupeesTyped * 100);
+  const paise = Math.round(rupeesTyped * 100);
+  const price =
+    draft.basis === 'per_student_year'
+      ? { priceBasis: 'per_student_year' as const, perStudentYearPaise: paise, monthlyPaise: 0 }
+      : { priceBasis: 'per_school_month' as const, perStudentYearPaise: 0, monthlyPaise: paise };
   let studentCap: number | null = null;
   if (draft.cap.trim() !== '') {
     studentCap = Number(draft.cap);
     if (!Number.isInteger(studentCap) || studentCap < 1) return { problem: 'cap' };
   }
   if (editing) {
-    return { body: { name, monthlyPaise, studentCap, modules: draft.modules, state: draft.retired ? 'retired' : 'active' } };
+    return { body: { name, ...price, studentCap, modules: draft.modules, state: draft.retired ? 'retired' : 'active' } };
   }
-  return { body: { key: draft.key, name, monthlyPaise, studentCap, modules: draft.modules } };
+  return { body: { key: draft.key, name, ...price, studentCap, modules: draft.modules } };
 }
 
 function PlanForm({
@@ -695,7 +711,10 @@ function PlanForm({
   const [draft, setDraft] = useState<PlanDraft>({
     key: plan?.key ?? '',
     name: plan?.name ?? '',
-    price: plan ? String(plan.monthlyPaise / 100) : '',
+    basis: plan?.priceBasis === 'per_student_year' ? 'per_student_year' : plan ? 'per_school_month' : 'per_student_year',
+    price: plan
+      ? String((plan.priceBasis === 'per_student_year' ? plan.perStudentYearPaise : plan.monthlyPaise) / 100)
+      : '',
     cap: plan?.studentCap ? String(plan.studentCap) : '',
     modules: plan ? [...plan.modules] : [],
     retired: plan?.state === 'retired',
@@ -759,7 +778,21 @@ function PlanForm({
         <Field label={t.platformTenants.nameLabel}>
           <Input value={draft.name} maxLength={80} data-field="name" onChange={set('name')} />
         </Field>
-        <Field label={t.platformTenants.priceLabel}>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="plan-basis">{t.platformTenants.basisLabel}</Label>
+          <Select
+            label={t.platformTenants.basisLabel}
+            value={draft.basis}
+            onChange={(v) => setDraft((d) => ({ ...d, basis: v as PlanDraft['basis'] }))}
+            options={[
+              { value: 'per_student_year', label: t.platformTenants.basisPerStudent },
+              { value: 'per_school_month', label: t.platformTenants.basisPerSchool },
+            ]}
+          />
+        </div>
+        <Field
+          label={draft.basis === 'per_student_year' ? t.platformTenants.pricePerStudentLabel : t.platformTenants.priceLabel}
+        >
           <Input inputMode="decimal" value={draft.price} data-field="price" onChange={set('price')} />
         </Field>
         <Field label={t.platformTenants.capLabel} hint={t.platformTenants.capHint}>
