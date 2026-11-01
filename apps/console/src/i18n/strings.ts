@@ -2300,6 +2300,35 @@ export interface Strings {
     saved: string;
     module: string;
   };
+  /** Parents' DPDP data requests (S4-PLT-20). */
+  dataRequests: {
+    platformTitle: string;
+    platformLead: string;
+    schoolTitle: string;
+    schoolLead: string;
+    kinds: Record<'access' | 'correct' | 'erase', string>;
+    status: Record<'open' | 'in_progress' | 'done' | 'refused' | 'overdue', string>;
+    counts: { open: string; overdue: string; done: string };
+    about: (child: string) => string;
+    by: (who: string) => string;
+    due: (day: string) => string;
+    closed: (day: string) => string;
+    start: string;
+    done: string;
+    refuse: string;
+    answer: string;
+    answerHint: string;
+    cancel: string;
+    filters: Record<'open' | 'overdue' | 'closed' | 'all', string>;
+    none: string;
+    noMatch: string;
+    problems: { answer: string };
+    saved: string;
+    stale: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4428,6 +4457,7 @@ const en: Strings = {
       Integrations: 'Integrations',
       Billing: 'Billing',
       'Feature flags': 'Feature flags',
+      'Data requests': 'Data requests',
       'System health': 'System health',
     },
   },
@@ -6741,6 +6771,34 @@ const en: Strings = {
     offline: 'You are offline. Nothing was sent.',
     saved: 'Saved. Schools see it on their next page load.',
     module: 'platform tenants',
+  },
+  dataRequests: {
+    platformTitle: 'Data requests',
+    platformLead: 'Parents asking to see, correct or erase what a school holds about their child (DPDP Act 2023). Each school answers within 30 days; overdue ones come first.',
+    schoolTitle: 'Data requests',
+    schoolLead: 'Parents asking to see, correct or erase what the school holds about their child. Answer each within 30 days and say what was done.',
+    kinds: { access: 'See the data', correct: 'Correct the data', erase: 'Erase the data' },
+    status: { open: 'Open', in_progress: 'In progress', done: 'Done', refused: 'Refused', overdue: 'Overdue' },
+    counts: { open: 'Open', overdue: 'Overdue', done: 'Answered' },
+    about: (child) => `About ${child}`,
+    by: (who) => `asked by ${who}`,
+    due: (day) => `due ${day}`,
+    closed: (day) => `closed ${day}`,
+    start: 'Start',
+    done: 'Mark done',
+    refuse: 'Refuse',
+    answer: 'What was done, or why not',
+    answerHint: 'The parent reads this.',
+    cancel: 'Cancel',
+    filters: { open: 'Open', overdue: 'Overdue', closed: 'Closed', all: 'All' },
+    none: 'No data requests yet.',
+    noMatch: 'Nothing matches.',
+    problems: { answer: 'Say what was done, or why not, in at least 3 letters.' },
+    saved: 'Saved. The parent sees it.',
+    stale: 'It had already been closed. Reloaded.',
+    failed: 'That did not go through. Nothing was changed.',
+    offline: 'You are offline. Nothing was sent.',
+    module: 'consent',
   },
   planModules: {
     selectedCount: (n, of) => `${n} of ${of} modules`,
@@ -9097,6 +9155,7 @@ const hi: Strings = {
       Integrations: 'इंटीग्रेशन',
       Billing: 'बिलिंग',
       'Feature flags': 'फ़ीचर फ़्लैग',
+      'Data requests': 'डेटा अनुरोध',
       'System health': 'सिस्टम स्वास्थ्य',
     },
   },
@@ -11419,6 +11478,34 @@ const hi: Strings = {
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     saved: 'सहेजा गया। स्कूल इसे अगली बार पेज लोड होने पर देखेंगे।',
     module: 'platform tenants',
+  },
+  dataRequests: {
+    platformTitle: 'डेटा अनुरोध',
+    platformLead: 'अभिभावक जो स्कूल के पास अपने बच्चे के डेटा को देखना, सुधारना या मिटाना चाहते हैं (DPDP अधिनियम 2023)। हर स्कूल 30 दिनों में उत्तर देता है; देरी वाले पहले।',
+    schoolTitle: 'डेटा अनुरोध',
+    schoolLead: 'अभिभावक जो स्कूल के पास अपने बच्चे के डेटा को देखना, सुधारना या मिटाना चाहते हैं। हर एक का 30 दिनों में उत्तर दें और बताएँ क्या किया।',
+    kinds: { access: 'डेटा देखना', correct: 'डेटा सुधारना', erase: 'डेटा मिटाना' },
+    status: { open: 'खुला', in_progress: 'प्रगति में', done: 'पूरा', refused: 'अस्वीकृत', overdue: 'देरी' },
+    counts: { open: 'खुले', overdue: 'देरी', done: 'उत्तर दिए' },
+    about: (child) => `${child} के बारे में`,
+    by: (who) => `${who} ने पूछा`,
+    due: (day) => `देय ${day}`,
+    closed: (day) => `बंद ${day}`,
+    start: 'शुरू करें',
+    done: 'पूरा करें',
+    refuse: 'अस्वीकार करें',
+    answer: 'क्या किया, या क्यों नहीं',
+    answerHint: 'अभिभावक इसे पढ़ते हैं।',
+    cancel: 'रद्द करें',
+    filters: { open: 'खुले', overdue: 'देरी', closed: 'बंद', all: 'सभी' },
+    none: 'अभी कोई डेटा अनुरोध नहीं।',
+    noMatch: 'कुछ मेल नहीं खाता।',
+    problems: { answer: 'कम से कम 3 अक्षरों में बताएँ क्या किया, या क्यों नहीं।' },
+    saved: 'सहेजा गया। अभिभावक इसे देखते हैं।',
+    stale: 'यह पहले ही बंद हो चुका था। फिर से लोड किया।',
+    failed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'consent',
   },
   planModules: {
     selectedCount: (n, of) => `${of} में से ${n} मॉड्यूल`,

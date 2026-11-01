@@ -96,6 +96,7 @@ import { PlatformAnnouncementsScreen } from '../platform/PlatformAnnouncementsSc
 import { SystemScreen, apiSystemSource } from '../platform/SystemScreen.js';
 import { BillingScreen, apiBillingSource } from '../platform/BillingScreen.js';
 import { FlagsScreen, apiFlagsSource } from '../platform/FlagsScreen.js';
+import { DataRequestsScreen, apiPlatformRequestsSource, apiSchoolRequestsSource } from '../platform/DataRequestsScreen.js';
 import { authedFetch } from '../auth/session.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
@@ -1109,6 +1110,28 @@ const systemHealthRoute = createRoute({
   ),
 });
 
+// Parents' DPDP data requests (S4-PLT-20): the platform watches, the school answers.
+const platformRequestsSource = apiPlatformRequestsSource(api);
+const schoolRequestsSource = apiSchoolRequestsSource(api);
+const platformRequestsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/data-requests',
+  component: () => (
+    <Gated path="/platform/data-requests">
+      <DataRequestsScreen source={platformRequestsSource} seat="platform" />
+    </Gated>
+  ),
+});
+const schoolRequestsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/data-requests',
+  component: () => (
+    <Gated path="/data-requests">
+      <DataRequestsScreen source={schoolRequestsSource} seat="school" />
+    </Gated>
+  ),
+});
+
 // Feature flags per school (S4-PLT-19).
 const flagsSource = apiFlagsSource(api);
 const flagsRoute = createRoute({
@@ -1396,6 +1419,8 @@ export const routeTree = rootRoute.addChildren([
   integrationsRoute,
   billingRoute,
   flagsRoute,
+  platformRequestsRoute,
+  schoolRequestsRoute,
   systemHealthRoute,
   platformPlansRoute,
   attendanceRoute,

@@ -1296,6 +1296,26 @@
         ],
         "type": "object"
       },
+      "AnswerDataRequest": {
+        "properties": {
+          "answer": {
+            "description": "What was done, or why not. Required to close.",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "in_progress",
+              "done",
+              "refused"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
       "AnswerSheetQuestion": {
         "properties": {
           "confidence": {
@@ -13833,6 +13853,79 @@
         ],
         "type": "object"
       },
+      "DataRequest": {
+        "properties": {
+          "answer": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "access",
+              "correct",
+              "erase"
+            ],
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "resolvedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "in_progress",
+              "done",
+              "refused"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "studentName",
+          "kind",
+          "details",
+          "requestedBy",
+          "status",
+          "dueAt",
+          "overdue",
+          "answer",
+          "resolvedAt",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "DayRegister": {
         "properties": {
           "calendar": {
@@ -19989,6 +20082,31 @@
         ],
         "type": "object"
       },
+      "MakeDataRequest": {
+        "properties": {
+          "details": {
+            "description": "What to correct, or anything the school should know.",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "access",
+              "correct",
+              "erase"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "kind"
+        ],
+        "type": "object"
+      },
       "Mandate": {
         "properties": {
           "endedReason": {
@@ -25102,6 +25220,88 @@
           "sellerTenantId",
           "sellerName",
           "syncedAt"
+        ],
+        "type": "object"
+      },
+      "PlatformDataRequest": {
+        "properties": {
+          "answer": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "access",
+              "correct",
+              "erase"
+            ],
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "resolvedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "in_progress",
+              "done",
+              "refused"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "studentName",
+          "kind",
+          "details",
+          "requestedBy",
+          "status",
+          "dueAt",
+          "overdue",
+          "answer",
+          "resolvedAt",
+          "createdAt",
+          "schoolId",
+          "schoolName"
         ],
         "type": "object"
       },
@@ -44001,6 +44201,82 @@
         ]
       }
     },
+    "/v1/data-requests": {
+      "get": {
+        "operationId": "listDataRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DataRequest"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Parents’ data requests to this school, open first, by due date",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
+    "/v1/data-requests/{id}/answer": {
+      "post": {
+        "operationId": "answerDataRequest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerDataRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataRequest"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Start on a request, or close it as done or refused with what was done or why not",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
     "/v1/donations": {
       "get": {
         "description": "The donor’s PAN is masked unless the caller holds invoicing_payments R through a grant with no scope.",
@@ -54733,6 +55009,75 @@
         ]
       }
     },
+    "/v1/me/data-requests": {
+      "get": {
+        "operationId": "getMyDataRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DataRequest"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Your requests about your children’s data, and the school’s answers",
+        "tags": [
+          "me"
+        ]
+      },
+      "post": {
+        "description": "Only a guardian of the child. The school answers within thirty days.",
+        "operationId": "makeDataRequest",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MakeDataRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataRequest"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a guardian of that child."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask the school to show, correct or erase what it holds about your child (DPDP Act 2023)",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/v1/me/devices": {
       "put": {
         "description": "Called after sign-in and whenever FCM rotates the token. Keyed by the install, so repeating it is safe and a second person on the same phone takes the row over.",
@@ -57880,6 +58225,36 @@
           }
         ],
         "summary": "Approve, ask for information, reject or suspend a creator’s KYC",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/data-requests": {
+      "get": {
+        "operationId": "listPlatformDataRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformDataRequest"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every school’s data requests, overdue first",
         "tags": [
           "platform"
         ]
