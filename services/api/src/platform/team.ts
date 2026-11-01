@@ -121,7 +121,9 @@ export class TeamService {
     const me = caller();
     return this.db.withCurrentTenant(async (client) => {
       const { rows } = await client.query<MemberRow>(
-        `SELECT u.id, u.full_name, u.email, u.phone, u.status, u.last_login_at, u.created_at,
+        `SELECT u.id, u.full_name, u.email, u.phone, u.status, u.created_at,
+                -- Sign-in writes a session, not always last_login_at: the later of the two.
+                greatest(u.last_login_at, (SELECT max(s.issued_at) FROM auth_session s WHERE s.user_id = u.id)) AS last_login_at,
                 array_remove(array_agg(r.key ORDER BY r.key), NULL) AS roles
            FROM app_user u
            LEFT JOIN role_grant g ON g.user_id = u.id
