@@ -2214,6 +2214,62 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** The platform's billing (S4-PLT-21). */
+  billing: {
+    title: string;
+    lead: string;
+    periods: Record<'month' | 'quarter' | 'year' | 'custom', string>;
+    customFrom: string;
+    customTo: string;
+    billed: string;
+    collected: string;
+    outstanding: string;
+    overdue: string;
+    overdueSchools: (n: number) => string;
+    gst: string;
+    invoicesCount: (n: number) => string;
+    run: string;
+    runMonth: string;
+    running: string;
+    ran: (made: number, already: number, trial: number, noPlan: number, nothingDue: number) => string;
+    download: string;
+    search: string;
+    filters: Record<'all' | 'unpaid' | 'overdue' | 'paid' | 'void', string>;
+    col: {
+      number: string;
+      school: string;
+      month: string;
+      plan: string;
+      students: string;
+      taxable: string;
+      tax: string;
+      total: string;
+      status: string;
+      due: string;
+    };
+    status: Record<'issued' | 'paid' | 'void' | 'overdue', string>;
+    dueOn: (day: string) => string;
+    paidOn: (day: string) => string;
+    perStudent: string;
+    perMonth: string;
+    markPaid: string;
+    reference: string;
+    referenceHint: string;
+    save: string;
+    voidIt: string;
+    reason: string;
+    cancel: string;
+    paidSaid: (number: string) => string;
+    voidSaid: (number: string) => string;
+    none: string;
+    noMatch: string;
+    razorpayNote: string;
+    problems: { reference: string; reason: string };
+    stale: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4340,6 +4396,7 @@ const en: Strings = {
       'Platform team': 'Platform team',
       Announcements: 'Announcements',
       Integrations: 'Integrations',
+      Billing: 'Billing',
       'System health': 'System health',
     },
   },
@@ -6567,6 +6624,62 @@ const en: Strings = {
     secretsNote: 'Keys are read from the server’s settings. Changing one is a deployment, not a click.',
     failed: 'The status could not be read.',
     offline: 'You are offline. The status will load when you are back.',
+    module: 'platform tenants',
+  },
+  billing: {
+    title: 'Billing',
+    lead: 'What every school is invoiced each month at its plan’s price, with GST: what has been collected, what is outstanding and who is overdue.',
+    periods: { month: 'This month', quarter: 'Last 3 months', year: 'This year', custom: 'Custom' },
+    customFrom: 'From',
+    customTo: 'To',
+    billed: 'Billed',
+    collected: 'Collected',
+    outstanding: 'Outstanding',
+    overdue: 'Overdue',
+    overdueSchools: (n) => `${n} ${n === 1 ? 'school' : 'schools'} overdue`,
+    gst: 'GST',
+    invoicesCount: (n) => `${n.toLocaleString()} ${n === 1 ? 'invoice' : 'invoices'}`,
+    run: 'Create invoices',
+    runMonth: 'For the month',
+    running: 'Creating...',
+    ran: (made, already, trial, noPlan, nothingDue) =>
+      `${made} invoiced. Skipped: ${already} already invoiced, ${trial} on a trial, ${noPlan} on no plan, ${nothingDue} owing nothing.`,
+    download: 'GST report (CSV)',
+    search: 'Search invoices...',
+    filters: { all: 'All', unpaid: 'Unpaid', overdue: 'Overdue', paid: 'Paid', void: 'Void' },
+    col: {
+      number: 'Invoice',
+      school: 'School',
+      month: 'Month',
+      plan: 'Plan',
+      students: 'Students',
+      taxable: 'Taxable',
+      tax: 'GST',
+      total: 'Total',
+      status: 'Status',
+      due: 'Due / paid',
+    },
+    status: { issued: 'Unpaid', paid: 'Paid', void: 'Void', overdue: 'Overdue' },
+    dueOn: (day) => `due ${day}`,
+    paidOn: (day) => `paid ${day}`,
+    perStudent: 'per student / year',
+    perMonth: 'per month',
+    markPaid: 'Mark paid',
+    reference: 'Reference',
+    referenceHint: 'Bank, UPI or cheque reference.',
+    save: 'Save',
+    voidIt: 'Void',
+    reason: 'Why',
+    cancel: 'Cancel',
+    paidSaid: (number) => `${number} is marked paid.`,
+    voidSaid: (number) => `${number} is void.`,
+    none: 'No invoices in this period. Create them for a month above.',
+    noMatch: 'No invoice matches.',
+    razorpayNote: 'Payments are recorded by hand until Razorpay is connected (Integrations).',
+    problems: { reference: 'Give the payment reference, at least 3 characters.', reason: 'Say why, in at least 3 letters.' },
+    stale: 'It had already changed. Reloaded.',
+    failed: 'That did not go through. Nothing was changed.',
+    offline: 'You are offline. Nothing was sent.',
     module: 'platform tenants',
   },
   planModules: {
@@ -8922,6 +9035,7 @@ const hi: Strings = {
       'Platform team': 'प्लेटफ़ॉर्म टीम',
       Announcements: 'घोषणाएँ',
       Integrations: 'इंटीग्रेशन',
+      Billing: 'बिलिंग',
       'System health': 'सिस्टम स्वास्थ्य',
     },
   },
@@ -11158,6 +11272,62 @@ const hi: Strings = {
     secretsNote: 'कुंजियाँ सर्वर की सेटिंग से पढ़ी जाती हैं। एक बदलना परिनियोजन है, एक क्लिक नहीं।',
     failed: 'स्थिति पढ़ी नहीं जा सकी।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर स्थिति लोड होगी।',
+    module: 'platform tenants',
+  },
+  billing: {
+    title: 'बिलिंग',
+    lead: 'हर स्कूल को हर माह उसकी योजना के मूल्य पर GST सहित जो बिल किया गया: क्या वसूला गया, क्या बकाया है और कौन देर से है।',
+    periods: { month: 'इस माह', quarter: 'पिछले 3 माह', year: 'इस वर्ष', custom: 'कस्टम' },
+    customFrom: 'से',
+    customTo: 'तक',
+    billed: 'बिल किया',
+    collected: 'वसूला',
+    outstanding: 'बकाया',
+    overdue: 'देय तिथि पार',
+    overdueSchools: (n) => `${n} स्कूल देय तिथि पार`,
+    gst: 'GST',
+    invoicesCount: (n) => `${n.toLocaleString()} बिल`,
+    run: 'बिल बनाएँ',
+    runMonth: 'माह के लिए',
+    running: 'बनाए जा रहे हैं...',
+    ran: (made, already, trial, noPlan, nothingDue) =>
+      `${made} बिल बने। छोड़े गए: ${already} पहले से बिल, ${trial} ट्रायल पर, ${noPlan} बिना योजना, ${nothingDue} पर कुछ देय नहीं।`,
+    download: 'GST रिपोर्ट (CSV)',
+    search: 'बिल खोजें...',
+    filters: { all: 'सभी', unpaid: 'अदत्त', overdue: 'देय तिथि पार', paid: 'भुगतान हुआ', void: 'रद्द' },
+    col: {
+      number: 'बिल',
+      school: 'स्कूल',
+      month: 'माह',
+      plan: 'योजना',
+      students: 'विद्यार्थी',
+      taxable: 'कर योग्य',
+      tax: 'GST',
+      total: 'कुल',
+      status: 'स्थिति',
+      due: 'देय / भुगतान',
+    },
+    status: { issued: 'अदत्त', paid: 'भुगतान हुआ', void: 'रद्द', overdue: 'देय तिथि पार' },
+    dueOn: (day) => `देय ${day}`,
+    paidOn: (day) => `भुगतान ${day}`,
+    perStudent: 'प्रति विद्यार्थी / वर्ष',
+    perMonth: 'प्रति माह',
+    markPaid: 'भुगतान दर्ज करें',
+    reference: 'संदर्भ',
+    referenceHint: 'बैंक, UPI या चेक संदर्भ।',
+    save: 'सहेजें',
+    voidIt: 'रद्द करें',
+    reason: 'कारण',
+    cancel: 'रद्द',
+    paidSaid: (number) => `${number} का भुगतान दर्ज हुआ।`,
+    voidSaid: (number) => `${number} रद्द है।`,
+    none: 'इस अवधि में कोई बिल नहीं। ऊपर किसी माह के लिए बनाएँ।',
+    noMatch: 'कोई बिल मेल नहीं खाता।',
+    razorpayNote: 'Razorpay जुड़ने तक भुगतान हाथ से दर्ज होते हैं (इंटीग्रेशन)।',
+    problems: { reference: 'भुगतान संदर्भ दें, कम से कम 3 अक्षर।', reason: 'कम से कम 3 अक्षरों में कारण बताएँ।' },
+    stale: 'यह पहले ही बदल चुका था। फिर से लोड किया।',
+    failed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     module: 'platform tenants',
   },
   planModules: {

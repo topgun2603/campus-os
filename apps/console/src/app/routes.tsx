@@ -94,6 +94,8 @@ import { apiTeamSource } from '../platform/team.source.js';
 import { apiAnnouncementsSource, setBannerSource } from '../platform/announcements.source.js';
 import { PlatformAnnouncementsScreen } from '../platform/PlatformAnnouncementsScreen.js';
 import { SystemScreen, apiSystemSource } from '../platform/SystemScreen.js';
+import { BillingScreen, apiBillingSource } from '../platform/BillingScreen.js';
+import { authedFetch } from '../auth/session.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
 import { AdoptionScreen } from '../platform/AdoptionScreen.js';
@@ -1106,6 +1108,18 @@ const systemHealthRoute = createRoute({
   ),
 });
 
+// The platform's billing (S4-PLT-21).
+const billingSource = apiBillingSource(api, (path) => authedFetch(path));
+const billingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/billing',
+  component: () => (
+    <Gated path="/platform/billing">
+      <BillingScreen source={billingSource} />
+    </Gated>
+  ),
+});
+
 // The platform team (S4-PLT-15).
 const platformTeamSource = apiTeamSource(api);
 const platformTeamRoute = createRoute({
@@ -1367,6 +1381,7 @@ export const routeTree = rootRoute.addChildren([
   platformTeamRoute,
   announcementsRoute,
   integrationsRoute,
+  billingRoute,
   systemHealthRoute,
   platformPlansRoute,
   attendanceRoute,

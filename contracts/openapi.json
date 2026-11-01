@@ -3399,6 +3399,100 @@
         ],
         "type": "object"
       },
+      "Billing": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/Invoice"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/BillingTotals"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "totals",
+          "invoices"
+        ],
+        "type": "object"
+      },
+      "BillingRun": {
+        "properties": {
+          "alreadyBilled": {
+            "description": "Already invoiced for that month.",
+            "type": "number"
+          },
+          "inTrial": {
+            "description": "On a trial that covers the whole month.",
+            "type": "number"
+          },
+          "made": {
+            "type": "number"
+          },
+          "noPlan": {
+            "description": "On no plan: nothing to bill.",
+            "type": "number"
+          },
+          "nothingDue": {
+            "description": "On a plan but owing nothing: no enrolled students on a per-student plan.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "made",
+          "alreadyBilled",
+          "inTrial",
+          "noPlan",
+          "nothingDue"
+        ],
+        "type": "object"
+      },
+      "BillingTotals": {
+        "properties": {
+          "billedPaise": {
+            "type": "number"
+          },
+          "collectedPaise": {
+            "type": "number"
+          },
+          "gstPaise": {
+            "type": "number"
+          },
+          "invoices": {
+            "type": "number"
+          },
+          "outstandingPaise": {
+            "type": "number"
+          },
+          "overduePaise": {
+            "type": "number"
+          },
+          "overdueSchools": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "billedPaise",
+          "collectedPaise",
+          "outstandingPaise",
+          "overduePaise",
+          "overdueSchools",
+          "gstPaise",
+          "invoices"
+        ],
+        "type": "object"
+      },
       "BlockView": {
         "properties": {
           "branchId": {
@@ -18259,6 +18353,124 @@
         ],
         "type": "object"
       },
+      "Invoice": {
+        "properties": {
+          "cgstPaise": {
+            "type": "number"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "igstPaise": {
+            "type": "number"
+          },
+          "issuedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "month": {
+            "example": "2026-11-01",
+            "format": "date",
+            "type": "string"
+          },
+          "number": {
+            "example": "CO-2026-11-0001",
+            "type": "string"
+          },
+          "overdue": {
+            "description": "Issued, past its due date and unpaid.",
+            "type": "boolean"
+          },
+          "paidAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "paidReference": {
+            "nullable": true,
+            "type": "string"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "priceBasis": {
+            "enum": [
+              "per_school_month",
+              "per_student_year"
+            ],
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "schoolState": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sgstPaise": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "issued",
+              "paid",
+              "void"
+            ],
+            "type": "string"
+          },
+          "students": {
+            "type": "number"
+          },
+          "taxablePaise": {
+            "type": "number"
+          },
+          "totalPaise": {
+            "type": "number"
+          },
+          "unitPaise": {
+            "description": "Per student per year, or per month, in paise.",
+            "type": "number"
+          },
+          "voidReason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "schoolId",
+          "schoolName",
+          "schoolState",
+          "month",
+          "planName",
+          "priceBasis",
+          "students",
+          "unitPaise",
+          "taxablePaise",
+          "cgstPaise",
+          "sgstPaise",
+          "igstPaise",
+          "totalPaise",
+          "status",
+          "overdue",
+          "issuedAt",
+          "dueAt",
+          "paidAt",
+          "paidReference",
+          "voidReason"
+        ],
+        "type": "object"
+      },
       "InvoiceSeries": {
         "properties": {
           "branchCode": {
@@ -20111,6 +20323,23 @@
         "required": [
           "clientTs",
           "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "MarkPaid": {
+        "properties": {
+          "paidAt": {
+            "description": "When it was paid; now when left out.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "reference": {
+            "description": "The bank, UPI or cheque reference.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference"
         ],
         "type": "object"
       },
@@ -28706,6 +28935,18 @@
         ],
         "type": "object"
       },
+      "RunBilling": {
+        "properties": {
+          "month": {
+            "example": "2026-11",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "type": "object"
+      },
       "RunFeeRisk": {
         "properties": {
           "branchId": {
@@ -36289,6 +36530,17 @@
           "tenantSlug",
           "phone",
           "code"
+        ],
+        "type": "object"
+      },
+      "VoidInvoice": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -56866,6 +57118,221 @@
           }
         ],
         "summary": "Retire every build of one app below this number",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/billing": {
+      "get": {
+        "description": "from and to are YYYY-MM-DD, inclusive by month; this year so far when both are left out.",
+        "operationId": "getBilling",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Billing"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Invoices for the months between from and to, with billed, collected, outstanding, overdue and GST",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/billing/gst.csv": {
+      "get": {
+        "operationId": "getGstReport",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The GST report for a span: one line per invoice, CGST, SGST and IGST",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/billing/run": {
+      "post": {
+        "description": "A school already invoiced for that month, on no plan, or in a trial covering the month is skipped and counted.",
+        "operationId": "runBilling",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunBilling"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingRun"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Invoice every school on a plan for a month: per student or per school, plus GST",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/billing/{id}/paid": {
+      "post": {
+        "operationId": "markInvoicePaid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkPaid"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record a payment by hand, with its bank, UPI or cheque reference",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/billing/{id}/void": {
+      "post": {
+        "operationId": "voidInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidInvoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Void a wrong invoice, with a reason. It stays on record.",
         "tags": [
           "platform"
         ]

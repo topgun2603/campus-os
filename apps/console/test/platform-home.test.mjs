@@ -38,6 +38,7 @@ const { PlatformAuditScreen, auditKind } = await import('../dist-test/platform/P
 const { PlatformTeamScreen } = await import('../dist-test/platform/PlatformTeamScreen.js');
 const { TeamError } = await import('../dist-test/platform/team.source.js');
 const { PlatformAnnouncementsScreen, announcementFromDraft } = await import('../dist-test/platform/PlatformAnnouncementsScreen.js');
+const { BillingScreen, periodSpan } = await import('../dist-test/platform/BillingScreen.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
 
@@ -247,5 +248,57 @@ test('announcements: a draft is checked, then published with only what was typed
   await settle();
   assert.deepEqual(sent, [{ title: 'Maintenance on Sunday', body: 'The console is down 2 to 4 am.', tone: 'info' }]);
   assert.match(q('[data-announcement="n1"] [data-part="state"]').textContent, /Live/);
+  await act(async () => root.unmount());
+});
+
+test('billing: periods mean India-time spans, the year by default; paying needs a reference and sends it', async () => {
+  const at = new Date('2026-11-10T20:00:00Z'); // 11 Nov in India
+  assert.deepEqual(periodSpan('month', at), { from: '2026-11-01', to: '2026-11-11' });
+  assert.deepEqual(periodSpan('quarter', at), { from: '2026-09-01', to: '2026-11-11' });
+  assert.deepEqual(periodSpan('year', at), { from: '2026-01-01', to: '2026-11-11' });
+
+  const inv = {
+    id: 'i1', number: 'CO-2026-10-0001', schoolId: 's', schoolName: 'Greenwood', schoolState: null, month: '2026-10-01',
+    planName: 'Premium', priceBasis: 'per_student_year', students: 156, unitPaise: 119_900, taxablePaise: 1_558_700,
+    cgstPaise: 0, sgstPaise: 0, igstPaise: 280_566, totalPaise: 1_839_266, status: 'issued', overdue: true,
+    issuedAt: '2026-10-01T00:00:00Z', dueAt: '2026-10-16T00:00:00Z', paidAt: null, paidReference: null, voidReason: null,
+  };
+  const asked = [];
+  const paid = [];
+  const source = {
+    list: async (from, to) => (asked.push([from, to]), {
+      from, to, invoices: [inv],
+      totals: { invoices: 1, billedPaise: 1_839_266, collectedPaise: 0, outstandingPaise: 1_839_266, overduePaise: 1_839_266, overdueSchools: 1, gstPaise: 280_566 },
+    }),
+    run: async () => ({ made: 0, alreadyBilled: 1, inTrial: 0, noPlan: 0, nothingDue: 0 }),
+    markPaid: async (id, ref) => (paid.push([id, ref]), { ...inv, status: 'paid' }),
+    void: async () => inv,
+    gst: async () => new Blob(['x']),
+  };
+  const container = window.document.createElement('div');
+  window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(h(TenantProvider, { value: tenant({ user: { id: 'op', name: 'Priya', roles: ['platform_operator'] } }) }, h(BillingScreen, { source })));
+  });
+  await settle();
+  const q = (sel) => container.querySelector(sel);
+  const click = (el) => act(async () => el.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
+  assert.equal(asked[0][0].slice(5), '01-01', 'this year by default');
+  assert.match(q('[data-part="tile-overdue"]').textContent, /1 school overdue/);
+  assert.match(q('[data-invoice="i1"] [data-part="status"]').textContent, /Overdue/);
+  await click(q('[data-part="mark-paid"]'));
+  await click(q('[data-part="confirm"]'));
+  assert.match(q('[data-part="refused"]').textContent, /payment reference/);
+  await act(async () => {
+    const el = q('[data-field="reference"]');
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(el, 'UTR 4521');
+    el.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await click(q('[data-part="confirm"]'));
+  await settle();
+  assert.deepEqual(paid, [['i1', 'UTR 4521']]);
+  await click(q('[data-part="period"] [data-period="custom"]'));
+  assert.ok(q('[data-part="custom-range"]'), 'Custom from/to, always');
   await act(async () => root.unmount());
 });
