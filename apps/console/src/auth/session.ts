@@ -1,5 +1,6 @@
 import { createApiClient } from '@ai-school/api-client';
 import type { ApiClient } from '@ai-school/api-client';
+import { begin } from '../shell/activity.js';
 
 /**
  * The signed-in session.
@@ -123,12 +124,23 @@ export const api: ApiClient = createApiClient({
   getAccessToken: async () => (await ensureSession())?.accessToken ?? null,
 });
 
+// Every request counts towards the console's loading bar until it answers or fails.
+const ending = new WeakMap<Request, () => void>();
+
 api.use({
+  onRequest({ request }) {
+    ending.set(request, begin());
+    return request;
+  },
   onResponse({ request, response }) {
+    ending.get(request)?.();
     if (refusedSession(request.url, request.headers.has('Authorization'), response.status)) {
       sessionEnded();
     }
     return response;
+  },
+  onError({ request }) {
+    ending.get(request)?.();
   },
 });
 

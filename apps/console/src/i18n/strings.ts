@@ -365,6 +365,8 @@ export interface Strings {
     offline: string;
     help: string;
     resuming: string;
+    /** Said by the loader between signing in and the console (owner, 2026-11-01). */
+    opening: string;
     contextFailed: string;
     contextFailedLead: string;
     tryAgain: string;
@@ -3942,6 +3944,7 @@ const en: Strings = {
     offline: 'This device has no connection. Sign-in needs one; what you have typed stays on the screen.',
     help: 'Forgotten your password? Your school office can reset it — we cannot.',
     resuming: 'Signing you back in',
+    opening: 'Opening your console',
     contextFailed: 'We could not load your school',
     contextFailedLead:
       'You are signed in; something on our side did not answer. Nothing has been changed.',
@@ -8191,6 +8194,7 @@ const hi: Strings = {
     offline: 'इस डिवाइस पर कनेक्शन नहीं है। साइन इन के लिए कनेक्शन चाहिए; आपने जो लिखा है वह स्क्रीन पर बना रहेगा।',
     help: 'पासवर्ड भूल गए? आपका स्कूल कार्यालय उसे बदल सकता है — हम नहीं।',
     resuming: 'आपको वापस साइन इन किया जा रहा है',
+    opening: 'आपका कंसोल खुल रहा है',
     contextFailed: 'आपका स्कूल लोड नहीं हो सका',
     contextFailedLead:
       'आप साइन इन हैं; हमारी तरफ़ से कुछ जवाब नहीं आया। कुछ भी बदला नहीं गया है।',

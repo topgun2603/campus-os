@@ -5448,6 +5448,17 @@
       "notes": "Owner, 2026-11-01: 'show the dates and date filters' and 'plans page can also have the card structure'. Schools show the day they joined and their plan since, with a joined-from/to filter. Plans return createdAt and updatedAt from the API and are shown as cards (or a table) with a created-from/to filter."
     },
     {
+      "id": "S4-WEB-42",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Console: an application-level loader and a top progress bar",
+      "deps": [
+        "S4-WEB-26"
+      ],
+      "notes": "Owner, 2026-11-01: 'create an application level loader'. A branded full-screen loader from the first paint (index.html) through signing back in and opening the console, and a bar along the top while any API request or route change is in flight, counted in the API client's middleware."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",

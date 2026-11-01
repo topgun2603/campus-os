@@ -14,7 +14,7 @@ import type { LoadedContext } from './auth/context.js';
 import { storeLocale, storedLocale } from './i18n/strings.js';
 import type { Locale } from './i18n/strings.js';
 import { LanguageProvider, useStrings } from './i18n/context.js';
-import { LoadingLabel, SkeletonKpi } from './ui/index.js';
+import { AppLoader } from './shell/AppLoader.js';
 /*
  * theme.css first, and it is not optional.
  *
@@ -77,6 +77,8 @@ function Console({
   const [context, setContext] = useState<LoadedContext | null>(null);
   const [resuming, setResuming] = useState(() => couldResume());
   const [failed, setFailed] = useState(false);
+  // Signed in, and the console's context on its way.
+  const [opening, setOpening] = useState(false);
   // The session ran out while somebody was working (S4-WEB-31). The sign-in
   // says so, and the address bar still holds the screen they were on, so
   // signing in again puts them back on it.
@@ -94,10 +96,14 @@ function Console({
   const load = useCallback(() => {
     setEnded(false);
     setFailed(false);
+    setOpening(true);
     loadContext()
       .then(setContext)
       .catch(() => setFailed(true))
-      .finally(() => setResuming(false));
+      .finally(() => {
+        setResuming(false);
+        setOpening(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -121,6 +127,7 @@ function Console({
   }
 
   if (resuming) return <Resuming />;
+  if (opening) return <Opening />;
 
   if (failed) {
     // A token that works and a context that does not is our fault, not theirs.
@@ -157,14 +164,12 @@ function ContextFailed({ onRetry }: { onRetry: () => void }) {
 
 function Resuming() {
   const t = useStrings();
-  return (
-    <div className={SIGNIN_PAGE}>
-      <main className={SIGNIN_CARD}>
-        <SkeletonKpi />
-        <LoadingLabel>{t.signIn.resuming}</LoadingLabel>
-      </main>
-    </div>
-  );
+  return <AppLoader label={t.signIn.resuming} />;
+}
+
+function Opening() {
+  const t = useStrings();
+  return <AppLoader label={t.signIn.opening} />;
 }
 
 function SignedIn({

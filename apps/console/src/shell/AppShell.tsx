@@ -8,6 +8,7 @@ import type { NavItem } from './nav.js';
 import { Icon, ThemeIcon } from './icons.js';
 import { useRail } from './rail-state.js';
 import { CampusMark } from '../auth/CampusMark.js';
+import { TopLoader } from './AppLoader.js';
 import { Bell, CalendarDays, Check, ChevronDown, MapPin, Palette } from 'lucide-react';
 import { ACCENTS, DEFAULT_ACCENT, useAccent } from './accent.js';
 import { tintRail } from '../ui/tint.js';
@@ -98,6 +99,7 @@ export function AppShell({
   const hue = useSectionHue();
   return (
     <div className="shell" style={hue}>
+      <TopLoader />
       <NavRail awaiting={awaiting} />
       <div className="shell-body">
         <SupportBand />

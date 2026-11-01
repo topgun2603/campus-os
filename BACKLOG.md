@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 176 items, 437 engineer-days
+Weeks 15-22 - 177 items, 438 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -531,4 +531,5 @@ Weeks 15-22 - 176 items, 437 engineer-days
 | `S4-WEB-39` | WEB | 1 | Plan form: modules as grouped cards with icons, names and descriptions | S4-WEB-26 |
 | `S4-WEB-40` | WEB | 1 | Platform schools on a filtered, paged TanStack table; plans on their own rail entry | S4-WEB-39 |
 | `S4-WEB-41` | WEB | 1 | Platform lists show dates and filter by them; plans as cards | S4-WEB-40 |
+| `S4-WEB-42` | WEB | 1 | Console: an application-level loader and a top progress bar | S4-WEB-26 |
 | `S4-MOB-23` | MOB | 1 | The Learn app's pages stop at the floating bar: nothing scrolls behind it | S4-MOB-22 |
