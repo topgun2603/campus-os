@@ -162,6 +162,11 @@ export function storedSlug(): string {
   return read(SLUG_KEY) ?? '';
 }
 
+/** Remember me unticked (Campus OS sign-in): the school is not kept on this machine. */
+export function forgetSchool(): void {
+  write(SLUG_KEY, null);
+}
+
 export function setSession(session: Session, refreshToken: string): void {
   stamp(session);
   current = session;

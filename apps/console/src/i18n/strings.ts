@@ -302,6 +302,21 @@ export interface Strings {
       two: { lead: string; text: string };
       three: { lead: string; text: string };
     };
+    /** "Welcome to", above the Campus OS name (2026-11-01 login). */
+    welcomeTo: string;
+    /** Four things the platform does, beside the form. */
+    features: {
+      students: { title: string; text: string };
+      academics: { title: string; text: string };
+      reports: { title: string; text: string };
+      ai: { title: string; text: string };
+    };
+    emailHint: string;
+    passwordHint: string;
+    remember: string;
+    forgot: string;
+    ssoGoogle: string;
+    ssoMicrosoft: string;
     school: string;
     schoolHint: string;
     email: string;
@@ -3808,9 +3823,22 @@ export interface Strings {
 const en: Strings = {
   signIn: {
     title: 'Sign in',
-    lead: 'Your school gave you a web address and a login. Use those.',
+    lead: 'Your campus, connected. Use your account to access Campus OS.',
     console: 'School console',
-    pitch: 'The school’s own system, for the people who run it.',
+    pitch: 'The complete campus management system for students, staff and administrators.',
+    welcomeTo: 'Welcome to',
+    features: {
+      students: { title: 'Student Management', text: 'Admissions, attendance & more' },
+      academics: { title: 'Academic Management', text: 'Classes, homework & exams' },
+      reports: { title: 'Reports & Analytics', text: 'Real-time insights' },
+      ai: { title: 'AI Assistance', text: 'Save time, work smarter' },
+    },
+    emailHint: 'Enter your email',
+    passwordHint: 'Enter your password',
+    remember: 'Remember me',
+    forgot: 'Forgot your password?',
+    ssoGoogle: 'Continue with Google',
+    ssoMicrosoft: 'Continue with Microsoft',
     points: {
       one: {
         lead: 'One place.',
@@ -3822,7 +3850,7 @@ const en: Strings = {
       },
       three: {
         lead: 'Nothing happens unseen.',
-        text: 'Every change is kept with the name of whoever made it. AI suggests; a person decides.',
+        text: 'Every change is kept with the name of whoever made it.',
       },
     },
     school: 'School',
@@ -7961,9 +7989,22 @@ const en: Strings = {
 const hi: Strings = {
   signIn: {
     title: 'साइन इन करें',
-    lead: 'आपके स्कूल ने आपको एक वेब पता और लॉगिन दिया है। वही इस्तेमाल करें।',
+    lead: 'आपका कैंपस, जुड़ा हुआ। Campus OS खोलने के लिए अपने खाते का इस्तेमाल करें।',
     console: 'स्कूल कंसोल',
-    pitch: 'स्कूल का अपना सिस्टम, उन लोगों के लिए जो उसे चलाते हैं।',
+    pitch: 'विद्यार्थियों, स्टाफ़ और प्रशासकों के लिए पूरा कैंपस प्रबंधन सिस्टम।',
+    welcomeTo: 'आपका स्वागत है',
+    features: {
+      students: { title: 'विद्यार्थी प्रबंधन', text: 'प्रवेश, उपस्थिति और बहुत कुछ' },
+      academics: { title: 'शैक्षणिक प्रबंधन', text: 'कक्षाएँ, गृहकार्य और परीक्षाएँ' },
+      reports: { title: 'रिपोर्ट और विश्लेषण', text: 'तुरंत जानकारी' },
+      ai: { title: 'AI सहायता', text: 'समय बचाएँ, बेहतर काम करें' },
+    },
+    emailHint: 'अपना ईमेल लिखें',
+    passwordHint: 'अपना पासवर्ड लिखें',
+    remember: 'मुझे याद रखें',
+    forgot: 'पासवर्ड भूल गए?',
+    ssoGoogle: 'Google से जारी रखें',
+    ssoMicrosoft: 'Microsoft से जारी रखें',
     points: {
       one: {
         lead: 'सब एक जगह।',
@@ -7975,7 +8016,7 @@ const hi: Strings = {
       },
       three: {
         lead: 'कुछ भी छिपकर नहीं होता।',
-        text: 'हर बदलाव उसे करने वाले के नाम के साथ दर्ज होता है। AI सुझाव देता है; फ़ैसला व्यक्ति करता है।',
+        text: 'हर बदलाव उसे करने वाले के नाम के साथ दर्ज होता है।',
       },
     },
     school: 'स्कूल',

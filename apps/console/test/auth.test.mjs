@@ -263,8 +263,8 @@ test('a code to a mobile is offered, because many staff have no email', async ()
   const html = render();
   assert.match(html, /With a code on my phone/);
   assert.match(html, /With a password/);
-  assert.match(html, /aria-pressed="true"[^>]*>With a password/);
-  assert.match(html, /aria-pressed="false"[^>]*>With a code on my phone/);
+  assert.match(html, /aria-pressed="true"[^>]*>.*?With a password/);
+  assert.match(html, /aria-pressed="false"[^>]*>.*?With a code on my phone/);
 });
 
 test('the last school signed into here is filled in, and nothing else is', async () => {
@@ -283,43 +283,26 @@ test('the screen says what this is before the form asks for anything', async () 
   // The whole reason for the item: it is the only screen anybody meets before
   // somebody has explained anything to them, and it used to say nothing about
   // what it was or whose it was.
+  // The Campus OS login (owner, 2026-11-01): the name, what it is, what it does.
   const html = render();
-  assert.match(html, /AI School/);
-  assert.match(html, /School console/);
+  assert.match(html, /Campus /);
+  assert.match(html, /complete campus management system/);
+  assert.match(html, /Student Management/);
   assert.match(html, /Nothing happens unseen/);
-  // The product's own rule, said to the school rather than only kept.
-  assert.match(html, /AI suggests; a person decides/);
 });
 
-test('the welcome is said in English, Tamil and Hindi, in that order', async () => {
-  // S4-WEB-30. The owner set the order. Each line carries its language, so a
-  // screen reader says வணக்கம் in a Tamil voice rather than spelling it out.
-  const html = render();
-  const at = (lang, text) => html.search(new RegExp(`<span lang="${lang}"[^>]*>${text}<`));
-  const en = at('en', 'Welcome');
-  const ta = at('ta', 'வணக்கம்');
-  const hi = at('hi', 'स्वागत है');
-  assert.ok(en > -1 && ta > en && hi > ta, 'Welcome, then வணக்கம், then स्वागत है');
-  // A greeting, not a locale: the Hindi screen still greets in all three.
-  assert.match(render({ locale: 'hi' }), /<span lang="ta"[^>]*>வணக்கம்</);
-});
-
-test('the rangoli keeps both rings in step, and none of it is read aloud', async () => {
-  // The owner sent back a cut with sixteen petals over twelve: the rings fell
-  // out of step and read as a heap. Both rings have sixteen.
-  const { Rangoli } = await import('../dist-test/auth/Rangoli.js');
-  const svg = renderToStaticMarkup(h(Rangoli));
-  assert.equal((svg.match(/cy="-322"/g) ?? []).length, 16);
-  assert.equal((svg.match(/cy="-186"/g) ?? []).length, 16);
-  assert.match(svg, /^<svg[^>]*aria-hidden="true"/);
-  // And the greeting is not drawn inside it, so it cannot lie over a petal.
-  assert.ok(!svg.includes('Welcome'));
+test('the welcome names the platform, in the language chosen', async () => {
+  // Campus OS (owner, 2026-11-01) replaced the three-language greeting.
+  assert.match(render(), /Welcome to/);
+  assert.match(render({ locale: 'hi' }), /आपका स्वागत है/);
 });
 
 test('where to go when the password is gone, which is not to us', async () => {
   // Multi-tenant: we cannot reset a password for a school's staff and should
   // not imply we can. Sending them to the office is the action that works.
-  assert.match(render(), /Your school office can reset it/);
+  // Behind "Forgot your password?", which opens the same sentence.
+  assert.match(render(), /Forgot your password\?/);
+  assert.match(stringsFor('en').signIn.help, /Your school office can reset it/);
 });
 
 test('nothing claims the device is offline when nothing says it is', async () => {

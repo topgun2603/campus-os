@@ -1,6 +1,25 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, Globe, TimerReset } from 'lucide-react';
+import {
+  BarChart3,
+  BookOpen,
+  Building2,
+  Eye,
+  EyeOff,
+  Globe,
+  GraduationCap,
+  Info,
+  Lock,
+  LogIn,
+  Mail,
+  Phone,
+  PhoneCall,
+  ShieldCheck,
+  Sparkles,
+  TimerReset,
+  Users,
+  Zap,
+} from 'lucide-react';
 import {
   Button,
   Field,
@@ -11,13 +30,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/index.js';
-import { baseUrl, setSession, storedSlug } from './session.js';
+import { baseUrl, forgetSchool, setSession, storedSlug } from './session.js';
 import { outcomeFor } from './outcome.js';
 import type { Step } from './outcome.js';
 import { LOCALES, LOCALE_NAMES, stringsFor, storeLocale } from '../i18n/strings.js';
 import type { Locale } from '../i18n/strings.js';
 import { cn } from '../lib/cn.js';
-import { GREETING, Rangoli } from './Rangoli.js';
+import { CampusLogo } from './CampusMark.js';
 
 /**
  * Sign in.
@@ -80,10 +99,8 @@ type Mode = 'password' | 'otp';
  * same page: a white card on the same night.
  */
 const SIGNIN_PAGE =
-  'relative isolate flex min-h-screen flex-col items-center justify-start overflow-hidden bg-ink ' +
-  'px-[var(--ais-space-base)] py-[var(--ais-space-loose)] ' +
-  'min-[1080px]:justify-center min-[1080px]:py-[var(--ais-space-loose)] ' +
-  'bg-[image:radial-gradient(circle_at_25%_55%,color-mix(in_oklab,var(--ais-color-surface-ink)_80%,white)_0%,transparent_45%),radial-gradient(circle_at_85%_100%,color-mix(in_oklab,var(--ais-color-surface-ink)_55%,black)_0%,transparent_60%)]';
+  'relative isolate flex min-h-screen flex-col overflow-hidden bg-[#0B1B3B] ' +
+  'bg-[image:radial-gradient(circle_at_70%_20%,#1B3A8A_0%,transparent_45%),linear-gradient(120deg,#0B1B3B_0%,#0A1638_55%,#081233_100%)]';
 
 /*
  * The mobile minimum, on every field. The shadcn input is 36px tall, which is
@@ -93,8 +110,8 @@ const FIELD = 'min-h-[var(--ais-layout-touch-target)]';
 
 /** One of the two ways in. Pressed is the selected pill, not a filled button. */
 const WAY =
-  'min-h-[var(--ais-layout-touch-target)] rounded-pill text-muted-foreground hover:bg-transparent ' +
-  'aria-pressed:bg-accent aria-pressed:text-accent-foreground';
+  'min-h-11 gap-2 rounded-full text-[13px] font-semibold text-[#0A66FF] hover:bg-white/60 ' +
+  'aria-pressed:bg-[linear-gradient(90deg,#0647D9,#0A66FF)] aria-pressed:text-white aria-pressed:shadow-[0_8px_18px_-8px_#0A66FF]';
 
 /*
  * Resuming, and a context that would not load: the half-second before the
@@ -147,6 +164,8 @@ export function SignInScreen({
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [remember, setRemember] = useState(true);
+  const [forgotOpen, setForgotOpen] = useState(false);
   const offline = useOffline();
 
   const fail = (text: string) => setProblem({ tone: 'error', text });
@@ -196,6 +215,7 @@ export function SignInScreen({
       },
       pair.refreshToken,
     );
+    if (!remember) forgetSchool();
     onSignedIn();
   };
 
@@ -261,200 +281,180 @@ export function SignInScreen({
         ? t.signIn.verify
         : t.signIn.sendCode;
 
+  const features = [
+    { Icon: GraduationCap, tile: 'from-[#A855F7] to-[#6D28D9]', ...t.signIn.features.students },
+    { Icon: BookOpen, tile: 'from-[#22C55E] to-[#15803D]', ...t.signIn.features.academics },
+    { Icon: BarChart3, tile: 'from-[#F59E0B] to-[#C2410C]', ...t.signIn.features.reports },
+    { Icon: Sparkles, tile: 'from-[#38BDF8] to-[#0A66FF]', ...t.signIn.features.ai },
+  ];
+  const points = [
+    { Icon: ShieldCheck, ...t.signIn.points.one },
+    { Icon: Zap, ...t.signIn.points.two },
+    { Icon: Users, ...t.signIn.points.three },
+  ];
+
   return (
     <div className={SIGNIN_PAGE}>
       {/*
-        Two columns from 1080px: the rangoli in the left one, the greeting and
-        the card in the right, never one over the other. Under 1080px, one
-        column with a small rangoli on top, because on a phone the form is what
-        somebody came for. No wider than 1180px: a sign-in page that fills a
-        27-inch monitor is a sign-in page nobody can find the form on.
+        The owner's Campus OS login (docs/design/campus-os/login.png): the
+        students at their laptop on the left, fading into the night; the
+        welcome and four things the platform does in the middle; the white
+        card on the right; three promises along the foot. From 1080px. Under
+        it, the logo, the welcome and the card, because on a phone the form
+        is what somebody came for.
       */}
-      <div className="grid w-full max-w-[460px] grid-cols-[minmax(0,1fr)] items-center gap-[var(--ais-space-loose)] min-[1080px]:max-w-[1180px] min-[1080px]:grid-cols-[minmax(0,1fr)_440px] min-[1080px]:gap-[var(--ais-space-section)]">
-        <Rangoli className="mx-auto block w-[min(56vw,220px)] min-[1080px]:w-full min-[1080px]:max-w-[620px]" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 hidden w-[40%] min-[1080px]:block"
+      >
+        <picture>
+          <source srcSet="/images/campus-students.webp" type="image/webp" />
+          <img
+            src="/images/campus-students.jpg"
+            alt=""
+            className="size-full object-cover object-[30%_40%] [mask-image:linear-gradient(to_right,black_55%,transparent)]"
+          />
+        </picture>
+      </div>
+      {/* The wave under the card's foot, as the design draws it. */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 right-0 hidden h-[260px] w-[60%] min-[1080px]:block"
+        viewBox="0 0 1000 260"
+        preserveAspectRatio="none"
+      >
+        <defs>
+          <linearGradient id="campus-wave" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#0647D9" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#0647D9" stopOpacity="0.85" />
+            <stop offset="1" stopColor="#3BA7FF" />
+          </linearGradient>
+        </defs>
+        <path d="M0 210 C 250 170, 420 250, 650 150 S 900 40, 1000 60 L1000 260 L0 260 Z" fill="url(#campus-wave)" />
+        <path d="M0 230 C 260 200, 450 260, 700 190 S 920 110, 1000 120 L1000 260 L0 260 Z" fill="#0A66FF" opacity="0.55" />
+      </svg>
 
-        <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
-          <div className="flex flex-col gap-[var(--ais-space-tight)]">
-            <p className="m-0 flex flex-col font-display font-bold leading-[1.15]">
-              {GREETING.map((line, i) => (
-                <span key={line.lang} lang={line.lang} className={GREETING_LINE[i]}>
-                  {line.text}
-                </span>
-              ))}
+      <div className="relative z-10 mx-auto grid w-full max-w-[460px] flex-1 grid-cols-[minmax(0,1fr)] items-center gap-[var(--ais-space-loose)] px-[var(--ais-space-base)] py-[var(--ais-space-loose)] min-[1080px]:max-w-[1500px] min-[1080px]:grid-cols-[minmax(0,0.62fr)_minmax(0,0.78fr)_460px] min-[1080px]:gap-10 min-[1080px]:px-10">
+        <div aria-hidden="true" className="hidden min-[1080px]:block" />
+
+        <div className="flex min-w-0 flex-col gap-6 text-white">
+          <CampusLogo onDark size="lg" />
+          <div>
+            <p className="m-0 font-display text-[clamp(30px,3.6vw,52px)] font-extrabold leading-[1.05] tracking-tight">
+              {t.signIn.welcomeTo}
+              <br />
+              <span className="bg-[linear-gradient(90deg,#3BE3FF,#00D4FF_45%,#0A66FF)] bg-clip-text text-transparent">
+                Campus OS
+              </span>
             </p>
-            {/* What this is, in one sentence, before the form asks for
-                anything. Balanced, so "it." is not orphaned. */}
-            <p className="ais-type-body m-0 text-balance text-ink-muted">{t.signIn.pitch}</p>
+            <span aria-hidden="true" className="mt-4 block h-1 w-12 rounded-full bg-[#00D4FF]" />
+            <p className="mb-0 mt-4 max-w-[30rem] text-[17px] leading-relaxed text-white/85">{t.signIn.pitch}</p>
           </div>
-
-          <motion.main
-            /*
-             * The one white thing on the night, and the one raised thing.
-             */
-            className="flex min-w-0 flex-col gap-[var(--ais-space-base)] rounded-section bg-card p-[var(--ais-space-loose)] shadow-raised ring-1 ring-[color-mix(in_oklab,var(--ais-tint-amber-on-rail)_35%,transparent)]"
-            /*
-             * It rises into place; it does not fade in from nothing. Same rule
-             * as the screen states: a component whose resting style is
-             * invisible is a component that renders blank anywhere Framer's
-             * first frame never runs.
-             */
-            initial={{ y: 10 }}
-            animate={{ y: 0 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="flex items-center justify-between gap-[var(--ais-space-base)]">
-              {/* Whose screen this is, at the top of the card: the product,
-                  and which of its three apps. */}
-              <div className="flex min-w-0 items-center gap-[var(--ais-space-tight)]">
-                <span
-                  aria-hidden="true"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-inner bg-ink font-display text-meta font-bold text-[var(--ais-tint-amber-on-rail)]"
-                >
-                  AI
+          <ul className="m-0 hidden list-none flex-col gap-3 p-0 min-[1080px]:flex min-[1080px]:max-w-[480px]">
+            {features.map(({ Icon, tile, title, text }) => (
+              <li
+                key={title}
+                className="flex items-center gap-4 rounded-2xl border border-white/10 bg-[#111F44]/80 px-4 py-3 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.6)] backdrop-blur-sm"
+              >
+                <span className={cn('flex size-11 flex-none items-center justify-center rounded-xl bg-gradient-to-br text-white', tile)}>
+                  <Icon className="size-6" aria-hidden="true" />
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="font-display text-row-title font-bold text-ink">AI School</span>
-                  <span className="ais-type-section-label text-muted-foreground">
-                    {t.signIn.console}
-                  </span>
+                  <strong className="font-display text-[16px] font-bold text-white">{title}</strong>
+                  <span className="text-[13px] text-white/75">{text}</span>
                 </span>
-              </div>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-              {/*
-                The language switch stays on this screen, and at the top of it.
-                Somebody who cannot read the page cannot find a setting inside
-                it - and cannot read a label saying "Language" either, which is
-                why the globe is beside it.
-              */}
-              <div className="flex shrink-0 items-center gap-[var(--ais-space-tight)] text-[var(--ais-color-text-faint)]">
-                <Globe className="size-[var(--ais-type-body-size)]" aria-hidden="true" />
-                {/*
-                  The primitives rather than the one-element `Select`, for one
-                  reason: Radix fills its own `SelectValue` from the matching
-                  item after it mounts, so the convenience wrapper renders an
-                  empty trigger on the server and for the frame before
-                  hydration. On every other screen that is a flicker; here it
-                  is the control that tells somebody who cannot read the page
-                  which language they are looking at.
-                */}
-                <SelectRoot
-                  value={locale}
-                  onValueChange={(next) => {
-                    storeLocale(next as Locale);
-                    onLocale(next as Locale);
-                  }}
-                >
-                  {/* Sized by its content: the names are short, and a
-                      full-width dropdown beside a heading reads as the main
-                      control. */}
-                  <SelectTrigger
-                    className="min-h-[var(--ais-layout-touch-target)] w-auto"
-                    aria-label={t.signIn.languageLabel}
-                  >
-                    <SelectValue>{LOCALE_NAMES[locale]}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {LOCALES.map((code) => (
-                      <SelectItem key={code} value={code}>
-                        {LOCALE_NAMES[code]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </SelectRoot>
-              </div>
-            </div>
-
-            <div>
-              <h1 className="ais-type-page-title m-0">{t.signIn.title}</h1>
-              <p className="ais-type-body mx-0 mb-0 mt-[var(--ais-space-tight)] text-muted-foreground">
-                {t.signIn.lead}
-              </p>
-            </div>
-
+        <motion.main
+          className="flex min-w-0 flex-col gap-3.5 rounded-[28px] bg-white p-6 text-[#0B1B3B] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)]"
+          initial={{ y: 10 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <CampusLogo />
             {/*
-              Offline, as a standing notice rather than an error after the
-              fact. Sign-in is the one screen in the console that genuinely
-              cannot queue - there is no session to queue under - so the honest
-              thing is to say so before somebody types a password into it.
+              The language switch stays on this screen, and at the top of it:
+              somebody who cannot read the page cannot find a setting inside
+              it. The globe is the label a reader of any language knows.
             */}
-            {offline ? (
-              <p
-                className="ais-type-meta m-0 rounded-inner bg-[var(--ais-state-offline-bg)] px-[var(--ais-space-base)] py-[var(--ais-space-tight)] text-[var(--ais-state-offline-ink)]"
-                data-state="offline"
-                role="status"
-              >
-                {t.signIn.offline}
-              </p>
-            ) : null}
-
-            {/*
-              Why the sign-in is back (S4-WEB-31). Amber, not red: nothing
-              failed and nothing was lost - a session ran its course. Without
-              this, a person signed out mid-morning sees the form and assumes
-              the console crashed.
-            */}
-            {sessionEnded ? (
-              <div
-                className="flex items-start gap-[var(--ais-space-base)] rounded-inner bg-[var(--ais-tint-amber-bg)] px-[var(--ais-space-base)] py-[var(--ais-space-base)] text-[var(--ais-tint-amber-ink)]"
-                data-state="session-ended"
-                role="status"
-              >
-                <TimerReset
-                  className="mt-0.5 size-[var(--ais-type-body-size)] flex-none"
-                  aria-hidden="true"
-                />
-                <p className="m-0 flex flex-col gap-1">
-                  <strong className="ais-type-body font-bold">{t.signIn.sessionEnded}</strong>
-                  <span className="ais-type-meta">{t.signIn.sessionEndedLead}</span>
-                </p>
-              </div>
-            ) : null}
-
-            {/*
-              Password or a code, chosen before anything is typed. It was a
-              text link under the form; half the staff of an Indian school have
-              no school email address, and the way in that is theirs was the
-              small print beneath the way in that is not.
-            */}
-            <div
-              className="grid grid-cols-2 overflow-hidden rounded-pill border border-border bg-muted"
-              role="group"
-              aria-label={t.signIn.waysLabel}
-            >
-              <Button
-                variant="ghost"
-                className={WAY}
-                aria-pressed={mode === 'password'}
-                onClick={() => chooseWay('password')}
-              >
-                {t.signIn.wayPassword}
-              </Button>
-              <Button
-                variant="ghost"
-                className={WAY}
-                aria-pressed={mode === 'otp'}
-                onClick={() => chooseWay('otp')}
-              >
-                {t.signIn.wayCode}
-              </Button>
-            </div>
-
-            <form
-              className="flex flex-col gap-[var(--ais-space-base)]"
-              onSubmit={(event) => {
-                // The handlers are async and a form's onSubmit is not, so the
-                // promise is deliberately not awaited here: everything it
-                // reports is reported through state, and a rejection would be
-                // a bug in the handler rather than something this line could
-                // act on.
-                void (mode === 'password'
-                  ? submitPassword(event)
-                  : sent
-                    ? verifyCode(event)
-                    : requestCode(event));
+            <SelectRoot
+              value={locale}
+              onValueChange={(next) => {
+                storeLocale(next as Locale);
+                onLocale(next as Locale);
               }}
             >
-              <Field label={t.signIn.school} hint={t.signIn.schoolHint}>
+              <SelectTrigger
+                className="min-h-10 w-auto shrink-0 gap-1.5 rounded-full border-[#E2E8F0] px-3"
+                aria-label={t.signIn.languageLabel}
+              >
+                <Globe className="size-4 text-[#0B1B3B]" aria-hidden="true" />
+                <SelectValue>{LOCALE_NAMES[locale]}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {LOCALES.map((code) => (
+                  <SelectItem key={code} value={code}>
+                    {LOCALE_NAMES[code]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </SelectRoot>
+          </div>
+
+          <div>
+            <h1 className="m-0 font-display text-[30px] font-extrabold tracking-tight">{t.signIn.title}</h1>
+            <p className="mx-0 mb-0 mt-1 text-[14px] text-[#475569]">{t.signIn.lead}</p>
+          </div>
+
+          {offline ? (
+            <p
+              className="ais-type-meta m-0 rounded-inner bg-[var(--ais-state-offline-bg)] px-[var(--ais-space-base)] py-[var(--ais-space-tight)] text-[var(--ais-state-offline-ink)]"
+              data-state="offline"
+              role="status"
+            >
+              {t.signIn.offline}
+            </p>
+          ) : null}
+
+          {/* Why the sign-in is back (S4-WEB-31): nothing failed, a session ran its course. */}
+          {sessionEnded ? (
+            <div
+              className="flex items-start gap-[var(--ais-space-base)] rounded-inner bg-[var(--ais-tint-amber-bg)] px-[var(--ais-space-base)] py-[var(--ais-space-base)] text-[var(--ais-tint-amber-ink)]"
+              data-state="session-ended"
+              role="status"
+            >
+              <TimerReset className="mt-0.5 size-[var(--ais-type-body-size)] flex-none" aria-hidden="true" />
+              <p className="m-0 flex flex-col gap-1">
+                <strong className="ais-type-body font-bold">{t.signIn.sessionEnded}</strong>
+                <span className="ais-type-meta">{t.signIn.sessionEndedLead}</span>
+              </p>
+            </div>
+          ) : null}
+
+          {/* Password or a code, chosen before anything is typed. */}
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-[#F5F9FF] p-1" role="group" aria-label={t.signIn.waysLabel}>
+            <Button variant="ghost" className={WAY} aria-pressed={mode === 'password'} onClick={() => chooseWay('password')}>
+              <Lock aria-hidden="true" />
+              {t.signIn.wayPassword}
+            </Button>
+            <Button variant="ghost" className={WAY} aria-pressed={mode === 'otp'} onClick={() => chooseWay('otp')}>
+              <PhoneCall aria-hidden="true" />
+              {t.signIn.wayCode}
+            </Button>
+          </div>
+
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              void (mode === 'password' ? submitPassword(event) : sent ? verifyCode(event) : requestCode(event));
+            }}
+          >
+            <Field label={t.signIn.school}>
+              <IconInput icon={Building2}>
                 <Input
                   className={FIELD}
                   value={slug}
@@ -463,51 +463,50 @@ export function SignInScreen({
                   placeholder="greenwood-public"
                   disabled={busy}
                 />
-              </Field>
+              </IconInput>
+            </Field>
 
-              {mode === 'password' ? (
-                <>
-                  <Field label={t.signIn.email}>
+            {mode === 'password' ? (
+              <>
+                <Field label={t.signIn.email}>
+                  <IconInput icon={Mail}>
                     <Input
                       className={FIELD}
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       autoComplete="username"
+                      placeholder={t.signIn.emailHint}
                       disabled={busy}
                     />
-                  </Field>
-                  <Field label={t.signIn.password}>
-                    {/*
-                      A password typed on a phone at seven in the morning is
-                      typed wrong, and the alternative to showing it is ten
-                      attempts and a fifteen-minute lock.
-                    */}
-                    <span className="relative block">
-                      {/* Room for the eye, so a long password does not run
-                          under it: exactly one touch target. */}
-                      <Input
-                        className={cn(FIELD, 'pr-[var(--ais-layout-touch-target)]')}
-                        type={reveal ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        autoComplete="current-password"
-                        disabled={busy}
-                      />
-                      <Button
-                        variant="ghost"
-                        className="absolute inset-y-0 right-0 h-auto w-[var(--ais-layout-touch-target)] rounded-chip px-0 text-[var(--ais-color-text-faint)] hover:bg-transparent [&_svg]:size-[var(--ais-type-body-size)]"
-                        onClick={() => setReveal(!reveal)}
-                        aria-label={reveal ? t.signIn.hidePassword : t.signIn.showPassword}
-                      >
-                        {reveal ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                      </Button>
-                    </span>
-                  </Field>
-                </>
-              ) : (
-                <>
-                  <Field label={t.signIn.phone}>
+                  </IconInput>
+                </Field>
+                <Field label={t.signIn.password}>
+                  <IconInput icon={Lock}>
+                    <Input
+                      className={cn(FIELD, 'pr-[var(--ais-layout-touch-target)]')}
+                      type={reveal ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete="current-password"
+                      placeholder={t.signIn.passwordHint}
+                      disabled={busy}
+                    />
+                    <Button
+                      variant="ghost"
+                      className="absolute inset-y-0 right-0 h-auto w-[var(--ais-layout-touch-target)] rounded-chip px-0 text-[#0B1B3B] hover:bg-transparent [&_svg]:size-5"
+                      onClick={() => setReveal(!reveal)}
+                      aria-label={reveal ? t.signIn.hidePassword : t.signIn.showPassword}
+                    >
+                      {reveal ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+                    </Button>
+                  </IconInput>
+                </Field>
+              </>
+            ) : (
+              <>
+                <Field label={t.signIn.phone}>
+                  <IconInput icon={Phone}>
                     <Input
                       className={FIELD}
                       type="tel"
@@ -517,94 +516,97 @@ export function SignInScreen({
                       placeholder="+919876543210"
                       disabled={busy}
                     />
+                  </IconInput>
+                </Field>
+                {sent ? (
+                  <Field label={t.signIn.code} hint={t.signIn.codeLate}>
+                    <span className="ais-type-meta text-success" role="status">
+                      {t.signIn.codeSent}
+                    </span>
+                    <Input
+                      className={cn(FIELD, 'font-mono tracking-label')}
+                      inputMode="numeric"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      autoComplete="one-time-code"
+                      disabled={busy}
+                    />
                   </Field>
-                  {sent ? (
-                    <Field label={t.signIn.code} hint={t.signIn.codeLate}>
-                      {/* A span, not a paragraph: this sits inside the
-                          field's own <label>, which takes phrasing content. */}
-                      <span className="ais-type-meta text-success" role="status">
-                        {t.signIn.codeSent}
-                      </span>
-                      <Input
-                        className={cn(FIELD, 'font-mono tracking-label')}
-                        inputMode="numeric"
-                        value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                        autoComplete="one-time-code"
-                        disabled={busy}
-                      />
-                    </Field>
-                  ) : null}
-                </>
-              )}
+                ) : null}
+              </>
+            )}
 
-              {/*
-                Beside the thing it is about, above the button that caused it,
-                and tinted with the state it belongs to rather than set in bare
-                red. A person who has just pressed a button looks where the
-                button is.
-              */}
-              {problem ? <SignInProblem problem={problem} /> : null}
-
-              {/* Lit like a lamp: the rose and amber of the rangoli, so the
-                  one thing to press is the one warm thing on the card. */}
-              <Button
-                type="submit"
-                size="lg"
-                disabled={busy}
-                className="w-full bg-[image:linear-gradient(90deg,var(--ais-tint-rose-solid),var(--ais-tint-amber-solid))] text-[var(--ais-color-text-on-ink)] hover:opacity-90"
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Remember me keeps the school's name on this machine for next time; unticked, it is forgotten at sign-in. */}
+              <label className="flex cursor-pointer items-center gap-2 text-[14px] text-[#0B1B3B]">
+                <input
+                  type="checkbox"
+                  className="size-[18px] cursor-pointer rounded accent-[#0A66FF]"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                />
+                {t.signIn.remember}
+              </label>
+              <button
+                type="button"
+                className="text-[14px] font-semibold text-[#0A66FF] hover:underline"
+                aria-expanded={forgotOpen}
+                onClick={() => setForgotOpen(!forgotOpen)}
               >
-                {submitLabel}
+                {t.signIn.forgot}
+              </button>
+            </div>
+            {forgotOpen ? (
+              <p className="m-0 rounded-xl bg-[#F5F9FF] px-3 py-2 text-[13px] text-[#475569]" role="status">
+                {t.signIn.help}
+              </p>
+            ) : null}
+
+            {problem ? <SignInProblem problem={problem} /> : null}
+
+            <Button
+              type="submit"
+              size="lg"
+              disabled={busy}
+              className="min-h-12 w-full rounded-full bg-[linear-gradient(90deg,#0647D9,#0A66FF_50%,#38BDF8)] text-[16px] font-bold text-white shadow-[0_12px_28px_-10px_#0A66FF] hover:opacity-95"
+            >
+              <LogIn aria-hidden="true" />
+              {submitLabel}
+            </Button>
+          </form>
+
+          <section className="flex flex-col gap-3">
+            <h2 className="m-0 flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.08em] text-[#1E3A8A] before:h-px before:flex-1 before:bg-[#E2E8F0] after:h-px after:flex-1 after:bg-[#E2E8F0]">
+              {t.signIn.ssoTitle}
+            </h2>
+            <div className="grid grid-cols-2 gap-2">
+              {/* Present and disabled, not hidden: a school promised Google sign-in should see we know it is missing. */}
+              <Button variant="secondary" disabled className="min-h-11 rounded-full border border-[#E2E8F0] bg-white text-[13px] text-[#0B1B3B] disabled:opacity-100">
+                <GoogleMark />
+                {t.signIn.ssoGoogle}
               </Button>
-            </form>
-
-            <section className="flex flex-col gap-[var(--ais-space-tight)] border-t border-border pt-[var(--ais-space-base)]">
-              <h2 className="ais-type-section-label m-0 text-[var(--ais-color-text-faint)]">
-                {t.signIn.ssoTitle}
-              </h2>
-              <div className="flex gap-[var(--ais-space-tight)]">
-                {/*
-                  Present and disabled, not hidden. A school that was promised
-                  Google sign-in should see that we know it is missing rather
-                  than wonder whether they were sold something else.
-                */}
-                <Button variant="secondary" disabled className="flex-1">
-                  Google
-                </Button>
-                <Button variant="secondary" disabled className="flex-1">
-                  Microsoft
-                </Button>
-              </div>
-              <p className="ais-type-meta m-0 text-muted-foreground">{t.signIn.ssoNotReady}</p>
-            </section>
-          </motion.main>
-
-          {/*
-            Under the card rather than in the strip below, because it is the
-            one line here that somebody on a phone must still be able to read -
-            and the strip's three sentences are the part that gets out of the
-            way at that width.
-          */}
-          <p className="ais-type-meta m-0 text-center text-ink-muted">{t.signIn.help}</p>
-        </div>
+              <Button variant="secondary" disabled className="min-h-11 rounded-full border border-[#E2E8F0] bg-white text-[13px] text-[#0B1B3B] disabled:opacity-100">
+                <MicrosoftMark />
+                {t.signIn.ssoMicrosoft}
+              </Button>
+            </div>
+            <p className="m-0 flex items-center gap-2 rounded-full bg-[#F5F9FF] px-4 py-2 text-[12px] text-[#0B1B3B]">
+              <Info className="size-4 flex-none" aria-hidden="true" />
+              {t.signIn.ssoNotReady}
+            </p>
+          </section>
+        </motion.main>
       </div>
 
-      {/*
-        Three sentences, not a feature list. Each is something a school can
-        hold us to, and the third is the product's own rule rather than a claim
-        about it. A rule above each rather than a bullet. Along the foot of the
-        night, under both columns, so they never sit on the rangoli. They step
-        aside under 1080px: somebody on a phone came to sign in, and copy
-        between them and the first field is copy they scroll past every
-        morning.
-      */}
-      <ul className="m-0 mt-[var(--ais-space-section)] hidden w-full max-w-[1180px] list-none grid-cols-3 gap-[var(--ais-space-loose)] p-0 text-ink-muted min-[1080px]:grid">
-        {[t.signIn.points.one, t.signIn.points.two, t.signIn.points.three].map((point) => (
-          <li
-            key={point.lead}
-            className="ais-type-meta border-t border-[var(--ais-color-border-on-ink)] pt-[var(--ais-space-base)]"
-          >
-            <strong className="font-bold text-ink-foreground">{point.lead}</strong> {point.text}
+      {/* Three promises along the foot, under the photo and the welcome. */}
+      <ul className="relative z-10 m-0 hidden w-full list-none grid-cols-3 gap-8 border-t border-white/10 bg-[#081633]/85 px-10 py-5 backdrop-blur-sm min-[1080px]:grid min-[1080px]:pr-[calc(460px+5rem)]">
+        {points.map(({ Icon, lead, text }) => (
+          <li key={lead} className="flex items-start gap-3 text-white">
+            <Icon className="mt-0.5 size-8 flex-none text-[#3BA7FF]" aria-hidden="true" />
+            <span className="flex flex-col">
+              <strong className="text-[14px] font-bold">{lead.replace(/\.$/, '')}</strong>
+              <span className="text-[12px] leading-snug text-white/75">{text}</span>
+            </span>
           </li>
         ))}
       </ul>
@@ -612,28 +614,39 @@ export function SignInScreen({
   );
 }
 
-/*
- * One class string per greeting line, written out whole because Tailwind finds
- * classes by reading the source. English in white and largest, Tamil and Hindi
- * in the rangoli's amber and rose: the three read as one welcome, not as a
- * heading and two translations of it.
- */
-const GREETING_LINE = [
-  'text-[34px] text-ink-foreground min-[1080px]:text-[44px]',
-  'text-[26px] text-[var(--ais-tint-amber-on-rail)] min-[1080px]:text-[32px]',
-  'text-[28px] text-[var(--ais-tint-rose-on-rail)] min-[1080px]:text-[36px]',
-];
+/** A field with its icon inside, at the left, as the design has every input. */
+function IconInput({ icon: Icon, children }: { icon: typeof Mail; children: React.ReactNode }) {
+  return (
+    <span className="relative block [&_input]:rounded-xl [&_input]:border-[#E2E8F0] [&_input]:pl-11">
+      <Icon className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-5 -translate-y-1/2 text-[#334155]" aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
 
-/**
- * What went wrong, beside the button that caused it.
- *
- * Three sentences arrive here and they are not the same fact: details that do
- * not go together, an API that did not answer, and a login that works and
- * opens nothing. The first two are the error state; the third is the
- * no-permission state and is tinted as one, because grey-blue is the colour
- * this product uses for a door rather than a mistake. Its own component so a
- * test can render both tones without driving a form.
- */
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
+      <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 6.6 2.3 2.3 6.6 2.3 12s4.3 9.7 9.7 9.7c5.6 0 9.3-3.9 9.3-9.5 0-.6-.1-1.1-.2-1.6H12Z" />
+      <path fill="#34A853" d="M3.4 7.5 6.6 9.9C7.4 7.6 9.5 6 12 6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 8.2 2.3 5 4.4 3.4 7.5Z" opacity="0" />
+      <path fill="#FBBC05" d="M2.3 12c0 1.6.4 3.1 1.1 4.5l3.3-2.6c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9L3.4 7.5C2.7 8.9 2.3 10.4 2.3 12Z" />
+      <path fill="#4285F4" d="M21.1 10.6H12v3.5h5.5c-.3 1.4-1.1 2.5-2.3 3.2l3.2 2.5c1.9-1.8 3-4.4 3-7.6 0-.6-.1-1.1-.3-1.6Z" />
+      <path fill="#34A853" d="M12 21.7c2.6 0 4.8-.9 6.4-2.4l-3.2-2.5c-.9.6-2 1-3.2 1-2.5 0-4.6-1.7-5.4-4l-3.3 2.6c1.6 3.1 4.9 5.3 8.7 5.3Z" />
+    </svg>
+  );
+}
+
+function MicrosoftMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
+      <rect x="2" y="2" width="9.5" height="9.5" fill="#F25022" />
+      <rect x="12.5" y="2" width="9.5" height="9.5" fill="#7FBA00" />
+      <rect x="2" y="12.5" width="9.5" height="9.5" fill="#00A4EF" />
+      <rect x="12.5" y="12.5" width="9.5" height="9.5" fill="#FFB900" />
+    </svg>
+  );
+}
+
 export function SignInProblem({ problem }: { problem: Problem }) {
   return (
     <p
