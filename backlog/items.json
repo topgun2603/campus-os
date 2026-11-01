@@ -5415,6 +5415,17 @@
       "notes": "Eight events.test.mjs tests (creating, audience picker, no classes, refused audience, offline save, editing, adding and refusing a holiday) hang in jsdom against the forms S4-WEB-27 moved into a Radix sheet with Radix selects and date pickers. They are test.skip with this ID until rewritten; the screen itself works."
     },
     {
+      "id": "S4-WEB-39",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Plan form: modules as grouped cards with icons, names and descriptions",
+      "deps": [
+        "S4-WEB-26"
+      ],
+      "notes": "Owner, 2026-11-01: 'design more modular, modules are not looking good'. The plan form's raw-key checkboxes become cards grouped by area, with select or clear per group and for all. English and Hindi."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",

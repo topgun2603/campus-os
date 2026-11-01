@@ -1,3 +1,4 @@
+import { ModulePicker } from './ModulePicker.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
@@ -799,22 +800,15 @@ function PlanForm({
           <Input inputMode="numeric" value={draft.cap} data-field="cap" onChange={set('cap')} />
         </Field>
       </div>
-      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" data-part="plan-modules">
-        <legend className="ais-type-section-label p-0">{t.platformTenants.modulesLabel}</legend>
-        <span className="flex flex-wrap gap-x-4 gap-y-1">
-          {modules.map((module) => (
-            <label key={module} className="flex items-center gap-1.5 text-body">
-              <input
-                type="checkbox"
-                checked={draft.modules.includes(module)}
-                data-module={module}
-                onChange={() => toggle(module)}
-              />
-              {module}
-            </label>
-          ))}
-        </span>
-      </fieldset>
+      <ModulePicker
+        available={modules}
+        selected={draft.modules}
+        onChange={(next) => {
+          setNeedsAck([]);
+          setDraft((d) => ({ ...d, modules: next }));
+        }}
+        t={t}
+      />
       {plan ? (
         <label className="flex items-center gap-1.5 text-body">
           <input

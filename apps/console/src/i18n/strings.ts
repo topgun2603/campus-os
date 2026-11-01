@@ -1875,6 +1875,17 @@ export interface Strings {
     /** The permission modules, in the school's words. Keyed by module key. */
     modules: Record<string, string>;
   };
+  /** The plan form's module cards (owner, 2026-11-01). */
+  planModules: {
+    selectedCount: (n: number, of: number) => string;
+    groupCount: (n: number, of: number) => string;
+    selectAll: string;
+    clearAll: string;
+    selectGroup: string;
+    clearGroup: string;
+    groups: Record<'people' | 'academics' | 'learning' | 'money' | 'operations' | 'community' | 'admin' | 'other', string>;
+    items: Record<string, { name: string; text: string }>;
+  };
   dash: {
     asAt: (date: string) => string;
     today: string;
@@ -5858,6 +5869,52 @@ const en: Strings = {
       smart_lms: 'Learning',
       transport: 'Transport',
       roles_audit: 'Roles and audit',
+    },
+  },
+  planModules: {
+    selectedCount: (n, of) => `${n} of ${of} modules`,
+    groupCount: (n, of) => `${n}/${of}`,
+    selectAll: 'Select all',
+    clearAll: 'Clear all',
+    selectGroup: 'Select group',
+    clearGroup: 'Clear group',
+    groups: {
+      people: 'People',
+      academics: 'Academics',
+      learning: 'Learning',
+      money: 'Money',
+      operations: 'Operations',
+      community: 'Community',
+      admin: 'Group and admin',
+      other: 'Other',
+    },
+    items: {
+      student_records: { name: 'Students', text: 'Admissions, profiles and records' },
+      staff_hr_payroll: { name: 'Staff and payroll', text: 'Staff register, leave and salaries' },
+      appraisal: { name: 'Teacher appraisal', text: 'Reviews and growth plans' },
+      consent: { name: 'Consent', text: "Parents' consent for children's data" },
+      attendance: { name: 'Attendance', text: 'Daily registers, even offline' },
+      exams_grading: { name: 'Exams and grading', text: 'Papers, marks and report cards' },
+      homework_submissions: { name: 'Homework', text: 'Set, submit and mark homework' },
+      events: { name: 'Events and calendar', text: 'Holidays, events and notices' },
+      smart_lms: { name: 'Learning', text: 'Lessons, videos and notes' },
+      learning_progress: { name: 'Learning progress', text: "How far each child has got" },
+      course_purchases: { name: 'Course store', text: 'Families buy courses' },
+      ai_student_insights: { name: 'AI insights', text: 'Children who need attention, early' },
+      fee_structure: { name: 'Fee structure', text: 'Fee heads, terms and concessions' },
+      invoicing_payments: { name: 'Invoices', text: 'Bills and receipts' },
+      fee_payments: { name: 'Online fee payment', text: 'Parents pay in the app' },
+      school_store: { name: 'School store', text: 'Uniforms, books and more' },
+      transport: { name: 'Transport', text: 'Routes, buses and live tracking' },
+      library: { name: 'Library', text: 'Books, issue and return' },
+      hostel: { name: 'Hostel', text: 'Rooms and boarders' },
+      facilities: { name: 'Facilities', text: 'Rooms, labs and bookings' },
+      alumni: { name: 'Alumni', text: 'Former students, kept in touch' },
+      donations: { name: 'Donations', text: 'Gifts with 80G receipts' },
+      support: { name: 'Help and support', text: 'Ask the platform for help' },
+      roles_audit: { name: 'Roles and audit', text: 'Who can do what, and every change' },
+      group_benchmarking: { name: 'Group benchmarks', text: 'Compare the group’s schools' },
+      group_finance: { name: 'Group finance', text: 'Money across the group' },
     },
   },
   dash: {
@@ -10043,6 +10100,52 @@ const hi: Strings = {
       smart_lms: 'पढ़ाई',
       transport: 'परिवहन',
       roles_audit: 'भूमिकाएँ और ऑडिट',
+    },
+  },
+  planModules: {
+    selectedCount: (n, of) => `${of} में से ${n} मॉड्यूल`,
+    groupCount: (n, of) => `${n}/${of}`,
+    selectAll: 'सभी चुनें',
+    clearAll: 'सभी हटाएँ',
+    selectGroup: 'समूह चुनें',
+    clearGroup: 'समूह हटाएँ',
+    groups: {
+      people: 'लोग',
+      academics: 'पढ़ाई',
+      learning: 'लर्निंग',
+      money: 'पैसा',
+      operations: 'संचालन',
+      community: 'समुदाय',
+      admin: 'समूह और प्रशासन',
+      other: 'अन्य',
+    },
+    items: {
+      student_records: { name: 'विद्यार्थी', text: 'प्रवेश, प्रोफ़ाइल और रिकॉर्ड' },
+      staff_hr_payroll: { name: 'स्टाफ़ और वेतन', text: 'स्टाफ़ रजिस्टर, छुट्टी और वेतन' },
+      appraisal: { name: 'शिक्षक मूल्यांकन', text: 'समीक्षा और विकास योजना' },
+      consent: { name: 'सहमति', text: 'बच्चों के डेटा के लिए अभिभावक की सहमति' },
+      attendance: { name: 'उपस्थिति', text: 'रोज़ की हाज़िरी, ऑफ़लाइन भी' },
+      exams_grading: { name: 'परीक्षा और ग्रेड', text: 'प्रश्नपत्र, अंक और रिपोर्ट कार्ड' },
+      homework_submissions: { name: 'गृहकार्य', text: 'देना, जमा करना और जाँचना' },
+      events: { name: 'कार्यक्रम और कैलेंडर', text: 'छुट्टियाँ, कार्यक्रम और सूचनाएँ' },
+      smart_lms: { name: 'लर्निंग', text: 'पाठ, वीडियो और नोट्स' },
+      learning_progress: { name: 'सीखने की प्रगति', text: 'हर बच्चा कहाँ तक पहुँचा' },
+      course_purchases: { name: 'कोर्स स्टोर', text: 'परिवार कोर्स खरीदते हैं' },
+      ai_student_insights: { name: 'AI जानकारी', text: 'जिन बच्चों पर ध्यान चाहिए, समय रहते' },
+      fee_structure: { name: 'फ़ीस संरचना', text: 'फ़ीस मद, सत्र और छूट' },
+      invoicing_payments: { name: 'बिल', text: 'बिल और रसीदें' },
+      fee_payments: { name: 'ऑनलाइन फ़ीस', text: 'अभिभावक ऐप में भुगतान करते हैं' },
+      school_store: { name: 'स्कूल स्टोर', text: 'यूनिफ़ॉर्म, किताबें और अधिक' },
+      transport: { name: 'परिवहन', text: 'रूट, बसें और लाइव ट्रैकिंग' },
+      library: { name: 'पुस्तकालय', text: 'किताबें, देना और लौटाना' },
+      hostel: { name: 'छात्रावास', text: 'कमरे और छात्र' },
+      facilities: { name: 'सुविधाएँ', text: 'कमरे, लैब और बुकिंग' },
+      alumni: { name: 'पूर्व छात्र', text: 'पुराने विद्यार्थियों से जुड़ाव' },
+      donations: { name: 'दान', text: '80G रसीद के साथ दान' },
+      support: { name: 'सहायता', text: 'प्लेटफ़ॉर्म से मदद माँगें' },
+      roles_audit: { name: 'भूमिकाएँ और ऑडिट', text: 'कौन क्या कर सकता है, और हर बदलाव' },
+      group_benchmarking: { name: 'समूह तुलना', text: 'समूह के स्कूलों की तुलना' },
+      group_finance: { name: 'समूह वित्त', text: 'पूरे समूह का पैसा' },
     },
   },
   dash: {
