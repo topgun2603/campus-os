@@ -93,3 +93,6 @@ db/snapshots/
 # k6 run (load/README.md). Single use and short-lived, but credentials all the
 # same.
 load/.sessions/
+
+# Local Claude Code sessions: scratch scripts and worktrees, never shared.
+.claude/
