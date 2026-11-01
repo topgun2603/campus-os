@@ -16,6 +16,7 @@ import {
   RequestOtpDto,
   TokenPairDto,
   VerifyOtpDto,
+  FirebaseSignInDto,
 } from './auth.dto';
 
 @ApiTags('auth')
@@ -57,6 +58,21 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: 'Wrong, expired or already used code.' })
   verifyOtp(@Body() body: VerifyOtpDto, @Req() request: Request): Promise<TokenPairDto> {
     return this.auth.verifyOtp(body.tenantSlug, body.phone, body.code, this.device(request));
+  }
+
+  @Public()
+  @Post('firebase')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'signInWithFirebase',
+    summary: 'Sign in with a Firebase ID token',
+    description:
+      'Phone code, email link or Google, proved by Firebase; matched to this school by phone or verified email (ADR-0030).',
+  })
+  @ApiOkResponse({ type: TokenPairDto })
+  @ApiUnauthorizedResponse({ description: 'Sign-in failed.' })
+  signInWithFirebase(@Body() body: FirebaseSignInDto, @Req() request: Request): Promise<TokenPairDto> {
+    return this.auth.signInWithFirebase(body.tenantSlug, body.idToken, this.device(request));
   }
 
   @Public()

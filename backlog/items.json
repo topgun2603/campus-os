@@ -5351,6 +5351,15 @@
       "notes": "ADR-0029 (owner 2026-11-01: \"the 13 modules should be able to plug and play ... bring the cost down ... make the application work faster\"). A new plug-in module under ERP, cell `inventory`; inventory_asset (0106) moves here from Library. Items and categories; suppliers; a purchase received adds stock; issue to a staff member or a room and return; damaged and written-off with a reason; stock level per campus and a reorder level that raises an alert. Every movement audited; RLS; cross-tenant test."
     },
     {
+      "id": "S4-API-47",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Sign in through Firebase: Google on the console now, phone codes and email links next",
+      "deps": [],
+      "notes": "Owner 2026-11-01: \"can we connect with firebase for OTP, email and Google sign up or sign in\"; project campus-os-64417. ADR-0030: POST /v1/auth/firebase verifies the Firebase ID token against Google's keys and matches the school's user by verified phone or email; the API's own session, method 'firebase' (migration 0211). Console's Continue with Google is live. Next: Firebase phone codes and email links in the three school apps and the Learn app (needs google-services.json and SHA fingerprints)."
+    },
+    {
       "id": "S4-WEB-36",
       "slice": 4,
       "area": "WEB",

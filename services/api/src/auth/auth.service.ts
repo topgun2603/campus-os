@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import type { AuditRecorder } from '../database/audit';
 import { currentContext } from '../database/tenant-context';
+import { firebaseProject, verifyFirebaseToken } from './firebase';
 import { hashPassword, needsRehash, verifyPassword } from './password';
 import { ACCESS_TOKEN_SECONDS, TokensService, REFRESH_TOKEN_DAYS, hashRefreshToken } from './tokens.service';
 import type { AccessTokenClaims } from './tokens.service';
@@ -220,6 +221,58 @@ export class AuthService {
       challenge.id,
     ]);
     return challenge.id;
+  }
+
+  // -------------------------------------------------------------- firebase
+
+  /**
+   * Sign in with what Firebase proved (ADR-0030): a phone it sent a code to,
+   * an email whose link was opened, or a Google account's verified email.
+   *
+   * Firebase says who somebody is; the school says whether they belong. The
+   * person is found among this school's users by that phone or email, and a
+   * proof that matches nobody here is refused in the same words as a wrong
+   * code, so it cannot be used to ask who attends.
+   */
+  async signInWithFirebase(tenantSlug: string, idToken: string, device: DeviceInfo): Promise<TokenPair> {
+    const project = firebaseProject();
+    if (!project) {
+      throw new HttpException('Firebase sign-in is not set up.', HttpStatus.SERVICE_UNAVAILABLE);
+    }
+    const tenantId = await this.tenantIdFor(tenantSlug);
+    const who = await verifyFirebaseToken(idToken, project);
+
+    const outcome = await this.db.mutateAsTenant({ tenantId }, async (client, audit) => {
+      if (!who) {
+        audit({
+          action: 'auth.firebase_failed',
+          entityType: 'app_user',
+          summary: 'A Firebase token that did not verify',
+        });
+        return null;
+      }
+      const { rows } = await client.query<{ id: string; full_name: string }>(
+        `SELECT id, full_name FROM app_user
+          WHERE status <> 'disabled'
+            AND (($1::text IS NOT NULL AND phone = $1) OR ($2::text IS NOT NULL AND email = $2))
+          ORDER BY (phone = $1) DESC NULLS LAST
+          LIMIT 1`,
+        [who.phone, who.email],
+      );
+      const user = rows[0];
+      if (!user) {
+        audit({
+          action: 'auth.firebase_failed',
+          entityType: 'app_user',
+          summary: `Firebase ${who.provider} proof for ${who.phone ?? who.email}, who is not a user of this school`,
+        });
+        return null;
+      }
+      return this.startSession(client, audit, tenantId, user, 'firebase', device);
+    });
+
+    if (!outcome) throw new UnauthorizedException('Sign-in failed.');
+    return outcome;
   }
 
   // -------------------------------------------------------------- password
@@ -479,7 +532,7 @@ export class AuthService {
     audit: AuditRecorder,
     tenantId: string,
     user: { id: string; full_name: string },
-    method: 'otp' | 'password',
+    method: 'otp' | 'password' | 'firebase',
     device: DeviceInfo,
     action = 'auth.signed_in',
   ): Promise<TokenPair> {

@@ -37,6 +37,7 @@ import { LOCALES, LOCALE_NAMES, stringsFor, storeLocale } from '../i18n/strings.
 import type { Locale } from '../i18n/strings.js';
 import { cn } from '../lib/cn.js';
 import { CampusLogo } from './CampusMark.js';
+import { googleIdToken } from './firebase.js';
 
 /**
  * Sign in.
@@ -265,6 +266,28 @@ export function SignInScreen({
     setBusy(false);
     if (!response) return;
     await settle('verify', response);
+  };
+
+  /*
+   * Google, through Firebase (ADR-0030): Google proves the account, the API
+   * decides whether its verified email is one of this school's people.
+   */
+  const signInWithGoogle = async () => {
+    if (!slug.trim()) return fail(t.signIn.needSchool);
+    setProblem(null);
+    let idToken: string | null;
+    try {
+      idToken = await googleIdToken();
+    } catch {
+      return fail(t.signIn.googleFailed);
+    }
+    if (!idToken) return;
+    setBusy(true);
+    const response = await post('/v1/auth/firebase', { tenantSlug: slug.trim(), idToken });
+    setBusy(false);
+    if (!response) return;
+    if (response.status === 401) return fail(t.signIn.googleNotHere);
+    await settle('password', response);
   };
 
   const chooseWay = (next: Mode) => {
@@ -581,7 +604,13 @@ export function SignInScreen({
             </h2>
             <div className="grid grid-cols-2 gap-2">
               {/* Present and disabled, not hidden: a school promised Google sign-in should see we know it is missing. */}
-              <Button variant="secondary" disabled className="min-h-11 rounded-full border border-[#E2E8F0] bg-white text-[13px] text-[#0B1B3B] disabled:opacity-100">
+              <Button
+                variant="secondary"
+                disabled={busy}
+                data-action="google"
+                onClick={() => void signInWithGoogle()}
+                className="min-h-11 rounded-full border border-[#E2E8F0] bg-white text-[13px] text-[#0B1B3B] hover:bg-[#F5F9FF]"
+              >
                 <GoogleMark />
                 {t.signIn.ssoGoogle}
               </Button>
@@ -592,7 +621,7 @@ export function SignInScreen({
             </div>
             <p className="m-0 flex items-center gap-2 rounded-full bg-[#F5F9FF] px-4 py-2 text-[12px] text-[#0B1B3B]">
               <Info className="size-4 flex-none" aria-hidden="true" />
-              {t.signIn.ssoNotReady}
+              {t.signIn.microsoftNotReady}
             </p>
           </section>
         </motion.main>

@@ -346,6 +346,11 @@ export interface Strings {
     verify: string;
     ssoTitle: string;
     ssoNotReady: string;
+    /** Google works (ADR-0030); Microsoft is still to come. */
+    microsoftNotReady: string;
+    googleFailed: string;
+    /** A Google account whose email is not one of this school's people. */
+    googleNotHere: string;
     languageLabel: string;
     wrongDetails: string;
     wrongCode: string;
@@ -3878,6 +3883,9 @@ const en: Strings = {
     verify: 'Continue',
     ssoTitle: 'Or use your school account',
     ssoNotReady: 'Google and Microsoft sign-in are not connected yet (S2-API-06).',
+    microsoftNotReady: 'Microsoft sign-in is not connected yet.',
+    googleFailed: 'Google sign-in could not start. Try again, or use your password.',
+    googleNotHere: 'That Google account is not on this school’s records. Ask your school office to add your email.',
     languageLabel: 'Language',
     wrongDetails: 'That school, email and password do not go together. Nothing else is wrong.',
     wrongCode: 'That code does not match. Ask for a new one if it has been more than five minutes.',
@@ -8047,6 +8055,9 @@ const hi: Strings = {
     verify: 'आगे बढ़ें',
     ssoTitle: 'या अपने स्कूल खाते से',
     ssoNotReady: 'Google और Microsoft साइन-इन अभी जुड़े नहीं हैं (S2-API-06)।',
+    microsoftNotReady: 'Microsoft साइन-इन अभी जुड़ा नहीं है।',
+    googleFailed: 'Google साइन-इन शुरू नहीं हो सका। फिर कोशिश करें, या पासवर्ड से साइन इन करें।',
+    googleNotHere: 'यह Google खाता स्कूल के रिकॉर्ड में नहीं है। स्कूल ऑफ़िस से अपना ईमेल जुड़वाएँ।',
     languageLabel: 'भाषा',
     wrongDetails: 'यह स्कूल, ईमेल और पासवर्ड आपस में मेल नहीं खाते। और कुछ गलत नहीं है।',
     wrongCode: 'यह कोड मेल नहीं खाता। पाँच मिनट से ज़्यादा हो गए हों तो नया कोड माँगें।',

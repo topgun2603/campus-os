@@ -15832,6 +15832,26 @@
         ],
         "type": "object"
       },
+      "FirebaseSignInDto": {
+        "properties": {
+          "idToken": {
+            "description": "The Firebase ID token from the client's sign-in: a phone code, an email link or Google (ADR-0030).",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "tenantSlug": {
+            "description": "The school's subdomain.",
+            "example": "greenwood-public",
+            "pattern": "^[a-z][a-z0-9-]{1,62}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantSlug",
+          "idToken"
+        ],
+        "type": "object"
+      },
       "Fix": {
         "properties": {
           "accuracyM": {
@@ -38111,6 +38131,42 @@
         "summary": "One recorded change, with the reader’s field mask applied to it",
         "tags": [
           "audit"
+        ]
+      }
+    },
+    "/v1/auth/firebase": {
+      "post": {
+        "description": "Phone code, email link or Google, proved by Firebase; matched to this school by phone or verified email (ADR-0030).",
+        "operationId": "signInWithFirebase",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirebaseSignInDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Sign-in failed."
+          }
+        },
+        "summary": "Sign in with a Firebase ID token",
+        "tags": [
+          "auth"
         ]
       }
     },

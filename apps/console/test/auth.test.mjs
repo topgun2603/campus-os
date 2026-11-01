@@ -318,8 +318,10 @@ test('the SSO buttons are present and disabled rather than hidden', async () => 
   const html = render();
   assert.match(html, /Google/);
   assert.match(html, /Microsoft/);
-  assert.match(html, /are not connected yet \(S2-API-06\)/);
-  assert.equal((html.match(/disabled=""/g) ?? []).length, 2);
+  // Google is live through Firebase (ADR-0030); Microsoft is still disabled.
+  assert.match(html, /data-action="google"/);
+  assert.match(html, /Microsoft sign-in is not connected yet/);
+  assert.equal((html.match(/disabled=""/g) ?? []).length, 1);
 });
 
 test('the language switch no longer apologises for the console behind it', async () => {

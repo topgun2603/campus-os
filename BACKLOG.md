@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 172 items, 432 engineer-days
+Weeks 15-22 - 173 items, 434 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -522,6 +522,7 @@ Weeks 15-22 - 172 items, 432 engineer-days
 | `S4-API-45` | API | 3 | Sports: teams, players and coaches, practice schedules, fixtures and results, and achievements on the pupil | S4-API-41 |
 | `S4-WEB-35` | WEB | 3 | Sports in the console: teams, the practice week, fixtures and results, achievements | S4-API-45 |
 | `S4-API-46` | API | 3 | Inventory: stock items, purchases received, issue and return to staff or rooms, stock levels, reorder alerts, suppliers, write-offs | S4-API-41 |
+| `S4-API-47` | API | 2 | Sign in through Firebase: Google on the console now, phone codes and email links next | - |
 | `S4-WEB-36` | WEB | 3 | Inventory in the console: stock, receive, issue and return, reorder alerts, suppliers | S4-API-46 |
 | `S4-WEB-37` | WEB | 3 | The Learn website in the app's new design: the owner's palette, mark and illustrations, one look with the phone | S4-MOB-22 |
 | `S4-WEB-31` | WEB | 2 | Errors drawn, and a session that renews itself: the E2 error state, thirty-minute access tokens refreshed before they lapse, and a sign-in that says the session ended | S4-WEB-28 |

@@ -29,6 +29,16 @@ export class VerifyOtpDto extends RequestOtpDto {
   code!: string;
 }
 
+export class FirebaseSignInDto extends TenantScopedDto {
+  @ApiProperty({
+    description:
+      "The Firebase ID token from the client's sign-in: a phone code, an email link or Google (ADR-0030).",
+  })
+  @IsString()
+  @MaxLength(4096)
+  idToken!: string;
+}
+
 export class PasswordLoginDto extends TenantScopedDto {
   @ApiProperty({ example: 'principal@greenwood.example' })
   @IsEmail()
