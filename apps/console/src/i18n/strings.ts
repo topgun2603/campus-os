@@ -1538,6 +1538,22 @@ export interface Strings {
     planFilterNone: string;
     noMatch: string;
     clearFilters: string;
+    /** Dates on the lists, and filtering by them (owner, 2026-11-01). */
+    colJoined: string;
+    colCreated: string;
+    colUpdated: string;
+    joinedFrom: string;
+    joinedTo: string;
+    createdFrom: string;
+    createdTo: string;
+    viewCards: string;
+    viewTable: string;
+    perStudentYearUnit: string;
+    perMonthUnit: string;
+    modulesCount: (n: number) => string;
+    schoolsCount: (n: number) => string;
+    capShort: string;
+    moreModules: (n: number) => string;
     colSchool: string;
     colPlan: string;
     colModules: string;
@@ -5487,6 +5503,21 @@ const en: Strings = {
     planFilterNone: 'No plan',
     noMatch: 'Nothing matches the search.',
     clearFilters: 'Clear',
+    colJoined: 'Joined',
+    colCreated: 'Created',
+    colUpdated: 'Last changed',
+    joinedFrom: 'Joined from',
+    joinedTo: 'Joined to',
+    createdFrom: 'Created from',
+    createdTo: 'Created to',
+    viewCards: 'Cards',
+    viewTable: 'Table',
+    perStudentYearUnit: 'per student / year',
+    perMonthUnit: 'per school / month',
+    modulesCount: (n) => (n === 1 ? '1 module' : `${n} modules`),
+    schoolsCount: (n) => (n === 1 ? '1 school' : `${n} schools`),
+    capShort: 'Student cap',
+    moreModules: (n) => `+${n} more`,
     colSchool: 'School',
     colPlan: 'Plan',
     colModules: 'Modules',
@@ -9713,6 +9744,21 @@ const hi: Strings = {
     planFilterNone: 'कोई योजना नहीं',
     noMatch: 'खोज से कुछ नहीं मिला।',
     clearFilters: 'हटाएँ',
+    colJoined: 'जुड़ा',
+    colCreated: 'बनाई गई',
+    colUpdated: 'पिछला बदलाव',
+    joinedFrom: 'जुड़ा: से',
+    joinedTo: 'जुड़ा: तक',
+    createdFrom: 'बनाई गई: से',
+    createdTo: 'बनाई गई: तक',
+    viewCards: 'कार्ड',
+    viewTable: 'तालिका',
+    perStudentYearUnit: 'प्रति विद्यार्थी / वर्ष',
+    perMonthUnit: 'प्रति स्कूल / माह',
+    modulesCount: (n) => `${n} मॉड्यूल`,
+    schoolsCount: (n) => `${n} स्कूल`,
+    capShort: 'विद्यार्थी सीमा',
+    moreModules: (n) => `+${n} और`,
     colSchool: 'स्कूल',
     colPlan: 'योजना',
     colModules: 'मॉड्यूल',

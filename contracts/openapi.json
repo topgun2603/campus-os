@@ -24052,6 +24052,10 @@
       },
       "Plan": {
         "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -24097,6 +24101,11 @@
           "studentCap": {
             "nullable": true,
             "type": "number"
+          },
+          "updatedAt": {
+            "description": "Last changed.",
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
@@ -24109,7 +24118,9 @@
           "studentCap",
           "modules",
           "state",
-          "schools"
+          "schools",
+          "createdAt",
+          "updatedAt"
         ],
         "type": "object"
       },

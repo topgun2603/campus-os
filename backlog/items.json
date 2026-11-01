@@ -5437,6 +5437,17 @@
       "notes": "Owner, 2026-11-01: 'tanstack table filter, pagination, because the page will grow, move the plans to another side section'. Schools get search, a plan filter and pages on the shared DataTable; plans move to /platform/plans with their own search."
     },
     {
+      "id": "S4-WEB-41",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Platform lists show dates and filter by them; plans as cards",
+      "deps": [
+        "S4-WEB-40"
+      ],
+      "notes": "Owner, 2026-11-01: 'show the dates and date filters' and 'plans page can also have the card structure'. Schools show the day they joined and their plan since, with a joined-from/to filter. Plans return createdAt and updatedAt from the API and are shown as cards (or a table) with a created-from/to filter."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",

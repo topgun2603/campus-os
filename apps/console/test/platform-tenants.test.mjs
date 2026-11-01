@@ -47,7 +47,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
-const { PlatformTenantsScreen, tenantsStatus, assignFromDraft, planFromDraft, rupees } = await import(
+const { PlatformTenantsScreen, tenantsStatus, assignFromDraft, planFromDraft, rupees, day, inRange } = await import(
   '../dist-test/platform/PlatformTenantsScreen.js'
 );
 const { PlansError } = await import('../dist-test/platform/plans.source.js');
@@ -124,6 +124,8 @@ const plan = (over = {}) => ({
   modules: MODULES,
   state: 'active',
   schools: 1,
+  createdAt: '2026-02-03T10:00:00.000Z',
+  updatedAt: '2026-10-20T10:00:00.000Z',
   ...over,
 });
 const lite = plan({ id: 'plan-lite', key: 'lite', name: 'Lite', monthlyPaise: 200_000, studentCap: null, modules: ['attendance'], schools: 0 });
@@ -151,7 +153,7 @@ const overview = (over = {}) => ({
       modules: MODULES,
       scheduled: { plan: { id: 'plan-lite', key: 'lite', name: 'Lite', monthlyPaise: 200_000 }, effectiveFrom: '2026-12-01T00:00:00.000Z' },
     }),
-    school({ id: 'sch-3', name: 'Lakeside', modules: ['attendance'], closedModules: ['student_records', 'library', 'transport'] }),
+    school({ id: 'sch-3', name: 'Lakeside', createdAt: '2026-09-15T08:00:00.000Z', modules: ['attendance'], closedModules: ['student_records', 'library', 'transport'] }),
   ],
   mrr: {
     currentPaise: 3_000_000,
@@ -263,6 +265,8 @@ test('ready: MRR with its basis, each school with plan and modules, scheduled ch
   assert.match(m.q('[data-part="mrr-basis"]').textContent, /not billing/);
   assert.match(m.q('[data-part="mrr-counts"]').textContent, /1 school with no plan, counted at nothing/);
   assert.equal(m.all('[data-tenant]').length, 3);
+  assert.match(m.q('[data-tenant="sch-3"] [data-part="joined"]').textContent, /15 Sept? 2026/);
+  assert.match(m.q('[data-tenant="sch-1"]').textContent, /since 1 Jun 2026/i);
   assert.match(m.q('[data-tenant="sch-2"]').textContent, /No plan: nothing closed/);
   assert.match(m.q('[data-tenant="sch-2"]').textContent, /Lite from 2026-12-01/);
   assert.match(m.q('[data-tenant="sch-3"] [data-part="module-counts"]').textContent, /1 open, 3 closed/);
@@ -276,6 +280,12 @@ test('ready: MRR with its basis, each school with plan and modules, scheduled ch
   assert.equal(plans.all('[data-tenant]').length, 0);
   assert.equal(plans.all('[data-plan]').length, 2);
   assert.match(plans.q('[data-plan="plan-lite"]').textContent, /Uncapped/);
+  // Cards by default, each with when it was made and last changed.
+  assert.match(plans.q('[data-plan="plan-full"] [data-part="plan-created"]').textContent, /3 Feb 2026/);
+  assert.match(plans.q('[data-plan="plan-full"] [data-part="plan-updated"]').textContent, /20 Oct 2026/);
+  await click(plans.q('[data-part="plans-view"] [data-view="table"]'));
+  assert.equal(plans.all('tr[data-plan]').length, 2);
+  assert.match(plans.q('tr[data-plan="plan-full"]').textContent, /3 Feb 2026/);
   await plans.unmount();
 });
 
@@ -457,6 +467,16 @@ test('editing a plan to drop a module a school holds data in asks for confirmati
   assert.deepEqual(calls.updatePlan[1].body.acknowledgeClosedModules, ['student_records']);
   assert.ok(!calls.updatePlan[1].body.modules.includes('student_records'));
   await m.unmount();
+});
+
+test('dates: read as a day, and a range is inclusive and open at either end', () => {
+  assert.equal(day('2026-02-03T10:00:00.000Z'), '3 Feb 2026');
+  const at = '2026-09-15T08:00:00.000Z';
+  assert.ok(inRange(at, '', ''));
+  assert.ok(inRange(at, '2026-09-15', '2026-09-15'));
+  assert.ok(inRange(at, '2026-09-01', ''));
+  assert.ok(!inRange(at, '2026-09-16', ''));
+  assert.ok(!inRange(at, '', '2026-09-14'));
 });
 
 test('drafts: each problem in turn', () => {

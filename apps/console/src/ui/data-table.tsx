@@ -229,7 +229,7 @@ export function DataTable<T extends RowData>({
           aria-label={label}
         >
           {table.getRowModel().rows.map((row) => (
-            <li key={row.id} className="relative min-w-0" data-tone={rowTone?.(row.original)}>
+            <li key={row.id} className="relative min-w-0" {...rowData?.(row.original)} data-tone={rowTone?.(row.original)}>
               {onRow ? (
                 <button
                   type="button"

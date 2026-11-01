@@ -188,6 +188,8 @@ export class Plan {
   @ApiProperty({ type: [String] }) modules!: string[];
   @ApiProperty({ enum: ['active', 'retired'] }) state!: 'active' | 'retired';
   @ApiProperty({ description: 'Schools on this plan today.' }) schools!: number;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ format: 'date-time', description: 'Last changed.' }) updatedAt!: string;
 }
 
 export class PlanList {

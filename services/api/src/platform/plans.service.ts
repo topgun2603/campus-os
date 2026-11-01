@@ -48,6 +48,8 @@ interface PlanRow {
   student_cap: number | null;
   modules: string[];
   state: 'active' | 'retired';
+  created_at: Date;
+  updated_at: Date;
 }
 
 interface RosterRow {
@@ -65,7 +67,8 @@ interface ChangeRow {
 }
 
 const PLAN_COLUMNS =
-  'p.id, p.key, p.name, p.monthly_paise, p.price_basis, p.per_student_year_paise, p.student_cap, p.modules, p.state';
+  'p.id, p.key, p.name, p.monthly_paise, p.price_basis, p.per_student_year_paise, p.student_cap, p.modules, p.state, ' +
+  'p.created_at, p.updated_at';
 
 /**
  * Plans, putting a school on one, and the MRR that follows (S4-API-07).
@@ -521,6 +524,8 @@ const toPlan = (p: PlanRow, schools: number): Plan => ({
   modules: SCHOOL_MODULES.filter((m) => p.modules.includes(m)),
   state: p.state,
   schools,
+  createdAt: p.created_at.toISOString(),
+  updatedAt: p.updated_at.toISOString(),
 });
 
 function mrr(

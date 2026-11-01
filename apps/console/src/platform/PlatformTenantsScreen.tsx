@@ -3,8 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { Screen, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, DataTable, Field, Input, Label, Select, Skeleton, Textarea, type Column } from '../ui/index.js';
-import { useStrings } from '../i18n/context.js';
+import { Badge, Button, Card, CardTitle, DataTable, DatePicker, Field, Input, Label, Select, Skeleton, Textarea, type Column } from '../ui/index.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
+import { Icon } from '../shell/icons.js';
+import { cn } from '../lib/cn.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
@@ -318,6 +320,65 @@ function SearchBox({ value, onChange, label }: { value: string; onChange: (v: st
   );
 }
 
+/** A date as a person reads it: "1 Nov 2026". */
+export const day = (iso: string, locale = 'en'): string =>
+  new Date(iso).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
+/** Whether an instant falls on or between two days ("" is open-ended). */
+export const inRange = (iso: string, from: string, to: string): boolean => {
+  const d = iso.slice(0, 10);
+  return (from === '' || d >= from) && (to === '' || d <= to);
+};
+
+/** From and to, as two date pickers in a list's toolbar. */
+function DateRange({
+  from,
+  to,
+  onFrom,
+  onTo,
+  fromLabel,
+  toLabel,
+  t,
+  locale,
+}: {
+  from: string;
+  to: string;
+  onFrom: (day: string) => void;
+  onTo: (day: string) => void;
+  fromLabel: string;
+  toLabel: string;
+  t: Strings;
+  locale: string;
+}) {
+  return (
+    <span className="flex flex-wrap items-center gap-2" data-part="date-range">
+      <DatePicker
+        className="w-44"
+        label={fromLabel}
+        placeholder={fromLabel}
+        clearLabel={t.calendarsUi.clearDate}
+        locale={locale}
+        value={from}
+        onChange={onFrom}
+      />
+      <DatePicker
+        className="w-44"
+        label={toLabel}
+        placeholder={toLabel}
+        clearLabel={t.calendarsUi.clearDate}
+        locale={locale}
+        value={to}
+        {...(from ? { min: from } : {})}
+        onChange={onTo}
+      />
+    </span>
+  );
+}
+
 function Tenants({
   rows,
   plans,
@@ -335,14 +396,19 @@ function Tenants({
   onStop?: (row: TenantRow) => void;
   started?: ReadonlySet<string>;
 }) {
+  const locale = useLanguage()?.locale ?? 'en';
   const [query, setQuery] = useState('');
   // 'all', 'none' (no plan on file), or a plan's id.
   const [planFilter, setPlanFilter] = useState('all');
+  // Joined between two days, either end open.
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const q = query.trim().toLowerCase();
   const matching = rows.filter(
     (row) =>
       (q === '' || row.name.toLowerCase().includes(q) || (row.plan?.name.toLowerCase().includes(q) ?? false)) &&
-      (planFilter === 'all' || (planFilter === 'none' ? row.plan === null : row.plan?.id === planFilter)),
+      (planFilter === 'all' || (planFilter === 'none' ? row.plan === null : row.plan?.id === planFilter)) &&
+      inRange(row.createdAt, from, to),
   );
   const { shown, pager, reset } = usePaged(matching);
 
@@ -354,6 +420,15 @@ function Tenants({
         cell: ({ row }) => <span className="font-semibold text-foreground">{row.original.name}</span>,
       },
       {
+        id: 'joined',
+        header: t.platformTenants.colJoined,
+        cell: ({ row }) => (
+          <span className="whitespace-nowrap tabular-nums" data-part="joined">
+            {day(row.original.createdAt, locale)}
+          </span>
+        ),
+      },
+      {
         id: 'plan',
         header: t.platformTenants.colPlan,
         cell: ({ row }) =>
@@ -362,7 +437,7 @@ function Tenants({
               <span>{row.original.plan.name}</span>
               {row.original.planSince ? (
                 <span className="text-meta text-muted-foreground">
-                  {t.platformTenants.since(when(row.original.planSince))}
+                  {t.platformTenants.since(day(row.original.planSince, locale))}
                 </span>
               ) : null}
             </span>
@@ -420,10 +495,10 @@ function Tenants({
         ),
       },
     ],
-    [t, onChange, onAct, onStop, started],
+    [t, locale, onChange, onAct, onStop, started],
   );
 
-  const filtered = q !== '' || planFilter !== 'all';
+  const filtered = q !== '' || planFilter !== 'all' || from !== '' || to !== '';
   return (
     <section className="flex flex-col gap-2" data-part="tenants">
       <h2 className="ais-type-section-label m-0">{t.platformTenants.tenantsTitle}</h2>
@@ -450,6 +525,22 @@ function Tenants({
             ...plans.map((p) => ({ value: p.id, label: p.name })),
           ]}
         />
+        <DateRange
+          from={from}
+          to={to}
+          onFrom={(d) => {
+            setFrom(d);
+            reset();
+          }}
+          onTo={(d) => {
+            setTo(d);
+            reset();
+          }}
+          fromLabel={t.platformTenants.joinedFrom}
+          toLabel={t.platformTenants.joinedTo}
+          t={t}
+          locale={locale}
+        />
         {filtered ? (
           <Button
             variant="ghost"
@@ -458,6 +549,8 @@ function Tenants({
             onClick={() => {
               setQuery('');
               setPlanFilter('all');
+              setFrom('');
+              setTo('');
               reset();
             }}
           >
@@ -728,6 +821,94 @@ function AssignForm({
   );
 }
 
+/** Each plan's colour on its card, in the order the plans are listed. */
+const PLAN_TONES = [
+  'from-[#38BDF8] to-[#0A66FF]',
+  'from-[#A855F7] to-[#6D28D9]',
+  'from-[#F59E0B] to-[#C2410C]',
+  'from-[#22C55E] to-[#15803D]',
+  'from-[#F43F5E] to-[#BE123C]',
+  'from-[#14B8A6] to-[#0F766E]',
+];
+
+/** One plan as a card: what it costs, what it opens, who is on it, and when. */
+function PlanCard({ plan, tone, t, locale }: { plan: Plan; tone: string; t: Strings; locale: string }) {
+  const perStudent = plan.priceBasis === 'per_student_year';
+  const shown = plan.modules.slice(0, 5);
+  return (
+    <article
+      className={cn(
+        'flex h-full flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_10px_30px_-22px_rgba(15,23,42,0.45)]',
+        plan.state === 'retired' && 'opacity-70',
+      )}
+    >
+      <header className="flex items-center gap-3 pr-16">
+        <span
+          aria-hidden="true"
+          className={cn('flex size-11 flex-none items-center justify-center rounded-xl bg-gradient-to-br text-white [&_svg]:size-5', tone)}
+        >
+          <Icon name="plans" />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="flex items-center gap-2 text-[17px] font-bold text-foreground">
+            {plan.name}
+            {plan.state === 'retired' ? <Badge tone="skipped">{t.platformTenants.retired}</Badge> : null}
+          </span>
+          <span className="text-meta text-muted-foreground">{plan.key}</span>
+        </span>
+      </header>
+
+      <div className="flex items-baseline gap-2" data-part="plan-price">
+        <span className="text-[28px] font-extrabold leading-none tabular-nums text-foreground">
+          {rupees(perStudent ? plan.perStudentYearPaise : plan.monthlyPaise)}
+        </span>
+        <span className="text-meta text-muted-foreground">
+          {perStudent ? t.platformTenants.perStudentYearUnit : t.platformTenants.perMonthUnit}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <span className="flex flex-col rounded-xl bg-[#F1F5FF] px-2 py-2">
+          <span className="text-body font-bold tabular-nums">{plan.modules.length}</span>
+          <span className="text-meta text-muted-foreground">{t.platformTenants.colModules}</span>
+        </span>
+        <span className="flex flex-col rounded-xl bg-[#F1F5FF] px-2 py-2">
+          <span className="text-body font-bold tabular-nums">{plan.schools}</span>
+          <span className="text-meta text-muted-foreground">{t.platformTenants.colSchools}</span>
+        </span>
+        <span className="flex flex-col rounded-xl bg-[#F1F5FF] px-2 py-2">
+          <span className="text-body font-bold tabular-nums">{plan.studentCap ?? t.platformTenants.uncapped}</span>
+          <span className="text-meta text-muted-foreground">{t.platformTenants.capShort}</span>
+        </span>
+      </div>
+
+      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={t.platformTenants.colModules}>
+        {shown.map((k) => (
+          <li key={k} className="rounded-full bg-[#EEF2FF] px-2.5 py-1 text-meta font-medium text-[#3730A3]">
+            {t.planModules.items[k]?.name ?? k}
+          </li>
+        ))}
+        {plan.modules.length > shown.length ? (
+          <li className="rounded-full bg-muted px-2.5 py-1 text-meta font-medium text-muted-foreground">
+            {t.platformTenants.moreModules(plan.modules.length - shown.length)}
+          </li>
+        ) : null}
+      </ul>
+
+      <dl className="m-0 mt-auto grid grid-cols-2 gap-2 border-t border-border pt-3 text-meta">
+        <span className="flex flex-col">
+          <dt className="text-muted-foreground">{t.platformTenants.colCreated}</dt>
+          <dd className="m-0 font-semibold tabular-nums" data-part="plan-created">{day(plan.createdAt, locale)}</dd>
+        </span>
+        <span className="flex flex-col">
+          <dt className="text-muted-foreground">{t.platformTenants.colUpdated}</dt>
+          <dd className="m-0 font-semibold tabular-nums" data-part="plan-updated">{day(plan.updatedAt, locale)}</dd>
+        </span>
+      </dl>
+    </article>
+  );
+}
+
 function Plans({
   plans,
   t,
@@ -739,10 +920,23 @@ function Plans({
   onEdit: (plan: Plan) => void;
   onNew: () => void;
 }) {
+  const locale = useLanguage()?.locale ?? 'en';
+  const [view, setView] = useState<'grid' | 'table'>('grid');
   const [query, setQuery] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const q = query.trim().toLowerCase();
-  const matching = plans.filter((p) => q === '' || p.name.toLowerCase().includes(q) || p.key.includes(q));
+  const matching = plans.filter(
+    (p) => (q === '' || p.name.toLowerCase().includes(q) || p.key.includes(q)) && inRange(p.createdAt, from, to),
+  );
   const { shown, pager, reset } = usePaged(matching);
+  const tone = (plan: Plan) => PLAN_TONES[Math.max(0, plans.indexOf(plan)) % PLAN_TONES.length] ?? PLAN_TONES[0]!;
+
+  const edit = (plan: Plan) => (
+    <Button variant="secondary" size="sm" data-part="edit-plan" onClick={() => onEdit(plan)}>
+      {t.platformTenants.editPlan}
+    </Button>
+  );
 
   const columns = useMemo<Column<Plan>[]>(
     () => [
@@ -778,24 +972,29 @@ function Plans({
         cell: ({ row }) => <span className="tabular-nums">{row.original.schools}</span>,
       },
       {
+        id: 'created',
+        header: t.platformTenants.colCreated,
+        cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{day(row.original.createdAt, locale)}</span>,
+      },
+      {
+        id: 'updated',
+        header: t.platformTenants.colUpdated,
+        cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{day(row.original.updatedAt, locale)}</span>,
+      },
+      {
         id: 'actions',
         header: '',
-        cell: ({ row }) => (
-          <span className="flex justify-end">
-            <Button variant="secondary" size="sm" data-part="edit-plan" onClick={() => onEdit(row.original)}>
-              {t.platformTenants.editPlan}
-            </Button>
-          </span>
-        ),
+        cell: ({ row }) => <span className="flex justify-end">{edit(row.original)}</span>,
       },
     ],
-    [t, onEdit],
+    [t, locale, onEdit],
   );
 
+  const filtered = q !== '' || from !== '' || to !== '';
   return (
-    <section className="flex flex-col gap-2" data-part="plans">
+    <section className="flex flex-col gap-3" data-part="plans">
       <h2 className="ais-type-section-label m-0">{t.platformTenants.plansTitle}</h2>
-      <div className="flex flex-wrap items-center justify-between gap-2" data-part="plans-toolbar">
+      <div className="flex flex-wrap items-center gap-2" data-part="plans-toolbar">
         <SearchBox
           value={query}
           label={t.platformTenants.searchPlans}
@@ -804,9 +1003,59 @@ function Plans({
             reset();
           }}
         />
-        <Button size="sm" data-part="new-plan" onClick={onNew}>
-          {t.platformTenants.newPlan}
-        </Button>
+        <DateRange
+          from={from}
+          to={to}
+          onFrom={(d) => {
+            setFrom(d);
+            reset();
+          }}
+          onTo={(d) => {
+            setTo(d);
+            reset();
+          }}
+          fromLabel={t.platformTenants.createdFrom}
+          toLabel={t.platformTenants.createdTo}
+          t={t}
+          locale={locale}
+        />
+        {filtered ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            data-part="clear-filters"
+            onClick={() => {
+              setQuery('');
+              setFrom('');
+              setTo('');
+              reset();
+            }}
+          >
+            {t.platformTenants.clearFilters}
+          </Button>
+        ) : null}
+        <span className="ml-auto flex items-center gap-2">
+          <span className="flex rounded-full border border-border bg-card p-0.5" role="group" data-part="plans-view">
+            {(['grid', 'table'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                data-view={v}
+                className={cn(
+                  'rounded-full px-3 py-1 text-meta font-semibold',
+                  view === v ? 'bg-[#0A66FF] text-white' : 'text-muted-foreground hover:text-foreground',
+                )}
+                onClick={() => setView(v)}
+              >
+                {v === 'grid' ? t.platformTenants.viewCards : t.platformTenants.viewTable}
+              </button>
+            ))}
+          </span>
+          <Button size="sm" data-part="new-plan" onClick={onNew}>
+            {t.platformTenants.newPlan}
+          </Button>
+        </span>
       </div>
       {matching.length === 0 ? (
         <p className="m-0 rounded-card border border-dashed border-border p-6 text-center text-muted-foreground" data-part="no-match">
@@ -818,6 +1067,9 @@ function Plans({
           columns={columns}
           data={shown}
           pager={pager}
+          view={view}
+          card={(plan) => <PlanCard plan={plan} tone={tone(plan)} t={t} locale={locale} />}
+          cardAction={edit}
           rowData={(plan) => ({ 'data-plan': plan.id })}
         />
       )}
