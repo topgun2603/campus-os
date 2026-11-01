@@ -1030,6 +1030,192 @@ abstract class AppLocalizations {
   /// **'Skip'**
   String get onbSkip;
 
+  /// No description provided for @campusTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Unified campus management platform'**
+  String get campusTagline;
+
+  /// No description provided for @campusStudent1Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn anytime,'**
+  String get campusStudent1Lead;
+
+  /// No description provided for @campusStudent1Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'anywhere'**
+  String get campusStudent1Accent;
+
+  /// No description provided for @campusStudent1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your classes, homework and lessons from your school, right on your phone.'**
+  String get campusStudent1Body;
+
+  /// No description provided for @campusStudent2Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons that'**
+  String get campusStudent2Lead;
+
+  /// No description provided for @campusStudent2Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'come alive'**
+  String get campusStudent2Accent;
+
+  /// No description provided for @campusStudent2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch video lessons, read notes and ask your teacher when you are stuck.'**
+  String get campusStudent2Body;
+
+  /// No description provided for @campusStudent3Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Tests, results'**
+  String get campusStudent3Lead;
+
+  /// No description provided for @campusStudent3Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'and rewards'**
+  String get campusStudent3Accent;
+
+  /// No description provided for @campusStudent3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'See your marks, your progress and every achievement in one place.'**
+  String get campusStudent3Body;
+
+  /// No description provided for @campusTeacher1Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your classroom'**
+  String get campusTeacher1Lead;
+
+  /// No description provided for @campusTeacher1Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'in your pocket'**
+  String get campusTeacher1Accent;
+
+  /// No description provided for @campusTeacher1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable, classes and messages from your school, wherever you are.'**
+  String get campusTeacher1Body;
+
+  /// No description provided for @campusTeacher2Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance and marks'**
+  String get campusTeacher2Lead;
+
+  /// No description provided for @campusTeacher2Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'in seconds'**
+  String get campusTeacher2Accent;
+
+  /// No description provided for @campusTeacher2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the register even without signal - it sends itself when the phone finds a network.'**
+  String get campusTeacher2Body;
+
+  /// No description provided for @campusTeacher3Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Every child\'s'**
+  String get campusTeacher3Lead;
+
+  /// No description provided for @campusTeacher3Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'progress, clearly'**
+  String get campusTeacher3Accent;
+
+  /// No description provided for @campusTeacher3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework, tests and results for each class, at a glance.'**
+  String get campusTeacher3Body;
+
+  /// No description provided for @campusParent1Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay close to'**
+  String get campusParent1Lead;
+
+  /// No description provided for @campusParent1Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'your child\'s school day'**
+  String get campusParent1Accent;
+
+  /// No description provided for @campusParent1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance, homework and messages from the school, the moment they happen.'**
+  String get campusParent1Body;
+
+  /// No description provided for @campusParent2Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Results, fees'**
+  String get campusParent2Lead;
+
+  /// No description provided for @campusParent2Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'and reports'**
+  String get campusParent2Accent;
+
+  /// No description provided for @campusParent2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks, fees and report cards for every child, in one place.'**
+  String get campusParent2Body;
+
+  /// No description provided for @campusParent3Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Know how your'**
+  String get campusParent3Lead;
+
+  /// No description provided for @campusParent3Accent.
+  ///
+  /// In en, this message translates to:
+  /// **'child is doing'**
+  String get campusParent3Accent;
+
+  /// No description provided for @campusParent3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress across subjects and terms, explained simply.'**
+  String get campusParent3Body;
+
+  /// No description provided for @campusReadyLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to'**
+  String get campusReadyLead;
+
+  /// No description provided for @campusReadyAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'get started?'**
+  String get campusReadyAccent;
+
+  /// No description provided for @campusReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with the details your school gave you.'**
+  String get campusReadyBody;
+
   /// No description provided for @onbNext.
   ///
   /// In en, this message translates to:

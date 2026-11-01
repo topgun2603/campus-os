@@ -620,6 +620,108 @@ class AppLocalizationsHi extends AppLocalizations {
   String get onbSkip => 'छोड़ें';
 
   @override
+  String get campusTagline => 'एकीकृत कैंपस प्रबंधन मंच';
+
+  @override
+  String get campusStudent1Lead => 'कभी भी सीखें,';
+
+  @override
+  String get campusStudent1Accent => 'कहीं भी';
+
+  @override
+  String get campusStudent1Body =>
+      'आपकी कक्षाएँ, गृहकार्य और पाठ, सीधे आपके फ़ोन पर।';
+
+  @override
+  String get campusStudent2Lead => 'पाठ जो';
+
+  @override
+  String get campusStudent2Accent => 'जीवंत हों';
+
+  @override
+  String get campusStudent2Body =>
+      'वीडियो पाठ देखें, नोट्स पढ़ें और अटकें तो शिक्षक से पूछें।';
+
+  @override
+  String get campusStudent3Lead => 'परीक्षाएँ, परिणाम';
+
+  @override
+  String get campusStudent3Accent => 'और पुरस्कार';
+
+  @override
+  String get campusStudent3Body =>
+      'अपने अंक, प्रगति और हर उपलब्धि एक जगह देखें।';
+
+  @override
+  String get campusTeacher1Lead => 'आपकी कक्षा';
+
+  @override
+  String get campusTeacher1Accent => 'आपकी जेब में';
+
+  @override
+  String get campusTeacher1Body =>
+      'समय-सारणी, कक्षाएँ और स्कूल के संदेश, आप जहाँ भी हों।';
+
+  @override
+  String get campusTeacher2Lead => 'हाज़िरी और अंक';
+
+  @override
+  String get campusTeacher2Accent => 'पलों में';
+
+  @override
+  String get campusTeacher2Body =>
+      'बिना नेटवर्क के भी हाज़िरी लें - नेटवर्क मिलते ही अपने आप पहुँच जाती है।';
+
+  @override
+  String get campusTeacher3Lead => 'हर बच्चे की';
+
+  @override
+  String get campusTeacher3Accent => 'प्रगति, साफ़-साफ़';
+
+  @override
+  String get campusTeacher3Body =>
+      'हर कक्षा का गृहकार्य, परीक्षाएँ और परिणाम एक नज़र में।';
+
+  @override
+  String get campusParent1Lead => 'अपने बच्चे के';
+
+  @override
+  String get campusParent1Accent => 'स्कूल के दिन से जुड़े रहें';
+
+  @override
+  String get campusParent1Body =>
+      'हाज़िरी, गृहकार्य और स्कूल के संदेश, उसी पल।';
+
+  @override
+  String get campusParent2Lead => 'परिणाम, फ़ीस';
+
+  @override
+  String get campusParent2Accent => 'और रिपोर्ट';
+
+  @override
+  String get campusParent2Body =>
+      'हर बच्चे के अंक, फ़ीस और रिपोर्ट कार्ड एक जगह।';
+
+  @override
+  String get campusParent3Lead => 'जानिए आपका';
+
+  @override
+  String get campusParent3Accent => 'बच्चा कैसा कर रहा है';
+
+  @override
+  String get campusParent3Body =>
+      'विषयों और सत्रों की प्रगति, आसान शब्दों में।';
+
+  @override
+  String get campusReadyLead => 'शुरू करने के';
+
+  @override
+  String get campusReadyAccent => 'लिए तैयार?';
+
+  @override
+  String get campusReadyBody => 'स्कूल से मिली जानकारी से साइन इन करें।';
+
+  @override
   String get onbNext => 'आगे';
 
   @override

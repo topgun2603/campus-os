@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Before Android 8: the whole icon, its rounded square drawn in. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/campus_icon_full" />

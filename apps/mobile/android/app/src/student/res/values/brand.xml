@@ -6,7 +6,7 @@
   ais_brand_ink is accent.indigo.ink in packages/tokens.
 -->
 <resources>
-    <color name="ais_brand_ink">#2E3A69</color>
+    <color name="ais_brand_ink">#012E26</color>
     <color name="ais_brand_mark">#D6F24B</color>
     <!-- Material Symbols "school" (Apache 2.0), on a 24-unit grid. -->
     <string name="ais_brand_glyph" translatable="false">M5,13.18v4L12,21l7,-3.82v-4L12,17l-7,-3.82zM12,3L1,9l11,6 9,-4.91V17h2V9L12,3z</string>

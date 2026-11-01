@@ -228,6 +228,8 @@ Future<ProviderContainer> pumpApp(
   FakePlayer? player,
   FakeOpener? opener,
   bool reduceMotion = true,
+  // The welcome slides (Campus OS): seen, unless a test is about them.
+  bool onboarded = true,
   // Read the phone's own copy of the feeds (S3-MOB-27) instead of the fakes
   // standing in for it: for the tests of that path (mirror_*_test.dart).
   bool mirrors = false,
@@ -252,7 +254,11 @@ Future<ProviderContainer> pumpApp(
       appFlavorProvider.overrideWithValue(flavor),
       if (storeLauncher != null)
         storeLauncherProvider.overrideWithValue(storeLauncher),
-      keyValueStoreProvider.overrideWithValue(store ?? MemoryKeyValueStore()),
+      keyValueStoreProvider.overrideWithValue(
+        (store ?? MemoryKeyValueStore())
+          ..values.putIfAbsent(StoreKeys.onboarded, () => onboarded ? '1' : '')
+          ..values.removeWhere((k, v) => k == StoreKeys.onboarded && v.isEmpty),
+      ),
       authGatewayProvider.overrideWithValue(auth ?? FakeAuthGateway()),
       apiBaseUrlProvider.overrideWithValue('https://api.example.test'),
       if (family != null) familyGatewayProvider.overrideWithValue(family),

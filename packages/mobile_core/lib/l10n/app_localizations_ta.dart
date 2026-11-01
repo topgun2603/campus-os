@@ -623,6 +623,108 @@ class AppLocalizationsTa extends AppLocalizations {
   String get onbSkip => 'தவிர்';
 
   @override
+  String get campusTagline => 'ஒருங்கிணைந்த வளாக மேலாண்மை தளம்';
+
+  @override
+  String get campusStudent1Lead => 'எப்போதும் கற்கலாம்,';
+
+  @override
+  String get campusStudent1Accent => 'எங்கும் கற்கலாம்';
+
+  @override
+  String get campusStudent1Body =>
+      'உங்கள் வகுப்புகள், வீட்டுப்பாடம், பாடங்கள் உங்கள் போனிலேயே.';
+
+  @override
+  String get campusStudent2Lead => 'உயிரோட்டமான';
+
+  @override
+  String get campusStudent2Accent => 'பாடங்கள்';
+
+  @override
+  String get campusStudent2Body =>
+      'வீடியோ பாடங்களைப் பாருங்கள், குறிப்புகளைப் படியுங்கள், சந்தேகத்தை ஆசிரியரிடம் கேளுங்கள்.';
+
+  @override
+  String get campusStudent3Lead => 'தேர்வுகள், முடிவுகள்';
+
+  @override
+  String get campusStudent3Accent => 'பரிசுகள்';
+
+  @override
+  String get campusStudent3Body =>
+      'உங்கள் மதிப்பெண்கள், முன்னேற்றம், சாதனைகள் எல்லாம் ஒரே இடத்தில்.';
+
+  @override
+  String get campusTeacher1Lead => 'உங்கள் வகுப்பறை';
+
+  @override
+  String get campusTeacher1Accent => 'உங்கள் கையில்';
+
+  @override
+  String get campusTeacher1Body =>
+      'கால அட்டவணை, வகுப்புகள், பள்ளிச் செய்திகள் எங்கிருந்தாலும்.';
+
+  @override
+  String get campusTeacher2Lead => 'வருகையும் மதிப்பெண்ணும்';
+
+  @override
+  String get campusTeacher2Accent => 'நொடியில்';
+
+  @override
+  String get campusTeacher2Body =>
+      'சிக்னல் இல்லாமலும் வருகைப் பதிவு எடுங்கள் - நெட்வொர்க் கிடைத்ததும் தானாகச் செல்லும்.';
+
+  @override
+  String get campusTeacher3Lead => 'ஒவ்வொரு குழந்தையின்';
+
+  @override
+  String get campusTeacher3Accent => 'முன்னேற்றம் தெளிவாக';
+
+  @override
+  String get campusTeacher3Body =>
+      'ஒவ்வொரு வகுப்பின் வீட்டுப்பாடம், தேர்வுகள், முடிவுகள் ஒரே பார்வையில்.';
+
+  @override
+  String get campusParent1Lead => 'உங்கள் குழந்தையின்';
+
+  @override
+  String get campusParent1Accent => 'பள்ளி நாளுடன் இணைந்திருங்கள்';
+
+  @override
+  String get campusParent1Body =>
+      'வருகை, வீட்டுப்பாடம், பள்ளிச் செய்திகள் அந்த நொடியே.';
+
+  @override
+  String get campusParent2Lead => 'முடிவுகள், கட்டணம்';
+
+  @override
+  String get campusParent2Accent => 'அறிக்கைகள்';
+
+  @override
+  String get campusParent2Body =>
+      'ஒவ்வொரு குழந்தையின் மதிப்பெண்கள், கட்டணம், அறிக்கை அட்டை ஒரே இடத்தில்.';
+
+  @override
+  String get campusParent3Lead => 'உங்கள் குழந்தை';
+
+  @override
+  String get campusParent3Accent => 'எப்படிச் செய்கிறது';
+
+  @override
+  String get campusParent3Body =>
+      'பாடங்கள், பருவங்கள் வாரியான முன்னேற்றம் எளிதாக.';
+
+  @override
+  String get campusReadyLead => 'தொடங்கத்';
+
+  @override
+  String get campusReadyAccent => 'தயாரா?';
+
+  @override
+  String get campusReadyBody => 'பள்ளி கொடுத்த விவரங்களுடன் உள்நுழையுங்கள்.';
+
+  @override
   String get onbNext => 'அடுத்து';
 
   @override

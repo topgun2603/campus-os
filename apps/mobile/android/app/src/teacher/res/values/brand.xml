@@ -7,7 +7,7 @@
   ais_brand_ink is accent.teal.ink in packages/tokens.
 -->
 <resources>
-    <color name="ais_brand_ink">#1B4145</color>
+    <color name="ais_brand_ink">#1E0848</color>
     <color name="ais_brand_mark">#D6F24B</color>
     <!-- Material Symbols "done" (Apache 2.0), on a 24-unit grid. -->
     <string name="ais_brand_glyph" translatable="false">M9,16.2L4.8,12l-1.4,1.4L9,19 21,7l-1.4,-1.4L9,16.2z</string>

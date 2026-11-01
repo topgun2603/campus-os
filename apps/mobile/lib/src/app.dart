@@ -7,6 +7,7 @@ import 'package:ai_school_mobile_core/flavor.dart';
 import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import 'package:ai_school_mobile_core/locale.dart';
 import 'push/push_lifecycle.dart';
+import 'campus/campus_welcome.dart';
 import 'router.dart';
 import 'sync/sync_lifecycle.dart';
 import 'package:ai_school_mobile_core/theme/theme.dart';
@@ -39,15 +40,37 @@ class _AisAppState extends ConsumerState<AisApp> {
   @override
   void initState() {
     super.initState();
-    ref.listenManual(authControllerProvider, (_, next) {
-      _status.value = switch (next) {
-        AsyncData(:final value) =>
-          value == null ? AuthStatus.signedOut : AuthStatus.signedIn,
-        // A session that cannot be read is no session.
-        AsyncError() => AuthStatus.signedOut,
+    ref.listenManual(
+      authControllerProvider,
+      (_, _) => _settle(),
+      fireImmediately: true,
+    );
+    // Signed out on a phone that never saw the welcome: the slides first.
+    ref.listenManual(
+      onboardedProvider,
+      (_, _) => _settle(),
+      fireImmediately: true,
+    );
+  }
+
+  void _settle() {
+    final auth = ref.read(authControllerProvider);
+    final onboarded = ref.read(onboardedProvider);
+    final signedOut = switch (auth) {
+      AsyncData(:final value) => value == null,
+      // A session that cannot be read is no session.
+      AsyncError() => true,
+      _ => null,
+    };
+    _status.value = switch (signedOut) {
+      null => _status.value,
+      false => AuthStatus.signedIn,
+      true => switch (onboarded) {
+        AsyncData(value: false) => AuthStatus.welcome,
+        AsyncData() || AsyncError() => AuthStatus.signedOut,
         _ => _status.value,
-      };
-    }, fireImmediately: true);
+      },
+    };
   }
 
   @override

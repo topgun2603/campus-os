@@ -622,6 +622,109 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbSkip => 'Skip';
 
   @override
+  String get campusTagline => 'Unified campus management platform';
+
+  @override
+  String get campusStudent1Lead => 'Learn anytime,';
+
+  @override
+  String get campusStudent1Accent => 'anywhere';
+
+  @override
+  String get campusStudent1Body =>
+      'Your classes, homework and lessons from your school, right on your phone.';
+
+  @override
+  String get campusStudent2Lead => 'Lessons that';
+
+  @override
+  String get campusStudent2Accent => 'come alive';
+
+  @override
+  String get campusStudent2Body =>
+      'Watch video lessons, read notes and ask your teacher when you are stuck.';
+
+  @override
+  String get campusStudent3Lead => 'Tests, results';
+
+  @override
+  String get campusStudent3Accent => 'and rewards';
+
+  @override
+  String get campusStudent3Body =>
+      'See your marks, your progress and every achievement in one place.';
+
+  @override
+  String get campusTeacher1Lead => 'Your classroom';
+
+  @override
+  String get campusTeacher1Accent => 'in your pocket';
+
+  @override
+  String get campusTeacher1Body =>
+      'Timetable, classes and messages from your school, wherever you are.';
+
+  @override
+  String get campusTeacher2Lead => 'Attendance and marks';
+
+  @override
+  String get campusTeacher2Accent => 'in seconds';
+
+  @override
+  String get campusTeacher2Body =>
+      'Take the register even without signal - it sends itself when the phone finds a network.';
+
+  @override
+  String get campusTeacher3Lead => 'Every child\'s';
+
+  @override
+  String get campusTeacher3Accent => 'progress, clearly';
+
+  @override
+  String get campusTeacher3Body =>
+      'Homework, tests and results for each class, at a glance.';
+
+  @override
+  String get campusParent1Lead => 'Stay close to';
+
+  @override
+  String get campusParent1Accent => 'your child\'s school day';
+
+  @override
+  String get campusParent1Body =>
+      'Attendance, homework and messages from the school, the moment they happen.';
+
+  @override
+  String get campusParent2Lead => 'Results, fees';
+
+  @override
+  String get campusParent2Accent => 'and reports';
+
+  @override
+  String get campusParent2Body =>
+      'Marks, fees and report cards for every child, in one place.';
+
+  @override
+  String get campusParent3Lead => 'Know how your';
+
+  @override
+  String get campusParent3Accent => 'child is doing';
+
+  @override
+  String get campusParent3Body =>
+      'Progress across subjects and terms, explained simply.';
+
+  @override
+  String get campusReadyLead => 'Ready to';
+
+  @override
+  String get campusReadyAccent => 'get started?';
+
+  @override
+  String get campusReadyBody =>
+      'Sign in with the details your school gave you.';
+
+  @override
   String get onbNext => 'Next';
 
   @override

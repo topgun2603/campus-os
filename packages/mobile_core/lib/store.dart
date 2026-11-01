@@ -30,6 +30,10 @@ abstract final class StoreKeys {
   /// The school last signed in to. Belongs to the phone - a family shares one.
   static const lastSchool = 'auth.last_school';
 
+  /// That the welcome slides were seen (Campus OS, 2026-11-01). Belongs to
+  /// the phone: the next person to sign in on it has seen them too.
+  static const onboarded = 'app.onboarded';
+
   /// The language picked on the sign-in screen. Belongs to the phone.
   static const locale = 'app.locale';
 

@@ -17,14 +17,17 @@ import 'student/student_routes.dart';
 import 'package:ai_school_mobile_core/sync/needs_attention.dart';
 import 'package:ai_school_mobile_core/sync/sync_debug_screen.dart';
 import 'teacher/teacher_routes.dart';
+import 'campus/campus_brand.dart';
+import 'campus/campus_welcome.dart';
 import 'crew/crew_screen.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
 
 /// Whether anybody is signed in, as far as routing cares.
 enum AuthStatus {
   /// The stored session is still being read at launch.
   unknown,
+
+  /// Signed out on a phone that has not seen the welcome slides yet.
+  welcome,
   signedOut,
   signedIn,
 }
@@ -67,6 +70,7 @@ GoRouter buildRouter(
       if (gallery && at == galleryPath) return null;
       return switch (status()) {
         AuthStatus.unknown => at == '/starting' ? null : '/starting',
+        AuthStatus.welcome => at == '/welcome' ? null : '/welcome',
         AuthStatus.signedOut => at == '/sign-in' ? null : '/sign-in',
         AuthStatus.signedIn =>
           at == '/sign-in' || at == '/starting' ? '/' : null,
@@ -84,7 +88,11 @@ GoRouter buildRouter(
       ),
       GoRoute(
         path: '/starting',
-        builder: (context, state) => _Starting(flavor: flavor),
+        builder: (context, state) => CampusSplash(flavor: flavor),
+      ),
+      GoRoute(
+        path: '/welcome',
+        builder: (context, state) => CampusWelcome(flavor: flavor),
       ),
       if (flavor != Flavor.teacher) _learn(flavor),
       if (flavor == Flavor.parent) ...parentRoutes(),
@@ -153,34 +161,3 @@ Widget _home(Flavor flavor, {String? tab}) => switch (flavor) {
   // The Learn app is apps/learn_app (S4-MOB-07); this project has no learn flavor to build.
   Flavor.learn => throw StateError('The Learn app is apps/learn_app.'),
 };
-
-/// The moment at launch while the stored session is read: the app's own ink
-/// and its mark, the same colour the system splash fades from. No spinner -
-/// it is gone before one would be read.
-class _Starting extends StatelessWidget {
-  const _Starting({required this.flavor});
-
-  final Flavor flavor;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Scaffold(
-      key: const Key('launch'),
-      backgroundColor: t.colorSurfaceInk,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const AppMark(size: 72, onInk: true),
-            const SizedBox(height: AisSpace.loose),
-            Text(
-              flavor.title,
-              style: context.style(AisMobileType.title, t.colorTextOnInk),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

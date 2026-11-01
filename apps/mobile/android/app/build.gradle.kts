@@ -46,17 +46,17 @@ android {
         create("parent") {
             dimension = "app"
             applicationId = "in.aischool.parent"
-            resValue("string", "app_name", "AI School Parent")
+            resValue("string", "app_name", "Campus OS Parent")
         }
         create("student") {
             dimension = "app"
             applicationId = "in.aischool.student"
-            resValue("string", "app_name", "AI School Student")
+            resValue("string", "app_name", "Campus OS Student")
         }
         create("teacher") {
             dimension = "app"
             applicationId = "in.aischool.teacher"
-            resValue("string", "app_name", "AI School Teacher")
+            resValue("string", "app_name", "Campus OS Teacher")
         }
     }
 
