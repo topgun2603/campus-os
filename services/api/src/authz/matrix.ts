@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { PoolClient } from 'pg';
 import { isLevel } from './permission.service';
@@ -12,7 +12,20 @@ import type { Level } from './permission.service';
  * and the one that disagreed silently would be the seed, which is exactly where
  * nobody would look.
  */
-const MATRIX_PATH = (): string => resolve(process.env['AUTHZ_MATRIX'] ?? 'authz/default-matrix.json');
+/*
+ * The repository's authz/ from wherever the process started: the root for the
+ * seed and authz:sync, services/api for the API itself, which now opens
+ * schools with it (S4-PLT-10). The file's own location settles it when the
+ * working directory does not.
+ */
+const MATRIX_PATH = (): string => {
+  if (process.env['AUTHZ_MATRIX']) return resolve(process.env['AUTHZ_MATRIX']);
+  const candidates = [
+    resolve('authz/default-matrix.json'),
+    resolve(__dirname, '../../../../authz/default-matrix.json'),
+  ];
+  return candidates.find((p) => existsSync(p)) ?? candidates[0]!;
+};
 
 interface MatrixFile {
   modules: Record<string, string>;

@@ -1991,6 +1991,78 @@ export interface Strings {
     failed: string;
     offline: string;
   };
+  /** Opening a school and its page, for the platform (S4-PLT-10, 11, 12). */
+  platformSchool: {
+    add: string;
+    formTitle: string;
+    formLead: string;
+    name: string;
+    slug: string;
+    slugHint: string;
+    board: string;
+    boards: Record<'cbse' | 'icse' | 'state' | 'ib' | 'igcse' | 'other', string>;
+    city: string;
+    stateCode: string;
+    stateCodeHint: string;
+    campus: string;
+    adminName: string;
+    adminPhone: string;
+    adminPhoneHint: string;
+    adminEmail: string;
+    adminEmailHint: string;
+    plan: string;
+    noPlan: string;
+    trialDays: string;
+    trialHint: string;
+    open: string;
+    opening: string;
+    cancel: string;
+    problems: { name: string; slug: string; admin: string; phone: string; email: string };
+    taken: string;
+    failed: string;
+    offline: string;
+    openedTitle: (name: string) => string;
+    openedLead: string;
+    login: string;
+    password: string;
+    passwordNote: string;
+    phoneOnly: string;
+    copy: string;
+    copied: string;
+    view: string;
+    done: string;
+    back: string;
+    status: Record<'active' | 'suspended' | 'closed', string>;
+    trialUntil: (day: string) => string;
+    trialOver: string;
+    sandbox: string;
+    created: string;
+    lastActivity: string;
+    never: string;
+    counts: { students: string; staff: string; users: string; campuses: string; classes: string };
+    principals: string;
+    noPrincipal: string;
+    planCard: string;
+    noPlanYet: string;
+    claudeCard: string;
+    claudeOn: string;
+    claudeOff: string;
+    spendMonth: (spent: string) => string;
+    manageClaude: string;
+    managePlans: string;
+    dangerTitle: string;
+    suspendLead: string;
+    reopenLead: string;
+    suspend: string;
+    reopen: string;
+    reason: string;
+    suspended: (name: string) => string;
+    reopened: (name: string) => string;
+    already: string;
+    reasonShort: string;
+    notFound: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -6105,6 +6177,83 @@ const en: Strings = {
     emptyAction: 'Add a school, then switch its Claude add-on on.',
     failed: 'Claude usage could not be loaded.',
     offline: 'You are offline. Claude usage will load when you are back.',
+  },
+  platformSchool: {
+    add: 'Add a school',
+    formTitle: 'Add a school',
+    formLead: 'Opens the school with a campus, the standard roles and lists, and its principal. Everything is audited.',
+    name: 'School name',
+    slug: 'Address',
+    slugHint: 'Lower case letters, digits and hyphens. The school signs in with it.',
+    board: 'Board',
+    boards: { cbse: 'CBSE', icse: 'ICSE', state: 'State board', ib: 'IB', igcse: 'IGCSE', other: 'Other' },
+    city: 'City',
+    stateCode: 'GST state code',
+    stateCodeHint: 'Two digits, such as 33 for Tamil Nadu.',
+    campus: 'First campus',
+    adminName: 'Principal’s name',
+    adminPhone: 'Principal’s phone',
+    adminPhoneHint: 'With +91.',
+    adminEmail: 'Principal’s email',
+    adminEmailHint: 'Optional. With it they get a password; without it they sign in with a phone code.',
+    plan: 'Plan',
+    noPlan: 'No plan yet',
+    trialDays: 'Trial days',
+    trialHint: '0 to 90; 0 for no trial.',
+    open: 'Open the school',
+    opening: 'Opening...',
+    cancel: 'Cancel',
+    problems: {
+      name: 'Give the school a name of at least 3 letters.',
+      slug: 'The address is 3 to 40 lower case letters, digits and hyphens.',
+      admin: 'Give the principal’s name.',
+      phone: 'The phone is +91 and ten digits.',
+      email: 'That email does not look right.',
+    },
+    taken: 'That address is taken. Choose another.',
+    failed: 'The school could not be opened. Nothing was saved; try again.',
+    offline: 'You are offline. Nothing was sent.',
+    openedTitle: (name) => `${name} is open`,
+    openedLead: 'Give the principal these. The password is shown this once and never again.',
+    login: 'Sign in with',
+    password: 'Temporary password',
+    passwordNote: 'Ask them to change it after signing in.',
+    phoneOnly: 'No email was given: they sign in with a code sent to their phone.',
+    copy: 'Copy',
+    copied: 'Copied',
+    view: 'View school',
+    done: 'Done',
+    back: 'All schools',
+    status: { active: 'Active', suspended: 'Suspended', closed: 'Closed' },
+    trialUntil: (day) => `Trial until ${day}`,
+    trialOver: 'Trial over',
+    sandbox: 'Sandbox',
+    created: 'Joined',
+    lastActivity: 'Last activity',
+    never: 'Never',
+    counts: { students: 'Students', staff: 'Staff', users: 'Accounts', campuses: 'Campuses', classes: 'Classes' },
+    principals: 'Principals',
+    noPrincipal: 'Nobody holds the principal role.',
+    planCard: 'Plan',
+    noPlanYet: 'Not on a plan: nothing closed, counted at nothing.',
+    claudeCard: 'Claude add-on',
+    claudeOn: 'On',
+    claudeOff: 'Off',
+    spendMonth: (spent) => `${spent} spent this month`,
+    manageClaude: 'Manage Claude',
+    managePlans: 'Change plan',
+    dangerTitle: 'Access',
+    suspendLead: 'Suspending stops everyone signing in to this school from now. Nothing in it is changed or removed.',
+    reopenLead: 'This school is suspended: nobody can sign in. Reopening lets them back in at once.',
+    suspend: 'Suspend school',
+    reopen: 'Reopen school',
+    reason: 'Why',
+    suspended: (name) => `${name} is suspended.`,
+    reopened: (name) => `${name} is open again.`,
+    already: 'It was already in that state. Reloaded.',
+    reasonShort: 'Say why, in at least 3 letters: the school reads it.',
+    notFound: 'There is no such school.',
+    module: 'platform tenants',
   },
   planModules: {
     selectedCount: (n, of) => `${n} of ${of} modules`,
@@ -10456,6 +10605,83 @@ const hi: Strings = {
     emptyAction: 'एक स्कूल जोड़ें, फिर उसका Claude ऐड-ऑन चालू करें।',
     failed: 'Claude उपयोग लोड नहीं हो सका।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर Claude उपयोग लोड होगा।',
+  },
+  platformSchool: {
+    add: 'स्कूल जोड़ें',
+    formTitle: 'स्कूल जोड़ें',
+    formLead: 'स्कूल एक कैंपस, मानक भूमिकाओं और सूचियों, और उसके प्रधानाचार्य के साथ खुलता है। सब कुछ ऑडिट होता है।',
+    name: 'स्कूल का नाम',
+    slug: 'पता',
+    slugHint: 'छोटे अक्षर, अंक और हाइफ़न। स्कूल इसी से साइन इन करता है।',
+    board: 'बोर्ड',
+    boards: { cbse: 'CBSE', icse: 'ICSE', state: 'राज्य बोर्ड', ib: 'IB', igcse: 'IGCSE', other: 'अन्य' },
+    city: 'शहर',
+    stateCode: 'GST राज्य कोड',
+    stateCodeHint: 'दो अंक, जैसे तमिलनाडु के लिए 33।',
+    campus: 'पहला कैंपस',
+    adminName: 'प्रधानाचार्य का नाम',
+    adminPhone: 'प्रधानाचार्य का फ़ोन',
+    adminPhoneHint: '+91 के साथ।',
+    adminEmail: 'प्रधानाचार्य का ईमेल',
+    adminEmailHint: 'वैकल्पिक। इससे उन्हें पासवर्ड मिलता है; इसके बिना वे फ़ोन कोड से साइन इन करते हैं।',
+    plan: 'योजना',
+    noPlan: 'अभी कोई योजना नहीं',
+    trialDays: 'ट्रायल दिन',
+    trialHint: '0 से 90; ट्रायल न हो तो 0।',
+    open: 'स्कूल खोलें',
+    opening: 'खोला जा रहा है...',
+    cancel: 'रद्द करें',
+    problems: {
+      name: 'स्कूल का कम से कम 3 अक्षरों का नाम दें।',
+      slug: 'पता 3 से 40 छोटे अक्षर, अंक और हाइफ़न का हो।',
+      admin: 'प्रधानाचार्य का नाम दें।',
+      phone: 'फ़ोन +91 और दस अंक का हो।',
+      email: 'यह ईमेल सही नहीं लगता।',
+    },
+    taken: 'यह पता लिया जा चुका है। दूसरा चुनें।',
+    failed: 'स्कूल नहीं खुल सका। कुछ सहेजा नहीं गया; फिर कोशिश करें।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    openedTitle: (name) => `${name} खुल गया`,
+    openedLead: 'प्रधानाचार्य को ये दें। पासवर्ड केवल इस बार दिखता है।',
+    login: 'साइन इन',
+    password: 'अस्थायी पासवर्ड',
+    passwordNote: 'साइन इन के बाद इसे बदलने को कहें।',
+    phoneOnly: 'कोई ईमेल नहीं दिया गया: वे फ़ोन पर आए कोड से साइन इन करेंगे।',
+    copy: 'कॉपी',
+    copied: 'कॉपी हुआ',
+    view: 'स्कूल देखें',
+    done: 'हो गया',
+    back: 'सभी स्कूल',
+    status: { active: 'सक्रिय', suspended: 'निलंबित', closed: 'बंद' },
+    trialUntil: (day) => `${day} तक ट्रायल`,
+    trialOver: 'ट्रायल समाप्त',
+    sandbox: 'सैंडबॉक्स',
+    created: 'जुड़ा',
+    lastActivity: 'अंतिम गतिविधि',
+    never: 'कभी नहीं',
+    counts: { students: 'विद्यार्थी', staff: 'स्टाफ़', users: 'खाते', campuses: 'कैंपस', classes: 'कक्षाएँ' },
+    principals: 'प्रधानाचार्य',
+    noPrincipal: 'किसी के पास प्रधानाचार्य की भूमिका नहीं है।',
+    planCard: 'योजना',
+    noPlanYet: 'किसी योजना पर नहीं: कुछ बंद नहीं, शून्य गिना गया।',
+    claudeCard: 'Claude ऐड-ऑन',
+    claudeOn: 'चालू',
+    claudeOff: 'बंद',
+    spendMonth: (spent) => `इस माह ${spent} खर्च`,
+    manageClaude: 'Claude प्रबंधित करें',
+    managePlans: 'योजना बदलें',
+    dangerTitle: 'पहुँच',
+    suspendLead: 'निलंबन से अभी से इस स्कूल में कोई साइन इन नहीं कर सकेगा। इसमें कुछ बदला या हटाया नहीं जाता।',
+    reopenLead: 'यह स्कूल निलंबित है: कोई साइन इन नहीं कर सकता। फिर से खोलने पर सब तुरंत लौट सकेंगे।',
+    suspend: 'स्कूल निलंबित करें',
+    reopen: 'स्कूल फिर खोलें',
+    reason: 'कारण',
+    suspended: (name) => `${name} निलंबित है।`,
+    reopened: (name) => `${name} फिर से खुला है।`,
+    already: 'यह पहले से उसी स्थिति में था। फिर से लोड किया।',
+    reasonShort: 'कम से कम 3 अक्षरों में कारण बताएँ: स्कूल इसे पढ़ता है।',
+    notFound: 'ऐसा कोई स्कूल नहीं है।',
+    module: 'platform tenants',
   },
   planModules: {
     selectedCount: (n, of) => `${of} में से ${n} मॉड्यूल`,

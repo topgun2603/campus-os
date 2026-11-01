@@ -1,4 +1,6 @@
 import { ModulePicker } from './ModulePicker.js';
+import { OpenSchoolForm, OpenedCard } from './OpenSchoolForm.js';
+import type { CreatedSchool, SchoolsSource } from './schools.source.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search } from 'lucide-react';
@@ -41,6 +43,10 @@ export interface PlatformTenantsScreenProps {
   acting?: ImpersonationSource;
   /** Hands the console the token as that user; the routes switch into the school. */
   onActing?: (session: ActingAsSession) => void;
+  /** Opening a school (S4-PLT-10). Absent, no Add a school button. */
+  schools?: SchoolsSource;
+  /** Opens one school's page (S4-PLT-11). */
+  onViewSchool?: (id: string) => void;
 }
 
 interface Loaded {
@@ -49,7 +55,14 @@ interface Loaded {
   modules: string[];
 }
 
-export function PlatformTenantsScreen({ section = 'schools', source, acting, onActing }: PlatformTenantsScreenProps) {
+export function PlatformTenantsScreen({
+  section = 'schools',
+  source,
+  acting,
+  onActing,
+  schools,
+  onViewSchool,
+}: PlatformTenantsScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -58,6 +71,9 @@ export function PlatformTenantsScreen({ section = 'schools', source, acting, onA
   const [assigning, setAssigning] = useState<TenantRow | null>(null);
   const [editing, setEditing] = useState<Plan | 'new' | null>(null);
   const [actingFor, setActingFor] = useState<TenantRow | null>(null);
+  const [adding, setAdding] = useState(false);
+  // Kept above the reload, so the one-time password survives the list redrawing.
+  const [opened, setOpened] = useState<CreatedSchool | null>(null);
   // Schools this console started a session in, so the row can offer to stop it.
   const [started, setStarted] = useState<ReadonlySet<string>>(new Set());
   const token = useRef(0);
@@ -132,11 +148,53 @@ export function PlatformTenantsScreen({ section = 'schools', source, acting, onA
             {section === 'schools' ? (
             <>
             <Overview overview={loaded.overview} plans={loaded.plans} t={t} />
+            <AnimatePresence initial={false}>
+              {opened ? (
+                <motion.div
+                  key="opened"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <OpenedCard
+                    opened={opened}
+                    t={t}
+                    onView={onViewSchool ? () => onViewSchool(opened.id) : undefined}
+                    onDone={() => setOpened(null)}
+                  />
+                </motion.div>
+              ) : adding && schools ? (
+                <motion.div
+                  key="adding"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <OpenSchoolForm
+                    source={schools}
+                    plans={loaded.plans}
+                    t={t}
+                    onCancel={() => setAdding(false)}
+                    onOpened={(made) => {
+                      setAdding(false);
+                      setOpened(made);
+                      load();
+                    }}
+                  />
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
             <Tenants
               rows={loaded.overview.items}
               plans={loaded.plans}
               t={t}
               onChange={(row) => setAssigning(row)}
+              onAdd={schools && !adding ? () => setAdding(true) : undefined}
+              onView={onViewSchool}
               {...(acting
                 ? {
                     onAct: (row: TenantRow) => setActingFor(row),
@@ -490,6 +548,7 @@ function SchoolCard({
   onAct,
   onStop,
   started,
+  onView,
 }: {
   row: TenantRow;
   tone: string;
@@ -500,6 +559,7 @@ function SchoolCard({
   onAct?: ((row: TenantRow) => void) | undefined;
   onStop?: ((row: TenantRow) => void) | undefined;
   started?: ReadonlySet<string> | undefined;
+  onView?: ((id: string) => void) | undefined;
 }) {
   const open = row.modules.length;
   const total = open + row.closedModules.length;
@@ -579,6 +639,11 @@ function SchoolCard({
       </div>
 
       <span className="mt-auto flex flex-wrap gap-2 border-t border-dashed border-border pt-4">
+        {onView ? (
+          <Button size="sm" variant="secondary" data-part="view-school" onClick={() => onView(row.id)}>
+            {t.platformSchool.view}
+          </Button>
+        ) : null}
         <Button size="sm" data-part="change-plan" onClick={() => onChange(row)}>
           {t.platformTenants.changePlan}
         </Button>
@@ -638,6 +703,8 @@ function Tenants({
   onAct,
   onStop,
   started,
+  onAdd,
+  onView,
 }: {
   rows: TenantRow[];
   plans: Plan[];
@@ -646,6 +713,8 @@ function Tenants({
   onAct?: (row: TenantRow) => void;
   onStop?: (row: TenantRow) => void;
   started?: ReadonlySet<string>;
+  onAdd?: (() => void) | undefined;
+  onView?: ((id: string) => void) | undefined;
 }) {
   const locale = useLanguage()?.locale ?? 'en';
   const [view, setView] = useState<'grid' | 'table'>('grid');
@@ -822,8 +891,13 @@ function Tenants({
             {t.platformTenants.clearFilters}
           </Button>
         ) : null}
-        <span className="ml-auto">
+        <span className="ml-auto flex items-center gap-2">
           <ViewSwitch view={view} onView={setView} t={t} part="schools-view" />
+          {onAdd ? (
+            <Button size="sm" data-part="add-school" onClick={onAdd}>
+              {t.platformSchool.add}
+            </Button>
+          ) : null}
         </span>
       </div>
       {matching.length === 0 ? (
@@ -849,6 +923,7 @@ function Tenants({
               onAct={onAct}
               onStop={onStop}
               started={started}
+              onView={onView}
             />
           )}
           rowData={(row) => ({ 'data-tenant': row.id })}

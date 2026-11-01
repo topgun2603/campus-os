@@ -11413,6 +11413,86 @@
         ],
         "type": "object"
       },
+      "CreateSchool": {
+        "properties": {
+          "adminEmail": {
+            "example": "principal@sunrise.example",
+            "format": "email",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "adminName": {
+            "description": "The school’s first administrator, its principal.",
+            "example": "Anita Krishnan",
+            "maxLength": 120,
+            "minLength": 2,
+            "type": "string"
+          },
+          "adminPhone": {
+            "example": "+919876543210",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "type": "string"
+          },
+          "board": {
+            "enum": [
+              "cbse",
+              "icse",
+              "state",
+              "ib",
+              "igcse",
+              "other"
+            ],
+            "type": "string"
+          },
+          "campusName": {
+            "example": "Main Campus",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "city": {
+            "example": "Chennai",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "name": {
+            "example": "Sunrise International School",
+            "maxLength": 120,
+            "minLength": 3,
+            "type": "string"
+          },
+          "planId": {
+            "description": "Put the school on this plan from now.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "slug": {
+            "description": "Its address: lower case letters, digits and hyphens.",
+            "example": "sunrise-intl",
+            "pattern": "^[a-z0-9][a-z0-9-]{2,39}$",
+            "type": "string"
+          },
+          "stateCode": {
+            "description": "The GST state code, two digits.",
+            "example": "33",
+            "pattern": "^\\d{2}$",
+            "type": "string"
+          },
+          "trialDays": {
+            "default": 30,
+            "description": "Days of trial; 0 for none.",
+            "maximum": 90,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "adminName",
+          "adminPhone"
+        ],
+        "type": "object"
+      },
       "CreateSection": {
         "properties": {
           "capacity": {
@@ -11895,6 +11975,43 @@
         },
         "required": [
           "displayName"
+        ],
+        "type": "object"
+      },
+      "CreatedSchool": {
+        "properties": {
+          "adminLogin": {
+            "description": "What the administrator signs in with: their email, or their phone for a code.",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "temporaryPassword": {
+            "description": "Shown once, never stored in the clear. Null when no email was given: the admin signs in with a phone code.",
+            "nullable": true,
+            "type": "string"
+          },
+          "trialEndsAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "adminLogin",
+          "temporaryPassword",
+          "trialEndsAt"
         ],
         "type": "object"
       },
@@ -28611,6 +28728,27 @@
         ],
         "type": "object"
       },
+      "SchoolAdmin": {
+        "properties": {
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "phone"
+        ],
+        "type": "object"
+      },
       "SchoolAdoption": {
         "properties": {
           "band": {
@@ -28697,6 +28835,33 @@
           "campuses",
           "entries",
           "weeks"
+        ],
+        "type": "object"
+      },
+      "SchoolCounts": {
+        "properties": {
+          "campuses": {
+            "type": "number"
+          },
+          "classes": {
+            "type": "number"
+          },
+          "staff": {
+            "type": "number"
+          },
+          "students": {
+            "type": "number"
+          },
+          "users": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "students",
+          "staff",
+          "users",
+          "campuses",
+          "classes"
         ],
         "type": "object"
       },
@@ -28970,6 +29135,92 @@
           "schoolSlug",
           "studentName",
           "linkedAt"
+        ],
+        "type": "object"
+      },
+      "SchoolProfile": {
+        "properties": {
+          "admins": {
+            "description": "Who holds the principal role.",
+            "items": {
+              "$ref": "#/components/schemas/SchoolAdmin"
+            },
+            "type": "array"
+          },
+          "board": {
+            "enum": [
+              "cbse",
+              "icse",
+              "state",
+              "ib",
+              "igcse",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "city": {
+            "nullable": true,
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/SchoolCounts"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isSandbox": {
+            "type": "boolean"
+          },
+          "lastActivityAt": {
+            "description": "The latest audited change in the school.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "stateCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "suspended",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "trialEndsAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "status",
+          "createdAt",
+          "board",
+          "city",
+          "stateCode",
+          "trialEndsAt",
+          "isSandbox",
+          "counts",
+          "admins",
+          "lastActivityAt"
         ],
         "type": "object"
       },
@@ -29945,6 +30196,28 @@
         },
         "required": [
           "minimumBuild"
+        ],
+        "type": "object"
+      },
+      "SetSchoolStatus": {
+        "properties": {
+          "reason": {
+            "description": "Why: the school reads it in its trail.",
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "suspended"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reason"
         ],
         "type": "object"
       },
@@ -58450,6 +58723,48 @@
         "tags": [
           "platform"
         ]
+      },
+      "post": {
+        "description": "Audited in the platform’s trail and in the new school’s. With an email the principal gets a temporary password, shown once in this answer and never again; without one they sign in with a phone code.",
+        "operationId": "createSchool",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSchool"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedSchool"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_tenants."
+          },
+          "409": {
+            "description": "The address (slug) is taken."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open a school: its address, campus, standard roles, lists and its principal, on a plan and a trial",
+        "tags": [
+          "platform"
+        ]
       }
     },
     "/v1/platform/schools/{id}/close": {
@@ -58537,6 +58852,104 @@
           }
         ],
         "summary": "Open a school, with a reason the school will read",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{id}/profile": {
+      "get": {
+        "operationId": "getSchoolProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolProfile"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          },
+          "404": {
+            "description": "No such school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One school: its profile, status, trial, counts, principals and last activity",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{id}/status": {
+      "post": {
+        "description": "Nothing in the school is changed or removed. Audited in the platform’s trail and the school’s.",
+        "operationId": "setSchoolStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSchoolStatus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolProfile"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_tenants."
+          },
+          "404": {
+            "description": "No such school."
+          },
+          "409": {
+            "description": "Already in that status."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Suspend a school (nobody can sign in) or reopen it, with a reason",
         "tags": [
           "platform"
         ]

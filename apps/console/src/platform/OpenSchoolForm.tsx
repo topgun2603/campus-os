@@ -1,0 +1,294 @@
+import { useState } from 'react';
+import { Button, Card, Field, Input, Label, Select } from '../ui/index.js';
+import type { Strings } from '../i18n/strings.js';
+import { isOffline } from '../lms/LibraryPanel.js';
+import { cn } from '../lib/cn.js';
+import { SchoolsError } from './schools.source.js';
+import type { CreateSchool, CreatedSchool, SchoolsSource } from './schools.source.js';
+import type { Plan } from './plans.source.js';
+
+/**
+ * Opening a school from the Schools page (owner, 2026-11-01: "add a school
+ * from the panel", S4-PLT-10). Its name and address, board and city, its first
+ * campus, its principal, a plan and a trial. Checked here before anything is
+ * sent; once open, the principal's sign-in is shown once and never again.
+ */
+export interface OpenSchoolDraft {
+  name: string;
+  slug: string;
+  board: string;
+  city: string;
+  stateCode: string;
+  campus: string;
+  adminName: string;
+  adminPhone: string;
+  adminEmail: string;
+  planId: string;
+  trialDays: string;
+}
+
+export const EMPTY_DRAFT: OpenSchoolDraft = {
+  name: '',
+  slug: '',
+  board: 'cbse',
+  city: '',
+  stateCode: '',
+  campus: '',
+  adminName: '',
+  adminPhone: '+91',
+  adminEmail: '',
+  planId: '',
+  trialDays: '30',
+};
+
+/** An address from a name: "St. Mary's Convent" is st-marys-convent. */
+export const slugFrom = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+
+/** The draft as the API's body, or the first thing wrong with it. */
+export function openFromDraft(
+  draft: OpenSchoolDraft,
+): { body: CreateSchool } | { problem: keyof Strings['platformSchool']['problems'] } {
+  const name = draft.name.trim();
+  if (name.length < 3) return { problem: 'name' };
+  if (!/^[a-z0-9][a-z0-9-]{2,39}$/.test(draft.slug)) return { problem: 'slug' };
+  if (draft.adminName.trim().length < 2) return { problem: 'admin' };
+  const phone = draft.adminPhone.replace(/[\s-]/g, '');
+  if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) return { problem: 'phone' };
+  const email = draft.adminEmail.trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { problem: 'email' };
+  const trial = Math.min(90, Math.max(0, Math.round(Number(draft.trialDays) || 0)));
+  return {
+    body: {
+      name,
+      slug: draft.slug,
+      board: draft.board as NonNullable<CreateSchool['board']>,
+      adminName: draft.adminName.trim(),
+      adminPhone: phone,
+      trialDays: trial,
+      ...(draft.city.trim() ? { city: draft.city.trim() } : {}),
+      ...(/^\d{2}$/.test(draft.stateCode) ? { stateCode: draft.stateCode } : {}),
+      ...(draft.campus.trim() ? { campusName: draft.campus.trim() } : {}),
+      ...(email ? { adminEmail: email } : {}),
+      ...(draft.planId ? { planId: draft.planId } : {}),
+    },
+  };
+}
+
+export function OpenSchoolForm({
+  source,
+  plans,
+  t,
+  onOpened,
+  onCancel,
+}: {
+  source: SchoolsSource;
+  plans: Plan[];
+  t: Strings;
+  onOpened: (opened: CreatedSchool) => void;
+  onCancel: () => void;
+}) {
+  const s = t.platformSchool;
+  const [draft, setDraft] = useState<OpenSchoolDraft>(EMPTY_DRAFT);
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  const set = (key: keyof OpenSchoolDraft) => (e: { target: { value: string } }) =>
+    setDraft((d) => ({
+      ...d,
+      [key]: e.target.value,
+      ...(key === 'name' && !slugTouched ? { slug: slugFrom(e.target.value) } : {}),
+    }));
+
+  const submit = async () => {
+    const made = openFromDraft(draft);
+    if ('problem' in made) {
+      setRefused(s.problems[made.problem]);
+      return;
+    }
+    if (isOffline()) {
+      setRefused(s.offline);
+      return;
+    }
+    setBusy(true);
+    setRefused(null);
+    try {
+      onOpened(await source.open(made.body));
+    } catch (error) {
+      if (error instanceof SchoolsError && error.status === 409) setRefused(s.taken);
+      else if (error instanceof SchoolsError && error.status === 0) setRefused(s.offline);
+      else if (error instanceof SchoolsError && error.status === 400 && error.said) setRefused(error.said);
+      else setRefused(s.failed);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card pad="default" className="flex flex-col gap-5 rounded-[20px]" data-form="open-school">
+      <header className="flex flex-col gap-1">
+        <h2 className="m-0 text-[18px] font-bold text-foreground">{s.formTitle}</h2>
+        <p className="m-0 text-meta text-muted-foreground">{s.formLead}</p>
+      </header>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Field label={s.name}>
+          <Input value={draft.name} maxLength={120} data-field="name" onChange={set('name')} />
+        </Field>
+        <Field label={s.slug} hint={s.slugHint}>
+          <Input
+            value={draft.slug}
+            maxLength={40}
+            data-field="slug"
+            onChange={(e) => {
+              setSlugTouched(true);
+              set('slug')({ target: { value: e.target.value.toLowerCase() } });
+            }}
+          />
+        </Field>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="open-board">{s.board}</Label>
+          <Select
+            label={s.board}
+            value={draft.board}
+            onChange={(v) => setDraft((d) => ({ ...d, board: v }))}
+            options={Object.entries(s.boards).map(([value, label]) => ({ value, label }))}
+          />
+        </div>
+        <Field label={s.city}>
+          <Input value={draft.city} maxLength={80} data-field="city" onChange={set('city')} />
+        </Field>
+        <Field label={s.stateCode} hint={s.stateCodeHint}>
+          <Input value={draft.stateCode} maxLength={2} inputMode="numeric" data-field="state" onChange={set('stateCode')} />
+        </Field>
+        <Field label={s.campus}>
+          <Input value={draft.campus} maxLength={80} placeholder="Main Campus" data-field="campus" onChange={set('campus')} />
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 rounded-2xl bg-[#F6F8FC] p-4 md:grid-cols-3">
+        <Field label={s.adminName}>
+          <Input value={draft.adminName} maxLength={120} data-field="admin-name" onChange={set('adminName')} />
+        </Field>
+        <Field label={s.adminPhone} hint={s.adminPhoneHint}>
+          <Input value={draft.adminPhone} inputMode="tel" maxLength={16} data-field="admin-phone" onChange={set('adminPhone')} />
+        </Field>
+        <Field label={s.adminEmail} hint={s.adminEmailHint}>
+          <Input type="email" value={draft.adminEmail} maxLength={200} data-field="admin-email" onChange={set('adminEmail')} />
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="open-plan">{s.plan}</Label>
+          <Select
+            label={s.plan}
+            value={draft.planId || 'none'}
+            onChange={(v) => setDraft((d) => ({ ...d, planId: v === 'none' ? '' : v }))}
+            options={[
+              { value: 'none', label: s.noPlan },
+              ...plans.filter((p) => p.state === 'active').map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
+        </div>
+        <Field label={s.trialDays} hint={s.trialHint}>
+          <Input value={draft.trialDays} inputMode="numeric" maxLength={2} data-field="trial" onChange={set('trialDays')} />
+        </Field>
+      </div>
+
+      {refused ? (
+        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
+          {refused}
+        </p>
+      ) : null}
+      <span className="flex flex-wrap justify-end gap-2">
+        <Button variant="secondary" disabled={busy} data-part="cancel" onClick={onCancel}>
+          {s.cancel}
+        </Button>
+        <Button disabled={busy} data-part="open-school" onClick={() => void submit()}>
+          {busy ? s.opening : s.open}
+        </Button>
+      </span>
+    </Card>
+  );
+}
+
+/** What the principal signs in with, shown once. */
+export function OpenedCard({
+  opened,
+  t,
+  onView,
+  onDone,
+}: {
+  opened: CreatedSchool;
+  t: Strings;
+  onView?: (() => void) | undefined;
+  onDone: () => void;
+}) {
+  const s = t.platformSchool;
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = (key: string, text: string) => {
+    void navigator.clipboard?.writeText(text).then(() => setCopied(key), () => undefined);
+  };
+  const row = (key: string, label: string, value: string) => (
+    <span className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/15 px-4 py-3">
+      <span className="flex flex-col">
+        <span className="text-meta text-white/70">{label}</span>
+        <span className="font-mono text-[17px] font-bold tracking-wide" data-part={key}>
+          {value}
+        </span>
+      </span>
+      <button
+        type="button"
+        className="rounded-full border-0 bg-white px-3 py-1 text-meta font-semibold text-[#15803D]"
+        onClick={() => copy(key, value)}
+      >
+        {copied === key ? s.copied : s.copy}
+      </button>
+    </span>
+  );
+  return (
+    <div
+      className="relative flex flex-col gap-4 overflow-hidden rounded-[20px] bg-gradient-to-br from-[#16A34A] via-[#15803D] to-[#065F46] p-6 text-white shadow-[0_24px_50px_-30px_rgba(21,128,61,0.9)]"
+      data-part="opened"
+      role="status"
+    >
+      <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-14 size-48 rounded-full bg-white/10" />
+      <span className="relative flex flex-col gap-1">
+        <span className="text-[20px] font-extrabold">{s.openedTitle(opened.name)}</span>
+        <span className="text-body text-white/80">{s.openedLead}</span>
+      </span>
+      <div className="relative grid grid-cols-1 gap-3 md:grid-cols-2">
+        {row('opened-login', s.login, opened.adminLogin)}
+        {opened.temporaryPassword ? row('opened-password', s.password, opened.temporaryPassword) : null}
+      </div>
+      <span className={cn('relative text-meta text-white/80')}>
+        {opened.temporaryPassword ? s.passwordNote : s.phoneOnly}
+      </span>
+      <span className="relative flex flex-wrap gap-2">
+        {onView ? (
+          <button
+            type="button"
+            className="rounded-full border-0 bg-white px-4 py-2 text-meta font-bold text-[#15803D]"
+            data-part="view-opened"
+            onClick={onView}
+          >
+            {s.view}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="rounded-full border border-white/60 bg-transparent px-4 py-2 text-meta font-semibold text-white"
+          data-part="opened-done"
+          onClick={onDone}
+        >
+          {s.done}
+        </button>
+      </span>
+    </div>
+  );
+}

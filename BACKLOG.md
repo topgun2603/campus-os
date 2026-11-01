@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 179 items, 441 engineer-days
+Weeks 15-22 - 191 items, 458 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -534,4 +534,16 @@ Weeks 15-22 - 179 items, 441 engineer-days
 | `S4-WEB-42` | WEB | 1 | Console: an application-level loader and a top progress bar | S4-WEB-26 |
 | `S4-WEB-43` | WEB | 1 | Platform schools page revamped: revenue band, counts and school cards | S4-WEB-41 |
 | `S4-WEB-44` | WEB | 2 | Claude usage and insights for the platform; the add-on switch revamped; no school card on the rail | S4-WEB-12 |
+| `S4-PLT-10` | PLT | 2 | Add a school from the platform panel: address, board, campus, standard roles and lists, its principal, a plan and a trial | S4-PLT-01 |
+| `S4-PLT-11` | PLT | 1 | A school's own page for the platform: profile, status, trial, counts, principals, plan and Claude | S4-PLT-10 |
+| `S4-PLT-12` | PLT | 1 | Suspend or reopen a school, with a reason, and export its data when it leaves | S4-PLT-11 |
+| `S4-PLT-13` | PLT | 1 | A platform home: MRR, schools active, trialling and overdue, signups, open tickets, Claude spend and alerts | S4-PLT-11 |
+| `S4-PLT-14` | PLT | 1 | The platform audit trail: every plan change, add-on switch, act-as session, opening and suspension, by whom and why | S4-PLT-12 |
+| `S4-PLT-15` | PLT | 2 | The platform team: invite operators, give them platform roles, disable them | S4-PLT-05 |
+| `S4-PLT-16` | PLT | 1 | Integrations status: Razorpay, Firebase, SMS (DLT), WhatsApp, email and storage, each connected or not, with a test | S4-PLT-13 |
+| `S4-PLT-17` | PLT | 1 | Announcements to schools: maintenance, new features and release notes as a banner in school consoles | S4-PLT-13 |
+| `S4-PLT-18` | PLT | 1 | System health for the platform: API errors, slow requests, jobs, last backup, storage and message credits | S4-PLT-13 |
+| `S4-PLT-19` | PLT | 2 | Feature flags per school, so a feature can reach a few schools first | S4-PLT-11 |
+| `S4-PLT-20` | PLT | 2 | DPDP data requests: a parent's download and erase requests with due dates, and the platform's queue of them | S4-PLT-11 |
+| `S4-PLT-21` | PLT | 2 | Billing for the platform: invoices per school per month at plan prices with GST, payments, overdue schools and a GST report | S4-PLT-11 |
 | `S4-MOB-23` | MOB | 1 | The Learn app's pages stop at the floating bar: nothing scrolls behind it | S4-MOB-22 |

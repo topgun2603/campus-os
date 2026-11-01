@@ -85,6 +85,8 @@ import { apiAddonSource, apiPlatformAddonSource } from '../settings/addon.source
 import { PlatformAddonScreen } from '../platform/PlatformAddonScreen.js';
 import { ClaudeUsageScreen } from '../platform/ClaudeUsageScreen.js';
 import { apiClaudeUsageSource } from '../platform/usage.source.js';
+import { apiSchoolsSource } from '../platform/schools.source.js';
+import { SchoolDetailScreen } from '../platform/SchoolDetailScreen.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
 import { AdoptionScreen } from '../platform/AdoptionScreen.js';
@@ -241,6 +243,7 @@ const inlineAlumniSource = apiAlumniSource(api);
 const inlineAddonSource = apiAddonSource(api);
 const inlinePlatformAddonSource = apiPlatformAddonSource(api);
 const claudeUsageSource = apiClaudeUsageSource(api);
+const schoolsSource = apiSchoolsSource(api);
 const inlineSchoolSupportSource = apiSchoolSupportSource(api);
 const inlineAdoptionSource = apiAdoptionSource(api);
 const inlineGstSource = apiGstSource(api);
@@ -974,10 +977,13 @@ const actingSource = apiImpersonationSource(api);
 
 function Tenants() {
   const modules = useModules();
+  const navigate = useNavigate();
   return (
     <PlatformTenantsScreen
       section="schools"
       source={plansSource}
+      schools={schoolsSource}
+      onViewSchool={(schoolId) => void navigate({ to: '/platform/schools/$schoolId', params: { schoolId } })}
       acting={actingSource}
       onActing={(session) => {
         // As a support session does: the token is held in memory and the
@@ -997,6 +1003,31 @@ const tenantsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/platform/tenants',
   component: Tenants,
+});
+
+// One school, for the platform (S4-PLT-11): reached from its card on Schools.
+function SchoolPage() {
+  const { schoolId } = useParams({ from: '/platform/schools/$schoolId' });
+  const navigate = useNavigate();
+  return (
+    <Gated path="/platform/tenants">
+      <SchoolDetailScreen
+        schoolId={schoolId}
+        schools={schoolsSource}
+        plans={plansSource}
+        addon={inlinePlatformAddonSource}
+        onBack={() => void navigate({ to: '/platform/tenants' })}
+        onManagePlans={() => void navigate({ to: '/platform/tenants' })}
+        onManageClaude={() => void navigate({ to: '/platform/claude-addon' })}
+      />
+    </Gated>
+  );
+}
+
+const schoolPageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/schools/$schoolId',
+  component: SchoolPage,
 });
 
 // The plans, on a page of their own (owner, 2026-11-01).
@@ -1236,6 +1267,7 @@ export const routeTree = rootRoute.addChildren([
   reviewPreviewRoute,
   commissionRoute,
   tenantsRoute,
+  schoolPageRoute,
   platformPlansRoute,
   attendanceRoute,
   auditRoute,
