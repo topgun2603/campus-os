@@ -1118,6 +1118,8 @@ textarea::placeholder {
   font-size: var(--ais-type-meta-size);
   color: var(--ais-color-text-faint);
   opacity: 1;
+}
+
 /*
  * Transport's own look (S4-WEB-32, S4-WEB-02): the transport screens wear
  * brand.transport - a blue band, school-bus orange for the one thing to press,
