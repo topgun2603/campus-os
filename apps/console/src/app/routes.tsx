@@ -89,6 +89,8 @@ import { apiSchoolsSource } from '../platform/schools.source.js';
 import { SchoolDetailScreen } from '../platform/SchoolDetailScreen.js';
 import { PlatformHomeScreen } from '../platform/PlatformHomeScreen.js';
 import { PlatformAuditScreen } from '../platform/PlatformAuditScreen.js';
+import { PlatformTeamScreen } from '../platform/PlatformTeamScreen.js';
+import { apiTeamSource } from '../platform/team.source.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
 import { AdoptionScreen } from '../platform/AdoptionScreen.js';
@@ -1067,6 +1069,18 @@ const platformAuditRoute = createRoute({
   component: PlatformAudit,
 });
 
+// The platform team (S4-PLT-15).
+const platformTeamSource = apiTeamSource(api);
+const platformTeamRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/team',
+  component: () => (
+    <Gated path="/platform/team">
+      <PlatformTeamScreen source={platformTeamSource} />
+    </Gated>
+  ),
+});
+
 const schoolPageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/platform/schools/$schoolId',
@@ -1313,6 +1327,7 @@ export const routeTree = rootRoute.addChildren([
   schoolPageRoute,
   platformHomeRoute,
   platformAuditRoute,
+  platformTeamRoute,
   platformPlansRoute,
   attendanceRoute,
   auditRoute,

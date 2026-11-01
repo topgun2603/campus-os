@@ -2121,6 +2121,50 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** The platform team (S4-PLT-15). */
+  platformTeam: {
+    title: string;
+    lead: string;
+    add: string;
+    formTitle: string;
+    name: string;
+    email: string;
+    phone: string;
+    phoneHint: string;
+    roles: string;
+    roleText: Record<'platform_operator' | 'lms_operator', string>;
+    invite: string;
+    inviting: string;
+    cancel: string;
+    invited: (name: string) => string;
+    passwordOnce: string;
+    copy: string;
+    copied: string;
+    done: string;
+    you: string;
+    status: Record<'invited' | 'active' | 'disabled', string>;
+    lastSignIn: (when: string) => string;
+    neverSignedIn: string;
+    joined: (day: string) => string;
+    editRoles: string;
+    saveRoles: string;
+    disable: string;
+    enable: string;
+    reason: string;
+    reasonShort: string;
+    pickRole: string;
+    problems: { name: string; email: string; phone: string };
+    taken: string;
+    yourself: string;
+    stale: string;
+    failed: string;
+    offline: string;
+    saved: (name: string) => string;
+    disabledSaid: (name: string) => string;
+    enabledSaid: (name: string) => string;
+    counts: (active: number, disabled: number) => string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4244,6 +4288,7 @@ const en: Strings = {
       'Claude usage': 'Claude usage',
       Home: 'Home',
       'Audit trail': 'Audit trail',
+      'Platform team': 'Platform team',
     },
   },
   states: {
@@ -6369,6 +6414,52 @@ const en: Strings = {
     yesterday: 'Yesterday',
     failed: 'The audit trail could not be loaded.',
     offline: 'You are offline. The trail will load when you are back.',
+    module: 'platform tenants',
+  },
+  platformTeam: {
+    title: 'Platform team',
+    lead: 'Who works on the platform, what each may do, and whether they can sign in. Every change is audited.',
+    add: 'Add a member',
+    formTitle: 'Add someone to the platform team',
+    name: 'Name',
+    email: 'Email',
+    phone: 'Phone',
+    phoneHint: 'Optional, with +91.',
+    roles: 'Roles',
+    roleText: {
+      platform_operator: 'Schools, plans, Claude, support and sandboxes.',
+      lms_operator: 'The Learn marketplace: reviews, creators, payouts and disputes.',
+    },
+    invite: 'Add to the team',
+    inviting: 'Adding...',
+    cancel: 'Cancel',
+    invited: (name) => `${name} is on the team`,
+    passwordOnce: 'Their temporary password, shown this once. Ask them to change it after signing in.',
+    copy: 'Copy',
+    copied: 'Copied',
+    done: 'Done',
+    you: 'You',
+    status: { invited: 'Invited', active: 'Active', disabled: 'Disabled' },
+    lastSignIn: (when) => `Last signed in ${when}`,
+    neverSignedIn: 'Never signed in',
+    joined: (day) => `Joined ${day}`,
+    editRoles: 'Change roles',
+    saveRoles: 'Save roles',
+    disable: 'Disable',
+    enable: 'Re-enable',
+    reason: 'Why',
+    reasonShort: 'Say why, in at least 3 letters.',
+    pickRole: 'Pick at least one role.',
+    problems: { name: 'Give their name.', email: 'That email does not look right.', phone: 'The phone is +91 and ten digits.' },
+    taken: 'Someone on the platform already has that email.',
+    yourself: 'You cannot change your own access. Ask another operator.',
+    stale: 'It had already changed. Reloaded.',
+    failed: 'That did not go through. Nothing was changed.',
+    offline: 'You are offline. Nothing was sent.',
+    saved: (name) => `Roles saved for ${name}.`,
+    disabledSaid: (name) => `${name} is disabled and signed out everywhere.`,
+    enabledSaid: (name) => `${name} can sign in again.`,
+    counts: (active, disabled) => `${active} active, ${disabled} disabled`,
     module: 'platform tenants',
   },
   planModules: {
@@ -8721,6 +8812,7 @@ const hi: Strings = {
       'Claude usage': 'Claude उपयोग',
       Home: 'होम',
       'Audit trail': 'ऑडिट ट्रेल',
+      'Platform team': 'प्लेटफ़ॉर्म टीम',
     },
   },
   states: {
@@ -10855,6 +10947,52 @@ const hi: Strings = {
     yesterday: 'कल',
     failed: 'ऑडिट ट्रेल लोड नहीं हो सका।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर ट्रेल लोड होगा।',
+    module: 'platform tenants',
+  },
+  platformTeam: {
+    title: 'प्लेटफ़ॉर्म टीम',
+    lead: 'प्लेटफ़ॉर्म पर कौन काम करता है, हर कोई क्या कर सकता है, और क्या वे साइन इन कर सकते हैं। हर बदलाव ऑडिट होता है।',
+    add: 'सदस्य जोड़ें',
+    formTitle: 'प्लेटफ़ॉर्म टीम में किसी को जोड़ें',
+    name: 'नाम',
+    email: 'ईमेल',
+    phone: 'फ़ोन',
+    phoneHint: 'वैकल्पिक, +91 के साथ।',
+    roles: 'भूमिकाएँ',
+    roleText: {
+      platform_operator: 'स्कूल, योजनाएँ, Claude, सहायता और सैंडबॉक्स।',
+      lms_operator: 'Learn मार्केटप्लेस: समीक्षा, क्रिएटर, भुगतान और विवाद।',
+    },
+    invite: 'टीम में जोड़ें',
+    inviting: 'जोड़ा जा रहा है...',
+    cancel: 'रद्द करें',
+    invited: (name) => `${name} टीम में है`,
+    passwordOnce: 'उनका अस्थायी पासवर्ड, केवल इस बार दिखता है। साइन इन के बाद इसे बदलने को कहें।',
+    copy: 'कॉपी',
+    copied: 'कॉपी हुआ',
+    done: 'हो गया',
+    you: 'आप',
+    status: { invited: 'आमंत्रित', active: 'सक्रिय', disabled: 'निष्क्रिय' },
+    lastSignIn: (when) => `अंतिम साइन इन ${when}`,
+    neverSignedIn: 'कभी साइन इन नहीं किया',
+    joined: (day) => `जुड़े ${day}`,
+    editRoles: 'भूमिकाएँ बदलें',
+    saveRoles: 'भूमिकाएँ सहेजें',
+    disable: 'निष्क्रिय करें',
+    enable: 'फिर सक्रिय करें',
+    reason: 'कारण',
+    reasonShort: 'कम से कम 3 अक्षरों में कारण बताएँ।',
+    pickRole: 'कम से कम एक भूमिका चुनें।',
+    problems: { name: 'उनका नाम दें।', email: 'यह ईमेल सही नहीं लगता।', phone: 'फ़ोन +91 और दस अंक का हो।' },
+    taken: 'प्लेटफ़ॉर्म पर किसी के पास पहले से यह ईमेल है।',
+    yourself: 'आप अपनी पहुँच नहीं बदल सकते। किसी दूसरे ऑपरेटर से कहें।',
+    stale: 'यह पहले ही बदल चुका था। फिर से लोड किया।',
+    failed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    saved: (name) => `${name} की भूमिकाएँ सहेजी गईं।`,
+    disabledSaid: (name) => `${name} निष्क्रिय हैं और हर जगह से साइन आउट हो गए।`,
+    enabledSaid: (name) => `${name} फिर से साइन इन कर सकते हैं।`,
+    counts: (active, disabled) => `${active} सक्रिय, ${disabled} निष्क्रिय`,
     module: 'platform tenants',
   },
   planModules: {

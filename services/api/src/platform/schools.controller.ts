@@ -1,4 +1,16 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -50,13 +62,31 @@ export class SchoolsController {
     summary: 'What the platform did: plans, openings, suspensions, Claude switches, act-as sessions, roles',
     description:
       'The platform’s own trail and, from each school’s, what an operator did there; newest first, at most 500. ' +
-      'days is 1 to 365 (default 30); signIns=true adds sign-ins.',
+      'days is 1 to 365 (default 30), or from and to (YYYY-MM-DD, India time, inclusive, at most 366 days); ' +
+      'signIns=true adds sign-ins.',
   })
   @ApiOkResponse({ type: [PlatformAuditEntry] })
   @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_tenants.' })
-  audit(@Query('days') days?: string, @Query('signIns') signIns?: string): Promise<PlatformAuditEntry[]> {
+  audit(
+    @Query('days') days?: string,
+    @Query('signIns') signIns?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ): Promise<PlatformAuditEntry[]> {
+    if ((from === undefined) !== (to === undefined)) throw new BadRequestException('A custom span needs both from and to.');
+    if (from !== undefined && to !== undefined) {
+      const shape = /^\d{4}-\d{2}-\d{2}$/;
+      if (!shape.test(from) || !shape.test(to)) throw new BadRequestException('from and to are YYYY-MM-DD.');
+      // India time: a day starts at 18:30 UTC the evening before.
+      const since = new Date(Date.parse(`${from}T00:00:00+05:30`));
+      const until = new Date(Date.parse(`${to}T00:00:00+05:30`) + 86_400_000);
+      const span = (until.getTime() - since.getTime()) / 86_400_000;
+      if (!(span >= 1)) throw new BadRequestException('from is after to.');
+      if (span > 366) throw new BadRequestException('A custom span is at most 366 days.');
+      return this.schools.trail({ since, until }, signIns === 'true');
+    }
     const n = Math.min(365, Math.max(1, Math.round(Number(days ?? 30)) || 30));
-    return this.schools.trail(n, signIns === 'true');
+    return this.schools.trail({ since: new Date(Date.now() - n * 86_400_000), until: new Date(Date.now() + 60_000) }, signIns === 'true');
   }
 
   @Get('states')

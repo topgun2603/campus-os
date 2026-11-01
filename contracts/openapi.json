@@ -18050,6 +18050,51 @@
         ],
         "type": "object"
       },
+      "InviteMember": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "enum": [
+                "platform_operator",
+                "lms_operator"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "roles"
+        ],
+        "type": "object"
+      },
+      "InvitedMember": {
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/TeamMember"
+          },
+          "temporaryPassword": {
+            "description": "Shown once, never stored in the clear.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "member",
+          "temporaryPassword"
+        ],
+        "type": "object"
+      },
       "InvoiceSeries": {
         "properties": {
           "branchCode": {
@@ -30110,6 +30155,43 @@
         ],
         "type": "object"
       },
+      "SetMemberRoles": {
+        "properties": {
+          "roles": {
+            "items": {
+              "enum": [
+                "platform_operator",
+                "lms_operator"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles"
+        ],
+        "type": "object"
+      },
+      "SetMemberStatus": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "disabled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ],
+        "type": "object"
+      },
       "SetNotificationPreferences": {
         "properties": {
           "events": {
@@ -33042,6 +33124,100 @@
           "name",
           "employeeNo",
           "hasLogin"
+        ],
+        "type": "object"
+      },
+      "Team": {
+        "properties": {
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/TeamMember"
+            },
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/TeamRole"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "members",
+          "roles"
+        ],
+        "type": "object"
+      },
+      "TeamMember": {
+        "properties": {
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isYou": {
+            "description": "The caller themself: their own roles and status cannot be changed here.",
+            "type": "boolean"
+          },
+          "joinedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSignInAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "active",
+              "disabled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phone",
+          "status",
+          "roles",
+          "lastSignInAt",
+          "joinedAt",
+          "isYou"
+        ],
+        "type": "object"
+      },
+      "TeamRole": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
         ],
         "type": "object"
       },
@@ -58860,7 +59036,7 @@
     },
     "/v1/platform/schools/audit": {
       "get": {
-        "description": "The platform’s own trail and, from each school’s, what an operator did there; newest first, at most 500. days is 1 to 365 (default 30); signIns=true adds sign-ins.",
+        "description": "The platform’s own trail and, from each school’s, what an operator did there; newest first, at most 500. days is 1 to 365 (default 30), or from and to (YYYY-MM-DD, India time, inclusive, at most 366 days); signIns=true adds sign-ins.",
         "operationId": "listPlatformAudit",
         "parameters": [
           {
@@ -58874,6 +59050,22 @@
           {
             "in": "query",
             "name": "signIns",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
             "required": false,
             "schema": {
               "type": "string"
@@ -59401,6 +59593,175 @@
           }
         ],
         "summary": "Every school’s tickets: open work first, with the counts by status",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/team": {
+      "get": {
+        "operationId": "getPlatformTeam",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Team"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The platform team: each member, their platform roles, status and last sign-in",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "inviteToPlatformTeam",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteMember"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitedMember"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Someone on the platform already has that email."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add someone to the platform team with roles; their temporary password is shown once",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/team/{id}/roles": {
+      "put": {
+        "operationId": "setPlatformMemberRoles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMemberRoles"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMember"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "Your own roles."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Replace a member’s platform roles. Not your own.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/team/{id}/status": {
+      "post": {
+        "operationId": "setPlatformMemberStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMemberStatus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMember"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Already in that status."
+          },
+          "422": {
+            "description": "Yourself."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Disable a member (their sessions end now) or re-enable them, with a reason. Not yourself.",
         "tags": [
           "platform"
         ]

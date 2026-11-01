@@ -18,7 +18,7 @@ export interface SchoolsSource {
   /** Every school's status and trial, for the platform home. Optional: the forms do not need it. */
   states?(): Promise<SchoolState[]>;
   /** What the platform did (S4-PLT-14). */
-  audit?(days: number, signIns: boolean): Promise<PlatformAuditEntry[]>;
+  audit?(range: { days: number } | { from: string; to: string }, signIns: boolean): Promise<PlatformAuditEntry[]>;
 }
 
 /** 0 is "never reached the server"; 400 a field the API refused; 409 a taken address or an unchanged status. */
@@ -59,9 +59,10 @@ export function apiSchoolsSource(client: ApiClient): SchoolsSource {
       if (!response.ok || !data) throw parse(response.status, error);
       return data;
     },
-    async audit(days, signIns) {
+    async audit(range, signIns) {
+      const query = 'days' in range ? { days: String(range.days) } : { from: range.from, to: range.to };
       const { data, error, response } = await reach(() =>
-        client.GET('/v1/platform/schools/audit', { params: { query: { days: String(days), signIns: String(signIns) } } }),
+        client.GET('/v1/platform/schools/audit', { params: { query: { ...query, signIns: String(signIns) } } }),
       );
       if (!response.ok || !data) throw parse(response.status, error);
       return data;

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { Screen, type ScreenStatus } from '../components/index.js';
-import { Card, Input, Skeleton } from '../ui/index.js';
+import { Card, DatePicker, Input, Skeleton } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -55,13 +55,19 @@ const WINDOWS = [7, 30, 90] as const;
 export function PlatformAuditScreen({ schools, onSchool }: PlatformAuditScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
-  const [days, setDays] = useState<(typeof WINDOWS)[number]>(30);
+  const locale = useLanguage()?.locale ?? 'en';
+  // A preset span, or 'custom' with both days picked (owner, 2026-11-01: "always give custom date filter").
+  const [days, setDays] = useState<(typeof WINDOWS)[number] | 'custom'>(30);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [signIns, setSignIns] = useState(false);
+  const rangeKey = days !== 'custom' ? JSON.stringify({ days }) : from && to ? JSON.stringify({ from, to }) : null;
   const [entries, setEntries] = useState<PlatformAuditEntry[] | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const token = useRef(0);
 
   const load = useCallback(() => {
+    if (rangeKey === null) return;
     const mine = ++token.current;
     setFailure(null);
     setEntries(null);
@@ -70,14 +76,14 @@ export function PlatformAuditScreen({ schools, onSchool }: PlatformAuditScreenPr
       return;
     }
     schools
-      .audit(days, signIns)
+      .audit(JSON.parse(rangeKey) as { days: number } | { from: string; to: string }, signIns)
       .then((list) => {
         if (mine === token.current) setEntries(list);
       })
       .catch((error: unknown) => {
         if (mine === token.current) setFailure((error as { status?: number }).status ?? 0);
       });
-  }, [schools, days, signIns]);
+  }, [schools, rangeKey, signIns]);
 
   useEffect(() => load(), [load]);
 
@@ -108,8 +114,34 @@ export function PlatformAuditScreen({ schools, onSchool }: PlatformAuditScreenPr
             <input type="checkbox" checked={signIns} data-field="sign-ins" onChange={() => setSignIns((v) => !v)} />
             {t.platformAudit.signIns}
           </label>
+          {days === 'custom' ? (
+            <span className="flex items-center gap-2" data-part="custom-range">
+              <DatePicker
+                className="w-44"
+                label={t.claudeUsage.customFrom}
+                placeholder={t.claudeUsage.customFrom}
+                clearLabel={t.claudeUsage.clearDate}
+                locale={locale}
+                value={from}
+                onChange={(d) => {
+                  setFrom(d);
+                  if (to && d > to) setTo('');
+                }}
+              />
+              <DatePicker
+                className="w-44"
+                label={t.claudeUsage.customTo}
+                placeholder={t.claudeUsage.customTo}
+                clearLabel={t.claudeUsage.clearDate}
+                locale={locale}
+                value={to}
+                {...(from ? { min: from } : {})}
+                onChange={setTo}
+              />
+            </span>
+          ) : null}
           <span className="flex rounded-full border border-border bg-card p-1" role="group" aria-label={t.platformAudit.windowLabel} data-part="window">
-            {WINDOWS.map((w) => (
+            {[...WINDOWS, 'custom' as const].map((w) => (
               <button
                 key={w}
                 type="button"
@@ -119,9 +151,17 @@ export function PlatformAuditScreen({ schools, onSchool }: PlatformAuditScreenPr
                   'rounded-full px-4 py-1.5 text-meta font-semibold',
                   days === w ? 'bg-[#0A66FF] text-white' : 'text-muted-foreground hover:text-foreground',
                 )}
-                onClick={() => setDays(w)}
+                onClick={() => {
+                  if (w === 'custom' && days !== 'custom') {
+                    // Start from the span on screen, so Custom shows something at once.
+                    const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+                    setTo(today);
+                    setFrom(new Date(Date.parse(today) - ((days as number) - 1) * 86_400_000).toISOString().slice(0, 10));
+                  }
+                  setDays(w);
+                }}
               >
-                {t.platformAudit.window(w)}
+                {w === 'custom' ? t.claudeUsage.custom : t.platformAudit.window(w)}
               </button>
             ))}
           </span>

@@ -174,8 +174,8 @@ export class SchoolsService {
    * act-as session, a suspension recorded on the school's side. Token
    * refreshes are left out; they are every half hour and say nothing.
    */
-  async trail(days: number, withSignIns: boolean): Promise<PlatformAuditEntry[]> {
-    const since = new Date(Date.now() - days * 86_400_000);
+  async trail(window: { since: Date; until: Date }, withSignIns: boolean): Promise<PlatformAuditEntry[]> {
+    const { since, until } = window;
     const schools = await this.states();
     const names = new Map(schools.map((s) => [s.id, s.name]));
     const read = (client: PoolClient, where: string) =>
@@ -192,10 +192,10 @@ export class SchoolsService {
       }>(
         `SELECT id, occurred_at, action, summary, reason, actor_label, entity_type, entity_id, impersonated_by_label
            FROM audit_event
-          WHERE occurred_at >= $1 AND ${where}
+          WHERE occurred_at >= $1 AND occurred_at < $2 AND ${where}
           ORDER BY occurred_at DESC
           LIMIT 500`,
-        [since],
+        [since, until],
       );
     const out: PlatformAuditEntry[] = [];
     const own = await this.db.withCurrentTenant((client) =>

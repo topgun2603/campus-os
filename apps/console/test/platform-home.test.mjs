@@ -35,6 +35,8 @@ const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { PlatformHomeScreen, homeAlerts } = await import('../dist-test/platform/PlatformHomeScreen.js');
 const { PlatformAuditScreen, auditKind } = await import('../dist-test/platform/PlatformAuditScreen.js');
+const { PlatformTeamScreen } = await import('../dist-test/platform/PlatformTeamScreen.js');
+const { TeamError } = await import('../dist-test/platform/team.source.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
 
@@ -132,15 +134,73 @@ test('audit: the trail by day, filtered by kind and by a search, with what was a
   await settle();
   const q = (s) => container.querySelector(s);
   const all = (s) => [...container.querySelectorAll(s)];
-  assert.deepEqual(asked, [[30, false]]);
+  assert.deepEqual(asked, [[{ days: 30 }, false]]);
   assert.equal(all('[data-entry]').length, 3);
   assert.equal(all('[data-day]').length, 2);
   assert.match(q('[data-entry="1"]').textContent, /Fees unpaid/);
-  await act(async () => q('[data-kinds] [data-kind="claude"]')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   await act(async () => q('[data-part="kinds"] [data-kind="claude"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   assert.equal(all('[data-entry]').length, 1);
   await act(async () => q('[data-field="sign-ins"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   await settle();
-  assert.deepEqual(asked.at(-1), [30, true]);
+  assert.deepEqual(asked.at(-1), [{ days: 30 }, true]);
+  await act(async () => q('[data-part="window"] [data-days="custom"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
+  await settle();
+  assert.ok(q('[data-part="custom-range"]'), 'Custom shows a picker for each end');
+  const [range] = asked.at(-1);
+  assert.ok(range.from && range.to && range.from <= range.to, 'and asks for that span');
+  await act(async () => root.unmount());
+});
+
+test('team: your own card has no actions; disabling needs a reason and sends it; inviting shows the password once', async () => {
+  const ROLES = [{ key: 'lms_operator', name: 'LMS operator' }, { key: 'platform_operator', name: 'Operator' }];
+  let members = [
+    { id: 'me', name: 'Priya Venkatesh', email: 'p@x', phone: null, status: 'active', roles: ['platform_operator'], lastSignInAt: null, joinedAt: '2026-10-01T00:00:00Z', isYou: true },
+    { id: 'k', name: 'Kavya Raman', email: 'k@x', phone: null, status: 'active', roles: ['lms_operator'], lastSignInAt: '2026-11-01T00:00:00Z', joinedAt: '2026-10-02T00:00:00Z', isYou: false },
+  ];
+  const calls = [];
+  const source = {
+    list: async () => ({ members, roles: ROLES }),
+    invite: async (body) => (calls.push(['invite', body]), { member: { ...members[1], id: 'n', name: body.name, email: body.email }, temporaryPassword: 'abcd-efgh-jkmn' }),
+    setRoles: async (id, roles) => (calls.push(['roles', id, roles]), members[1]),
+    setStatus: async (id, status, reason) => {
+      calls.push(['status', id, status, reason]);
+      members = members.map((m) => (m.id === id ? { ...m, status } : m));
+      return members[1];
+    },
+  };
+  const container = window.document.createElement('div');
+  window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(h(TenantProvider, { value: tenant({ user: { id: 'me', name: 'Priya', roles: ['platform_operator'] } }) }, h(PlatformTeamScreen, { source })));
+  });
+  await settle();
+  const q = (sel) => container.querySelector(sel);
+  const click = (el) => act(async () => el.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
+  const type = async (el, v) => {
+    const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement : window.HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, v);
+      el.dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+  };
+  assert.equal(q('[data-member="me"] [data-part="toggle-status"]'), null, 'no actions on your own card');
+  await click(q('[data-member="k"] [data-part="toggle-status"]'));
+  await click(q('[data-member="k"] [data-part="confirm-status"]'));
+  assert.match(q('[data-member="k"] [data-part="refused"]').textContent, /Say why/);
+  await type(q('[data-member="k"] [data-field="member-reason"]'), 'Left the company');
+  await click(q('[data-member="k"] [data-part="confirm-status"]'));
+  await settle();
+  assert.deepEqual(calls.at(-1), ['status', 'k', 'disabled', 'Left the company']);
+  assert.match(q('[data-member="k"] [data-part="member-status"]').textContent, /Disabled/);
+
+  await click(q('[data-part="add-member"]'));
+  await type(q('[data-form="invite"] [data-field="name"]'), 'Arjun Pillai');
+  await type(q('[data-form="invite"] [data-field="email"]'), 'arjun@x.example');
+  await click(q('[data-part="invite"]'));
+  await settle();
+  assert.deepEqual(calls.at(-1), ['invite', { name: 'Arjun Pillai', email: 'arjun@x.example', roles: ['platform_operator'] }]);
+  assert.equal(q('[data-part="invited-password"]').textContent, 'abcd-efgh-jkmn');
+  void TeamError;
   await act(async () => root.unmount());
 });

@@ -10,6 +10,7 @@ import { PlansService } from './plans.service';
 import { PlatformService } from './platform.service';
 import { SchoolsController } from './schools.controller';
 import { SchoolsService } from './schools.service';
+import { TeamController, TeamService } from './team';
 
 /**
  * `AuthModule` for `TokensService`: opening a school mints an access
@@ -28,8 +29,9 @@ import { SchoolsService } from './schools.service';
     ImpersonationController,
     ImpersonationPolicyController,
     SchoolsController,
+    TeamController,
   ],
-  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService],
+  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService, TeamService],
   exports: [PlatformService],
 })
 export class PlatformModule {}

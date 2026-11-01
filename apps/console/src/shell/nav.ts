@@ -368,6 +368,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Support desk', to: '/platform/support', module: 'platform_support', icon: 'support', hue: 'teal' },
       /* Everything the platform did, by whom and why (S4-PLT-14). */
       { label: 'Audit trail', to: '/platform/audit', module: 'platform_tenants', icon: 'governance', hue: 'teal' },
+      /* Who works on the platform and what each may do (S4-PLT-15). */
+      { label: 'Platform team', to: '/platform/team', module: 'platform_tenants', icon: 'staff', hue: 'purple' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
     ],
   },
