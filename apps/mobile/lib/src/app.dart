@@ -111,6 +111,10 @@ class _AisAppState extends ConsumerState<AisApp> {
       builder: (context, child) => AisBrand(
         glyph: widget.flavor.glyph,
         icon: CampusBrand.of(widget.flavor).icon,
+        gradient: [
+          CampusBrand.of(widget.flavor).from,
+          CampusBrand.of(widget.flavor).to,
+        ],
         child: _UpgradeGateView(
           child: PushLifecycle(
             flavor: widget.flavor,

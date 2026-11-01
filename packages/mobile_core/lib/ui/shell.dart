@@ -240,35 +240,49 @@ class AisNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: t.colorSurfaceCard,
-        border: Border(top: BorderSide(color: t.colorBorderHairline)),
-      ),
-      child: Padding(
-        padding: EdgeInsets.only(bottom: bottom),
-        // Labels stop growing at 1.3x: five of them must share a phone's
-        // width, and TalkBack reads each one whole regardless.
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: AisMobileLayout.navBar,
+    // Floating and detached (docs/design/mobile-design-rules.md): a white
+    // bar with round ends and a soft shadow, clear of the screen's sides and
+    // of the phone's own buttons.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 6, 12, bottom + 10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: t.colorSurfaceCard,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: t.colorBorderHairline),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.10),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
             ),
-            child: Row(
-              children: [
-                for (var i = 0; i < destinations.length; i++)
-                  Expanded(
-                    child: _NavItem(
-                      key: Key('nav-${destinations[i].id}'),
-                      destination: destinations[i],
-                      selected: i == selected,
-                      index: i,
-                      count: destinations.length,
-                      onTap: () => onSelect(i),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          // Labels stop growing at 1.3x: five of them must share a phone's
+          // width, and TalkBack reads each one whole regardless.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AisMobileLayout.navBar,
+              ),
+              child: Row(
+                children: [
+                  for (var i = 0; i < destinations.length; i++)
+                    Expanded(
+                      child: _NavItem(
+                        key: Key('nav-${destinations[i].id}'),
+                        destination: destinations[i],
+                        selected: i == selected,
+                        index: i,
+                        count: destinations.length,
+                        onTap: () => onSelect(i),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -545,6 +559,14 @@ class AisHomeHeader extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: t.colorSurfaceInk,
+          gradient: switch (AisBrand.gradientOf(context)) {
+            final colours? => LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: colours,
+            ),
+            null => null,
+          },
           borderRadius: const BorderRadius.vertical(
             bottom: Radius.circular(AisMobileRadius.sheet),
           ),
@@ -724,8 +746,16 @@ class AisBrand extends InheritedWidget {
     super.key,
     required this.glyph,
     this.icon,
+    this.gradient,
     required super.child,
   });
+
+  /// The app's own gradient, light to deep (Campus OS, 2026-11-01): the
+  /// headers wear it, so the screens match the app's icon.
+  final List<Color>? gradient;
+
+  static List<Color>? gradientOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AisBrand>()?.gradient;
 
   final IconData glyph;
 
@@ -743,7 +773,9 @@ class AisBrand extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AisBrand oldWidget) =>
-      glyph != oldWidget.glyph || icon != oldWidget.icon;
+      glyph != oldWidget.glyph ||
+      icon != oldWidget.icon ||
+      gradient != oldWidget.gradient;
 }
 
 /// The product mark: the design system's lime brand tile with the app's
@@ -886,6 +918,12 @@ class AisAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: t.colorSurfaceInk,
       foregroundColor: t.colorTextOnInk,
       surfaceTintColor: t.colorSurfaceInk,
+      flexibleSpace: switch (AisBrand.gradientOf(context)) {
+        final colours? => DecoratedBox(
+          decoration: BoxDecoration(gradient: LinearGradient(colors: colours)),
+        ),
+        null => null,
+      },
       systemOverlayStyle: aisSystemBars(context, onInk: true),
       leading: canPop
           ? AisIconButton(
