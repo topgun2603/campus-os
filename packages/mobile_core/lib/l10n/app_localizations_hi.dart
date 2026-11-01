@@ -5859,4 +5859,152 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get crewTryAgain => 'फिर कोशिश करें';
+
+  @override
+  String get busLabel => 'बस';
+
+  @override
+  String busNoRouteTitle(String name) {
+    return '$name किसी बस रूट पर नहीं हैं';
+  }
+
+  @override
+  String get busNoRouteBody =>
+      'जब स्कूल उन्हें किसी रूट पर रखेगा, बस यहाँ दिखेगी।';
+
+  @override
+  String get busNotRunningTitle => 'बस अभी सड़क पर नहीं है';
+
+  @override
+  String get busNotRunningBody => 'क्रू के ट्रिप शुरू करते ही यहाँ दिखेगी।';
+
+  @override
+  String busPickupAt(String stop, String time) {
+    return '$stop से पिकअप, $time';
+  }
+
+  @override
+  String busDropAt(String stop, String time) {
+    return '$stop पर ड्रॉप, $time';
+  }
+
+  @override
+  String get busStartingTitle => 'ट्रिप शुरू हो गई है';
+
+  @override
+  String get busStartingBody => 'बस की पहली जगह का इंतज़ार है।';
+
+  @override
+  String busMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes मिनट',
+      one: '1 मिनट',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String busToStop(String stop) {
+    return '$stop तक';
+  }
+
+  @override
+  String busToDrop(String stop) {
+    return '$stop पर ड्रॉप तक';
+  }
+
+  @override
+  String busArriving(String stop) {
+    return 'अभी $stop पर';
+  }
+
+  @override
+  String busOnBus(String name) {
+    return '$name बस में हैं';
+  }
+
+  @override
+  String busBoardedAt(String stop, String time) {
+    return '$stop पर चढ़े, $time';
+  }
+
+  @override
+  String busDropped(String name) {
+    return '$name को उतार दिया गया';
+  }
+
+  @override
+  String busDroppedAt(String stop, String time) {
+    return '$stop पर, $time';
+  }
+
+  @override
+  String busAway(String km) {
+    return '$km किमी दूर';
+  }
+
+  @override
+  String busSpeed(String kmh) {
+    return '$kmh किमी/घंटा';
+  }
+
+  @override
+  String busHeard(String time) {
+    return '$time पर अपडेट';
+  }
+
+  @override
+  String get busStale =>
+      'कुछ मिनट से कोई जगह नहीं मिली। क्रू का फ़ोन शायद नेटवर्क से बाहर है।';
+
+  @override
+  String busReconnecting(String time) {
+    return 'फिर से जुड़ रहा है। $time पर मिली जगह दिखा रहा है।';
+  }
+
+  @override
+  String busRoute(String code) {
+    return 'रूट $code';
+  }
+
+  @override
+  String get busToday => 'आज';
+
+  @override
+  String busTodayBoard(String stop) {
+    return '$stop पर चढ़े';
+  }
+
+  @override
+  String busTodayAlight(String stop) {
+    return '$stop पर उतरे';
+  }
+
+  @override
+  String get busNothingToday => 'आज अभी कोई चढ़ना-उतरना नहीं।';
+
+  @override
+  String get busErrorTitle => 'बस की जानकारी लोड नहीं हुई';
+
+  @override
+  String get busErrorBody => 'कुछ भी बदला नहीं गया। फिर कोशिश करें।';
+
+  @override
+  String get busOfflineBody => 'आप ऑफ़लाइन हैं। फ़ोन जुड़ते ही बस यहाँ दिखेगी।';
+
+  @override
+  String get busNoPermission =>
+      'स्कूल ने इस बच्चे की बस इस खाते के साथ साझा नहीं की है।';
+
+  @override
+  String busPickupTime(String time) {
+    return 'पिकअप $time';
+  }
+
+  @override
+  String busDropTime(String time) {
+    return 'ड्रॉप $time';
+  }
 }

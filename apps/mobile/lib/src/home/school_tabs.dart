@@ -64,6 +64,7 @@ bool holds(Set<String>? held, Set<String> modules) =>
 /// homework.
 abstract final class ParentCardModules {
   static const attendance = {'attendance'};
+  static const bus = {'transport'};
   static const fees = {'invoicing_payments', 'fee_payments'};
   static const results = {'exams_grading'};
   static const messages = {'smart_lms'};

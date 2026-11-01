@@ -21,6 +21,8 @@ import 'parent_parts.dart';
 import 'parent_providers.dart';
 import 'parent_routes.dart';
 import '../home/school_tabs.dart';
+import 'bus_live.dart';
+import 'bus_tab.dart';
 
 /// The parent app's home (S3-MOB-06): the screen a parent opens a few times a
 /// week for a few seconds.
@@ -152,12 +154,18 @@ class _ChildCards extends ConsumerWidget {
     // Only the cards of what the school holds (S4-MOB-13): a Transport-only
     // school sold no register, fees or results to show.
     final held = ref.watch(heldModulesProvider);
+    final bus = holds(held, ParentCardModules.bus)
+        ? ref.watch(childBusProvider(child.id)).value
+        : null;
     final homework = holds(held, ParentCardModules.homework)
         ? ref.watch(homeworkDueProvider(child.id)).value
         : null;
     return AisStack(
       gap: AisSpace.loose,
       children: [
+        // The bus first while the child rides one (S4-MOB-17): it is the
+        // card with a clock on it.
+        if (bus != null && bus.rides) BusInsight(child: child, bus: bus),
         if (holds(held, ParentCardModules.attendance))
           AttendanceInsight(child: child),
         if (holds(held, ParentCardModules.fees)) FeesInsight(child: child),

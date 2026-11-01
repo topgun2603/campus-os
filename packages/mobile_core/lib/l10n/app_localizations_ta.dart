@@ -5880,4 +5880,155 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get crewTryAgain => 'மீண்டும் முயலவும்';
+
+  @override
+  String get busLabel => 'பேருந்து';
+
+  @override
+  String busNoRouteTitle(String name) {
+    return '$name எந்தப் பேருந்து வழியிலும் இல்லை';
+  }
+
+  @override
+  String get busNoRouteBody =>
+      'பள்ளி ஒரு வழியில் சேர்த்ததும், பேருந்து இங்கே தெரியும்.';
+
+  @override
+  String get busNotRunningTitle => 'பேருந்து இப்போது சாலையில் இல்லை';
+
+  @override
+  String get busNotRunningBody =>
+      'பணியாளர் பயணத்தைத் தொடங்கியதும் இங்கே தெரியும்.';
+
+  @override
+  String busPickupAt(String stop, String time) {
+    return '$stop இல் ஏற்றம், $time';
+  }
+
+  @override
+  String busDropAt(String stop, String time) {
+    return '$stop இல் இறக்கம், $time';
+  }
+
+  @override
+  String get busStartingTitle => 'பயணம் தொடங்கியது';
+
+  @override
+  String get busStartingBody =>
+      'பேருந்தின் முதல் இடத்துக்காகக் காத்திருக்கிறது.';
+
+  @override
+  String busMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes நிமி',
+      one: '1 நிமி',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String busToStop(String stop) {
+    return '$stop வரை';
+  }
+
+  @override
+  String busToDrop(String stop) {
+    return '$stop இல் இறக்க';
+  }
+
+  @override
+  String busArriving(String stop) {
+    return 'இப்போது $stop இல்';
+  }
+
+  @override
+  String busOnBus(String name) {
+    return '$name பேருந்தில் இருக்கிறார்';
+  }
+
+  @override
+  String busBoardedAt(String stop, String time) {
+    return '$stop இல் ஏறினார், $time';
+  }
+
+  @override
+  String busDropped(String name) {
+    return '$name இறக்கிவிடப்பட்டார்';
+  }
+
+  @override
+  String busDroppedAt(String stop, String time) {
+    return '$stop இல், $time';
+  }
+
+  @override
+  String busAway(String km) {
+    return '$km கிமீ தொலைவில்';
+  }
+
+  @override
+  String busSpeed(String kmh) {
+    return '$kmh கிமீ/மணி';
+  }
+
+  @override
+  String busHeard(String time) {
+    return '$time புதுப்பிக்கப்பட்டது';
+  }
+
+  @override
+  String get busStale =>
+      'சில நிமிடங்களாக இடம் கிடைக்கவில்லை. பணியாளரின் தொலைபேசி இணைப்பில் இல்லாமல் இருக்கலாம்.';
+
+  @override
+  String busReconnecting(String time) {
+    return 'மீண்டும் இணைக்கிறது. $time இல் கிடைத்த இடத்தைக் காட்டுகிறது.';
+  }
+
+  @override
+  String busRoute(String code) {
+    return 'வழி $code';
+  }
+
+  @override
+  String get busToday => 'இன்று';
+
+  @override
+  String busTodayBoard(String stop) {
+    return '$stop இல் ஏறினார்';
+  }
+
+  @override
+  String busTodayAlight(String stop) {
+    return '$stop இல் இறங்கினார்';
+  }
+
+  @override
+  String get busNothingToday => 'இன்று இன்னும் ஏறல் இல்லை.';
+
+  @override
+  String get busErrorTitle => 'பேருந்தை ஏற்ற முடியவில்லை';
+
+  @override
+  String get busErrorBody => 'எதுவும் மாற்றப்படவில்லை. மீண்டும் முயலுங்கள்.';
+
+  @override
+  String get busOfflineBody =>
+      'நீங்கள் இணைப்பில் இல்லை. தொலைபேசி இணைந்ததும் பேருந்து இங்கே தெரியும்.';
+
+  @override
+  String get busNoPermission =>
+      'இந்தக் குழந்தையின் பேருந்தைப் பள்ளி இந்தக் கணக்குடன் பகிரவில்லை.';
+
+  @override
+  String busPickupTime(String time) {
+    return 'ஏற்றம் $time';
+  }
+
+  @override
+  String busDropTime(String time) {
+    return 'இறக்கம் $time';
+  }
 }

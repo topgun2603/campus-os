@@ -9135,6 +9135,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get crewTryAgain;
+
+  /// No description provided for @busLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus'**
+  String get busLabel;
+
+  /// No description provided for @busNoRouteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not on a bus route'**
+  String busNoRouteTitle(String name);
+
+  /// No description provided for @busNoRouteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When the school puts them on a route, the bus shows here.'**
+  String get busNoRouteBody;
+
+  /// No description provided for @busNotRunningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The bus is not on the road'**
+  String get busNotRunningTitle;
+
+  /// No description provided for @busNotRunningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It shows here once the crew starts the trip.'**
+  String get busNotRunningBody;
+
+  /// No description provided for @busPickupAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup at {stop}, {time}'**
+  String busPickupAt(String stop, String time);
+
+  /// No description provided for @busDropAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop at {stop}, {time}'**
+  String busDropAt(String stop, String time);
+
+  /// No description provided for @busStartingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The trip has started'**
+  String get busStartingTitle;
+
+  /// No description provided for @busStartingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the bus\'s first position.'**
+  String get busStartingBody;
+
+  /// No description provided for @busMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 min} other{{minutes} min}}'**
+  String busMinutes(int minutes);
+
+  /// No description provided for @busToStop.
+  ///
+  /// In en, this message translates to:
+  /// **'to {stop}'**
+  String busToStop(String stop);
+
+  /// No description provided for @busToDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'to drop at {stop}'**
+  String busToDrop(String stop);
+
+  /// No description provided for @busArriving.
+  ///
+  /// In en, this message translates to:
+  /// **'At {stop} now'**
+  String busArriving(String stop);
+
+  /// No description provided for @busOnBus.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on the bus'**
+  String busOnBus(String name);
+
+  /// No description provided for @busBoardedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarded at {stop}, {time}'**
+  String busBoardedAt(String stop, String time);
+
+  /// No description provided for @busDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was dropped'**
+  String busDropped(String name);
+
+  /// No description provided for @busDroppedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'At {stop}, {time}'**
+  String busDroppedAt(String stop, String time);
+
+  /// No description provided for @busAway.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km away'**
+  String busAway(String km);
+
+  /// No description provided for @busSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'{kmh} km/h'**
+  String busSpeed(String kmh);
+
+  /// No description provided for @busHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String busHeard(String time);
+
+  /// No description provided for @busStale.
+  ///
+  /// In en, this message translates to:
+  /// **'No position for a few minutes. The crew’s phone may be out of signal.'**
+  String get busStale;
+
+  /// No description provided for @busReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting. Showing what was last heard at {time}.'**
+  String busReconnecting(String time);
+
+  /// No description provided for @busRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route {code}'**
+  String busRoute(String code);
+
+  /// No description provided for @busToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get busToday;
+
+  /// No description provided for @busTodayBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarded at {stop}'**
+  String busTodayBoard(String stop);
+
+  /// No description provided for @busTodayAlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Dropped at {stop}'**
+  String busTodayAlight(String stop);
+
+  /// No description provided for @busNothingToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No boardings yet today.'**
+  String get busNothingToday;
+
+  /// No description provided for @busErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the bus'**
+  String get busErrorTitle;
+
+  /// No description provided for @busErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. Try again.'**
+  String get busErrorBody;
+
+  /// No description provided for @busOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. The bus shows here when the phone connects.'**
+  String get busOfflineBody;
+
+  /// No description provided for @busNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'The school has not shared this child’s bus with this account.'**
+  String get busNoPermission;
+
+  /// No description provided for @busPickupTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup {time}'**
+  String busPickupTime(String time);
+
+  /// No description provided for @busDropTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop {time}'**
+  String busDropTime(String time);
 }
 
 class _AppLocalizationsDelegate

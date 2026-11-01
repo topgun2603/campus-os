@@ -558,14 +558,15 @@ void main() {
     }
   });
 
-  testWidgets('the bus tab is calm about what is coming', (tester) async {
+  // The live tab itself is test/parent/bus_tab_test.dart (S4-MOB-17).
+  testWidgets('the bus tab says plainly when a child rides no route', (
+    tester,
+  ) async {
     await withClock(Clock.fixed(thursday), () async {
       await app(tester);
       await tab(tester, 'bus');
-      expect(find.text('Live bus tracking is on its way'), findsOne);
-      expect(find.textContaining("Kavya's bus"), findsOne);
-      // A debug build names the item; a release build does not.
-      expect(find.text('Arrives with S4-TRA-02'), findsOne);
+      expect(find.text('Kavya is not on a bus route'), findsOne);
+      expect(find.text('Live bus tracking is on its way'), findsNothing);
     });
   });
 }

@@ -1,4 +1,3 @@
-
 import 'package:ai_school_mobile/src/crew/location_source.dart';
 import 'package:ai_school_mobile/src/crew/crew_controller.dart';
 import 'package:ai_school_mobile_core/auth/my_access.dart';

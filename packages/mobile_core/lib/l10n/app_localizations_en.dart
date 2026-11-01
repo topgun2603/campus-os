@@ -5898,4 +5898,154 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get crewTryAgain => 'Try again';
+
+  @override
+  String get busLabel => 'Bus';
+
+  @override
+  String busNoRouteTitle(String name) {
+    return '$name is not on a bus route';
+  }
+
+  @override
+  String get busNoRouteBody =>
+      'When the school puts them on a route, the bus shows here.';
+
+  @override
+  String get busNotRunningTitle => 'The bus is not on the road';
+
+  @override
+  String get busNotRunningBody =>
+      'It shows here once the crew starts the trip.';
+
+  @override
+  String busPickupAt(String stop, String time) {
+    return 'Pickup at $stop, $time';
+  }
+
+  @override
+  String busDropAt(String stop, String time) {
+    return 'Drop at $stop, $time';
+  }
+
+  @override
+  String get busStartingTitle => 'The trip has started';
+
+  @override
+  String get busStartingBody => 'Waiting for the bus\'s first position.';
+
+  @override
+  String busMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes min',
+      one: '1 min',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String busToStop(String stop) {
+    return 'to $stop';
+  }
+
+  @override
+  String busToDrop(String stop) {
+    return 'to drop at $stop';
+  }
+
+  @override
+  String busArriving(String stop) {
+    return 'At $stop now';
+  }
+
+  @override
+  String busOnBus(String name) {
+    return '$name is on the bus';
+  }
+
+  @override
+  String busBoardedAt(String stop, String time) {
+    return 'Boarded at $stop, $time';
+  }
+
+  @override
+  String busDropped(String name) {
+    return '$name was dropped';
+  }
+
+  @override
+  String busDroppedAt(String stop, String time) {
+    return 'At $stop, $time';
+  }
+
+  @override
+  String busAway(String km) {
+    return '$km km away';
+  }
+
+  @override
+  String busSpeed(String kmh) {
+    return '$kmh km/h';
+  }
+
+  @override
+  String busHeard(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get busStale =>
+      'No position for a few minutes. The crew’s phone may be out of signal.';
+
+  @override
+  String busReconnecting(String time) {
+    return 'Reconnecting. Showing what was last heard at $time.';
+  }
+
+  @override
+  String busRoute(String code) {
+    return 'Route $code';
+  }
+
+  @override
+  String get busToday => 'Today';
+
+  @override
+  String busTodayBoard(String stop) {
+    return 'Boarded at $stop';
+  }
+
+  @override
+  String busTodayAlight(String stop) {
+    return 'Dropped at $stop';
+  }
+
+  @override
+  String get busNothingToday => 'No boardings yet today.';
+
+  @override
+  String get busErrorTitle => 'Could not load the bus';
+
+  @override
+  String get busErrorBody => 'Nothing was changed. Try again.';
+
+  @override
+  String get busOfflineBody =>
+      'You are offline. The bus shows here when the phone connects.';
+
+  @override
+  String get busNoPermission =>
+      'The school has not shared this child’s bus with this account.';
+
+  @override
+  String busPickupTime(String time) {
+    return 'Pickup $time';
+  }
+
+  @override
+  String busDropTime(String time) {
+    return 'Drop $time';
+  }
 }

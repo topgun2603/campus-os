@@ -47,6 +47,8 @@ import 'learn_open_fakes.dart';
 import 'parent_fakes.dart';
 import 'mirror_fakes.dart';
 import 'student_fakes.dart';
+import 'bus_fakes.dart';
+import 'package:ai_school_mobile/src/parent/bus_live.dart';
 
 /// The auth API, faked. The code is [goodCode]; anything else is refused.
 class FakeAuthGateway implements AuthGateway {
@@ -211,6 +213,8 @@ Future<ProviderContainer> pumpApp(
   StudentSource? studentSource,
   FakeHomeworkDue? studentHomework,
   FakeAccessGateway? access,
+  // The child's bus (S4-MOB-17): a child on no route unless a test says.
+  FakeBusGateway? bus,
   // Learning (S3-MOB-17): faked unless a test brings its own, so a screen
   // that is not about it never reaches for the network or the disk.
   FakeLibraryGateway? library,
@@ -277,6 +281,7 @@ Future<ProviderContainer> pumpApp(
       ),
       // A home's tabs follow these (S4-MOB-13): each app's whole preset by
       // default, so every tab shows unless a test says what the school holds.
+      busGatewayProvider.overrideWithValue(bus ?? FakeBusGateway()),
       accessGatewayProvider.overrideWithValue(
         access ??
             FakeAccessGateway(switch (flavor) {
