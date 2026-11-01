@@ -93,6 +93,7 @@ import { PlatformTeamScreen } from '../platform/PlatformTeamScreen.js';
 import { apiTeamSource } from '../platform/team.source.js';
 import { apiAnnouncementsSource, setBannerSource } from '../platform/announcements.source.js';
 import { PlatformAnnouncementsScreen } from '../platform/PlatformAnnouncementsScreen.js';
+import { SystemScreen, apiSystemSource } from '../platform/SystemScreen.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
 import { AdoptionScreen } from '../platform/AdoptionScreen.js';
@@ -1084,6 +1085,27 @@ const announcementsRoute = createRoute({
   ),
 });
 
+// Integrations and system health (S4-PLT-16, S4-PLT-18): one read, two pages.
+const systemSource = apiSystemSource(api);
+const integrationsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/integrations',
+  component: () => (
+    <Gated path="/platform/integrations">
+      <SystemScreen source={systemSource} section="integrations" />
+    </Gated>
+  ),
+});
+const systemHealthRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/system',
+  component: () => (
+    <Gated path="/platform/system">
+      <SystemScreen source={systemSource} section="health" />
+    </Gated>
+  ),
+});
+
 // The platform team (S4-PLT-15).
 const platformTeamSource = apiTeamSource(api);
 const platformTeamRoute = createRoute({
@@ -1344,6 +1366,8 @@ export const routeTree = rootRoute.addChildren([
   platformAuditRoute,
   platformTeamRoute,
   announcementsRoute,
+  integrationsRoute,
+  systemHealthRoute,
   platformPlansRoute,
   attendanceRoute,
   auditRoute,

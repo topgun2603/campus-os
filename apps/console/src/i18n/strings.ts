@@ -2196,6 +2196,24 @@ export interface Strings {
     dismiss: string;
     module: string;
   };
+  /** Integrations and system health (S4-PLT-16, S4-PLT-18). */
+  platformSystem: {
+    integrationsTitle: string;
+    integrationsLead: string;
+    healthTitle: string;
+    healthLead: string;
+    integration: Record<'connected' | 'log_only' | 'not_set', string>;
+    check: Record<'ok' | 'warn' | 'down' | 'unknown', string>;
+    summary: (connected: number, total: number) => string;
+    healthSummary: (ok: number, total: number) => string;
+    checkedAt: (when: string) => string;
+    environment: (env: string, version: string) => string;
+    refresh: string;
+    secretsNote: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4321,6 +4339,8 @@ const en: Strings = {
       'Audit trail': 'Audit trail',
       'Platform team': 'Platform team',
       Announcements: 'Announcements',
+      Integrations: 'Integrations',
+      'System health': 'System health',
     },
   },
   states: {
@@ -6530,6 +6550,23 @@ const en: Strings = {
     failed: 'That did not go through. Nothing was published.',
     offline: 'You are offline. Nothing was sent.',
     dismiss: 'Dismiss',
+    module: 'platform tenants',
+  },
+  platformSystem: {
+    integrationsTitle: 'Integrations',
+    integrationsLead: 'What this deployment is connected to: payments, sign-in, messages, video, storage and Claude. No secret is ever shown here.',
+    healthTitle: 'System health',
+    healthLead: 'How the platform is doing right now: the database, the Claude service, the API, background jobs and backups.',
+    integration: { connected: 'Connected', log_only: 'Log only', not_set: 'Not set' },
+    check: { ok: 'Healthy', warn: 'Attention', down: 'Down', unknown: 'Unknown' },
+    summary: (connected, total) => `${connected} of ${total} connected`,
+    healthSummary: (ok, total) => `${ok} of ${total} healthy`,
+    checkedAt: (when) => `Checked ${when}`,
+    environment: (env, version) => `${env}, version ${version}`,
+    refresh: 'Check again',
+    secretsNote: 'Keys are read from the server’s settings. Changing one is a deployment, not a click.',
+    failed: 'The status could not be read.',
+    offline: 'You are offline. The status will load when you are back.',
     module: 'platform tenants',
   },
   planModules: {
@@ -8884,6 +8921,8 @@ const hi: Strings = {
       'Audit trail': 'ऑडिट ट्रेल',
       'Platform team': 'प्लेटफ़ॉर्म टीम',
       Announcements: 'घोषणाएँ',
+      Integrations: 'इंटीग्रेशन',
+      'System health': 'सिस्टम स्वास्थ्य',
     },
   },
   states: {
@@ -11102,6 +11141,23 @@ const hi: Strings = {
     failed: 'यह नहीं हो सका। कुछ प्रकाशित नहीं हुआ।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     dismiss: 'बंद करें',
+    module: 'platform tenants',
+  },
+  platformSystem: {
+    integrationsTitle: 'इंटीग्रेशन',
+    integrationsLead: 'यह परिनियोजन किससे जुड़ा है: भुगतान, साइन इन, संदेश, वीडियो, स्टोरेज और Claude। यहाँ कोई गुप्त कुंजी कभी नहीं दिखती।',
+    healthTitle: 'सिस्टम स्वास्थ्य',
+    healthLead: 'प्लेटफ़ॉर्म अभी कैसा चल रहा है: डेटाबेस, Claude सेवा, API, पृष्ठभूमि कार्य और बैकअप।',
+    integration: { connected: 'जुड़ा', log_only: 'केवल लॉग', not_set: 'सेट नहीं' },
+    check: { ok: 'स्वस्थ', warn: 'ध्यान दें', down: 'बंद', unknown: 'अज्ञात' },
+    summary: (connected, total) => `${total} में से ${connected} जुड़े`,
+    healthSummary: (ok, total) => `${total} में से ${ok} स्वस्थ`,
+    checkedAt: (when) => `${when} पर जाँचा`,
+    environment: (env, version) => `${env}, संस्करण ${version}`,
+    refresh: 'फिर जाँचें',
+    secretsNote: 'कुंजियाँ सर्वर की सेटिंग से पढ़ी जाती हैं। एक बदलना परिनियोजन है, एक क्लिक नहीं।',
+    failed: 'स्थिति पढ़ी नहीं जा सकी।',
+    offline: 'आप ऑफ़लाइन हैं। वापस आने पर स्थिति लोड होगी।',
     module: 'platform tenants',
   },
   planModules: {

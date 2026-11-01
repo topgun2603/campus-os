@@ -17214,6 +17214,41 @@
         ],
         "type": "object"
       },
+      "HealthCheck": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "ms": {
+            "description": "How long the check took, where it is a round trip.",
+            "nullable": true,
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "warn",
+              "down",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "state",
+          "detail",
+          "ms"
+        ],
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -18140,6 +18175,42 @@
           "message",
           "outcome",
           "conflicts"
+        ],
+        "type": "object"
+      },
+      "IntegrationStatus": {
+        "properties": {
+          "detail": {
+            "description": "What that means here, in words.",
+            "type": "string"
+          },
+          "key": {
+            "example": "razorpay",
+            "type": "string"
+          },
+          "name": {
+            "example": "Razorpay",
+            "type": "string"
+          },
+          "purpose": {
+            "description": "What it is for.",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "connected",
+              "log_only",
+              "not_set"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "state",
+          "detail",
+          "purpose"
         ],
         "type": "object"
       },
@@ -33202,6 +33273,40 @@
         },
         "required": [
           "packets"
+        ],
+        "type": "object"
+      },
+      "SystemStatus": {
+        "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "health": {
+            "items": {
+              "$ref": "#/components/schemas/HealthCheck"
+            },
+            "type": "array"
+          },
+          "integrations": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationStatus"
+            },
+            "type": "array"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "checkedAt",
+          "environment",
+          "version",
+          "integrations",
+          "health"
         ],
         "type": "object"
       },
@@ -59860,6 +59965,37 @@
           }
         ],
         "summary": "Every school’s tickets: open work first, with the counts by status",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/system": {
+      "get": {
+        "description": "No secret is ever returned: a key is set or not; a Razorpay key says only test or live.",
+        "operationId": "getSystemStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemStatus"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What this deployment is connected to, and live health: database, Claude service, API, jobs, backups",
         "tags": [
           "platform"
         ]
