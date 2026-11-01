@@ -148,6 +148,8 @@ export interface DataTableProps<T extends RowData> {
    * one.
    */
   card?: (row: T) => ReactNode;
+  /** The narrowest a card may get before the grid wraps. Defaults to 232px. */
+  cardMin?: string;
   /**
    * A control that sits on the card without being inside its button.
    *
@@ -173,6 +175,7 @@ export function DataTable<T extends RowData>({
   rowTone,
   rowData,
   cardAction,
+  cardMin,
 }: DataTableProps<T>) {
   /*
    * Always given, never spread conditionally.
@@ -227,6 +230,7 @@ export function DataTable<T extends RowData>({
           className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-[var(--ais-space-base)] p-0"
           role="list"
           aria-label={label}
+          {...(cardMin ? { style: { gridTemplateColumns: `repeat(auto-fill, minmax(${cardMin}, 1fr))` } } : {})}
         >
           {table.getRowModel().rows.map((row) => (
             <li key={row.id} className="relative min-w-0" {...rowData?.(row.original)} data-tone={rowTone?.(row.original)}>
