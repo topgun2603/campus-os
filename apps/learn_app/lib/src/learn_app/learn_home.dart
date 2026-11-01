@@ -102,8 +102,10 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
       },
       child: Scaffold(
         key: const Key('learn-home'),
-        // The floating bar shows the page round its ends.
-        extendBody: true,
+        // The page ends where the floating bar's band begins (S4-MOB-23):
+        // nothing scrolls behind the bar, round its ends or under the raised
+        // button - the band is the page's own colour.
+        extendBody: false,
         appBar: LearnAppBar(
           hero: destinations[_index].id == 'home',
           onSearch: () => choose(_tabs.indexOf('explore')),

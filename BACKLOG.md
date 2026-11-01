@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 164 items, 407 engineer-days
+Weeks 15-22 - 165 items, 408 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -496,6 +496,7 @@ Weeks 15-22 - 164 items, 407 engineer-days
 | `S4-API-40` | API | 1.5 | The open catalogue takes a brand: a white-label app lists its own seller's courses only | S4-PUB-24 |
 | `S4-MOB-18` | MOB | 1 | A white-label Learn app sends its brand: its catalogue, explore and shorts are the customer's | S4-API-40, S4-MOB-15 |
 | `S4-MOB-22` | MOB | 4 | The Learn app redesigned compact and modern: a real top bar, room for the phone's buttons, a smaller type scale that fits Tamil, a pinned lesson player | S4-MOB-07 |
+| `S4-MOB-23` | MOB | 1 | The Learn app's pages stop at the floating bar: nothing scrolls behind it | S4-MOB-22 |
 | `S4-WEB-23` | WEB | 1.5 | Reviews and doubts in the platform console: reported ones in the flagged-content queue, hide with a reason, on TanStack tables | S4-API-34, S4-API-35 |
 | `S4-PUB-23` | PUB | 1.5 | Sales and Shorts in the studio are tables: payouts, sales per course and shorts searched, filtered, sorted and paged by the server | S4-PUB-22, S4-PUB-07, S4-PUB-10 |
 | `S4-WEB-32` | WEB | 1 | Transport's own look: brand.transport tokens - a deep-blue band and school-bus orange, measured for contrast | - |
