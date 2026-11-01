@@ -3,7 +3,7 @@ import { OpenLearningModule } from '../open/open.module';
 import { MarketAnalyticsController } from './analytics.controller';
 import { MarketAnalyticsService } from './analytics.service';
 import { PlatformBrandsController, PublicBrandController } from './brands.controller';
-import { BrandsService, dnsTxtLookup, TXT_LOOKUP } from './brands.service';
+import { BrandsModule } from './brands.module';
 import { MarketController } from './market.controller';
 import { MarketService } from './market.service';
 import { CreatorReviewsController, PlatformReviewsController, PurchaseReviewController } from './reviews.controller';
@@ -14,7 +14,7 @@ import { ReviewsService } from './reviews.service';
  * categories and the course page, readable without signing in.
  */
 @Module({
-  imports: [OpenLearningModule],
+  imports: [OpenLearningModule, BrandsModule],
   controllers: [
     MarketController,
     PurchaseReviewController,
@@ -24,13 +24,6 @@ import { ReviewsService } from './reviews.service';
     PlatformBrandsController,
     PublicBrandController,
   ],
-  // The TXT lookup is the real resolver here; a test overrides the provider.
-  providers: [
-    MarketService,
-    ReviewsService,
-    MarketAnalyticsService,
-    BrandsService,
-    { provide: TXT_LOOKUP, useFactory: dnsTxtLookup },
-  ],
+  providers: [MarketService, ReviewsService, MarketAnalyticsService],
 })
 export class MarketModule {}

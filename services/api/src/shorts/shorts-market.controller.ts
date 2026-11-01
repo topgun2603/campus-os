@@ -1,3 +1,4 @@
+import { BrandsService } from '../market/brands.service';
 import {
   BadRequestException,
   Body,
@@ -123,12 +124,18 @@ export class ShortsReviewController {
 @Public()
 @Throttle({ default: { limit: MARKET_LIMIT, ttl: MARKET_WINDOW_MS } })
 export class ShortsFeedController {
-  constructor(private readonly shorts: ShortsMarketService) {}
+  constructor(
+    private readonly shorts: ShortsMarketService,
+    private readonly brands: BrandsService,
+  ) {}
 
   @Get()
   @ApiOperation({ operationId: 'listMarketShorts', summary: 'Approved shorts, newest first' })
   @ApiOkResponse({ type: FeedPageDto })
-  feed(@Query() query: FeedQuery): Promise<FeedPageDto> {
+  async feed(@Query() query: FeedQuery): Promise<FeedPageDto> {
+    // A brand of its own courses only shows no shorts: they are every
+    // creator's, as the LMS site leaves them out (S4-API-40).
+    if (await this.brands.scope(query.brand)) return { items: [], nextCursor: null };
     return this.shorts.feed(query.cursor);
   }
 

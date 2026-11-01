@@ -25,6 +25,8 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { BrandScopeQuery } from '../market/brands.dto';
+import { BrandsService } from '../market/brands.service';
 import { CourseQuizForLearner, CourseQuizResult, PlaybackGrant, SubmitCourseQuizAttempt, TextLesson } from '../learning/learning.dto';
 import { NetworkPlaybackService } from './network-playback.service';
 import type { Request } from 'express';
@@ -327,6 +329,7 @@ export class NetworkStoreController {
     private readonly store: NetworkStoreService,
     private readonly playback: NetworkPlaybackService,
     private readonly refunds: NetworkRefundService,
+    private readonly brands: BrandsService,
   ) {}
 
   @RequireOpenCell({ module: 'open_purchases', level: 'W' })
@@ -376,8 +379,8 @@ export class NetworkStoreController {
     description: 'Every one has been reviewed by AI School. Prices include GST in totalPaise.',
   })
   @ApiOkResponse({ type: NetworkCourse, isArray: true })
-  catalogue(@Query() query: NetworkCatalogueQuery): Promise<NetworkCourse[]> {
-    return this.store.catalogue(userId(), query);
+  async catalogue(@Query() query: NetworkCatalogueQuery): Promise<NetworkCourse[]> {
+    return this.store.catalogue(userId(), query, await this.brands.scope(query.brand));
   }
 
   @RequireOpenCell({ module: 'open_catalogue', level: 'R' })
@@ -386,8 +389,8 @@ export class NetworkStoreController {
   @ApiOperation({ operationId: 'getNetworkCourse', summary: 'One course in the network catalogue' })
   @ApiOkResponse({ type: NetworkCourse })
   @ApiNotFoundResponse({ description: 'No such course.' })
-  course(@Param('id', ParseUUIDPipe) id: string): Promise<NetworkCourse> {
-    return this.store.course(userId(), id);
+  async course(@Param('id', ParseUUIDPipe) id: string, @Query() scope: BrandScopeQuery): Promise<NetworkCourse> {
+    return this.store.course(userId(), id, await this.brands.scope(scope.brand));
   }
 
   @RequireOpenCell({ module: 'open_purchases', level: 'W' })

@@ -33,6 +33,7 @@ let owner;
 let app;
 let base;
 let txt;
+let LoggingOtpSender;
 const id = {};
 const token = {};
 /** What DNS answers, by record name. */
@@ -57,6 +58,7 @@ test.before(async () => {
   process.env.AUTHZ_MATRIX = join(REPO, 'authz', 'default-matrix.json');
 
   const authMod = await import('../dist/auth/index.js');
+  LoggingOtpSender = authMod.LoggingOtpSender;
   const { DatabaseService } = await import('../dist/database/index.js');
   const auth = new authMod.AuthService(new DatabaseService(), new authMod.TokensService(), {
     send: () => Promise.resolve(),
@@ -144,6 +146,8 @@ test.before(async () => {
   token.ops = await signIn('platform', 'ops@aischool.example');
   token.reader = await signIn('platform', 'reader@aischool.example');
   token.head = await signIn('riverdale-high', 'head@riverdale.example');
+  token.learner = await openSignUp('+919822000041', 'Asha Learner');
+  id.learner = (await owner.query("SELECT id FROM app_user WHERE tenant_id = $1 AND full_name = 'Asha Learner'", [id.open])).rows[0].id;
 });
 
 test.after(async () => {
@@ -190,6 +194,19 @@ async function call(method, path, { bearer, body } = {}) {
   const text = await res.text();
   return { status: res.status, body: text ? JSON.parse(text) : null };
 }
+
+async function openSignUp(phone, fullName) {
+  const otp = await call('POST', 'open/signup/otp', { body: { phone } });
+  assert.equal(otp.status, 202, JSON.stringify(otp.body));
+  const r = await call('POST', 'open/signup', {
+    body: { phone, code: LoggingOtpSender.lastCodeFor(phone), fullName, adultConfirmed: true },
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  return r.body.accessToken;
+}
+
+const entryId = async (title) =>
+  (await owner.query('SELECT id FROM network_catalogue_entry WHERE title = $1', [title])).rows[0].id;
 
 async function signIn(slug, email) {
   const r = await call('POST', 'auth/password', { body: { tenantSlug: slug, email, password: PASSWORD } });
@@ -388,4 +405,68 @@ test('cross-tenant: a seller, or the open tenant, reads zero brand rows', async 
   } finally {
     await appClient.end();
   }
+});
+
+// ------------------------------------------------ the open store (S4-API-40)
+
+const openTitles = (rows) => rows.map((c) => c.title).sort();
+
+test('the Learn app catalogue: a white-label app lists its own seller, the Learn app everything', async () => {
+  // courses.bright.example is live and lists its own courses only (the tests above moved it there).
+  const scoped = await call('GET', 'open/courses?brand=courses.bright.example', { bearer: token.learner });
+  assert.equal(scoped.status, 200, JSON.stringify(scoped.body));
+  assert.deepEqual(openTitles(scoped.body), ['Bright Chemistry', 'Bright Physics']);
+  // Searching in the branded app never reaches another seller.
+  assert.deepEqual(openTitles((await call('GET', 'open/courses?brand=courses.bright.example&q=tamil', { bearer: token.learner })).body), []);
+  // No brand, an unknown host, or a host that is not a brand: the whole catalogue.
+  for (const query of ['', '?brand=nobody.example', '?brand=learn.bright.example']) {
+    const all = await call('GET', `open/courses${query}`, { bearer: token.learner });
+    assert.deepEqual(openTitles(all.body), ['Bright Chemistry', 'Bright Physics', 'Riverdale Tamil'], query);
+  }
+});
+
+test('another seller\'s course is not in a white-label app, unless the learner already holds it', async () => {
+  const river = await entryId('Riverdale Tamil');
+  const bright = await entryId('Bright Physics');
+  assert.equal((await call('GET', `open/courses/${river}?brand=courses.bright.example`, { bearer: token.learner })).status, 404);
+  assert.equal((await call('GET', `open/courses/${bright}?brand=courses.bright.example`, { bearer: token.learner })).status, 200);
+  assert.equal((await call('GET', `open/courses/${river}`, { bearer: token.learner })).status, 200);
+
+  // Bought on the marketplace: the learner keeps it wherever they open it.
+  const alias = await owner.query(
+    'INSERT INTO network_buyer_alias (tenant_id, branch_id, user_id, seller_tenant_id) VALUES ($1, $2, $3, $4) RETURNING id',
+    [id.open, id.openBranch, id.learner, id.river.id],
+  );
+  await owner.query(
+    `INSERT INTO network_purchase
+       (tenant_id, branch_id, user_id, entry_id, alias_id, seller_tenant_id, seller_order_id, seller_payment_id,
+        course_title, seller_name, price_paise, tax_paise, total_paise, status, paid_at, refund_days,
+        refund_watch_limit_bp, idempotency_key)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Riverdale Tamil', 'Riverdale High', 49900, 8982, 58882, 'paid', now(), 7, 2000, $9)`,
+    [id.open, id.openBranch, id.learner, river, alias.rows[0].id, id.river.id, randomUUID(), randomUUID(), randomUUID()],
+  );
+  const held = await call('GET', `open/courses/${river}?brand=courses.bright.example`, { bearer: token.learner });
+  assert.equal(held.status, 200, JSON.stringify(held.body));
+  assert.equal(held.body.held, true);
+});
+
+test('shorts are the marketplace\'s: a brand of its own courses gets none, everyone else the feed', async () => {
+  await owner.query(
+    `UPDATE white_label_brand SET show_marketplace = false WHERE domain = 'courses.bright.example'`,
+  );
+  const scoped = await call('GET', 'market/shorts?brand=courses.bright.example');
+  assert.equal(scoped.status, 200, JSON.stringify(scoped.body));
+  assert.deepEqual(scoped.body, { items: [], nextCursor: null });
+  const plain = await call('GET', 'market/shorts');
+  assert.equal(plain.status, 200, JSON.stringify(plain.body));
+  assert.ok(Array.isArray(plain.body.items));
+  // A brand that shows the marketplace shows its shorts too.
+  await owner.query(`UPDATE white_label_brand SET show_marketplace = true WHERE domain = 'courses.bright.example'`);
+  const shown = await call('GET', 'market/shorts?brand=courses.bright.example');
+  assert.deepEqual(shown.body, plain.body);
+  await owner.query(`UPDATE white_label_brand SET show_marketplace = false WHERE domain = 'courses.bright.example'`);
+});
+
+test('the open catalogue still needs a sign-in, with a brand or without', async () => {
+  assert.equal((await call('GET', 'open/courses?brand=courses.bright.example')).status, 401);
 });

@@ -10,6 +10,7 @@ import { DatabaseService } from '../database/database.service';
 import { NetworkListingNotApproved, PurchasesService } from '../learning/purchases.service';
 import type { NetworkCommissionTerms } from '../learning/purchases.service';
 import { currentRequestId } from '../observability/request-context';
+import type { BrandScope } from '../market/brands.service';
 import { OpenTenant } from '../open/open-tenant';
 import { resolveCommission } from '../payments/commission-rule';
 import { saleAmounts } from '../payments/sale-split';
@@ -104,7 +105,7 @@ export class NetworkStoreService {
     private readonly purchases: PurchasesService,
   ) {}
 
-  async catalogue(userId: string, query: NetworkCatalogueQuery): Promise<NetworkCourse[]> {
+  async catalogue(userId: string, query: NetworkCatalogueQuery, scope: BrandScope = null): Promise<NetworkCourse[]> {
     const { tenantId } = await this.open.ids();
     const words = (query.q ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 10);
     const rows = await this.db.withTenant(tenantId, async (client) => {
@@ -113,6 +114,11 @@ export class NetworkStoreService {
         params.push(`%${word.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
         return `(e.title ILIKE $${params.length} OR coalesce(e.summary, '') ILIKE $${params.length})`;
       });
+      // A white-label app lists its own seller's courses only (S4-API-40).
+      if (scope) {
+        params.push(scope.sellerTenantId);
+        where.push(`e.seller_tenant_id = $${params.length}`);
+      }
       const { rows } = await client.query<EntryRow>(
         `${ENTRY_SELECT}
           WHERE e.status = 'listed' ${where.length ? `AND ${where.join(' AND ')}` : ''}
@@ -125,10 +131,15 @@ export class NetworkStoreService {
     return rows.map(toCourse);
   }
 
-  /** One course. A withdrawn one is still shown to somebody who bought it. */
-  async course(userId: string, entryId: string): Promise<NetworkCourse> {
+  /**
+   * One course. A withdrawn one is still shown to somebody who bought it.
+   * Another seller's course is not in a white-label app (S4-API-40) - unless
+   * this learner holds it: a learner keeps what they bought, wherever.
+   */
+  async course(userId: string, entryId: string, scope: BrandScope = null): Promise<NetworkCourse> {
     const row = await this.entry(userId, entryId);
     if (!row || ((row.status === 'withdrawn' || row.status === 'delisted') && !row.held)) throw new NotFoundException('No such course.');
+    if (scope && row.seller_tenant_id !== scope.sellerTenantId && !row.held) throw new NotFoundException('No such course.');
     return toCourse(row);
   }
 

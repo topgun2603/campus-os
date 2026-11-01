@@ -52840,6 +52840,16 @@
               "maxLength": 64,
               "type": "string"
             }
+          },
+          {
+            "description": "The host of a white-label site or app (S4-API-40). Shorts are the whole marketplace's, so a live brand that lists only its own courses gets none.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "maxLength": 253,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -53545,6 +53555,16 @@
               "maxLength": 100,
               "type": "string"
             }
+          },
+          {
+            "description": "A white-label app's brand host (S4-API-40): a live brand there lists only its own seller's courses, unless it shows the marketplace. Any other host, or none, is the whole catalogue.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "maxLength": 253,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -53582,6 +53602,17 @@
             "name": "id",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The host the LMS site was asked on (S4-PUB-24). A verified, active brand on it limits the read to the brand's own courses unless it shows the marketplace. Any other host, or none, is the marketplace itself.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "example": "learn.coaching.example",
+              "maxLength": 253,
               "type": "string"
             }
           }

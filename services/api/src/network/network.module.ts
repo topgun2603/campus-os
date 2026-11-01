@@ -4,6 +4,7 @@ import { Module } from '@nestjs/common';
 import { LearningModule } from '../learning/learning.module';
 import { OpenLearningModule } from '../open/open.module';
 import { PlatformPermissionGuard } from '../platform/platform-permission';
+import { BrandsModule } from '../market/brands.module';
 import { PlatformGuard } from '../platform/platform.guard';
 import { PaymentsModule } from '../payments/payments.module';
 import { CommissionInvoicesPlatformController, CommissionInvoiceSweepService } from './commission-invoices.controller';
@@ -92,7 +93,8 @@ export class NetworkSharedRoutesModule {}
  * learn-api serves them, and the school api stops once LMS_ON_LEARN_API is set.
  */
 @Module({
-  imports: [NetworkModule],
+  // BrandsModule: the open store scopes a white-label app's catalogue (S4-API-40).
+  imports: [NetworkModule, BrandsModule],
   controllers: [
     NetworkReviewController,
     NetworkPreviewController,

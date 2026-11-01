@@ -188,6 +188,17 @@ export class FeedPageDto {
 
 export class FeedQuery {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(64) cursor?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "The host of a white-label site or app (S4-API-40). Shorts are the whole marketplace's, so a live brand " +
+      'that lists only its own courses gets none.',
+    maxLength: 253,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(253)
+  brand?: string;
 }
 
 export const SHORT_REPORT_REASONS = ['misleading', 'inappropriate', 'copyright', 'unsafe_for_children', 'spam', 'other'] as const;
