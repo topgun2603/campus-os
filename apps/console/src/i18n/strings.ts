@@ -2165,6 +2165,37 @@ export interface Strings {
     counts: (active: number, disabled: number) => string;
     module: string;
   };
+  /** Announcements from the platform (S4-PLT-17). */
+  announcements: {
+    title: string;
+    lead: string;
+    newTitle: string;
+    heading: string;
+    body: string;
+    tone: string;
+    tones: Record<'info' | 'maintenance' | 'feature', string>;
+    toneText: Record<'info' | 'maintenance' | 'feature', string>;
+    starts: string;
+    startsHint: string;
+    ends: string;
+    endsHint: string;
+    preview: string;
+    publish: string;
+    publishing: string;
+    published: string;
+    withdraw: string;
+    withdrawn: string;
+    states: Record<'scheduled' | 'live' | 'ended' | 'withdrawn', string>;
+    by: (who: string) => string;
+    until: (when: string) => string;
+    from: (when: string) => string;
+    none: string;
+    problems: { heading: string; body: string; ends: string };
+    failed: string;
+    offline: string;
+    dismiss: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4289,6 +4320,7 @@ const en: Strings = {
       Home: 'Home',
       'Audit trail': 'Audit trail',
       'Platform team': 'Platform team',
+      Announcements: 'Announcements',
     },
   },
   states: {
@@ -6460,6 +6492,44 @@ const en: Strings = {
     disabledSaid: (name) => `${name} is disabled and signed out everywhere.`,
     enabledSaid: (name) => `${name} can sign in again.`,
     counts: (active, disabled) => `${active} active, ${disabled} disabled`,
+    module: 'platform tenants',
+  },
+  announcements: {
+    title: 'Announcements',
+    lead: 'Tell every school at once: planned maintenance, something new, or a note. It shows as a banner at the top of every school console.',
+    newTitle: 'New announcement',
+    heading: 'Headline',
+    body: 'Message',
+    tone: 'Kind',
+    tones: { info: 'Notice', maintenance: 'Maintenance', feature: 'New feature' },
+    toneText: {
+      info: 'Something every school should know.',
+      maintenance: 'Planned downtime or a slow spell.',
+      feature: 'Something new they can use.',
+    },
+    starts: 'Starts',
+    startsHint: 'Leave empty for now.',
+    ends: 'Ends',
+    endsHint: 'Leave empty to run until withdrawn.',
+    preview: 'How schools will see it',
+    publish: 'Publish to every school',
+    publishing: 'Publishing...',
+    published: 'Published. Every school console shows it now.',
+    withdraw: 'Withdraw',
+    withdrawn: 'Withdrawn. It no longer shows.',
+    states: { scheduled: 'Scheduled', live: 'Live', ended: 'Ended', withdrawn: 'Withdrawn' },
+    by: (who) => `by ${who}`,
+    until: (when) => `until ${when}`,
+    from: (when) => `from ${when}`,
+    none: 'Nothing has been announced yet.',
+    problems: {
+      heading: 'Give it a headline of at least 3 letters.',
+      body: 'Write the message, at least 3 letters.',
+      ends: 'It has to end after it starts.',
+    },
+    failed: 'That did not go through. Nothing was published.',
+    offline: 'You are offline. Nothing was sent.',
+    dismiss: 'Dismiss',
     module: 'platform tenants',
   },
   planModules: {
@@ -8813,6 +8883,7 @@ const hi: Strings = {
       Home: 'होम',
       'Audit trail': 'ऑडिट ट्रेल',
       'Platform team': 'प्लेटफ़ॉर्म टीम',
+      Announcements: 'घोषणाएँ',
     },
   },
   states: {
@@ -10993,6 +11064,44 @@ const hi: Strings = {
     disabledSaid: (name) => `${name} निष्क्रिय हैं और हर जगह से साइन आउट हो गए।`,
     enabledSaid: (name) => `${name} फिर से साइन इन कर सकते हैं।`,
     counts: (active, disabled) => `${active} सक्रिय, ${disabled} निष्क्रिय`,
+    module: 'platform tenants',
+  },
+  announcements: {
+    title: 'घोषणाएँ',
+    lead: 'सभी स्कूलों को एक साथ बताएँ: नियोजित रखरखाव, कुछ नया, या कोई सूचना। यह हर स्कूल कंसोल के ऊपर बैनर के रूप में दिखती है।',
+    newTitle: 'नई घोषणा',
+    heading: 'शीर्षक',
+    body: 'संदेश',
+    tone: 'प्रकार',
+    tones: { info: 'सूचना', maintenance: 'रखरखाव', feature: 'नई सुविधा' },
+    toneText: {
+      info: 'जो हर स्कूल को पता होना चाहिए।',
+      maintenance: 'नियोजित डाउनटाइम या धीमा समय।',
+      feature: 'कुछ नया जिसका वे उपयोग कर सकते हैं।',
+    },
+    starts: 'शुरू',
+    startsHint: 'अभी के लिए खाली छोड़ें।',
+    ends: 'समाप्त',
+    endsHint: 'वापस लेने तक चलाने के लिए खाली छोड़ें।',
+    preview: 'स्कूल इसे ऐसे देखेंगे',
+    publish: 'सभी स्कूलों में प्रकाशित करें',
+    publishing: 'प्रकाशित हो रहा है...',
+    published: 'प्रकाशित। हर स्कूल कंसोल इसे अभी दिखाता है।',
+    withdraw: 'वापस लें',
+    withdrawn: 'वापस ले लिया गया। अब नहीं दिखता।',
+    states: { scheduled: 'निर्धारित', live: 'चालू', ended: 'समाप्त', withdrawn: 'वापस लिया' },
+    by: (who) => `${who} द्वारा`,
+    until: (when) => `${when} तक`,
+    from: (when) => `${when} से`,
+    none: 'अभी तक कोई घोषणा नहीं।',
+    problems: {
+      heading: 'कम से कम 3 अक्षरों का शीर्षक दें।',
+      body: 'संदेश लिखें, कम से कम 3 अक्षर।',
+      ends: 'इसे शुरू होने के बाद समाप्त होना चाहिए।',
+    },
+    failed: 'यह नहीं हो सका। कुछ प्रकाशित नहीं हुआ।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    dismiss: 'बंद करें',
     module: 'platform tenants',
   },
   planModules: {

@@ -1237,6 +1237,65 @@
         ],
         "type": "object"
       },
+      "Announcement": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "scheduled",
+              "live",
+              "ended",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "info",
+              "maintenance",
+              "feature"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "tone",
+          "startsAt",
+          "endsAt",
+          "state",
+          "createdBy",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "AnswerSheetQuestion": {
         "properties": {
           "confidence": {
@@ -10189,6 +10248,40 @@
           "language",
           "itemCount",
           "activeEnrolments"
+        ],
+        "type": "object"
+      },
+      "CreateAnnouncement": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "endsAt": {
+            "description": "Until withdrawn when left out.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "From now when left out.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tone": {
+            "default": "info",
+            "enum": [
+              "info",
+              "maintenance",
+              "feature"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body"
         ],
         "type": "object"
       },
@@ -19170,6 +19263,46 @@
           "code",
           "relationship",
           "consent"
+        ],
+        "type": "object"
+      },
+      "LiveAnnouncement": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "info",
+              "maintenance",
+              "feature"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "tone",
+          "startsAt",
+          "endsAt"
         ],
         "type": "object"
       },
@@ -53958,6 +54091,36 @@
         ]
       }
     },
+    "/v1/me/announcements": {
+      "get": {
+        "operationId": "getLiveAnnouncements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LiveAnnouncement"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The platform’s live announcements, for the banner",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/v1/me/children": {
       "get": {
         "description": "For the parent app’s child switcher: one login per family, several children. Current pupils only - a withdrawn or graduated child is not offered. Empty for somebody who is nobody’s guardian.",
@@ -56420,6 +56583,110 @@
           }
         ],
         "summary": "Every school’s adoption health: one score, and the four components it is made of",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/announcements": {
+      "get": {
+        "operationId": "listAnnouncements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Announcement"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every announcement, live, scheduled, ended or withdrawn",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "publishAnnouncement",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnnouncement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Announcement"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Announce something to every school, now or from a moment, until a moment or withdrawn",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/announcements/{id}/withdraw": {
+      "post": {
+        "operationId": "withdrawAnnouncement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Announcement"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "End an announcement now. It stays in the list.",
         "tags": [
           "platform"
         ]

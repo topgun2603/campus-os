@@ -91,6 +91,8 @@ import { PlatformHomeScreen } from '../platform/PlatformHomeScreen.js';
 import { PlatformAuditScreen } from '../platform/PlatformAuditScreen.js';
 import { PlatformTeamScreen } from '../platform/PlatformTeamScreen.js';
 import { apiTeamSource } from '../platform/team.source.js';
+import { apiAnnouncementsSource, setBannerSource } from '../platform/announcements.source.js';
+import { PlatformAnnouncementsScreen } from '../platform/PlatformAnnouncementsScreen.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
 import { AdoptionScreen } from '../platform/AdoptionScreen.js';
@@ -1069,6 +1071,19 @@ const platformAuditRoute = createRoute({
   component: PlatformAudit,
 });
 
+// Announcements (S4-PLT-17): the platform writes them; every console's banner reads them.
+const announcementsSource = apiAnnouncementsSource(api);
+setBannerSource(announcementsSource);
+const announcementsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/announcements',
+  component: () => (
+    <Gated path="/platform/announcements">
+      <PlatformAnnouncementsScreen source={announcementsSource} />
+    </Gated>
+  ),
+});
+
 // The platform team (S4-PLT-15).
 const platformTeamSource = apiTeamSource(api);
 const platformTeamRoute = createRoute({
@@ -1328,6 +1343,7 @@ export const routeTree = rootRoute.addChildren([
   platformHomeRoute,
   platformAuditRoute,
   platformTeamRoute,
+  announcementsRoute,
   platformPlansRoute,
   attendanceRoute,
   auditRoute,

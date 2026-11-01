@@ -370,6 +370,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Audit trail', to: '/platform/audit', module: 'platform_tenants', icon: 'governance', hue: 'teal' },
       /* Who works on the platform and what each may do (S4-PLT-15). */
       { label: 'Platform team', to: '/platform/team', module: 'platform_tenants', icon: 'staff', hue: 'purple' },
+      /* Tell every school at once: a banner on their console (S4-PLT-17). */
+      { label: 'Announcements', to: '/platform/announcements', module: 'platform_tenants', icon: 'events', hue: 'amber' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
     ],
   },

@@ -37,6 +37,7 @@ const { PlatformHomeScreen, homeAlerts } = await import('../dist-test/platform/P
 const { PlatformAuditScreen, auditKind } = await import('../dist-test/platform/PlatformAuditScreen.js');
 const { PlatformTeamScreen } = await import('../dist-test/platform/PlatformTeamScreen.js');
 const { TeamError } = await import('../dist-test/platform/team.source.js');
+const { PlatformAnnouncementsScreen, announcementFromDraft } = await import('../dist-test/platform/PlatformAnnouncementsScreen.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
 
@@ -202,5 +203,49 @@ test('team: your own card has no actions; disabling needs a reason and sends it;
   assert.deepEqual(calls.at(-1), ['invite', { name: 'Arjun Pillai', email: 'arjun@x.example', roles: ['platform_operator'] }]);
   assert.equal(q('[data-part="invited-password"]').textContent, 'abcd-efgh-jkmn');
   void TeamError;
+  await act(async () => root.unmount());
+});
+
+test('announcements: a draft is checked, then published with only what was typed, and the list shows its state', async () => {
+  assert.equal(announcementFromDraft({ title: 'ab', body: 'Body', tone: 'info', starts: '', ends: '' }).problem, 'heading');
+  assert.equal(announcementFromDraft({ title: 'Title', body: '', tone: 'info', starts: '', ends: '' }).problem, 'body');
+  assert.equal(announcementFromDraft({ title: 'Title', body: 'Body', tone: 'info', starts: '2026-11-05T10:00', ends: '2026-11-04T10:00' }).problem, 'ends');
+  assert.deepEqual(announcementFromDraft({ title: ' Title ', body: 'Body', tone: 'maintenance', starts: '', ends: '' }).body, { title: 'Title', body: 'Body', tone: 'maintenance' });
+
+  let list = [];
+  const sent = [];
+  const source = {
+    live: async () => [],
+    list: async () => list,
+    create: async (body) => {
+      sent.push(body);
+      list = [{ id: 'n1', ...body, startsAt: '2026-11-01T00:00:00Z', endsAt: null, state: 'live', createdBy: 'Priya', createdAt: '2026-11-01T00:00:00Z' }];
+      return list[0];
+    },
+    withdraw: async () => list[0],
+  };
+  const container = window.document.createElement('div');
+  window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(h(TenantProvider, { value: tenant({ user: { id: 'op', name: 'Priya', roles: ['platform_operator'] } }) }, h(PlatformAnnouncementsScreen, { source })));
+  });
+  await settle();
+  const q = (sel) => container.querySelector(sel);
+  const type = async (el, v) => {
+    const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement : window.HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, v);
+      el.dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+  };
+  assert.ok(q('[data-part="none"]'));
+  await type(q('[data-field="title"]'), 'Maintenance on Sunday');
+  await type(q('[data-field="body"]'), 'The console is down 2 to 4 am.');
+  assert.match(q('[data-part="preview"]').textContent, /Maintenance on Sunday/);
+  await act(async () => q('[data-part="publish"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
+  await settle();
+  assert.deepEqual(sent, [{ title: 'Maintenance on Sunday', body: 'The console is down 2 to 4 am.', tone: 'info' }]);
+  assert.match(q('[data-announcement="n1"] [data-part="state"]').textContent, /Live/);
   await act(async () => root.unmount());
 });
