@@ -16,6 +16,7 @@ import {
 import { useStrings } from '../i18n/context.js';
 import type { LookupOption, SettingsSource } from '../settings/settings.source.js';
 import type { NewApplication } from './admissions.source.js';
+import { DateInput } from '../ui/index.js';
 
 /**
  * An application entered at the counter.
@@ -133,10 +134,9 @@ export function ApplicationForm({
               </Field>
 
               <Field label={t.admissions.dob}>
-                <Input
-                  type="date"
+                <DateInput
                   value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
+                  onChange={(v) => setDateOfBirth(v)}
                 />
               </Field>
 

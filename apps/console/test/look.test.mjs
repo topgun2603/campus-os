@@ -80,11 +80,12 @@ test('every nav section has its own icon, and a colour from the tint set', () =>
     assert.ok(ui.TINTS.includes(item.hue), `${item.label} has hue ${item.hue}`);
     icons.set(item.icon, [...(icons.get(item.icon) ?? []), item.label]);
   }
-  // The only icon two sections share is the add-on's spark (the school's
-  // add-on and the platform's switch for it), and the lifebuoy (support and
-  // the support desk) - the same thing seen from two sides.
+  // The only icons two sections share are the add-on's spark (the school's
+  // add-on and the platform's switch for it), the lifebuoy (support and the
+  // support desk), and the privacy shield (a school's data requests and the
+  // platform's queue of them) - the same thing seen from two sides.
   const shared = [...icons].filter(([, labels]) => labels.length > 1).map(([icon]) => icon).sort();
-  assert.deepEqual(shared, ['sparkle', 'support']);
+  assert.deepEqual(shared, ['privacy', 'sparkle', 'support']);
 });
 
 test('the rail paints each glyph with its section colour, by token', async () => {

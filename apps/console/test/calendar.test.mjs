@@ -473,8 +473,9 @@ test('editing sends the changed fields for that entry only; a cleared note is nu
   await click($('[data-entry="e1"] [data-action="edit-entry"]'));
   await settle();
   assert.equal($('#edit-title').value, 'Diwali');
-  assert.equal($('#edit-starts').value, '2026-11-08');
-  assert.equal($('#edit-ends').value, '2026-11-10');
+  // Shown as a person in India reads a date; what is sent stays YYYY-MM-DD.
+  assert.equal($('#edit-starts').value, '08/11/2026');
+  assert.equal($('#edit-ends').value, '10/11/2026');
   assert.equal($('#edit-campus'), null, 'the campus does not change');
   await type($('#edit-title'), 'Deepavali');
   await type($('#edit-note'), '');

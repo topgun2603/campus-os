@@ -36,6 +36,7 @@ import type {
   VehicleKind,
   VehicleView,
 } from './transport.source.js';
+import { DateInput } from '../ui/index.js';
 
 /**
  * /transport: routes with ordered stops, the fleet and its papers, crew, and
@@ -1236,13 +1237,13 @@ function VehicleForm({ source, onDone, onCancel }: { source: TransportSource; on
           <Input id="veh-capacity" inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
         </Field>
         <Field id="veh-fitness" label={t.transport.vehicles.papers.fitness}>
-          <Input id="veh-fitness" type="date" value={fitness} onChange={(e) => setFitness(e.target.value)} />
+          <DateInput id="veh-fitness" value={fitness} onChange={(v) => setFitness(v)} />
         </Field>
         <Field id="veh-permit" label={t.transport.vehicles.papers.permit}>
-          <Input id="veh-permit" type="date" value={permit} onChange={(e) => setPermit(e.target.value)} />
+          <DateInput id="veh-permit" value={permit} onChange={(v) => setPermit(v)} />
         </Field>
         <Field id="veh-insurance" label={t.transport.vehicles.papers.insurance}>
-          <Input id="veh-insurance" type="date" value={insurance} onChange={(e) => setInsurance(e.target.value)} />
+          <DateInput id="veh-insurance" value={insurance} onChange={(v) => setInsurance(v)} />
         </Field>
       </div>
       <ErrorLine id="vehicle-error" message={error} />
@@ -1395,7 +1396,7 @@ function CrewForm({ source, onDone, onCancel }: { source: TransportSource; onDon
             <Input id="crew-licence" value={licenceNo} maxLength={30} autoComplete="off" onChange={(e) => setLicenceNo(e.target.value)} />
           </Field>
           <Field id="crew-licence-expiry" label={t.transport.crew.licenceExpiresOn}>
-            <Input id="crew-licence-expiry" type="date" value={licenceExpiresOn} onChange={(e) => setLicenceExpiresOn(e.target.value)} />
+            <DateInput id="crew-licence-expiry" value={licenceExpiresOn} onChange={(v) => setLicenceExpiresOn(v)} />
           </Field>
         </div>
       ) : null}

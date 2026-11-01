@@ -18,6 +18,7 @@ import { cn } from '../lib/cn.js';
 import { useStrings } from '../i18n/context.js';
 import type { AcademicYearView, BankItem, NewExam } from './exams.source.js';
 import { DIFFICULTIES, difficultyLabel, type SignOffGate, type TaggedItem } from './studio.js';
+import { DateInput } from '../ui/index.js';
 
 /**
  * The studio's dialogs. Each one collects a decision and hands it back; the
@@ -126,10 +127,10 @@ export function ScheduleExamDialog({
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t.exams.startsOn}>
-              <Input type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} required name="starts-on" />
+              <DateInput value={startsOn} onChange={(v) => setStartsOn(v)} required name="starts-on" />
             </Field>
             <Field label={t.exams.endsOn}>
-              <Input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} required name="ends-on" />
+              <DateInput value={endsOn} onChange={(v) => setEndsOn(v)} required name="ends-on" />
             </Field>
           </div>
           {ordered ? null : <p className="m-0 text-meta text-destructive">{t.exams.endsBeforeStarts}</p>}
@@ -351,7 +352,7 @@ export function SignOffDialog({
           }}
         >
           <Field label={t.exams.sealedUntil} hint={t.exams.sealedHint}>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required name="sealed-until" />
+            <DateInput value={date} onChange={(v) => setDate(v)} required name="sealed-until" />
           </Field>
           {gate.clear ? null : (
             <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-meta text-muted-foreground" data-part="gate">

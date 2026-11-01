@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 191 items, 458 engineer-days
+Weeks 15-22 - 192 items, 459 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -546,4 +546,5 @@ Weeks 15-22 - 191 items, 458 engineer-days
 | `S4-PLT-19` | PLT | 2 | Feature flags per school, so a feature can reach a few schools first | S4-PLT-11 |
 | `S4-PLT-20` | PLT | 2 | DPDP data requests: a parent's download and erase requests with due dates, and the platform's queue of them | S4-PLT-11 |
 | `S4-PLT-21` | PLT | 2 | Billing for the platform: invoices per school per month at plan prices with GST, payments, overdue schools and a GST report | S4-PLT-11 |
+| `S4-WEB-45` | WEB | 1 | Every date, date-and-time, time and month field on shadcn, typable in the Indian order | S4-WEB-27 |
 | `S4-MOB-23` | MOB | 1 | The Learn app's pages stop at the floating bar: nothing scrolls behind it | S4-MOB-22 |

@@ -24,6 +24,7 @@ import type {
   TicketPriority,
   TicketView,
 } from './facilities.source.js';
+import { DateInput, TimeInput } from '../ui/index.js';
 
 /**
  * /facilities: the hostel's bed grid, maintenance jobs and bookable spaces
@@ -1862,16 +1863,16 @@ function BookForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="book-date">{t.facilities.spaces.dateLabel}</Label>
-          <Input id="book-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <DateInput id="book-date" value={date} onChange={(v) => setDate(v)} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="book-start">{t.facilities.spaces.startLabel}</Label>
-            <Input id="book-start" type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+            <TimeInput id="book-start" value={start} onChange={(v) => setStart(v)} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="book-end">{t.facilities.spaces.endLabel}</Label>
-            <Input id="book-end" type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
+            <TimeInput id="book-end" value={end} onChange={(v) => setEnd(v)} />
           </div>
         </div>
       </div>

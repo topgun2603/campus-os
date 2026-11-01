@@ -54,6 +54,7 @@ import {
 import type { EventForm, EventProblem } from './events.js';
 import { EventsError } from './events.source.js';
 import type { AudienceClass, CalendarEntry, EventsSnapshot, EventsSource, SchoolEvent } from './events.source.js';
+import { TimeInput } from '../ui/index.js';
 
 /**
  * /events: what the school puts on, for a campus, a class or a section, and the
@@ -978,11 +979,11 @@ function EventFormCard({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="event-starts-at">{t.events.form.startsAt}</Label>
-            <Input id="event-starts-at" type="time" value={form.startsAt} onChange={(e) => set('startsAt', e.target.value)} />
+            <TimeInput id="event-starts-at" value={form.startsAt} onChange={(v) => set('startsAt', v)} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="event-ends-at">{t.events.form.endsAt}</Label>
-            <Input id="event-ends-at" type="time" value={form.endsAt} onChange={(e) => set('endsAt', e.target.value)} />
+            <TimeInput id="event-ends-at" value={form.endsAt} onChange={(v) => set('endsAt', v)} />
             <span className="text-meta text-muted-foreground">{t.events.form.timesHint}</span>
           </div>
         </div>

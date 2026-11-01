@@ -13,6 +13,7 @@ import { Icon } from '../shell/icons.js';
 import type { IconName } from '../shell/icons.js';
 import { cn } from '../lib/cn.js';
 import { day } from './PlatformTenantsScreen.js';
+import { DateTimeInput } from '../ui/index.js';
 
 /**
  * The platform's Claude add-on switch, /platform/claude-addon (S4-WEB-12).
@@ -547,11 +548,10 @@ function Detail({
           })}
         </div>
         <Field label={t.platformAddon.fromLabel} hint={t.platformAddon.fromHint}>
-          <Input
-            type="datetime-local"
+          <DateTimeInput
             value={draft.effectiveFrom}
             data-field="from"
-            onChange={(e) => setDraft((d) => ({ ...d, effectiveFrom: e.target.value }))}
+            onChange={(v) => setDraft((d) => ({ ...d, effectiveFrom: v }))}
           />
         </Field>
         <Field label={t.platformAddon.reasonLabel}>

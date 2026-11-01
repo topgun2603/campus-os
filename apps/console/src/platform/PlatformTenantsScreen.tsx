@@ -16,6 +16,7 @@ import { PlansError } from './plans.source.js';
 import type { AssignPlan, CreatePlan, Plan, PlansSource, TenantOverview, TenantRow, UpdatePlan } from './plans.source.js';
 import { ImpersonationError } from './impersonation.source.js';
 import type { ActingAsSession, ImpersonationSource, StartActingAs } from './impersonation.source.js';
+import { DateTimeInput } from '../ui/index.js';
 
 /**
  * Schools, plans and MRR (S4-PLT-01, on S4-API-07).
@@ -1150,7 +1151,7 @@ function AssignForm({
           />
         </div>
         <Field label={t.platformTenants.fromLabel} hint={t.platformTenants.fromHint}>
-          <Input type="datetime-local" value={draft.effectiveFrom} data-field="from" onChange={set('effectiveFrom')} />
+          <DateTimeInput value={draft.effectiveFrom} data-field="from" onChange={(v) => set('effectiveFrom')({ target: { value: v } })} />
         </Field>
       </div>
       <Field label={t.platformTenants.reasonLabel}>

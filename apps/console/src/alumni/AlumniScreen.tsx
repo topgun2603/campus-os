@@ -37,6 +37,7 @@ import type {
   RegisterSnapshot,
   RegistrationView,
 } from './alumni.source.js';
+import { DateInput } from '../ui/index.js';
 
 /**
  * /alumni: campaigns, donations with 80G receipts, the opt-in alumni register
@@ -984,10 +985,10 @@ function CampaignForm({
           </select>
         </Field>
         <Field id="campaign-starts" label={g.startsOn}>
-          <Input id="campaign-starts" type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
+          <DateInput id="campaign-starts" value={startsOn} onChange={(v) => setStartsOn(v)} />
         </Field>
         <Field id="campaign-ends" label={g.endsOn}>
-          <Input id="campaign-ends" type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+          <DateInput id="campaign-ends" value={endsOn} onChange={(v) => setEndsOn(v)} />
         </Field>
       </div>
       <Field id="campaign-purpose" label={g.purpose}>
@@ -1115,10 +1116,10 @@ function RegistrationCard({
             <Input id="reg-number" value={draft.registrationNo} maxLength={50} onChange={set('registrationNo')} />
           </Field>
           <Field id="reg-from" label={r.validFrom}>
-            <Input id="reg-from" type="date" value={draft.validFrom} onChange={set('validFrom')} />
+            <DateInput id="reg-from" value={draft.validFrom} onChange={(v) => set('validFrom')({ target: { value: v } })} />
           </Field>
           <Field id="reg-until" label={r.validUntil}>
-            <Input id="reg-until" type="date" value={draft.validUntil} onChange={set('validUntil')} />
+            <DateInput id="reg-until" value={draft.validUntil} onChange={(v) => set('validUntil')({ target: { value: v } })} />
           </Field>
           <ErrorLine id="registration-error" message={error} />
           <div className="flex gap-2">
@@ -1427,7 +1428,7 @@ function AlumnusRow({
               </select>
             </Field>
             <Field id={`gb-day-${alumnus.id}`} label={reg.giveBack.happenedOn}>
-              <Input id={`gb-day-${alumnus.id}`} type="date" value={day} max={todayInIndia()} onChange={(e) => setDay(e.target.value)} />
+              <DateInput id={`gb-day-${alumnus.id}`} value={day} max={todayInIndia()} onChange={(v) => setDay(v)} />
             </Field>
           </div>
           <Field id={`gb-note-${alumnus.id}`} label={reg.giveBack.note}>

@@ -447,6 +447,106 @@ const PATHS = {
       <path d="M3.4 12.4h4l2.2-5 4 10 2.4-5h4.6" />
     </>
   ),
+
+  /* The platform's own front door: a house, not the school's dashboard panels. */
+  home: (
+    <>
+      <path d="M3.8 11 12 4.2l8.2 6.8" />
+      <path d="M5.8 9.6v9.2a1.4 1.4 0 0 0 1.4 1.4h9.6a1.4 1.4 0 0 0 1.4-1.4V9.6" />
+      <path d="M10 20.2v-5.4h4v5.4" />
+    </>
+  ),
+
+  /* A school building with a flag: one school among many, for the platform. */
+  school: (
+    <>
+      <path d="M3.6 20.4h16.8" />
+      <path d="M5.4 20.4V11l6.6-3.8 6.6 3.8v9.4" />
+      <path d="M12 7.2V3.4l3.2 1.3-3.2 1.3" />
+      <path d="M10 20.4v-4.2h4v4.2" />
+      <path d="M8.2 12.6h.01M15.8 12.6h.01" strokeWidth="2.4" />
+    </>
+  ),
+
+  /* A bill with a rupee: what the platform charges a school. */
+  billing: (
+    <>
+      <path d="M6 3.6h12v16.8l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4Z" />
+      <path d="M9.4 8.2h5.2M9.4 10.6h5.2M11.4 8.2c1.8 0 1.8 4.6-1.8 4.6l4 3.6" />
+    </>
+  ),
+
+  /* A flag on a pole: a feature switched on for some schools. */
+  flag: (
+    <>
+      <path d="M5.4 20.6V3.8" />
+      <path d="M5.4 4.4h11.4l-2.4 3.8 2.4 3.8H5.4" />
+    </>
+  ),
+
+  /* A shield with a keyhole: a person's data, asked about under the law. */
+  privacy: (
+    <>
+      <path d="M12 3.4 5 6v5.6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6Z" />
+      <circle cx="12" cy="11" r="1.8" />
+      <path d="M12 12.8v3" />
+    </>
+  ),
+
+  /* A plug: what the deployment is connected to. */
+  plug: (
+    <>
+      <path d="M9 3.6v4.2M15 3.6v4.2" />
+      <path d="M6.6 7.8h10.8v3.4a5.4 5.4 0 0 1-10.8 0Z" />
+      <path d="M12 16.6v3.8" />
+    </>
+  ),
+
+  /* A monitor with a heartbeat: how the platform itself is doing. */
+  pulse: (
+    <>
+      <rect x="3.4" y="4.4" width="17.2" height="12" rx="2" />
+      <path d="M6.6 10.6h2.6l1.4-2.6 2.4 5.2 1.4-2.6h3" />
+      <path d="M9 20h6" />
+    </>
+  ),
+
+  /* A magnifier over lines: reading back what was done. */
+  trail: (
+    <>
+      <path d="M4 5.6h10M4 9.6h7M4 13.6h5" />
+      <circle cx="15.6" cy="14.4" r="3.4" />
+      <path d="m18.2 17 2.4 2.4" />
+    </>
+  ),
+
+  /* Two people: the platform's own team. */
+  team: (
+    <>
+      <circle cx="9" cy="8.6" r="3" />
+      <path d="M3.6 19.4c.6-3 2.8-4.6 5.4-4.6s4.8 1.6 5.4 4.6" />
+      <circle cx="16.6" cy="9.6" r="2.4" />
+      <path d="M15.8 14.8c2.4-.2 4.2 1.2 4.8 3.8" />
+    </>
+  ),
+
+  /* A megaphone: telling every school at once. */
+  megaphone: (
+    <>
+      <path d="M4 10.2v3.6a1.2 1.2 0 0 0 1.2 1.2H7l8.6 4V5L7 9H5.2A1.2 1.2 0 0 0 4 10.2Z" />
+      <path d="M7.4 15l1 4.4" />
+      <path d="M18.6 9.6a3.4 3.4 0 0 1 0 4.8" />
+    </>
+  ),
+
+  /* A rising line on a chart: how much Claude the schools use. */
+  usage: (
+    <>
+      <path d="M4 4v16h16" />
+      <path d="m7.4 15.2 3.6-4 2.8 2.6 5-6" />
+      <path d="M15.4 7.8h3.4v3.4" />
+    </>
+  ),
 } as const;
 
 /**

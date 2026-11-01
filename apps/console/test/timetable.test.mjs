@@ -455,7 +455,7 @@ test('covers: the day’s covers are asked for the campus and the day, with thei
   await unmount();
 });
 
-test('covers: none that day says so; a day that does not exist is refused before a request', async () => {
+test('covers: none that day says so; a day that does not exist sends no request', async () => {
   const source = fakeSource({ covers: [] });
   const { $, unmount } = await mount(source, { modules: WRITER });
   assert.equal($('[data-part="no-covers"]').textContent, t.timetable.noCovers);
@@ -466,7 +466,8 @@ test('covers: none that day says so; a day that does not exist is refused before
     setValue.call(day, '2026-02-30');
     day.dispatchEvent(new window.Event('input', { bubbles: true }));
   });
-  assert.equal($('[data-part="bad-day"]').textContent, t.timetable.coverBadDate);
+  // The date field never hands the screen a day that does not exist, so it
+  // stays on the day it had and asks for nothing.
   assert.equal(source.calls.covers.length, before, 'no request for a day that is not');
   await unmount();
 });

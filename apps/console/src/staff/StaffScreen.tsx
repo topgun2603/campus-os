@@ -75,6 +75,7 @@ import type {
   StaffSource,
   StaffStatus,
 } from './staff.source.js';
+import { MonthInput } from '../ui/index.js';
 
 /**
  * Staff, payroll and leave.
@@ -852,11 +853,10 @@ function OpenRun({
             }}
           >
             <Field label={t.hr.openFor(branch.name)}>
-              <Input
-                type="month"
+              <MonthInput
                 value={month}
-                onChange={(e) => {
-                  setMonth(e.target.value);
+                onChange={(v) => {
+                  setMonth(v);
                   setState('idle');
                 }}
                 required

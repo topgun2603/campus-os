@@ -16,6 +16,7 @@ import type {
   CycleSummary,
   EvidenceItem,
 } from './appraisal.source.js';
+import { DateInput } from '../ui/index.js';
 
 /**
  * /appraisal: teacher appraisal (S4-WEB-07), the console's half of S4-API-08.
@@ -445,11 +446,11 @@ function OpenForm({
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="open-from">{t.appraisal.opening.from}</Label>
-          <Input id="open-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <DateInput id="open-from" value={from} onChange={(v) => setFrom(v)} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="open-to">{t.appraisal.opening.to}</Label>
-          <Input id="open-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <DateInput id="open-to" value={to} onChange={(v) => setTo(v)} />
         </div>
       </div>
       <ErrorLine id="open-error" message={error} />

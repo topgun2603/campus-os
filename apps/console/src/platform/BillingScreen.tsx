@@ -12,6 +12,7 @@ import type { IconName } from '../shell/icons.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
 import { day, rupees } from './PlatformTenantsScreen.js';
+import { MonthInput } from '../ui/index.js';
 
 /**
  * The platform's billing (owner, 2026-11-01, S4-PLT-21): invoices for a
@@ -200,7 +201,7 @@ export function BillingScreen({ source }: { source: BillingSource }) {
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-3 shadow-[0_8px_24px_-20px_rgba(15,23,42,0.5)]">
         <label className="flex flex-col gap-1 text-meta font-semibold text-muted-foreground">
           {b.runMonth}
-          <Input type="month" className="w-44" value={runMonth} data-field="run-month" onChange={(e) => setRunMonth(e.target.value)} />
+          <MonthInput className="w-44" value={runMonth} data-field="run-month" onChange={(v) => setRunMonth(v)} />
         </label>
         <Button disabled={running || !runMonth} data-part="run" onClick={() => void runIt()}>
           {running ? b.running : b.run}

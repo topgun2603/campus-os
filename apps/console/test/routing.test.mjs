@@ -65,7 +65,10 @@ test('every link in the nav rail resolves to a route', async () => {
   // Forty-two since Marketplace joined it (S4-WEB-16).
   // Forty-four since Reported courses and Creator payouts joined it (S4-WEB-17).
   // Forty-five since White-label brands joined the Learn marketplace (S4-PLT-08).
-  assert.equal(NAV_PATHS.length, 45,'every destination in the rail');
+  // Fifty-seven since the platform admin (owner, 2026-11-01): Plans, Claude usage,
+  // Home, Billing, Audit trail, Platform team, Announcements, Feature flags, Data
+  // requests (and the school's own), Integrations and System health.
+  assert.equal(NAV_PATHS.length, 57, 'every destination in the rail');
   for (const path of NAV_PATHS) {
     const html = await at(path);
     assert.ok(!html.includes('No such page'), `${path} has no route`);

@@ -9,6 +9,7 @@ import { cn } from '../lib/cn.js';
 import { day } from './PlatformTenantsScreen.js';
 import { AnnouncementsError } from './announcements.source.js';
 import type { Announcement, AnnouncementsSource, CreateAnnouncement } from './announcements.source.js';
+import { DateTimeInput } from '../ui/index.js';
 
 /**
  * Announcements to every school (owner, 2026-11-01, S4-PLT-17): write one
@@ -149,10 +150,10 @@ export function PlatformAnnouncementsScreen({ source }: PlatformAnnouncementsScr
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={a.starts} hint={a.startsHint}>
-              <Input type="datetime-local" value={draft.starts} data-field="starts" onChange={(e) => setDraft((d) => ({ ...d, starts: e.target.value }))} />
+              <DateTimeInput value={draft.starts} data-field="starts" onChange={(v) => setDraft((d) => ({ ...d, starts: v }))} />
             </Field>
             <Field label={a.ends} hint={a.endsHint}>
-              <Input type="datetime-local" value={draft.ends} data-field="ends" onChange={(e) => setDraft((d) => ({ ...d, ends: e.target.value }))} />
+              <DateTimeInput value={draft.ends} data-field="ends" onChange={(v) => setDraft((d) => ({ ...d, ends: v }))} />
             </Field>
           </div>
           {refused ? (

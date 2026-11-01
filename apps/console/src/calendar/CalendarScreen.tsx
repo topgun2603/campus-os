@@ -11,6 +11,7 @@ import { KINDS, byMonth, dayLabel, daysBetween, formProblem, monthLabel } from '
 import type { FormProblem } from './calendar.js';
 import { CalendarError } from './calendar.source.js';
 import type { CalendarEntry, CalendarKind, CalendarSource, SchoolCalendar } from './calendar.source.js';
+import { DateInput } from '../ui/index.js';
 
 /**
  * /calendar: the school's holidays, closures, exam days and events (S3-WEB-11).
@@ -626,23 +627,21 @@ function EntryForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-starts`}>{t.calendar.startsOn}</Label>
-          <Input
+          <DateInput
             id={`${idPrefix}-starts`}
-            type="date"
             value={values.startsOn}
             aria-invalid={touched && problem === 'start' ? true : undefined}
-            onChange={(e) => set('startsOn', e.target.value)}
+            onChange={(v) => set('startsOn', v)}
           />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-ends`}>{t.calendar.endsOn}</Label>
-          <Input
+          <DateInput
             id={`${idPrefix}-ends`}
-            type="date"
             value={values.endsOn}
             aria-describedby={`${idPrefix}-ends-hint`}
             aria-invalid={touched && (problem === 'end' || problem === 'order' || problem === 'span') ? true : undefined}
-            onChange={(e) => set('endsOn', e.target.value)}
+            onChange={(v) => set('endsOn', v)}
           />
           <p id={`${idPrefix}-ends-hint`} className="m-0 text-meta text-muted-foreground">
             {t.calendar.endsHint}

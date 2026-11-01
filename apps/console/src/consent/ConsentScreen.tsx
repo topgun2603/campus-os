@@ -16,6 +16,7 @@ import type {
   ConsentSource,
   PupilConsent,
 } from './consent.source.js';
+import { DateInput } from '../ui/index.js';
 
 /**
  * /consent: which pupils the school still lacks consent for, a pupil's
@@ -665,7 +666,7 @@ function GrantForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="grant-date">{t.consent.date}</Label>
-          <Input id="grant-date" type="date" value={date} max={todayOf()} onChange={(e) => setDate(e.target.value)} />
+          <DateInput id="grant-date" value={date} max={todayOf()} onChange={(v) => setDate(v)} />
           <span className="text-meta text-muted-foreground">{t.consent.dateHint}</span>
         </div>
       </div>

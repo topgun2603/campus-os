@@ -21,6 +21,7 @@ import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { StaffError } from './staff.source.js';
 import type { StaffMember, StaffSource, StaffStatus } from './staff.source.js';
+import { DateInput } from '../ui/index.js';
 
 /**
  * The three things a register row can have done to it (S4-WEB-25): the add
@@ -191,7 +192,7 @@ export function StaffSheet({
               <Input value={form.phone} onChange={set('phone')} inputMode="tel" maxLength={32} />
             </Field>
             <Field label={t.hr.fldJoined}>
-              <Input type="date" value={form.joinedOn} onChange={set('joinedOn')} required />
+              <DateInput value={form.joinedOn} onChange={(v) => setForm((f) => ({ ...f, joinedOn: v }))} required />
             </Field>
           </div>
           <Field label={t.hr.fldEmail}>
@@ -292,7 +293,7 @@ export function MarkStatusDialog({
           </Field>
           {status === 'left' ? (
             <Field label={t.hr.markLeftOn}>
-              <Input type="date" value={leftOn} onChange={(e) => setLeftOn(e.target.value)} required />
+              <DateInput value={leftOn} onChange={(v) => setLeftOn(v)} required />
             </Field>
           ) : null}
           {status !== 'active' ? (

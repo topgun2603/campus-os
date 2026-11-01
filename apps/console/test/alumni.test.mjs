@@ -636,7 +636,7 @@ test('register: withdrawing consent, opting out and recording give-back send wha
   assert.equal(source.calls.optOut[0][0], 'a-2');
   await click($('[data-alumnus="a-1"] [data-action="give-back-open"]'));
   await settleMotion();
-  await type($('[data-alumnus="a-1"] [data-form="give-back"] input:not([type="date"])'), 'Spoke to grade 12');
+  await type($('[data-alumnus="a-1"] [data-form="give-back"] input:not([id^="gb-day"])'), 'Spoke to grade 12');
   await submit($('[data-alumnus="a-1"] [data-form="give-back"]'));
   await settle();
   assert.equal(source.calls.giveBack[0][1].kind, 'career_talk');

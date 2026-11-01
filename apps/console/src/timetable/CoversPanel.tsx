@@ -6,6 +6,7 @@ import type { Strings } from '../i18n/strings.js';
 import { dayName, todayIso, weekdayOf } from './timetable.js';
 import { ease, failureText } from './shared.js';
 import type { Substitution, SubstituteRanking, TimetableSource } from './timetable.source.js';
+import { DateInput } from '../ui/index.js';
 
 type Tone = 'highRisk' | 'paid' | 'skipped';
 const STATUS_TONE: Record<Substitution['status'], Tone> = {
@@ -80,12 +81,11 @@ export function CoversPanel({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="tt-cover-day">{t.timetable.coversDate}</Label>
-          <Input
+          <DateInput
             id="tt-cover-day"
-            type="date"
             value={day}
             aria-invalid={valid ? undefined : true}
-            onChange={(e) => setDay(e.target.value)}
+            onChange={(v) => setDay(v)}
           />
         </div>
       </div>

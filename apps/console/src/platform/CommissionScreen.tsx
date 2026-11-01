@@ -31,6 +31,7 @@ import type {
   ProposeCommissionRate,
   SellerKind,
 } from './commission.source.js';
+import { DateTimeInput } from '../ui/index.js';
 
 /**
  * The network commission (S2-PAY-16, ADR-0015), and every rule beyond the
@@ -543,12 +544,12 @@ function ProposeForm({
           <Input value={draft.account} maxLength={120} data-field="account" onChange={set('account')} />
         </Field>
         <Field label={t.commission.startLabel} hint={t.commission.startHint}>
-          <Input type="datetime-local" value={draft.effectiveFrom} data-field="start" onChange={set('effectiveFrom')} />
+          <DateTimeInput value={draft.effectiveFrom} data-field="start" onChange={(v) => set('effectiveFrom')({ target: { value: v } })} />
         </Field>
         {scope !== 'default' ? (
           <>
             <Field label={t.commission.endLabel} hint={t.commission.endHint}>
-              <Input type="datetime-local" value={draft.effectiveTo ?? ''} data-field="end" onChange={set('effectiveTo')} />
+              <DateTimeInput value={draft.effectiveTo ?? ''} data-field="end" onChange={(v) => set('effectiveTo')({ target: { value: v } })} />
             </Field>
             <Field label={t.commission.promoLabel}>
               <Input value={draft.promoLabel ?? ''} maxLength={80} data-field="promo" onChange={set('promoLabel')} />
@@ -625,7 +626,7 @@ function PreviewCard({ source, t }: { source: CommissionSource; t: Strings }) {
           />
         </div>
         <Field label={t.commission.previewAt} hint={t.commission.previewAtHint}>
-          <Input type="datetime-local" value={at} data-field="preview-at" onChange={(e) => setAt(e.target.value)} />
+          <DateTimeInput value={at} data-field="preview-at" onChange={(v) => setAt(v)} />
         </Field>
       </div>
       {failed ? (

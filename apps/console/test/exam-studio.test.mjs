@@ -861,7 +861,8 @@ test('the HODâ€™s sign-off lists what stands in the way and shows the databaseâ€
   await click(q('[data-action="sign-off"]'));
   await quiet();
   const signing = dialog('sign-off');
-  assert.equal(signing.querySelector('input[name="sealed-until"]').value, '2026-11-18', 'the exam date by default');
+  // Shown as a person in India reads a date; the value sent is still 2026-11-18.
+  assert.equal(signing.querySelector('input[name="sealed-until"]').value, '18/11/2026', 'the exam date by default');
   const gate = signing.querySelector('[data-part="gate"]').textContent;
   assert.match(gate, /1 bank question not yet approved/);
   assert.match(gate, /7 marks short of the blueprint/);

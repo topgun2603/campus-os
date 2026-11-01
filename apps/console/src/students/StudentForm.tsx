@@ -19,6 +19,7 @@ import { readableSize, shrinkPhoto } from './photo.js';
 import { usePhotoSrc } from './photo-src.js';
 import type { ClassOption, StudentDraft, StudentRecord } from './students.source.js';
 import type { LookupOption, SettingsSource } from '../settings/settings.source.js';
+import { DateInput } from '../ui/index.js';
 
 /**
  * Admitting a student, and correcting one.
@@ -321,10 +322,9 @@ export function StudentForm({
             ) : null}
 
             <Field label={t.students.fieldDob}>
-              <Input
-                type="date"
+              <DateInput
                 value={dateOfBirth}
-                onChange={(e) => setDateOfBirth(e.target.value)}
+                onChange={(v) => setDateOfBirth(v)}
               />
             </Field>
 

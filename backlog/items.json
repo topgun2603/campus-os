@@ -5613,6 +5613,17 @@
       "notes": "Invoices worked out from plans and enrolled students; collecting through Razorpay waits on S4-PAY-05 (the owner's keys)."
     },
     {
+      "id": "S4-WEB-45",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Every date, date-and-time, time and month field on shadcn, typable in the Indian order",
+      "deps": [
+        "S4-WEB-27"
+      ],
+      "notes": "Owner, 2026-11-01: 'some of the date pickers are not shadcn'. 38 native inputs across 18 screens become DateInput, DateTimeInput, TimeInput and MonthInput: the design system's Input, typable (DD/MM/YYYY, 24-hour time, or ISO), with the shadcn Calendar, a time list or a month grid in a Popover. Values are the strings the native inputs gave. The platform admin's rail entries get glyphs of their own."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",

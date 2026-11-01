@@ -340,7 +340,7 @@ export const NAV: readonly NavGroup[] = [
        */
       { label: 'Consent', to: '/consent', module: 'consent', icon: 'consent', hue: 'green' },
       /* Parents' requests to see, correct or erase a child's data (S4-PLT-20). */
-      { label: 'Data requests', to: '/data-requests', module: 'consent', icon: 'review', hue: 'teal' },
+      { label: 'Data requests', to: '/data-requests', module: 'consent', icon: 'privacy', hue: 'teal' },
       /* The school's Claude model and monthly cap (S4-WEB-12), on its own claude_addon cell. */
       { label: 'Claude add-on', to: '/settings/claude', module: 'claude_addon', icon: 'sparkle', hue: 'rose' },
       /* Ask the platform for help (S4-PLT-02), on the school's own `support` cell. */
@@ -358,31 +358,31 @@ export const NAV: readonly NavGroup[] = [
        * all. The API stays the boundary; this only stops the rail lying.
        */
       /* The platform home (S4-PLT-13): what needs the operator, first. */
-      { label: 'Home', to: '/platform/home', module: 'platform_tenants', icon: 'dashboard', hue: 'blue' },
-      { label: 'Schools', to: '/platform/tenants', module: 'platform_tenants', icon: 'admissions', hue: 'blue' },
+      { label: 'Home', to: '/platform/home', module: 'platform_tenants', icon: 'home', hue: 'blue' },
+      { label: 'Schools', to: '/platform/tenants', module: 'platform_tenants', icon: 'school', hue: 'blue' },
       /* Plans on a page of their own (owner, 2026-11-01): the schools list grows, and the plans should not sit under it. */
       /* Invoices, payments, overdue schools and GST (S4-PLT-21). */
-      { label: 'Billing', to: '/platform/billing', module: 'platform_tenants', icon: 'invoices', hue: 'green' },
+      { label: 'Billing', to: '/platform/billing', module: 'platform_tenants', icon: 'billing', hue: 'green' },
       { label: 'Plans', to: '/platform/plans', module: 'platform_tenants', icon: 'plans', hue: 'purple' },
       /* The Claude add-on switch per school (S4-WEB-12), on its own platform_ai_addon cell. */
       { label: 'Claude add-on switch', to: '/platform/claude-addon', module: 'platform_ai_addon', icon: 'sparkle', hue: 'purple' },
       /* Claude usage and insights across the schools (owner, 2026-11-01). */
-      { label: 'Claude usage', to: '/platform/claude-usage', module: 'platform_ai_addon', icon: 'analytics', hue: 'purple' },
+      { label: 'Claude usage', to: '/platform/claude-usage', module: 'platform_ai_addon', icon: 'usage', hue: 'purple' },
       /* The support desk and adoption health (S4-PLT-02), each on its own cell. */
       { label: 'Support desk', to: '/platform/support', module: 'platform_support', icon: 'support', hue: 'teal' },
       /* Everything the platform did, by whom and why (S4-PLT-14). */
-      { label: 'Audit trail', to: '/platform/audit', module: 'platform_tenants', icon: 'governance', hue: 'teal' },
+      { label: 'Audit trail', to: '/platform/audit', module: 'platform_tenants', icon: 'trail', hue: 'teal' },
       /* Who works on the platform and what each may do (S4-PLT-15). */
-      { label: 'Platform team', to: '/platform/team', module: 'platform_tenants', icon: 'staff', hue: 'purple' },
+      { label: 'Platform team', to: '/platform/team', module: 'platform_tenants', icon: 'team', hue: 'purple' },
       /* Tell every school at once: a banner on their console (S4-PLT-17). */
-      { label: 'Announcements', to: '/platform/announcements', module: 'platform_tenants', icon: 'events', hue: 'amber' },
+      { label: 'Announcements', to: '/platform/announcements', module: 'platform_tenants', icon: 'megaphone', hue: 'amber' },
       /* What the deployment is connected to, and how it is doing (S4-PLT-16, S4-PLT-18). */
       /* A new feature to a few schools first (S4-PLT-19). */
-      { label: 'Feature flags', to: '/platform/flags', module: 'platform_tenants', icon: 'sparkle', hue: 'purple' },
+      { label: 'Feature flags', to: '/platform/flags', module: 'platform_tenants', icon: 'flag', hue: 'purple' },
       /* Every school's DPDP data requests, overdue first (S4-PLT-20). */
-      { label: 'Data requests', to: '/platform/data-requests', module: 'platform_tenants', icon: 'consent', hue: 'rose' },
-      { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'settings', hue: 'teal' },
-      { label: 'System health', to: '/platform/system', module: 'platform_tenants', icon: 'health', hue: 'green' },
+      { label: 'Data requests', to: '/platform/data-requests', module: 'platform_tenants', icon: 'privacy', hue: 'rose' },
+      { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'plug', hue: 'teal' },
+      { label: 'System health', to: '/platform/system', module: 'platform_tenants', icon: 'pulse', hue: 'green' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
     ],
   },

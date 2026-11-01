@@ -113,3 +113,4 @@ export { Calendar, dayToDate, dateToDay } from './calendar.js';
 export type { DayButtonProps } from './calendar.js';
 export { Popover } from './popover.js';
 export { DatePicker } from './date-picker.js';
+export { DateInput, DateTimeInput, MonthInput, TimeInput, parseDateTime, parseDay, parseMonth, parseTime } from './date-inputs.js';
