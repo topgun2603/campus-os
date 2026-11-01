@@ -9,6 +9,7 @@ export type CreatedSchool = components['schemas']['CreatedSchool'];
 export type SchoolProfile = components['schemas']['SchoolProfile'];
 export type SetSchoolStatus = components['schemas']['SetSchoolStatus'];
 export type SchoolState = components['schemas']['SchoolState'];
+export type PlatformAuditEntry = components['schemas']['PlatformAuditEntry'];
 
 export interface SchoolsSource {
   open(body: CreateSchool): Promise<CreatedSchool>;
@@ -16,6 +17,8 @@ export interface SchoolsSource {
   setStatus(id: string, body: SetSchoolStatus): Promise<SchoolProfile>;
   /** Every school's status and trial, for the platform home. Optional: the forms do not need it. */
   states?(): Promise<SchoolState[]>;
+  /** What the platform did (S4-PLT-14). */
+  audit?(days: number, signIns: boolean): Promise<PlatformAuditEntry[]>;
 }
 
 /** 0 is "never reached the server"; 400 a field the API refused; 409 a taken address or an unchanged status. */
@@ -52,6 +55,13 @@ export function apiSchoolsSource(client: ApiClient): SchoolsSource {
     async profile(id) {
       const { data, error, response } = await reach(() =>
         client.GET('/v1/platform/schools/{id}/profile', { params: { path: { id } } }),
+      );
+      if (!response.ok || !data) throw parse(response.status, error);
+      return data;
+    },
+    async audit(days, signIns) {
+      const { data, error, response } = await reach(() =>
+        client.GET('/v1/platform/schools/audit', { params: { query: { days: String(days), signIns: String(signIns) } } }),
       );
       if (!response.ok || !data) throw parse(response.status, error);
       return data;

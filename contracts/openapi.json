@@ -24411,6 +24411,61 @@
         ],
         "type": "object"
       },
+      "PlatformAuditEntry": {
+        "properties": {
+          "action": {
+            "example": "school.suspended",
+            "type": "string"
+          },
+          "actor": {
+            "description": "Who did it, as they were called then.",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "schoolName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "trail": {
+            "description": "Whose trail it is recorded in.",
+            "enum": [
+              "platform",
+              "school"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "action",
+          "summary",
+          "reason",
+          "actor",
+          "trail",
+          "schoolId",
+          "schoolName"
+        ],
+        "type": "object"
+      },
       "PlatformCreatorPayout": {
         "properties": {
           "commissionPaise": {
@@ -58798,6 +58853,57 @@
           }
         ],
         "summary": "Open a school: its address, campus, standard roles, lists and its principal, on a plan and a trial",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/audit": {
+      "get": {
+        "description": "The platform’s own trail and, from each school’s, what an operator did there; newest first, at most 500. days is 1 to 365 (default 30); signIns=true adds sign-ins.",
+        "operationId": "listPlatformAudit",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "signIns",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformAuditEntry"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What the platform did: plans, openings, suspensions, Claude switches, act-as sessions, roles",
         "tags": [
           "platform"
         ]

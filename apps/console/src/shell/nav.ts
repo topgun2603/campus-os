@@ -366,6 +366,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Claude usage', to: '/platform/claude-usage', module: 'platform_ai_addon', icon: 'analytics', hue: 'purple' },
       /* The support desk and adoption health (S4-PLT-02), each on its own cell. */
       { label: 'Support desk', to: '/platform/support', module: 'platform_support', icon: 'support', hue: 'teal' },
+      /* Everything the platform did, by whom and why (S4-PLT-14). */
+      { label: 'Audit trail', to: '/platform/audit', module: 'platform_tenants', icon: 'governance', hue: 'teal' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
     ],
   },

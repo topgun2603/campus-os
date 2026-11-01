@@ -136,3 +136,16 @@ export class SchoolState {
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
   @ApiProperty({ nullable: true, type: String, format: 'date-time' }) trialEndsAt!: string | null;
 }
+
+/** One thing the platform did, from its own trail or a school's (S4-PLT-14). */
+export class PlatformAuditEntry {
+  @ApiProperty() id!: string;
+  @ApiProperty({ format: 'date-time' }) at!: string;
+  @ApiProperty({ example: 'school.suspended' }) action!: string;
+  @ApiProperty() summary!: string;
+  @ApiProperty({ nullable: true, type: String }) reason!: string | null;
+  @ApiProperty({ description: 'Who did it, as they were called then.' }) actor!: string;
+  @ApiProperty({ enum: ['platform', 'school'], description: 'Whose trail it is recorded in.' }) trail!: 'platform' | 'school';
+  @ApiProperty({ nullable: true, type: String, format: 'uuid' }) schoolId!: string | null;
+  @ApiProperty({ nullable: true, type: String }) schoolName!: string | null;
+}

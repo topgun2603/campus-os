@@ -88,6 +88,7 @@ import { apiClaudeUsageSource } from '../platform/usage.source.js';
 import { apiSchoolsSource } from '../platform/schools.source.js';
 import { SchoolDetailScreen } from '../platform/SchoolDetailScreen.js';
 import { PlatformHomeScreen } from '../platform/PlatformHomeScreen.js';
+import { PlatformAuditScreen } from '../platform/PlatformAuditScreen.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
 import { AdoptionScreen } from '../platform/AdoptionScreen.js';
@@ -1047,6 +1048,25 @@ const platformHomeRoute = createRoute({
   component: PlatformHome,
 });
 
+// The platform's audit trail (S4-PLT-14).
+function PlatformAudit() {
+  const navigate = useNavigate();
+  return (
+    <Gated path="/platform/audit">
+      <PlatformAuditScreen
+        schools={schoolsSource}
+        onSchool={(schoolId) => void navigate({ to: '/platform/schools/$schoolId', params: { schoolId } })}
+      />
+    </Gated>
+  );
+}
+
+const platformAuditRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/audit',
+  component: PlatformAudit,
+});
+
 const schoolPageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/platform/schools/$schoolId',
@@ -1292,6 +1312,7 @@ export const routeTree = rootRoute.addChildren([
   tenantsRoute,
   schoolPageRoute,
   platformHomeRoute,
+  platformAuditRoute,
   platformPlansRoute,
   attendanceRoute,
   auditRoute,

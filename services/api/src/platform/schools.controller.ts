@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -11,7 +11,7 @@ import {
 } from '@nestjs/swagger';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
 import { TENANTS_MODULE } from './plans.service';
-import { CreateSchool, CreatedSchool, SchoolProfile, SchoolState, SetSchoolStatus } from './schools.dto';
+import { CreateSchool, CreatedSchool, PlatformAuditEntry, SchoolProfile, SchoolState, SetSchoolStatus } from './schools.dto';
 import { SchoolsService } from './schools.service';
 
 /**
@@ -41,6 +41,22 @@ export class SchoolsController {
   @ApiConflictResponse({ description: 'The address (slug) is taken.' })
   open(@Body() body: CreateSchool): Promise<CreatedSchool> {
     return this.schools.open(body);
+  }
+
+  @Get('audit')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
+  @ApiOperation({
+    operationId: 'listPlatformAudit',
+    summary: 'What the platform did: plans, openings, suspensions, Claude switches, act-as sessions, roles',
+    description:
+      'The platform’s own trail and, from each school’s, what an operator did there; newest first, at most 500. ' +
+      'days is 1 to 365 (default 30); signIns=true adds sign-ins.',
+  })
+  @ApiOkResponse({ type: [PlatformAuditEntry] })
+  @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_tenants.' })
+  audit(@Query('days') days?: string, @Query('signIns') signIns?: string): Promise<PlatformAuditEntry[]> {
+    const n = Math.min(365, Math.max(1, Math.round(Number(days ?? 30)) || 30));
+    return this.schools.trail(n, signIns === 'true');
   }
 
   @Get('states')

@@ -108,7 +108,7 @@ export function ModulePicker({
     {
       key: 'other' as const,
       tone: 'from-[#94A3B8] to-[#475569]',
-      modules: available.filter((k) => !known.has(k)).map((k) => ({ key: k, icon: 'system' as IconName })),
+      modules: available.filter((k) => !known.has(k)).map((k) => ({ key: k, icon: 'settings' as IconName })),
     },
   ].filter((g) => g.modules.length > 0);
 

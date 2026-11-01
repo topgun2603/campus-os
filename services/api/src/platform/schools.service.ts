@@ -8,7 +8,7 @@ import { currentContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { DEFAULT_LISTS } from '../settings/lookup.defaults';
 import { PlansService } from './plans.service';
-import type { CreateSchool, CreatedSchool, SchoolProfile, SchoolState, SetSchoolStatus } from './schools.dto';
+import type { CreateSchool, CreatedSchool, PlatformAuditEntry, SchoolProfile, SchoolState, SetSchoolStatus } from './schools.dto';
 
 interface ProfileRow {
   id: string;
@@ -165,6 +165,75 @@ export class SchoolsService {
         });
       },
     );
+  }
+
+  /**
+   * What the platform did over the last `days` days (S4-PLT-14): its own
+   * trail - plans, openings, suspensions, roles, sign-ins - and, from each
+   * school's trail, what a platform operator did there: a Claude switch, an
+   * act-as session, a suspension recorded on the school's side. Token
+   * refreshes are left out; they are every half hour and say nothing.
+   */
+  async trail(days: number, withSignIns: boolean): Promise<PlatformAuditEntry[]> {
+    const since = new Date(Date.now() - days * 86_400_000);
+    const schools = await this.states();
+    const names = new Map(schools.map((s) => [s.id, s.name]));
+    const read = (client: PoolClient, where: string) =>
+      client.query<{
+        id: string;
+        occurred_at: Date;
+        action: string;
+        summary: string | null;
+        reason: string | null;
+        actor_label: string | null;
+        entity_type: string;
+        entity_id: string | null;
+        impersonated_by_label: string | null;
+      }>(
+        `SELECT id, occurred_at, action, summary, reason, actor_label, entity_type, entity_id, impersonated_by_label
+           FROM audit_event
+          WHERE occurred_at >= $1 AND ${where}
+          ORDER BY occurred_at DESC
+          LIMIT 500`,
+        [since],
+      );
+    const out: PlatformAuditEntry[] = [];
+    const own = await this.db.withCurrentTenant((client) =>
+      read(client, withSignIns ? "action <> 'auth.refreshed'" : "action NOT LIKE 'auth.%'"),
+    );
+    for (const r of own.rows) {
+      const school = r.entity_type === 'tenant' && r.entity_id && names.has(r.entity_id) ? r.entity_id : null;
+      out.push({
+        id: r.id,
+        at: r.occurred_at.toISOString(),
+        action: r.action,
+        summary: r.summary ?? r.action,
+        reason: r.reason,
+        actor: r.actor_label ?? 'Someone',
+        trail: 'platform',
+        schoolId: school,
+        schoolName: school ? (names.get(school) ?? null) : null,
+      });
+    }
+    for (const school of schools) {
+      const theirs = await this.db.withTenant(school.id, (client) =>
+        read(client, "(actor_label LIKE '% (platform)' OR impersonated_by_label IS NOT NULL) AND action <> 'auth.refreshed'"),
+      );
+      for (const r of theirs.rows) {
+        out.push({
+          id: r.id,
+          at: r.occurred_at.toISOString(),
+          action: r.action,
+          summary: r.summary ?? r.action,
+          reason: r.reason,
+          actor: r.impersonated_by_label ? `${r.impersonated_by_label} as ${r.actor_label ?? 'a user'}` : (r.actor_label ?? 'Someone'),
+          trail: 'school',
+          schoolId: school.id,
+          schoolName: school.name,
+        });
+      }
+    }
+    return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 500);
   }
 
   /** Every school's status and trial, for the platform home. */

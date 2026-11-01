@@ -34,6 +34,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { PlatformHomeScreen, homeAlerts } = await import('../dist-test/platform/PlatformHomeScreen.js');
+const { PlatformAuditScreen, auditKind } = await import('../dist-test/platform/PlatformAuditScreen.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
 
@@ -97,5 +98,49 @@ test('the page: revenue, the four tiles, and a failed read leaves its tile empty
     q('[data-alert="sus-c"] button').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   });
   assert.deepEqual(went, ['/platform/schools/c']);
+  await act(async () => root.unmount());
+});
+
+test('audit: each action finds its kind; acting as someone is access', () => {
+  assert.equal(auditKind({ action: 'school.suspended', actor: 'Priya' }), 'schools');
+  assert.equal(auditKind({ action: 'tenant.plan_changed', actor: 'Priya' }), 'plans');
+  assert.equal(auditKind({ action: 'claude_addon.switched_on', actor: 'Priya (platform)' }), 'claude');
+  assert.equal(auditKind({ action: 'student.updated', actor: 'Priya as Lakshmi' }), 'access');
+  assert.equal(auditKind({ action: 'role_grant.created', actor: 'Priya' }), 'team');
+  assert.equal(auditKind({ action: 'auth.signed_in', actor: 'Priya' }), 'signins');
+});
+
+test('audit: the trail by day, filtered by kind and by a search, with what was asked', async () => {
+  const entries = [
+    { id: '1', at: '2026-11-01T10:00:00Z', action: 'school.suspended', summary: 'Suspended the school', reason: 'Fees unpaid', actor: 'Priya', trail: 'platform', schoolId: 's1', schoolName: 'Lotus Valley' },
+    { id: '2', at: '2026-11-01T09:00:00Z', action: 'plan.created', summary: 'Created plan Basic', reason: null, actor: 'Priya', trail: 'platform', schoolId: null, schoolName: null },
+    { id: '3', at: '2026-10-30T09:00:00Z', action: 'claude_addon.switched_on', summary: 'Switched the Claude add-on on', reason: 'Order form', actor: 'Ravi (platform)', trail: 'school', schoolId: 's2', schoolName: 'Sunrise' },
+  ];
+  const asked = [];
+  const container = window.document.createElement('div');
+  window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(
+      h(
+        TenantProvider,
+        { value: tenant({ user: { id: 'op', name: 'Priya', roles: ['platform_operator'] } }) },
+        h(PlatformAuditScreen, { schools: { audit: async (days, signIns) => (asked.push([days, signIns]), entries) } }),
+      ),
+    );
+  });
+  await settle();
+  const q = (s) => container.querySelector(s);
+  const all = (s) => [...container.querySelectorAll(s)];
+  assert.deepEqual(asked, [[30, false]]);
+  assert.equal(all('[data-entry]').length, 3);
+  assert.equal(all('[data-day]').length, 2);
+  assert.match(q('[data-entry="1"]').textContent, /Fees unpaid/);
+  await act(async () => q('[data-kinds] [data-kind="claude"]')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
+  await act(async () => q('[data-part="kinds"] [data-kind="claude"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
+  assert.equal(all('[data-entry]').length, 1);
+  await act(async () => q('[data-field="sign-ins"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
+  await settle();
+  assert.deepEqual(asked.at(-1), [30, true]);
   await act(async () => root.unmount());
 });

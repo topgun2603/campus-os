@@ -2101,6 +2101,26 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** The platform's audit trail (S4-PLT-14). */
+  platformAudit: {
+    title: string;
+    lead: string;
+    window: (days: number) => string;
+    windowLabel: string;
+    search: string;
+    signIns: string;
+    kinds: Record<'all' | 'schools' | 'plans' | 'claude' | 'access' | 'team' | 'signins' | 'other', string>;
+    platformTrail: string;
+    schoolTrail: string;
+    by: (actor: string) => string;
+    count: (n: number) => string;
+    none: string;
+    today: string;
+    yesterday: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4223,6 +4243,7 @@ const en: Strings = {
       'Claude add-on switch': 'Claude add-on switch',
       'Claude usage': 'Claude usage',
       Home: 'Home',
+      'Audit trail': 'Audit trail',
     },
   },
   states: {
@@ -6329,6 +6350,25 @@ const en: Strings = {
     open: 'Open',
     failed: 'The home page could not be loaded.',
     offline: 'You are offline. The home page will load when you are back.',
+    module: 'platform tenants',
+  },
+  platformAudit: {
+    title: 'Audit trail',
+    lead: 'Everything the platform did: plans, schools opened and suspended, Claude switches, acting as a user, roles. Who did it, when and why.',
+    window: (days) => `${days} days`,
+    windowLabel: 'Period',
+    search: 'Search the trail...',
+    signIns: 'Include sign-ins',
+    kinds: { all: 'All', schools: 'Schools', plans: 'Plans', claude: 'Claude', access: 'Acting as', team: 'Team and roles', signins: 'Sign-ins', other: 'Other' },
+    platformTrail: 'Platform trail',
+    schoolTrail: 'School trail',
+    by: (actor) => `by ${actor}`,
+    count: (n) => `${n.toLocaleString()} ${n === 1 ? 'entry' : 'entries'}`,
+    none: 'Nothing in this period matches.',
+    today: 'Today',
+    yesterday: 'Yesterday',
+    failed: 'The audit trail could not be loaded.',
+    offline: 'You are offline. The trail will load when you are back.',
     module: 'platform tenants',
   },
   planModules: {
@@ -8680,6 +8720,7 @@ const hi: Strings = {
       'Claude add-on switch': 'Claude ऐड-ऑन स्विच',
       'Claude usage': 'Claude उपयोग',
       Home: 'होम',
+      'Audit trail': 'ऑडिट ट्रेल',
     },
   },
   states: {
@@ -10795,6 +10836,25 @@ const hi: Strings = {
     open: 'खोलें',
     failed: 'होम पेज लोड नहीं हो सका।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर होम पेज लोड होगा।',
+    module: 'platform tenants',
+  },
+  platformAudit: {
+    title: 'ऑडिट ट्रेल',
+    lead: 'प्लेटफ़ॉर्म ने जो कुछ किया: योजनाएँ, खोले और निलंबित स्कूल, Claude स्विच, उपयोगकर्ता के रूप में कार्य, भूमिकाएँ। किसने, कब और क्यों।',
+    window: (days) => `${days} दिन`,
+    windowLabel: 'अवधि',
+    search: 'ट्रेल खोजें...',
+    signIns: 'साइन इन शामिल करें',
+    kinds: { all: 'सभी', schools: 'स्कूल', plans: 'योजनाएँ', claude: 'Claude', access: 'उपयोगकर्ता के रूप में', team: 'टीम और भूमिकाएँ', signins: 'साइन इन', other: 'अन्य' },
+    platformTrail: 'प्लेटफ़ॉर्म ट्रेल',
+    schoolTrail: 'स्कूल ट्रेल',
+    by: (actor) => `${actor} द्वारा`,
+    count: (n) => `${n.toLocaleString()} प्रविष्टियाँ`,
+    none: 'इस अवधि में कुछ मेल नहीं खाता।',
+    today: 'आज',
+    yesterday: 'कल',
+    failed: 'ऑडिट ट्रेल लोड नहीं हो सका।',
+    offline: 'आप ऑफ़लाइन हैं। वापस आने पर ट्रेल लोड होगा।',
     module: 'platform tenants',
   },
   planModules: {
