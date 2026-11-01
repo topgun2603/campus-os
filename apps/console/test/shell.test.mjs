@@ -99,8 +99,11 @@ test('a pillar is not styled like the sections under it', async () => {
   assert.ok(!/class="rail-item[^"]*ais-type-section-label/.test(html));
 });
 
-test('the school name is in the rail', async () => {
-  assert.match(await render(), /Greenwood Public School/);
+test('the rail carries the product, not the school (owner, 2026-11-01)', async () => {
+  const html = await render();
+  const rail = html.slice(html.indexOf('<nav class="rail"'), html.indexOf('</nav>'));
+  assert.match(rail, /Campus/);
+  assert.doesNotMatch(rail, /Greenwood Public School/);
 });
 
 test('a badge appears only for things needing a human, and only when there are any', async () => {

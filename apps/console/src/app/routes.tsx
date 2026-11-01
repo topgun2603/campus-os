@@ -1,4 +1,4 @@
-import { Outlet, createRootRoute, createRoute, redirect, useParams } from '@tanstack/react-router';
+import { Outlet, createRootRoute, createRoute, redirect, useNavigate, useParams } from '@tanstack/react-router';
 import { AppShell } from '../shell/AppShell.js';
 import { NAV } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
@@ -83,6 +83,8 @@ import { apiGstSource } from '../settings/gst.source.js';
 import { AddonScreen } from '../settings/AddonScreen.js';
 import { apiAddonSource, apiPlatformAddonSource } from '../settings/addon.source.js';
 import { PlatformAddonScreen } from '../platform/PlatformAddonScreen.js';
+import { ClaudeUsageScreen } from '../platform/ClaudeUsageScreen.js';
+import { apiClaudeUsageSource } from '../platform/usage.source.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
 import { SupportDeskScreen } from '../platform/SupportDeskScreen.js';
 import { AdoptionScreen } from '../platform/AdoptionScreen.js';
@@ -238,6 +240,7 @@ const inlineTransportSource = apiTransportSource(api);
 const inlineAlumniSource = apiAlumniSource(api);
 const inlineAddonSource = apiAddonSource(api);
 const inlinePlatformAddonSource = apiPlatformAddonSource(api);
+const claudeUsageSource = apiClaudeUsageSource(api);
 const inlineSchoolSupportSource = apiSchoolSupportSource(api);
 const inlineAdoptionSource = apiAdoptionSource(api);
 const inlineGstSource = apiGstSource(api);
@@ -671,7 +674,28 @@ const platformAddonRoute = createRoute({
   path: '/platform/claude-addon',
   component: () => (
     <Gated path="/platform/claude-addon">
-      <PlatformAddonScreen source={inlinePlatformAddonSource} />
+      <PlatformAddonWithLink />
+    </Gated>
+  ),
+});
+
+function PlatformAddonWithLink() {
+  const navigate = useNavigate();
+  return (
+    <PlatformAddonScreen
+      source={inlinePlatformAddonSource}
+      onSeeUsage={() => void navigate({ to: '/platform/claude-usage' })}
+    />
+  );
+}
+
+/** Claude usage and insights across the schools (owner, 2026-11-01): `platform_ai_addon`. */
+const claudeUsageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/claude-usage',
+  component: () => (
+    <Gated path="/platform/claude-usage">
+      <ClaudeUsageScreen source={claudeUsageSource} />
     </Gated>
   ),
 });
@@ -1228,6 +1252,7 @@ export const routeTree = rootRoute.addChildren([
   gstRoute,
   claudeAddonRoute,
   platformAddonRoute,
+  claudeUsageRoute,
   supportRoute,
   platformSupportRoute,
   platformAdoptionRoute,

@@ -107,18 +107,18 @@ test('no answer at all shows everything, as the rail did before', async () => {
   assert.match(html, /href="\/students"/);
 });
 
-test('reaching nothing leaves a rail with the school still on it', async () => {
+test('reaching nothing leaves a rail with only the product on it', async () => {
   // An empty rail is a strange thing to see, and it is the honest one: a
   // vendor or a candidate reaches no section of the school console at all.
   const html = await render(modulesFor([]));
-  assert.match(html, /Greenwood Public School/);
+  assert.match(html, /rail-brand/);
   assert.ok(!html.includes('rail-item'));
 });
 
 // ------------------------------------------------------- the platform pillar
 
 const PLATFORM = ['platform_tenants', 'network_review', 'network_commission', 'network_disputes', 'platform_ai_addon', 'platform_support', 'creator_kyc'];
-const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission', '/platform/disputes', '/platform/claude-addon', '/platform/support', '/platform/adoption', '/platform/creators'];
+const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission', '/platform/disputes', '/platform/claude-addon', '/platform/claude-usage', '/platform/support', '/platform/adoption', '/platform/creators'];
 
 test('an operator sees a platform entry for each cell they hold', async () => {
   const html = await render(modulesFor(PLATFORM));
@@ -174,7 +174,7 @@ test('/platform/creators without creator_kyc says so rather than opening', async
 const LMS_OPERATOR = ['network_review', 'network_disputes', 'network_commission', 'market_moderation', 'creator_kyc', 'creator_payouts', 'marketplace_analytics', 'white_label'];
 const SCHOOL_SUPPORT = ['platform_tenants', 'platform_ai_addon', 'marketplace_vendors', 'platform_impersonate', 'platform_support', 'platform_sandbox'];
 const LMS_PATHS = ['/platform/reviews', '/platform/shorts', '/platform/community', '/platform/reported', '/platform/creators', '/platform/payouts', '/platform/commission', '/platform/disputes', '/platform/marketplace', '/platform/brands'];
-const SUPPORT_PATHS = ['/platform/tenants', '/platform/plans', '/platform/claude-addon', '/platform/support', '/platform/adoption'];
+const SUPPORT_PATHS = ['/platform/tenants', '/platform/plans', '/platform/claude-addon', '/platform/claude-usage', '/platform/support', '/platform/adoption'];
 // The pillar's name sits in a span inside its fold button (Campus OS rail).
 const pillarHeading = (name) => new RegExp(`rail-pillar[^>]*>(?:<span>)?${name}<`);
 
@@ -207,7 +207,7 @@ test('the platform pillars and their entries are translated into Hindi', async (
   const en = stringsFor('en').nav;
   assert.notEqual(hi.pillars.Platform, en.pillars.Platform);
   assert.ok(hi.pillars['Learn marketplace'] && hi.pillars['Learn marketplace'] !== en.pillars['Learn marketplace']);
-  for (const label of ['Schools', 'Plans', 'Course reviews', 'Network commission', 'Refund disputes', 'Claude add-on switch', 'Creators']) {
+  for (const label of ['Schools', 'Plans', 'Course reviews', 'Network commission', 'Refund disputes', 'Claude add-on switch', 'Claude usage', 'Creators']) {
     assert.ok(hi.items[label] && hi.items[label] !== label, `${label} has no Hindi`);
   }
 });

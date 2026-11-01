@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -13,7 +13,7 @@ import {
 } from '@nestjs/swagger';
 import { RequirePermission } from '../authz/permission.decorator';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
-import { ChooseClaudeAddon, ClaudeAddon, SwitchClaudeAddon } from './ai-addon.dto';
+import { ChooseClaudeAddon, ClaudeAddon, ClaudeUsage, ClaudeUsageQuery, SwitchClaudeAddon } from './ai-addon.dto';
 import { AiAddonService } from './ai-addon.service';
 
 /**
@@ -101,5 +101,33 @@ export class PlatformAiAddonController {
   @ApiUnprocessableEntityResponse({ description: 'A moment in the past or more than a year ahead.' })
   switch(@Param('id', ParseUUIDPipe) id: string, @Body() body: SwitchClaudeAddon): Promise<ClaudeAddon> {
     return this.addon.switchFor(id, body);
+  }
+}
+
+/**
+ * How much Claude the schools use (owner, 2026-11-01): proposals, tokens and
+ * list-price cost per day, per kind of work, per model and per school, for
+ * the platform's usage page. Read on platform_ai_addon R, like the switch.
+ */
+@ApiTags('platform')
+@ApiBearerAuth('tenant-jwt')
+@Controller({ path: 'platform/claude-addon', version: '1' })
+@UseGuards(PlatformPermissionGuard)
+export class PlatformAiUsageController {
+  constructor(private readonly addon: AiAddonService) {}
+
+  @Get('usage')
+  @RequirePlatformPermission({ module: 'platform_ai_addon', level: 'R' })
+  @ApiOperation({
+    operationId: 'getClaudeUsage',
+    summary: 'Claude usage across the schools: totals, a daily series, by kind, by model and by school',
+    description:
+      'The last 7, 30 or 90 days ending today (India time), with the same span before it for comparison. ' +
+      'Counts, tokens and list-price cost in US dollars; nothing a proposal said.',
+  })
+  @ApiOkResponse({ type: ClaudeUsage })
+  @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_ai_addon.' })
+  usage(@Query() query: ClaudeUsageQuery): Promise<ClaudeUsage> {
+    return this.addon.usage(query.days ?? 30);
   }
 }

@@ -1487,6 +1487,16 @@ export interface Strings {
     on: string;
     off: string;
     neverSwitched: string;
+    /** The switch, revamped (owner, 2026-11-01). */
+    sumOn: string;
+    sumOff: string;
+    sumScheduled: string;
+    sumSpend: string;
+    sumSpendHint: string;
+    tierLabel: string;
+    sinceLabel: string;
+    seeUsage: string;
+    close: string;
     rowFailed: string;
     scheduledAt: (on: boolean, at: string) => string;
     scheduledBadge: string;
@@ -1915,6 +1925,68 @@ export interface Strings {
     modules: Record<string, string>;
   };
   /** The plan form's module cards (owner, 2026-11-01). */
+  /** Claude usage and insights across the schools (owner, 2026-11-01). */
+  claudeUsage: {
+    title: string;
+    lead: string;
+    module: string;
+    window: (days: number) => string;
+    windowLabel: string;
+    spend: string;
+    proposals: string;
+    acceptance: string;
+    tokens: string;
+    approxInr: (rupees: string) => string;
+    vsBefore: (pct: number, days: number) => string;
+    noBefore: string;
+    acceptedOfDecided: (accepted: number, decided: number) => string;
+    tokensSplit: (input: string, output: string) => string;
+    dailyTitle: string;
+    dailyLegendAccepted: string;
+    dailyLegendRejected: string;
+    dailyLegendPending: string;
+    dailyLegendCost: string;
+    dayTip: (day: string, proposals: number, cost: string) => string;
+    insightsTitle: string;
+    noInsights: string;
+    byKindTitle: string;
+    byModelTitle: string;
+    schoolsTitle: string;
+    colSchool: string;
+    colState: string;
+    colTier: string;
+    colProposals: string;
+    colAccepted: string;
+    colSpend: string;
+    colMonth: string;
+    colLastUsed: string;
+    on: string;
+    off: string;
+    noCap: string;
+    capOf: (spent: string, cap: string) => string;
+    never: string;
+    shareOfSpend: (pct: number) => string;
+    proposalsCount: (n: number) => string;
+    acceptedPct: (pct: number) => string;
+    kinds: Record<string, string>;
+    insight: {
+      spendUp: (pct: number, days: number) => string;
+      spendDown: (pct: number, days: number) => string;
+      pace: (usd: string, inr: string) => string;
+      opus: (proposalPct: number, spendPct: number, saving: string) => string;
+      lowAccept: (kind: string, pct: number) => string;
+      highAccept: (kind: string, pct: number) => string;
+      pending: (n: number) => string;
+      nearCap: (school: string, pct: number, cap: string) => string;
+      capReached: (school: string) => string;
+      idle: (n: number, days: number) => string;
+      topSchool: (school: string, pct: number) => string;
+    };
+    empty: string;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4035,6 +4107,7 @@ const en: Strings = {
       'White-label brands': 'White-label brands',
       'Claude add-on': 'Claude add-on',
       'Claude add-on switch': 'Claude add-on switch',
+      'Claude usage': 'Claude usage',
     },
   },
   states: {
@@ -5461,6 +5534,15 @@ const en: Strings = {
     on: 'On',
     off: 'Off',
     neverSwitched: 'never switched',
+    sumOn: 'Switched on',
+    sumOff: 'Switched off',
+    sumScheduled: 'Changes scheduled',
+    sumSpend: 'Spend this month',
+    sumSpendHint: 'List price, every school',
+    tierLabel: 'Model',
+    sinceLabel: 'Since',
+    seeUsage: 'See usage and insights',
+    close: 'Close',
     rowFailed: 'could not load',
     scheduledAt: (on, at) => `${on ? 'on' : 'off'} from ${at}`,
     scheduledBadge: 'Scheduled',
@@ -5944,6 +6026,77 @@ const en: Strings = {
       transport: 'Transport',
       roles_audit: 'Roles and audit',
     },
+  },
+  claudeUsage: {
+    title: 'Claude usage',
+    lead: 'How much the schools use the Claude add-on, what it costs at list price, and how often teachers accept what it proposes.',
+    module: 'platform ai addon',
+    window: (days) => `${days} days`,
+    windowLabel: 'Period',
+    spend: 'Spend',
+    proposals: 'Proposals',
+    acceptance: 'Accepted',
+    tokens: 'Tokens',
+    approxInr: (rupees) => `about ${rupees}`,
+    vsBefore: (pct, days) => `${pct > 0 ? '+' : ''}${pct}% on the ${days} days before`,
+    noBefore: 'Nothing in the period before to compare with',
+    acceptedOfDecided: (accepted, decided) => `${accepted.toLocaleString()} of ${decided.toLocaleString()} decided`,
+    tokensSplit: (input, output) => `${input} in, ${output} out`,
+    dailyTitle: 'Every day',
+    dailyLegendAccepted: 'Accepted',
+    dailyLegendRejected: 'Rejected',
+    dailyLegendPending: 'Waiting',
+    dailyLegendCost: 'Spend',
+    dayTip: (day, proposals, cost) => `${day}: ${proposals} proposals, ${cost}`,
+    insightsTitle: 'Insights',
+    noInsights: 'Nothing stands out in this period.',
+    byKindTitle: 'By kind of work',
+    byModelTitle: 'By model',
+    schoolsTitle: 'Schools',
+    colSchool: 'School',
+    colState: 'Add-on',
+    colTier: 'Model',
+    colProposals: 'Proposals',
+    colAccepted: 'Accepted',
+    colSpend: 'Spend',
+    colMonth: 'This month',
+    colLastUsed: 'Last used',
+    on: 'On',
+    off: 'Off',
+    noCap: 'No cap',
+    capOf: (spent, cap) => `${spent} of ${cap}`,
+    never: 'Never',
+    shareOfSpend: (pct) => `${pct}% of spend`,
+    proposalsCount: (n) => `${n.toLocaleString()} proposals`,
+    acceptedPct: (pct) => `${pct}% accepted`,
+    kinds: {
+      ocr: 'Reading answer sheets',
+      paper: 'Drafting papers',
+      notes: 'Lesson notes',
+      quiz: 'Quizzes',
+      risk: 'Risk flags',
+      nudge: 'Nudges',
+      practice: 'Practice sets',
+      route: 'Transport routes',
+    },
+    insight: {
+      spendUp: (pct, days) => `Spend is up ${pct}% on the ${days} days before.`,
+      spendDown: (pct, days) => `Spend is down ${pct}% on the ${days} days before.`,
+      pace: (usd, inr) => `At this week's pace the schools spend about ${usd} a month (${inr}).`,
+      opus: (proposalPct, spendPct, saving) =>
+        `Opus does ${proposalPct}% of the work but takes ${spendPct}% of the spend. The same work on Sonnet would have cost ${saving} less.`,
+      lowAccept: (kind, pct) => `${kind}: teachers accept only ${pct}%, the lowest of any work. Worth a look at what it proposes.`,
+      highAccept: (kind, pct) => `${kind}: ${pct}% accepted. Teachers trust this one most.`,
+      pending: (n) => `${n.toLocaleString()} ${n === 1 ? 'proposal is' : 'proposals are'} waiting for a teacher to decide.`,
+      nearCap: (school, pct, cap) => `${school} has used ${pct}% of its ${cap} cap this month.`,
+      capReached: (school) => `${school} has reached its monthly cap: Claude refuses its paid work until the 1st.`,
+      idle: (n, days) => `${n} ${n === 1 ? 'school has' : 'schools have'} the add-on on but used nothing in ${days} days.`,
+      topSchool: (school, pct) => `${school} accounts for ${pct}% of the spend.`,
+    },
+    empty: 'There are no schools on this deployment yet.',
+    emptyAction: 'Add a school, then switch its Claude add-on on.',
+    failed: 'Claude usage could not be loaded.',
+    offline: 'You are offline. Claude usage will load when you are back.',
   },
   planModules: {
     selectedCount: (n, of) => `${n} of ${of} modules`,
@@ -8292,6 +8445,7 @@ const hi: Strings = {
       'White-label brands': 'व्हाइट-लेबल ब्रांड',
       'Claude add-on': 'Claude ऐड-ऑन',
       'Claude add-on switch': 'Claude ऐड-ऑन स्विच',
+      'Claude usage': 'Claude उपयोग',
     },
   },
   states: {
@@ -9712,6 +9866,15 @@ const hi: Strings = {
     on: 'चालू',
     off: 'बंद',
     neverSwitched: 'कभी स्विच नहीं हुआ',
+    sumOn: 'चालू',
+    sumOff: 'बंद',
+    sumScheduled: 'निर्धारित बदलाव',
+    sumSpend: 'इस माह खर्च',
+    sumSpendHint: 'सूची मूल्य, सभी स्कूल',
+    tierLabel: 'मॉडल',
+    sinceLabel: 'कब से',
+    seeUsage: 'उपयोग और जानकारी देखें',
+    close: 'बंद करें',
     rowFailed: 'लोड नहीं हो सका',
     scheduledAt: (on, at) => `${at} से ${on ? 'चालू' : 'बंद'}`,
     scheduledBadge: 'निर्धारित',
@@ -10210,6 +10373,77 @@ const hi: Strings = {
       transport: 'परिवहन',
       roles_audit: 'भूमिकाएँ और ऑडिट',
     },
+  },
+  claudeUsage: {
+    title: 'Claude उपयोग',
+    lead: 'स्कूल Claude ऐड-ऑन का कितना उपयोग करते हैं, सूची मूल्य पर उसका खर्च, और शिक्षक उसके प्रस्ताव कितनी बार स्वीकार करते हैं।',
+    module: 'platform ai addon',
+    window: (days) => `${days} दिन`,
+    windowLabel: 'अवधि',
+    spend: 'खर्च',
+    proposals: 'प्रस्ताव',
+    acceptance: 'स्वीकृत',
+    tokens: 'टोकन',
+    approxInr: (rupees) => `लगभग ${rupees}`,
+    vsBefore: (pct, days) => `पिछले ${days} दिनों से ${pct > 0 ? '+' : ''}${pct}%`,
+    noBefore: 'तुलना के लिए पिछली अवधि में कुछ नहीं',
+    acceptedOfDecided: (accepted, decided) => `${decided.toLocaleString()} में से ${accepted.toLocaleString()} तय`,
+    tokensSplit: (input, output) => `${input} इनपुट, ${output} आउटपुट`,
+    dailyTitle: 'हर दिन',
+    dailyLegendAccepted: 'स्वीकृत',
+    dailyLegendRejected: 'अस्वीकृत',
+    dailyLegendPending: 'प्रतीक्षा में',
+    dailyLegendCost: 'खर्च',
+    dayTip: (day, proposals, cost) => `${day}: ${proposals} प्रस्ताव, ${cost}`,
+    insightsTitle: 'जानकारी',
+    noInsights: 'इस अवधि में कुछ खास नहीं।',
+    byKindTitle: 'काम के प्रकार से',
+    byModelTitle: 'मॉडल से',
+    schoolsTitle: 'स्कूल',
+    colSchool: 'स्कूल',
+    colState: 'ऐड-ऑन',
+    colTier: 'मॉडल',
+    colProposals: 'प्रस्ताव',
+    colAccepted: 'स्वीकृत',
+    colSpend: 'खर्च',
+    colMonth: 'इस माह',
+    colLastUsed: 'अंतिम उपयोग',
+    on: 'चालू',
+    off: 'बंद',
+    noCap: 'कोई सीमा नहीं',
+    capOf: (spent, cap) => `${cap} में से ${spent}`,
+    never: 'कभी नहीं',
+    shareOfSpend: (pct) => `खर्च का ${pct}%`,
+    proposalsCount: (n) => `${n.toLocaleString()} प्रस्ताव`,
+    acceptedPct: (pct) => `${pct}% स्वीकृत`,
+    kinds: {
+      ocr: 'उत्तर पुस्तिकाएँ पढ़ना',
+      paper: 'प्रश्नपत्र बनाना',
+      notes: 'पाठ नोट्स',
+      quiz: 'क्विज़',
+      risk: 'जोखिम संकेत',
+      nudge: 'संदेश',
+      practice: 'अभ्यास सेट',
+      route: 'परिवहन रूट',
+    },
+    insight: {
+      spendUp: (pct, days) => `पिछले ${days} दिनों की तुलना में खर्च ${pct}% बढ़ा है।`,
+      spendDown: (pct, days) => `पिछले ${days} दिनों की तुलना में खर्च ${pct}% घटा है।`,
+      pace: (usd, inr) => `इस सप्ताह की रफ़्तार से स्कूल लगभग ${usd} प्रति माह (${inr}) खर्च करते हैं।`,
+      opus: (proposalPct, spendPct, saving) =>
+        `Opus ${proposalPct}% काम करता है पर ${spendPct}% खर्च लेता है। यही काम Sonnet पर ${saving} कम में होता।`,
+      lowAccept: (kind, pct) => `${kind}: शिक्षक केवल ${pct}% स्वीकार करते हैं, सबसे कम। इसके प्रस्ताव देखने लायक हैं।`,
+      highAccept: (kind, pct) => `${kind}: ${pct}% स्वीकृत। शिक्षक इस पर सबसे अधिक भरोसा करते हैं।`,
+      pending: (n) => `${n.toLocaleString()} प्रस्ताव शिक्षक के निर्णय की प्रतीक्षा में हैं।`,
+      nearCap: (school, pct, cap) => `${school} ने इस माह अपनी ${cap} सीमा का ${pct}% उपयोग कर लिया है।`,
+      capReached: (school) => `${school} अपनी मासिक सीमा तक पहुँच गया है: 1 तारीख तक Claude उसका सशुल्क काम नहीं करेगा।`,
+      idle: (n, days) => `${n} स्कूलों में ऐड-ऑन चालू है पर ${days} दिनों में कोई उपयोग नहीं हुआ।`,
+      topSchool: (school, pct) => `खर्च का ${pct}% ${school} का है।`,
+    },
+    empty: 'इस परिनियोजन में अभी कोई स्कूल नहीं है।',
+    emptyAction: 'एक स्कूल जोड़ें, फिर उसका Claude ऐड-ऑन चालू करें।',
+    failed: 'Claude उपयोग लोड नहीं हो सका।',
+    offline: 'आप ऑफ़लाइन हैं। वापस आने पर Claude उपयोग लोड होगा।',
   },
   planModules: {
     selectedCount: (n, of) => `${of} में से ${n} मॉड्यूल`,

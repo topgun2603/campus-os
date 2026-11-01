@@ -16,6 +16,10 @@ import {
   type AddonSwitch,
   type ChooseClaudeAddon,
   type ClaudeAddon,
+  type ClaudeUsage,
+  type UsageDay,
+  type UsageSchool,
+  type UsageSlice,
   type ClaudeTier,
   type SwitchClaudeAddon,
   type TierOption,
@@ -140,6 +144,157 @@ export class AiAddonService {
   }
 
   // ----------------------------------------------------------- the platform
+
+  /**
+   * How much Claude every school has used, for the platform's usage page
+   * (owner, 2026-11-01). The last `days` days ending today, India time, and
+   * the same number of days before them for comparison.
+   *
+   * Read school by school in each school's own tenant - the way forSchool
+   * reads one - because proposals live there under the tenant policy and the
+   * platform holds no function that reaches across them. Counts and sums
+   * only: no payload, no evidence, nothing a teacher wrote.
+   */
+  async usage(days: number): Promise<ClaudeUsage> {
+    const roster = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ id: string; slug: string; name: string }>(
+        'SELECT id, slug, name FROM app_platform_school_roster() ORDER BY name',
+      );
+      return rows;
+    });
+    const { from, to, previousFrom } = usageWindow(days);
+
+    const schools: UsageSchool[] = [];
+    const daily = new Map<string, UsageDay>();
+    for (let i = 0; i < days; i += 1) {
+      const day = addDays(from, i);
+      daily.set(day, { day, proposals: 0, accepted: 0, rejected: 0, costUsd: 0, inputTokens: 0, outputTokens: 0 });
+    }
+    const byKind = new Map<string, UsageSlice>();
+    const byModel = new Map<string, UsageSlice>();
+    const totals = {
+      proposals: 0,
+      accepted: 0,
+      rejected: 0,
+      pending: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      costUsd: 0,
+      previousProposals: 0,
+      previousCostUsd: 0,
+      schoolsOn: 0,
+      schoolsUsing: 0,
+    };
+
+    for (const school of roster) {
+      const read = await this.db.withTenant(school.id, async (client) => {
+        const addon = await readAddon(client);
+        const { rows } = await client.query<UsageRow>(
+          `SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date::text AS day, kind, model, status,
+                  count(*)::int AS n,
+                  coalesce(sum(input_tokens), 0)::bigint AS tokens_in,
+                  coalesce(sum(output_tokens), 0)::bigint AS tokens_out,
+                  coalesce(sum(cost_usd), 0)::numeric AS cost,
+                  max(created_at) AS last_at
+             FROM ai_proposal
+            WHERE tenant_id = app_current_tenant_id()
+              AND (created_at AT TIME ZONE 'Asia/Kolkata')::date >= $1::date
+            GROUP BY 1, 2, 3, 4`,
+          [previousFrom],
+        );
+        return { addon, rows };
+      });
+
+      const mine: UsageSchool = {
+        id: school.id,
+        name: school.name,
+        slug: school.slug,
+        enabled: read.addon.enabled,
+        tier: read.addon.tier,
+        monthlyCapUsd: read.addon.monthlyCapUsd,
+        spentThisMonthUsd: read.addon.spentThisMonthUsd,
+        capReached: read.addon.capReached,
+        proposals: 0,
+        accepted: 0,
+        rejected: 0,
+        costUsd: 0,
+        lastUsedAt: null,
+      };
+      if (read.addon.enabled) totals.schoolsOn += 1;
+
+      for (const row of read.rows) {
+        const cost = Number(row.cost);
+        if (row.day < from) {
+          totals.previousProposals += row.n;
+          totals.previousCostUsd += cost;
+          continue;
+        }
+        const accepted = row.status === 'accepted' ? row.n : 0;
+        const rejected = row.status === 'rejected' ? row.n : 0;
+        const tokensIn = Number(row.tokens_in);
+        const tokensOut = Number(row.tokens_out);
+        totals.proposals += row.n;
+        totals.accepted += accepted;
+        totals.rejected += rejected;
+        if (row.status === 'proposed') totals.pending += row.n;
+        totals.inputTokens += tokensIn;
+        totals.outputTokens += tokensOut;
+        totals.costUsd += cost;
+        mine.proposals += row.n;
+        mine.accepted += accepted;
+        mine.rejected += rejected;
+        mine.costUsd += cost;
+        const last = row.last_at.toISOString();
+        if (!mine.lastUsedAt || last > mine.lastUsedAt) mine.lastUsedAt = last;
+        const day = daily.get(row.day);
+        if (day) {
+          day.proposals += row.n;
+          day.accepted += accepted;
+          day.rejected += rejected;
+          day.costUsd += cost;
+          day.inputTokens += tokensIn;
+          day.outputTokens += tokensOut;
+        }
+        for (const [map, key] of [
+          [byKind, row.kind],
+          [byModel, row.model],
+        ] as const) {
+          const slice = map.get(key) ?? {
+            key,
+            proposals: 0,
+            accepted: 0,
+            rejected: 0,
+            inputTokens: 0,
+            outputTokens: 0,
+            costUsd: 0,
+          };
+          slice.proposals += row.n;
+          slice.accepted += accepted;
+          slice.rejected += rejected;
+          slice.inputTokens += tokensIn;
+          slice.outputTokens += tokensOut;
+          slice.costUsd += cost;
+          map.set(key, slice);
+        }
+      }
+      if (mine.proposals > 0) totals.schoolsUsing += 1;
+      mine.costUsd = cents(mine.costUsd);
+      schools.push(mine);
+    }
+
+    const slices = (map: Map<string, UsageSlice>) =>
+      [...map.values()].map((s) => ({ ...s, costUsd: cents(s.costUsd) })).sort((a, b) => b.costUsd - a.costUsd);
+    return {
+      days,
+      from,
+      to,
+      totals: { ...totals, costUsd: cents(totals.costUsd), previousCostUsd: cents(totals.previousCostUsd) },
+      daily: [...daily.values()].map((d) => ({ ...d, costUsd: cents(d.costUsd) })),
+      byKind: slices(byKind),
+      byModel: slices(byModel),
+      schools: schools.sort((a, b) => b.costUsd - a.costUsd || a.name.localeCompare(b.name)),
+    };
+  }
 
   /** One school's add-on, for the platform. The same shape the school sees. */
   async forSchool(schoolId: string): Promise<ClaudeAddon> {
@@ -314,6 +469,35 @@ function toSwitch(row: SwitchRow): AddonSwitch {
 }
 
 const money = (value: string | null): number | null => (value === null ? null : Number(value));
+
+interface UsageRow {
+  day: string;
+  kind: string;
+  model: string;
+  status: string;
+  n: number;
+  tokens_in: string;
+  tokens_out: string;
+  cost: string;
+  last_at: Date;
+}
+
+/** Dollars to four places: a proposal costs fractions of a cent, a month does not. */
+const cents = (usd: number): number => Math.round(usd * 10_000) / 10_000;
+
+/** A YYYY-MM-DD day plus some days. */
+function addDays(day: string, n: number): string {
+  const at = new Date(`${day}T00:00:00Z`);
+  at.setUTCDate(at.getUTCDate() + n);
+  return at.toISOString().slice(0, 10);
+}
+
+/** The window ending today in India, and the one of the same length before it. */
+export function usageWindow(days: number, now: Date = new Date()): { from: string; to: string; previousFrom: string } {
+  const to = new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+  const from = addDays(to, -(days - 1));
+  return { from, to, previousFrom: addDays(from, -days) };
+}
 
 function caller(suffix = ''): { userId: string; label: string } {
   const context = currentContext();

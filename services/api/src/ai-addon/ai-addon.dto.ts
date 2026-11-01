@@ -11,6 +11,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 /**
  * The tiers a school may choose (ADR 0016, ADR 0017). Exactly these: a choice
@@ -177,4 +178,78 @@ export class SwitchClaudeAddon {
   @MinLength(1)
   @MaxLength(500)
   reason!: string;
+}
+
+// ------------------------------------------------------- usage, for the platform
+
+/** How far back the usage page looks. Days, ending today (India time). */
+export const USAGE_WINDOWS = [7, 30, 90] as const;
+
+export class ClaudeUsageQuery {
+  @ApiPropertyOptional({ enum: USAGE_WINDOWS, default: 30 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsIn(USAGE_WINDOWS)
+  days?: (typeof USAGE_WINDOWS)[number];
+}
+
+export class UsageTotals {
+  @ApiProperty() proposals!: number;
+  @ApiProperty() accepted!: number;
+  @ApiProperty() rejected!: number;
+  @ApiProperty({ description: 'Still waiting on a person.' }) pending!: number;
+  @ApiProperty() inputTokens!: number;
+  @ApiProperty() outputTokens!: number;
+  @ApiProperty({ description: 'At list price, in US dollars.' }) costUsd!: number;
+  @ApiProperty({ description: 'The same number of days just before this window.' }) previousProposals!: number;
+  @ApiProperty() previousCostUsd!: number;
+  @ApiProperty({ description: 'Schools with the add-on switched on now.' }) schoolsOn!: number;
+  @ApiProperty({ description: 'Schools that filed at least one proposal in the window.' }) schoolsUsing!: number;
+}
+
+export class UsageDay {
+  @ApiProperty({ format: 'date' }) day!: string;
+  @ApiProperty() proposals!: number;
+  @ApiProperty() accepted!: number;
+  @ApiProperty() rejected!: number;
+  @ApiProperty() costUsd!: number;
+  @ApiProperty() inputTokens!: number;
+  @ApiProperty() outputTokens!: number;
+}
+
+export class UsageSlice {
+  @ApiProperty({ description: 'The kind of work (ocr, paper, notes...) or the model.' }) key!: string;
+  @ApiProperty() proposals!: number;
+  @ApiProperty() accepted!: number;
+  @ApiProperty() rejected!: number;
+  @ApiProperty() inputTokens!: number;
+  @ApiProperty() outputTokens!: number;
+  @ApiProperty() costUsd!: number;
+}
+
+export class UsageSchool {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() slug!: string;
+  @ApiProperty() enabled!: boolean;
+  @ApiProperty({ enum: CLAUDE_TIERS }) tier!: ClaudeTier;
+  @ApiProperty({ nullable: true, type: Number }) monthlyCapUsd!: number | null;
+  @ApiProperty() spentThisMonthUsd!: number;
+  @ApiProperty() capReached!: boolean;
+  @ApiProperty() proposals!: number;
+  @ApiProperty() accepted!: number;
+  @ApiProperty() rejected!: number;
+  @ApiProperty() costUsd!: number;
+  @ApiProperty({ nullable: true, type: String, format: 'date-time' }) lastUsedAt!: string | null;
+}
+
+export class ClaudeUsage {
+  @ApiProperty() days!: number;
+  @ApiProperty({ format: 'date' }) from!: string;
+  @ApiProperty({ format: 'date' }) to!: string;
+  @ApiProperty({ type: UsageTotals }) totals!: UsageTotals;
+  @ApiProperty({ type: [UsageDay], description: 'Every day in the window, zeros included.' }) daily!: UsageDay[];
+  @ApiProperty({ type: [UsageSlice] }) byKind!: UsageSlice[];
+  @ApiProperty({ type: [UsageSlice] }) byModel!: UsageSlice[];
+  @ApiProperty({ type: [UsageSchool] }) schools!: UsageSchool[];
 }

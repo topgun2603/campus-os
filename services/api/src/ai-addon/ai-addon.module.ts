@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PlatformPermissionGuard } from '../platform/platform-permission';
-import { PlatformAiAddonController, SchoolAiAddonController } from './ai-addon.controller';
+import { PlatformAiAddonController, PlatformAiUsageController, SchoolAiAddonController } from './ai-addon.controller';
 import { AiAddonService } from './ai-addon.service';
 
 /**
@@ -9,7 +9,7 @@ import { AiAddonService } from './ai-addon.service';
  * (app_tenant_has_module, 0135) keeps the school's routes closed until it is on.
  */
 @Module({
-  controllers: [SchoolAiAddonController, PlatformAiAddonController],
+  controllers: [SchoolAiAddonController, PlatformAiAddonController, PlatformAiUsageController],
   providers: [AiAddonService, PlatformPermissionGuard],
 })
 export class AiAddonModule {}

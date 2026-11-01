@@ -208,7 +208,6 @@ export function SupportBand() {
 }
 
 function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
-  const { school } = useTenant();
   const modules = useModules();
   const t = useStrings();
   const { collapsed, toggle } = useRail();
@@ -310,15 +309,6 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
 
       {collapsed ? null : (
         <>
-          {/* Whose console this is: the school, on a card of its own. */}
-          <div className="rail-school" title={school.name}>
-            <span className="rail-school-tile" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m5 12 5 5 9-10" />
-              </svg>
-            </span>
-            <span className="rail-school-name">{school.name}</span>
-          </div>
           <label className="rail-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />

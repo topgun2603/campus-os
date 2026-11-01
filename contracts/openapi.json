@@ -6586,6 +6586,60 @@
         ],
         "type": "object"
       },
+      "ClaudeUsage": {
+        "properties": {
+          "byKind": {
+            "items": {
+              "$ref": "#/components/schemas/UsageSlice"
+            },
+            "type": "array"
+          },
+          "byModel": {
+            "items": {
+              "$ref": "#/components/schemas/UsageSlice"
+            },
+            "type": "array"
+          },
+          "daily": {
+            "description": "Every day in the window, zeros included.",
+            "items": {
+              "$ref": "#/components/schemas/UsageDay"
+            },
+            "type": "array"
+          },
+          "days": {
+            "type": "number"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "schools": {
+            "items": {
+              "$ref": "#/components/schemas/UsageSchool"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/UsageTotals"
+          }
+        },
+        "required": [
+          "days",
+          "from",
+          "to",
+          "totals",
+          "daily",
+          "byKind",
+          "byModel",
+          "schools"
+        ],
+        "type": "object"
+      },
       "CloseCampaign": {
         "properties": {
           "note": {
@@ -34416,6 +34470,203 @@
         ],
         "type": "object"
       },
+      "UsageDay": {
+        "properties": {
+          "accepted": {
+            "type": "number"
+          },
+          "costUsd": {
+            "type": "number"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "inputTokens": {
+            "type": "number"
+          },
+          "outputTokens": {
+            "type": "number"
+          },
+          "proposals": {
+            "type": "number"
+          },
+          "rejected": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "day",
+          "proposals",
+          "accepted",
+          "rejected",
+          "costUsd",
+          "inputTokens",
+          "outputTokens"
+        ],
+        "type": "object"
+      },
+      "UsageSchool": {
+        "properties": {
+          "accepted": {
+            "type": "number"
+          },
+          "capReached": {
+            "type": "boolean"
+          },
+          "costUsd": {
+            "type": "number"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "monthlyCapUsd": {
+            "nullable": true,
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "proposals": {
+            "type": "number"
+          },
+          "rejected": {
+            "type": "number"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "spentThisMonthUsd": {
+            "type": "number"
+          },
+          "tier": {
+            "enum": [
+              "haiku",
+              "sonnet",
+              "opus",
+              "auto"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "enabled",
+          "tier",
+          "monthlyCapUsd",
+          "spentThisMonthUsd",
+          "capReached",
+          "proposals",
+          "accepted",
+          "rejected",
+          "costUsd",
+          "lastUsedAt"
+        ],
+        "type": "object"
+      },
+      "UsageSlice": {
+        "properties": {
+          "accepted": {
+            "type": "number"
+          },
+          "costUsd": {
+            "type": "number"
+          },
+          "inputTokens": {
+            "type": "number"
+          },
+          "key": {
+            "description": "The kind of work (ocr, paper, notes...) or the model.",
+            "type": "string"
+          },
+          "outputTokens": {
+            "type": "number"
+          },
+          "proposals": {
+            "type": "number"
+          },
+          "rejected": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "proposals",
+          "accepted",
+          "rejected",
+          "inputTokens",
+          "outputTokens",
+          "costUsd"
+        ],
+        "type": "object"
+      },
+      "UsageTotals": {
+        "properties": {
+          "accepted": {
+            "type": "number"
+          },
+          "costUsd": {
+            "description": "At list price, in US dollars.",
+            "type": "number"
+          },
+          "inputTokens": {
+            "type": "number"
+          },
+          "outputTokens": {
+            "type": "number"
+          },
+          "pending": {
+            "description": "Still waiting on a person.",
+            "type": "number"
+          },
+          "previousCostUsd": {
+            "type": "number"
+          },
+          "previousProposals": {
+            "description": "The same number of days just before this window.",
+            "type": "number"
+          },
+          "proposals": {
+            "type": "number"
+          },
+          "rejected": {
+            "type": "number"
+          },
+          "schoolsOn": {
+            "description": "Schools with the add-on switched on now.",
+            "type": "number"
+          },
+          "schoolsUsing": {
+            "description": "Schools that filed at least one proposal in the window.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "proposals",
+          "accepted",
+          "rejected",
+          "pending",
+          "inputTokens",
+          "outputTokens",
+          "costUsd",
+          "previousProposals",
+          "previousCostUsd",
+          "schoolsOn",
+          "schoolsUsing"
+        ],
+        "type": "object"
+      },
       "VacateBed": {
         "properties": {
           "note": {
@@ -55876,6 +56127,52 @@
           }
         ],
         "summary": "Check the domain's TXT record, and serve the brand once it is there",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/claude-addon/usage": {
+      "get": {
+        "description": "The last 7, 30 or 90 days ending today (India time), with the same span before it for comparison. Counts, tokens and list-price cost in US dollars; nothing a proposal said.",
+        "operationId": "getClaudeUsage",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "enum": [
+                7,
+                30,
+                90
+              ],
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeUsage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_ai_addon."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Claude usage across the schools: totals, a daily series, by kind, by model and by school",
         "tags": [
           "platform"
         ]

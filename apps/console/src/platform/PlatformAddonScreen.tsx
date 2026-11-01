@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, Field, Input, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableWrapper, Textarea } from '../ui/index.js';
-import { useStrings } from '../i18n/context.js';
+import { Button, Card, Field, Input, Skeleton, Textarea } from '../ui/index.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { AddonError } from '../settings/addon.source.js';
 import type { ClaudeAddon, PlatformAddonSource, School, SwitchClaudeAddon } from '../settings/addon.source.js';
 import { usd, when } from '../settings/addon.js';
+import { Icon } from '../shell/icons.js';
+import type { IconName } from '../shell/icons.js';
+import { cn } from '../lib/cn.js';
+import { day } from './PlatformTenantsScreen.js';
 
 /**
  * The platform's Claude add-on switch, /platform/claude-addon (S4-WEB-12).
@@ -24,11 +28,13 @@ import { usd, when } from '../settings/addon.js';
  */
 export interface PlatformAddonScreenProps {
   source: PlatformAddonSource;
+  /** Opens the usage page. Absent (a test of the switch alone), no link is drawn. */
+  onSeeUsage?: () => void;
 }
 
 type Loaded = ClaudeAddon | 'failed';
 
-export function PlatformAddonScreen({ source }: PlatformAddonScreenProps) {
+export function PlatformAddonScreen({ source, onSeeUsage }: PlatformAddonScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
   const [schools, setSchools] = useState<School[] | null>(null);
@@ -107,32 +113,20 @@ export function PlatformAddonScreen({ source }: PlatformAddonScreenProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
-            <TableWrapper>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t.platformAddon.colSchool}</TableHead>
-                    <TableHead>{t.platformAddon.colState}</TableHead>
-                    <TableHead>{t.platformAddon.colSince}</TableHead>
-                    <TableHead>
-                      <span className="sr-only">{t.platformAddon.manage}</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {schools.map((school) => (
-                    <SchoolRow
-                      key={school.id}
-                      school={school}
-                      loaded={addons[school.id]}
-                      t={t}
-                      active={school.id === selected}
-                      onManage={() => setSelected(school.id === selected ? null : school.id)}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
-            </TableWrapper>
+            <Summary schools={schools} addons={addons} t={t} onSeeUsage={onSeeUsage} />
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+              {schools.map((school) => (
+                <SchoolCard
+                  key={school.id}
+                  school={school}
+                  loaded={addons[school.id]}
+                  t={t}
+                  active={school.id === selected}
+                  onManage={() => setSelected(school.id === selected ? null : school.id)}
+                />
+              ))}
+            </div>
 
             <AnimatePresence initial={false} mode="wait">
               {chosen && typeof addons[chosen.id] === 'object' ? (
@@ -154,6 +148,7 @@ export function PlatformAddonScreen({ source }: PlatformAddonScreenProps) {
                       if (reload) loadOne(chosen.id, token.current);
                     }}
                     onChanged={(next) => setAddons((a) => ({ ...a, [chosen.id]: next }))}
+                    onClose={() => setSelected(null)}
                   />
                 </motion.div>
               ) : null}
@@ -165,7 +160,70 @@ export function PlatformAddonScreen({ source }: PlatformAddonScreenProps) {
   );
 }
 
-function SchoolRow({
+/** Four counts across the schools, from the add-ons the page has read. */
+function Summary({
+  schools,
+  addons,
+  t,
+  onSeeUsage,
+}: {
+  schools: School[];
+  addons: Record<string, Loaded>;
+  t: Strings;
+  onSeeUsage?: (() => void) | undefined;
+}) {
+  const read = schools.map((s) => addons[s.id]).filter((a): a is ClaudeAddon => typeof a === 'object');
+  const on = read.filter((a) => a.enabled).length;
+  const scheduled = read.filter((a) => a.scheduled).length;
+  const spend = read.reduce((sum, a) => sum + a.spentThisMonthUsd, 0);
+  const tiles: { label: string; value: string; hint?: string; icon: IconName; tone: string; part: string }[] = [
+    { label: t.platformAddon.sumOn, value: String(on), icon: 'sparkle', tone: 'from-[#8B5CF6] to-[#4F46E5]', part: 'sum-on' },
+    { label: t.platformAddon.sumOff, value: String(read.length - on), icon: 'consent', tone: 'from-[#94A3B8] to-[#475569]', part: 'sum-off' },
+    { label: t.platformAddon.sumScheduled, value: String(scheduled), icon: 'calendar', tone: 'from-[#F59E0B] to-[#EA580C]', part: 'sum-scheduled' },
+    { label: t.platformAddon.sumSpend, value: usd(spend), hint: t.platformAddon.sumSpendHint, icon: 'ledger', tone: 'from-[#22C55E] to-[#15803D]', part: 'sum-spend' },
+  ];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {tiles.map((tile) => (
+          <div
+            key={tile.part}
+            className="flex items-center gap-4 rounded-[20px] border border-border bg-card px-5 py-4 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.55)]"
+            data-part={tile.part}
+          >
+            <span
+              aria-hidden="true"
+              className={cn('flex size-12 flex-none items-center justify-center rounded-2xl bg-gradient-to-br text-white [&_svg]:size-6', tile.tone)}
+            >
+              <Icon name={tile.icon} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-body font-semibold text-foreground">{tile.label}</span>
+              {tile.hint ? <span className="text-meta text-muted-foreground">{tile.hint}</span> : null}
+            </span>
+            <span className="text-[28px] font-extrabold leading-none tabular-nums text-foreground">{tile.value}</span>
+          </div>
+        ))}
+      </div>
+      {onSeeUsage ? (
+        <button
+          type="button"
+          className="flex w-fit cursor-pointer items-center gap-2 rounded-full border-0 bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] px-4 py-2 text-meta font-semibold text-white shadow-[0_10px_24px_-14px_#4F46E5] hover:opacity-95"
+          data-part="see-usage"
+          onClick={onSeeUsage}
+        >
+          <span className="[&_svg]:size-4" aria-hidden="true">
+            <Icon name="analytics" />
+          </span>
+          {t.platformAddon.seeUsage}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** One school: whether Claude is on, since when, its model, and this month against its cap. */
+function SchoolCard({
   school,
   loaded,
   t,
@@ -178,43 +236,104 @@ function SchoolRow({
   active: boolean;
   onManage: () => void;
 }) {
+  const locale = useLanguage()?.locale ?? 'en';
+  const addon = typeof loaded === 'object' ? loaded : null;
+  const share = addon?.monthlyCapUsd ? Math.min(1, addon.spentThisMonthUsd / addon.monthlyCapUsd) : null;
+  const initials = school.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
   return (
-    <TableRow data-school={school.id}>
-      <TableCell>{school.name}</TableCell>
-      <TableCell data-part="state">
-        {loaded === undefined ? (
-          <Skeleton style={{ width: 56, height: 18 }} />
-        ) : loaded === 'failed' ? (
-          <span className="text-meta text-destructive">{t.platformAddon.rowFailed}</span>
-        ) : (
-          <span className="flex flex-wrap items-center gap-2">
-            <Badge tone={loaded.enabled ? 'paid' : 'skipped'}>
-              {loaded.enabled ? t.platformAddon.on : t.platformAddon.off}
-            </Badge>
-            {loaded.scheduled ? (
-              <span className="text-meta text-muted-foreground tabular-nums">
-                {t.platformAddon.scheduledAt(loaded.scheduled.enabled, when(loaded.scheduled.effectiveFrom))}
-              </span>
-            ) : null}
-          </span>
+    <article
+      className={cn(
+        'flex flex-col gap-4 overflow-hidden rounded-[20px] border bg-card shadow-[0_18px_40px_-30px_rgba(15,23,42,0.55)] transition-shadow',
+        active ? 'border-[#7C3AED] ring-2 ring-[#7C3AED]/20' : 'border-border',
+      )}
+      data-school={school.id}
+    >
+      <header
+        className={cn(
+          'relative flex items-center gap-3 px-5 pb-4 pt-5',
+          addon?.enabled ? 'bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#4338CA] text-white' : 'bg-[#F1F5F9] text-foreground',
         )}
-      </TableCell>
-      <TableCell className="tabular-nums">
-        {loaded && loaded !== 'failed' && loaded.since ? when(loaded.since) : t.platformAddon.neverSwitched}
-      </TableCell>
-      <TableCell>
+      >
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex size-12 flex-none items-center justify-center rounded-2xl text-[17px] font-extrabold',
+            addon?.enabled ? 'bg-white/20 text-white' : 'bg-white text-[#475569]',
+          )}
+        >
+          {initials}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[17px] font-bold">{school.name}</span>
+          <span className={cn('text-meta', addon?.enabled ? 'text-white/75' : 'text-muted-foreground')}>
+            {addon?.since ? `${t.platformAddon.sinceLabel} ${day(addon.since, locale)}` : t.platformAddon.neverSwitched}
+          </span>
+        </span>
+        <span data-part="state">
+          {loaded === undefined ? (
+            <Skeleton style={{ width: 56, height: 24 }} />
+          ) : loaded === 'failed' ? (
+            <span className="text-meta text-destructive">{t.platformAddon.rowFailed}</span>
+          ) : (
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-meta font-bold',
+                loaded.enabled ? 'bg-white text-[#6D28D9]' : 'bg-white text-[#64748B]',
+              )}
+            >
+              <span aria-hidden="true" className={cn('size-2 rounded-full', loaded.enabled ? 'bg-[#22C55E]' : 'bg-[#94A3B8]')} />
+              {loaded.enabled ? t.platformAddon.on : t.platformAddon.off}
+            </span>
+          )}
+        </span>
+      </header>
+
+      <div className="flex flex-col gap-3 px-5">
+        {addon?.scheduled ? (
+          <span className="w-fit rounded-full bg-[#FEF3C7] px-3 py-1 text-meta font-semibold text-[#92400E]">
+            {t.platformAddon.scheduledAt(addon.scheduled.enabled, when(addon.scheduled.effectiveFrom))}
+          </span>
+        ) : null}
+        <dl className="m-0 grid grid-cols-2 gap-3 rounded-2xl bg-[#F6F8FC] p-3 text-meta">
+          <span className="flex flex-col gap-0.5">
+            <dt className="text-muted-foreground">{t.platformAddon.tierLabel}</dt>
+            <dd className="m-0 font-semibold capitalize text-foreground">{addon ? addon.tier : '-'}</dd>
+          </span>
+          <span className="flex flex-col gap-0.5">
+            <dt className="text-muted-foreground">{t.platformAddon.sumSpend}</dt>
+            <dd className="m-0 font-semibold tabular-nums text-foreground">
+              {addon ? (addon.monthlyCapUsd == null ? usd(addon.spentThisMonthUsd) : `${usd(addon.spentThisMonthUsd)} / ${usd(addon.monthlyCapUsd)}`) : '-'}
+            </dd>
+          </span>
+        </dl>
+        {share !== null ? (
+          <span className="h-2 overflow-hidden rounded-full bg-[#E2E8F0]" aria-hidden="true">
+            <span
+              className={cn('block h-full rounded-full', share >= 1 ? 'bg-[#E11D48]' : share >= 0.75 ? 'bg-[#F59E0B]' : 'bg-[#7C3AED]')}
+              style={{ width: `${share * 100}%` }}
+            />
+          </span>
+        ) : null}
+      </div>
+
+      <span className="mt-auto flex border-t border-dashed border-border px-5 py-4">
         <Button
-          variant="secondary"
           size="sm"
+          variant={active ? 'secondary' : 'default'}
           disabled={loaded === undefined || loaded === 'failed'}
           aria-pressed={active}
           data-part="manage"
           onClick={onManage}
         >
-          {t.platformAddon.manage}
+          {active ? t.platformAddon.close : t.platformAddon.manage}
         </Button>
-      </TableCell>
-    </TableRow>
+      </span>
+    </article>
   );
 }
 
@@ -250,6 +369,7 @@ function Detail({
   t,
   onDone,
   onChanged,
+  onClose,
 }: {
   school: School;
   addon: ClaudeAddon;
@@ -257,6 +377,7 @@ function Detail({
   t: Strings;
   onDone: (message: string, reload: boolean) => void;
   onChanged: (next: ClaudeAddon) => void;
+  onClose: () => void;
 }) {
   const [draft, setDraft] = useState<SwitchDraft>({ enabled: !addon.enabled, effectiveFrom: '', reason: '' });
   const [busy, setBusy] = useState(false);
@@ -292,95 +413,167 @@ function Detail({
     }
   };
 
+  const share = addon.monthlyCapUsd ? Math.min(1, addon.spentThisMonthUsd / addon.monthlyCapUsd) : null;
   return (
-    <Card pad="default" className="flex flex-col gap-3" data-part="detail" data-school={school.id}>
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <CardTitle>{school.name}</CardTitle>
-        <Badge tone={addon.enabled ? 'paid' : 'skipped'}>{addon.enabled ? t.platformAddon.on : t.platformAddon.off}</Badge>
-      </header>
-      <p className="m-0 text-meta tabular-nums text-muted-foreground" data-part="spend-line">
-        {addon.monthlyCapUsd == null
-          ? t.platformAddon.spendNoCap(usd(addon.spentThisMonthUsd))
-          : t.platformAddon.spendOfCap(usd(addon.spentThisMonthUsd), usd(addon.monthlyCapUsd))}
-        {addon.capReached ? ` ${t.platformAddon.capReached}` : ''}
-      </p>
+    <Card
+      pad="default"
+      className="grid grid-cols-1 gap-6 rounded-[20px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
+      data-part="detail"
+      data-school={school.id}
+    >
+      <div className="flex min-w-0 flex-col gap-5">
+        <div
+          className={cn(
+            'relative flex flex-col gap-3 overflow-hidden rounded-2xl p-5',
+            addon.enabled ? 'bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#4338CA] text-white' : 'bg-[#F1F5F9] text-foreground',
+          )}
+        >
+          <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 size-36 rounded-full bg-white/10" />
+          <span className="relative flex items-center justify-between gap-2">
+            <span className="text-[18px] font-bold">{school.name}</span>
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-meta font-bold',
+                addon.enabled ? 'text-[#6D28D9]' : 'text-[#64748B]',
+              )}
+            >
+              <span aria-hidden="true" className={cn('size-2 rounded-full', addon.enabled ? 'bg-[#22C55E]' : 'bg-[#94A3B8]')} />
+              {addon.enabled ? t.platformAddon.on : t.platformAddon.off}
+            </span>
+          </span>
+          <p className={cn('relative m-0 text-body tabular-nums', addon.enabled ? 'text-white/90' : 'text-muted-foreground')} data-part="spend-line">
+            {addon.monthlyCapUsd == null
+              ? t.platformAddon.spendNoCap(usd(addon.spentThisMonthUsd))
+              : t.platformAddon.spendOfCap(usd(addon.spentThisMonthUsd), usd(addon.monthlyCapUsd))}
+            {addon.capReached ? ` ${t.platformAddon.capReached}` : ''}
+          </p>
+          {share !== null ? (
+            <span className={cn('relative h-2 overflow-hidden rounded-full', addon.enabled ? 'bg-white/20' : 'bg-[#E2E8F0]')} aria-hidden="true">
+              <span
+                className={cn('block h-full rounded-full', share >= 1 ? 'bg-[#FB7185]' : addon.enabled ? 'bg-white' : 'bg-[#7C3AED]')}
+                style={{ width: `${share * 100}%` }}
+              />
+            </span>
+          ) : null}
+        </div>
 
-      <h2 className="ais-type-section-label m-0">{t.platformAddon.historyTitle}</h2>
-      {addon.switches.length === 0 ? (
-        <p className="m-0 text-body text-muted-foreground" data-part="no-history">
-          {t.platformAddon.noHistory}
-        </p>
-      ) : (
-        <TableWrapper>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t.platformAddon.colFrom}</TableHead>
-                <TableHead>{t.platformAddon.colSwitch}</TableHead>
-                <TableHead>{t.platformAddon.colReason}</TableHead>
-                <TableHead>{t.platformAddon.colBy}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {addon.switches.map((s) => (
-                <TableRow key={s.id} data-switch={s.id}>
-                  <TableCell className="tabular-nums">{when(s.effectiveFrom)}</TableCell>
-                  <TableCell>
-                    <Badge tone={s.enabled ? 'paid' : 'skipped'}>{s.enabled ? t.platformAddon.on : t.platformAddon.off}</Badge>{' '}
-                    {s.inForce ? null : <Badge tone="pending">{t.platformAddon.scheduledBadge}</Badge>}
-                  </TableCell>
-                  <TableCell>{s.reason}</TableCell>
-                  <TableCell>{s.switchedBy}</TableCell>
-                </TableRow>
+        <div className="flex flex-col gap-3">
+          <h2 className="m-0 text-[16px] font-bold text-foreground">{t.platformAddon.historyTitle}</h2>
+          {addon.switches.length === 0 ? (
+            <p className="m-0 text-body text-muted-foreground" data-part="no-history">
+              {t.platformAddon.noHistory}
+            </p>
+          ) : (
+            <ol className="m-0 flex list-none flex-col p-0">
+              {addon.switches.map((s, index) => (
+                <li key={s.id} className="relative flex gap-3 pb-4" data-switch={s.id}>
+                  {index < addon.switches.length - 1 ? (
+                    <span aria-hidden="true" className="absolute left-[11px] top-6 h-[calc(100%-12px)] w-0.5 bg-border" />
+                  ) : null}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'relative mt-0.5 flex size-6 flex-none items-center justify-center rounded-full text-white',
+                      s.enabled ? 'bg-[#7C3AED]' : 'bg-[#94A3B8]',
+                    )}
+                  >
+                    <span className="size-2 rounded-full bg-white" />
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="flex flex-wrap items-center gap-2 text-body font-semibold text-foreground">
+                      {s.enabled ? t.platformAddon.on : t.platformAddon.off}
+                      <span className="text-meta font-normal tabular-nums text-muted-foreground">{when(s.effectiveFrom)}</span>
+                      {s.inForce ? null : (
+                        <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-meta font-semibold text-[#92400E]">
+                          {t.platformAddon.scheduledBadge}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-body text-foreground">{s.reason}</span>
+                    <span className="text-meta text-muted-foreground">{s.switchedBy}</span>
+                  </span>
+                </li>
               ))}
-            </TableBody>
-          </Table>
-        </TableWrapper>
-      )}
-
-      <h2 className="ais-type-section-label m-0">{t.platformAddon.formTitle}</h2>
-      <p className="m-0 text-meta text-muted-foreground">{t.platformAddon.formLead}</p>
-      <div role="radiogroup" aria-label={t.platformAddon.formTitle} className="flex flex-wrap gap-4">
-        {[true, false].map((value) => (
-          <label key={String(value)} className="flex items-center gap-2 text-body">
-            <input
-              type="radio"
-              name={`switch-${school.id}`}
-              checked={draft.enabled === value}
-              data-field={value ? 'switch-on' : 'switch-off'}
-              onChange={() => setDraft((d) => ({ ...d, enabled: value }))}
-            />
-            {value ? t.platformAddon.optOn : t.platformAddon.optOff}
-          </label>
-        ))}
+            </ol>
+          )}
+        </div>
       </div>
-      <Field label={t.platformAddon.fromLabel} hint={t.platformAddon.fromHint}>
-        <Input
-          type="datetime-local"
-          value={draft.effectiveFrom}
-          data-field="from"
-          onChange={(e) => setDraft((d) => ({ ...d, effectiveFrom: e.target.value }))}
-        />
-      </Field>
-      <Field label={t.platformAddon.reasonLabel}>
-        <Textarea
-          rows={2}
-          maxLength={500}
-          value={draft.reason}
-          data-field="reason"
-          onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
-        />
-      </Field>
-      {refused ? (
-        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
-          {refused}
-        </p>
-      ) : null}
-      <span className="flex justify-end">
-        <Button size="sm" disabled={busy} data-part="apply" onClick={() => void submit()}>
-          {busy ? t.platformAddon.working : t.platformAddon.apply}
-        </Button>
-      </span>
+
+      <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-[#FBFCFE] p-5">
+        <span className="flex items-start justify-between gap-2">
+          <span className="flex flex-col gap-1">
+            <h2 className="m-0 text-[16px] font-bold text-foreground">{t.platformAddon.formTitle}</h2>
+            <p className="m-0 text-meta text-muted-foreground">{t.platformAddon.formLead}</p>
+          </span>
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            {t.platformAddon.close}
+          </Button>
+        </span>
+        <div role="radiogroup" aria-label={t.platformAddon.formTitle} className="grid grid-cols-2 gap-3">
+          {[true, false].map((value) => {
+            const picked = draft.enabled === value;
+            return (
+              <label
+                key={String(value)}
+                className={cn(
+                  'flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 text-body font-semibold transition-colors',
+                  picked
+                    ? value
+                      ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#5B21B6]'
+                      : 'border-[#475569] bg-[#F1F5F9] text-[#334155]'
+                    : 'border-border bg-card text-muted-foreground hover:border-[#C4B5FD]',
+                )}
+              >
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name={`switch-${school.id}`}
+                  checked={picked}
+                  data-field={value ? 'switch-on' : 'switch-off'}
+                  onChange={() => setDraft((d) => ({ ...d, enabled: value }))}
+                />
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'flex size-9 flex-none items-center justify-center rounded-xl text-white [&_svg]:size-5',
+                    value ? 'bg-gradient-to-br from-[#8B5CF6] to-[#4F46E5]' : 'bg-gradient-to-br from-[#94A3B8] to-[#475569]',
+                  )}
+                >
+                  <Icon name={value ? 'sparkle' : 'consent'} />
+                </span>
+                {value ? t.platformAddon.optOn : t.platformAddon.optOff}
+              </label>
+            );
+          })}
+        </div>
+        <Field label={t.platformAddon.fromLabel} hint={t.platformAddon.fromHint}>
+          <Input
+            type="datetime-local"
+            value={draft.effectiveFrom}
+            data-field="from"
+            onChange={(e) => setDraft((d) => ({ ...d, effectiveFrom: e.target.value }))}
+          />
+        </Field>
+        <Field label={t.platformAddon.reasonLabel}>
+          <Textarea
+            rows={3}
+            maxLength={500}
+            value={draft.reason}
+            data-field="reason"
+            onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
+          />
+        </Field>
+        {refused ? (
+          <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
+            {refused}
+          </p>
+        ) : null}
+        <span className="flex justify-end">
+          <Button disabled={busy} data-part="apply" onClick={() => void submit()}>
+            {busy ? t.platformAddon.working : t.platformAddon.apply}
+          </Button>
+        </span>
+      </div>
     </Card>
   );
 }

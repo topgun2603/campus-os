@@ -360,6 +360,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Plans', to: '/platform/plans', module: 'platform_tenants', icon: 'plans', hue: 'purple' },
       /* The Claude add-on switch per school (S4-WEB-12), on its own platform_ai_addon cell. */
       { label: 'Claude add-on switch', to: '/platform/claude-addon', module: 'platform_ai_addon', icon: 'sparkle', hue: 'purple' },
+      /* Claude usage and insights across the schools (owner, 2026-11-01). */
+      { label: 'Claude usage', to: '/platform/claude-usage', module: 'platform_ai_addon', icon: 'analytics', hue: 'purple' },
       /* The support desk and adoption health (S4-PLT-02), each on its own cell. */
       { label: 'Support desk', to: '/platform/support', module: 'platform_support', icon: 'support', hue: 'teal' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },

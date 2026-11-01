@@ -5470,6 +5470,17 @@
       "notes": "Owner, 2026-11-01: 'for schools, do a revamp design'. A navy revenue band with MRR now, after scheduled changes and a bar per plan; tiles for schools, on a plan and without; each school as a card with its plan in that plan's colour, dates, a module meter and its actions; the table stays a switch away."
     },
     {
+      "id": "S4-WEB-44",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Claude usage and insights for the platform; the add-on switch revamped; no school card on the rail",
+      "deps": [
+        "S4-WEB-12"
+      ],
+      "notes": "Owner, 2026-11-01: 'from the side rail remove the AI school, revamp the Claude add-on switch, I need an analytics page how much Claude add-on usage and insights'. GET /v1/platform/claude-addon/usage reads each school's proposals in its own tenant (counts, tokens, list-price cost; never payload or evidence). /platform/claude-usage shows spend, proposals, acceptance and tokens against the span before, every day, by kind, by model and by school, with insights worked out from those numbers. pnpm seed:ai writes sixty days of demo proposals for the sandbox school."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",
