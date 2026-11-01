@@ -17,6 +17,7 @@ import type { Step } from './outcome.js';
 import { LOCALES, LOCALE_NAMES, stringsFor, storeLocale } from '../i18n/strings.js';
 import type { Locale } from '../i18n/strings.js';
 import { cn } from '../lib/cn.js';
+import { GREETING, Rangoli } from './Rangoli.js';
 
 /**
  * Sign in.
@@ -48,10 +49,14 @@ import { cn } from '../lib/cn.js';
  *   exist, so the sent message carries the line that tells somebody who
  *   mistyped it what to check instead.
  *
- * What is new is that the page says something before the form does. The left
- * panel is the ink surface - which every accent palette repaints, so a school
- * that chose teal meets teal here - and it carries what this is, in three
- * sentences a school can check us against.
+ * S1-WEB-31 made the page say something before the form does: what this is,
+ * in three sentences a school can check us against. S4-WEB-30 keeps those and
+ * gives the page a place to stand. The owner chose "Diwali night" from twelve
+ * mockups: the whole page is the ink surface - which every accent palette
+ * repaints, so a school that chose teal meets a teal night - with a rangoli
+ * glowing in the left half, the greeting in English, Tamil and Hindi on the
+ * right, and the form on a white card under it. The greeting never sits on the
+ * rangoli; the first cut put it there and the owner sent it back.
  */
 type Mode = 'password' | 'otp';
 
@@ -65,33 +70,20 @@ type Mode = 'password' | 'otp';
  * what stops the slab touching the edge, and 32px there would cost a tenth of
  * the screen's width.
  *
- * A place behind the card rather than a colour. Two soft glows, both built from
- * tokens an accent palette overrides - so a school that chose teal sees teal
- * here, and nobody wrote teal down. The accent sits up and to the left,
- * catching the card's top edge; the ink sits down and to the right, echoing the
- * card's own brand half. Kept faint on purpose: this is a screen people open at
- * seven in the morning to get past. oklab rather than srgb for the mix, because
- * srgb mixes a saturated colour towards transparent through a muddy grey.
- *
- * Then an exercise book's ruled squares, faint, fading out before the edges -
- * the one detail here that only a school would have. Drawn from the hairline
- * token, so in dark it becomes faint light lines without a second set of
- * values, and masked towards the edges because a grid that runs to the border
- * reads as wallpaper. The mask only reads alpha, so its opaque stop is a token
- * rather than a colour typed here.
+ * A night rather than a colour (S4-WEB-30). The ink, lifted towards white
+ * where the rangoli sits and deepened towards black at the far corner, so the
+ * rangoli has light to glow in. Both mixes start from the ink token, so an
+ * accent palette repaints the whole night and nobody wrote navy down. oklab
+ * rather than srgb for the mix, because srgb mixes through a muddy grey.
  *
  * Exported because main.tsx's resuming and context-failed screens stand on the
- * same page.
+ * same page: a white card on the same night.
  */
 const SIGNIN_PAGE =
-  'relative isolate flex min-h-screen items-start justify-center overflow-hidden bg-background ' +
+  'relative isolate flex min-h-screen flex-col items-center justify-start overflow-hidden bg-ink ' +
   'px-[var(--ais-space-base)] py-[var(--ais-space-loose)] ' +
-  'min-[880px]:items-center min-[880px]:py-[var(--ais-space-section)] ' +
-  'bg-[image:radial-gradient(ellipse_62%_58%_at_20%_16%,color-mix(in_oklab,var(--ais-color-accent-indigo)_22%,transparent),transparent_72%),radial-gradient(ellipse_58%_54%_at_84%_90%,color-mix(in_oklab,var(--ais-color-surface-ink)_19%,transparent),transparent_72%)] ' +
-  'before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:opacity-90 ' +
-  'before:bg-[image:linear-gradient(var(--ais-color-border-hairline)_1px,transparent_1px),linear-gradient(90deg,var(--ais-color-border-hairline)_1px,transparent_1px)] ' +
-  'before:bg-[size:28px_28px] before:bg-center ' +
-  'before:[mask-image:radial-gradient(ellipse_72%_68%_at_50%_46%,var(--ais-color-surface-card)_30%,transparent_80%)]';
+  'min-[1080px]:justify-center min-[1080px]:py-[var(--ais-space-loose)] ' +
+  'bg-[image:radial-gradient(circle_at_25%_55%,color-mix(in_oklab,var(--ais-color-surface-ink)_80%,white)_0%,transparent_45%),radial-gradient(circle_at_85%_100%,color-mix(in_oklab,var(--ais-color-surface-ink)_55%,black)_0%,transparent_60%)]';
 
 /*
  * The mobile minimum, on every field. The shadcn input is 36px tall, which is
@@ -271,77 +263,61 @@ export function SignInScreen({
 
   return (
     <div className={SIGNIN_PAGE}>
-      {/* Wide enough for two readable columns and no wider. A sign-in page
-          that fills a 27-inch monitor is a sign-in page nobody can find the
-          form on. */}
-      <div className="flex w-full max-w-[460px] flex-col items-center gap-[var(--ais-space-base)] min-[880px]:max-w-[920px]">
-        <motion.div
-          /*
-           * One slab rather than a card on a field of grey, and the one
-           * raised thing on the page. One column under 880px. Its corners
-           * clip the ink half so that half needs none of its own.
-           */
-          className="grid w-full grid-cols-[minmax(0,1fr)] overflow-hidden rounded-section border border-border bg-card shadow-raised min-[880px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]"
-          /*
-           * It rises into place; it does not fade in from nothing. Same rule
-           * as the screen states: a component whose resting style is
-           * invisible is a component that renders blank anywhere Framer's
-           * first frame never runs.
-           */
-          initial={{ y: 10 }}
-          animate={{ y: 0 }}
-          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {/*
-            The identity half.
+      {/*
+        Two columns from 1080px: the rangoli in the left one, the greeting and
+        the card in the right, never one over the other. Under 1080px, one
+        column with a small rangoli on top, because on a phone the form is what
+        somebody came for. No wider than 1180px: a sign-in page that fills a
+        27-inch monitor is a sign-in page nobody can find the form on.
+      */}
+      <div className="grid w-full max-w-[460px] grid-cols-[minmax(0,1fr)] items-center gap-[var(--ais-space-loose)] min-[1080px]:max-w-[1180px] min-[1080px]:grid-cols-[minmax(0,1fr)_440px] min-[1080px]:gap-[var(--ais-space-section)]">
+        <Rangoli className="mx-auto block w-[min(56vw,220px)] min-[1080px]:w-full min-[1080px]:max-w-[620px]" />
 
-            Painted with surface.ink, which is one of the five properties every
-            accent palette overrides - so this panel is the first place a
-            school sees its own colour, and it is the same colour the nav rail
-            will be a second later.
-          */}
-          <aside className="flex flex-col gap-[var(--ais-space-base)] bg-ink p-[var(--ais-space-loose)] text-ink-foreground min-[880px]:gap-[var(--ais-space-loose)] min-[880px]:p-[var(--ais-space-section)]">
-            <div className="flex flex-col gap-[var(--ais-space-tight)]">
-              {/* A step above its own subtitle and below the page's heading,
-                  which is the rank it has: this screen belongs to the school. */}
-              <span className="text-card-title font-black tracking-card-title">AI School</span>
-              <span className="ais-type-section-label text-ink-muted">{t.signIn.console}</span>
-            </div>
-
-            {/* Pushed to the bottom of the panel, because everything stacked at
-                the top leaves a third of it empty and reads as a page that did
-                not finish loading. Balanced, so "it." is not orphaned. */}
-            <p className="ais-type-card-title mx-0 mb-0 mt-auto text-balance text-ink-foreground">
-              {t.signIn.pitch}
-            </p>
-
-            {/*
-              Three sentences, not a feature list. Each is something a school
-              can hold us to, and the third is the product's own rule rather
-              than a claim about it. A rule between them rather than a bullet.
-              They step aside on a phone: somebody there came to sign in, and a
-              panel of copy between them and the first field is one they scroll
-              past every morning.
-            */}
-            <ul className="m-0 hidden list-none flex-col gap-[var(--ais-space-base)] p-0 text-ink-muted min-[880px]:flex">
-              {[t.signIn.points.one, t.signIn.points.two, t.signIn.points.three].map((point) => (
-                <li
-                  key={point.lead}
-                  className="ais-type-meta border-t border-[var(--ais-color-border-on-ink)] pt-[var(--ais-space-base)]"
-                >
-                  <strong className="font-bold text-ink-foreground">{point.lead}</strong> {point.text}
-                </li>
+        <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-col gap-[var(--ais-space-tight)]">
+            <p className="m-0 flex flex-col font-display font-bold leading-[1.15]">
+              {GREETING.map((line, i) => (
+                <span key={line.lang} lang={line.lang} className={GREETING_LINE[i]}>
+                  {line.text}
+                </span>
               ))}
-            </ul>
-          </aside>
+            </p>
+            {/* What this is, in one sentence, before the form asks for
+                anything. Balanced, so "it." is not orphaned. */}
+            <p className="ais-type-body m-0 text-balance text-ink-muted">{t.signIn.pitch}</p>
+          </div>
 
-          <main className="flex min-w-0 flex-col gap-[var(--ais-space-loose)] bg-card p-[var(--ais-space-loose)] min-[880px]:p-[var(--ais-space-section)]">
-            <div className="flex flex-col items-start justify-between gap-[var(--ais-space-base)] min-[880px]:flex-row">
-              <div>
-                <h1 className="ais-type-page-title m-0">{t.signIn.title}</h1>
-                <p className="ais-type-body mx-0 mb-0 mt-[var(--ais-space-tight)] text-muted-foreground">
-                  {t.signIn.lead}
-                </p>
+          <motion.main
+            /*
+             * The one white thing on the night, and the one raised thing.
+             */
+            className="flex min-w-0 flex-col gap-[var(--ais-space-base)] rounded-section bg-card p-[var(--ais-space-loose)] shadow-raised ring-1 ring-[color-mix(in_oklab,var(--ais-tint-amber-on-rail)_35%,transparent)]"
+            /*
+             * It rises into place; it does not fade in from nothing. Same rule
+             * as the screen states: a component whose resting style is
+             * invisible is a component that renders blank anywhere Framer's
+             * first frame never runs.
+             */
+            initial={{ y: 10 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="flex items-center justify-between gap-[var(--ais-space-base)]">
+              {/* Whose screen this is, at the top of the card: the product,
+                  and which of its three apps. */}
+              <div className="flex min-w-0 items-center gap-[var(--ais-space-tight)]">
+                <span
+                  aria-hidden="true"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-inner bg-ink font-display text-meta font-bold text-[var(--ais-tint-amber-on-rail)]"
+                >
+                  AI
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-display text-row-title font-bold text-ink">AI School</span>
+                  <span className="ais-type-section-label text-muted-foreground">
+                    {t.signIn.console}
+                  </span>
+                </span>
               </div>
 
               {/*
@@ -386,6 +362,13 @@ export function SignInScreen({
                   </SelectContent>
                 </SelectRoot>
               </div>
+            </div>
+
+            <div>
+              <h1 className="ais-type-page-title m-0">{t.signIn.title}</h1>
+              <p className="ais-type-body mx-0 mb-0 mt-[var(--ais-space-tight)] text-muted-foreground">
+                {t.signIn.lead}
+              </p>
             </div>
 
             {/*
@@ -563,12 +546,19 @@ export function SignInScreen({
               */}
               {problem ? <SignInProblem problem={problem} /> : null}
 
-              <Button type="submit" size="lg" disabled={busy} className="w-full">
+              {/* Lit like a lamp: the rose and amber of the rangoli, so the
+                  one thing to press is the one warm thing on the card. */}
+              <Button
+                type="submit"
+                size="lg"
+                disabled={busy}
+                className="w-full bg-[image:linear-gradient(90deg,var(--ais-tint-rose-solid),var(--ais-tint-amber-solid))] text-[var(--ais-color-text-on-ink)] hover:opacity-90"
+              >
                 {submitLabel}
               </Button>
             </form>
 
-            <section className="flex flex-col gap-[var(--ais-space-tight)] border-t border-border pt-[var(--ais-space-loose)]">
+            <section className="flex flex-col gap-[var(--ais-space-tight)] border-t border-border pt-[var(--ais-space-base)]">
               <h2 className="ais-type-section-label m-0 text-[var(--ais-color-text-faint)]">
                 {t.signIn.ssoTitle}
               </h2>
@@ -587,20 +577,52 @@ export function SignInScreen({
               </div>
               <p className="ais-type-meta m-0 text-muted-foreground">{t.signIn.ssoNotReady}</p>
             </section>
-          </main>
-        </motion.div>
+          </motion.main>
 
-        {/*
-          Under the slab rather than inside the ink panel, because it is the
-          one line here that somebody on a phone must still be able to read -
-          and the panel's three sentences are the part that gets out of the
-          way at that width.
-        */}
-        <p className="ais-type-meta m-0 text-center text-muted-foreground">{t.signIn.help}</p>
+          {/*
+            Under the card rather than in the strip below, because it is the
+            one line here that somebody on a phone must still be able to read -
+            and the strip's three sentences are the part that gets out of the
+            way at that width.
+          */}
+          <p className="ais-type-meta m-0 text-center text-ink-muted">{t.signIn.help}</p>
+        </div>
       </div>
+
+      {/*
+        Three sentences, not a feature list. Each is something a school can
+        hold us to, and the third is the product's own rule rather than a claim
+        about it. A rule above each rather than a bullet. Along the foot of the
+        night, under both columns, so they never sit on the rangoli. They step
+        aside under 1080px: somebody on a phone came to sign in, and copy
+        between them and the first field is copy they scroll past every
+        morning.
+      */}
+      <ul className="m-0 mt-[var(--ais-space-section)] hidden w-full max-w-[1180px] list-none grid-cols-3 gap-[var(--ais-space-loose)] p-0 text-ink-muted min-[1080px]:grid">
+        {[t.signIn.points.one, t.signIn.points.two, t.signIn.points.three].map((point) => (
+          <li
+            key={point.lead}
+            className="ais-type-meta border-t border-[var(--ais-color-border-on-ink)] pt-[var(--ais-space-base)]"
+          >
+            <strong className="font-bold text-ink-foreground">{point.lead}</strong> {point.text}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
+
+/*
+ * One class string per greeting line, written out whole because Tailwind finds
+ * classes by reading the source. English in white and largest, Tamil and Hindi
+ * in the rangoli's amber and rose: the three read as one welcome, not as a
+ * heading and two translations of it.
+ */
+const GREETING_LINE = [
+  'text-[34px] text-ink-foreground min-[1080px]:text-[44px]',
+  'text-[26px] text-[var(--ais-tint-amber-on-rail)] min-[1080px]:text-[32px]',
+  'text-[28px] text-[var(--ais-tint-rose-on-rail)] min-[1080px]:text-[36px]',
+];
 
 /**
  * What went wrong, beside the button that caused it.

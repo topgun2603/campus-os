@@ -5382,6 +5382,17 @@
         "S4-WEB-28"
       ],
       "notes": "Owner, 2026-10-31: the error state (a pink dot, a bold line and a trace-id chip floating on grey) 'looks ugly'; chose E2 from four mockups on the Design canvas (ErrorIllustrated.dc.html): a drawn page with a warning mark beside the words, Try again and Go to dashboard, and the reference reduced to small print with Copy. Same component, so all fifty-four screens change at once. The screen the owner saw said 'fees-401': the access token had lapsed. session.ts refreshed only when it held no token at all, never when the one it held had expired, so fifteen minutes after sign-in every request was refused with a valid refresh token in storage. Now the session records when its token expires and refreshes a minute before; a refresh that fails, or a 401 on a request that carried a token, ends the session and the sign-in screen says so (mockup E4, ErrorSession.dc.html) and returns the person to the screen they were on. The owner also asked for thirty-minute sessions: ACCESS_TOKEN_TTL goes from 15m to 30m in the API. A support (impersonation) token that lapses falls back to the operator's own session, as session.ts already promised. One item rather than a WEB and an API pair, because the two halves are the same fix and neither is useful alone."
+    },
+    {
+      "id": "S4-WEB-30",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Sign-in as a Diwali night: a glowing rangoli on the school's ink, the greeting in English, Tamil and Hindi, and the form on a white card",
+      "deps": [
+        "S4-WEB-28"
+      ],
+      "notes": "Owner, 2026-10-31: chose R4 'Diwali night' from the sign-in mockups (Design canvas, file RangoliDiwali.dc.html) over eleven others, for the console sign-in and the public landing page (the landing page is S4-PUB-26). The page is the ink surface with a glow, so an accent palette repaints it; a rangoli of two matched rings of sixteen petals and eight lamps sits in the left half, drawn from the tint on-rail colours; the right column stacks Welcome / வணக்கம் / स्वागत है above the pitch and a white card holding the existing form unchanged in behaviour. The owner rejected a first cut where the greeting lay over the petals and the rings had 16 and 12 petals, so the greeting never overlaps the rangoli at any width and both rings keep the same count. The greeting is trilingual by design and is not a locale: the console ships English and Hindi, and Tamil is a greeting here, not a third language switch. S4-WEB-29 was taken by a remote branch, hence 30."
     }
   ]
 }
