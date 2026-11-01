@@ -175,44 +175,39 @@ class CampusSplash extends StatelessWidget {
                 height: 140 + bottom,
                 child: CustomPaint(painter: CampusWave(brand: brand)),
               ),
+              // The icon at the size and place the phone's own splash
+              // draws it - 192 across, dead centre - so the hand-over does
+              // not jump; the platform line sits under it.
               Center(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 80),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(44),
-                          boxShadow: [
-                            BoxShadow(
-                              color: brand.from.withValues(alpha: 0.45),
-                              blurRadius: 40,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(44),
-                          child: Image.asset(
-                            brand.icon,
-                            width: 128,
-                            height: 128,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-
-                      Text(
-                        l.campusTagline,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.75),
-                          fontSize: 13,
-                          letterSpacing: 1.2,
-                        ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(42),
+                    boxShadow: [
+                      BoxShadow(
+                        color: brand.from.withValues(alpha: 0.45),
+                        blurRadius: 40,
+                        spreadRadius: 2,
                       ),
                     ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(42),
+                    child: Image.asset(brand.icon, width: 192, height: 192),
+                  ),
+                ),
+              ),
+              Align(
+                alignment: const Alignment(0, 0.32),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                    l.campusTagline,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.75),
+                      fontSize: 13,
+                      letterSpacing: 1.2,
+                    ),
                   ),
                 ),
               ),
@@ -245,10 +240,7 @@ class CampusWave extends CustomPainter {
       back,
       Paint()
         ..shader = LinearGradient(
-          colors: [
-            Color.lerp(brand.from, Colors.white, 0.35)!,
-            brand.from,
-          ],
+          colors: [Color.lerp(brand.from, Colors.white, 0.35)!, brand.from],
         ).createShader(Offset.zero & size),
     );
     final front = Path()
