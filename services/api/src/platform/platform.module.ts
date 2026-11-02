@@ -14,7 +14,11 @@ import { SchoolsService } from './schools.service';
 import { TeamController, TeamService } from './team';
 import { AnnouncementsController, AnnouncementsService, LiveAnnouncementsController } from './announcements';
 import { SupportModule } from '../support/support.module';
+import { StudentsModule } from '../students/students.module';
+import { StaffModule } from '../staff/staff.module';
+import { AppAccessModule } from '../app-access/app-access.module';
 import { HealthService } from './health';
+import { ImportsController, ImportsService } from './imports';
 import { RolloverController, RolloverService } from './rollover';
 import { RenewalsController, RenewalsService } from './renewals';
 import { OnboardingController, OnboardingService } from './onboarding';
@@ -38,7 +42,7 @@ import {
  * permission service.
  */
 @Module({
-  imports: [AuthModule, ExportModule, SupportModule],
+  imports: [AuthModule, ExportModule, SupportModule, StudentsModule, StaffModule, AppAccessModule],
   controllers: [
     PlatformController,
     SupportSessionsController,
@@ -51,6 +55,7 @@ import {
     LiveAnnouncementsController,
     SystemController,
     IntegrationsController,
+    ImportsController,
     RolloverController,
     RenewalsController,
     OnboardingController,
@@ -61,7 +66,7 @@ import {
     SchoolDataRequestsController,
     PlatformDataRequestsController,
   ],
-  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, RolloverService, RenewalsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
+  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, ImportsService, RolloverService, RenewalsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
   exports: [PlatformService],
 })
 export class PlatformModule {}

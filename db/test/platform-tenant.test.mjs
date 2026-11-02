@@ -446,3 +446,20 @@ test('rollover: children in next year’s sections, this year’s, and none; pla
   );
   assert.deepEqual(await asTenant(id, "SELECT * FROM app_platform_rollover('2026-27', '2027-28')"), []);
 });
+
+// ------------------------------------------------------- import log (S4-PLT-29)
+
+test('the import log is the platform’s, never edited, and needs a reason', async () => {
+  const platform = await platformWithBranch();
+  const id = await school('Imported Into');
+  await db.query(
+    "INSERT INTO platform_import (tenant_id, branch_id, school_id, kind, rows_in, created, reason, by_label) VALUES ($1, $2, $3, 'staff', 3, 3, 'Onboarding: the staff list', 'Ops')",
+    [platform.id, platform.branch, id],
+  );
+  assert.deepEqual(await asTenant(id, 'SELECT * FROM platform_import'), []);
+  await assert.rejects(asTenant(platform.id, 'UPDATE platform_import SET created = 0'), /permission denied/);
+  await assert.rejects(
+    db.query("INSERT INTO platform_import (tenant_id, branch_id, school_id, kind, rows_in, created, reason, by_label) VALUES ($1, $2, $3, 'staff', 1, 1, 'x', 'Ops')", [platform.id, platform.branch, id]),
+    /platform_import_reason_present/,
+  );
+});

@@ -5701,6 +5701,17 @@
       "notes": "Owner, 2026-11-02 ('build all 9'). Indian schools roll over in April or June. Per school, for a chosen year and the one after: classes and sections made for next year, enrolled children already in a next-year section, still in this year's, or in none, and children with fees outstanding for this year. State: not started, classes ready, in progress, done (95% moved). app_platform_rollover(current, next), counts only, platform only. The school-side tool to promote a class at once does not exist yet: registered separately."
     },
     {
+      "id": "S4-PLT-29",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Import centre: the platform imports a school's students and staff from a spreadsheet (CSV or Excel), previews every problem by line, and gives parents app access - as a recorded support visit",
+      "deps": [
+        "S4-PLT-26"
+      ],
+      "notes": "Owner, 2026-11-02 ('build all 9'). The platform picks a school and states why; that opens (or reuses) a support visit in the school's impersonation_grant, so the school sees who came in and why. Students run through the school's own all-or-nothing import (dry run = the real validation); staff through a new one with the same contract; parents get app access through the existing bulk grant. Excel is read in the browser (a zip of XML, with the built-in DecompressionStream), so no new library. Committed imports are logged in platform_import. No undo: records are never deleted here, and the preview is the safety."
+    },
+    {
       "id": "S4-WEB-46",
       "slice": 4,
       "area": "WEB",

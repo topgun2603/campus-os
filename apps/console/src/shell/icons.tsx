@@ -520,6 +520,15 @@ const PATHS = {
     </>
   ),
 
+  /* A sheet with an arrow going into it: a spreadsheet brought in. */
+  upload: (
+    <>
+      <path d="M6 3.6h8.4L18 7.2v13.2H6Z" />
+      <path d="M14.4 3.6v3.6H18" />
+      <path d="M12 9.6v6.6M9.4 13.6 12 16.2l2.6-2.6" />
+    </>
+  ),
+
   /* A shield with a keyhole: a person's data, asked about under the law. */
   privacy: (
     <>

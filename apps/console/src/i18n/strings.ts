@@ -2565,6 +2565,59 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** The platform's import centre (S4-PLT-29). */
+  importCentre: {
+    title: string;
+    lead: string;
+    step1: string;
+    school: string;
+    pickSchool: string;
+    reasonPlaceholder: string;
+    visitNote: string;
+    step2: string;
+    kinds: Record<'students' | 'staff' | 'parents', string>;
+    needsWho: string;
+    chooseFile: string;
+    chooseAnother: string;
+    template: string;
+    formats: string;
+    emptyFile: string;
+    unreadable: string;
+    fileSummary: (name: string, rows: number) => string;
+    unnamed: string;
+    mapTo: (header: string) => string;
+    ignore: string;
+    fields: Record<
+      'admissionNo' | 'fullName' | 'dateOfBirth' | 'gender' | 'campus' | 'className' | 'section' | 'employeeNo' | 'joinedOn' | 'category' | 'designation' | 'department' | 'phone' | 'email',
+      string
+    >;
+    missingColumns: (fields: string) => string;
+    preview: string;
+    checking: string;
+    importN: (n: number, kind: string, school: string) => string;
+    importing: string;
+    cleanPreview: (n: number) => string;
+    problems: (n: number) => string;
+    line: (n: number) => string;
+    imported: (n: number, kind: string, school: string) => string;
+    parentsLead: (school: string) => string;
+    sendWelcome: string;
+    giveAccess: string;
+    parentsResult: (children: number, created: number, linked: number, existing: number, noPhone: number) => string;
+    historyTitle: string;
+    from: string;
+    to: string;
+    historyEmpty: string;
+    historyFailed: string;
+    createdOf: (created: number, rows: number) => string;
+    mayNotImport: string;
+    failedRun: string;
+    noSchools: string;
+    checkAgain: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4694,6 +4747,7 @@ const en: Strings = {
       Billing: 'Billing',
       'Feature flags': 'Feature flags',
       'Data requests': 'Data requests',
+      'Import centre': 'Import centre',
       'Year rollover': 'Year rollover',
       Renewals: 'Renewals',
       Onboarding: 'Onboarding',
@@ -7285,6 +7339,71 @@ const en: Strings = {
     offline: 'You are offline. It will load when you are back.',
     module: 'platform tenants',
   },
+  importCentre: {
+    title: 'Import centre',
+    lead: "Bring a new school's spreadsheets in: children, staff, then parents on the app. Every file is checked line by line before anything is kept, and all of it goes in or none of it does.",
+    step1: '1. Which school, and why',
+    school: 'School',
+    pickSchool: 'Choose a school',
+    reasonPlaceholder: 'Why the platform is doing this, e.g. "Onboarding: the admissions register they sent on 2 Nov"',
+    visitNote: 'This is recorded as a platform support visit the school can see, with your name and this reason.',
+    step2: '2. What to bring in',
+    kinds: { students: 'Students', staff: 'Staff', parents: 'Parents on the app' },
+    needsWho: 'Choose the school and say why (a sentence) first.',
+    chooseFile: 'Choose a file',
+    chooseAnother: 'Choose another file',
+    template: 'Download a template',
+    formats: 'CSV or Excel (.xlsx); the first sheet is read.',
+    emptyFile: 'That file has no rows under its headings.',
+    unreadable: 'That file could not be read. Save it as CSV or .xlsx and try again.',
+    fileSummary: (name, rows) => `${name}: ${rows} row${rows === 1 ? '' : 's'}. Check each column is the right field.`,
+    unnamed: '(no heading)',
+    mapTo: (header) => `Field for ${header}`,
+    ignore: 'Ignore',
+    fields: {
+      admissionNo: 'Admission no',
+      fullName: 'Name',
+      dateOfBirth: 'Date of birth',
+      gender: 'Gender',
+      campus: 'Campus',
+      className: 'Class',
+      section: 'Section',
+      employeeNo: 'Employee no',
+      joinedOn: 'Joined on',
+      category: 'Category',
+      designation: 'Designation',
+      department: 'Department',
+      phone: 'Phone',
+      email: 'Email',
+    },
+    missingColumns: (fields) => `No column is mapped to ${fields}.`,
+    preview: 'Check the file',
+    checking: 'Checking...',
+    importN: (n, kind, school) => `Import ${n} ${kind} into ${school}`,
+    importing: 'Importing...',
+    cleanPreview: (n) => `All ${n} rows are ready. Nothing has been kept yet.`,
+    problems: (n) => `${n} problem${n === 1 ? '' : 's'}. Nothing was kept: fix the file and check again.`,
+    line: (n) => `Line ${n}`,
+    imported: (n, kind, school) => `${n} ${kind} imported into ${school}.`,
+    parentsLead: (school) => `Every parent with a mobile on a ${school} admission gets an app login linked to their child. Run it again later and it changes nothing for those already done.`,
+    sendWelcome: 'Send each new parent a welcome text',
+    giveAccess: 'Give parents app access',
+    parentsResult: (children, created, linked, existing, noPhone) =>
+      `${children} children looked at: ${created} new parent logins, ${linked} linked to an existing login, ${existing} already done, ${noPhone} with no usable mobile.`,
+    historyTitle: 'What the platform has imported',
+    from: 'From',
+    to: 'To',
+    historyEmpty: 'Nothing imported in this range.',
+    historyFailed: 'The import log could not be read.',
+    createdOf: (created, rows) => `${created} of ${rows}`,
+    mayNotImport: 'You may not import for schools.',
+    failedRun: 'That did not go through. Nothing was kept.',
+    noSchools: 'No school has been opened yet.',
+    checkAgain: 'Check again',
+    failed: 'The import centre could not load.',
+    offline: 'You are offline. Nothing was sent.',
+    module: 'platform tenants',
+  },
   planModules: {
     selectedCount: (n, of) => `${n} of ${of} modules`,
     groupCount: (n, of) => `${n}/${of}`,
@@ -9641,6 +9760,7 @@ const hi: Strings = {
       Billing: 'बिलिंग',
       'Feature flags': 'फ़ीचर फ़्लैग',
       'Data requests': 'डेटा अनुरोध',
+      'Import centre': 'आयात केंद्र',
       'Year rollover': 'वर्ष परिवर्तन',
       Renewals: 'नवीनीकरण',
       Onboarding: 'ऑनबोर्डिंग',
@@ -12239,6 +12359,71 @@ const hi: Strings = {
     checkAgain: 'फिर जाँचें',
     failed: 'वर्ष परिवर्तन पढ़ा नहीं जा सका।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर लोड होगा।',
+    module: 'platform tenants',
+  },
+  importCentre: {
+    title: 'आयात केंद्र',
+    lead: 'नए स्कूल की स्प्रेडशीट लाएँ: बच्चे, स्टाफ़, फिर ऐप पर अभिभावक। कुछ भी रखने से पहले हर फ़ाइल पंक्ति दर पंक्ति जाँची जाती है, और या तो सब आता है या कुछ नहीं।',
+    step1: '1. कौन सा स्कूल, और क्यों',
+    school: 'स्कूल',
+    pickSchool: 'स्कूल चुनें',
+    reasonPlaceholder: 'प्लेटफ़ॉर्म यह क्यों कर रहा है, जैसे "ऑनबोर्डिंग: 2 नवंबर को भेजा गया प्रवेश रजिस्टर"',
+    visitNote: 'यह एक प्लेटफ़ॉर्म सहायता यात्रा के रूप में दर्ज होता है जिसे स्कूल आपके नाम और इस कारण के साथ देख सकता है।',
+    step2: '2. क्या लाना है',
+    kinds: { students: 'विद्यार्थी', staff: 'स्टाफ़', parents: 'ऐप पर अभिभावक' },
+    needsWho: 'पहले स्कूल चुनें और कारण लिखें (एक वाक्य)।',
+    chooseFile: 'फ़ाइल चुनें',
+    chooseAnother: 'दूसरी फ़ाइल चुनें',
+    template: 'टेम्पलेट डाउनलोड करें',
+    formats: 'CSV या Excel (.xlsx); पहली शीट पढ़ी जाती है।',
+    emptyFile: 'इस फ़ाइल में शीर्षकों के नीचे कोई पंक्ति नहीं है।',
+    unreadable: 'यह फ़ाइल पढ़ी नहीं जा सकी। इसे CSV या .xlsx के रूप में सहेजकर फिर कोशिश करें।',
+    fileSummary: (name, rows) => `${name}: ${rows} पंक्तियाँ। जाँचें कि हर कॉलम सही फ़ील्ड है।`,
+    unnamed: '(कोई शीर्षक नहीं)',
+    mapTo: (header) => `${header} के लिए फ़ील्ड`,
+    ignore: 'छोड़ें',
+    fields: {
+      admissionNo: 'प्रवेश संख्या',
+      fullName: 'नाम',
+      dateOfBirth: 'जन्म तिथि',
+      gender: 'लिंग',
+      campus: 'कैंपस',
+      className: 'कक्षा',
+      section: 'सेक्शन',
+      employeeNo: 'कर्मचारी संख्या',
+      joinedOn: 'जुड़ने की तिथि',
+      category: 'श्रेणी',
+      designation: 'पद',
+      department: 'विभाग',
+      phone: 'फ़ोन',
+      email: 'ईमेल',
+    },
+    missingColumns: (fields) => `${fields} के लिए कोई कॉलम नहीं चुना गया।`,
+    preview: 'फ़ाइल जाँचें',
+    checking: 'जाँच हो रही है...',
+    importN: (n, kind, school) => `${school} में ${n} ${kind} आयात करें`,
+    importing: 'आयात हो रहा है...',
+    cleanPreview: (n) => `सभी ${n} पंक्तियाँ तैयार हैं। अभी कुछ रखा नहीं गया।`,
+    problems: (n) => `${n} समस्याएँ। कुछ नहीं रखा गया: फ़ाइल ठीक करके फिर जाँचें।`,
+    line: (n) => `पंक्ति ${n}`,
+    imported: (n, kind, school) => `${school} में ${n} ${kind} आयात हुए।`,
+    parentsLead: (school) => `${school} के प्रवेश पर मोबाइल वाले हर अभिभावक को उनके बच्चे से जुड़ा ऐप लॉगिन मिलता है। बाद में फिर चलाने पर पहले से हो चुके लोगों के लिए कुछ नहीं बदलता।`,
+    sendWelcome: 'हर नए अभिभावक को स्वागत संदेश भेजें',
+    giveAccess: 'अभिभावकों को ऐप दें',
+    parentsResult: (children, created, linked, existing, noPhone) =>
+      `${children} बच्चे देखे गए: ${created} नए अभिभावक लॉगिन, ${linked} मौजूदा लॉगिन से जुड़े, ${existing} पहले से, ${noPhone} बिना उपयोगी मोबाइल के।`,
+    historyTitle: 'प्लेटफ़ॉर्म ने क्या आयात किया',
+    from: 'से',
+    to: 'तक',
+    historyEmpty: 'इस अवधि में कुछ आयात नहीं हुआ।',
+    historyFailed: 'आयात लॉग पढ़ा नहीं जा सका।',
+    createdOf: (created, rows) => `${rows} में से ${created}`,
+    mayNotImport: 'आप स्कूलों के लिए आयात नहीं कर सकते।',
+    failedRun: 'यह नहीं हो सका। कुछ नहीं रखा गया।',
+    noSchools: 'अभी कोई स्कूल नहीं खोला गया।',
+    checkAgain: 'फिर जाँचें',
+    failed: 'आयात केंद्र लोड नहीं हो सका।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     module: 'platform tenants',
   },
   planModules: {

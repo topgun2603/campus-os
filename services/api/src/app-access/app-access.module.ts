@@ -11,5 +11,7 @@ import { AppAccessService } from './app-access.service';
   imports: [SmsModule],
   controllers: [GuardianAccessController, PupilLoginController, StaffLoginController],
   providers: [AppAccessService],
+  // The platform's import centre gives a school's parents access (S4-PLT-29).
+  exports: [AppAccessService],
 })
 export class AppAccessModule {}

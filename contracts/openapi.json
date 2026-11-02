@@ -18636,6 +18636,123 @@
         ],
         "type": "object"
       },
+      "ImportBody": {
+        "properties": {
+          "dryRun": {
+            "default": false,
+            "type": "boolean"
+          },
+          "fileName": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "students",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the platform is importing for this school. Recorded on the visit the school sees.",
+            "type": "string"
+          },
+          "staff": {
+            "description": "With kind staff.",
+            "items": {
+              "$ref": "#/components/schemas/ImportStaffRow"
+            },
+            "type": "array"
+          },
+          "students": {
+            "description": "With kind students.",
+            "items": {
+              "$ref": "#/components/schemas/ImportStudentRow"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ImportLogEntry": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "created": {
+            "type": "number"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "students",
+              "staff",
+              "parents"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rowsIn": {
+            "type": "number"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "schoolName",
+          "kind",
+          "fileName",
+          "rowsIn",
+          "created",
+          "reason",
+          "by",
+          "at"
+        ],
+        "type": "object"
+      },
+      "ImportProblem": {
+        "properties": {
+          "key": {
+            "description": "The row, by what identifies it: an admission or employee number.",
+            "type": "string"
+          },
+          "line": {
+            "type": "number"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "key",
+          "message"
+        ],
+        "type": "object"
+      },
       "ImportResult": {
         "properties": {
           "fetched": {
@@ -18696,6 +18813,57 @@
           "misdirected",
           "transferFailed",
           "refundLeftTransfer"
+        ],
+        "type": "object"
+      },
+      "ImportStaffRow": {
+        "properties": {
+          "campus": {
+            "description": "Campus name or code; the school's only campus when it has one.",
+            "type": "string"
+          },
+          "category": {
+            "example": "teaching",
+            "type": "string"
+          },
+          "department": {
+            "example": "Science",
+            "type": "string"
+          },
+          "designation": {
+            "example": "Senior Teacher",
+            "type": "string"
+          },
+          "email": {
+            "example": "meera@school.example",
+            "type": "string"
+          },
+          "employeeNo": {
+            "example": "EMP-0041",
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Meera Iyer",
+            "type": "string"
+          },
+          "joinedOn": {
+            "description": "Today when left out.",
+            "example": "2020-06-01",
+            "type": "string"
+          },
+          "line": {
+            "description": "The line in the file, for problems.",
+            "type": "number"
+          },
+          "phone": {
+            "example": "+919876543210",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "employeeNo",
+          "fullName"
         ],
         "type": "object"
       },
@@ -24843,6 +25011,22 @@
         ],
         "type": "object"
       },
+      "ParentsBody": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "sendWelcome": {
+            "default": false,
+            "description": "Send each new parent a welcome text.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "PasswordLoginDto": {
         "properties": {
           "email": {
@@ -26067,6 +26251,94 @@
           "createdAt",
           "schoolId",
           "schoolName"
+        ],
+        "type": "object"
+      },
+      "PlatformImportResult": {
+        "properties": {
+          "committed": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "number"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ImportProblem"
+            },
+            "type": "array"
+          },
+          "visitId": {
+            "description": "The support visit this ran under.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "committed",
+          "created",
+          "problems",
+          "visitId"
+        ],
+        "type": "object"
+      },
+      "PlatformParentsResult": {
+        "properties": {
+          "created": {
+            "description": "A new login was made and linked.",
+            "example": 380,
+            "type": "number"
+          },
+          "existing": {
+            "description": "Already linked. Nothing was changed.",
+            "example": 15,
+            "type": "number"
+          },
+          "linked": {
+            "description": "The number already had a login - usually a sibling’s parent - and it was linked to this child.",
+            "example": 12,
+            "type": "number"
+          },
+          "skippedDisabled": {
+            "description": "The number belongs to a login the school has disabled. Left alone.",
+            "example": 0,
+            "type": "number"
+          },
+          "skippedNoPhone": {
+            "description": "No usable phone on the record: no admission, or a number that is not a mobile.",
+            "example": 5,
+            "type": "number"
+          },
+          "skippedPupilLogin": {
+            "description": "The number is a pupil’s own login here, and a pupil’s login is never also a parent’s. Left alone.",
+            "example": 0,
+            "type": "number"
+          },
+          "students": {
+            "description": "Current pupils looked at, within the caller’s reach.",
+            "example": 412,
+            "type": "number"
+          },
+          "visitId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "welcomed": {
+            "description": "Welcome messages handed to the provider.",
+            "example": 380,
+            "type": "number"
+          }
+        },
+        "required": [
+          "students",
+          "created",
+          "linked",
+          "existing",
+          "skippedNoPhone",
+          "skippedDisabled",
+          "skippedPupilLogin",
+          "welcomed",
+          "visitId"
         ],
         "type": "object"
       },
@@ -59853,6 +60125,53 @@
         ]
       }
     },
+    "/v1/platform/imports": {
+      "get": {
+        "operationId": "listPlatformImports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportLogEntry"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What the platform has imported, where, and why; newest first",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/integrations/{key}": {
       "put": {
         "operationId": "changeIntegration",
@@ -62760,6 +63079,106 @@
           }
         ],
         "summary": "Rename, close or reopen a school’s campus",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/imports": {
+      "post": {
+        "description": "With dryRun the import runs and is rolled back: every problem, by line, and nothing kept. The reason is written on the support visit the school sees; a preview and the import after it share one visit, which ends when the import commits.",
+        "operationId": "importForSchool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformImportResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No rows, or a reason shorter than a sentence."
+          },
+          "403": {
+            "description": "The school is not active, or the caller may not change platform tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Import a school's students or staff from a spreadsheet, all of it or none of it, as a recorded support visit",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/parents-access": {
+      "post": {
+        "description": "The school’s own bulk grant: a parent with a mobile on the admission gets a login linked to their child. Idempotent.",
+        "operationId": "giveParentsAccessForSchool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParentsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformParentsResult"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Give app access to every parent on a school's admissions, as a recorded support visit",
         "tags": [
           "platform"
         ]
