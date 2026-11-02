@@ -104,6 +104,7 @@ import { RolloverScreen, apiRolloverSource } from '../platform/RolloverScreen.js
 import { ImportCentreScreen, apiImportSource } from '../platform/ImportCentreScreen.js';
 import { MessagesScreen, apiMessagesSource } from '../platform/MessagesScreen.js';
 import { FindPersonScreen, apiFindSource } from '../platform/FindPersonScreen.js';
+import { OverdueScreen, apiOverdueSource } from '../platform/OverdueScreen.js';
 import { DataRequestsScreen, apiPlatformRequestsSource, apiSchoolRequestsSource } from '../platform/DataRequestsScreen.js';
 import { authedFetch } from '../auth/session.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
@@ -1228,6 +1229,18 @@ const findPersonRoute = createRoute({
   ),
 });
 
+// Overdue platform invoices and their follow-up (S4-PLT-32).
+const overdueSource = apiOverdueSource(api);
+const overdueRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/overdue',
+  component: () => (
+    <Gated path="/platform/overdue">
+      <OverdueScreen source={overdueSource} />
+    </Gated>
+  ),
+});
+
 // Parents' DPDP data requests (S4-PLT-20): the platform watches, the school answers.
 const platformRequestsSource = apiPlatformRequestsSource(api);
 const schoolRequestsSource = apiSchoolRequestsSource(api);
@@ -1538,6 +1551,7 @@ export const routeTree = rootRoute.addChildren([
   billingRoute,
   flagsRoute,
   platformRequestsRoute,
+  overdueRoute,
   findPersonRoute,
   messageUsageRoute,
   importCentreRoute,

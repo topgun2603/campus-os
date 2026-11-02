@@ -516,3 +516,27 @@ test('find a person: an exact phone or email across schools, for the platform on
   assert.deepEqual(await asTenant(platform.id, 'SELECT * FROM app_platform_find_person($1, NULL)', [phone.slice(0, -2)]), [], 'never part of a number');
   assert.deepEqual(await asTenant(one, 'SELECT * FROM app_platform_find_person($1, NULL)', [phone]), [], 'a school learns nothing');
 });
+
+// ------------------------------------------------------- overdue follow-up (S4-PLT-32)
+
+test('overdue follow-up: the platform’s policy and log; a snooze says why; a school reads none of it', async () => {
+  const platform = await platformWithBranch();
+  const id = await school('Owing School');
+  await assert.rejects(
+    db.query("INSERT INTO platform_dunning_policy (tenant_id, branch_id, remind_after_days, suspend_after_days, updated_by_label) VALUES ($1, $2, 10, 5, 'Ops')", [platform.id, platform.branch]),
+    /platform_dunning_policy_days_sane/,
+  );
+  await db.query(
+    "INSERT INTO platform_dunning_event (tenant_id, branch_id, school_id, kind, overdue_paise, days_overdue, by_label) VALUES ($1, $2, $3, 'reminded', 400000, 12, 'Ops')",
+    [platform.id, platform.branch, id],
+  );
+  await assert.rejects(
+    db.query(
+      "INSERT INTO platform_dunning_event (tenant_id, branch_id, school_id, kind, overdue_paise, days_overdue, snooze_until, by_label) VALUES ($1, $2, $3, 'snoozed', 1, 1, now() + interval '7 days', 'Ops')",
+      [platform.id, platform.branch, id],
+    ),
+    /snooze_says_why/,
+  );
+  assert.deepEqual(await asTenant(id, 'SELECT * FROM platform_dunning_event'), []);
+  await assert.rejects(asTenant(platform.id, 'DELETE FROM platform_dunning_event'), /permission denied/);
+});

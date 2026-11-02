@@ -547,6 +547,17 @@ const PATHS = {
     </>
   ),
 
+  /* An invoice with a clock on it: payment past due. */
+  overdue: (
+    <>
+      <path d="M5.4 3.6h9.2v8" />
+      <path d="M5.4 3.6v16.8l2.2-1.4 2.2 1.4 1.6-1" />
+      <path d="M8 8h4M8 11h3" />
+      <circle cx="16.8" cy="16.6" r="4" />
+      <path d="M16.8 14.6v2.2l1.4 1" />
+    </>
+  ),
+
   /* A shield with a keyhole: a person's data, asked about under the law. */
   privacy: (
     <>

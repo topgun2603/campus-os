@@ -14904,6 +14904,108 @@
         ],
         "type": "object"
       },
+      "DunningBoard": {
+        "properties": {
+          "items": {
+            "description": "Furthest behind first.",
+            "items": {
+              "$ref": "#/components/schemas/OverdueSchool"
+            },
+            "type": "array"
+          },
+          "overduePaise": {
+            "type": "number"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/DunningPolicy"
+          },
+          "proposed": {
+            "type": "number"
+          },
+          "remindDue": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "policy",
+          "overduePaise",
+          "remindDue",
+          "proposed",
+          "items"
+        ],
+        "type": "object"
+      },
+      "DunningEvent": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "automatic": {
+            "type": "boolean"
+          },
+          "by": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "reminded",
+              "snoozed",
+              "suspended"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "snoozeUntil": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "note",
+          "automatic",
+          "by",
+          "at",
+          "snoozeUntil"
+        ],
+        "type": "object"
+      },
+      "DunningPolicy": {
+        "properties": {
+          "autoRemind": {
+            "description": "Send due reminders on their own, hourly. Never suspends.",
+            "type": "boolean"
+          },
+          "remindAfterDays": {
+            "description": "Remind once the oldest unpaid invoice is this many days past due.",
+            "type": "number"
+          },
+          "remindEveryDays": {
+            "description": "And again every this many days while it stays unpaid.",
+            "type": "number"
+          },
+          "suspendAfterDays": {
+            "description": "Propose suspending the school after this many days.",
+            "type": "number"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "remindAfterDays",
+          "remindEveryDays",
+          "suspendAfterDays",
+          "autoRemind",
+          "updatedBy"
+        ],
+        "type": "object"
+      },
       "DuplicateStructure": {
         "properties": {
           "classId": {
@@ -24465,6 +24567,78 @@
         ],
         "type": "object"
       },
+      "OverdueSchool": {
+        "properties": {
+          "daysOverdue": {
+            "description": "Days the oldest unpaid invoice is past due.",
+            "type": "number"
+          },
+          "invoiceNumbers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "invoices": {
+            "type": "number"
+          },
+          "lastEvent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DunningEvent"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "lastReminder": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DunningEvent"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "overduePaise": {
+            "type": "number"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "schoolStatus": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "grace",
+              "remind_due",
+              "reminded",
+              "propose_suspension",
+              "snoozed",
+              "suspended"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolName",
+          "schoolStatus",
+          "invoices",
+          "invoiceNumbers",
+          "overduePaise",
+          "daysOverdue",
+          "state",
+          "lastReminder",
+          "lastEvent"
+        ],
+        "type": "object"
+      },
       "OwnReview": {
         "properties": {
           "body": {
@@ -29683,6 +29857,16 @@
         ],
         "type": "object"
       },
+      "RemindOverdue": {
+        "properties": {
+          "message": {
+            "description": "The words on the banner; a standard reminder when left out.",
+            "maxLength": 600,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RemindSchool": {
         "properties": {
           "message": {
@@ -32339,6 +32523,29 @@
         },
         "type": "object"
       },
+      "SetDunningPolicy": {
+        "properties": {
+          "autoRemind": {
+            "type": "boolean"
+          },
+          "remindAfterDays": {
+            "type": "number"
+          },
+          "remindEveryDays": {
+            "type": "number"
+          },
+          "suspendAfterDays": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "remindAfterDays",
+          "remindEveryDays",
+          "suspendAfterDays",
+          "autoRemind"
+        ],
+        "type": "object"
+      },
       "SetFlagDefault": {
         "properties": {
           "on": {
@@ -33384,6 +33591,24 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "SnoozeOverdue": {
+        "properties": {
+          "days": {
+            "maximum": 60,
+            "minimum": 1,
+            "type": "number"
+          },
+          "note": {
+            "description": "Why: what the school promised.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "note"
+        ],
         "type": "object"
       },
       "SolveTimetable": {
@@ -35466,6 +35691,18 @@
           "assignedTo",
           "lastActivityAt",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "SuspendOverdue": {
+        "properties": {
+          "reason": {
+            "description": "Shown to the school and kept on the record.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -62555,6 +62792,217 @@
           }
         ],
         "summary": "Each school's setup checklist, from its own data, and who is stuck at which step",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/overdue": {
+      "get": {
+        "operationId": "getOverdueBoard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DunningBoard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Schools with overdue platform invoices, where each stands, and the follow-up policy",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/overdue/policy": {
+      "put": {
+        "operationId": "setOverduePolicy",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDunningPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DunningBoard"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "When to remind, how often, when to propose suspension, and whether reminders go out on their own. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/overdue/{schoolId}/remind": {
+      "post": {
+        "operationId": "remindOverdue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemindOverdue"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DunningBoard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The school is suspended."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put an overdue reminder on that school's console, for a week. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/overdue/{schoolId}/snooze": {
+      "post": {
+        "operationId": "snoozeOverdue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnoozeOverdue"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DunningBoard"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Hold follow-up on a school for some days, saying why. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/overdue/{schoolId}/suspend": {
+      "post": {
+        "operationId": "suspendOverdue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendOverdue"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DunningBoard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Not yet far enough overdue, or snoozed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Suspend a school proposed for suspension, with a reason. A person decides; the schedule never does.",
         "tags": [
           "platform"
         ]

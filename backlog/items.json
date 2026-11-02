@@ -5734,6 +5734,17 @@
       "notes": "Owner, 2026-11-02 ('build all 9'): support's first question is 'which school is this number in?'. Exact match only, never a partial or a name search, so it cannot be used to browse. The answer is the minimum DPDP allows for the purpose: school, account kind (parent with N children, staff, pupil login, other), roles, status, last sign-in, and the name masked to a first name and initial. A reason of a sentence is required; the search is audited in the platform with the term masked, and in every school it found someone in. app_platform_find_person(phone, email), platform only, at most 25 rows."
     },
     {
+      "id": "S4-PLT-32",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Overdue follow-up: reminders on overdue platform invoices, by hand or on a schedule, and a suspension proposed after N days that a person must confirm",
+      "deps": [
+        "S4-PLT-21"
+      ],
+      "notes": "Owner, 2026-11-02 ('build all 9'). A policy (remind after A days overdue, again every B days, propose suspension after C days, automatic reminders on or off), audited. A reminder is a banner on that school's console only (noticeToSchool), logged in platform_dunning_event; the automatic pass runs hourly through runJob and only reminds - it never suspends. A school overdue past C days is proposed; a person suspends it (the existing audited status change, with the reason) or snoozes it with a note. Email and WhatsApp reminders wait for those senders."
+    },
+    {
       "id": "S4-WEB-46",
       "slice": 4,
       "area": "WEB",

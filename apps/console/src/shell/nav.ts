@@ -386,6 +386,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'plug', hue: 'teal' },
       { label: 'System health', to: '/platform/system', module: 'platform_tenants', icon: 'pulse', hue: 'green' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
+      /* Overdue platform invoices: reminders, and suspension a person decides (S4-PLT-32). */
+      { label: 'Overdue follow-up', to: '/platform/overdue', module: 'platform_tenants', icon: 'overdue', hue: 'rose' },
       /* Which school holds this phone or email, with a reason, audited (S4-PLT-31). */
       { label: 'Find a person', to: '/platform/find', module: 'platform_tenants', icon: 'findPerson', hue: 'purple' },
       /* Texts and WhatsApp per school against the plan allowance (S4-PLT-30). */

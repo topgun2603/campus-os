@@ -2680,6 +2680,53 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** Overdue platform invoices and their follow-up (S4-PLT-32). */
+  overdue: {
+    title: string;
+    lead: string;
+    owed: string;
+    remindDue: string;
+    proposed: string;
+    policyTitle: string;
+    policyBy: (who: string) => string;
+    policyDefault: string;
+    remindAfter: string;
+    remindEvery: string;
+    suspendAfter: string;
+    auto: string;
+    neverSuspends: string;
+    wholeDays: string;
+    suspendAfterRemind: string;
+    save: string;
+    saving: string;
+    noneOwed: string;
+    invoicesCount: (n: number) => string;
+    daysLate: (n: number) => string;
+    lastReminded: (when: string, automatic: boolean) => string;
+    neverReminded: string;
+    states: Record<'grace' | 'remind_due' | 'reminded' | 'propose_suspension' | 'snoozed' | 'suspended', string>;
+    snoozedUntil: (when: string, note: string) => string;
+    remind: string;
+    snooze: string;
+    suspend: string;
+    remindHow: (school: string) => string;
+    messagePlaceholder: string;
+    sendRemind: string;
+    snoozeFor: string;
+    daysWord: string;
+    snoozePlaceholder: string;
+    snoozeDays: string;
+    snoozeWhy: string;
+    suspendWarn: (school: string) => string;
+    suspendPlaceholder: string;
+    suspendWhy: string;
+    confirmSuspend: (school: string) => string;
+    mayNotChange: string;
+    failedSave: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4809,6 +4856,7 @@ const en: Strings = {
       Billing: 'Billing',
       'Feature flags': 'Feature flags',
       'Data requests': 'Data requests',
+      'Overdue follow-up': 'Overdue follow-up',
       'Find a person': 'Find a person',
       'Message usage': 'Message usage',
       'Import centre': 'Import centre',
@@ -7529,6 +7577,59 @@ const en: Strings = {
     offline: 'You are offline. Nothing was searched.',
     module: 'platform tenants',
   },
+  overdue: {
+    title: 'Overdue follow-up',
+    lead: 'Schools with platform invoices past due: remind them, on a schedule or by hand, and suspend one only when a person decides to.',
+    owed: 'Overdue',
+    remindDue: 'Reminders due',
+    proposed: 'Proposed for suspension',
+    policyTitle: 'Follow-up policy',
+    policyBy: (who) => `Last set by ${who}.`,
+    policyDefault: 'The defaults; not yet set by anyone.',
+    remindAfter: 'Remind after (days overdue)',
+    remindEvery: 'Then every (days)',
+    suspendAfter: 'Propose suspension after (days)',
+    auto: 'Send due reminders automatically',
+    neverSuspends: 'Reminders are a banner on that school’s console only. Automatic reminders run hourly; nothing is ever suspended automatically.',
+    wholeDays: 'Days are whole numbers.',
+    suspendAfterRemind: 'Suspension has to come after the first reminder.',
+    save: 'Save',
+    saving: 'Saving...',
+    noneOwed: 'No school owes anything overdue.',
+    invoicesCount: (n) => (n === 1 ? '1 invoice' : `${n} invoices`),
+    daysLate: (n) => `${n} day${n === 1 ? '' : 's'} overdue`,
+    lastReminded: (when, automatic) => `Reminded ${when}${automatic ? ' (automatic)' : ''}`,
+    neverReminded: 'Not reminded yet',
+    states: {
+      grace: 'In grace',
+      remind_due: 'Reminder due',
+      reminded: 'Reminded',
+      propose_suspension: 'Proposed for suspension',
+      snoozed: 'Snoozed',
+      suspended: 'Suspended',
+    },
+    snoozedUntil: (when, note) => `Until ${when}: ${note}`,
+    remind: 'Remind now',
+    snooze: 'Snooze',
+    suspend: 'Suspend school',
+    remindHow: (school) => `A banner on ${school}'s console only, for a week, with the invoices and the amount.`,
+    messagePlaceholder: 'Leave empty for the standard reminder with the invoice numbers.',
+    sendRemind: 'Put the reminder up',
+    snoozeFor: 'Hold follow-up for',
+    daysWord: 'days',
+    snoozePlaceholder: 'What the school promised, e.g. "Paying by cheque on the 15th, confirmed by the bursar".',
+    snoozeDays: 'Snooze for 1 to 60 days.',
+    snoozeWhy: 'Say why, so the next person knows.',
+    suspendWarn: (school) => `${school} loses access to its console and apps until it is reopened. Its data is kept.`,
+    suspendPlaceholder: 'The reason, shown to the school and kept on the record.',
+    suspendWhy: 'Give the reason in a sentence.',
+    confirmSuspend: (school) => `Suspend ${school}`,
+    mayNotChange: 'You may read this but not act on it.',
+    failedSave: 'That did not go through. Nothing was changed.',
+    failed: 'The overdue list could not be read.',
+    offline: 'You are offline. Nothing was sent.',
+    module: 'platform tenants',
+  },
   planModules: {
     selectedCount: (n, of) => `${n} of ${of} modules`,
     groupCount: (n, of) => `${n}/${of}`,
@@ -9885,6 +9986,7 @@ const hi: Strings = {
       Billing: 'बिलिंग',
       'Feature flags': 'फ़ीचर फ़्लैग',
       'Data requests': 'डेटा अनुरोध',
+      'Overdue follow-up': 'बकाया अनुवर्ती',
       'Find a person': 'व्यक्ति खोजें',
       'Message usage': 'संदेश उपयोग',
       'Import centre': 'आयात केंद्र',
@@ -12612,6 +12714,59 @@ const hi: Strings = {
     audited: 'यह खोज आपके नाम और कारण के साथ ऑडिट ट्रेल में है।',
     failed: 'खोज नहीं हो सकी।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं खोजा गया।',
+    module: 'platform tenants',
+  },
+  overdue: {
+    title: 'बकाया अनुवर्ती',
+    lead: 'जिन स्कूलों के प्लेटफ़ॉर्म इनवॉइस देय तिथि से पार हैं: उन्हें याद दिलाएँ, समय-सारणी से या हाथ से, और किसी को तभी निलंबित करें जब कोई व्यक्ति तय करे।',
+    owed: 'बकाया',
+    remindDue: 'याद दिलाना बाकी',
+    proposed: 'निलंबन हेतु प्रस्तावित',
+    policyTitle: 'अनुवर्ती नीति',
+    policyBy: (who) => `आखिरी बार ${who} ने सेट किया।`,
+    policyDefault: 'डिफ़ॉल्ट; अभी किसी ने सेट नहीं किया।',
+    remindAfter: 'इतने दिन बकाया के बाद याद दिलाएँ',
+    remindEvery: 'फिर हर (दिन)',
+    suspendAfter: 'इतने दिन बाद निलंबन प्रस्तावित करें',
+    auto: 'देय याद दिलाना अपने आप भेजें',
+    neverSuspends: 'याद दिलाना केवल उस स्कूल के कंसोल पर एक बैनर है। स्वचालित याद दिलाना हर घंटे चलता है; कुछ भी अपने आप निलंबित नहीं होता।',
+    wholeDays: 'दिन पूर्ण संख्या हैं।',
+    suspendAfterRemind: 'निलंबन पहली याद दिलाने के बाद होना चाहिए।',
+    save: 'सहेजें',
+    saving: 'सहेजा जा रहा है...',
+    noneOwed: 'किसी स्कूल का कुछ बकाया नहीं है।',
+    invoicesCount: (n) => `${n} इनवॉइस`,
+    daysLate: (n) => `${n} दिन बकाया`,
+    lastReminded: (when, automatic) => `${when} को याद दिलाया${automatic ? ' (स्वचालित)' : ''}`,
+    neverReminded: 'अभी याद नहीं दिलाया',
+    states: {
+      grace: 'छूट अवधि में',
+      remind_due: 'याद दिलाना बाकी',
+      reminded: 'याद दिलाया',
+      propose_suspension: 'निलंबन हेतु प्रस्तावित',
+      snoozed: 'स्थगित',
+      suspended: 'निलंबित',
+    },
+    snoozedUntil: (when, note) => `${when} तक: ${note}`,
+    remind: 'अभी याद दिलाएँ',
+    snooze: 'स्थगित करें',
+    suspend: 'स्कूल निलंबित करें',
+    remindHow: (school) => `केवल ${school} के कंसोल पर एक सप्ताह के लिए बैनर, इनवॉइस और राशि के साथ।`,
+    messagePlaceholder: 'इनवॉइस संख्याओं वाले मानक संदेश के लिए खाली छोड़ें।',
+    sendRemind: 'याद दिलाना लगाएँ',
+    snoozeFor: 'अनुवर्ती रोकें',
+    daysWord: 'दिन',
+    snoozePlaceholder: 'स्कूल ने क्या वादा किया, जैसे "15 तारीख को चेक से भुगतान, बर्सर ने पुष्टि की"।',
+    snoozeDays: '1 से 60 दिन के लिए स्थगित करें।',
+    snoozeWhy: 'कारण बताएँ, ताकि अगला व्यक्ति जाने।',
+    suspendWarn: (school) => `${school} दोबारा खोले जाने तक अपने कंसोल और ऐप तक पहुँच खो देता है। उसका डेटा रखा जाता है।`,
+    suspendPlaceholder: 'कारण, जो स्कूल को दिखेगा और रिकॉर्ड में रहेगा।',
+    suspendWhy: 'एक वाक्य में कारण दें।',
+    confirmSuspend: (school) => `${school} को निलंबित करें`,
+    mayNotChange: 'आप इसे पढ़ सकते हैं पर कार्रवाई नहीं कर सकते।',
+    failedSave: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    failed: 'बकाया सूची पढ़ी नहीं जा सकी।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     module: 'platform tenants',
   },
   planModules: {
