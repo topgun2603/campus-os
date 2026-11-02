@@ -233,7 +233,7 @@ export function AdoptionScreen({ source }: AdoptionScreenProps) {
         <p className="ais-type-body m-0 text-muted-foreground">{t.adoption.lead}</p>
         {data ? (
           <p className="m-0 text-meta text-muted-foreground" data-part="basis">
-            {t.adoption.window(data.windowDays)}. {data.basis}
+            {t.adoption.window(data.windowDays)}
           </p>
         ) : null}
       </header>
