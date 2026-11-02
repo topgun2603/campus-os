@@ -386,6 +386,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'plug', hue: 'teal' },
       { label: 'System health', to: '/platform/system', module: 'platform_tenants', icon: 'pulse', hue: 'green' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
+      /* Which builds phones are on, and the minimum that forces an update (S4-PLT-25). */
+      { label: 'App versions', to: '/platform/apps', module: 'platform_tenants', icon: 'phone', hue: 'blue' },
     ],
   },
   {

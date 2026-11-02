@@ -5657,6 +5657,17 @@
       "notes": "Owner, 2026-11-02: 'what about system health' - agreed all five: (1) jobs report their last run and error, Redis is pinged, not assumed; (2) stuck work per school from app_platform_stuck_work: notifications, SMS, payments, videos, AI proposals; (3) API vitals over 15 minutes: requests, 5xx rate, p50/p95; (4) history from platform_health_event (a row per state change, sampled every minute) with a custom from/to range; (5) a check down for 5 minutes is an alert on the platform bell. RDS snapshot times and CloudWatch alarms wait for the production account."
     },
     {
+      "id": "S4-PLT-25",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "App versions: which builds phones are on, per app, and the minimum build that forces an update",
+      "deps": [
+        "S4-PLT-13"
+      ],
+      "notes": "Owner, 2026-11-02: 'build all 9' of the platform-admin list. The floor API existed (/v1/platform/app-builds) with no screen. Adds app_platform_app_builds() - devices per app and build across schools, active in 7 days, platform-only counts - and a screen to read the spread and raise the floor with the number of devices it will stop, before it is set."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",

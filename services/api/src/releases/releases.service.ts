@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { APP_FLAVORS, defaultStoreUrl } from './app-build';
 import type { AppFlavor } from './app-build';
-import type { AppBuildFloor, AppBuildFloorList } from './releases.dto';
+import type { AppBuildFloor, AppBuildFloorList, AppBuildUsageList } from './releases.dto';
 
 interface Floor {
   readonly minimumBuild: number | null;
@@ -38,6 +38,48 @@ export class ReleasesService {
     };
     this.cache.set(key, { floor, until: Date.now() + TTL_MS });
     return floor;
+  }
+
+  /**
+   * Which builds phones are on, per app, across every school, beside the
+   * platform's floor (S4-PLT-25). Counts only, from app_platform_app_builds.
+   */
+  async usage(platformTenantId: string): Promise<AppBuildUsageList> {
+    const [floors, rows] = await Promise.all([
+      this.list(platformTenantId),
+      this.db.withTenant(platformTenantId, async (client) =>
+        (
+          await client.query<{ flavour: string; build: number; devices: string; active_7d: string; schools: string }>(
+            'SELECT * FROM app_platform_app_builds()',
+          )
+        ).rows,
+      ),
+    ]);
+    return {
+      items: floors.items.map((floor) => {
+        const min = floor.minimumBuild;
+        const builds = rows
+          .filter((r) => r.flavour === floor.flavor)
+          .map((r) => ({
+            build: r.build,
+            devices: Number(r.devices),
+            active7d: Number(r.active_7d),
+            schools: Number(r.schools),
+            belowFloor: min !== null && r.build < min,
+          }))
+          .sort((a, b) => b.build - a.build);
+        return {
+          flavor: floor.flavor,
+          minimumBuild: min,
+          storeUrl: floor.storeUrl,
+          devices: builds.reduce((n, b) => n + b.devices, 0),
+          active7d: builds.reduce((n, b) => n + b.active7d, 0),
+          belowFloor: builds.filter((b) => b.belowFloor).reduce((n, b) => n + b.devices, 0),
+          newestBuild: builds[0]?.build ?? null,
+          builds,
+        };
+      }),
+    };
   }
 
   /** The rows this tenant has set, beside what each flavor is held to. */

@@ -332,3 +332,33 @@ test('the schema version is one number, readable without the migration ledger', 
   assert.match(v, /^\d{4}$/);
   await assert.rejects(asTenant(randomUUID(), 'SELECT * FROM schema_migration'), /permission denied/);
 });
+
+// ------------------------------------------------------- app versions (S4-PLT-25)
+
+test('app builds: counted per app and build across schools, for the platform only; odd builds left out', async () => {
+  const platform = await platformWithBranch();
+  const phone = async (tenantId, flavour, build, daysAgo = 0) => {
+    const { rows } = await db.query(
+      "INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, 'Parent', $2) RETURNING id",
+      [tenantId, `p-${randomUUID()}@example.in`],
+    );
+    await db.query(
+      `INSERT INTO device_token (tenant_id, user_id, installation_id, token, app_flavour, app_version, last_seen_at)
+       VALUES ($1, $2, $3, $4, $5, $6, now() - ($7 || ' days')::interval)`,
+      [tenantId, rows[0].id, randomUUID(), randomUUID(), flavour, build, String(daysAgo)],
+    );
+  };
+  const one = await school('Builds One');
+  const two = await school('Builds Two');
+  await phone(one, 'parent', '58');
+  await phone(two, 'parent', '58', 30);
+  await phone(one, 'parent', '49');
+  await phone(one, 'parent', '1.2.3');
+
+  const rows = await asTenant(platform.id, "SELECT build, devices::int, active_7d::int, schools::int FROM app_platform_app_builds() WHERE flavour = 'parent' ORDER BY build DESC");
+  assert.deepEqual(rows.filter((r) => [58, 49].includes(r.build)), [
+    { build: 58, devices: 2, active_7d: 1, schools: 2 },
+    { build: 49, devices: 1, active_7d: 1, schools: 1 },
+  ]);
+  assert.deepEqual(await asTenant(one, 'SELECT * FROM app_platform_app_builds()'), [], 'a school learns nothing');
+});

@@ -1707,6 +1707,38 @@
         ],
         "type": "object"
       },
+      "AppBuildCount": {
+        "properties": {
+          "active7d": {
+            "description": "Of those, seen in the last 7 days.",
+            "type": "number"
+          },
+          "belowFloor": {
+            "description": "Below the floor: these phones are asked to update.",
+            "type": "boolean"
+          },
+          "build": {
+            "example": 57,
+            "type": "number"
+          },
+          "devices": {
+            "description": "Devices registered on this build.",
+            "type": "number"
+          },
+          "schools": {
+            "description": "Schools with at least one device on it.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "build",
+          "devices",
+          "active7d",
+          "schools",
+          "belowFloor"
+        ],
+        "type": "object"
+      },
       "AppBuildFloor": {
         "properties": {
           "effectiveMinimumBuild": {
@@ -1746,6 +1778,74 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/AppBuildFloor"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "AppBuildUsage": {
+        "properties": {
+          "active7d": {
+            "type": "number"
+          },
+          "belowFloor": {
+            "description": "Devices on a build below the floor.",
+            "type": "number"
+          },
+          "builds": {
+            "description": "Newest first.",
+            "items": {
+              "$ref": "#/components/schemas/AppBuildCount"
+            },
+            "type": "array"
+          },
+          "devices": {
+            "type": "number"
+          },
+          "flavor": {
+            "enum": [
+              "parent",
+              "student",
+              "teacher",
+              "learn"
+            ],
+            "type": "string"
+          },
+          "minimumBuild": {
+            "description": "The platform floor, or null when none is set.",
+            "nullable": true,
+            "type": "number"
+          },
+          "newestBuild": {
+            "description": "The newest build any device reports.",
+            "nullable": true,
+            "type": "number"
+          },
+          "storeUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "flavor",
+          "minimumBuild",
+          "storeUrl",
+          "devices",
+          "active7d",
+          "belowFloor",
+          "newestBuild",
+          "builds"
+        ],
+        "type": "object"
+      },
+      "AppBuildUsageList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppBuildUsage"
             },
             "type": "array"
           }
@@ -58276,6 +58376,34 @@
           }
         ],
         "summary": "The platform’s floor for each app",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/app-builds/usage": {
+      "get": {
+        "description": "Counts only: devices, devices seen in 7 days, and schools, per build. No person, token or school name.",
+        "operationId": "getPlatformAppBuildUsage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppBuildUsageList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Which builds phones are on, per app, across every school, beside the floor",
         "tags": [
           "platform"
         ]

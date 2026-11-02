@@ -2430,6 +2430,41 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** App versions across schools, and the floor that forces an update (S4-PLT-25). */
+  appVersions: {
+    title: string;
+    lead: string;
+    apps: Record<'parent' | 'student' | 'teacher' | 'learn', string>;
+    devicesAll: string;
+    belowAll: string;
+    devices: string;
+    active: string;
+    newest: string;
+    noFloor: string;
+    floor: (build: number) => string;
+    noDevices: string;
+    older: string;
+    buildTip: (build: string, devices: number, active: number) => string;
+    retired: string;
+    served: string;
+    retiredLegend: string;
+    setTitle: string;
+    buildPlaceholder: string;
+    storePlaceholder: string;
+    set: string;
+    saving: string;
+    confirm: (n: number) => string;
+    wouldStop: (devices: number, active: number) => string;
+    stopsNone: string;
+    saved: (app: string, build: number) => string;
+    badBuild: string;
+    badStore: string;
+    mayNotChange: string;
+    failedSave: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4559,6 +4594,7 @@ const en: Strings = {
       Billing: 'Billing',
       'Feature flags': 'Feature flags',
       'Data requests': 'Data requests',
+      'App versions': 'App versions',
       Campuses: 'Campuses',
       'System health': 'System health',
     },
@@ -7007,6 +7043,40 @@ const en: Strings = {
     offline: 'You are offline. Nothing was sent.',
     module: 'roles audit',
   },
+  appVersions: {
+    title: 'App versions',
+    lead: 'Which build of each app phones are on, across every school, and the oldest build still served. A phone below it is sent to the store to update.',
+    apps: { parent: 'Parent app', student: 'Student app', teacher: 'Teacher app', learn: 'Learn app' },
+    devicesAll: 'phones registered, every app',
+    belowAll: 'asked to update now',
+    devices: 'Phones',
+    active: 'Seen in 7 days',
+    newest: 'Newest build',
+    noFloor: 'No minimum build: every build is served.',
+    floor: (build) => `Builds below ${build} are asked to update.`,
+    noDevices: 'No phone has registered this app yet.',
+    older: 'Older',
+    buildTip: (build, devices, active) => `Build ${build}: ${devices} phones, ${active} seen in 7 days`,
+    retired: 'update',
+    served: 'Served',
+    retiredLegend: 'Below the minimum: asked to update',
+    setTitle: 'Minimum build',
+    buildPlaceholder: 'Build, e.g. 57',
+    storePlaceholder: 'Store link (optional, https)',
+    set: 'Set minimum',
+    saving: 'Saving...',
+    confirm: (n) => `Yes, ask ${n} phones to update`,
+    wouldStop: (devices, active) => `This asks ${devices} phones to update before they can be used (${active} of them seen this week).`,
+    stopsNone: 'No phone is below this build: nobody is stopped.',
+    saved: (app, build) => `${app}: builds below ${build} are now asked to update.`,
+    badBuild: 'A build is a whole number, like 57.',
+    badStore: 'The store link must start with https://.',
+    mayNotChange: 'You may not change the minimum build.',
+    failedSave: 'That did not go through. Nothing was changed.',
+    failed: 'The app versions could not be read.',
+    offline: 'You are offline. Nothing was sent.',
+    module: 'platform tenants',
+  },
   planModules: {
     selectedCount: (n, of) => `${n} of ${of} modules`,
     groupCount: (n, of) => `${n}/${of}`,
@@ -9363,6 +9433,7 @@ const hi: Strings = {
       Billing: 'बिलिंग',
       'Feature flags': 'फ़ीचर फ़्लैग',
       'Data requests': 'डेटा अनुरोध',
+      'App versions': 'ऐप संस्करण',
       Campuses: 'कैंपस',
       'System health': 'सिस्टम स्वास्थ्य',
     },
@@ -11819,6 +11890,40 @@ const hi: Strings = {
     failed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     module: 'roles audit',
+  },
+  appVersions: {
+    title: 'ऐप संस्करण',
+    lead: 'हर स्कूल में फ़ोन हर ऐप के किस बिल्ड पर हैं, और सबसे पुराना बिल्ड जो अभी चलता है। उससे नीचे का फ़ोन अपडेट के लिए स्टोर भेजा जाता है।',
+    apps: { parent: 'अभिभावक ऐप', student: 'विद्यार्थी ऐप', teacher: 'शिक्षक ऐप', learn: 'लर्न ऐप' },
+    devicesAll: 'फ़ोन पंजीकृत, सभी ऐप',
+    belowAll: 'अभी अपडेट के लिए कहे गए',
+    devices: 'फ़ोन',
+    active: '7 दिन में दिखे',
+    newest: 'नवीनतम बिल्ड',
+    noFloor: 'कोई न्यूनतम बिल्ड नहीं: हर बिल्ड चलता है।',
+    floor: (build) => `${build} से नीचे के बिल्ड को अपडेट के लिए कहा जाता है।`,
+    noDevices: 'किसी फ़ोन ने अभी यह ऐप पंजीकृत नहीं किया।',
+    older: 'पुराने',
+    buildTip: (build, devices, active) => `बिल्ड ${build}: ${devices} फ़ोन, ${active} 7 दिन में दिखे`,
+    retired: 'अपडेट',
+    served: 'चलता है',
+    retiredLegend: 'न्यूनतम से नीचे: अपडेट के लिए कहा गया',
+    setTitle: 'न्यूनतम बिल्ड',
+    buildPlaceholder: 'बिल्ड, जैसे 57',
+    storePlaceholder: 'स्टोर लिंक (वैकल्पिक, https)',
+    set: 'न्यूनतम सेट करें',
+    saving: 'सहेजा जा रहा है...',
+    confirm: (n) => `हाँ, ${n} फ़ोन को अपडेट के लिए कहें`,
+    wouldStop: (devices, active) => `इससे ${devices} फ़ोन को उपयोग से पहले अपडेट के लिए कहा जाएगा (इनमें से ${active} इस सप्ताह दिखे)।`,
+    stopsNone: 'कोई फ़ोन इस बिल्ड से नीचे नहीं है: कोई नहीं रुकेगा।',
+    saved: (app, build) => `${app}: ${build} से नीचे के बिल्ड को अब अपडेट के लिए कहा जाता है।`,
+    badBuild: 'बिल्ड एक पूर्ण संख्या है, जैसे 57।',
+    badStore: 'स्टोर लिंक https:// से शुरू होना चाहिए।',
+    mayNotChange: 'आप न्यूनतम बिल्ड नहीं बदल सकते।',
+    failedSave: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    failed: 'ऐप संस्करण पढ़े नहीं जा सके।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'platform tenants',
   },
   planModules: {
     selectedCount: (n, of) => `${of} में से ${n} मॉड्यूल`,

@@ -23,6 +23,7 @@ import type { AppFlavor } from './app-build';
 import {
   AppBuildFloor,
   AppBuildFloorList,
+  AppBuildUsageList,
   AppUpgradeRequired,
   SetPlatformAppBuildFloor,
   SetSchoolAppBuildFloor,
@@ -100,6 +101,19 @@ export class PlatformAppBuildsController {
   list(): Promise<AppBuildFloorList> {
     const { tenantId } = caller();
     return this.releases.list(tenantId);
+  }
+
+  @Get('usage')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getPlatformAppBuildUsage',
+    summary: 'Which builds phones are on, per app, across every school, beside the floor',
+    description: 'Counts only: devices, devices seen in 7 days, and schools, per build. No person, token or school name.',
+  })
+  @ApiOkResponse({ type: AppBuildUsageList })
+  usage(): Promise<AppBuildUsageList> {
+    const { tenantId } = caller();
+    return this.releases.usage(tenantId);
   }
 
   @Put(':flavor')

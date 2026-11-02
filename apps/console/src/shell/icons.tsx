@@ -484,6 +484,15 @@ const PATHS = {
     </>
   ),
 
+  /* A phone with an arrow up its face: the build it is on, and the update. */
+  phone: (
+    <>
+      <rect x="6.4" y="2.8" width="11.2" height="18.4" rx="2.4" />
+      <path d="M12 15.2V8.6M9.4 11.2 12 8.6l2.6 2.6" />
+      <path d="M10.6 18.4h2.8" />
+    </>
+  ),
+
   /* A shield with a keyhole: a person's data, asked about under the law. */
   privacy: (
     <>
