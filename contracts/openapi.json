@@ -34217,6 +34217,14 @@
       },
       "TenantRow": {
         "properties": {
+          "campuses": {
+            "description": "Campuses open now.",
+            "type": "number"
+          },
+          "closedCampuses": {
+            "description": "Campuses closed: kept, with what was filed there.",
+            "type": "number"
+          },
           "closedModules": {
             "description": "Matrix modules the plan or the school switch has closed.",
             "items": {
@@ -34280,7 +34288,9 @@
           "planSince",
           "scheduled",
           "modules",
-          "closedModules"
+          "closedModules",
+          "campuses",
+          "closedCampuses"
         ],
         "type": "object"
       },

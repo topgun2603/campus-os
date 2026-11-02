@@ -613,6 +613,14 @@ function SchoolCard({
             {t.platformTenants.scheduledAt(row.scheduled.plan.name, when(row.scheduled.effectiveFrom))}
           </Badge>
         ) : null}
+        {/* How many campuses: a school is often more than one (owner, 2026-11-02). */}
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CCFBF1] px-3 py-1 text-meta font-semibold text-[#0F766E]" data-part="campuses">
+          <span aria-hidden="true" className="[&_svg]:size-3.5">
+            <Icon name="campus" />
+          </span>
+          {t.platformTenants.campusesCount(row.campuses)}
+          {row.closedCampuses > 0 ? <span className="font-normal opacity-75">, {t.platformTenants.closedCampuses(row.closedCampuses)}</span> : null}
+        </span>
       </div>
 
       <dl className="m-0 grid grid-cols-2 gap-3 rounded-2xl bg-[#F6F8FC] p-3 text-meta">
@@ -769,6 +777,15 @@ function Tenants({
         cell: ({ row }) => (
           <span className="whitespace-nowrap tabular-nums" data-part="joined">
             {day(row.original.createdAt, locale)}
+          </span>
+        ),
+      },
+      {
+        id: 'campuses',
+        header: t.platformTenants.colCampuses,
+        cell: ({ row }) => (
+          <span className="tabular-nums" data-part="campuses">
+            {t.platformTenants.campusesCount(row.original.campuses)}
           </span>
         ),
       },

@@ -233,6 +233,13 @@ export class PlansService {
       const next = new Map((await client.query<ChangeRow>(NEXT_SCHEDULED)).rows.map((c) => [c.school_id, c]));
       const last = new Map((await client.query<ChangeRow>(LATEST_OF_ALL)).rows.map((c) => [c.school_id, c]));
 
+      const campusCounts = new Map(
+        (
+          await client.query<{ id: string; open_campuses: string; closed_campuses: string }>(
+            'SELECT * FROM app_platform_school_campuses()',
+          )
+        ).rows.map((r) => [r.id, { open: Number(r.open_campuses), closed: Number(r.closed_campuses) }]),
+      );
       const items: TenantRow[] = roster.map((school) => {
         const current = inForce.get(school.id);
         const plan = current ? byId.get(current.plan_id) : undefined;
@@ -254,6 +261,8 @@ export class PlansService {
               : null,
           modules: open,
           closedModules: SCHOOL_MODULES.filter((m) => !open.includes(m)),
+          campuses: campusCounts.get(school.id)?.open ?? 0,
+          closedCampuses: campusCounts.get(school.id)?.closed ?? 0,
         };
       });
 

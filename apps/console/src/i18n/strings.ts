@@ -1564,6 +1564,9 @@ export interface Strings {
     perMonthUnit: string;
     modulesCount: (n: number) => string;
     schoolsCount: (n: number) => string;
+    campusesCount: (n: number) => string;
+    closedCampuses: (n: number) => string;
+    colCampuses: string;
     capShort: string;
     moreModules: (n: number) => string;
     /** The schools page, revamped (owner, 2026-11-01). */
@@ -5997,6 +6000,9 @@ const en: Strings = {
     perMonthUnit: 'per school / month',
     modulesCount: (n) => (n === 1 ? '1 module' : `${n} modules`),
     schoolsCount: (n) => (n === 1 ? '1 school' : `${n} schools`),
+    campusesCount: (n) => (n === 1 ? '1 campus' : `${n} campuses`),
+    closedCampuses: (n) => `${n} closed`,
+    colCampuses: 'Campuses',
     capShort: 'Student cap',
     moreModules: (n) => `+${n} more`,
     kpiSchools: 'Schools',
@@ -10727,6 +10733,9 @@ const hi: Strings = {
     perMonthUnit: 'प्रति स्कूल / माह',
     modulesCount: (n) => `${n} मॉड्यूल`,
     schoolsCount: (n) => `${n} स्कूल`,
+    campusesCount: (n) => `${n} कैंपस`,
+    closedCampuses: (n) => `${n} बंद`,
+    colCampuses: 'कैंपस',
     capShort: 'विद्यार्थी सीमा',
     moreModules: (n) => `+${n} और`,
     kpiSchools: 'स्कूल',

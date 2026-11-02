@@ -140,6 +140,8 @@ const school = (over = {}) => ({
   scheduled: null,
   modules: MODULES,
   closedModules: [],
+  campuses: 1,
+  closedCampuses: 0,
   ...over,
 });
 const overview = (over = {}) => ({
@@ -153,7 +155,7 @@ const overview = (over = {}) => ({
       modules: MODULES,
       scheduled: { plan: { id: 'plan-lite', key: 'lite', name: 'Lite', monthlyPaise: 200_000 }, effectiveFrom: '2026-12-01T00:00:00.000Z' },
     }),
-    school({ id: 'sch-3', name: 'Lakeside', createdAt: '2026-09-15T08:00:00.000Z', modules: ['attendance'], closedModules: ['student_records', 'library', 'transport'] }),
+    school({ id: 'sch-3', name: 'Lakeside', createdAt: '2026-09-15T08:00:00.000Z', modules: ['attendance'], closedModules: ['student_records', 'library', 'transport'], campuses: 3, closedCampuses: 1 }),
   ],
   mrr: {
     currentPaise: 3_000_000,
@@ -277,6 +279,8 @@ test('ready: MRR with its basis, each school with plan and modules, scheduled ch
   assert.match(m.q('[data-tenant="sch-2"]').textContent, /No plan: nothing closed/);
   assert.match(m.q('[data-tenant="sch-2"]').textContent, /Lite from 2026-12-01/);
   assert.match(m.q('[data-tenant="sch-3"] [data-part="module-counts"]').textContent, /1 open, 3 closed/);
+  assert.match(m.q('[data-tenant="sch-3"] [data-part="campuses"]').textContent, /3 campuses, 1 closed/);
+  assert.match(m.q('[data-tenant="sch-1"] [data-part="campuses"]').textContent, /^1 campus$/);
   assert.match(m.q('[data-tenant="sch-3"] [data-part="closed-modules"]').textContent, /student_records, library, transport/);
   // The plans live on a page of their own now (owner, 2026-11-01).
   assert.equal(m.all('[data-plan]').length, 0);

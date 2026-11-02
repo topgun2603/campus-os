@@ -230,6 +230,8 @@ export class TenantRow {
   modules!: string[];
   @ApiProperty({ type: [String], description: 'Matrix modules the plan or the school switch has closed.' })
   closedModules!: string[];
+  @ApiProperty({ description: 'Campuses open now.' }) campuses!: number;
+  @ApiProperty({ description: 'Campuses closed: kept, with what was filed there.' }) closedCampuses!: number;
 }
 
 export class PlanMrr {
