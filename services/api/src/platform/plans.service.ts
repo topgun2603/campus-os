@@ -240,6 +240,13 @@ export class PlansService {
           )
         ).rows.map((r) => [r.id, { open: Number(r.open_campuses), closed: Number(r.closed_campuses) }]),
       );
+      const students = new Map(
+        (await client.query<{ id: string; students: string }>('SELECT * FROM app_platform_school_students()')).rows.map(
+          (r) => [r.id, Number(r.students)],
+        ),
+      );
+      const yearly = (p: PlanRow | undefined, schoolId: string): number =>
+        !p ? 0 : p.price_basis === 'per_student_year' ? (students.get(schoolId) ?? 0) * Number(p.per_student_year_paise) : Number(p.monthly_paise) * 12;
       const items: TenantRow[] = roster.map((school) => {
         const current = inForce.get(school.id);
         const plan = current ? byId.get(current.plan_id) : undefined;
@@ -263,14 +270,11 @@ export class PlansService {
           closedModules: SCHOOL_MODULES.filter((m) => !open.includes(m)),
           campuses: campusCounts.get(school.id)?.open ?? 0,
           closedCampuses: campusCounts.get(school.id)?.closed ?? 0,
+          annualPaise: yearly(plan, school.id),
+          students: students.get(school.id) ?? 0,
         };
       });
 
-      const students = new Map(
-        (await client.query<{ id: string; students: string }>('SELECT * FROM app_platform_school_students()')).rows.map(
-          (r) => [r.id, Number(r.students)],
-        ),
-      );
       return { items, mrr: mrr(roster, plans, inForce, last, students) };
     });
   }

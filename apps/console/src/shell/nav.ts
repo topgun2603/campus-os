@@ -386,6 +386,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'plug', hue: 'teal' },
       { label: 'System health', to: '/platform/system', module: 'platform_tenants', icon: 'pulse', hue: 'green' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
+      /* Renewals and trial ends, with ARR, risk and outreach (S4-PLT-27). */
+      { label: 'Renewals', to: '/platform/renewals', module: 'platform_tenants', icon: 'renew', hue: 'amber' },
       /* Each new school's setup checklist, and who is stuck (S4-PLT-26). */
       { label: 'Onboarding', to: '/platform/onboarding', module: 'platform_tenants', icon: 'rocket', hue: 'blue' },
       /* Which builds phones are on, and the minimum that forces an update (S4-PLT-25). */

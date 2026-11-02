@@ -13,7 +13,9 @@ import { SchoolsController } from './schools.controller';
 import { SchoolsService } from './schools.service';
 import { TeamController, TeamService } from './team';
 import { AnnouncementsController, AnnouncementsService, LiveAnnouncementsController } from './announcements';
+import { SupportModule } from '../support/support.module';
 import { HealthService } from './health';
+import { RenewalsController, RenewalsService } from './renewals';
 import { OnboardingController, OnboardingService } from './onboarding';
 import { IntegrationsController, IntegrationsService } from './integrations';
 import { SystemController, SystemService } from './system';
@@ -35,7 +37,7 @@ import {
  * permission service.
  */
 @Module({
-  imports: [AuthModule, ExportModule],
+  imports: [AuthModule, ExportModule, SupportModule],
   controllers: [
     PlatformController,
     SupportSessionsController,
@@ -48,6 +50,7 @@ import {
     LiveAnnouncementsController,
     SystemController,
     IntegrationsController,
+    RenewalsController,
     OnboardingController,
     BillingController,
     FlagsController,
@@ -56,7 +59,7 @@ import {
     SchoolDataRequestsController,
     PlatformDataRequestsController,
   ],
-  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
+  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, RenewalsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
   exports: [PlatformService],
 })
 export class PlatformModule {}

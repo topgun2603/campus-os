@@ -25,6 +25,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { IsIn, IsISO8601, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import type { PoolClient } from 'pg';
+import type { AuditRecorder } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
@@ -50,6 +52,9 @@ export class LiveAnnouncement {
 
 export class Announcement extends LiveAnnouncement {
   @ApiProperty({ enum: ['scheduled', 'live', 'ended', 'withdrawn'] }) state!: 'scheduled' | 'live' | 'ended' | 'withdrawn';
+  @ApiProperty({ nullable: true, type: String, format: 'uuid', description: 'One school only; null is every school (S4-PLT-27).' })
+  schoolId!: string | null;
+  @ApiProperty({ nullable: true, type: String }) schoolName!: string | null;
   @ApiProperty() createdBy!: string;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
 }
@@ -72,6 +77,8 @@ interface Row {
   withdrawn_at: Date | null;
   created_by_label: string;
   created_at: Date;
+  school_id?: string | null;
+  school_name?: string | null;
 }
 
 const live = (r: Pick<Row, 'id' | 'title' | 'body' | 'tone' | 'starts_at' | 'ends_at'>): LiveAnnouncement => ({
@@ -104,8 +111,20 @@ export class AnnouncementsService {
 
   async list(): Promise<Announcement[]> {
     return this.db.withCurrentTenant(async (client) => {
-      const { rows } = await client.query<Row>('SELECT * FROM platform_announcement ORDER BY created_at DESC LIMIT 200');
-      return rows.map((r) => ({ ...live(r), state: stateOf(r), createdBy: r.created_by_label, createdAt: r.created_at.toISOString() }));
+      const { rows } = await client.query<Row>(
+        `SELECT a.*, s.name AS school_name
+           FROM platform_announcement a
+           LEFT JOIN app_platform_school_states() s ON s.id = a.school_id
+          ORDER BY a.created_at DESC LIMIT 200`,
+      );
+      return rows.map((r) => ({
+        ...live(r),
+        state: stateOf(r),
+        createdBy: r.created_by_label,
+        createdAt: r.created_at.toISOString(),
+        schoolId: r.school_id ?? null,
+        schoolName: r.school_name ?? null,
+      }));
     });
   }
 
@@ -160,6 +179,35 @@ export class AnnouncementsService {
     if (!found) throw new NotFoundException('No such announcement.');
     return found;
   }
+}
+
+/**
+ * A banner for one school only (S4-PLT-27): how the platform reminds a school
+ * of its renewal, or of an overdue invoice, while there is no email sender.
+ * Written inside the caller's transaction, with its audit event.
+ */
+export async function noticeToSchool(
+  client: PoolClient,
+  audit: AuditRecorder,
+  notice: { schoolId: string; schoolName: string; title: string; body: string; endsAt: Date; label: string; why: string },
+): Promise<string> {
+  const { rows } = await client.query<{ id: string }>(
+    `INSERT INTO platform_announcement (tenant_id, branch_id, title, body, tone, ends_at, created_by_label, school_id)
+     SELECT app_current_tenant_id(), b.id, $1, $2, 'info', $3, $4, $5
+       FROM branch b WHERE b.tenant_id = app_current_tenant_id() ORDER BY b.created_at, b.id LIMIT 1
+     RETURNING id`,
+    [notice.title, notice.body, notice.endsAt, notice.label, notice.schoolId],
+  );
+  const id = rows[0]?.id;
+  if (!id) throw new ConflictException('The platform has no campus to file this under.');
+  audit({
+    action: 'announcement.school_notice',
+    entityType: 'platform_announcement',
+    entityId: id,
+    summary: `Reminded ${notice.schoolName}: ${notice.why}`,
+    after: { schoolId: notice.schoolId, title: notice.title, endsAt: notice.endsAt.toISOString() },
+  });
+  return id;
 }
 
 function caller(): string {

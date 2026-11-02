@@ -2195,6 +2195,7 @@ export interface Strings {
     withdrawn: string;
     states: Record<'scheduled' | 'live' | 'ended' | 'withdrawn', string>;
     by: (who: string) => string;
+    onlySchool: (school: string) => string;
     until: (when: string) => string;
     from: (when: string) => string;
     none: string;
@@ -2492,6 +2493,47 @@ export interface Strings {
     nextUp: (step: string, days: number) => string;
     emptyTitle: string;
     emptyBody: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
+  /** Renewals and trial ends, with risk and outreach (S4-PLT-27). */
+  renewals: {
+    title: string;
+    lead: string;
+    periods: Record<'d30' | 'd90' | 'year' | 'custom', string>;
+    from: string;
+    to: string;
+    buckets: Record<'lapsed' | 'd30' | 'd60' | 'd90' | 'later', string>;
+    perYear: string;
+    atRisk: string;
+    ofTotal: (total: string) => string;
+    search: string;
+    riskFilter: Record<'all' | 'high' | 'medium' | 'low', string>;
+    risk: Record<'high' | 'medium' | 'low', string>;
+    noConcern: string;
+    kinds: Record<'renewal' | 'trial_end', string>;
+    noPlan: string;
+    daysUntil: (n: number) => string;
+    touched: (outcome: string, by: string, when: string, note: string) => string;
+    untouched: string;
+    remindedOn: (when: string) => string;
+    outcomes: Record<'contacted' | 'committed' | 'at_risk' | 'lost' | 'note' | 'reminded', string>;
+    logOutreach: string;
+    remind: string;
+    notePlaceholder: string;
+    noteNeedsWords: string;
+    remindHow: (school: string) => string;
+    messagePlaceholder: string;
+    sendRemind: string;
+    save: string;
+    saving: string;
+    cancel: string;
+    noneMatch: string;
+    empty: string;
+    wider: string;
+    mayNotChange: string;
+    failedSave: string;
     failed: string;
     offline: string;
     module: string;
@@ -4625,6 +4667,7 @@ const en: Strings = {
       Billing: 'Billing',
       'Feature flags': 'Feature flags',
       'Data requests': 'Data requests',
+      Renewals: 'Renewals',
       Onboarding: 'Onboarding',
       'App versions': 'App versions',
       Campuses: 'Campuses',
@@ -6835,6 +6878,7 @@ const en: Strings = {
     withdrawn: 'Withdrawn. It no longer shows.',
     states: { scheduled: 'Scheduled', live: 'Live', ended: 'Ended', withdrawn: 'Withdrawn' },
     by: (who) => `by ${who}`,
+    onlySchool: (school) => `${school} only`,
     until: (when) => `until ${when}`,
     from: (when) => `from ${when}`,
     none: 'Nothing has been announced yet.',
@@ -7145,6 +7189,46 @@ const en: Strings = {
     emptyBody: 'Check again',
     failed: 'Onboarding could not be read.',
     offline: 'You are offline. It will load when you are back.',
+    module: 'platform tenants',
+  },
+  renewals: {
+    title: 'Renewals',
+    lead: "Plans are yearly: each school renews on the anniversary of its first plan, and a school on trial is due when the trial ends. Who is due, what they are worth, how likely they are to stay, and what has been done about it.",
+    periods: { d30: '30 days', d90: '90 days', year: '12 months', custom: 'Custom' },
+    from: 'From',
+    to: 'To',
+    buckets: { lapsed: 'Lapsed', d30: 'Due in 30 days', d60: 'In 31 to 60 days', d90: 'In 61 to 90 days', later: 'Later' },
+    perYear: 'a year',
+    atRisk: 'ARR at risk',
+    ofTotal: (total) => `of ${total} due in this window`,
+    search: 'Search schools...',
+    riskFilter: { all: 'All', high: 'High risk', medium: 'Medium', low: 'Low' },
+    risk: { high: 'High risk', medium: 'Medium risk', low: 'Low risk' },
+    noConcern: 'Nothing worrying',
+    kinds: { renewal: 'Renewal', trial_end: 'Trial ends' },
+    noPlan: 'No plan',
+    daysUntil: (n) => (n < 0 ? `${-n} day${n === -1 ? '' : 's'} ago` : n === 0 ? 'Today' : `In ${n} day${n === 1 ? '' : 's'}`),
+    touched: (outcome, by, when, note) => `${outcome} by ${by}, ${when}${note ? `: ${note}` : ''}`,
+    untouched: 'No outreach logged yet.',
+    remindedOn: (when) => `Reminded ${when}`,
+    outcomes: { contacted: 'Contacted', committed: 'Committed to renew', at_risk: 'At risk', lost: 'Lost', note: 'Note', reminded: 'Reminded' },
+    logOutreach: 'Log outreach',
+    remind: 'Remind school',
+    notePlaceholder: 'What was said, and what happens next.',
+    noteNeedsWords: 'A note needs words.',
+    remindHow: (school) => `A banner on ${school}'s console only, until the day after it is due. No other school sees it.`,
+    messagePlaceholder: 'Leave empty for the standard reminder with the date and the yearly price.',
+    sendRemind: 'Put the reminder up',
+    save: 'Save',
+    saving: 'Saving...',
+    cancel: 'Cancel',
+    noneMatch: 'No renewal matches these filters.',
+    empty: 'Nothing is due in this window.',
+    wider: 'Show 12 months',
+    mayNotChange: 'You may read renewals but not change them.',
+    failedSave: 'That did not go through. Nothing was changed.',
+    failed: 'Renewals could not be read.',
+    offline: 'You are offline. Nothing was sent.',
     module: 'platform tenants',
   },
   planModules: {
@@ -9503,6 +9587,7 @@ const hi: Strings = {
       Billing: 'बिलिंग',
       'Feature flags': 'फ़ीचर फ़्लैग',
       'Data requests': 'डेटा अनुरोध',
+      Renewals: 'नवीनीकरण',
       Onboarding: 'ऑनबोर्डिंग',
       'App versions': 'ऐप संस्करण',
       Campuses: 'कैंपस',
@@ -11722,6 +11807,7 @@ const hi: Strings = {
     withdrawn: 'वापस ले लिया गया। अब नहीं दिखता।',
     states: { scheduled: 'निर्धारित', live: 'चालू', ended: 'समाप्त', withdrawn: 'वापस लिया' },
     by: (who) => `${who} द्वारा`,
+    onlySchool: (school) => `केवल ${school}`,
     until: (when) => `${when} तक`,
     from: (when) => `${when} से`,
     none: 'अभी तक कोई घोषणा नहीं।',
@@ -12032,6 +12118,46 @@ const hi: Strings = {
     emptyBody: 'फिर जाँचें',
     failed: 'ऑनबोर्डिंग पढ़ी नहीं जा सकी।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर लोड होगा।',
+    module: 'platform tenants',
+  },
+  renewals: {
+    title: 'नवीनीकरण',
+    lead: 'प्लान सालाना हैं: हर स्कूल अपने पहले प्लान की वर्षगाँठ पर नवीनीकरण करता है, और ट्रायल वाला स्कूल ट्रायल खत्म होने पर। किसका समय आया, उनका मूल्य, उनके रुकने की संभावना, और क्या किया गया।',
+    periods: { d30: '30 दिन', d90: '90 दिन', year: '12 महीने', custom: 'कस्टम' },
+    from: 'से',
+    to: 'तक',
+    buckets: { lapsed: 'समाप्त', d30: '30 दिन में', d60: '31 से 60 दिन में', d90: '61 से 90 दिन में', later: 'बाद में' },
+    perYear: 'प्रति वर्ष',
+    atRisk: 'जोखिम में ARR',
+    ofTotal: (total) => `इस अवधि में देय ${total} में से`,
+    search: 'स्कूल खोजें...',
+    riskFilter: { all: 'सभी', high: 'उच्च जोखिम', medium: 'मध्यम', low: 'कम' },
+    risk: { high: 'उच्च जोखिम', medium: 'मध्यम जोखिम', low: 'कम जोखिम' },
+    noConcern: 'कोई चिंता नहीं',
+    kinds: { renewal: 'नवीनीकरण', trial_end: 'ट्रायल समाप्त' },
+    noPlan: 'कोई प्लान नहीं',
+    daysUntil: (n) => (n < 0 ? `${-n} दिन पहले` : n === 0 ? 'आज' : `${n} दिन में`),
+    touched: (outcome, by, when, note) => `${outcome}, ${by} द्वारा, ${when}${note ? `: ${note}` : ''}`,
+    untouched: 'अभी कोई संपर्क दर्ज नहीं।',
+    remindedOn: (when) => `${when} को याद दिलाया`,
+    outcomes: { contacted: 'संपर्क किया', committed: 'नवीनीकरण का वादा', at_risk: 'जोखिम में', lost: 'खो दिया', note: 'नोट', reminded: 'याद दिलाया' },
+    logOutreach: 'संपर्क दर्ज करें',
+    remind: 'स्कूल को याद दिलाएँ',
+    notePlaceholder: 'क्या कहा गया, और आगे क्या होगा।',
+    noteNeedsWords: 'नोट में शब्द चाहिए।',
+    remindHow: (school) => `केवल ${school} के कंसोल पर एक बैनर, देय तिथि के अगले दिन तक। कोई दूसरा स्कूल इसे नहीं देखता।`,
+    messagePlaceholder: 'तारीख और सालाना कीमत वाले मानक संदेश के लिए खाली छोड़ें।',
+    sendRemind: 'याद दिलाना लगाएँ',
+    save: 'सहेजें',
+    saving: 'सहेजा जा रहा है...',
+    cancel: 'रद्द करें',
+    noneMatch: 'इन फ़िल्टर से कोई नवीनीकरण मेल नहीं खाता।',
+    empty: 'इस अवधि में कुछ देय नहीं।',
+    wider: '12 महीने दिखाएँ',
+    mayNotChange: 'आप नवीनीकरण पढ़ सकते हैं, बदल नहीं सकते।',
+    failedSave: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    failed: 'नवीनीकरण पढ़े नहीं जा सके।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     module: 'platform tenants',
   },
   planModules: {

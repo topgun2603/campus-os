@@ -502,6 +502,15 @@ const PATHS = {
     </>
   ),
 
+  /* Two arrows chasing round a year: a plan renewing. */
+  renew: (
+    <>
+      <path d="M19.4 12a7.4 7.4 0 0 1-12.9 4.9" />
+      <path d="M4.6 12a7.4 7.4 0 0 1 12.9-4.9" />
+      <path d="M17.6 3.6v3.6H14M6.4 20.4v-3.6H10" />
+    </>
+  ),
+
   /* A shield with a keyhole: a person's data, asked about under the law. */
   privacy: (
     <>

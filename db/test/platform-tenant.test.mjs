@@ -382,3 +382,37 @@ test('onboarding: a school’s setup counted and first-dated for the platform; a
   assert.equal(row.first_sign_in_at, null);
   assert.deepEqual(await asTenant(id, 'SELECT * FROM app_platform_onboarding()'), []);
 });
+
+// ------------------------------------------------------- one-school notices (S4-PLT-27)
+
+test('a notice to one school is seen by that school only; one to every school by all', async () => {
+  const platform = await platformWithBranch();
+  const one = await school('Reminded School');
+  const other = await school('Other School');
+  await db.query(
+    `INSERT INTO platform_announcement (tenant_id, branch_id, title, body, created_by_label, school_id)
+     VALUES ($1, $2, 'Your plan renews soon', 'Renew by the 20th.', 'Ops', $3),
+            ($1, $2, 'Maintenance tonight', 'Down 1-2 am.', 'Ops', NULL)`,
+    [platform.id, platform.branch, one],
+  );
+  const titles = async (id) => (await asTenant(id, 'SELECT title FROM app_live_announcements()')).map((r) => r.title).sort();
+  assert.ok((await titles(one)).includes('Your plan renews soon'));
+  assert.ok((await titles(one)).includes('Maintenance tonight'));
+  assert.ok(!(await titles(other)).includes('Your plan renews soon'), 'no other school sees it');
+  assert.ok((await titles(other)).includes('Maintenance tonight'));
+});
+
+test('renewal outreach is the platform’s, and never edited', async () => {
+  const platform = await platformWithBranch();
+  const id = await school('Touched');
+  await db.query(
+    "INSERT INTO platform_renewal_touch (tenant_id, branch_id, school_id, renewal_on, outcome, by_label) VALUES ($1, $2, $3, '2027-01-01', 'contacted', 'Ops')",
+    [platform.id, platform.branch, id],
+  );
+  assert.deepEqual(await asTenant(id, 'SELECT * FROM platform_renewal_touch'), []);
+  await assert.rejects(asTenant(platform.id, "UPDATE platform_renewal_touch SET outcome = 'lost'"), /permission denied/);
+  await assert.rejects(
+    db.query("INSERT INTO platform_renewal_touch (tenant_id, branch_id, school_id, renewal_on, outcome, by_label) VALUES ($1, $2, $3, '2027-01-01', 'note', 'Ops')", [platform.id, platform.branch, id]),
+    /note_for_a_note/,
+  );
+});

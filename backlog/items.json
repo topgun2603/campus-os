@@ -5679,6 +5679,17 @@
       "notes": "Owner, 2026-11-02 ('build all 9'). Steps, from the school's own data: profile (board and city), classes and sections, students, staff, a published fee structure, parents linked to children, parents signed in. A step is done by evidence and dated by its first row; a school is stuck when its next step has waited more than 7 days since the last one moved. app_platform_onboarding(), counts only, platform only."
     },
     {
+      "id": "S4-PLT-27",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Renewal pipeline: renewals and trial ends due in 30/60/90 days with ARR, risk from adoption and overdue invoices, an outreach log, and a reminder to the school",
+      "deps": [
+        "S4-PLT-21"
+      ],
+      "notes": "Owner, 2026-11-02 ('build all 9'). Yearly plans renew on the anniversary of a school's first plan; a school with no plan is due at its trial end. Risk: adoption at_risk or an overdue invoice is high, watch or no data is medium. Outreach is a log (contacted, committed, at risk, lost, note), audited. A reminder is a banner to that one school only: platform_announcement gains school_id (null = every school), and app_live_announcements shows a school only its own. Email reminders wait for an email sender."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",

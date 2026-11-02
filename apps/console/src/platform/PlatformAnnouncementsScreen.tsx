@@ -205,6 +205,12 @@ export function PlatformAnnouncementsScreen({ source }: PlatformAnnouncementsScr
                       {a.states[n.state]}
                     </span>
                     <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-meta font-semibold text-[#3730A3]">{a.tones[n.tone]}</span>
+                    {/* A notice to one school only, from Renewals or Billing (S4-PLT-27). */}
+                    {n.schoolId ? (
+                      <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-meta font-semibold text-[#92400E]" data-part="one-school">
+                        {a.onlySchool(n.schoolName ?? '')}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="text-body text-foreground">{n.body}</span>
                   <span className="text-meta text-muted-foreground">

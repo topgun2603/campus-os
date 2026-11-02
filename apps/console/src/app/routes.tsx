@@ -99,6 +99,7 @@ import { BillingScreen, apiBillingSource } from '../platform/BillingScreen.js';
 import { FlagsScreen, apiFlagsSource } from '../platform/FlagsScreen.js';
 import { AppVersionsScreen, apiAppVersionsSource } from '../platform/AppVersionsScreen.js';
 import { OnboardingScreen, apiOnboardingSource } from '../platform/OnboardingScreen.js';
+import { RenewalsScreen, apiRenewalsSource } from '../platform/RenewalsScreen.js';
 import { DataRequestsScreen, apiPlatformRequestsSource, apiSchoolRequestsSource } from '../platform/DataRequestsScreen.js';
 import { authedFetch } from '../auth/session.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
@@ -1163,6 +1164,18 @@ const onboardingRoute = createRoute({
   ),
 });
 
+// Renewals and trial ends (S4-PLT-27).
+const renewalsSource = apiRenewalsSource(api);
+const renewalsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/renewals',
+  component: () => (
+    <Gated path="/platform/renewals">
+      <RenewalsScreen source={renewalsSource} />
+    </Gated>
+  ),
+});
+
 // Parents' DPDP data requests (S4-PLT-20): the platform watches, the school answers.
 const platformRequestsSource = apiPlatformRequestsSource(api);
 const schoolRequestsSource = apiSchoolRequestsSource(api);
@@ -1473,6 +1486,7 @@ export const routeTree = rootRoute.addChildren([
   billingRoute,
   flagsRoute,
   platformRequestsRoute,
+  renewalsRoute,
   onboardingRoute,
   appVersionsRoute,
   schoolRequestsRoute,

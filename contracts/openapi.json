@@ -1282,6 +1282,16 @@
             "format": "uuid",
             "type": "string"
           },
+          "schoolId": {
+            "description": "One school only; null is every school (S4-PLT-27).",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "schoolName": {
+            "nullable": true,
+            "type": "string"
+          },
           "startsAt": {
             "format": "date-time",
             "type": "string"
@@ -1315,6 +1325,8 @@
           "startsAt",
           "endsAt",
           "state",
+          "schoolId",
+          "schoolName",
           "createdBy",
           "createdAt"
         ],
@@ -20490,6 +20502,28 @@
         ],
         "type": "object"
       },
+      "LogTouch": {
+        "properties": {
+          "note": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "contacted",
+              "committed",
+              "at_risk",
+              "lost",
+              "note"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "type": "object"
+      },
       "LookupList": {
         "properties": {
           "description": {
@@ -29189,6 +29223,206 @@
         ],
         "type": "object"
       },
+      "RemindSchool": {
+        "properties": {
+          "message": {
+            "description": "The words on the banner; a standard reminder when left out.",
+            "maxLength": 600,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Renewal": {
+        "properties": {
+          "adoptionScore": {
+            "nullable": true,
+            "type": "number"
+          },
+          "annualPaise": {
+            "description": "What it is worth a year at list price, in paise.",
+            "type": "number"
+          },
+          "daysUntil": {
+            "description": "Days from today; negative is already past.",
+            "type": "number"
+          },
+          "dueOn": {
+            "description": "The day the year runs out, or the trial ends (India).",
+            "format": "date",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "renewal",
+              "trial_end"
+            ],
+            "type": "string"
+          },
+          "lastRemindedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastTouch": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RenewalTouch"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "overdueInvoices": {
+            "type": "number"
+          },
+          "overduePaise": {
+            "type": "number"
+          },
+          "planName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reasons": {
+            "description": "Why, in words.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "risk": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolName",
+          "kind",
+          "dueOn",
+          "daysUntil",
+          "planName",
+          "annualPaise",
+          "risk",
+          "reasons",
+          "adoptionScore",
+          "overdueInvoices",
+          "overduePaise",
+          "lastTouch",
+          "lastRemindedAt"
+        ],
+        "type": "object"
+      },
+      "RenewalBucket": {
+        "properties": {
+          "annualPaise": {
+            "type": "number"
+          },
+          "key": {
+            "enum": [
+              "lapsed",
+              "d30",
+              "d60",
+              "d90",
+              "later"
+            ],
+            "type": "string"
+          },
+          "schools": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "schools",
+          "annualPaise"
+        ],
+        "type": "object"
+      },
+      "RenewalPipeline": {
+        "properties": {
+          "atRiskPaise": {
+            "description": "ARR in the window held by high-risk schools.",
+            "type": "number"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/RenewalBucket"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "items": {
+            "description": "Soonest first.",
+            "items": {
+              "$ref": "#/components/schemas/Renewal"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "totalPaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "buckets",
+          "atRiskPaise",
+          "totalPaise",
+          "items"
+        ],
+        "type": "object"
+      },
+      "RenewalTouch": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "contacted",
+              "committed",
+              "at_risk",
+              "lost",
+              "note",
+              "reminded"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "note",
+          "by",
+          "at"
+        ],
+        "type": "object"
+      },
       "ReorderClasses": {
         "properties": {
           "ids": {
@@ -34868,6 +35102,10 @@
       },
       "TenantRow": {
         "properties": {
+          "annualPaise": {
+            "description": "What the plan in force is worth a year at list price, in paise; 0 with no plan (S4-PLT-27).",
+            "type": "number"
+          },
           "campuses": {
             "description": "Campuses open now.",
             "type": "number"
@@ -34928,6 +35166,10 @@
           },
           "slug": {
             "type": "string"
+          },
+          "students": {
+            "description": "Students enrolled, the count a per-student price is made from.",
+            "type": "number"
           }
         },
         "required": [
@@ -34941,7 +35183,9 @@
           "modules",
           "closedModules",
           "campuses",
-          "closedCampuses"
+          "closedCampuses",
+          "annualPaise",
+          "students"
         ],
         "type": "object"
       },
@@ -61625,6 +61869,150 @@
           }
         ],
         "summary": "Edit a plan; removing a module takes it from every school on the plan",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/renewals": {
+      "get": {
+        "description": "from and to are days in India; 30 days back to 90 ahead when left out.",
+        "operationId": "getRenewalPipeline",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenewalPipeline"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A date that is not one, or a range the wrong way round."
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Renewals and trial ends due in a window, with ARR, risk and the outreach logged",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/renewals/{schoolId}/remind": {
+      "post": {
+        "description": "No other school sees it. Logged as an outreach and audited.",
+        "operationId": "remindRenewal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemindSchool"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Renewal"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put a renewal reminder on that one school's console, as a banner until the day after it is due",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/renewals/{schoolId}/touches": {
+      "post": {
+        "operationId": "logRenewalTouch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogTouch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Renewal"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Log outreach on a renewal: contacted, committed, at risk, lost, or a note. Audited.",
         "tags": [
           "platform"
         ]

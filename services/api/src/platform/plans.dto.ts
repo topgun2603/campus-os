@@ -232,6 +232,8 @@ export class TenantRow {
   closedModules!: string[];
   @ApiProperty({ description: 'Campuses open now.' }) campuses!: number;
   @ApiProperty({ description: 'Campuses closed: kept, with what was filed there.' }) closedCampuses!: number;
+  @ApiProperty({ description: 'What the plan in force is worth a year at list price, in paise; 0 with no plan (S4-PLT-27).' }) annualPaise!: number;
+  @ApiProperty({ description: 'Students enrolled, the count a per-student price is made from.' }) students!: number;
 }
 
 export class PlanMrr {

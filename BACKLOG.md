@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 197 items, 466 engineer-days
+Weeks 15-22 - 198 items, 468 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -552,4 +552,5 @@ Weeks 15-22 - 197 items, 466 engineer-days
 | `S4-PLT-24` | PLT | 2 | System health that tells the truth: real job and Redis checks, stuck work per school, API vitals, history and alerts | S4-PLT-18 |
 | `S4-PLT-25` | PLT | 1 | App versions: which builds phones are on, per app, and the minimum build that forces an update | S4-PLT-13 |
 | `S4-PLT-26` | PLT | 2 | Onboarding tracker: each new school's setup checklist and progress, and who is stuck at which step | S4-PLT-10 |
+| `S4-PLT-27` | PLT | 2 | Renewal pipeline: renewals and trial ends due in 30/60/90 days with ARR, risk from adoption and overdue invoices, an outreach log, and a reminder to the school | S4-PLT-21 |
 | `S4-MOB-23` | MOB | 1 | The Learn app's pages stop at the floating bar: nothing scrolls behind it | S4-MOB-22 |
