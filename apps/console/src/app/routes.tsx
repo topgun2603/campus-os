@@ -13,6 +13,7 @@ import { apiCommissionSource } from '../platform/commission.source.js';
 import { OpsScreen } from '../platform/OpsScreen.js';
 import { PlatformTenantsScreen } from '../platform/PlatformTenantsScreen.js';
 import { apiPlansSource } from '../platform/plans.source.js';
+import { apiProductsSource } from '../platform/products.source.js';
 import { apiImpersonationSource } from '../platform/impersonation.source.js';
 import { apiPlatformSource } from '../platform/platform.source.js';
 import { DisputesScreen } from '../platform/DisputesScreen.js';
@@ -1017,6 +1018,8 @@ const disputesRoute = createRoute({
  * the platform's platform_tenants cell, and the screen says so when it refuses.
  */
 const plansSource = apiPlansSource(api);
+// Products sold to schools, on the same page (S4-PLT-07).
+const productsSource = apiProductsSource(api);
 // Acting as one user of a school, from the same screen (S4-PLT-03).
 const actingSource = apiImpersonationSource(api);
 
@@ -1027,6 +1030,7 @@ function Tenants() {
     <PlatformTenantsScreen
       section="schools"
       source={plansSource}
+      products={productsSource}
       schools={schoolsSource}
       onViewSchool={(schoolId) => void navigate({ to: '/platform/schools/$schoolId', params: { schoolId } })}
       acting={actingSource}

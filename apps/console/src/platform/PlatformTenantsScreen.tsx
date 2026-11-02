@@ -16,6 +16,8 @@ import type { AssignPlan, CreatePlan, Plan, PlansSource, TenantOverview, TenantR
 import { ImpersonationError } from './impersonation.source.js';
 import type { ActingAsSession, ImpersonationSource, StartActingAs } from './impersonation.source.js';
 import { DateTimeInput } from '../ui/index.js';
+import { ProductSalesPanel } from './ProductSales.js';
+import type { ProductsSource } from './products.source.js';
 
 /**
  * Schools, plans and MRR (S4-PLT-01, on S4-API-07).
@@ -47,6 +49,8 @@ export interface PlatformTenantsScreenProps {
   schools?: SchoolsSource;
   /** Opens one school's page (S4-PLT-11). */
   onViewSchool?: (id: string) => void;
+  /** Selling products to schools (S4-PLT-07). Absent, the schools page shows plans alone. */
+  products?: ProductsSource;
 }
 
 interface Loaded {
@@ -62,6 +66,7 @@ export function PlatformTenantsScreen({
   onActing,
   schools,
   onViewSchool,
+  products,
 }: PlatformTenantsScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
@@ -260,6 +265,7 @@ export function PlatformTenantsScreen({
                 </motion.div>
               ) : null}
             </AnimatePresence>
+            {products ? <ProductSalesPanel source={products} /> : null}
             </>
             ) : (
             <>

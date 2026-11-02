@@ -274,6 +274,65 @@ export interface CreatorPayoutsStrings {
   emptyAction: { all: string; filtered: string };
 }
 
+/** Selling products to a school, on the Schools page (S4-PLT-07). */
+export interface ProductSalesStrings {
+  title: string;
+  lead: string;
+  module: string;
+  names: Record<'school_erp' | 'lms' | 'transport' | 'marketplace' | 'careers', string>;
+  blurbs: Record<'school_erp' | 'lms' | 'transport' | 'marketplace' | 'careers', string>;
+  mrrTitle: string;
+  perMonth: string;
+  perYearLabel: string;
+  schoolsWithProducts: string;
+  byProduct: string;
+  schoolsCount: (n: number) => string;
+  studentsCount: (n: number) => string;
+  monthlyOf: (amount: string) => string;
+  notPriced: string;
+  perStudentMonth: string;
+  statSchools: string;
+  statStudents: string;
+  statMonthly: string;
+  setPrice: string;
+  priceLabel: string;
+  priceHint: string;
+  priceProblem: string;
+  savePrice: string;
+  priceSaved: (product: string) => string;
+  schoolsTitle: string;
+  schoolsLead: string;
+  onPlan: string;
+  heldSince: (day: string) => string;
+  startsOn: (day: string) => string;
+  endsOn: (day: string) => string;
+  add: string;
+  end: string;
+  addTitle: (product: string, school: string) => string;
+  endTitle: (product: string, school: string) => string;
+  addLead: string;
+  endLead: string;
+  fromLabel: string;
+  fromHint: string;
+  reasonLabel: string;
+  closesTitle: string;
+  closesNote: string;
+  confirmClose: string;
+  added: (product: string, school: string) => string;
+  ended: (product: string, school: string) => string;
+  problems: { start: string; reason: string };
+  working: string;
+  cancel: string;
+  already: string;
+  mayNotWrite: string;
+  offlineAction: string;
+  failed: string;
+  offline: string;
+  loadFailed: string;
+  emptyWhat: string;
+  emptyAction: string;
+}
+
 export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -1043,6 +1102,8 @@ export interface Strings {
   shorts: ShortsReviewStrings;
   reported: ReportedCoursesStrings;
   payouts: CreatorPayoutsStrings;
+  /** Selling products to a school (S4-PLT-07). */
+  productSales: ProductSalesStrings;
   brands: BrandsStrings;
   /** Reviews and doubts, moderated by the platform (S4-WEB-23). */
   community: CommunityModerationStrings;
@@ -5967,6 +6028,69 @@ const en: Strings = {
     saveFailed: 'That did not go through. Nothing was saved; try again.',
     emptyWhat: 'No white-label brands yet',
     emptyAction: 'Create the first brand',
+  },
+  productSales: {
+    title: 'Products',
+    lead: 'The five products we sell, alone or together. A school holds products from a date; once it holds any, its products decide its modules, not its plan.',
+    module: 'Schools and plans (platform)',
+    names: { school_erp: 'School ERP', lms: 'LMS', transport: 'Transport', marketplace: 'Marketplace', careers: 'Careers' },
+    blurbs: {
+      school_erp: 'Admissions, attendance, fees, exams, timetable, HR and the rest.',
+      lms: 'Courses and assignments, the Learn app and the marketplace.',
+      transport: 'Routes, stops, buses, crew, live tracking and boarding.',
+      marketplace: 'Our vendor catalogue and the vendor portal, for parents.',
+      careers: 'Our careers network and candidate portal. Built last.',
+    },
+    mrrTitle: 'Monthly revenue by product',
+    perMonth: 'a month',
+    perYearLabel: 'A year',
+    schoolsWithProducts: 'Schools on products',
+    byProduct: 'By product',
+    schoolsCount: (n) => (n === 1 ? '1 school' : `${n} schools`),
+    studentsCount: (n) => (n === 1 ? '1 student' : `${n.toLocaleString('en-IN')} students`),
+    monthlyOf: (amount) => `${amount} a month`,
+    notPriced: 'Not priced yet',
+    perStudentMonth: 'per student a month',
+    statSchools: 'Schools',
+    statStudents: 'Students',
+    statMonthly: 'A month',
+    setPrice: 'Set the price',
+    priceLabel: 'Per student a month, in rupees',
+    priceHint: 'The list price. Optional modules are priced on their own.',
+    priceProblem: 'Enter a price in rupees, 0 or more.',
+    savePrice: 'Save the price',
+    priceSaved: (product) => `${product}'s price is saved.`,
+    schoolsTitle: 'Schools and their products',
+    schoolsLead: 'Add a product to a school or end one, from now or from a date. Every change is kept in the audit trail.',
+    onPlan: 'On a plan',
+    heldSince: (day) => `Held since ${day}`,
+    startsOn: (day) => `starts ${day}`,
+    endsOn: (day) => `ends ${day}`,
+    add: 'Add',
+    end: 'End',
+    addTitle: (product, school) => `Add ${product} to ${school}`,
+    endTitle: (product, school) => `End ${product} for ${school}`,
+    addLead: 'The school reaches its modules from the date you choose, as far as its roles allow.',
+    endLead: 'Its modules close from the date you choose. Nothing is deleted; it all comes back if the product does.',
+    fromLabel: 'From',
+    fromHint: 'Leave empty for now. Within a year.',
+    reasonLabel: 'Why',
+    closesTitle: 'This closes modules the school holds data in:',
+    closesNote: 'The data is kept and comes back if the school takes the product again. Confirm to go ahead.',
+    confirmClose: 'Close them and go ahead',
+    added: (product, school) => `${product} added to ${school}.`,
+    ended: (product, school) => `${product} ended for ${school}.`,
+    problems: { start: 'Pick a time from now on, or leave it empty for now.', reason: 'Say why, in a few words.' },
+    working: 'Saving…',
+    cancel: 'Cancel',
+    already: 'Nothing changed: the school is already like that at that moment, or another change starts then.',
+    mayNotWrite: 'You can read products but not change them.',
+    offlineAction: 'You are offline. Nothing was changed.',
+    failed: 'That did not go through. Nothing was changed.',
+    offline: 'You are offline, so the products could not be loaded.',
+    loadFailed: 'The products could not be loaded.',
+    emptyWhat: 'No schools yet, so no products are held.',
+    emptyAction: 'Open a school, then sell it a product here.',
   },
   payouts: {
     title: 'Creator payouts',
@@ -11325,6 +11449,69 @@ const hi: Strings = {
     saveFailed: 'यह नहीं हो सका। कुछ नहीं सहेजा गया; फिर कोशिश करें।',
     emptyWhat: 'अभी कोई व्हाइट-लेबल ब्रांड नहीं',
     emptyAction: 'पहला ब्रांड बनाएँ',
+  },
+  productSales: {
+    title: 'उत्पाद',
+    lead: 'हम जो पाँच उत्पाद बेचते हैं, अलग-अलग या साथ में। स्कूल किसी तारीख से उत्पाद रखता है; एक भी हो तो उसके मॉड्यूल उसके उत्पाद तय करते हैं, प्लान नहीं।',
+    module: 'स्कूल और प्लान (प्लेटफ़ॉर्म)',
+    names: { school_erp: 'स्कूल ERP', lms: 'LMS', transport: 'परिवहन', marketplace: 'मार्केटप्लेस', careers: 'करियर' },
+    blurbs: {
+      school_erp: 'प्रवेश, उपस्थिति, फ़ीस, परीक्षा, समय-सारणी, HR और बाकी सब।',
+      lms: 'कोर्स और असाइनमेंट, Learn ऐप और मार्केटप्लेस।',
+      transport: 'रूट, स्टॉप, बसें, स्टाफ़, लाइव ट्रैकिंग और बोर्डिंग।',
+      marketplace: 'अभिभावकों के लिए हमारा विक्रेता कैटलॉग और विक्रेता पोर्टल।',
+      careers: 'हमारा करियर नेटवर्क और उम्मीदवार पोर्टल। सबसे बाद में।',
+    },
+    mrrTitle: 'उत्पाद के अनुसार मासिक आय',
+    perMonth: 'प्रति माह',
+    perYearLabel: 'एक वर्ष',
+    schoolsWithProducts: 'उत्पादों पर स्कूल',
+    byProduct: 'उत्पाद के अनुसार',
+    schoolsCount: (n) => `${n} स्कूल`,
+    studentsCount: (n) => `${n.toLocaleString('hi-IN')} विद्यार्थी`,
+    monthlyOf: (amount) => `${amount} प्रति माह`,
+    notPriced: 'अभी कीमत तय नहीं',
+    perStudentMonth: 'प्रति विद्यार्थी प्रति माह',
+    statSchools: 'स्कूल',
+    statStudents: 'विद्यार्थी',
+    statMonthly: 'प्रति माह',
+    setPrice: 'कीमत तय करें',
+    priceLabel: 'प्रति विद्यार्थी प्रति माह, रुपये में',
+    priceHint: 'सूची कीमत। वैकल्पिक मॉड्यूल की कीमत अलग से तय होती है।',
+    priceProblem: 'रुपये में कीमत लिखें, 0 या अधिक।',
+    savePrice: 'कीमत सहेजें',
+    priceSaved: (product) => `${product} की कीमत सहेजी गई।`,
+    schoolsTitle: 'स्कूल और उनके उत्पाद',
+    schoolsLead: 'किसी स्कूल को उत्पाद दें या बंद करें, अभी से या किसी तारीख से। हर बदलाव ऑडिट ट्रेल में रहता है।',
+    onPlan: 'प्लान पर',
+    heldSince: (day) => `${day} से`,
+    startsOn: (day) => `${day} से शुरू`,
+    endsOn: (day) => `${day} को बंद`,
+    add: 'जोड़ें',
+    end: 'बंद करें',
+    addTitle: (product, school) => `${school} को ${product} दें`,
+    endTitle: (product, school) => `${school} के लिए ${product} बंद करें`,
+    addLead: 'चुनी तारीख से स्कूल इसके मॉड्यूल तक पहुँचता है, जितना उसकी भूमिकाएँ अनुमति दें।',
+    endLead: 'चुनी तारीख से इसके मॉड्यूल बंद होते हैं। कुछ मिटाया नहीं जाता; उत्पाद लौटे तो सब लौट आता है।',
+    fromLabel: 'कब से',
+    fromHint: 'अभी के लिए खाली छोड़ें। एक वर्ष के भीतर।',
+    reasonLabel: 'क्यों',
+    closesTitle: 'इससे वे मॉड्यूल बंद होंगे जिनमें स्कूल का डेटा है:',
+    closesNote: 'डेटा रखा जाता है और उत्पाद फिर लेने पर लौट आता है। आगे बढ़ने के लिए पुष्टि करें।',
+    confirmClose: 'बंद करें और आगे बढ़ें',
+    added: (product, school) => `${school} को ${product} दिया गया।`,
+    ended: (product, school) => `${school} के लिए ${product} बंद किया गया।`,
+    problems: { start: 'अभी या आगे का समय चुनें, या अभी के लिए खाली छोड़ें।', reason: 'कुछ शब्दों में कारण बताएँ।' },
+    working: 'सहेजा जा रहा है…',
+    cancel: 'रद्द करें',
+    already: 'कुछ नहीं बदला: उस समय स्कूल पहले से ऐसा है, या उसी समय दूसरा बदलाव शुरू होता है।',
+    mayNotWrite: 'आप उत्पाद देख सकते हैं, बदल नहीं सकते।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ नहीं बदला।',
+    failed: 'यह नहीं हो सका। कुछ नहीं बदला।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए उत्पाद लोड नहीं हो सके।',
+    loadFailed: 'उत्पाद लोड नहीं हो सके।',
+    emptyWhat: 'अभी कोई स्कूल नहीं, इसलिए कोई उत्पाद नहीं।',
+    emptyAction: 'एक स्कूल खोलें, फिर यहाँ उसे उत्पाद दें।',
   },
   payouts: {
     title: 'रचनाकार भुगतान',
