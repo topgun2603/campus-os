@@ -386,6 +386,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'plug', hue: 'teal' },
       { label: 'System health', to: '/platform/system', module: 'platform_tenants', icon: 'pulse', hue: 'green' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
+      /* Texts and WhatsApp per school against the plan allowance (S4-PLT-30). */
+      { label: 'Message usage', to: '/platform/messages', module: 'platform_tenants', icon: 'message', hue: 'green' },
       /* A school's students, staff and parents from its spreadsheets (S4-PLT-29). */
       { label: 'Import centre', to: '/platform/imports', module: 'platform_tenants', icon: 'upload', hue: 'green' },
       /* Every school moving to the next academic year (S4-PLT-28). */

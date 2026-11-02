@@ -18,6 +18,7 @@ import { StudentsModule } from '../students/students.module';
 import { StaffModule } from '../staff/staff.module';
 import { AppAccessModule } from '../app-access/app-access.module';
 import { HealthService } from './health';
+import { MessagesController, MessagesService } from './messages';
 import { ImportsController, ImportsService } from './imports';
 import { RolloverController, RolloverService } from './rollover';
 import { RenewalsController, RenewalsService } from './renewals';
@@ -55,6 +56,7 @@ import {
     LiveAnnouncementsController,
     SystemController,
     IntegrationsController,
+    MessagesController,
     ImportsController,
     RolloverController,
     RenewalsController,
@@ -66,7 +68,7 @@ import {
     SchoolDataRequestsController,
     PlatformDataRequestsController,
   ],
-  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, ImportsService, RolloverService, RenewalsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
+  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, MessagesService, ImportsService, RolloverService, RenewalsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
   exports: [PlatformService],
 })
 export class PlatformModule {}

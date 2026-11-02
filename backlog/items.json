@@ -5712,6 +5712,17 @@
       "notes": "Owner, 2026-11-02 ('build all 9'). The platform picks a school and states why; that opens (or reuses) a support visit in the school's impersonation_grant, so the school sees who came in and why. Students run through the school's own all-or-nothing import (dry run = the real validation); staff through a new one with the same contract; parents get app access through the existing bulk grant. Excel is read in the browser (a zip of XML, with the built-in DecompressionStream), so no new library. Committed imports are logged in platform_import. No undo: records are never deleted here, and the preview is the safety."
     },
     {
+      "id": "S4-PLT-30",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "Message usage: texts and WhatsApp messages per school against its plan's monthly allowance, with the overage valued at the plan's rate",
+      "deps": [
+        "S4-PLT-21"
+      ],
+      "notes": "Owner, 2026-11-02 ('build all 9'). Counted from what was actually sent: sms_message (sent or delivered, in SMS segments - 160 characters, 70 with any non-Latin letter, 153/67 per part when longer) and notification rows on WhatsApp that were sent; failures counted apart; push is free and shown for context. A plan gains a monthly allowance and a per-message overage price for each (null allowance = unlimited), set on this screen and audited. The allowance is prorated to the range shown (allowance x days / 30). app_platform_message_usage(from, to), counts only, platform only."
+    },
+    {
       "id": "S4-WEB-46",
       "slice": 4,
       "area": "WEB",

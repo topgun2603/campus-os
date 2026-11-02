@@ -2618,6 +2618,44 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** Texts and WhatsApp per school against plan allowances (S4-PLT-30). */
+  messageUsage: {
+    title: string;
+    lead: string;
+    periods: Record<'month' | 'last' | 'quarter' | 'custom', string>;
+    from: string;
+    to: string;
+    texts: string;
+    whatsapp: string;
+    push: string;
+    failedMessages: string;
+    schoolsOver: string;
+    overage: string;
+    basis: (days: number) => string;
+    bySchool: string;
+    noPlan: string;
+    usedOf: (used: number, allowance: number) => string;
+    usedUnlimited: (used: number) => string;
+    overBy: (n: number) => string;
+    allowancesTitle: string;
+    allowancesLead: string;
+    textsMonth: string;
+    whatsappMonth: string;
+    textRate: string;
+    whatsappRate: string;
+    unlimited: string;
+    save: string;
+    saving: string;
+    saved: (plan: string) => string;
+    badNumbers: string;
+    mayNotChange: string;
+    failedSave: string;
+    empty: string;
+    checkAgain: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4747,6 +4785,7 @@ const en: Strings = {
       Billing: 'Billing',
       'Feature flags': 'Feature flags',
       'Data requests': 'Data requests',
+      'Message usage': 'Message usage',
       'Import centre': 'Import centre',
       'Year rollover': 'Year rollover',
       Renewals: 'Renewals',
@@ -7404,6 +7443,44 @@ const en: Strings = {
     offline: 'You are offline. Nothing was sent.',
     module: 'platform tenants',
   },
+  messageUsage: {
+    title: 'Message usage',
+    lead: "Texts and WhatsApp messages each school actually sent, against its plan's allowance, and what the excess is worth - before the provider's bill arrives.",
+    periods: { month: 'This month', last: 'Last month', quarter: '3 months', custom: 'Custom' },
+    from: 'From',
+    to: 'To',
+    texts: 'Texts (SMS segments)',
+    whatsapp: 'WhatsApp',
+    push: 'Push (free)',
+    failedMessages: 'Failed',
+    schoolsOver: 'Schools over',
+    overage: 'Overage',
+    basis: (days) =>
+      `${days} day${days === 1 ? '' : 's'}. A text is counted in the segments a provider bills: 160 characters, or 70 with any Hindi or other non-Latin letter. Monthly allowances are prorated to the range (allowance x days / 30). Failed messages cost nothing.`,
+    bySchool: 'By school, most messages first',
+    noPlan: 'No plan',
+    usedOf: (used, allowance) => `${used.toLocaleString('en-IN')} of ${allowance.toLocaleString('en-IN')}`,
+    usedUnlimited: (used) => `${used.toLocaleString('en-IN')} · unlimited`,
+    overBy: (n) => `${n.toLocaleString('en-IN')} over`,
+    allowancesTitle: 'Allowance per plan',
+    allowancesLead: 'A month of texts and WhatsApp messages included in each plan, and the price of each one beyond it. Empty is unlimited. Every change is audited.',
+    textsMonth: 'Texts a month',
+    whatsappMonth: 'WhatsApp a month',
+    textRate: '₹ per extra text',
+    whatsappRate: '₹ per extra WhatsApp',
+    unlimited: 'Unlimited',
+    save: 'Save',
+    saving: 'Saving...',
+    saved: (plan) => `${plan}: allowance saved.`,
+    badNumbers: 'Allowances are whole numbers, prices are rupees like 0.25.',
+    mayNotChange: 'You may not change plans.',
+    failedSave: 'That did not go through. Nothing was changed.',
+    empty: 'No school yet.',
+    checkAgain: 'Check again',
+    failed: 'Message usage could not be read.',
+    offline: 'You are offline. Nothing was sent.',
+    module: 'platform tenants',
+  },
   planModules: {
     selectedCount: (n, of) => `${n} of ${of} modules`,
     groupCount: (n, of) => `${n}/${of}`,
@@ -9760,6 +9837,7 @@ const hi: Strings = {
       Billing: 'बिलिंग',
       'Feature flags': 'फ़ीचर फ़्लैग',
       'Data requests': 'डेटा अनुरोध',
+      'Message usage': 'संदेश उपयोग',
       'Import centre': 'आयात केंद्र',
       'Year rollover': 'वर्ष परिवर्तन',
       Renewals: 'नवीनीकरण',
@@ -12423,6 +12501,44 @@ const hi: Strings = {
     noSchools: 'अभी कोई स्कूल नहीं खोला गया।',
     checkAgain: 'फिर जाँचें',
     failed: 'आयात केंद्र लोड नहीं हो सका।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'platform tenants',
+  },
+  messageUsage: {
+    title: 'संदेश उपयोग',
+    lead: 'हर स्कूल ने वास्तव में कितने SMS और WhatsApp संदेश भेजे, उसके प्लान की सीमा के मुकाबले, और अतिरिक्त का मूल्य - प्रदाता का बिल आने से पहले।',
+    periods: { month: 'यह महीना', last: 'पिछला महीना', quarter: '3 महीने', custom: 'कस्टम' },
+    from: 'से',
+    to: 'तक',
+    texts: 'SMS (सेगमेंट)',
+    whatsapp: 'WhatsApp',
+    push: 'पुश (निःशुल्क)',
+    failedMessages: 'विफल',
+    schoolsOver: 'सीमा से अधिक स्कूल',
+    overage: 'अतिरिक्त शुल्क',
+    basis: (days) =>
+      `${days} दिन। SMS उन सेगमेंट में गिना जाता है जिनका प्रदाता बिल करता है: 160 अक्षर, या किसी हिंदी या गैर-लैटिन अक्षर के साथ 70। मासिक सीमा अवधि के अनुपात में (सीमा x दिन / 30)। विफल संदेशों का कोई शुल्क नहीं।`,
+    bySchool: 'स्कूल के अनुसार, सबसे अधिक संदेश पहले',
+    noPlan: 'कोई प्लान नहीं',
+    usedOf: (used, allowance) => `${allowance} में से ${used}`,
+    usedUnlimited: (used) => `${used} · असीमित`,
+    overBy: (n) => `${n} अधिक`,
+    allowancesTitle: 'प्लान के अनुसार सीमा',
+    allowancesLead: 'हर प्लान में शामिल एक महीने के SMS और WhatsApp संदेश, और उससे अधिक हर संदेश की कीमत। खाली का अर्थ असीमित। हर बदलाव ऑडिट होता है।',
+    textsMonth: 'SMS प्रति माह',
+    whatsappMonth: 'WhatsApp प्रति माह',
+    textRate: '₹ प्रति अतिरिक्त SMS',
+    whatsappRate: '₹ प्रति अतिरिक्त WhatsApp',
+    unlimited: 'असीमित',
+    save: 'सहेजें',
+    saving: 'सहेजा जा रहा है...',
+    saved: (plan) => `${plan}: सीमा सहेजी गई।`,
+    badNumbers: 'सीमा पूर्ण संख्या है, कीमत रुपये में जैसे 0.25।',
+    mayNotChange: 'आप प्लान नहीं बदल सकते।',
+    failedSave: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    empty: 'अभी कोई स्कूल नहीं।',
+    checkAgain: 'फिर जाँचें',
+    failed: 'संदेश उपयोग पढ़ा नहीं जा सका।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     module: 'platform tenants',
   },

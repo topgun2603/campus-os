@@ -22186,6 +22186,66 @@
         ],
         "type": "object"
       },
+      "MessageUsage": {
+        "properties": {
+          "days": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "items": {
+            "description": "Most texts first.",
+            "items": {
+              "$ref": "#/components/schemas/SchoolMessages"
+            },
+            "type": "array"
+          },
+          "overagePaise": {
+            "type": "number"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanAllowance"
+            },
+            "type": "array"
+          },
+          "push": {
+            "type": "number"
+          },
+          "schoolsOver": {
+            "type": "number"
+          },
+          "smsSegments": {
+            "type": "number"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "whatsapp": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "days",
+          "smsSegments",
+          "whatsapp",
+          "push",
+          "failed",
+          "overagePaise",
+          "schoolsOver",
+          "items",
+          "plans"
+        ],
+        "type": "object"
+      },
       "ModerationDecision": {
         "properties": {
           "reason": {
@@ -25895,6 +25955,44 @@
           "schools",
           "createdAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "PlanAllowance": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "planId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "smsAllowanceMonth": {
+            "description": "Texts (SMS segments) a month; null is unlimited.",
+            "nullable": true,
+            "type": "number"
+          },
+          "smsOveragePaise": {
+            "description": "Price of each text beyond the allowance, in paise.",
+            "type": "number"
+          },
+          "whatsappAllowanceMonth": {
+            "description": "WhatsApp messages a month; null is unlimited.",
+            "nullable": true,
+            "type": "number"
+          },
+          "whatsappOveragePaise": {
+            "description": "Price of each WhatsApp message beyond the allowance, in paise.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "planId",
+          "name",
+          "smsAllowanceMonth",
+          "whatsappAllowanceMonth",
+          "smsOveragePaise",
+          "whatsappOveragePaise"
         ],
         "type": "object"
       },
@@ -31377,6 +31475,78 @@
         ],
         "type": "object"
       },
+      "SchoolMessages": {
+        "properties": {
+          "overagePaise": {
+            "description": "What the excess is worth at the plan’s overage prices, in paise.",
+            "type": "number"
+          },
+          "planName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "push": {
+            "description": "Push notifications: free, for context.",
+            "type": "number"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "sms": {
+            "description": "Texts sent.",
+            "type": "number"
+          },
+          "smsAllowance": {
+            "description": "The allowance for this range (monthly x days / 30); null is unlimited.",
+            "nullable": true,
+            "type": "number"
+          },
+          "smsFailed": {
+            "type": "number"
+          },
+          "smsOver": {
+            "type": "number"
+          },
+          "smsSegments": {
+            "description": "SMS segments those texts were billed as.",
+            "type": "number"
+          },
+          "whatsapp": {
+            "type": "number"
+          },
+          "whatsappAllowance": {
+            "nullable": true,
+            "type": "number"
+          },
+          "whatsappFailed": {
+            "type": "number"
+          },
+          "whatsappOver": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolName",
+          "planName",
+          "sms",
+          "smsSegments",
+          "smsFailed",
+          "whatsapp",
+          "whatsappFailed",
+          "push",
+          "smsAllowance",
+          "whatsappAllowance",
+          "smsOver",
+          "whatsappOver",
+          "overagePaise"
+        ],
+        "type": "object"
+      },
       "SchoolProfile": {
         "properties": {
           "admins": {
@@ -31872,6 +32042,31 @@
           "live",
           "actingAs",
           "readOnly"
+        ],
+        "type": "object"
+      },
+      "SetAllowance": {
+        "properties": {
+          "smsAllowanceMonth": {
+            "nullable": true,
+            "type": "number"
+          },
+          "smsOveragePaise": {
+            "type": "number"
+          },
+          "whatsappAllowanceMonth": {
+            "nullable": true,
+            "type": "number"
+          },
+          "whatsappOveragePaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "smsAllowanceMonth",
+          "whatsappAllowanceMonth",
+          "smsOveragePaise",
+          "whatsappOveragePaise"
         ],
         "type": "object"
       },
@@ -61374,6 +61569,57 @@
         ]
       }
     },
+    "/v1/platform/messages": {
+      "get": {
+        "description": "from and to are days in India, inclusive; this month so far when left out; at most a year.",
+        "operationId": "getMessageUsage",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageUsage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A date that is not one, a range the wrong way round, or over a year."
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Texts and WhatsApp messages each school sent in a range, against its plan’s allowance, with the overage valued",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/network/commission": {
       "get": {
         "operationId": "getNetworkCommission",
@@ -62352,6 +62598,52 @@
           }
         ],
         "summary": "Edit a plan; removing a module takes it from every school on the plan",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/plans/{planId}/message-allowance": {
+      "put": {
+        "operationId": "setPlanMessageAllowance",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAllowance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanAllowance"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A plan’s monthly allowance of texts and WhatsApp messages, and the price of each beyond it. Audited.",
         "tags": [
           "platform"
         ]

@@ -463,3 +463,38 @@ test('the import log is the platform’s, never edited, and needs a reason', asy
     /platform_import_reason_present/,
   );
 });
+
+// ------------------------------------------------------- message usage (S4-PLT-30)
+
+test('message usage: texts in billed segments, WhatsApp and push sent, failures apart; platform only', async () => {
+  const platform = await platformWithBranch();
+  const id = await school('Chatty School');
+  const text = (body, status) =>
+    db.query(
+      `INSERT INTO sms_message (tenant_id, body, to_phone, idempotency_key, status, sent_at, failure)
+       VALUES ($1, $2, '+919800000001', $3, $4, CASE WHEN $4 IN ('sent', 'delivered') THEN now() END, CASE WHEN $4 = 'failed' THEN 'provider said no' END)`,
+      [id, body, randomUUID(), status],
+    );
+  await text('Fees due on the 10th.', 'sent'); // 1 segment
+  await text('x'.repeat(200), 'delivered'); // 2 segments of 153
+  await text('शुल्क 10 तारीख तक देय है।'.repeat(3), 'sent'); // non-Latin, over 70: 2 segments of 67
+  await text('Never left.', 'failed');
+  const { rows: [user] } = await db.query("INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, 'Parent', $2) RETURNING id", [id, `p-${randomUUID()}@example.in`]);
+  const note = (channel, status) =>
+    db.query(
+      `INSERT INTO notification (tenant_id, user_id, event_kind, channel, idempotency_key, status, sent_at, failure)
+       VALUES ($1, $2, 'fee_due', $3, $4, $5, CASE WHEN $5 = 'sent' THEN now() END, CASE WHEN $5 = 'failed' THEN 'provider said no' END)`,
+      [id, user.id, channel, randomUUID(), status],
+    );
+  await note('whatsapp', 'sent');
+  await note('whatsapp', 'failed');
+  await note('push', 'sent');
+
+  const [row] = await asTenant(
+    platform.id,
+    "SELECT sms::int, sms_segments::int, sms_failed::int, whatsapp::int, whatsapp_failed::int, push::int FROM app_platform_message_usage(now() - interval '1 day', now() + interval '1 day') WHERE tenant_id = $1",
+    [id],
+  );
+  assert.deepEqual(row, { sms: 3, sms_segments: 5, sms_failed: 1, whatsapp: 1, whatsapp_failed: 1, push: 1 });
+  assert.deepEqual(await asTenant(id, "SELECT * FROM app_platform_message_usage(now() - interval '1 day', now())"), []);
+});

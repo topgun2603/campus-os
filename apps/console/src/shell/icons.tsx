@@ -529,6 +529,14 @@ const PATHS = {
     </>
   ),
 
+  /* A speech bubble with a count: messages sent, against an allowance. */
+  message: (
+    <>
+      <path d="M4 5.6h16v10.2H9.6L5.6 19.4v-3.6H4Z" />
+      <path d="M8 9.4h8M8 12.4h5" />
+    </>
+  ),
+
   /* A shield with a keyhole: a person's data, asked about under the law. */
   privacy: (
     <>

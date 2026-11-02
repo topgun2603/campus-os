@@ -102,6 +102,7 @@ import { OnboardingScreen, apiOnboardingSource } from '../platform/OnboardingScr
 import { RenewalsScreen, apiRenewalsSource } from '../platform/RenewalsScreen.js';
 import { RolloverScreen, apiRolloverSource } from '../platform/RolloverScreen.js';
 import { ImportCentreScreen, apiImportSource } from '../platform/ImportCentreScreen.js';
+import { MessagesScreen, apiMessagesSource } from '../platform/MessagesScreen.js';
 import { DataRequestsScreen, apiPlatformRequestsSource, apiSchoolRequestsSource } from '../platform/DataRequestsScreen.js';
 import { authedFetch } from '../auth/session.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
@@ -1202,6 +1203,18 @@ const importCentreRoute = createRoute({
   ),
 });
 
+// Texts and WhatsApp per school against the plan allowance (S4-PLT-30).
+const messagesSource = apiMessagesSource(api);
+const messageUsageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/messages',
+  component: () => (
+    <Gated path="/platform/messages">
+      <MessagesScreen source={messagesSource} />
+    </Gated>
+  ),
+});
+
 // Parents' DPDP data requests (S4-PLT-20): the platform watches, the school answers.
 const platformRequestsSource = apiPlatformRequestsSource(api);
 const schoolRequestsSource = apiSchoolRequestsSource(api);
@@ -1512,6 +1525,7 @@ export const routeTree = rootRoute.addChildren([
   billingRoute,
   flagsRoute,
   platformRequestsRoute,
+  messageUsageRoute,
   importCentreRoute,
   rolloverRoute,
   renewalsRoute,
