@@ -283,8 +283,10 @@ export function DataRequestsScreen({ source, seat }: { source: DataRequestsSourc
               {seat === 'platform' ? (
                 <Select className="w-52" label={d.colSchool} placeholder={d.schoolAll} clearable value={school} onChange={setSchool} options={schools} />
               ) : null}
-              <DatePicker className="w-40" label={d.raisedFrom} placeholder={d.raisedFrom} locale={locale} value={from} onChange={(v) => { setFrom(v); if (to && v > to) setTo(''); }} />
-              <DatePicker className="w-40" label={d.raisedTo} placeholder={d.raisedTo} locale={locale} value={to} {...(from ? { min: from } : {})} onChange={setTo} />
+              <span className="flex items-center gap-2" data-part="day-range">
+                <DatePicker className="w-40" label={d.raisedFrom} placeholder={d.raisedFrom} locale={locale} value={from} onChange={(v) => { setFrom(v); if (to && v > to) setTo(''); }} />
+                <DatePicker className="w-40" label={d.raisedTo} placeholder={d.raisedTo} locale={locale} value={to} {...(from ? { min: from } : {})} onChange={setTo} />
+              </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2" data-part="filters">
               <FilterPills label={d.colStatus} value={filter} onChange={setFilter} options={(['open', 'overdue', 'closed', 'all'] as const).map((f) => ({ key: f, label: d.filters[f] }))} />

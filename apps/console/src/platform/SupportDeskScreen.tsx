@@ -182,8 +182,10 @@ export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
             <div className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-3" data-part="desk-toolbar">
               <div className="flex flex-wrap items-center gap-2">
                 <SearchBox value={search} onChange={setSearch} label={t.supportDesk.listSearch} />
-                <DatePicker className="w-40" label={t.supportDesk.raisedFrom} placeholder={t.supportDesk.raisedFrom} locale={locale} value={from} onChange={(d) => { setFrom(d); if (to && d > to) setTo(''); }} />
-                <DatePicker className="w-40" label={t.supportDesk.raisedTo} placeholder={t.supportDesk.raisedTo} locale={locale} value={to} {...(from ? { min: from } : {})} onChange={setTo} />
+                <span className="flex items-center gap-2" data-part="day-range">
+                  <DatePicker className="w-40" label={t.supportDesk.raisedFrom} placeholder={t.supportDesk.raisedFrom} locale={locale} value={from} onChange={(d) => { setFrom(d); if (to && d > to) setTo(''); }} />
+                  <DatePicker className="w-40" label={t.supportDesk.raisedTo} placeholder={t.supportDesk.raisedTo} locale={locale} value={to} {...(from ? { min: from } : {})} onChange={setTo} />
+                </span>
               </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <FilterPills label={t.supportDesk.colStatus} value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: filterName(f) }))} />
