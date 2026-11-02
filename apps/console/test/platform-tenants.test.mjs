@@ -266,6 +266,9 @@ test('ready: MRR with its basis, each school with plan and modules, scheduled ch
   assert.match(m.q('[data-part="mrr-now"]').textContent, /₹3,60,000/);
   assert.match(m.q('[data-part="mrr-after"]').textContent, /₹3,84,000/);
   assert.match(m.q('[data-part="mrr"]').textContent, /Annual recurring revenue/);
+  // Every active plan is listed, with how many schools are on it - none is still a row.
+  assert.ok(m.q('[data-plan-row="full"]'));
+  assert.match(m.q('[data-plan-row="lite"] [data-part="plan-schools"]').textContent, /0 schools/);
   assert.match(m.q('[data-part="mrr-basis"]').textContent, /not billing/);
   assert.match(m.q('[data-part="mrr-counts"]').textContent, /1 school with no plan, counted at nothing/);
   assert.equal(m.all('[data-tenant]').length, 3);

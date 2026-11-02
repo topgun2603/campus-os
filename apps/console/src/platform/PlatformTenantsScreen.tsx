@@ -375,23 +375,33 @@ function Overview({ overview, plans, t }: { overview: TenantOverview; plans: Pla
         </span>
         <span className="relative flex flex-col gap-2.5">
           <span className="text-meta font-semibold uppercase tracking-wider text-white/60">{t.platformTenants.byPlan}</span>
-          {mrr.byPlan.filter((b) => b.schools > 0).length === 0 ? (
+          {ordered.filter((p) => p.state === 'active').length === 0 ? (
             <span className="text-meta text-white/70">{t.platformTenants.noRevenueYet}</span>
           ) : (
-            mrr.byPlan
-              .filter((b) => b.schools > 0)
-              .map((b) => (
-                <span key={b.planId} className="flex items-center gap-3 text-meta">
-                  <span className="w-20 truncate font-semibold">{b.name}</span>
-                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/15">
-                    <span
-                      className={cn('block h-full rounded-full bg-gradient-to-r', toneOf(b.planId))}
-                      style={{ width: `${Math.max(4, (b.annualPaise / largest) * 100)}%` }}
-                    />
+            // Every active plan, cheapest first - one nobody is on yet reads as
+            // nobody on it, rather than vanishing from the list.
+            ordered
+              .filter((p) => p.state === 'active')
+              .map((p) => {
+                const b = mrr.byPlan.find((x) => x.planId === p.id);
+                const schools = b?.schools ?? 0;
+                const annual = b?.annualPaise ?? 0;
+                return (
+                  <span key={p.id} className={cn('flex items-center gap-3 text-meta', schools === 0 && 'opacity-60')} data-plan-row={p.key}>
+                    <span className="w-20 truncate font-semibold">{p.name}</span>
+                    <span className="w-20 flex-none text-white/70" data-part="plan-schools">
+                      {t.platformTenants.schoolsCount(schools)}
+                    </span>
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/15">
+                      <span
+                        className={cn('block h-full rounded-full bg-gradient-to-r', toneOf(p.id))}
+                        style={{ width: `${annual === 0 ? 0 : Math.max(4, (annual / largest) * 100)}%` }}
+                      />
+                    </span>
+                    <span className="w-24 text-right tabular-nums text-white/85">{rupees(annual)}</span>
                   </span>
-                  <span className="w-24 text-right tabular-nums text-white/85">{rupees(b.annualPaise)}</span>
-                </span>
-              ))
+                );
+              })
           )}
         </span>
         <span className="relative text-meta text-white/60" data-part="mrr-counts">
