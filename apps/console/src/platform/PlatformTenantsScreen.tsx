@@ -3,9 +3,8 @@ import { OpenSchoolForm, OpenedCard } from './OpenSchoolForm.js';
 import type { CreatedSchool, SchoolsSource } from './schools.source.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Search } from 'lucide-react';
 import { Screen, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, DataTable, DatePicker, Field, Input, Label, Select, Skeleton, Textarea, type Column } from '../ui/index.js';
+import { Badge, Button, Card, CardTitle, DataTable, SearchBox, usePaged, DatePicker, Field, Input, Label, Select, Skeleton, Textarea, type Column } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import { Icon } from '../shell/icons.js';
 import { cn } from '../lib/cn.js';
@@ -436,57 +435,6 @@ function Overview({ overview, plans, t }: { overview: TenantOverview; plans: Pla
       />
       </div>
     </div>
-  );
-}
-
-/**
- * Rows a page, offered on both lists. The API hands back every school and
- * every plan in one read, so the search, the plan filter and the paging are
- * over everything the screen holds - "3 of 3" is the whole roster, not a page
- * of it.
- */
-const PAGE_SIZES = [10, 25, 50] as const;
-
-/** A page of what matched, and the pager that walks it. */
-function usePaged<T>(matching: T[]) {
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
-  const last = Math.max(1, Math.ceil(matching.length / pageSize));
-  // A search that leaves fewer pages pulls the reader back onto one that exists.
-  const current = Math.min(page, last);
-  return {
-    shown: matching.slice((current - 1) * pageSize, current * pageSize),
-    reset: () => setPage(1),
-    pager: {
-      kind: 'pages' as const,
-      page: current,
-      pageSize,
-      total: matching.length,
-      onPage: setPage,
-      onPageSize: (size: number) => {
-        setPageSize(size);
-        setPage(1);
-      },
-      sizes: PAGE_SIZES,
-    },
-  };
-}
-
-/** A search box in the list's toolbar. */
-function SearchBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
-  return (
-    <label className="relative flex min-w-[220px] flex-1 items-center sm:max-w-sm">
-      <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground" aria-hidden="true" />
-      <Input
-        type="search"
-        className="pl-9"
-        value={value}
-        placeholder={label}
-        aria-label={label}
-        data-part="search"
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </label>
   );
 }
 

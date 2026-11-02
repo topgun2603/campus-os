@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import { CircleCheck, Eye, Send, UserCheck } from 'lucide-react';
-import { Badge, Button, Card, CardTitle, Field, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableWrapper, Textarea } from '../ui/index.js';
-import { useStrings } from '../i18n/context.js';
+import { Badge, Button, Card, CardTitle, DataTable, DatePicker, Field, FilterPills, SearchBox, Skeleton, Textarea, usePaged, withinDays, type Column } from '../ui/index.js';
+import { cn } from '../lib/cn.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
@@ -36,12 +37,45 @@ export function visibleTickets(items: readonly QueuedTicket[], filter: Filter): 
   return filter === 'all' ? [...items] : items.filter((i) => i.status === filter);
 }
 
+type PriorityFilter = 'any' | 'urgent' | 'normal' | 'low';
+type AssigneeFilter = 'any' | 'mine' | 'none';
+const PRIORITY_PILL: Record<'urgent' | 'normal' | 'low', string> = {
+  urgent: 'bg-[#FFE4E6] text-[#BE123C]',
+  normal: 'bg-[#E0EAFF] text-[#1D4ED8]',
+  low: 'bg-muted text-muted-foreground',
+};
+
+/**
+ * The tickets the desk's filters leave (S4-WEB-48): status, priority, whose,
+ * a search over school, number and subject, and the day raised (India),
+ * inclusive.
+ */
+export function deskTickets(
+  items: readonly QueuedTicket[],
+  f: { filter: Filter; priority: PriorityFilter; assignee: AssigneeFilter; search: string; from: string; to: string; me: string },
+): QueuedTicket[] {
+  const q = f.search.trim().toLowerCase().replace(/^#/, '');
+  return visibleTickets(items, f.filter).filter(
+    (i) =>
+      (f.priority === 'any' || i.priority === f.priority) &&
+      (f.assignee === 'any' || (f.assignee === 'mine' ? i.assignedToId === f.me : !i.assignedToId)) &&
+      (!q || i.schoolName.toLowerCase().includes(q) || i.subject.toLowerCase().includes(q) || String(i.number) === q) &&
+      withinDays(i.createdAt, f.from, f.to),
+  );
+}
+
 export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
   const [queue, setQueue] = useState<SupportQueue | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
+  const [priority, setPriority] = useState<PriorityFilter>('any');
+  const [assignee, setAssignee] = useState<AssigneeFilter>('any');
+  const [search, setSearch] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const locale = useLanguage()?.locale ?? 'en';
   const [chosen, setChosen] = useState<QueuedTicket | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const token = useRef(0);
@@ -63,8 +97,51 @@ export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
   useEffect(() => load(), [load]);
 
   const status = supportDeskStatus({ t, queue, failure, roles: user.roles, onRetry: load });
-  const items = queue ? visibleTickets(queue.items, filter) : [];
   const filterName = (f: Filter): string => (f === 'all' ? t.supportDesk.filterAll : statusLabel(t, f));
+  const matching = useMemo(
+    () => (queue ? deskTickets(queue.items, { filter, priority, assignee, search, from, to, me: user.id }) : []),
+    [queue, filter, priority, assignee, search, from, to, user.id],
+  );
+  const { shown, pager, reset } = usePaged(matching);
+  // A new filter starts from the first page.
+  useEffect(() => reset(), [filter, priority, assignee, search, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const columns = useMemo<Column<QueuedTicket>[]>(
+    () => [
+      { id: 'school', header: t.supportDesk.colSchool, cell: ({ row }) => <span className="font-semibold text-foreground">{row.original.schoolName}</span> },
+      { id: 'number', header: t.supportDesk.colNumber, cell: ({ row }) => <span className="tabular-nums">#{row.original.number}</span> },
+      { id: 'subject', header: t.supportDesk.colSubject, cell: ({ row }) => row.original.subject },
+      {
+        id: 'priority',
+        header: t.supportDesk.colPriority,
+        cell: ({ row }) => (
+          <span className={cn('rounded-full px-2 py-0.5 text-meta font-semibold', PRIORITY_PILL[row.original.priority])} data-part="priority">
+            {t.supportDesk.priorities[row.original.priority]}
+          </span>
+        ),
+      },
+      { id: 'status', header: t.supportDesk.colStatus, cell: ({ row }) => <Badge tone={TONE[row.original.status]}>{statusLabel(t, row.original.status)}</Badge> },
+      { id: 'assigned', header: t.supportDesk.colAssigned, cell: ({ row }) => row.original.assignedTo ?? t.supportDesk.unassigned },
+      { id: 'raised', header: t.supportDesk.colRaised, cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{when(row.original.createdAt)}</span> },
+      { id: 'updated', header: t.supportDesk.colUpdated, cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{when(row.original.lastActivityAt)}</span> },
+      {
+        id: 'view',
+        header: () => <span className="sr-only">{t.supportDesk.open}</span>,
+        cell: ({ row }) => (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-pressed={chosen?.id === row.original.id}
+            data-part="open"
+            onClick={() => setChosen(chosen?.id === row.original.id ? null : row.original)}
+          >
+            <Eye aria-hidden="true" className="size-4" />
+            {t.supportDesk.open}
+          </Button>
+        ),
+      },
+    ],
+    [t, chosen],
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="support-desk">
@@ -102,63 +179,40 @@ export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div role="group" aria-label={t.supportDesk.colStatus} className="flex flex-wrap gap-2">
-              {FILTERS.map((f) => (
-                <Button
-                  key={f}
-                  size="sm"
-                  variant={filter === f ? 'default' : 'secondary'}
-                  aria-pressed={filter === f}
-                  data-filter={f}
-                  onClick={() => setFilter(f)}
-                >
-                  {filterName(f)}
-                </Button>
-              ))}
+            <div className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-3" data-part="desk-toolbar">
+              <div className="flex flex-wrap items-center gap-2">
+                <SearchBox value={search} onChange={setSearch} label={t.supportDesk.listSearch} />
+                <DatePicker className="w-40" label={t.supportDesk.raisedFrom} placeholder={t.supportDesk.raisedFrom} locale={locale} value={from} onChange={(d) => { setFrom(d); if (to && d > to) setTo(''); }} />
+                <DatePicker className="w-40" label={t.supportDesk.raisedTo} placeholder={t.supportDesk.raisedTo} locale={locale} value={to} {...(from ? { min: from } : {})} onChange={setTo} />
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <FilterPills label={t.supportDesk.colStatus} value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ key: f, label: filterName(f) }))} />
+                <FilterPills
+                  label={t.supportDesk.colPriority}
+                  attr="data-priority-filter"
+                  value={priority}
+                  onChange={setPriority}
+                  options={(['any', 'urgent', 'normal', 'low'] as const).map((p) => ({ key: p, label: p === 'any' ? t.supportDesk.priorityAll : t.supportDesk.priorities[p] }))}
+                />
+                <FilterPills
+                  label={t.supportDesk.colAssigned}
+                  attr="data-assignee-filter"
+                  value={assignee}
+                  onChange={setAssignee}
+                  options={(['any', 'mine', 'none'] as const).map((a) => ({
+                    key: a,
+                    label: a === 'any' ? t.supportDesk.assigneeAny : a === 'mine' ? t.supportDesk.assigneeMine : t.supportDesk.assigneeNone,
+                  }))}
+                />
+              </div>
             </div>
-            <TableWrapper>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t.supportDesk.colSchool}</TableHead>
-                    <TableHead>{t.supportDesk.colNumber}</TableHead>
-                    <TableHead>{t.supportDesk.colSubject}</TableHead>
-                    <TableHead>{t.supportDesk.colStatus}</TableHead>
-                    <TableHead>{t.supportDesk.colAssigned}</TableHead>
-                    <TableHead>{t.supportDesk.colUpdated}</TableHead>
-                    <TableHead>
-                      <span className="sr-only">{t.supportDesk.open}</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((ticket) => (
-                    <TableRow key={ticket.id} data-ticket={ticket.id} data-status={ticket.status}>
-                      <TableCell>{ticket.schoolName}</TableCell>
-                      <TableCell className="tabular-nums">#{ticket.number}</TableCell>
-                      <TableCell>{ticket.subject}</TableCell>
-                      <TableCell>
-                        <Badge tone={TONE[ticket.status]}>{statusLabel(t, ticket.status)}</Badge>
-                      </TableCell>
-                      <TableCell>{ticket.assignedTo ?? t.supportDesk.unassigned}</TableCell>
-                      <TableCell className="tabular-nums">{when(ticket.lastActivityAt)}</TableCell>
-                      <TableCell>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          aria-pressed={chosen?.id === ticket.id}
-                          data-part="open"
-                          onClick={() => setChosen(chosen?.id === ticket.id ? null : ticket)}
-                        >
-                          <Eye aria-hidden="true" className="size-4" />
-                          {t.supportDesk.open}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableWrapper>
+            {matching.length === 0 ? (
+              <p className="m-0 rounded-[20px] border border-dashed border-border p-6 text-center text-muted-foreground" data-part="no-match">
+                {t.supportDesk.listNoMatch}
+              </p>
+            ) : (
+              <DataTable label={t.supportDesk.title} columns={columns} data={shown} pager={pager} rowData={(r) => ({ 'data-ticket': r.id, 'data-status': r.status })} />
+            )}
 
             <AnimatePresence initial={false} mode="wait">
               {chosen ? (

@@ -1421,6 +1421,18 @@ export interface Strings {
   };
   /** The platform's support desk (S4-PLT-02). */
   supportDesk: {
+    /** The desk's list: search, filters and pages (S4-WEB-48). */
+    listSearch: string;
+    priorityAll: string;
+    priorities: Record<'urgent' | 'normal' | 'low', string>;
+    assigneeAny: string;
+    assigneeMine: string;
+    assigneeNone: string;
+    raisedFrom: string;
+    raisedTo: string;
+    colPriority: string;
+    colRaised: string;
+    listNoMatch: string;
     title: string;
     lead: string;
     module: string;
@@ -2376,6 +2388,34 @@ export interface Strings {
   };
   /** Parents' DPDP data requests (S4-PLT-20). */
   dataRequests: {
+    /** What the page explains, and its list (S4-WEB-48). */
+    explainTitle: string;
+    explain: Record<'access' | 'correct' | 'erase', string>;
+    explainClock: string;
+    dueSoon: string;
+    refusedCount: string;
+    averageDays: string;
+    averageDaysValue: (n: number | null) => string;
+    listSearch: string;
+    kindAll: string;
+    schoolAll: string;
+    raisedFrom: string;
+    raisedTo: string;
+    colRaised: string;
+    colSchool: string;
+    colChild: string;
+    colKind: string;
+    colAskedBy: string;
+    colDue: string;
+    colStatus: string;
+    view: string;
+    daysLeft: (n: number) => string;
+    daysOver: (n: number) => string;
+    answeredIn: (n: number) => string;
+    detailAsked: string;
+    detailAnswer: string;
+    noAnswerYet: string;
+    timeline: (raised: string, due: string, closed: string | null) => string;
     platformTitle: string;
     platformLead: string;
     schoolTitle: string;
@@ -6291,6 +6331,17 @@ const en: Strings = {
     threadFailed: 'This ticket could not be loaded.',
   },
   supportDesk: {
+    listSearch: 'Search school, ticket number or subject...',
+    priorityAll: 'Any priority',
+    priorities: { urgent: 'Urgent', normal: 'Normal', low: 'Low' },
+    assigneeAny: 'Anyone',
+    assigneeMine: 'Mine',
+    assigneeNone: 'Unassigned',
+    raisedFrom: 'Raised from',
+    raisedTo: 'Raised to',
+    colPriority: 'Priority',
+    colRaised: 'Raised',
+    listNoMatch: 'No ticket matches these filters.',
     title: 'Support desk',
     lead: 'Every school’s tickets. Assign one, reply, and close it when it is done.',
     module: 'platform support',
@@ -7318,6 +7369,37 @@ const en: Strings = {
     module: 'platform tenants',
   },
   dataRequests: {
+    explainTitle: 'What a parent can ask, under the DPDP Act 2023',
+    explain: {
+      access: 'See the data: a copy of everything the school holds about their child - records, marks, attendance, fees.',
+      correct: 'Correct the data: fix something wrong or out of date, like a date of birth or an address.',
+      erase: 'Erase the data: delete what the school no longer needs. Records the law requires the school to keep (fees, results) can be refused with the reason.',
+    },
+    explainClock: 'The school has 30 days from the day the parent asks. The parent reads the school\u2019s answer in the app.',
+    dueSoon: 'Due in 7 days',
+    refusedCount: 'Refused',
+    averageDays: 'Average time to answer',
+    averageDaysValue: (n) => (n === null ? '-' : n === 1 ? '1 day' : `${n} days`),
+    listSearch: 'Search child, parent or school...',
+    kindAll: 'Any kind',
+    schoolAll: 'Any school',
+    raisedFrom: 'Asked from',
+    raisedTo: 'Asked to',
+    colRaised: 'Asked on',
+    colSchool: 'School',
+    colChild: 'Child',
+    colKind: 'Request',
+    colAskedBy: 'Asked by',
+    colDue: 'Answer due',
+    colStatus: 'Status',
+    view: 'View',
+    daysLeft: (n) => (n === 0 ? 'due today' : n === 1 ? '1 day left' : `${n} days left`),
+    daysOver: (n) => (n === 1 ? '1 day overdue' : `${n} days overdue`),
+    answeredIn: (n) => (n === 1 ? 'answered in 1 day' : `answered in ${n} days`),
+    detailAsked: 'What the parent wrote',
+    detailAnswer: 'The school\u2019s answer',
+    noAnswerYet: 'Not answered yet.',
+    timeline: (raised, due, closed) => `Asked ${raised} \u00b7 due ${due}${closed ? ` \u00b7 closed ${closed}` : ''}`,
     platformTitle: 'Data requests',
     platformLead: 'Parents asking to see, correct or erase what a school holds about their child (DPDP Act 2023). Each school answers within 30 days; overdue ones come first.',
     schoolTitle: 'Data requests',
@@ -11477,6 +11559,17 @@ const hi: Strings = {
     threadFailed: 'यह टिकट लोड नहीं हो सका।',
   },
   supportDesk: {
+    listSearch: 'स्कूल, टिकट संख्या या विषय खोजें...',
+    priorityAll: 'कोई भी प्राथमिकता',
+    priorities: { urgent: 'तत्काल', normal: 'सामान्य', low: 'कम' },
+    assigneeAny: 'कोई भी',
+    assigneeMine: 'मेरे',
+    assigneeNone: 'किसी को नहीं सौंपा',
+    raisedFrom: 'बना (से)',
+    raisedTo: 'बना (तक)',
+    colPriority: 'प्राथमिकता',
+    colRaised: 'बना',
+    listNoMatch: 'इन फ़िल्टर से कोई टिकट मेल नहीं खाता।',
     title: 'सहायता डेस्क',
     lead: 'सभी स्कूलों के टिकट। किसी को सौंपें, उत्तर दें और काम पूरा होने पर बंद करें।',
     module: 'प्लेटफ़ॉर्म सहायता',
@@ -12519,6 +12612,37 @@ const hi: Strings = {
     module: 'platform tenants',
   },
   dataRequests: {
+    explainTitle: 'डीपीडीपी अधिनियम 2023 के तहत अभिभावक क्या माँग सकते हैं',
+    explain: {
+      access: 'डेटा देखें: स्कूल के पास बच्चे के बारे में जो कुछ है उसकी प्रति - रिकॉर्ड, अंक, उपस्थिति, शुल्क।',
+      correct: 'डेटा सुधारें: गलत या पुरानी जानकारी ठीक करें, जैसे जन्म तिथि या पता।',
+      erase: 'डेटा हटाएँ: जो स्कूल को अब ज़रूरी नहीं उसे हटाएँ। कानूनन रखने वाले रिकॉर्ड (शुल्क, परिणाम) कारण सहित मना किए जा सकते हैं।',
+    },
+    explainClock: 'स्कूल के पास अभिभावक के माँगने के दिन से 30 दिन हैं। अभिभावक स्कूल का उत्तर ऐप में पढ़ते हैं।',
+    dueSoon: '7 दिन में देय',
+    refusedCount: 'मना किए',
+    averageDays: 'उत्तर का औसत समय',
+    averageDaysValue: (n) => (n === null ? '-' : `${n} दिन`),
+    listSearch: 'बच्चा, अभिभावक या स्कूल खोजें...',
+    kindAll: 'कोई भी प्रकार',
+    schoolAll: 'कोई भी स्कूल',
+    raisedFrom: 'माँगा (से)',
+    raisedTo: 'माँगा (तक)',
+    colRaised: 'माँगा',
+    colSchool: 'स्कूल',
+    colChild: 'बच्चा',
+    colKind: 'अनुरोध',
+    colAskedBy: 'किसने माँगा',
+    colDue: 'उत्तर की तिथि',
+    colStatus: 'स्थिति',
+    view: 'देखें',
+    daysLeft: (n) => (n === 0 ? 'आज देय' : `${n} दिन बाकी`),
+    daysOver: (n) => `${n} दिन से अधिक`,
+    answeredIn: (n) => `${n} दिन में उत्तर`,
+    detailAsked: 'अभिभावक ने क्या लिखा',
+    detailAnswer: 'स्कूल का उत्तर',
+    noAnswerYet: 'अभी उत्तर नहीं।',
+    timeline: (raised, due, closed) => `${raised} को माँगा · देय ${due}${closed ? ` · ${closed} को बंद` : ''}`,
     platformTitle: 'डेटा अनुरोध',
     platformLead: 'अभिभावक जो स्कूल के पास अपने बच्चे के डेटा को देखना, सुधारना या मिटाना चाहते हैं (DPDP अधिनियम 2023)। हर स्कूल 30 दिनों में उत्तर देता है; देरी वाले पहले।',
     schoolTitle: 'डेटा अनुरोध',

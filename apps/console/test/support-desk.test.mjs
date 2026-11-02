@@ -45,7 +45,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { SchoolSupportScreen, schoolSupportStatus } = await import('../dist-test/support/SchoolSupportScreen.js');
-const { SupportDeskScreen, supportDeskStatus, visibleTickets } = await import('../dist-test/platform/SupportDeskScreen.js');
+const { deskTickets, SupportDeskScreen, supportDeskStatus, visibleTickets } = await import('../dist-test/platform/SupportDeskScreen.js');
 const { AdoptionScreen, adoptionStatus, componentFigure } = await import('../dist-test/platform/AdoptionScreen.js');
 const { SupportError } = await import('../dist-test/platform/support.source.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
@@ -406,6 +406,42 @@ test('desk: the queue with counts, open work shown, and a filter by status', asy
   await click(m.q('[data-filter="closed"]'));
   assert.deepEqual(m.all('[data-ticket]').map((r) => r.getAttribute('data-ticket')), ['tk-3']);
   assert.deepEqual(visibleTickets(items, 'all').length, 3);
+  await m.unmount();
+});
+
+test('desk: search, priority, whose and the day raised narrow the list; it pages past ten (S4-WEB-48)', async () => {
+  const items = Array.from({ length: 14 }, (_, i) =>
+    queued({
+      id: `tk-${i + 1}`,
+      number: i + 1,
+      subject: i === 4 ? 'Fee receipt wrong term' : `Question ${i + 1}`,
+      schoolName: i % 2 ? 'Lotus Valley' : 'Greenwood Public',
+      priority: i < 3 ? 'urgent' : 'normal',
+      assignedToId: i === 1 ? 'u' : null, // the signed-in operator in mount()
+      assignedTo: i === 1 ? 'Ops (platform)' : null,
+      createdAt: `2026-10-${String(10 + i).padStart(2, '0')}T06:00:00.000Z`,
+    }),
+  );
+  const f = { filter: 'all', priority: 'any', assignee: 'any', search: '', from: '', to: '', me: 'u' };
+  assert.equal(deskTickets(items, { ...f, priority: 'urgent' }).length, 3);
+  assert.deepEqual(deskTickets(items, { ...f, assignee: 'mine' }).map((i) => i.id), ['tk-2']);
+  assert.equal(deskTickets(items, { ...f, assignee: 'none' }).length, 13);
+  assert.deepEqual(deskTickets(items, { ...f, search: 'receipt' }).map((i) => i.id), ['tk-5']);
+  assert.deepEqual(deskTickets(items, { ...f, search: '#12' }).map((i) => i.id), ['tk-12']);
+  assert.equal(deskTickets(items, { ...f, search: 'lotus' }).length, 7);
+  assert.deepEqual(deskTickets(items, { ...f, from: '2026-10-20', to: '2026-10-21' }).map((i) => i.id), ['tk-11', 'tk-12']);
+
+  const { source } = fakeDesk({ queue: async () => ({ items, counts: { open: 14, inProgress: 0, waitingOnSchool: 0, closed: 0 } }) });
+  const m = await mount(h(SupportDeskScreen, { source }));
+  assert.equal(m.all('[data-ticket]').length, 10, 'ten a page');
+  await click(m.q('[data-priority-filter="urgent"]'));
+  assert.equal(m.all('[data-ticket]').length, 3);
+  await click(m.q('[data-priority-filter="any"]'));
+  await click(m.q('[data-assignee-filter="mine"]'));
+  assert.deepEqual(m.all('[data-ticket]').map((r) => r.getAttribute('data-ticket')), ['tk-2']);
+  await click(m.q('[data-assignee-filter="any"]'));
+  await type(m.q('[data-part="search"]'), 'nothing like this');
+  assert.match(m.q('[data-part="no-match"]').textContent, /No ticket matches/);
   await m.unmount();
 });
 
