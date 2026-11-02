@@ -502,6 +502,14 @@ const PATHS = {
     </>
   ),
 
+  /* A page laid out in blocks: a school's starting shape. */
+  layout: (
+    <>
+      <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="2.4" />
+      <path d="M3.6 9h16.8M10 9v11.4" />
+    </>
+  ),
+
   /* A funnel with a coin under it: leads narrowing to a sale. */
   funnel: (
     <>

@@ -404,6 +404,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Renewals', to: '/platform/renewals', module: 'platform_tenants', icon: 'renew', hue: 'amber' },
       /* Leads from enquiry to demo, trial and won, with the next step and its owner (S4-PLT-37). */
       { label: 'Sales pipeline', to: '/platform/sales', module: 'platform_tenants', icon: 'funnel', hue: 'purple' },
+      /* Per board classes, subjects and grading; per state holidays; applied to a school (S4-PLT-38). */
+      { label: 'Board templates', to: '/platform/templates', module: 'platform_tenants', icon: 'layout', hue: 'teal' },
       /* Each new school's setup checklist, and who is stuck (S4-PLT-26). */
       { label: 'Onboarding', to: '/platform/onboarding', module: 'platform_tenants', icon: 'rocket', hue: 'blue' },
       /* Which builds phones are on, and the minimum that forces an update (S4-PLT-25). */

@@ -414,6 +414,23 @@
         ],
         "type": "object"
       },
+      "AddHoliday": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": {
+            "example": "Pongal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "title"
+        ],
+        "type": "object"
+      },
       "AddPaperItem": {
         "properties": {
           "answerKey": {
@@ -2080,6 +2097,35 @@
         ],
         "type": "object"
       },
+      "ApplyTemplate": {
+        "properties": {
+          "academicYear": {
+            "description": "The current academic year when left out.",
+            "example": "2026-27",
+            "type": "string"
+          },
+          "board": {
+            "enum": [
+              "cbse",
+              "icse",
+              "state",
+              "ib",
+              "igcse",
+              "other"
+            ],
+            "type": "string"
+          },
+          "stateCode": {
+            "description": "The GST state code; its holidays are added. Without it, only the national ones.",
+            "example": "33",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board"
+        ],
+        "type": "object"
+      },
       "AppraisalOptions": {
         "properties": {
           "appraisers": {
@@ -3740,6 +3786,98 @@
           "name",
           "kind",
           "rooms"
+        ],
+        "type": "object"
+      },
+      "BoardTemplate": {
+        "properties": {
+          "board": {
+            "enum": [
+              "cbse",
+              "icse",
+              "state",
+              "ib",
+              "igcse",
+              "other"
+            ],
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateClass"
+            },
+            "type": "array"
+          },
+          "edited": {
+            "description": "False: the built-in template, never edited.",
+            "type": "boolean"
+          },
+          "grading": {
+            "$ref": "#/components/schemas/TemplateGrading"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateSubject"
+            },
+            "type": "array"
+          },
+          "terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "updatedBy": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "board",
+          "edited",
+          "updatedBy",
+          "updatedAt",
+          "subjects",
+          "classes",
+          "grading",
+          "terms"
+        ],
+        "type": "object"
+      },
+      "BoardTemplateInput": {
+        "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateClass"
+            },
+            "type": "array"
+          },
+          "grading": {
+            "$ref": "#/components/schemas/TemplateGradingInput"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateSubject"
+            },
+            "type": "array"
+          },
+          "terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "subjects",
+          "classes",
+          "grading",
+          "terms"
         ],
         "type": "object"
       },
@@ -12084,6 +12222,10 @@
             "pattern": "^\\+[1-9][0-9]{7,14}$",
             "type": "string"
           },
+          "applyTemplate": {
+            "description": "Set up the board template's classes, subjects and grading scale, and the state's holidays, for this academic year (S4-PLT-38). On unless false.",
+            "type": "boolean"
+          },
           "board": {
             "enum": [
               "cbse",
@@ -18261,6 +18403,22 @@
         },
         "required": [
           "reason"
+        ],
+        "type": "object"
+      },
+      "HolidayLine": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "title"
         ],
         "type": "object"
       },
@@ -36091,6 +36249,83 @@
         ],
         "type": "object"
       },
+      "StateCalendar": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "holidays": {
+            "description": "Earliest first.",
+            "items": {
+              "$ref": "#/components/schemas/StateHoliday"
+            },
+            "type": "array"
+          },
+          "stateCode": {
+            "example": "33",
+            "type": "string"
+          },
+          "stateName": {
+            "example": "Tamil Nadu",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stateCode",
+          "stateName",
+          "academicYear",
+          "holidays"
+        ],
+        "type": "object"
+      },
+      "StateHoliday": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "description": "Null for a national holiday, which is not edited here.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "national": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "title",
+          "national"
+        ],
+        "type": "object"
+      },
+      "StateSummary": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "holidays": {
+            "description": "The state's own holidays in the year, national ones apart.",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "holidays"
+        ],
+        "type": "object"
+      },
       "StopView": {
         "properties": {
           "dropAt": {
@@ -38074,6 +38309,226 @@
           "category",
           "usable",
           "segments"
+        ],
+        "type": "object"
+      },
+      "TemplateChange": {
+        "properties": {
+          "add": {
+            "description": "Missing on at least one campus: will be added there.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kept": {
+            "description": "Already on every campus: kept as it is.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "add",
+          "kept"
+        ],
+        "type": "object"
+      },
+      "TemplateClass": {
+        "properties": {
+          "name": {
+            "example": "Class 8",
+            "type": "string"
+          },
+          "ordinal": {
+            "description": "Sort position; LKG and UKG sit below 1.",
+            "example": 8,
+            "type": "number"
+          },
+          "subjects": {
+            "description": "Subject codes this class takes.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "ordinal",
+          "subjects"
+        ],
+        "type": "object"
+      },
+      "TemplateGrading": {
+        "properties": {
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/GradeBand"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "bands"
+        ],
+        "type": "object"
+      },
+      "TemplateGradingInput": {
+        "properties": {
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/GradeBandInput"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "bands"
+        ],
+        "type": "object"
+      },
+      "TemplateLibrary": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "boards": {
+            "items": {
+              "$ref": "#/components/schemas/BoardTemplate"
+            },
+            "type": "array"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/StateSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "boards",
+          "states",
+          "academicYear"
+        ],
+        "type": "object"
+      },
+      "TemplatePlan": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "applied": {
+            "description": "False for a preview.",
+            "type": "boolean"
+          },
+          "board": {
+            "enum": [
+              "cbse",
+              "icse",
+              "state",
+              "ib",
+              "igcse",
+              "other"
+            ],
+            "type": "string"
+          },
+          "campuses": {
+            "type": "number"
+          },
+          "classes": {
+            "$ref": "#/components/schemas/TemplateChange"
+          },
+          "grading": {
+            "description": "kept: the school already has a school-wide scale this year.",
+            "enum": [
+              "add",
+              "kept"
+            ],
+            "type": "string"
+          },
+          "gradingName": {
+            "type": "string"
+          },
+          "holidaysKept": {
+            "description": "Already a closed day on every campus.",
+            "items": {
+              "$ref": "#/components/schemas/HolidayLine"
+            },
+            "type": "array"
+          },
+          "holidaysToAdd": {
+            "items": {
+              "$ref": "#/components/schemas/HolidayLine"
+            },
+            "type": "array"
+          },
+          "links": {
+            "description": "Class-and-subject pairs to add, across campuses.",
+            "type": "number"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "stateCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "subjects": {
+            "$ref": "#/components/schemas/TemplateChange"
+          },
+          "termsNotApplied": {
+            "description": "The template's terms: not applied, a school has no term table yet.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "schoolId",
+          "board",
+          "stateCode",
+          "academicYear",
+          "campuses",
+          "classes",
+          "subjects",
+          "links",
+          "grading",
+          "gradingName",
+          "holidaysToAdd",
+          "holidaysKept",
+          "termsNotApplied",
+          "applied"
+        ],
+        "type": "object"
+      },
+      "TemplateSubject": {
+        "properties": {
+          "code": {
+            "example": "MATH",
+            "type": "string"
+          },
+          "name": {
+            "example": "Mathematics",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
         ],
         "type": "object"
       },
@@ -67728,6 +68183,320 @@
           }
         ],
         "summary": "Disable a member (their sessions end now) or re-enable them, with a reason. Not yourself.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/templates": {
+      "get": {
+        "operationId": "getTemplateLibrary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateLibrary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every board's template, and how many holidays each state has this year",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/templates/boards/{board}": {
+      "put": {
+        "operationId": "saveBoardTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardTemplateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardTemplate"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A duplicate code or class, a class taking an unknown subject, or bands that do not tile 0 to 100."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Replace a board's template. Checked whole, audited; applies to schools opened or re-applied after.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/templates/schools/{schoolId}/apply": {
+      "post": {
+        "operationId": "applyTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyTemplate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplatePlan"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a board's classes, subjects and scale, and a state's holidays, to a school. Only adds; audited in both trails.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/templates/schools/{schoolId}/preview": {
+      "post": {
+        "operationId": "previewTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyTemplate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplatePlan"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What applying a board and state to a school would add, and what it already has. Writes nothing.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/templates/states/{stateCode}": {
+      "get": {
+        "operationId": "getStateHolidays",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stateCode",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateCalendar"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A state's holidays in an academic year, the national ones included",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/templates/states/{stateCode}/holidays": {
+      "post": {
+        "operationId": "addStateHoliday",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stateCode",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddHoliday"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateCalendar"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a holiday to a state, or rename the one on that day. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/templates/states/{stateCode}/holidays/{id}": {
+      "delete": {
+        "operationId": "removeStateHoliday",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stateCode",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateCalendar"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a state's holiday. Schools that already have it keep it. Audited.",
         "tags": [
           "platform"
         ]
