@@ -164,6 +164,13 @@ export class PlugInModuleDto {
   plannedKeys!: string[];
   @ApiProperty({ type: [ModuleNeedDto] }) needs!: ModuleNeedDto[];
   @ApiProperty({
+    nullable: true,
+    description:
+      'An optional module: its per-student monthly list price in paise, added to the product while it is on. ' +
+      'Null: core (in the base price), or not priced yet (S4-API-42).',
+  })
+  perStudentMonthPaise!: number | null;
+  @ApiProperty({
     enum: PLUG_IN_MODULE_KEYS,
     isArray: true,
     description: 'Modules that need this one, under the conditions they name.',
@@ -180,4 +187,122 @@ export class ModuleCatalogue {
   @ApiProperty({ type: [PlugInModuleDto], description: 'The fourteen plug-in modules (ADR-0029).' })
   items!: PlugInModuleDto[];
   @ApiProperty({ type: [ProductRef] }) products!: ProductRef[];
+}
+
+// ---------------------------------------------- switching optional modules (S4-API-42)
+
+export class SwitchModule {
+  @ApiProperty({ enum: PLUG_IN_MODULE_KEYS, description: 'An optional plug-in module; a core one is refused (422).' })
+  @IsIn(PLUG_IN_MODULE_KEYS)
+  moduleKey!: PlugInModuleKey;
+
+  @ApiProperty({ description: 'true: on; false: off - hidden and gated, nothing deleted.' })
+  @IsBoolean()
+  enabled!: boolean;
+
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'When it takes effect. Omitted means now. Not in the past, and within a year.',
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  effectiveFrom?: string;
+
+  @ApiProperty({ minLength: 3, maxLength: 500, description: 'Why. Kept in the audit trail.' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Permission keys this closes while the school holds data in them. Refused (409) until each is named.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(64)
+  @IsString({ each: true })
+  acknowledgeClosedModules?: string[];
+}
+
+export class ModuleSwitch {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) schoolId!: string;
+  @ApiProperty({ enum: PLUG_IN_MODULE_KEYS }) moduleKey!: PlugInModuleKey;
+  @ApiProperty() enabled!: boolean;
+  @ApiProperty({ format: 'date-time' }) effectiveFrom!: string;
+  @ApiProperty({ type: [String], description: 'Permission keys this closed.' }) closedModules!: string[];
+  @ApiProperty({ type: [String], description: 'Closed keys the school holds data in; kept, unreachable.' })
+  closedModulesWithData!: string[];
+}
+
+export class ScheduledSwitch {
+  @ApiProperty() enabled!: boolean;
+  @ApiProperty({ format: 'date-time' }) effectiveFrom!: string;
+}
+
+export class SchoolModuleState {
+  @ApiProperty({ enum: PLUG_IN_MODULE_KEYS }) key!: PlugInModuleKey;
+  @ApiProperty() name!: string;
+  @ApiProperty({ enum: PRODUCT_KEYS }) product!: ProductKey;
+  @ApiProperty() core!: boolean;
+  @ApiProperty({
+    enum: ['included', 'on', 'off', 'not_held'],
+    description:
+      'included: core of a product held; on / off: an optional module of a product held; not_held: its product is not held.',
+  })
+  state!: 'included' | 'on' | 'off' | 'not_held';
+  @ApiProperty({ format: 'date-time', nullable: true, description: 'When the switch in force was made; null: never switched.' })
+  since!: string | null;
+  @ApiProperty({ type: [ScheduledSwitch], description: 'Switches still to come, earliest first.' })
+  scheduled!: ScheduledSwitch[];
+  @ApiProperty({ nullable: true, description: 'Per student per month while on, in paise; null for core or unpriced.' })
+  perStudentMonthPaise!: number | null;
+  @ApiProperty({ type: [ModuleNeedDto] }) needs!: ModuleNeedDto[];
+  @ApiProperty({ enum: PLUG_IN_MODULE_KEYS, isArray: true }) neededBy!: PlugInModuleKey[];
+}
+
+export class SchoolModules {
+  @ApiProperty({ format: 'uuid' }) schoolId!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ description: 'Gated by products. False: its plan decides, and modules are not switched.' })
+  byProducts!: boolean;
+  @ApiProperty() students!: number;
+  @ApiProperty({ description: 'Whether the school collects fees through us: the condition on some needs.' })
+  feesCollectedThroughUs!: boolean;
+  @ApiProperty({ description: 'Per student per month across the products held and modules on, in paise.' })
+  perStudentMonthPaise!: number;
+  @ApiProperty({ description: 'Students x that, in paise.' }) monthlyPaise!: number;
+  @ApiProperty({ type: [SchoolModuleState] }) items!: SchoolModuleState[];
+}
+
+// ------------------------------------------------------ the school's own view
+
+export class MyModule {
+  @ApiProperty({ enum: PLUG_IN_MODULE_KEYS }) key!: PlugInModuleKey;
+  @ApiProperty() name!: string;
+  @ApiProperty({ enum: PRODUCT_KEYS }) product!: ProductKey;
+  @ApiProperty() core!: boolean;
+  @ApiProperty({
+    enum: ['on', 'off', 'coming'],
+    description: 'on: the school can reach it; off: it can ask for it; coming: not built yet.',
+  })
+  state!: 'on' | 'off' | 'coming';
+}
+
+export class MyModules {
+  @ApiProperty({ type: [MyModule] }) items!: MyModule[];
+}
+
+export class RequestModule {
+  @ApiPropertyOptional({ maxLength: 1000, description: 'Anything the operator should know.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  note?: string;
+}
+
+export class ModuleRequested {
+  @ApiProperty({ format: 'uuid', description: 'The support ticket the request became.' }) ticketId!: string;
+  @ApiProperty({ description: 'Its number, to quote.' }) number!: number;
 }

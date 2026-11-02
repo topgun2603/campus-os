@@ -22,7 +22,13 @@ import type {
 } from './plans.dto';
 import { ADDON_MODULES, isSchoolModule, SCHOOL_MODULES } from './school-modules';
 import type { PlatformModule } from './platform-permission';
-import { holdingAt, offeredModules, readProductChanges } from './product-holdings';
+import {
+  holdingAt,
+  offeredModules,
+  readModuleSwitches,
+  readProductChanges,
+  switchedOffAt,
+} from './product-holdings';
 
 /** The platform's permission cell for schools and plans (0129). */
 export const TENANTS_MODULE = 'platform_tenants' satisfies PlatformModule;
@@ -250,13 +256,18 @@ export class PlansService {
         !p ? 0 : p.price_basis === 'per_student_year' ? (students.get(schoolId) ?? 0) * Number(p.per_student_year_paise) : Number(p.monthly_paise) * 12;
       // A school that holds products is gated by them, not its plan (0235).
       const productChanges = await readProductChanges(client);
+      const switches = await readModuleSwitches(client);
       const now = new Date();
       const items: TenantRow[] = roster.map((school) => {
         const current = inForce.get(school.id);
         const plan = current ? byId.get(current.plan_id) : undefined;
         const scheduled = next.get(school.id);
         const scheduledPlan = scheduled ? byId.get(scheduled.plan_id) : undefined;
-        const offered = offeredModules(holdingAt(productChanges, school.id, now), plan ? plan.modules : null);
+        const offered = offeredModules(
+          holdingAt(productChanges, school.id, now),
+          plan ? plan.modules : null,
+          switchedOffAt(switches, school.id, now),
+        );
         const open = SCHOOL_MODULES.filter(
           (m) => reachable(school.modules_enabled, m) && (!offered || offered.includes(m)),
         );

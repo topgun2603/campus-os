@@ -77,6 +77,7 @@ test.before(async () => {
   token.reader = await signIn('platform', 'reader@aischool.example');
   token.greenwood = await signIn('greenwood', 'head@greenwood.example');
   token.riverdale = await signIn('riverdale', 'head@riverdale.example');
+  token.greenwoodOffice = await signIn('greenwood', 'office@greenwood.example');
 });
 
 test.after(async () => {
@@ -127,6 +128,7 @@ async function seed() {
   id.platform = await tenant('platform', 'AI School', 'platform');
   id.greenwood = await tenant('greenwood', 'Greenwood Public', 'school');
   id.riverdale = await tenant('riverdale', 'Riverdale High', 'school');
+  id.hillside = await tenant('hillside', 'Hillside School', 'school');
 
   const branch = async (tenantId) =>
     (
@@ -137,6 +139,7 @@ async function seed() {
   id.platformBranch = await branch(id.platform);
   id.greenwoodBranch = await branch(id.greenwood);
   id.riverdaleBranch = await branch(id.riverdale);
+  id.hillsideBranch = await branch(id.hillside);
 
   const person = async (tenantId, name, email, roleKey, modules) => {
     const u = await owner.query(
@@ -176,6 +179,9 @@ async function seed() {
       ['platform_tenants', 'A'],
     ]);
   }
+
+  // Greenwood's office raises support tickets: asking for a module is one (S4-API-42).
+  await person(id.greenwood, 'Office', 'office@greenwood.example', 'office', [['support', 'W']]);
 
   // Greenwood's pupils: what dropping every product would strand, and what
   // a per-student price is multiplied by.
@@ -495,6 +501,189 @@ test('a school reads zero rows of products and prices, and cannot write them', a
 
   // Insert-only, even for the platform.
   for (const sql of ["UPDATE tenant_product_change SET reason = 'edited'", 'DELETE FROM tenant_product_change']) {
+    await appDb.query('BEGIN');
+    try {
+      await appDb.query("SELECT set_config('app.tenant_id', $1, true)", [id.platform]);
+      await assert.rejects(appDb.query(sql), /permission denied/);
+    } finally {
+      await appDb.query('ROLLBACK');
+    }
+  }
+});
+
+// ------------------------------------------------- optional modules (S4-API-42)
+
+const switchModule = (school, payload) =>
+  post(`platform/tenants/${school}/modules`, token.operator, { reason: 'The school asked.', ...payload });
+const tileOf = async (school, key) =>
+  (await get(`platform/tenants/${school}/modules`, token.operator)).body.items.find((m) => m.key === key);
+
+test("the database's copy of each plug-in module's keys equals the code's", async () => {
+  const { PLUG_IN_MODULES } = await import('../dist/platform/plug-in-modules.js');
+  for (const m of PLUG_IN_MODULES) {
+    const { rows } = await owner.query('SELECT app_plug_in_module_keys($1) AS k', [m.key]);
+    assert.deepEqual([...rows[0].k].sort(), [...m.permissionKeys].sort(), `app_plug_in_module_keys('${m.key}')`);
+  }
+});
+
+test('switching an optional module off gates it with a reason, takes it off the price, and keeps its data', async () => {
+  assert.equal((await change(id.greenwood, { productKey: 'school_erp', held: true, reason: 'Back on the ERP.' })).status, 201);
+  assert.equal((await put('platform/modules/library/price', token.operator, { perStudentMonthPaise: 1_000 })).status, 200);
+  assert.equal((await put('platform/modules/academics/price', token.operator, { perStudentMonthPaise: 1 })).status, 422);
+  assert.equal((await put('platform/modules/teleport/price', token.operator, { perStudentMonthPaise: 1 })).status, 404);
+  const catalogue = (await get('platform/modules', token.operator)).body.items;
+  assert.equal(catalogue.find((m) => m.key === 'library').perStudentMonthPaise, 1_000);
+  assert.equal(catalogue.find((m) => m.key === 'academics').perStudentMonthPaise, null);
+
+  const before = (await get(`platform/tenants/${id.greenwood}/modules`, token.operator)).body;
+  assert.equal(before.byProducts, true);
+  assert.equal(before.items.find((m) => m.key === 'library').state, 'on');
+  assert.equal(before.items.find((m) => m.key === 'academics').state, 'included');
+  assert.equal(before.items.find((m) => m.key === 'learning').state, 'not_held');
+  // ERP 10,000 + library 1,000 + Transport 6,000, per student.
+  assert.equal(before.perStudentMonthPaise, 17_000);
+  assert.equal(before.monthlyPaise, 34_000);
+  assert.equal((await get('library/overview', token.greenwood)).status, 200);
+
+  const off = await switchModule(id.greenwood, { moduleKey: 'library', enabled: false });
+  assert.equal(off.status, 201, JSON.stringify(off.body));
+  assert.deepEqual(off.body.closedModules, ['library']);
+
+  const refused = await get('library/overview', token.greenwood);
+  assert.equal(refused.status, 403);
+  assert.equal(refused.body.code, 'module_not_in_plan');
+  assert.ok(!(await modulesOf(token.greenwood)).includes('library'));
+  const after = (await get(`platform/tenants/${id.greenwood}/modules`, token.operator)).body;
+  assert.equal(after.items.find((m) => m.key === 'library').state, 'off');
+  assert.equal(after.perStudentMonthPaise, 16_000, 'switching off takes it off the price');
+  const tenants = (await get('platform/tenants', token.operator)).body.items.find((s) => s.id === id.greenwood);
+  assert.ok(tenants.closedModules.includes('library'));
+  const products = (await get('platform/products', token.operator)).body;
+  assert.equal(products.items.find((p) => p.key === 'school_erp').monthlyPaise, 20_000);
+
+  // On again: reachable again.
+  assert.equal((await switchModule(id.greenwood, { moduleKey: 'library', enabled: true })).status, 201);
+  assert.equal((await get('library/overview', token.greenwood)).status, 200);
+});
+
+test('a switch is refused for a core module, a school on no products, a product not held, a repeat, and a bad date', async () => {
+  const core = await switchModule(id.greenwood, { moduleKey: 'academics', enabled: false });
+  assert.equal(core.status, 422);
+  assert.match(core.body.message, /core/);
+  assert.equal((await switchModule(id.hillside, { moduleKey: 'library', enabled: false })).status, 422);
+  assert.equal((await switchModule(id.riverdale, { moduleKey: 'library', enabled: false })).status, 422);
+  const again = await switchModule(id.greenwood, { moduleKey: 'library', enabled: true });
+  assert.equal(again.status, 409);
+  assert.match(again.body.message, /already on/);
+  const past = new Date(Date.now() - 86_400_000).toISOString();
+  assert.equal((await switchModule(id.greenwood, { moduleKey: 'events', enabled: false, effectiveFrom: past })).status, 422);
+  assert.equal((await switchModule(randomUUID(), { moduleKey: 'events', enabled: false })).status, 404);
+  assert.equal((await switchModule(id.greenwood, { moduleKey: 'teleport', enabled: false })).status, 400);
+});
+
+test('a module another one needs is not switched off while that one is on; the need is conditional', async () => {
+  // Greenwood collects fees through us: Hostel needs Accounts.
+  await owner.query(
+    "INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status) VALUES ($1, 'razorpay', 'acc_test', 'active')",
+    [id.greenwood],
+  );
+  const refused = await switchModule(id.greenwood, { moduleKey: 'accounts', enabled: false });
+  assert.equal(refused.status, 409, JSON.stringify(refused.body));
+  assert.equal(refused.body.code, 'needed_by_other_modules');
+  assert.deepEqual(refused.body.modules, ['hostel']);
+  assert.match(refused.body.message, /Hostel needs Accounts/);
+
+  assert.equal((await switchModule(id.greenwood, { moduleKey: 'hostel', enabled: false })).status, 201);
+  assert.equal((await switchModule(id.greenwood, { moduleKey: 'accounts', enabled: false })).status, 201);
+  const needs = await switchModule(id.greenwood, { moduleKey: 'hostel', enabled: true });
+  assert.equal(needs.status, 409);
+  assert.equal(needs.body.code, 'needs_other_modules');
+  assert.deepEqual(needs.body.modules, ['accounts']);
+  assert.equal((await tileOf(id.greenwood, 'accounts')).neededBy.sort().join(), 'hostel,store');
+
+  // Riverdale does not collect through us: the same switch goes through.
+  assert.equal((await change(id.riverdale, { productKey: 'school_erp', held: true })).status, 201);
+  const riverdale = await switchModule(id.riverdale, { moduleKey: 'accounts', enabled: false });
+  assert.equal(riverdale.status, 201, JSON.stringify(riverdale.body));
+  // Greenwood's switches did not touch Riverdale, nor Riverdale's Greenwood.
+  assert.equal((await tileOf(id.riverdale, 'hostel')).state, 'on');
+  assert.equal((await tileOf(id.greenwood, 'library')).state, 'on');
+});
+
+test('a switch can be scheduled; the gate reads it when its moment comes', async () => {
+  const when = new Date(Date.now() + 5 * 86_400_000).toISOString();
+  const later = await switchModule(id.greenwood, { moduleKey: 'events', enabled: false, effectiveFrom: when });
+  assert.equal(later.status, 201, JSON.stringify(later.body));
+  assert.equal((await switchModule(id.greenwood, { moduleKey: 'events', enabled: false, effectiveFrom: when })).status, 409);
+  const events = await tileOf(id.greenwood, 'events');
+  assert.equal(events.state, 'on');
+  assert.deepEqual(events.scheduled, [{ enabled: false, effectiveFrom: when }]);
+});
+
+test('a school reads its own modules and asks for one; the request lands in the operator queue', async () => {
+  const mine = await get('modules', token.greenwoodOffice);
+  assert.equal(mine.status, 200, JSON.stringify(mine.body));
+  const state = (key) => mine.body.items.find((m) => m.key === key).state;
+  assert.equal(mine.body.items.length, 14);
+  assert.equal(state('accounts'), 'off');
+  assert.equal(state('transport'), 'on');
+  assert.equal(state('sports'), 'coming');
+
+  const asked = await post('modules/accounts/request', token.greenwoodOffice, { note: 'For the new term.' });
+  assert.equal(asked.status, 201, JSON.stringify(asked.body));
+  const { rows } = await owner.query('SELECT subject, category FROM support_ticket WHERE tenant_id = $1 AND id = $2', [
+    id.greenwood,
+    asked.body.ticketId,
+  ]);
+  assert.match(rows[0].subject, /Module request: Accounts/);
+  assert.equal(rows[0].category, 'billing');
+  const raised = await owner.query(
+    "SELECT count(*)::int AS n FROM audit_event WHERE tenant_id = $1 AND action = 'support.ticket_raised'",
+    [id.greenwood],
+  );
+  assert.equal(raised.rows[0].n, 1, 'audited where it was raised');
+
+  assert.equal((await post('modules/transport/request', token.greenwoodOffice, {})).status, 422, 'already on');
+  assert.equal((await post('modules/sports/request', token.greenwoodOffice, {})).status, 422, 'not built yet');
+  assert.equal((await post('modules/teleport/request', token.greenwoodOffice, {})).status, 404);
+  // The principal holds no support cell: refused, whatever else it holds.
+  assert.equal((await get('modules', token.greenwood)).status, 403);
+  // And a school may not reach the operator's view or switch anything.
+  assert.equal((await get(`platform/tenants/${id.greenwood}/modules`, token.greenwoodOffice)).status, 403);
+  assert.equal(
+    (await post(`platform/tenants/${id.greenwood}/modules`, token.greenwood, {
+      moduleKey: 'accounts',
+      enabled: true,
+      reason: 'Ourselves.',
+    })).status,
+    403,
+  );
+});
+
+test('every switch and module price is audited; a school reads zero rows of either table', async () => {
+  const audited = await owner.query(
+    `SELECT count(*)::int AS n FROM audit_event
+      WHERE tenant_id = $1 AND action IN ('tenant.module_switched_on', 'tenant.module_switched_off')`,
+    [id.platform],
+  );
+  const switches = await owner.query('SELECT count(*)::int AS n FROM tenant_module_switch');
+  assert.equal(audited.rows[0].n, switches.rows[0].n);
+  const priced = await owner.query("SELECT count(*)::int AS n FROM audit_event WHERE action = 'module.priced'");
+  assert.equal(priced.rows[0].n, 1);
+
+  for (const school of [id.greenwood, id.riverdale]) {
+    await appDb.query('BEGIN');
+    try {
+      await appDb.query("SELECT set_config('app.tenant_id', $1, true)", [school]);
+      for (const table of ['tenant_module_switch', 'module_price']) {
+        const { rows } = await appDb.query(`SELECT count(*)::int AS n FROM ${table}`);
+        assert.equal(rows[0].n, 0, `${table} from a school`);
+      }
+    } finally {
+      await appDb.query('ROLLBACK');
+    }
+  }
+  for (const sql of ["UPDATE tenant_module_switch SET reason = 'edited'", 'DELETE FROM tenant_module_switch']) {
     await appDb.query('BEGIN');
     try {
       await appDb.query("SELECT set_config('app.tenant_id', $1, true)", [id.platform]);

@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg';
+import { isPlugInModuleKey, plugInModule, type PlugInModuleKey } from './plug-in-modules';
 import { isProductKey, modulesOfProducts, type ProductKey } from './products';
 
 export interface ProductChangeRow {
@@ -54,8 +55,57 @@ export function holdingAt(changes: readonly ProductChangeRow[], schoolId: string
  * The modules what a school bought allows it: its products when it is gated
  * by them, otherwise the plan's list, otherwise null (nothing on file closes
  * nothing). The school's own switch is applied by the caller.
+ *
+ * `switchedOff` are the optional plug-in modules switched off in force
+ * (0236): their keys leave a product-gated school's list, and mean nothing to
+ * a plan.
  */
-export function offeredModules(holding: Holding, planModules: readonly string[] | null): string[] | null {
-  if (holding.byProducts) return modulesOfProducts(holding.held.map((h) => h.key));
+export function offeredModules(
+  holding: Holding,
+  planModules: readonly string[] | null,
+  switchedOff: readonly PlugInModuleKey[] = [],
+): string[] | null {
+  if (holding.byProducts) {
+    const off = new Set<string>(switchedOff.flatMap((k) => plugInModule(k).permissionKeys));
+    return modulesOfProducts(holding.held.map((h) => h.key)).filter((m) => !off.has(m));
+  }
   return planModules ? [...planModules] : null;
 }
+
+// ------------------------------------------------- optional module switches (0236)
+
+export interface ModuleSwitchRow {
+  school_id: string;
+  module_key: string;
+  enabled: boolean;
+  effective_from: Date;
+}
+
+export async function readModuleSwitches(client: PoolClient, schoolId?: string): Promise<ModuleSwitchRow[]> {
+  const { rows } = await client.query<ModuleSwitchRow>(
+    `SELECT school_id, module_key, enabled, effective_from
+       FROM tenant_module_switch
+      WHERE $1::uuid IS NULL OR school_id = $1
+      ORDER BY school_id, effective_from, module_key`,
+    [schoolId ?? null],
+  );
+  return rows;
+}
+
+/** Per optional module, the switch in force for a school at a moment; absent is on. */
+export function switchesAt(
+  switches: readonly ModuleSwitchRow[],
+  schoolId: string,
+  at: Date,
+): Map<PlugInModuleKey, { enabled: boolean; since: Date }> {
+  const out = new Map<PlugInModuleKey, { enabled: boolean; since: Date }>();
+  for (const s of switches) {
+    if (s.school_id !== schoolId || s.effective_from.getTime() > at.getTime() || !isPlugInModuleKey(s.module_key)) continue;
+    out.set(s.module_key, { enabled: s.enabled, since: s.effective_from });
+  }
+  return out;
+}
+
+/** The optional modules switched off for a school at a moment. */
+export const switchedOffAt = (switches: readonly ModuleSwitchRow[], schoolId: string, at: Date): PlugInModuleKey[] =>
+  [...switchesAt(switches, schoolId, at)].filter(([, s]) => !s.enabled).map(([k]) => k);

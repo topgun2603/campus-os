@@ -14,7 +14,8 @@ import { SupportService } from './support.service';
 @Module({
   controllers: [SchoolSupportController, PlatformSupportController, PlatformHealthController],
   providers: [SupportService, AdoptionService, SandboxService, PlatformPermissionGuard],
-  // Renewals read adoption to judge risk (S4-PLT-27).
-  exports: [AdoptionService],
+  // Renewals read adoption to judge risk (S4-PLT-27); a school asking for a
+  // module raises a ticket (S4-API-42).
+  exports: [AdoptionService, SupportService],
 })
 export class SupportModule {}

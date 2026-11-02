@@ -8,6 +8,8 @@ import { PlatformGuard } from './platform.guard';
 import { PlatformPermissionGuard } from './platform-permission';
 import { PlansController } from './plans.controller';
 import { PlansService } from './plans.service';
+import { ModuleSwitchesService } from './module-switches.service';
+import { MyModulesController, MyModulesService } from './my-modules.controller';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
 import { PlatformService } from './platform.service';
@@ -54,6 +56,7 @@ import {
     SupportSessionsController,
     PlansController,
     ProductsController,
+    MyModulesController,
     ImpersonationController,
     ImpersonationPolicyController,
     SchoolsController,
@@ -77,7 +80,7 @@ import {
     SchoolDataRequestsController,
     PlatformDataRequestsController,
   ],
-  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ProductsService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, SupportTimesService, DunningService, PeopleService, MessagesService, ImportsService, RolloverService, RenewalsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
+  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ProductsService, ModuleSwitchesService, MyModulesService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, SupportTimesService, DunningService, PeopleService, MessagesService, ImportsService, RolloverService, RenewalsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
   exports: [PlatformService],
 })
 export class PlatformModule {}

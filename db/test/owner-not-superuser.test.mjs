@@ -761,6 +761,20 @@ test('a school that holds products is gated by them, read by the owner for that 
     // B, holding none, is still on its plan; and B cannot read A's.
     assert.deepEqual((await gate(B.id, B.id)).modules, ['student_records']);
     assert.equal((await gate(B.id, A.id)).modules, null);
+
+    // An optional module switched off leaves the list, read by the owner for A alone (0236).
+    await db.query("SELECT set_config('app.tenant_id', $1, true)", [P.id]);
+    await hold(A.id, 'school_erp');
+    await db.query(
+      `INSERT INTO tenant_module_switch
+         (tenant_id, branch_id, school_id, module_key, enabled, effective_from, reason, assigned_by, assigned_by_label)
+       VALUES ($1, $2, $3, 'library', false, now() - interval '1 minute', 'Not wanted', $4, 'Ops')`,
+      [P.id, P.branch, A.id, randomUUID()],
+    );
+    const own = await gate(A.id, A.id);
+    assert.ok(own.modules.includes('attendance') && !own.modules.includes('library'));
+    assert.equal(own.att, true);
+    assert.equal((await gate(B.id, A.id)).modules, null);
   });
 });
 

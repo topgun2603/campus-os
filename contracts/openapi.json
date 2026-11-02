@@ -22579,6 +22579,86 @@
         ],
         "type": "object"
       },
+      "ModuleRequested": {
+        "properties": {
+          "number": {
+            "description": "Its number, to quote.",
+            "type": "number"
+          },
+          "ticketId": {
+            "description": "The support ticket the request became.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticketId",
+          "number"
+        ],
+        "type": "object"
+      },
+      "ModuleSwitch": {
+        "properties": {
+          "closedModules": {
+            "description": "Permission keys this closed.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "closedModulesWithData": {
+            "description": "Closed keys the school holds data in; kept, unreachable.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "moduleKey": {
+            "enum": [
+              "administrative",
+              "academics",
+              "examinations",
+              "accounts",
+              "library",
+              "inventory",
+              "hostel",
+              "events",
+              "sports",
+              "communication",
+              "learning",
+              "transport",
+              "store",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "moduleKey",
+          "enabled",
+          "effectiveFrom",
+          "closedModules",
+          "closedModulesWithData"
+        ],
+        "type": "object"
+      },
       "Money": {
         "properties": {
           "display": {
@@ -22853,6 +22933,76 @@
           "teacherName",
           "covering",
           "cover"
+        ],
+        "type": "object"
+      },
+      "MyModule": {
+        "properties": {
+          "core": {
+            "type": "boolean"
+          },
+          "key": {
+            "enum": [
+              "administrative",
+              "academics",
+              "examinations",
+              "accounts",
+              "library",
+              "inventory",
+              "hostel",
+              "events",
+              "sports",
+              "communication",
+              "learning",
+              "transport",
+              "store",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "product": {
+            "enum": [
+              "school_erp",
+              "lms",
+              "transport",
+              "marketplace",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "description": "on: the school can reach it; off: it can ask for it; coming: not built yet.",
+            "enum": [
+              "on",
+              "off",
+              "coming"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "product",
+          "core",
+          "state"
+        ],
+        "type": "object"
+      },
+      "MyModules": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyModule"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -27506,6 +27656,11 @@
             },
             "type": "array"
           },
+          "perStudentMonthPaise": {
+            "description": "An optional module: its per-student monthly list price in paise, added to the product while it is on. Null: core (in the base price), or not priced yet (S4-API-42).",
+            "nullable": true,
+            "type": "number"
+          },
           "permissionKeys": {
             "description": "The permission module keys (role_grant cells) it is today.",
             "items": {
@@ -27541,6 +27696,7 @@
           "permissionKeys",
           "plannedKeys",
           "needs",
+          "perStudentMonthPaise",
           "neededBy"
         ],
         "type": "object"
@@ -30932,6 +31088,16 @@
         ],
         "type": "object"
       },
+      "RequestModule": {
+        "properties": {
+          "note": {
+            "description": "Anything the operator should know.",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RequestOtpDto": {
         "properties": {
           "phone": {
@@ -32495,6 +32661,161 @@
           "smsOver",
           "whatsappOver",
           "overagePaise"
+        ],
+        "type": "object"
+      },
+      "SchoolModuleState": {
+        "properties": {
+          "core": {
+            "type": "boolean"
+          },
+          "key": {
+            "enum": [
+              "administrative",
+              "academics",
+              "examinations",
+              "accounts",
+              "library",
+              "inventory",
+              "hostel",
+              "events",
+              "sports",
+              "communication",
+              "learning",
+              "transport",
+              "store",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "neededBy": {
+            "items": {
+              "enum": [
+                "administrative",
+                "academics",
+                "examinations",
+                "accounts",
+                "library",
+                "inventory",
+                "hostel",
+                "events",
+                "sports",
+                "communication",
+                "learning",
+                "transport",
+                "store",
+                "careers"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "needs": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleNeedDto"
+            },
+            "type": "array"
+          },
+          "perStudentMonthPaise": {
+            "description": "Per student per month while on, in paise; null for core or unpriced.",
+            "nullable": true,
+            "type": "number"
+          },
+          "product": {
+            "enum": [
+              "school_erp",
+              "lms",
+              "transport",
+              "marketplace",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "scheduled": {
+            "description": "Switches still to come, earliest first.",
+            "items": {
+              "$ref": "#/components/schemas/ScheduledSwitch"
+            },
+            "type": "array"
+          },
+          "since": {
+            "description": "When the switch in force was made; null: never switched.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "description": "included: core of a product held; on / off: an optional module of a product held; not_held: its product is not held.",
+            "enum": [
+              "included",
+              "on",
+              "off",
+              "not_held"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "product",
+          "core",
+          "state",
+          "since",
+          "scheduled",
+          "perStudentMonthPaise",
+          "needs",
+          "neededBy"
+        ],
+        "type": "object"
+      },
+      "SchoolModules": {
+        "properties": {
+          "byProducts": {
+            "description": "Gated by products. False: its plan decides, and modules are not switched.",
+            "type": "boolean"
+          },
+          "feesCollectedThroughUs": {
+            "description": "Whether the school collects fees through us: the condition on some needs.",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SchoolModuleState"
+            },
+            "type": "array"
+          },
+          "monthlyPaise": {
+            "description": "Students x that, in paise.",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "perStudentMonthPaise": {
+            "description": "Per student per month across the products held and modules on, in paise.",
+            "type": "number"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "students": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "schoolId",
+          "name",
+          "byProducts",
+          "students",
+          "feesCollectedThroughUs",
+          "perStudentMonthPaise",
+          "monthlyPaise",
+          "items"
         ],
         "type": "object"
       },
@@ -36658,6 +36979,59 @@
           }
         },
         "required": [
+          "enabled",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "SwitchModule": {
+        "properties": {
+          "acknowledgeClosedModules": {
+            "description": "Permission keys this closes while the school holds data in them. Refused (409) until each is named.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "effectiveFrom": {
+            "description": "When it takes effect. Omitted means now. Not in the past, and within a year.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "true: on; false: off - hidden and gated, nothing deleted.",
+            "type": "boolean"
+          },
+          "moduleKey": {
+            "description": "An optional plug-in module; a core one is refused (422).",
+            "enum": [
+              "administrative",
+              "academics",
+              "examinations",
+              "accounts",
+              "library",
+              "inventory",
+              "hostel",
+              "events",
+              "sports",
+              "communication",
+              "learning",
+              "transport",
+              "store",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why. Kept in the audit trail.",
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "moduleKey",
           "enabled",
           "reason"
         ],
@@ -58474,6 +58848,107 @@
         ]
       }
     },
+    "/v1/modules": {
+      "get": {
+        "operationId": "listMyModules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyModules"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No support R."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The school's fourteen modules: on, off (it can ask for one) or coming",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
+    "/v1/modules/{key}/request": {
+      "post": {
+        "operationId": "requestModule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "enum": [
+                "administrative",
+                "academics",
+                "examinations",
+                "accounts",
+                "library",
+                "inventory",
+                "hostel",
+                "events",
+                "sports",
+                "communication",
+                "learning",
+                "transport",
+                "store",
+                "careers"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestModule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleRequested"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No support W."
+          },
+          "404": {
+            "description": "No such module."
+          },
+          "422": {
+            "description": "The school has it already, or it is not built yet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask for a module: a support ticket in the operator’s queue",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
     "/v1/notifications/whatsapp-templates": {
       "get": {
         "description": "Two languages per event. A template is sent only once it is approved and named by the provider; until then a message that would use it is skipped with that reason.",
@@ -62869,7 +63344,7 @@
     },
     "/v1/platform/modules": {
       "get": {
-        "description": "The catalogue is code (ADR-0029); it is the same for every school.",
+        "description": "The catalogue is code (ADR-0029); it is the same for every school. An optional module carries its per-student price, which is data (DEC-10).",
         "operationId": "listPlugInModules",
         "parameters": [],
         "responses": {
@@ -62893,6 +63368,77 @@
           }
         ],
         "summary": "The fourteen plug-in modules: permission keys, product, core or optional, and what each needs",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/modules/{key}/price": {
+      "put": {
+        "operationId": "setModulePrice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "enum": [
+                "administrative",
+                "academics",
+                "examinations",
+                "accounts",
+                "library",
+                "inventory",
+                "hostel",
+                "events",
+                "sports",
+                "communication",
+                "learning",
+                "transport",
+                "store",
+                "careers"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProductPrice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlugInModuleDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_tenants."
+          },
+          "404": {
+            "description": "No such module."
+          },
+          "422": {
+            "description": "A core module: it is in its product's base price."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set an optional module's per-student monthly list price",
         "tags": [
           "platform"
         ]
@@ -66419,6 +66965,105 @@
           }
         ],
         "summary": "Stop acting as a user of that school now",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{id}/modules": {
+      "get": {
+        "operationId": "listSchoolModules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolModules"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          },
+          "404": {
+            "description": "No such school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One school's fourteen modules: included, on, off or not held, scheduled switches, and the price",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "description": "Audited in the platform trail; insert-only. Off hides and gates; nothing is deleted. Refused with the modules named when another module on needs it (needed_by_other_modules) or it needs one that is off (needs_other_modules).",
+        "operationId": "switchSchoolModule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchModule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleSwitch"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_tenants."
+          },
+          "404": {
+            "description": "No such school."
+          },
+          "409": {
+            "description": "Already in that state at that moment, the moment is taken, a dependency, or keys with data unacknowledged (closes_modules_with_data)."
+          },
+          "422": {
+            "description": "A core module, a school on a plan, a product not held, or a time in the past or beyond a year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Switch one of a school's optional modules on or off, from now or from a date",
         "tags": [
           "platform"
         ]

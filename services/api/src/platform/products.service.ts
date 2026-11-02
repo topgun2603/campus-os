@@ -11,7 +11,15 @@ import {
   readRoster,
   refuseUnlessAcknowledged,
 } from './plans.service';
-import { holdingAt, offeredModules, readProductChanges, type ProductChangeRow } from './product-holdings';
+import { PLUG_IN_MODULES, type PlugInModuleKey } from './plug-in-modules';
+import {
+  holdingAt,
+  offeredModules,
+  readModuleSwitches,
+  readProductChanges,
+  switchedOffAt,
+  type ProductChangeRow,
+} from './product-holdings';
 import { PRODUCT_KEYS, PRODUCTS, type ProductKey, UNDER_EVERY_PRODUCT } from './products';
 import type {
   ChangeProduct,
@@ -27,8 +35,8 @@ const PRICE_ENTITY = 'product_price';
 const CHANGE_ENTITY = 'tenant_product_change';
 
 const MRR_BASIS =
-  'Product list prices: enrolled students x the per-student monthly price of each product a school holds, summed. ' +
-  'Unpriced products count at nothing. It is not billing: no invoices, discounts, tax, trials or collections.';
+  'Product list prices: enrolled students x (the per-student monthly base of each product a school holds, plus each ' +
+  'of its optional modules switched on), summed. Unpriced products and modules count at nothing. It is not billing: no invoices, discounts, tax, trials or collections.';
 
 /**
  * Products: their prices, which school holds which from when, and the MRR
@@ -50,6 +58,8 @@ export class ProductsService {
       const prices = await readPrices(client);
       const roster = await readRoster(client);
       const changes = await readProductChanges(client);
+      const switches = await readModuleSwitches(client);
+      const modulePrices = await readModulePrices(client);
       const students = new Map(
         (await client.query<{ id: string; students: string }>('SELECT * FROM app_platform_school_students()')).rows.map(
           (r) => [r.id, Number(r.students)],
@@ -57,9 +67,16 @@ export class ProductsService {
       );
 
       const now = new Date();
+      // Per school and product held: students x (the base + each optional module on).
+      const paid = new Map<string, Map<ProductKey, number>>();
       const schools: SchoolProducts[] = roster.map((school) => {
         const holding = holdingAt(changes, school.id, now);
         const enrolled = students.get(school.id) ?? 0;
+        const off = switchedOffAt(switches, school.id, now);
+        const per = new Map<ProductKey, number>(
+          holding.held.map((h) => [h.key, enrolled * perStudentPrice(h.key, off, prices, modulePrices)]),
+        );
+        paid.set(school.id, per);
         return {
           schoolId: school.id,
           name: school.name,
@@ -69,7 +86,7 @@ export class ProductsService {
             .map((c) => ({ key: c.product_key as ProductKey, held: c.held, effectiveFrom: c.effective_from.toISOString() })),
           byProducts: holding.byProducts,
           students: enrolled,
-          monthlyPaise: holding.held.reduce((sum, h) => sum + enrolled * (prices.get(h.key) ?? 0), 0),
+          monthlyPaise: [...per.values()].reduce((sum, p) => sum + p, 0),
         };
       });
 
@@ -84,7 +101,7 @@ export class ProductsService {
           perStudentMonthPaise: price ?? null,
           schools: holders.length,
           students: enrolled,
-          monthlyPaise: enrolled * (price ?? 0),
+          monthlyPaise: holders.reduce((sum, s) => sum + (paid.get(s.schoolId)?.get(key) ?? 0), 0),
         };
       });
 
@@ -184,8 +201,9 @@ export class ProductsService {
           schoolId,
           at,
         );
-        const was = offeredModules(before, planModules);
-        const will = offeredModules(after, planModules) ?? [];
+        const off = switchedOffAt(await readModuleSwitches(client, schoolId), schoolId, at);
+        const was = offeredModules(before, planModules, off);
+        const will = offeredModules(after, planModules, off) ?? [];
         const reach = (list: readonly string[] | null) =>
           SCHOOL_MODULES.filter((m) => reachable(school.modules_enabled, m) && (!list || list.includes(m)));
         const closed = reach(was).filter((m) => !will.includes(m));
@@ -244,7 +262,29 @@ export class ProductsService {
   }
 }
 
-async function readPrices(client: PoolClient): Promise<Map<ProductKey, number>> {
+/**
+ * What one student costs a month on a product, for a school with these
+ * optional modules switched off: the product's base, plus each of its
+ * optional modules that is on (DEC-10). Unpriced counts at nothing.
+ */
+export function perStudentPrice(
+  product: ProductKey,
+  switchedOff: readonly PlugInModuleKey[],
+  prices: ReadonlyMap<ProductKey, number>,
+  modulePrices: ReadonlyMap<PlugInModuleKey, number>,
+): number {
+  const addOns = PLUG_IN_MODULES.filter((m) => m.product === product && !m.core && !switchedOff.includes(m.key));
+  return (prices.get(product) ?? 0) + addOns.reduce((sum, m) => sum + (modulePrices.get(m.key) ?? 0), 0);
+}
+
+export async function readModulePrices(client: PoolClient): Promise<Map<PlugInModuleKey, number>> {
+  const { rows } = await client.query<{ module_key: PlugInModuleKey; per_student_month_paise: string }>(
+    'SELECT module_key, per_student_month_paise FROM module_price',
+  );
+  return new Map(rows.map((r) => [r.module_key, Number(r.per_student_month_paise)]));
+}
+
+export async function readPrices(client: PoolClient): Promise<Map<ProductKey, number>> {
   const { rows } = await client.query<{ product_key: ProductKey; per_student_month_paise: string }>(
     'SELECT product_key, per_student_month_paise FROM product_price',
   );
