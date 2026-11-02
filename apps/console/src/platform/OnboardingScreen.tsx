@@ -162,6 +162,7 @@ export function OnboardingScreen({ source }: { source: OnboardingSource }) {
                   </button>
                 ))}
               </span>
+              <span className="flex items-center gap-2" data-part="opened-range">
               <DatePicker
                 className="w-44"
                 label={o.openedFrom}
@@ -174,6 +175,7 @@ export function OnboardingScreen({ source }: { source: OnboardingSource }) {
                 }}
               />
               <DatePicker className="w-44" label={o.openedTo} placeholder={o.openedTo} locale={locale} value={to} {...(from ? { min: from } : {})} onChange={setTo} />
+              </span>
             </section>
 
             {shown.length === 0 ? (
