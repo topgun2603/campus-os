@@ -8,6 +8,7 @@ import { currentContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { DEFAULT_LISTS } from '../settings/lookup.defaults';
 import { PlansService } from './plans.service';
+import { TemplatesService } from './templates';
 import type { CreateSchool, CreatedSchool, PlatformAuditEntry, SchoolProfile, SchoolState, SetSchoolStatus } from './schools.dto';
 
 interface ProfileRow {
@@ -42,6 +43,7 @@ export class SchoolsService {
   constructor(
     private readonly db: DatabaseService,
     private readonly plans: PlansService,
+    private readonly templates: TemplatesService,
   ) {}
 
   async open(body: CreateSchool): Promise<CreatedSchool> {
@@ -76,6 +78,13 @@ export class SchoolsService {
 
     const password = body.adminEmail ? temporaryPassword() : null;
     await this.provision(opened, body, password, me.label);
+
+    // The board's classes, subjects and scale, and the state's holidays
+    // (S4-PLT-38), in the school's own trail. Only adds, so a retry of a
+    // half-opened school does not double anything.
+    if (body.board && body.applyTemplate !== false) {
+      await this.templates.apply(opened, { board: body.board, ...(body.stateCode ? { stateCode: body.stateCode } : {}) }, me.label);
+    }
 
     if (body.planId) {
       await this.plans.assign(opened, { planId: body.planId, reason: `Opened on this plan by ${me.label}` });

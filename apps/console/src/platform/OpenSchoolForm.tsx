@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, Field, Input, Label, Select } from '../ui/index.js';
+import { Button, Card, Checkbox, Field, Input, Label, Select } from '../ui/index.js';
 import type { Strings } from '../i18n/strings.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
@@ -25,6 +25,8 @@ export interface OpenSchoolDraft {
   adminEmail: string;
   planId: string;
   trialDays: string;
+  /** The board template and state holidays (S4-PLT-38); on unless unticked. */
+  applyTemplate: boolean;
 }
 
 export const EMPTY_DRAFT: OpenSchoolDraft = {
@@ -39,6 +41,7 @@ export const EMPTY_DRAFT: OpenSchoolDraft = {
   adminEmail: '',
   planId: '',
   trialDays: '30',
+  applyTemplate: true,
 };
 
 /** An address from a name: "St. Mary's Convent" is st-marys-convent. */
@@ -76,6 +79,7 @@ export function openFromDraft(
       ...(draft.campus.trim() ? { campusName: draft.campus.trim() } : {}),
       ...(email ? { adminEmail: email } : {}),
       ...(draft.planId ? { planId: draft.planId } : {}),
+      ...(draft.applyTemplate ? {} : { applyTemplate: false }),
     },
   };
 }
@@ -204,6 +208,15 @@ export function OpenSchoolForm({
           <Input value={draft.trialDays} inputMode="numeric" maxLength={2} data-field="trial" onChange={set('trialDays')} />
         </Field>
       </div>
+
+      <label className="flex items-center gap-2 text-meta text-foreground">
+        <Checkbox
+          checked={draft.applyTemplate}
+          data-field="apply-template"
+          onCheckedChange={(v) => setDraft((d) => ({ ...d, applyTemplate: v === true }))}
+        />
+        {s.applyTemplate}
+      </label>
 
       {refused ? (
         <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">

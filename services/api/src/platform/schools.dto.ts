@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export const BOARDS = ['cbse', 'icse', 'state', 'ib', 'igcse', 'other'] as const;
 export type Board = (typeof BOARDS)[number];
@@ -65,6 +65,14 @@ export class CreateSchool {
   @Min(0)
   @Max(90)
   trialDays?: number;
+
+  @ApiPropertyOptional({
+    description:
+      "Set up the board template's classes, subjects and grading scale, and the state's holidays, for this academic year (S4-PLT-38). On unless false.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  applyTemplate?: boolean;
 }
 
 export class CreatedSchool {

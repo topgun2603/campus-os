@@ -2340,6 +2340,7 @@ export interface Strings {
     offline: string;
   };
   platformSchool: {
+    applyTemplate: string;
     add: string;
     formTitle: string;
     formLead: string;
@@ -2908,6 +2909,80 @@ export interface Strings {
     failedSave: string;
     failed: string;
     offline: string;
+    module: string;
+  };
+  /** Board templates and state holiday calendars (S4-PLT-38). */
+  templates: {
+    title: string;
+    lead: string;
+    kpi: Record<'boards' | 'classes' | 'subjects' | 'states', string>;
+    kpiNote: { edited: (n: number) => string; states: (year: string) => string };
+    board: string;
+    boards: Record<'cbse' | 'icse' | 'state' | 'ib' | 'igcse' | 'other', string>;
+    editedBy: (by: string) => string;
+    builtIn: string;
+    matrix: string;
+    matrixHint: string;
+    classCol: string;
+    removeSubject: (code: string) => string;
+    removeClass: (name: string) => string;
+    newCode: string;
+    newSubject: string;
+    addSubject: string;
+    newClass: string;
+    addClass: string;
+    grading: string;
+    gradingName: string;
+    band: string;
+    from: string;
+    to: string;
+    point: string;
+    passes: string;
+    terms: string;
+    termsNote: string;
+    removeTerm: (term: string) => string;
+    newTerm: string;
+    addTerm: string;
+    saved: string;
+    unsaved: string;
+    noChanges: string;
+    undo: string;
+    save: string;
+    saving: string;
+    holidays: (year: string) => string;
+    state: string;
+    holidaysFailed: string;
+    national: string;
+    removeHoliday: (title: string) => string;
+    date: string;
+    holidayTitle: string;
+    addHoliday: string;
+    applyTitle: string;
+    applyLead: string;
+    school: string;
+    pickSchool: string;
+    noSchools: string;
+    nationalOnly: string;
+    preview: string;
+    apply: string;
+    appliedHead: string;
+    nothingToAdd: string;
+    previewHead: (campuses: number) => string;
+    classesLine: (add: number, kept: number) => string;
+    subjectsLine: (add: number, kept: number) => string;
+    linksLine: (n: number) => string;
+    gradingAdd: (name: string) => string;
+    gradingKept: string;
+    holidaysLine: (add: number, kept: number) => string;
+    termsNotApplied: (terms: string) => string;
+    empty: string;
+    reload: string;
+    mayNotChange: string;
+    mayNotApply: string;
+    failedSave: string;
+    failed: string;
+    offline: string;
+    offlineRead: string;
     module: string;
   };
   /** The sales pipeline: leads from enquiry to won (S4-PLT-37). */
@@ -7713,6 +7788,7 @@ const en: Strings = {
     offline: 'You are offline, so the products could not be loaded.',
   },
   platformSchool: {
+    applyTemplate: "Set up the board's classes, subjects and grading, and the state's holidays, now",
     add: 'Add a school',
     formTitle: 'Add a school',
     formLead: 'Opens the school with a campus, the standard roles and lists, and its principal. Everything is audited.',
@@ -8303,6 +8379,79 @@ const en: Strings = {
     failedSave: 'That did not go through. Nothing was changed.',
     failed: 'Renewals could not be read.',
     offline: 'You are offline. Nothing was sent.',
+    module: 'platform tenants',
+  },
+  templates: {
+    title: 'Board templates',
+    lead: 'What a new school starts with: per board, the classes, the subjects each takes and a grading scale; per state, its holidays. Opening a school applies its board and state. Applying only ever adds - nothing a school chose is changed.',
+    kpi: { boards: 'Boards', classes: 'Classes', subjects: 'Subjects', states: 'States with holidays' },
+    kpiNote: { edited: (n) => (n === 0 ? 'All built in, none edited' : `${n} edited by the platform`), states: (year) => `Beyond the national three, in ${year}` },
+    board: 'Board',
+    boards: { cbse: 'CBSE', icse: 'ICSE', state: 'State board', ib: 'IB', igcse: 'IGCSE', other: 'Other' },
+    editedBy: (by) => `Edited by ${by}`,
+    builtIn: 'The built-in template, not edited yet',
+    matrix: 'Classes and their subjects',
+    matrixHint: 'Tick what each class takes.',
+    classCol: 'Class',
+    removeSubject: (code) => `Remove ${code}`,
+    removeClass: (name) => `Remove ${name}`,
+    newCode: 'Code',
+    newSubject: 'Subject',
+    addSubject: 'Add subject',
+    newClass: 'Class',
+    addClass: 'Add class',
+    grading: 'Grading scale',
+    gradingName: 'Scale name',
+    band: 'Grade',
+    from: 'From %',
+    to: 'To %',
+    point: 'Grade point',
+    passes: 'Pass',
+    terms: 'Report-card terms',
+    termsNote: 'Kept with the template. Not applied to schools yet: a school has no terms of its own until the timetable arrives.',
+    removeTerm: (term) => `Remove ${term}`,
+    newTerm: 'A term',
+    addTerm: 'Add',
+    saved: 'Saved. Schools opened from now on get this template.',
+    unsaved: 'Changes not saved yet.',
+    noChanges: 'No changes.',
+    undo: 'Undo changes',
+    save: 'Save template',
+    saving: 'Saving...',
+    holidays: (year) => `State holidays, ${year}`,
+    state: 'State',
+    holidaysFailed: 'The holidays could not be read.',
+    national: 'National',
+    removeHoliday: (title) => `Remove ${title}`,
+    date: 'Date',
+    holidayTitle: 'Holiday',
+    addHoliday: 'Add holiday',
+    applyTitle: 'Apply to a school',
+    applyLead: 'See what would be added first. A class, subject, scale or closed day the school already has is kept as it is.',
+    school: 'School',
+    pickSchool: 'Choose a school',
+    noSchools: 'No schools yet',
+    nationalOnly: 'National holidays only',
+    preview: 'Preview',
+    apply: 'Apply',
+    appliedHead: 'Applied. Everything below was added.',
+    nothingToAdd: 'Nothing to add: the school already has all of it.',
+    previewHead: (campuses) => `Would add, on ${campuses} campus${campuses === 1 ? '' : 'es'}:`,
+    classesLine: (add, kept) => `${add} class${add === 1 ? '' : 'es'} to add, ${kept} already there`,
+    subjectsLine: (add, kept) => `${add} subject${add === 1 ? '' : 's'} to add, ${kept} already there`,
+    linksLine: (n) => `${n} class-and-subject pairing${n === 1 ? '' : 's'}`,
+    gradingAdd: (name) => `The ${name} as the school-wide scale`,
+    gradingKept: 'The school already has a school-wide scale this year: kept.',
+    holidaysLine: (add, kept) => `${add} holiday${add === 1 ? '' : 's'} to add, ${kept} already closed`,
+    termsNotApplied: (terms) => `Not applied: the terms (${terms}).`,
+    empty: 'No board templates.',
+    reload: 'Load again',
+    mayNotChange: 'You may read templates but not change them.',
+    mayNotApply: 'You may preview but not apply.',
+    failedSave: 'That did not go through. Nothing was changed.',
+    failed: 'The templates could not be read.',
+    offline: 'You are offline. Nothing was sent.',
+    offlineRead: 'You are offline. The templates will load when you are back.',
     module: 'platform tenants',
   },
   sales: {
@@ -13379,6 +13528,7 @@ const hi: Strings = {
     offline: 'आप ऑफ़लाइन हैं, इसलिए उत्पाद लोड नहीं हो सके।',
   },
   platformSchool: {
+    applyTemplate: 'बोर्ड की कक्षाएँ, विषय और ग्रेडिंग, और राज्य की छुट्टियाँ अभी लगाएँ',
     add: 'स्कूल जोड़ें',
     formTitle: 'स्कूल जोड़ें',
     formLead: 'स्कूल एक कैंपस, मानक भूमिकाओं और सूचियों, और उसके प्रधानाचार्य के साथ खुलता है। सब कुछ ऑडिट होता है।',
@@ -13969,6 +14119,79 @@ const hi: Strings = {
     failedSave: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
     failed: 'नवीनीकरण पढ़े नहीं जा सके।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'platform tenants',
+  },
+  templates: {
+    title: 'बोर्ड टेम्पलेट',
+    lead: 'नया स्कूल किससे शुरू करता है: हर बोर्ड के लिए कक्षाएँ, हर कक्षा के विषय और ग्रेडिंग स्केल; हर राज्य के लिए उसकी छुट्टियाँ। स्कूल खोलते समय उसका बोर्ड और राज्य लागू होते हैं। लागू करना केवल जोड़ता है - स्कूल का चुना कुछ नहीं बदलता।',
+    kpi: { boards: 'बोर्ड', classes: 'कक्षाएँ', subjects: 'विषय', states: 'छुट्टियों वाले राज्य' },
+    kpiNote: { edited: (n) => (n === 0 ? 'सभी अंतर्निहित, कोई बदला नहीं' : `${n} प्लेटफ़ॉर्म ने बदले`), states: (year) => `${year} में, तीन राष्ट्रीय छुट्टियों के अलावा` },
+    board: 'बोर्ड',
+    boards: { cbse: 'CBSE', icse: 'ICSE', state: 'राज्य बोर्ड', ib: 'IB', igcse: 'IGCSE', other: 'अन्य' },
+    editedBy: (by) => `${by} ने बदला`,
+    builtIn: 'अंतर्निहित टेम्पलेट, अभी बदला नहीं गया',
+    matrix: 'कक्षाएँ और उनके विषय',
+    matrixHint: 'हर कक्षा जो पढ़ती है उस पर निशान लगाएँ।',
+    classCol: 'कक्षा',
+    removeSubject: (code) => `${code} हटाएँ`,
+    removeClass: (name) => `${name} हटाएँ`,
+    newCode: 'कोड',
+    newSubject: 'विषय',
+    addSubject: 'विषय जोड़ें',
+    newClass: 'कक्षा',
+    addClass: 'कक्षा जोड़ें',
+    grading: 'ग्रेडिंग स्केल',
+    gradingName: 'स्केल का नाम',
+    band: 'ग्रेड',
+    from: 'से %',
+    to: 'तक %',
+    point: 'ग्रेड पॉइंट',
+    passes: 'पास',
+    terms: 'रिपोर्ट कार्ड सत्र',
+    termsNote: 'टेम्पलेट के साथ रखे गए हैं। अभी स्कूलों पर लागू नहीं: टाइमटेबल आने तक स्कूल के अपने सत्र नहीं होते।',
+    removeTerm: (term) => `${term} हटाएँ`,
+    newTerm: 'एक सत्र',
+    addTerm: 'जोड़ें',
+    saved: 'सहेजा गया। अब से खुलने वाले स्कूलों को यह टेम्पलेट मिलेगा।',
+    unsaved: 'बदलाव अभी सहेजे नहीं गए।',
+    noChanges: 'कोई बदलाव नहीं।',
+    undo: 'बदलाव वापस लें',
+    save: 'टेम्पलेट सहेजें',
+    saving: 'सहेजा जा रहा है...',
+    holidays: (year) => `राज्य की छुट्टियाँ, ${year}`,
+    state: 'राज्य',
+    holidaysFailed: 'छुट्टियाँ नहीं पढ़ी जा सकीं।',
+    national: 'राष्ट्रीय',
+    removeHoliday: (title) => `${title} हटाएँ`,
+    date: 'तारीख',
+    holidayTitle: 'छुट्टी',
+    addHoliday: 'छुट्टी जोड़ें',
+    applyTitle: 'किसी स्कूल पर लागू करें',
+    applyLead: 'पहले देखें कि क्या जुड़ेगा। स्कूल के पास पहले से मौजूद कक्षा, विषय, स्केल या बंद दिन जैसे हैं वैसे ही रहते हैं।',
+    school: 'स्कूल',
+    pickSchool: 'स्कूल चुनें',
+    noSchools: 'अभी कोई स्कूल नहीं',
+    nationalOnly: 'केवल राष्ट्रीय छुट्टियाँ',
+    preview: 'पूर्वावलोकन',
+    apply: 'लागू करें',
+    appliedHead: 'लागू हुआ। नीचे दिया सब जोड़ा गया।',
+    nothingToAdd: 'जोड़ने को कुछ नहीं: स्कूल के पास यह सब पहले से है।',
+    previewHead: (campuses) => `${campuses} कैंपस पर जुड़ेगा:`,
+    classesLine: (add, kept) => `${add} कक्षाएँ जुड़ेंगी, ${kept} पहले से हैं`,
+    subjectsLine: (add, kept) => `${add} विषय जुड़ेंगे, ${kept} पहले से हैं`,
+    linksLine: (n) => `${n} कक्षा-विषय जोड़ियाँ`,
+    gradingAdd: (name) => `${name} पूरे स्कूल का स्केल बनेगा`,
+    gradingKept: 'इस साल स्कूल का अपना स्केल पहले से है: वही रहेगा।',
+    holidaysLine: (add, kept) => `${add} छुट्टियाँ जुड़ेंगी, ${kept} पहले से बंद`,
+    termsNotApplied: (terms) => `लागू नहीं: सत्र (${terms})।`,
+    empty: 'कोई बोर्ड टेम्पलेट नहीं।',
+    reload: 'फिर से खोलें',
+    mayNotChange: 'आप टेम्पलेट पढ़ सकते हैं, बदल नहीं सकते।',
+    mayNotApply: 'आप पूर्वावलोकन देख सकते हैं, लागू नहीं कर सकते।',
+    failedSave: 'यह नहीं हो पाया। कुछ नहीं बदला।',
+    failed: 'टेम्पलेट नहीं पढ़े जा सके।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    offlineRead: 'आप ऑफ़लाइन हैं। वापस ऑनलाइन होने पर टेम्पलेट खुलेंगे।',
     module: 'platform tenants',
   },
   sales: {

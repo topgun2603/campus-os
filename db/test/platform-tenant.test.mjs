@@ -592,6 +592,41 @@ test('support times: an internal note is not a first reply', async () => {
   assert.ok(await first(), 'a reply the school reads counts');
 });
 
+// ------------------------------------------------------- board templates (S4-PLT-38)
+
+test('templates and state holidays are the platform’s: a school reads none and cannot file one', async () => {
+  const platform = await platformWithBranch();
+  const id = await school('Templated');
+  const body = JSON.stringify({ subjects: [], classes: [], grading: {}, terms: [] });
+  await db.query(
+    "INSERT INTO platform_board_template (tenant_id, branch_id, board, body, updated_by_label) VALUES ($1, $2, 'cbse', $3, 'Ops')",
+    [platform.id, platform.branch, body],
+  );
+  await db.query(
+    "INSERT INTO platform_state_holiday (tenant_id, branch_id, state_code, on_date, title, updated_by_label) VALUES ($1, $2, '33', '2027-01-15', 'Pongal', 'Ops')",
+    [platform.id, platform.branch],
+  );
+  assert.deepEqual(await asTenant(id, 'SELECT * FROM platform_board_template'), []);
+  assert.deepEqual(await asTenant(id, 'SELECT * FROM platform_state_holiday'), []);
+  assert.equal((await asTenant(platform.id, 'SELECT id FROM platform_state_holiday')).length, 1);
+  await assert.rejects(
+    db.query("INSERT INTO platform_board_template (tenant_id, branch_id, board, body, updated_by_label) VALUES ($1, $2, 'icse', '{}', 'Ops')", [platform.id, platform.branch]),
+    /platform_board_template_body_shape/,
+  );
+  await assert.rejects(
+    db.query("INSERT INTO platform_state_holiday (tenant_id, branch_id, state_code, on_date, title, updated_by_label) VALUES ($1, $2, '33', '2027-01-15', 'Again', 'Ops')", [platform.id, platform.branch]),
+    /one_a_day/,
+  );
+  await db.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') ON CONFLICT DO NOTHING", [id]);
+  await assert.rejects(
+    db.query(
+      "INSERT INTO platform_state_holiday (tenant_id, branch_id, state_code, on_date, title, updated_by_label) SELECT $1, id, '33', '2027-01-16', 'Mine', 'Head' FROM branch WHERE tenant_id = $1 LIMIT 1",
+      [id],
+    ),
+    'a holiday template is never filed in a school',
+  );
+});
+
 // ------------------------------------------------------- sales pipeline (S4-PLT-37)
 
 test('leads are the platform’s: a school reads none; trial is a school, lost says why; moves never edited', async () => {

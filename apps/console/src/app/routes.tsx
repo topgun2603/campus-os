@@ -106,6 +106,7 @@ import { RenewalsScreen, apiRenewalsSource } from '../platform/RenewalsScreen.js
 import { SalesPipelineScreen, apiLeadsSource } from '../platform/LeadsScreen.js';
 import { QuoteBuilderScreen } from '../platform/QuoteBuilderScreen.js';
 import { apiQuotesSource } from '../platform/quotes.source.js';
+import { TemplatesScreen, apiTemplatesSource } from '../platform/TemplatesScreen.js';
 import { RolloverScreen, apiRolloverSource } from '../platform/RolloverScreen.js';
 import { ImportCentreScreen, apiImportSource } from '../platform/ImportCentreScreen.js';
 import { MessagesScreen, apiMessagesSource } from '../platform/MessagesScreen.js';
@@ -1233,6 +1234,18 @@ const quotesRoute = createRoute({
   ),
 });
 
+// Board templates and state holidays (S4-PLT-38).
+const templatesSource = apiTemplatesSource(api);
+const templatesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/templates',
+  component: () => (
+    <Gated path="/platform/templates">
+      <TemplatesScreen source={templatesSource} />
+    </Gated>
+  ),
+});
+
 // Every school moving to the next academic year (S4-PLT-28).
 const rolloverSource = apiRolloverSource(api);
 const rolloverRoute = createRoute({
@@ -1624,6 +1637,7 @@ export const routeTree = rootRoute.addChildren([
   renewalsRoute,
   leadsRoute,
   quotesRoute,
+  templatesRoute,
   onboardingRoute,
   appVersionsRoute,
   schoolRequestsRoute,
