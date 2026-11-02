@@ -13,6 +13,7 @@ import {
 import { RequirePermission } from '../authz/permission.decorator';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
 import { AdoptionOverview, AdoptionService, SchoolAdoption } from './adoption.service';
+import { ModuleUsageOverview } from './module-usage';
 import { ResetSandbox, SandboxReset, SandboxService } from './sandbox.service';
 import {
   AddSupportNote,
@@ -313,6 +314,21 @@ export class PlatformHealthController {
   @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_tenants.' })
   overview(): Promise<AdoptionOverview> {
     return this.adoption.overview();
+  }
+
+  @Get('adoption/modules')
+  @RequirePlatformPermission({ module: 'platform_tenants', level: 'R' })
+  @ApiOperation({
+    operationId: 'getModuleUsage',
+    summary: 'Per school and plug-in module: actions, people and active days over 30 days; unused and daily flagged',
+    description:
+      'Counted from each school’s own audit trail and sign-ins (S4-PLT-40). A module held with no action in 30 ' +
+      'days is flagged unused; one active on 20 or more of the days, daily.',
+  })
+  @ApiOkResponse({ type: ModuleUsageOverview })
+  @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_tenants.' })
+  moduleUsage(): Promise<ModuleUsageOverview> {
+    return this.adoption.moduleUsage();
   }
 
   @Get('tenants/:id/adoption')

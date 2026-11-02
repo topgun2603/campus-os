@@ -17,6 +17,8 @@ export type SavedReply = components['schemas']['SavedReply'];
 export type AdoptionOverview = components['schemas']['AdoptionOverview'];
 export type SchoolAdoption = components['schemas']['SchoolAdoption'];
 export type AdoptionComponent = components['schemas']['AdoptionComponent'];
+export type ModuleUsageOverview = components['schemas']['ModuleUsageOverview'];
+export type SchoolModuleUsage = components['schemas']['SchoolModuleUsage'];
 export type SandboxReset = components['schemas']['SandboxReset'];
 
 export type TicketStatus = TicketSummary['status'];
@@ -51,6 +53,8 @@ export interface PlatformSupportSource {
 
 export interface AdoptionSource {
   overview(): Promise<AdoptionOverview>;
+  /** Module usage per school (S4-PLT-40). Absent, the screen shows adoption health alone. */
+  moduleUsage?(): Promise<ModuleUsageOverview>;
   reset(schoolId: string, confirm: string): Promise<SandboxReset>;
 }
 
@@ -177,6 +181,9 @@ export function apiAdoptionSource(client: ApiClient): AdoptionSource {
   return {
     async overview() {
       return unwrap(await reach(() => client.GET('/v1/platform/adoption')));
+    },
+    async moduleUsage() {
+      return unwrap(await reach(() => client.GET('/v1/platform/adoption/modules')));
     },
     async reset(schoolId, confirm) {
       return unwrap(

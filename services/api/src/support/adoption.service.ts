@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
+import { ModuleUsageOverview, readModuleUsage, type SchoolModuleUsage, USAGE_BASIS, USAGE_WINDOW_DAYS } from './module-usage';
 
 /** The window every component looks back over. */
 export const ADOPTION_WINDOW_DAYS = 30;
@@ -131,6 +132,32 @@ export class AdoptionService {
     });
     if (!found || found.kind !== 'school') throw new NotFoundException('No such school.');
     return this.measure(schoolId, found.slug, found.name);
+  }
+
+  /**
+   * Module usage per school (S4-PLT-40): each school read inside its own
+   * transaction, a few at a time, as the scores above are.
+   */
+  async moduleUsage(): Promise<ModuleUsageOverview> {
+    const schools = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ id: string; name: string }>('SELECT id, name FROM app_platform_school_roster()');
+      return rows;
+    });
+    const items: SchoolModuleUsage[] = [];
+    for (let i = 0; i < schools.length; i += CONCURRENCY) {
+      const batch = schools.slice(i, i + CONCURRENCY);
+      items.push(...(await Promise.all(batch.map((s) => this.db.withTenant(s.id, (client) => readModuleUsage(client, s.id, s.name))))));
+    }
+    const unusedOf = (s: SchoolModuleUsage) => s.modules.filter((m) => m.flag === 'unused').length;
+    items.sort((a, b) => unusedOf(b) - unusedOf(a) || a.schoolName.localeCompare(b.schoolName));
+    return {
+      windowDays: USAGE_WINDOW_DAYS,
+      asOf: new Date().toISOString(),
+      basis: USAGE_BASIS,
+      unused: items.reduce((n, s) => n + unusedOf(s), 0),
+      daily: items.reduce((n, s) => n + s.modules.filter((m) => m.flag === 'daily').length, 0),
+      items,
+    };
   }
 
   private measure(schoolId: string, slug: string, name: string): Promise<SchoolAdoption> {

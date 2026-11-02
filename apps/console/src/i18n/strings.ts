@@ -474,6 +474,38 @@ export interface QuotesStrings {
   };
 }
 
+/** Module usage per school, under adoption health (S4-PLT-40). */
+export interface ModuleUsageStrings {
+  title: string;
+  lead: string;
+  module: string;
+  statUnused: string;
+  statUnusedNote: string;
+  statDaily: string;
+  statDailyNote: string;
+  statSchools: string;
+  filterLabel: string;
+  filterAll: string;
+  filterUnused: string;
+  filterDaily: string;
+  search: string;
+  noMatch: string;
+  signIns: (signedIn: number, accounts: number) => string;
+  notHeld: (n: number) => string;
+  unusedCount: (n: number) => string;
+  allInUse: string;
+  flagUnused: string;
+  flagDaily: string;
+  actions: string;
+  weekly: (n: number) => string;
+  days: (active: number, window: number, last: string) => string;
+  never: (window: number) => string;
+  offline: string;
+  failed: string;
+  emptyWhat: string;
+  emptyAction: string;
+}
+
 export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -1249,6 +1281,8 @@ export interface Strings {
   moduleTiles: ModuleTilesStrings;
   /** The quote builder (S4-PLT-36). */
   quotes: QuotesStrings;
+  /** Module usage per school (S4-PLT-40). */
+  moduleUsage: ModuleUsageStrings;
   brands: BrandsStrings;
   /** Reviews and doubts, moderated by the platform (S4-WEB-23). */
   community: CommunityModerationStrings;
@@ -6254,6 +6288,36 @@ const en: Strings = {
     saveFailed: 'That did not go through. Nothing was saved; try again.',
     emptyWhat: 'No white-label brands yet',
     emptyAction: 'Create the first brand',
+  },
+  moduleUsage: {
+    title: 'Module usage',
+    lead: 'Which modules each school uses, and which it holds but has not touched. Counted from each school’s own audit trail.',
+    module: 'Schools and plans (platform)',
+    statUnused: 'Held, unused 30 days',
+    statUnusedNote: 'An upsell or a churn sign',
+    statDaily: 'Used daily',
+    statDailyNote: 'Active on 20 or more of 30 days',
+    statSchools: 'Schools measured',
+    filterLabel: 'Show',
+    filterAll: 'All schools',
+    filterUnused: 'With an unused module',
+    filterDaily: 'With a daily module',
+    search: 'Find a school',
+    noMatch: 'No school matches.',
+    signIns: (signedIn, accounts) => `${signedIn} of ${accounts} accounts signed in, last 30 days`,
+    notHeld: (n) => (n === 1 ? '1 module not held' : `${n} modules not held`),
+    unusedCount: (n) => (n === 1 ? '1 unused module' : `${n} unused modules`),
+    allInUse: 'Every module in use',
+    flagUnused: 'Unused',
+    flagDaily: 'Daily',
+    actions: 'actions',
+    weekly: (n) => (n === 1 ? '1 person this week' : `${n} people this week`),
+    days: (active, window, last) => `Active ${active} of ${window} days · last ${last}`,
+    never: (window) => `Nothing in ${window} days`,
+    offline: 'You are offline, so module usage could not be loaded.',
+    failed: 'Module usage could not be loaded.',
+    emptyWhat: 'No schools yet, so no usage to show.',
+    emptyAction: 'Open a school and it appears here.',
   },
   quotes: {
     title: 'Quote builder',
@@ -11910,6 +11974,36 @@ const hi: Strings = {
     saveFailed: 'यह नहीं हो सका। कुछ नहीं सहेजा गया; फिर कोशिश करें।',
     emptyWhat: 'अभी कोई व्हाइट-लेबल ब्रांड नहीं',
     emptyAction: 'पहला ब्रांड बनाएँ',
+  },
+  moduleUsage: {
+    title: 'मॉड्यूल उपयोग',
+    lead: 'हर स्कूल कौन-से मॉड्यूल इस्तेमाल करता है, और कौन-से उसके पास हैं पर छुए नहीं गए। हर स्कूल के अपने ऑडिट ट्रेल से गिना गया।',
+    module: 'स्कूल और प्लान (प्लेटफ़ॉर्म)',
+    statUnused: 'पास हैं, 30 दिन से अप्रयुक्त',
+    statUnusedNote: 'अपसेल या छोड़ने का संकेत',
+    statDaily: 'रोज़ इस्तेमाल',
+    statDailyNote: '30 में से 20 या अधिक दिन सक्रिय',
+    statSchools: 'मापे गए स्कूल',
+    filterLabel: 'दिखाएँ',
+    filterAll: 'सभी स्कूल',
+    filterUnused: 'अप्रयुक्त मॉड्यूल वाले',
+    filterDaily: 'रोज़ इस्तेमाल वाले',
+    search: 'स्कूल खोजें',
+    noMatch: 'कोई स्कूल मेल नहीं खाता।',
+    signIns: (signedIn, accounts) => `पिछले 30 दिन में ${accounts} में से ${signedIn} खातों ने साइन इन किया`,
+    notHeld: (n) => `${n} मॉड्यूल पास नहीं`,
+    unusedCount: (n) => `${n} अप्रयुक्त मॉड्यूल`,
+    allInUse: 'हर मॉड्यूल इस्तेमाल में',
+    flagUnused: 'अप्रयुक्त',
+    flagDaily: 'रोज़',
+    actions: 'कार्य',
+    weekly: (n) => `इस सप्ताह ${n} लोग`,
+    days: (active, window, last) => `${window} में से ${active} दिन सक्रिय · आखिरी ${last}`,
+    never: (window) => `${window} दिन में कुछ नहीं`,
+    offline: 'आप ऑफ़लाइन हैं, इसलिए मॉड्यूल उपयोग लोड नहीं हुआ।',
+    failed: 'मॉड्यूल उपयोग लोड नहीं हुआ।',
+    emptyWhat: 'अभी कोई स्कूल नहीं, इसलिए दिखाने को उपयोग नहीं।',
+    emptyAction: 'एक स्कूल खोलें, वह यहाँ दिखेगा।',
   },
   quotes: {
     title: 'कोटेशन बनाएँ',
