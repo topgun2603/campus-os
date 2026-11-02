@@ -63,6 +63,40 @@ export class AssignSupportTicket {
   assigneeId?: string;
 }
 
+/** The desk's actions beyond reply and close (S4-PLT-35). */
+export class AddSupportNote {
+  @ApiProperty({ minLength: 1, maxLength: 5000, description: 'Seen by operators only.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(5000)
+  body!: string;
+}
+
+export class SetSupportPriority {
+  @ApiProperty({ enum: ['low', 'normal', 'urgent'] }) @IsIn(['low', 'normal', 'urgent']) priority!: 'low' | 'normal' | 'urgent';
+}
+
+export class ReopenSupportTicket {
+  @ApiProperty({ minLength: 8, maxLength: 1000, description: 'Why it is open again; kept as an internal note.' })
+  @IsString()
+  @MinLength(8)
+  @MaxLength(1000)
+  reason!: string;
+}
+
+export class SavedReply {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty() body!: string;
+  @ApiProperty() updatedBy!: string;
+  @ApiProperty({ format: 'date-time' }) updatedAt!: string;
+}
+
+export class SaveReply {
+  @ApiProperty({ maxLength: 80 }) @IsString() @MinLength(2) @MaxLength(80) title!: string;
+  @ApiProperty({ maxLength: 5000 }) @IsString() @MinLength(2) @MaxLength(5000) body!: string;
+}
+
 export class CloseSupportTicket {
   @ApiPropertyOptional({ maxLength: 5000, description: 'Added to the thread as the last message when given.' })
   @IsOptional()
@@ -86,6 +120,9 @@ export class SupportTicketMessage {
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
+
+  @ApiProperty({ description: 'An operator-only note: never shown to the school (S4-PLT-35).' })
+  internal!: boolean;
 }
 
 /** A ticket as a list shows it: no thread. */

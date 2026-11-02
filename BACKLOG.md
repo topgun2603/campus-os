@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 209 items, 483 engineer-days
+Weeks 15-22 - 210 items, 485 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -560,6 +560,7 @@ Weeks 15-22 - 209 items, 483 engineer-days
 | `S4-PLT-32` | PLT | 2 | Overdue follow-up: reminders on overdue platform invoices, by hand or on a schedule, and a suspension proposed after N days that a person must confirm | S4-PLT-21 |
 | `S4-PLT-33` | PLT | 2 | Support response times: first reply and resolution against targets per priority, breaches open now, per operator, and the school's satisfaction rating on a closed ticket | S4-PLT-14 |
 | `S4-PLT-34` | PLT | 1 | Import centre: guide and templates first, required columns marked, the template built from the school's own campuses and classes, and refusals that name what exists | S4-PLT-29 |
+| `S4-PLT-35` | PLT | 2 | Support desk actions: change priority, mark waiting on the school, reopen with a reason, assign to any operator, internal notes, saved replies, and late tickets flagged | S4-PLT-33 |
 | `S4-WEB-46` | WEB | 2 | Promote a class: move a whole class's children into next year's sections at once, holding back the ones the school chooses | S4-PLT-28 |
 | `S4-WEB-47` | WEB | 1 | Support desk: the row button reads View, not Open, and the desk's buttons carry icons | S4-PLT-33 |
 | `S4-WEB-48` | WEB | 1 | Support desk and data requests as paged, filtered tables; data requests explained; one shared pager and search | S4-PLT-20, S4-WEB-47 |

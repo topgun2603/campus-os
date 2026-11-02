@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -15,8 +15,13 @@ import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/
 import { AdoptionOverview, AdoptionService, SchoolAdoption } from './adoption.service';
 import { ResetSandbox, SandboxReset, SandboxService } from './sandbox.service';
 import {
+  AddSupportNote,
   AssignSupportTicket,
   CloseSupportTicket,
+  ReopenSupportTicket,
+  SavedReply,
+  SaveReply,
+  SetSupportPriority,
   PlatformSupportTicket,
   RaiseSupportTicket,
   RateSupportTicket,
@@ -168,6 +173,95 @@ export class PlatformSupportController {
     @Body() body: ReplyToSupportTicket,
   ): Promise<PlatformSupportTicket> {
     return this.support.replyAsOperator(schoolId, id, body);
+  }
+
+  // ------------------------------------------------- more desk actions (S4-PLT-35)
+
+  @Post('schools/:schoolId/tickets/:id/notes')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePlatformPermission({ module: 'platform_support', level: 'W' })
+  @ApiOperation({ operationId: 'addSupportNote', summary: 'An internal note on a ticket: operators read it, the school never does. Audited.' })
+  @ApiCreatedResponse({ type: PlatformSupportTicket })
+  note(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AddSupportNote,
+  ): Promise<PlatformSupportTicket> {
+    return this.support.note(schoolId, id, body);
+  }
+
+  @Put('schools/:schoolId/tickets/:id/priority')
+  @RequirePlatformPermission({ module: 'platform_support', level: 'W' })
+  @ApiOperation({ operationId: 'setSupportPriority', summary: 'Change a ticket’s priority. Audited.' })
+  @ApiOkResponse({ type: PlatformSupportTicket })
+  @ApiConflictResponse({ description: 'The ticket is closed.' })
+  setPriority(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SetSupportPriority,
+  ): Promise<PlatformSupportTicket> {
+    return this.support.setPriority(schoolId, id, body);
+  }
+
+  @Post('schools/:schoolId/tickets/:id/waiting')
+  @HttpCode(HttpStatus.OK)
+  @RequirePlatformPermission({ module: 'platform_support', level: 'W' })
+  @ApiOperation({ operationId: 'markSupportWaiting', summary: 'The ticket waits on the school, without a reply. Audited.' })
+  @ApiOkResponse({ type: PlatformSupportTicket })
+  @ApiConflictResponse({ description: 'The ticket is closed.' })
+  waiting(@Param('schoolId', ParseUUIDPipe) schoolId: string, @Param('id', ParseUUIDPipe) id: string): Promise<PlatformSupportTicket> {
+    return this.support.waitOnSchool(schoolId, id);
+  }
+
+  @Post('schools/:schoolId/tickets/:id/reopen')
+  @HttpCode(HttpStatus.OK)
+  @RequirePlatformPermission({ module: 'platform_support', level: 'A' })
+  @ApiOperation({
+    operationId: 'reopenSupportTicket',
+    summary: 'Open a closed ticket again, saying why',
+    description: 'The reason is kept as an internal note; a rating given to the unfinished help is cleared. Audited.',
+  })
+  @ApiOkResponse({ type: PlatformSupportTicket })
+  @ApiConflictResponse({ description: 'The ticket is not closed.' })
+  reopen(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReopenSupportTicket,
+  ): Promise<PlatformSupportTicket> {
+    return this.support.reopen(schoolId, id, body);
+  }
+
+  @Get('replies')
+  @RequirePlatformPermission({ module: 'platform_support', level: 'R' })
+  @ApiOperation({ operationId: 'listSavedReplies', summary: 'The desk’s saved replies' })
+  @ApiOkResponse({ type: [SavedReply] })
+  replies(): Promise<SavedReply[]> {
+    return this.support.replies();
+  }
+
+  @Post('replies')
+  @HttpCode(HttpStatus.OK)
+  @RequirePlatformPermission({ module: 'platform_support', level: 'W' })
+  @ApiOperation({ operationId: 'createSavedReply', summary: 'Save a reply for the desk to reuse. Audited.' })
+  @ApiOkResponse({ type: [SavedReply] })
+  createReply(@Body() body: SaveReply): Promise<SavedReply[]> {
+    return this.support.saveReply(null, body);
+  }
+
+  @Put('replies/:replyId')
+  @RequirePlatformPermission({ module: 'platform_support', level: 'W' })
+  @ApiOperation({ operationId: 'updateSavedReply', summary: 'Change a saved reply. Audited.' })
+  @ApiOkResponse({ type: [SavedReply] })
+  updateReply(@Param('replyId', ParseUUIDPipe) replyId: string, @Body() body: SaveReply): Promise<SavedReply[]> {
+    return this.support.saveReply(replyId, body);
+  }
+
+  @Delete('replies/:replyId')
+  @RequirePlatformPermission({ module: 'platform_support', level: 'W' })
+  @ApiOperation({ operationId: 'deleteSavedReply', summary: 'Delete a saved reply. Audited.' })
+  @ApiOkResponse({ type: [SavedReply] })
+  deleteReply(@Param('replyId', ParseUUIDPipe) replyId: string): Promise<SavedReply[]> {
+    return this.support.deleteReply(replyId);
   }
 
   @Post('schools/:schoolId/tickets/:id/close')

@@ -709,3 +709,88 @@ test('adoption: the weakest signal and what to do; band tiles and search narrow 
   await m.unmount();
 });
 
+// ------------------------------------------------------------- desk actions (S4-PLT-35)
+
+function fullDesk(over = {}) {
+  const { source, calls } = fakeDesk(over);
+  const platform = (o = {}) => ({ ...ticket(), schoolId: 'sch-1', schoolName: 'Greenwood Public', ...o });
+  Object.assign(calls, { note: [], priority: [], waiting: [], reopen: [], assignTo: [], saveReply: [], deleteReply: [] });
+  let saved = [{ id: 'r-1', title: 'Add a section', body: 'Go to Settings > Academic year.', updatedBy: 'Ops', updatedAt: '2026-11-02T00:00:00.000Z' }];
+  Object.assign(source, {
+    note: async (s, id, body) => (calls.note.push([id, body]), platform({ messages: [message(), message({ id: 'm-9', side: 'operator', body, internal: true })] })),
+    setPriority: async (s, id, p) => (calls.priority.push([id, p]), platform({ priority: p })),
+    waiting: async (s, id) => (calls.waiting.push(id), platform({ status: 'waiting_on_school' })),
+    reopen: async (s, id, reason) => (calls.reopen.push([id, reason]), platform({ status: 'open' })),
+    assignTo: async (s, id, who) => (calls.assignTo.push([id, who]), platform({ status: 'in_progress', assignedTo: 'Meena (platform)' })),
+    operators: async () => [{ id: 'op-2', name: 'Meena' }],
+    replies: async () => saved,
+    saveReply: async (id, title, body) => (calls.saveReply.push([id, title, body]), (saved = [...saved, { id: 'r-2', title, body, updatedBy: 'Ops', updatedAt: '2026-11-02T00:00:00.000Z' }])),
+    deleteReply: async (id) => (calls.deleteReply.push(id), (saved = saved.filter((r) => r.id !== id))),
+    late: async () => [{ ticketId: 'tk-1', breach: 'no_reply', minutesOver: 140 }],
+  });
+  return { source, calls };
+}
+
+test('desk: an internal note, priority, waiting on the school, and a saved reply put into the reply box', async () => {
+  const { source, calls } = fullDesk();
+  const m = await mount(h(SupportDeskScreen, { source }));
+  await settle();
+  await click(m.q('[data-part="open"]'));
+  await settle();
+  await type(m.q('[data-field="reply"]'), 'Checked their fee head; label cached.');
+  await click(m.q('[data-part="add-note"]'));
+  await settle();
+  assert.deepEqual(calls.note, [['tk-1', 'Checked their fee head; label cached.']]);
+  assert.ok(m.q('[data-internal="true"]'), 'the note is marked internal in the thread');
+  assert.match(m.q('[data-internal="true"]').textContent, /school does not see this/);
+  assert.equal(calls.reply.length, 0, 'a note is not a reply');
+  await click(m.q('[data-set-priority="low"]'));
+  await settle();
+  assert.deepEqual(calls.priority, [['tk-1', 'low']]);
+  await click(m.q('[data-part="waiting"]'));
+  await settle();
+  assert.deepEqual(calls.waiting, ['tk-1']);
+  await m.unmount();
+});
+
+test('desk: a closed ticket is reopened only with a reason', async () => {
+  const { source, calls } = fullDesk({ get: () => ({ ...ticket({ status: 'closed', closedAt: '2026-10-28T10:00:00.000Z', closedBy: 'Ops' }), schoolId: 'sch-1', schoolName: 'Greenwood Public' }) });
+  const m = await mount(h(SupportDeskScreen, { source }));
+  await click(m.q('[data-part="open"]'));
+  await settle();
+  await click(m.q('[data-part="reopen"]'));
+  assert.match(m.q('[data-part="refused"]').textContent, /Say why/);
+  assert.equal(calls.reopen.length, 0);
+  await type(m.q('[data-field="reopen-reason"]'), 'Receipts wrong again after the fix');
+  await click(m.q('[data-part="reopen"]'));
+  await settle();
+  assert.deepEqual(calls.reopen, [['tk-1', 'Receipts wrong again after the fix']]);
+  await m.unmount();
+});
+
+test('desk: a late ticket is flagged and the late-only filter keeps it; saved replies are added and deleted', async () => {
+  const items = [queued(), queued({ id: 'tk-2', number: 2, subject: 'Fine one' })];
+  const { source, calls } = fullDesk({ queue: async () => ({ items, counts: { open: 2, inProgress: 0, waitingOnSchool: 0, closed: 0 } }) });
+  const m = await mount(h(SupportDeskScreen, { source }));
+  await settle();
+  assert.match(m.q('[data-ticket="tk-1"] [data-part="late"]').textContent, /Late · 2 h/);
+  assert.equal(m.q('[data-ticket="tk-2"] [data-part="late"]'), null);
+  await click(m.q('[data-part="late-only"]'));
+  assert.deepEqual(m.all('[data-ticket]').map((r) => r.getAttribute('data-ticket')), ['tk-1']);
+
+  await click(m.q('[data-part="toggle-replies"]'));
+  await settle();
+  assert.ok(m.q('[data-reply="r-1"]'));
+  await click(m.q('[data-part="new-reply"]'));
+  await type(m.q('[data-field="reply-title"]'), 'Receipt reprint');
+  await type(m.q('[data-field="reply-body"]'), 'Open Fees > Receipts and press Reprint.');
+  await click(m.q('[data-part="save-reply"]'));
+  await settle();
+  assert.deepEqual(calls.saveReply, [[null, 'Receipt reprint', 'Open Fees > Receipts and press Reprint.']]);
+  assert.ok(m.q('[data-reply="r-2"]'));
+  await click(m.q('[data-reply="r-1"] [data-part="delete-reply"]'));
+  await settle();
+  assert.deepEqual(calls.deleteReply, ['r-1']);
+  await m.unmount();
+});
+

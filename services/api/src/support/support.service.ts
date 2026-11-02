@@ -10,7 +10,13 @@ import { PermissionService } from '../authz/permission.service';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
+import type { AuditRecorder } from '../database/audit';
 import type {
+  AddSupportNote,
+  ReopenSupportTicket,
+  SavedReply,
+  SaveReply,
+  SetSupportPriority,
   AssignSupportTicket,
   CloseSupportTicket,
   PlatformSupportTicket,
@@ -53,6 +59,7 @@ interface MessageRow {
   author_label: string;
   body: string;
   created_at: Date;
+  internal: boolean;
 }
 
 interface QueueRow {
@@ -209,7 +216,7 @@ export class SupportService {
   async ticketOf(schoolId: string, ticketId: string): Promise<PlatformSupportTicket> {
     return this.db.withTenant(schoolId, async (client) => {
       const schoolName = await requireSchool(client);
-      return { ...(await readTicket(client, ticketId)), schoolId, schoolName };
+      return { ...(await readTicket(client, ticketId, true)), schoolId, schoolName };
     });
   }
 
@@ -272,6 +279,129 @@ export class SupportService {
       },
     );
     return this.ticketOf(schoolId, ticketId);
+  }
+
+  // ------------------------------------------------- more desk actions (S4-PLT-35)
+
+  /** One change to a ticket inside its school, as the operator, audited there. */
+  private async onTicket(
+    schoolId: string,
+    ticketId: string,
+    change: (client: PoolClient, audit: AuditRecorder, before: TicketRow, me: { userId: string; label: string }) => Promise<void>,
+  ): Promise<PlatformSupportTicket> {
+    const me = caller(' (platform)');
+    await this.db.mutateAsTenant({ tenantId: schoolId, actorLabel: me.label, requestId: currentRequestId() }, async (client, audit) => {
+      await requireSchool(client);
+      await change(client, audit, await lockTicket(client, ticketId), me);
+    });
+    return this.ticketOf(schoolId, ticketId);
+  }
+
+  /** A note for the operators only: the school never reads it. */
+  note(schoolId: string, ticketId: string, body: AddSupportNote): Promise<PlatformSupportTicket> {
+    return this.onTicket(schoolId, ticketId, async (client, audit, before, me) => {
+      await insertMessage(client, ticketId, 'operator', me, body.body, true);
+      audit({ action: 'support.ticket_noted', entityType: ENTITY, entityId: ticketId, summary: `Added an internal note to support ticket #${before.number}` });
+    });
+  }
+
+  setPriority(schoolId: string, ticketId: string, body: SetSupportPriority): Promise<PlatformSupportTicket> {
+    return this.onTicket(schoolId, ticketId, async (client, audit, before) => {
+      if (before.status === 'closed') throw closedConflict();
+      if (before.priority === body.priority) return void audit({ action: 'support.ticket_priority_kept', entityType: ENTITY, entityId: ticketId, summary: `Support ticket #${before.number} already ${body.priority}` });
+      await client.query('UPDATE support_ticket SET priority = $2 WHERE id = $1', [ticketId, body.priority]);
+      audit({
+        action: 'support.ticket_priority_set',
+        entityType: ENTITY,
+        entityId: ticketId,
+        summary: `Support ticket #${before.number}: priority ${before.priority} to ${body.priority}`,
+        before: { priority: before.priority },
+        after: { priority: body.priority },
+      });
+    });
+  }
+
+  /** The ball is with the school: waiting for them to answer or try something. */
+  waitOnSchool(schoolId: string, ticketId: string): Promise<PlatformSupportTicket> {
+    return this.onTicket(schoolId, ticketId, async (client, audit, before) => {
+      if (before.status === 'closed') throw closedConflict();
+      await client.query("UPDATE support_ticket SET status = 'waiting_on_school', last_activity_at = now() WHERE id = $1", [ticketId]);
+      audit({
+        action: 'support.ticket_waiting',
+        entityType: ENTITY,
+        entityId: ticketId,
+        summary: `Support ticket #${before.number} is waiting on the school`,
+        before: { status: before.status },
+        after: { status: 'waiting_on_school' },
+      });
+    });
+  }
+
+  /**
+   * Open again, with the reason kept as an internal note. A rating given to
+   * help that turned out not to be finished is cleared: it rated the wrong
+   * ending.
+   */
+  reopen(schoolId: string, ticketId: string, body: ReopenSupportTicket): Promise<PlatformSupportTicket> {
+    return this.onTicket(schoolId, ticketId, async (client, audit, before, me) => {
+      if (before.status !== 'closed') throw new ConflictException('Only a closed ticket is reopened.');
+      const status: TicketStatus = before.assigned_to ? 'in_progress' : 'open';
+      await client.query(
+        `UPDATE support_ticket SET status = $2, closed_at = NULL, closed_by_label = NULL,
+                rating = NULL, rating_comment = NULL, rated_at = NULL, last_activity_at = now()
+          WHERE id = $1`,
+        [ticketId, status],
+      );
+      await insertMessage(client, ticketId, 'operator', me, `Reopened: ${body.reason.trim()}`, true);
+      audit({
+        action: 'support.ticket_reopened',
+        entityType: ENTITY,
+        entityId: ticketId,
+        summary: `Reopened support ticket #${before.number}: ${body.reason.trim()}`,
+        before: { status: 'closed', rating: before.rating ?? null },
+        after: { status },
+      });
+    });
+  }
+
+  async replies(): Promise<SavedReply[]> {
+    return this.db.withCurrentTenant(async (client) =>
+      (
+        await client.query<{ id: string; title: string; body: string; updated_by_label: string; updated_at: Date }>(
+          'SELECT id, title, body, updated_by_label, updated_at FROM platform_support_reply ORDER BY title',
+        )
+      ).rows.map((r) => ({ id: r.id, title: r.title, body: r.body, updatedBy: r.updated_by_label, updatedAt: r.updated_at.toISOString() })),
+    );
+  }
+
+  async saveReply(id: string | null, body: SaveReply): Promise<SavedReply[]> {
+    const me = caller(' (platform)');
+    await this.db.mutate(async (client, audit) => {
+      if (id) {
+        const { rowCount } = await client.query('UPDATE platform_support_reply SET title = $2, body = $3, updated_by_label = $4 WHERE id = $1', [
+          id, body.title.trim(), body.body.trim(), me.label,
+        ]);
+        if (!rowCount) throw new NotFoundException('No such saved reply.');
+      } else {
+        await client.query(
+          `INSERT INTO platform_support_reply (tenant_id, branch_id, title, body, updated_by_label)
+           SELECT app_current_tenant_id(), b.id, $1, $2, $3
+             FROM branch b WHERE b.tenant_id = app_current_tenant_id() ORDER BY b.created_at, b.id LIMIT 1`,
+          [body.title.trim(), body.body.trim(), me.label],
+        );
+      }
+      audit({ action: id ? 'support.reply_edited' : 'support.reply_saved', entityType: 'platform_support_reply', ...(id ? { entityId: id } : {}), summary: `Saved reply: ${body.title.trim()}` });
+    });
+    return this.replies();
+  }
+
+  async deleteReply(id: string): Promise<SavedReply[]> {
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ title: string }>('DELETE FROM platform_support_reply WHERE id = $1 RETURNING title', [id]);
+      if (!rows[0]) throw new NotFoundException('No such saved reply.');
+      audit({ action: 'support.reply_deleted', entityType: 'platform_support_reply', entityId: id, summary: `Deleted the saved reply: ${rows[0].title}` });
+    });
+    return this.replies();
   }
 
   async close(schoolId: string, ticketId: string, body: CloseSupportTicket): Promise<PlatformSupportTicket> {
@@ -367,15 +497,20 @@ async function lockTicket(client: PoolClient, ticketId: string): Promise<TicketR
   return rows[0];
 }
 
-async function readTicket(client: PoolClient, ticketId: string): Promise<SupportTicket> {
+/**
+ * A ticket and its thread. `withInternal` only for the platform: a school's
+ * read never carries an operator's internal note (S4-PLT-35).
+ */
+async function readTicket(client: PoolClient, ticketId: string, withInternal = false): Promise<SupportTicket> {
   const { rows } = await client.query<TicketRow>(`SELECT ${TICKET_COLUMNS} FROM support_ticket WHERE id = $1`, [
     ticketId,
   ]);
   const row = rows[0];
   if (!row) throw new NotFoundException('No such ticket.');
   const { rows: messages } = await client.query<MessageRow>(
-    'SELECT id, side, author_label, body, created_at FROM support_message WHERE ticket_id = $1 ORDER BY created_at, id',
-    [ticketId],
+    `SELECT id, side, author_label, body, created_at, internal FROM support_message
+      WHERE ticket_id = $1 AND ($2 OR NOT internal) ORDER BY created_at, id`,
+    [ticketId, withInternal],
   );
   return {
     ...toSummary(row),
@@ -393,11 +528,12 @@ async function insertMessage(
   side: 'school' | 'operator',
   author: { userId: string; label: string },
   body: string,
+  internal = false,
 ): Promise<void> {
   await client.query(
-    `INSERT INTO support_message (tenant_id, ticket_id, side, author_id, author_label, body)
-     VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5)`,
-    [ticketId, side, author.userId, author.label, body.trim()],
+    `INSERT INTO support_message (tenant_id, ticket_id, side, author_id, author_label, body, internal)
+     VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)`,
+    [ticketId, side, author.userId, author.label, body.trim(), internal],
   );
 }
 
@@ -423,6 +559,7 @@ function toMessage(row: MessageRow): SupportTicketMessage {
     author: row.author_label,
     body: row.body,
     createdAt: row.created_at.toISOString(),
+    internal: row.internal,
   };
 }
 

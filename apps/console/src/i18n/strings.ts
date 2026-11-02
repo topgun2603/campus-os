@@ -1421,6 +1421,35 @@ export interface Strings {
   };
   /** The platform's support desk (S4-PLT-02). */
   supportDesk: {
+    /** Desk actions (S4-PLT-35). */
+    priorityLabel: string;
+    internalTag: string;
+    addNote: string;
+    noteAdded: string;
+    savedReplies: string;
+    noSavedReplies: string;
+    manageReplies: string;
+    repliesTitle: string;
+    repliesLead: string;
+    replyTitle: string;
+    replyBody: string;
+    newReply: string;
+    saveReply: string;
+    editReply: string;
+    deleteReply: string;
+    assignTo: string;
+    assignedTo: (name: string) => string;
+    markWaiting: string;
+    markedWaiting: string;
+    reopen: string;
+    reopenReason: string;
+    reopenNeedsReason: string;
+    reopened: string;
+    priorityChanged: string;
+    late: string;
+    lateNoReply: (over: string) => string;
+    lateUnresolved: (over: string) => string;
+    lateOnly: string;
     /** The desk's list: search, filters and pages (S4-WEB-48). */
     listSearch: string;
     priorityAll: string;
@@ -6343,6 +6372,34 @@ const en: Strings = {
     threadFailed: 'This ticket could not be loaded.',
   },
   supportDesk: {
+    priorityLabel: 'Priority',
+    internalTag: 'Internal note - the school does not see this',
+    addNote: 'Add as internal note',
+    noteAdded: 'Internal note added.',
+    savedReplies: 'Insert a saved reply',
+    noSavedReplies: 'No saved replies yet.',
+    manageReplies: 'Saved replies',
+    repliesTitle: 'Saved replies',
+    repliesLead: 'Answers the desk gives often. Insert one into a reply, change it if needed, then send.',
+    replyTitle: 'Title',
+    replyBody: 'Reply',
+    newReply: 'New saved reply',
+    saveReply: 'Save',
+    editReply: 'Edit',
+    deleteReply: 'Delete',
+    assignTo: 'Assign to...',
+    assignedTo: (name) => `Assigned to ${name}.`,
+    markWaiting: 'Waiting on school',
+    markedWaiting: 'Marked as waiting on the school.',
+    reopen: 'Reopen',
+    reopenReason: 'Why it is open again (kept as an internal note)',
+    reopenNeedsReason: 'Say why, in a sentence.',
+    reopened: 'Reopened.',
+    priorityChanged: 'Priority changed.',
+    late: 'Late',
+    lateNoReply: (over) => `No reply, ${over} over target`,
+    lateUnresolved: (over) => `Unresolved, ${over} over target`,
+    lateOnly: 'Late only',
     listSearch: 'Search school, ticket number or subject...',
     priorityAll: 'Any priority',
     priorities: { urgent: 'Urgent', normal: 'Normal', low: 'Low' },
@@ -11587,6 +11644,34 @@ const hi: Strings = {
     threadFailed: 'यह टिकट लोड नहीं हो सका।',
   },
   supportDesk: {
+    priorityLabel: 'प्राथमिकता',
+    internalTag: 'आंतरिक नोट - स्कूल इसे नहीं देखता',
+    addNote: 'आंतरिक नोट जोड़ें',
+    noteAdded: 'आंतरिक नोट जुड़ गया।',
+    savedReplies: 'सहेजा उत्तर डालें',
+    noSavedReplies: 'अभी कोई सहेजा उत्तर नहीं।',
+    manageReplies: 'सहेजे उत्तर',
+    repliesTitle: 'सहेजे उत्तर',
+    repliesLead: 'डेस्क के अक्सर दिए जाने वाले उत्तर। उत्तर में डालें, ज़रूरत हो तो बदलें, फिर भेजें।',
+    replyTitle: 'शीर्षक',
+    replyBody: 'उत्तर',
+    newReply: 'नया सहेजा उत्तर',
+    saveReply: 'सहेजें',
+    editReply: 'बदलें',
+    deleteReply: 'हटाएँ',
+    assignTo: 'इन्हें सौंपें...',
+    assignedTo: (name) => `${name} को सौंपा गया।`,
+    markWaiting: 'स्कूल की प्रतीक्षा',
+    markedWaiting: 'स्कूल की प्रतीक्षा में चिह्नित।',
+    reopen: 'फिर खोलें',
+    reopenReason: 'फिर से क्यों खुला (आंतरिक नोट के रूप में)',
+    reopenNeedsReason: 'एक वाक्य में कारण बताएँ।',
+    reopened: 'फिर से खुला।',
+    priorityChanged: 'प्राथमिकता बदली गई।',
+    late: 'देर',
+    lateNoReply: (over) => `उत्तर नहीं, लक्ष्य से ${over} अधिक`,
+    lateUnresolved: (over) => `हल नहीं, लक्ष्य से ${over} अधिक`,
+    lateOnly: 'केवल देर वाले',
     listSearch: 'स्कूल, टिकट संख्या या विषय खोजें...',
     priorityAll: 'कोई भी प्राथमिकता',
     priorities: { urgent: 'तत्काल', normal: 'सामान्य', low: 'कम' },

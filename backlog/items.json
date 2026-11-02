@@ -5767,6 +5767,17 @@
       "notes": "Owner, 2026-11-02: the shipped template said 'Main Campus / Grade 6 / A', the school had 'Saibaba Colony Campus' and no classes, so its own sample row was refused - and 'before entering the comments show the sample download, the user is confused; give a mandatory hint'. A 'Before you start' card leads the page with the steps, both templates and the required columns (*); once a school is chosen the page shows its campuses and classes, warns when it has none, and its template uses them; a campus or class not found is answered with the names that exist. app_platform_school_places(school), names only, platform only."
     },
     {
+      "id": "S4-PLT-35",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Support desk actions: change priority, mark waiting on the school, reopen with a reason, assign to any operator, internal notes, saved replies, and late tickets flagged",
+      "deps": [
+        "S4-PLT-33"
+      ],
+      "notes": "Owner, 2026-11-02 ('support desk give more options' - 'ok do it'). Internal notes are support_message rows marked internal: operator side only, never returned to the school. Saved replies live in the platform tenant, editable and audited; one click puts the text in the reply box, an operator still sends it. Reopening a closed ticket needs a reason (written as an internal note) and clears a rating given to help that was not finished. Late = past its target now, from the response-time targets (S4-PLT-33); a Late filter on the desk."
+    },
+    {
       "id": "S4-WEB-46",
       "slice": 4,
       "area": "WEB",

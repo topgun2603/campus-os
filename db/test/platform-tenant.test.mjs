@@ -558,3 +558,21 @@ test('support: a ticket is rated only once closed, 1 to 5; times are the platfor
   assert.deepEqual(rows, [{ school: 'Asking School', rating: 4 }]);
   assert.deepEqual(await asTenant(id, "SELECT * FROM app_platform_support_times(now() - interval '1 day', now() + interval '1 day')"), []);
 });
+
+// ------------------------------------------------------- desk actions (S4-PLT-35)
+
+test('support: only an operator writes an internal note; saved replies are the platform’s', async () => {
+  const platform = await platformWithBranch();
+  const id = await school('Noted School');
+  const { rows: [t] } = await db.query(
+    "INSERT INTO support_ticket (tenant_id, number, subject, raised_by, raised_by_label) VALUES ($1, 1, 'Help', $2, 'Head') RETURNING id",
+    [id, randomUUID()],
+  );
+  await db.query("INSERT INTO support_message (tenant_id, ticket_id, side, author_id, author_label, body, internal) VALUES ($1, $2, 'operator', $3, 'Ops', 'Only us', true)", [id, t.id, randomUUID()]);
+  await assert.rejects(
+    db.query("INSERT INTO support_message (tenant_id, ticket_id, side, author_id, author_label, body, internal) VALUES ($1, $2, 'school', $3, 'Head', 'Sneaky', true)", [id, t.id, randomUUID()]),
+    /support_message_internal_is_operator/,
+  );
+  await db.query("INSERT INTO platform_support_reply (tenant_id, branch_id, title, body, updated_by_label) VALUES ($1, $2, 'Hi', 'Hello there', 'Ops')", [platform.id, platform.branch]);
+  assert.deepEqual(await asTenant(id, 'SELECT * FROM platform_support_reply'), []);
+});

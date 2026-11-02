@@ -475,6 +475,20 @@
         ],
         "type": "object"
       },
+      "AddSupportNote": {
+        "properties": {
+          "body": {
+            "description": "Seen by operators only.",
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
       "AddonSwitch": {
         "properties": {
           "effectiveFrom": {
@@ -30221,6 +30235,20 @@
         ],
         "type": "object"
       },
+      "ReopenSupportTicket": {
+        "properties": {
+          "reason": {
+            "description": "Why it is open again; kept as an internal note.",
+            "maxLength": 1000,
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "ReorderClasses": {
         "properties": {
           "ids": {
@@ -31297,6 +31325,54 @@
           "tablesCleared",
           "rowsDeleted",
           "restored"
+        ],
+        "type": "object"
+      },
+      "SaveReply": {
+        "properties": {
+          "body": {
+            "maxLength": 5000,
+            "minLength": 2,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "type": "object"
+      },
+      "SavedReply": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "updatedBy",
+          "updatedAt"
         ],
         "type": "object"
       },
@@ -33258,6 +33334,22 @@
         },
         "required": [
           "classIds"
+        ],
+        "type": "object"
+      },
+      "SetSupportPriority": {
+        "properties": {
+          "priority": {
+            "enum": [
+              "low",
+              "normal",
+              "urgent"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "priority"
         ],
         "type": "object"
       },
@@ -35830,6 +35922,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "internal": {
+            "description": "An operator-only note: never shown to the school (S4-PLT-35).",
+            "type": "boolean"
+          },
           "side": {
             "enum": [
               "school",
@@ -35843,7 +35939,8 @@
           "side",
           "author",
           "body",
-          "createdAt"
+          "createdAt",
+          "internal"
         ],
         "type": "object"
       },
@@ -64410,6 +64507,160 @@
         ]
       }
     },
+    "/v1/platform/support/replies": {
+      "get": {
+        "operationId": "listSavedReplies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedReply"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The desk’s saved replies",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "createSavedReply",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveReply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedReply"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Save a reply for the desk to reuse. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/support/replies/{replyId}": {
+      "delete": {
+        "operationId": "deleteSavedReply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "replyId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedReply"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Delete a saved reply. Audited.",
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "operationId": "updateSavedReply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "replyId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveReply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedReply"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change a saved reply. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/support/schools/{schoolId}/tickets/{id}": {
       "get": {
         "operationId": "getSchoolSupportTicket",
@@ -64591,6 +64842,175 @@
         ]
       }
     },
+    "/v1/platform/support/schools/{schoolId}/tickets/{id}/notes": {
+      "post": {
+        "operationId": "addSupportNote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSupportNote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportTicket"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "An internal note on a ticket: operators read it, the school never does. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/support/schools/{schoolId}/tickets/{id}/priority": {
+      "put": {
+        "operationId": "setSupportPriority",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSupportPriority"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportTicket"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The ticket is closed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change a ticket’s priority. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/support/schools/{schoolId}/tickets/{id}/reopen": {
+      "post": {
+        "description": "The reason is kept as an internal note; a rating given to the unfinished help is cleared. Audited.",
+        "operationId": "reopenSupportTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReopenSupportTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportTicket"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The ticket is not closed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open a closed ticket again, saying why",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/support/schools/{schoolId}/tickets/{id}/replies": {
       "post": {
         "description": "Audited in the school’s trail. The ticket waits on the school.",
@@ -64650,6 +65070,53 @@
           }
         ],
         "summary": "Answer a school",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/support/schools/{schoolId}/tickets/{id}/waiting": {
+      "post": {
+        "operationId": "markSupportWaiting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportTicket"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The ticket is closed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The ticket waits on the school, without a reply. Audited.",
         "tags": [
           "platform"
         ]

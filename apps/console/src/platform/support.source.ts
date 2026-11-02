@@ -13,6 +13,7 @@ export type RaiseTicket = components['schemas']['RaiseSupportTicket'];
 export type SupportQueue = components['schemas']['SupportQueue'];
 export type QueuedTicket = components['schemas']['QueuedSupportTicket'];
 export type PlatformTicket = components['schemas']['PlatformSupportTicket'];
+export type SavedReply = components['schemas']['SavedReply'];
 export type AdoptionOverview = components['schemas']['AdoptionOverview'];
 export type SchoolAdoption = components['schemas']['SchoolAdoption'];
 export type AdoptionComponent = components['schemas']['AdoptionComponent'];
@@ -35,6 +36,17 @@ export interface PlatformSupportSource {
   assign(schoolId: string, id: string): Promise<PlatformTicket>;
   reply(schoolId: string, id: string, body: string): Promise<PlatformTicket>;
   close(schoolId: string, id: string, note?: string): Promise<PlatformTicket>;
+  // More desk actions (S4-PLT-35). Optional, so a screen or test without them still works.
+  assignTo?(schoolId: string, id: string, assigneeId: string): Promise<PlatformTicket>;
+  note?(schoolId: string, id: string, body: string): Promise<PlatformTicket>;
+  setPriority?(schoolId: string, id: string, priority: 'low' | 'normal' | 'urgent'): Promise<PlatformTicket>;
+  waiting?(schoolId: string, id: string): Promise<PlatformTicket>;
+  reopen?(schoolId: string, id: string, reason: string): Promise<PlatformTicket>;
+  replies?(): Promise<SavedReply[]>;
+  saveReply?(id: string | null, title: string, body: string): Promise<SavedReply[]>;
+  deleteReply?(id: string): Promise<SavedReply[]>;
+  operators?(): Promise<{ id: string; name: string }[]>;
+  late?(): Promise<{ ticketId: string; breach: 'no_reply' | 'not_resolved'; minutesOver: number }[]>;
 }
 
 export interface AdoptionSource {
@@ -126,6 +138,28 @@ export function apiPlatformSupportSource(client: ApiClient): PlatformSupportSour
         ),
       );
     },
+    assignTo: async (schoolId, id, assigneeId) =>
+      unwrap(await reach(() => client.POST('/v1/platform/support/schools/{schoolId}/tickets/{id}/assign', { ...path(schoolId, id), body: { assigneeId } }))),
+    note: async (schoolId, id, body) =>
+      unwrap(await reach(() => client.POST('/v1/platform/support/schools/{schoolId}/tickets/{id}/notes', { ...path(schoolId, id), body: { body } }))),
+    setPriority: async (schoolId, id, priority) =>
+      unwrap(await reach(() => client.PUT('/v1/platform/support/schools/{schoolId}/tickets/{id}/priority', { ...path(schoolId, id), body: { priority } }))),
+    waiting: async (schoolId, id) => unwrap(await reach(() => client.POST('/v1/platform/support/schools/{schoolId}/tickets/{id}/waiting', path(schoolId, id)))),
+    reopen: async (schoolId, id, reason) =>
+      unwrap(await reach(() => client.POST('/v1/platform/support/schools/{schoolId}/tickets/{id}/reopen', { ...path(schoolId, id), body: { reason } }))),
+    replies: async () => unwrap(await reach(() => client.GET('/v1/platform/support/replies'))),
+    saveReply: async (id, title, body) =>
+      unwrap(
+        await reach(() =>
+          id
+            ? client.PUT('/v1/platform/support/replies/{replyId}', { params: { path: { replyId: id } }, body: { title, body } })
+            : client.POST('/v1/platform/support/replies', { body: { title, body } }),
+        ),
+      ),
+    deleteReply: async (id) => unwrap(await reach(() => client.DELETE('/v1/platform/support/replies/{replyId}', { params: { path: { replyId: id } } }))),
+    operators: async () =>
+      unwrap(await reach(() => client.GET('/v1/platform/team'))).members.filter((m) => m.status === 'active').map((m) => ({ id: m.id, name: m.name })),
+    late: async () => unwrap(await reach(() => client.GET('/v1/platform/support/times'))).breaches.map((b) => ({ ticketId: b.ticketId, breach: b.breach, minutesOver: b.minutesOver })),
     async close(schoolId, id, note) {
       return unwrap(
         await reach(() =>
