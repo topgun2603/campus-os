@@ -1084,6 +1084,7 @@ function SchoolPage() {
         campuses={campuses}
         schools={schoolsSource}
         plans={plansSource}
+        products={productsSource}
         addon={inlinePlatformAddonSource}
         onBack={() => void navigate({ to: '/platform/tenants' })}
         onManagePlans={() => void navigate({ to: '/platform/tenants' })}

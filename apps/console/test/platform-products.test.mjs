@@ -71,7 +71,7 @@ test('ready: five product cards with their price, the MRR by product, and each s
   await m.unmount();
 });
 
-test('adding a product: refused without a reason, then sent with it', async () => {
+test('adding a product: refused without a reason, checked as a dry run, then sent with it (S4-PLT-50)', async () => {
   const { source, calls } = fake();
   const m = await mount(h(ProductSalesPanel, { source }));
   await click(m.q('[data-school="rd"] [data-chip="transport"] [data-part="add-product"]'));
@@ -83,34 +83,75 @@ test('adding a product: refused without a reason, then sent with it', async () =
   await type(m.q('[data-field="reason"]'), 'Signed for buses.');
   await click(m.q('[data-part="submit-change"]'));
   await settle();
-  assert.deepEqual(calls.change, [['rd', { productKey: 'transport', held: true, reason: 'Signed for buses.' }]]);
+  assert.deepEqual(calls.change, [['rd', { productKey: 'transport', held: true, reason: 'Signed for buses.', dryRun: true }]]);
+  assert.match(m.q('[data-part="closes"]').textContent, /Closes nothing/);
+  await click(m.q('[data-part="confirm-change"]'));
+  await settle();
+  assert.deepEqual(calls.change[1], ['rd', { productKey: 'transport', held: true, reason: 'Signed for buses.' }]);
   assert.match(m.q('[data-part="products-message"]').textContent, /Transport added to Riverdale High/);
   await m.unmount();
 });
 
-test('ending a product that closes modules with data names them and asks again', async () => {
-  let first = true;
+test('ending a product: the dry run lists what closes, and every module with data is ticked before it is sent (S4-PLT-50)', async () => {
   const { source, calls } = fake({
-    change: (body) => {
-      if (first && !body.acknowledgeClosedModules) {
-        first = false;
-        throw new ProductsError(409, 'closes', 'closes_modules_with_data', ['student_records', 'library']);
-      }
-      return { id: 'c2', schoolId: 'gw', productKey: body.productKey, held: false, effectiveFrom: 'x', openedModules: [], closedModules: [], closedModulesWithData: [] };
-    },
+    change: (body) => ({
+      id: body.dryRun ? null : 'c2',
+      dryRun: body.dryRun === true,
+      schoolId: 'gw',
+      productKey: body.productKey,
+      held: false,
+      effectiveFrom: 'x',
+      openedModules: [],
+      closedModules: ['attendance', 'student_records', 'library'],
+      closedModulesWithData: ['student_records', 'library'],
+    }),
   });
   const m = await mount(h(ProductSalesPanel, { source }));
   await click(m.q('[data-school="gw"] [data-chip="school_erp"] [data-part="end-product"]'));
   await type(m.q('[data-field="reason"]'), 'Contract ended.');
   await click(m.q('[data-part="submit-change"]'));
   await settle();
-  const closes = m.q('[data-part="closes-modules"]');
-  assert.ok(closes, 'the modules are shown');
-  assert.equal(closes.querySelectorAll('[data-module]').length, 2);
-  await click(m.q('[data-part="confirm-close"]'));
+  assert.equal(calls.change[0][1].dryRun, true);
+  assert.equal(m.q('[data-part="closes"]').querySelectorAll('[data-module]').length, 3);
+  assert.equal(m.q('[data-part="confirm-change"]').disabled, true, 'not until both are ticked');
+  await click(m.q('[data-ack="student_records"] button'));
+  assert.equal(m.q('[data-part="confirm-change"]').disabled, true);
+  await click(m.q('[data-ack="library"] button'));
+  await click(m.q('[data-part="confirm-change"]'));
   await settle();
+  assert.equal(calls.change.length, 2);
+  assert.equal(calls.change[1][1].dryRun, undefined);
   assert.deepEqual(calls.change[1][1].acknowledgeClosedModules, ['student_records', 'library']);
   assert.match(m.q('[data-part="products-message"]').textContent, /School ERP ended for Greenwood Public/);
+  await m.unmount();
+});
+
+test('editing the reason after the check asks again; a 409 after the check names what closes now', async () => {
+  let real = 0;
+  const { source, calls } = fake({
+    change: (body) => {
+      if (!body.dryRun && !body.acknowledgeClosedModules?.includes('library') && ++real === 1) {
+        throw new ProductsError(409, 'closes', 'closes_modules_with_data', ['library']);
+      }
+      return { id: body.dryRun ? null : 'c3', schoolId: 'gw', productKey: body.productKey, held: false, effectiveFrom: 'x', openedModules: [], closedModules: [], closedModulesWithData: [] };
+    },
+  });
+  const m = await mount(h(ProductSalesPanel, { source }));
+  await click(m.q('[data-school="gw"] [data-chip="transport"] [data-part="end-product"]'));
+  await type(m.q('[data-field="reason"]'), 'Buses stop.');
+  await click(m.q('[data-part="submit-change"]'));
+  await settle();
+  assert.ok(m.q('[data-part="confirm-change"]'));
+  await type(m.q('[data-field="reason"]'), 'Buses stop in March.');
+  assert.equal(m.q('[data-part="confirm-change"]'), null, 'a stale check is never confirmed');
+  await click(m.q('[data-part="submit-change"]'));
+  await settle();
+  await click(m.q('[data-part="confirm-change"]'));
+  await settle();
+  assert.ok(m.q('[data-part="closes-modules"] [data-module="library"]'), 'what closes now is named');
+  await click(m.q('[data-part="confirm-close"]'));
+  await settle();
+  assert.deepEqual(calls.change.at(-1)[1].acknowledgeClosedModules, ['library']);
   await m.unmount();
 });
 

@@ -4973,6 +4973,10 @@
             "maxItems": 64,
             "type": "array"
           },
+          "dryRun": {
+            "description": "Work out what the change would open and close - and which closed modules hold data - and record nothing. What the console shows before the operator confirms (S4-PLT-50).",
+            "type": "boolean"
+          },
           "effectiveFrom": {
             "description": "When it takes effect. Omitted means now. Not in the past, and within a year.",
             "format": "date-time",
@@ -23255,6 +23259,13 @@
             },
             "type": "array"
           },
+          "byProduct": {
+            "description": "Every product, in catalogue order, held by anybody or not.",
+            "items": {
+              "$ref": "#/components/schemas/ProductRevenue"
+            },
+            "type": "array"
+          },
           "currentAnnualPaise": {
             "description": "Annual recurring revenue, in paise: per student per year, enrolled students x the yearly price; per school per month, the price x 12. Exact, not the monthly figure rounded and multiplied.",
             "type": "number"
@@ -23264,6 +23275,11 @@
             "type": "number"
           },
           "schoolsOnPlan": {
+            "description": "Schools whose plan decides: no product change in force.",
+            "type": "number"
+          },
+          "schoolsOnProducts": {
+            "description": "Schools gated by products; counted at their products, not their plan.",
             "type": "number"
           },
           "schoolsWithoutPlan": {
@@ -23277,8 +23293,10 @@
           "currentAnnualPaise",
           "afterScheduledAnnualPaise",
           "schoolsOnPlan",
+          "schoolsOnProducts",
           "schoolsWithoutPlan",
           "byPlan",
+          "byProduct",
           "basis"
         ],
         "type": "object"
@@ -29177,6 +29195,10 @@
             },
             "type": "array"
           },
+          "dryRun": {
+            "description": "True when nothing was recorded.",
+            "type": "boolean"
+          },
           "effectiveFrom": {
             "format": "date-time",
             "type": "string"
@@ -29185,7 +29207,9 @@
             "type": "boolean"
           },
           "id": {
+            "description": "Null on a dry run: nothing was recorded.",
             "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "openedModules": {
@@ -29219,6 +29243,59 @@
           "openedModules",
           "closedModules",
           "closedModulesWithData"
+        ],
+        "type": "object"
+      },
+      "ProductHistoryEntry": {
+        "properties": {
+          "acknowledgedModules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "byLabel": {
+            "description": "Who made the change, as the trail names them.",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "productKey": {
+            "enum": [
+              "school_erp",
+              "lms",
+              "transport",
+              "marketplace",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "productKey",
+          "held",
+          "effectiveFrom",
+          "reason",
+          "acknowledgedModules",
+          "byLabel",
+          "createdAt"
         ],
         "type": "object"
       },
@@ -29301,6 +29378,41 @@
         "required": [
           "key",
           "name"
+        ],
+        "type": "object"
+      },
+      "ProductRevenue": {
+        "properties": {
+          "annualPaise": {
+            "description": "The month x 12.",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "paise": {
+            "description": "Students x (base + optional modules on), in paise per month.",
+            "type": "number"
+          },
+          "productKey": {
+            "type": "string"
+          },
+          "schools": {
+            "description": "Schools holding it now.",
+            "type": "number"
+          },
+          "students": {
+            "description": "Enrolled students at those schools.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "productKey",
+          "name",
+          "schools",
+          "students",
+          "paise",
+          "annualPaise"
         ],
         "type": "object"
       },
@@ -33425,6 +33537,26 @@
         "required": [
           "academicYear",
           "campuses"
+        ],
+        "type": "object"
+      },
+      "SchoolProductHistory": {
+        "properties": {
+          "items": {
+            "description": "Every product change for the school, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/ProductHistoryEntry"
+            },
+            "type": "array"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "items"
         ],
         "type": "object"
       },
@@ -37969,6 +38101,10 @@
             "description": "What the plan in force is worth a year at list price, in paise; 0 with no plan (S4-PLT-27).",
             "type": "number"
           },
+          "byProducts": {
+            "description": "Gated by products (S4-API-37): a product change is in force, so the products decide the modules and the money, and the plan neither gates nor counts (S4-PLT-50).",
+            "type": "boolean"
+          },
           "campuses": {
             "description": "Campuses open now.",
             "type": "number"
@@ -38017,6 +38153,13 @@
             "nullable": true,
             "type": "string"
           },
+          "products": {
+            "description": "The products held now, by key.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "scheduled": {
             "allOf": [
               {
@@ -38048,7 +38191,9 @@
           "campuses",
           "closedCampuses",
           "annualPaise",
-          "students"
+          "students",
+          "byProducts",
+          "products"
         ],
         "type": "object"
       },
@@ -68025,6 +68170,46 @@
       }
     },
     "/v1/platform/tenants/{id}/products": {
+      "get": {
+        "operationId": "schoolProductHistory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolProductHistory"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          },
+          "404": {
+            "description": "No such school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every product change for one school, newest first: what, from when, why and by whom",
+        "tags": [
+          "platform"
+        ]
+      },
       "post": {
         "description": "Audited in the platform trail. Insert-only; a future date is scheduled and the gate reads it when the moment arrives. Once a school holds products it is gated by them, not by its plan.",
         "operationId": "changeSchoolProduct",

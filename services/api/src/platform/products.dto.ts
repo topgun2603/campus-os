@@ -63,10 +63,21 @@ export class ChangeProduct {
   @ArrayMaxSize(64)
   @IsString({ each: true })
   acknowledgeClosedModules?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      'Work out what the change would open and close - and which closed modules hold data - and record nothing. ' +
+      'What the console shows before the operator confirms (S4-PLT-50).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  dryRun?: boolean;
 }
 
 export class ProductChange {
-  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid', nullable: true, description: 'Null on a dry run: nothing was recorded.' })
+  id!: string | null;
+  @ApiPropertyOptional({ description: 'True when nothing was recorded.' }) dryRun?: boolean;
   @ApiProperty({ format: 'uuid' }) schoolId!: string;
   @ApiProperty({ enum: PRODUCT_KEYS }) productKey!: ProductKey;
   @ApiProperty() held!: boolean;
@@ -75,6 +86,23 @@ export class ProductChange {
   @ApiProperty({ type: [String], description: 'Modules this change closed.' }) closedModules!: string[];
   @ApiProperty({ type: [String], description: 'Closed modules the school holds data in; kept, unreachable.' })
   closedModulesWithData!: string[];
+}
+
+export class ProductHistoryEntry {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: PRODUCT_KEYS }) productKey!: ProductKey;
+  @ApiProperty() held!: boolean;
+  @ApiProperty({ format: 'date-time' }) effectiveFrom!: string;
+  @ApiProperty() reason!: string;
+  @ApiProperty({ type: [String] }) acknowledgedModules!: string[];
+  @ApiProperty({ description: 'Who made the change, as the trail names them.' }) byLabel!: string;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+}
+
+export class SchoolProductHistory {
+  @ApiProperty({ format: 'uuid' }) schoolId!: string;
+  @ApiProperty({ type: [ProductHistoryEntry], description: 'Every product change for the school, newest first.' })
+  items!: ProductHistoryEntry[];
 }
 
 export class Product {

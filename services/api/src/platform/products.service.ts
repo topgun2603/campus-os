@@ -26,6 +26,7 @@ import type {
   Product,
   ProductChange,
   ProductOverview,
+  SchoolProductHistory,
   SchoolProducts,
   SetProductPrice,
 } from './products.dto';
@@ -120,6 +121,10 @@ export class ProductsService {
     });
   }
 
+  async history(schoolId: string): Promise<SchoolProductHistory> {
+    return this.db.withCurrentTenant((client) => readSchoolProductHistory(client, schoolId));
+  }
+
   /** Sets a product's per-student monthly list price. Audited with before and after. */
   async setPrice(key: ProductKey, body: SetProductPrice): Promise<Product> {
     await this.db.mutate(async (client, audit) => {
@@ -211,6 +216,21 @@ export class ProductsService {
 
         const withData: string[] = [];
         for (const module of closed) if (await holdsData(client, schoolId, module)) withData.push(module);
+        // A dry run stops here: what the console shows before the operator confirms.
+        // Thrown to roll the transaction back, so it holds no lock and writes no row.
+        if (body.dryRun === true) {
+          throw new DryRun({
+            id: null,
+            dryRun: true,
+            schoolId,
+            productKey: body.productKey,
+            held: body.held,
+            effectiveFrom: at.toISOString(),
+            openedModules: opened,
+            closedModules: closed,
+            closedModulesWithData: withData,
+          });
+        }
         refuseUnlessAcknowledged(withData, body.acknowledgeClosedModules);
 
         const { rows } = await client.query<{ id: string; effective_from: Date }>(
@@ -244,6 +264,7 @@ export class ProductsService {
 
         return {
           id: made.id,
+          dryRun: false,
           schoolId,
           productKey: body.productKey,
           held: body.held,
@@ -254,6 +275,7 @@ export class ProductsService {
         };
       })
       .catch((error: unknown) => {
+        if (error instanceof DryRun) return error.result;
         if ((error as { constraint?: string }).constraint === 'tenant_product_change_one_per_moment') {
           throw new ConflictException('Another change to this product already starts for this school at that moment.');
         }
@@ -275,6 +297,48 @@ export function perStudentPrice(
 ): number {
   const addOns = PLUG_IN_MODULES.filter((m) => m.product === product && !m.core && !switchedOff.includes(m.key));
   return (prices.get(product) ?? 0) + addOns.reduce((sum, m) => sum + (modulePrices.get(m.key) ?? 0), 0);
+}
+
+/** Every product change for one school, newest first, with who and why (S4-PLT-50). */
+async function readSchoolProductHistory(client: PoolClient, schoolId: string): Promise<SchoolProductHistory> {
+  const school = (await readRoster(client)).find((r) => r.id === schoolId);
+  if (!school) throw new NotFoundException('No such school.');
+  const { rows } = await client.query<{
+    id: string;
+    product_key: ProductKey;
+    held: boolean;
+    effective_from: Date;
+    reason: string;
+    acknowledged_modules: string[];
+    assigned_by_label: string;
+    created_at: Date;
+  }>(
+    `SELECT id, product_key, held, effective_from, reason, acknowledged_modules, assigned_by_label, created_at
+       FROM tenant_product_change
+      WHERE school_id = $1
+      ORDER BY effective_from DESC, created_at DESC`,
+    [schoolId],
+  );
+  return {
+    schoolId,
+    items: rows.map((r) => ({
+      id: r.id,
+      productKey: r.product_key,
+      held: r.held,
+      effectiveFrom: r.effective_from.toISOString(),
+      reason: r.reason,
+      acknowledgedModules: r.acknowledged_modules,
+      byLabel: r.assigned_by_label,
+      createdAt: r.created_at.toISOString(),
+    })),
+  };
+}
+
+/** Carries a dry run's answer out of the transaction it rolls back. */
+class DryRun extends Error {
+  constructor(readonly result: ProductChange) {
+    super('dry run');
+  }
 }
 
 export async function readModulePrices(client: PoolClient): Promise<Map<PlugInModuleKey, number>> {

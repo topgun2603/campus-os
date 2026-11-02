@@ -2183,6 +2183,85 @@ export interface Strings {
     offline: string;
   };
   /** Opening a school and its page, for the platform (S4-PLT-10, 11, 12). */
+  /** Selling products to a school (S4-PLT-07, on S4-API-37). */
+  platformProducts: {
+    title: string;
+    lead: string;
+    names: Record<'school_erp' | 'lms' | 'transport' | 'marketplace' | 'careers', string>;
+    blurbs: Record<'school_erp' | 'lms' | 'transport' | 'marketplace' | 'careers', string>;
+    soldBy: Record<'products' | 'plan' | 'none', string>;
+    students: (n: number) => string;
+    perStudentMonth: (rupees: string) => string;
+    monthly: (rupees: string) => string;
+    yearly: (rupees: string) => string;
+    noPrice: string;
+    notOnSale: string;
+    since: (day: string) => string;
+    notHeld: string;
+    scheduledAdd: (day: string) => string;
+    scheduledEnd: (day: string) => string;
+    modulesCount: (n: number) => string;
+    add: string;
+    end: string;
+    formTitle: (action: 'add' | 'end', product: string) => string;
+    fromLabel: string;
+    fromHint: string;
+    reasonLabel: string;
+    review: string;
+    reviewing: string;
+    opens: string;
+    closes: string;
+    opensNothing: string;
+    closesNothing: string;
+    holdsData: string;
+    acknowledgeLead: string;
+    acknowledge: (module: string) => string;
+    confirm: (action: 'add' | 'end') => string;
+    cancel: string;
+    working: string;
+    done: (action: 'add' | 'end', product: string, day: string) => string;
+    problems: { reason: string; ack: string };
+    already: string;
+    mayNotWrite: string;
+    offlineAction: string;
+    actFailed: string;
+    monthTotal: string;
+    yearTotal: string;
+    shared: (modules: string) => string;
+    historyTitle: string;
+    historyEmpty: string;
+    searchHistory: string;
+    filterAll: string;
+    filterAdded: string;
+    filterEnded: string;
+    colProduct: string;
+    colAction: string;
+    colFrom: string;
+    colReason: string;
+    colBy: string;
+    actionAdd: string;
+    actionEnd: string;
+    fromDay: string;
+    toDay: string;
+    acknowledged: (modules: string) => string;
+    byProduct: string;
+    onProducts: (n: number) => string;
+    colProducts: string;
+    noProducts: string;
+    planReplaced: string;
+    pricesTitle: string;
+    pricesLead: string;
+    editPrice: string;
+    priceLabel: string;
+    priceHint: string;
+    savePrice: string;
+    priceSaved: (product: string) => string;
+    priceInvalid: string;
+    schoolsHolding: (n: number) => string;
+    module: string;
+    failed: string;
+    offline: string;
+  };
   platformSchool: {
     add: string;
     formTitle: string;
@@ -7389,6 +7468,94 @@ const en: Strings = {
     emptyAction: 'Add a school, then switch its Claude add-on on.',
     failed: 'Claude usage could not be loaded.',
     offline: 'You are offline. Claude usage will load when you are back.',
+  },
+  platformProducts: {
+    title: 'Products',
+    lead: 'What this school is sold. Holding a product opens its modules and the shared roster; a school that holds none is decided by its plan. Every change starts on a date and is audited.',
+    names: { school_erp: 'School ERP', lms: 'LMS', transport: 'Transport', marketplace: 'Marketplace', careers: 'Careers' },
+    blurbs: {
+      school_erp: 'Admissions, attendance, fees, exams, timetable, HR and the rest.',
+      lms: 'Courses and assignments, the Learn app and the course store.',
+      transport: 'Routes, stops, vehicles, crew, live tracking and boarding.',
+      marketplace: 'The vendor catalogue we run, offered to the school\u2019s parents.',
+      careers: 'The careers network and candidate portal.',
+    },
+    soldBy: {
+      products: 'Decided by its products',
+      plan: 'Decided by its plan: no product yet',
+      none: 'No plan and no product: nothing is closed',
+    },
+    students: (n) => `${n} ${n === 1 ? 'student' : 'students'}`,
+    perStudentMonth: (rupees) => `${rupees} per student a month`,
+    monthly: (rupees) => `${rupees} a month`,
+    yearly: (rupees) => `${rupees} a year`,
+    noPrice: 'No price set yet: counted at nothing',
+    notOnSale: 'Not on sale yet: it has no module, and is built last.',
+    since: (day) => `Held since ${day}`,
+    notHeld: 'Not held',
+    scheduledAdd: (day) => `Starts ${day}`,
+    scheduledEnd: (day) => `Ends ${day}`,
+    modulesCount: (n) => `${n} ${n === 1 ? 'module' : 'modules'}`,
+    add: 'Add',
+    end: 'End',
+    formTitle: (action, product) => (action === 'add' ? `Add ${product}` : `End ${product}`),
+    fromLabel: 'From',
+    fromHint: 'Today means now. A later day starts at midnight, India time.',
+    reasonLabel: 'Reason (kept in the audit trail)',
+    review: 'Check what changes',
+    reviewing: 'Checking\u2026',
+    opens: 'Opens',
+    closes: 'Closes',
+    opensNothing: 'Opens nothing new.',
+    closesNothing: 'Closes nothing.',
+    holdsData: 'holds data',
+    acknowledgeLead: 'The school holds data in these. It is kept, out of reach, until a product opens the module again. Tick each one to go ahead.',
+    acknowledge: (module) => `I understand ${module} closes`,
+    confirm: (action) => (action === 'add' ? 'Add the product' : 'End the product'),
+    cancel: 'Cancel',
+    working: 'Saving\u2026',
+    done: (action, product, day) => (action === 'add' ? `${product} added from ${day}.` : `${product} ends from ${day}.`),
+    problems: { reason: 'Give a reason of at least 3 characters.', ack: 'Tick every module that holds data first.' },
+    already: 'Nothing was recorded: the school already holds it, or does not, at that moment, or another change starts then.',
+    mayNotWrite: 'Your role can read this, not change it.',
+    offlineAction: 'You are offline. Nothing was recorded; try again when you are connected.',
+    actFailed: 'That could not be recorded. Nothing changed.',
+    monthTotal: 'A month',
+    yearTotal: 'A year',
+    shared: (modules) => `Every product brings the shared roster: ${modules}.`,
+    historyTitle: 'Product history',
+    historyEmpty: 'No product has been added or ended for this school yet.',
+    searchHistory: 'Search reasons or people',
+    filterAll: 'All',
+    filterAdded: 'Added',
+    filterEnded: 'Ended',
+    colProduct: 'Product',
+    colAction: 'Change',
+    colFrom: 'From',
+    colReason: 'Reason',
+    colBy: 'By',
+    actionAdd: 'Added',
+    actionEnd: 'Ended',
+    fromDay: 'From day',
+    toDay: 'To day',
+    acknowledged: (modules) => `Acknowledged closing: ${modules}`,
+    byProduct: 'By product',
+    onProducts: (n) => `${n} on products`,
+    colProducts: 'Products',
+    noProducts: 'No products',
+    planReplaced: 'This school is decided by its products: its plan neither opens modules nor counts towards revenue.',
+    pricesTitle: 'Product prices',
+    pricesLead: 'A list price per enrolled student per month. The owner has not fixed these yet (DEC-10): set what you sell at, and change it whenever you need to. Every change is audited.',
+    editPrice: 'Edit price',
+    priceLabel: 'Per student a month, in rupees',
+    priceHint: 'Applies to every school holding it, from now.',
+    savePrice: 'Save price',
+    priceSaved: (product) => `${product} price saved.`,
+    priceInvalid: 'Enter a price of 0 rupees or more.',
+    schoolsHolding: (n) => `${n} ${n === 1 ? 'school' : 'schools'}`,
+    module: 'Schools and plans',
+    failed: 'The products could not be loaded.',
+    offline: 'You are offline, so the products could not be loaded.',
   },
   platformSchool: {
     add: 'Add a school',
@@ -12889,6 +13056,94 @@ const hi: Strings = {
     emptyAction: 'एक स्कूल जोड़ें, फिर उसका Claude ऐड-ऑन चालू करें।',
     failed: 'Claude उपयोग लोड नहीं हो सका।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर Claude उपयोग लोड होगा।',
+  },
+  platformProducts: {
+    title: 'उत्पाद',
+    lead: 'इस स्कूल को क्या बेचा गया है। किसी उत्पाद से उसके मॉड्यूल और साझा रोस्टर खुलते हैं; जिस स्कूल के पास कोई उत्पाद नहीं, उसका फ़ैसला उसकी योजना करती है। हर बदलाव एक तारीख से शुरू होता है और लेखा-परीक्षा में दर्ज होता है।',
+    names: { school_erp: 'स्कूल ERP', lms: 'LMS', transport: 'परिवहन', marketplace: 'मार्केटप्लेस', careers: 'करियर' },
+    blurbs: {
+      school_erp: 'प्रवेश, उपस्थिति, फ़ीस, परीक्षा, समय-सारिणी, HR और बाकी सब।',
+      lms: 'कोर्स और असाइनमेंट, Learn ऐप और कोर्स स्टोर।',
+      transport: 'रूट, स्टॉप, वाहन, कर्मचारी, लाइव ट्रैकिंग और बोर्डिंग।',
+      marketplace: 'हमारा विक्रेता कैटलॉग, स्कूल के अभिभावकों के लिए।',
+      careers: 'करियर नेटवर्क और उम्मीदवार पोर्टल।',
+    },
+    soldBy: {
+      products: 'इसके उत्पाद तय करते हैं',
+      plan: 'इसकी योजना तय करती है: अभी कोई उत्पाद नहीं',
+      none: 'न योजना, न उत्पाद: कुछ बंद नहीं',
+    },
+    students: (n) => `${n} विद्यार्थी`,
+    perStudentMonth: (rupees) => `${rupees} प्रति विद्यार्थी प्रति माह`,
+    monthly: (rupees) => `${rupees} प्रति माह`,
+    yearly: (rupees) => `${rupees} प्रति वर्ष`,
+    noPrice: 'अभी कोई मूल्य तय नहीं: शून्य गिना गया',
+    notOnSale: 'अभी बिक्री में नहीं: इसमें कोई मॉड्यूल नहीं है, यह सबसे अंत में बनेगा।',
+    since: (day) => `${day} से`,
+    notHeld: 'नहीं लिया',
+    scheduledAdd: (day) => `${day} से शुरू`,
+    scheduledEnd: (day) => `${day} से समाप्त`,
+    modulesCount: (n) => `${n} मॉड्यूल`,
+    add: 'जोड़ें',
+    end: 'समाप्त करें',
+    formTitle: (action, product) => (action === 'add' ? `${product} जोड़ें` : `${product} समाप्त करें`),
+    fromLabel: 'से',
+    fromHint: 'आज का अर्थ है अभी। बाद का दिन भारतीय समय की आधी रात से शुरू होता है।',
+    reasonLabel: 'कारण (लेखा-परीक्षा में रखा जाता है)',
+    review: 'देखें क्या बदलेगा',
+    reviewing: 'जाँच हो रही है…',
+    opens: 'खुलेंगे',
+    closes: 'बंद होंगे',
+    opensNothing: 'कुछ नया नहीं खुलेगा।',
+    closesNothing: 'कुछ बंद नहीं होगा।',
+    holdsData: 'डेटा है',
+    acknowledgeLead: 'स्कूल के पास इनमें डेटा है। वह रखा रहेगा, पहुँच से बाहर, जब तक कोई उत्पाद मॉड्यूल फिर न खोले। आगे बढ़ने के लिए हर एक पर टिक करें।',
+    acknowledge: (module) => `मैं समझता/समझती हूँ कि ${module} बंद होगा`,
+    confirm: (action) => (action === 'add' ? 'उत्पाद जोड़ें' : 'उत्पाद समाप्त करें'),
+    cancel: 'रद्द करें',
+    working: 'सहेजा जा रहा है…',
+    done: (action, product, day) => (action === 'add' ? `${product} ${day} से जोड़ा गया।` : `${product} ${day} से समाप्त होगा।`),
+    problems: { reason: 'कम से कम 3 अक्षरों का कारण दें।', ack: 'पहले डेटा वाले हर मॉड्यूल पर टिक करें।' },
+    already: 'कुछ दर्ज नहीं हुआ: उस समय स्कूल के पास यह पहले से है, या नहीं है, या उसी समय कोई और बदलाव शुरू होता है।',
+    mayNotWrite: 'आपकी भूमिका इसे पढ़ सकती है, बदल नहीं सकती।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ दर्ज नहीं हुआ; जुड़ने पर फिर कोशिश करें।',
+    actFailed: 'यह दर्ज नहीं हो सका। कुछ नहीं बदला।',
+    monthTotal: 'प्रति माह',
+    yearTotal: 'प्रति वर्ष',
+    shared: (modules) => `हर उत्पाद के साथ साझा रोस्टर आता है: ${modules}।`,
+    historyTitle: 'उत्पाद इतिहास',
+    historyEmpty: 'इस स्कूल के लिए अभी कोई उत्पाद जोड़ा या समाप्त नहीं किया गया।',
+    searchHistory: 'कारण या व्यक्ति खोजें',
+    filterAll: 'सभी',
+    filterAdded: 'जोड़े गए',
+    filterEnded: 'समाप्त',
+    colProduct: 'उत्पाद',
+    colAction: 'बदलाव',
+    colFrom: 'से',
+    colReason: 'कारण',
+    colBy: 'किसने',
+    actionAdd: 'जोड़ा',
+    actionEnd: 'समाप्त',
+    fromDay: 'इस दिन से',
+    toDay: 'इस दिन तक',
+    acknowledged: (modules) => `बंद होना स्वीकार किया: ${modules}`,
+    byProduct: 'उत्पाद अनुसार',
+    onProducts: (n) => `${n} उत्पादों पर`,
+    colProducts: 'उत्पाद',
+    noProducts: 'कोई उत्पाद नहीं',
+    planReplaced: 'इस स्कूल का फ़ैसला इसके उत्पाद करते हैं: इसकी योजना न मॉड्यूल खोलती है, न आय में गिनी जाती है।',
+    pricesTitle: 'उत्पाद मूल्य',
+    pricesLead: 'प्रति नामांकित विद्यार्थी प्रति माह सूची मूल्य। मालिक ने अभी ये तय नहीं किए हैं (DEC-10): जिस मूल्य पर बेचते हैं वह रखें, और जब चाहें बदलें। हर बदलाव लेखा-परीक्षा में दर्ज होता है।',
+    editPrice: 'मूल्य बदलें',
+    priceLabel: 'प्रति विद्यार्थी प्रति माह, रुपये में',
+    priceHint: 'इसे रखने वाले हर स्कूल पर अभी से लागू।',
+    savePrice: 'मूल्य सहेजें',
+    priceSaved: (product) => `${product} का मूल्य सहेजा गया।`,
+    priceInvalid: '0 रुपये या उससे अधिक मूल्य दर्ज करें।',
+    schoolsHolding: (n) => `${n} स्कूल`,
+    module: 'स्कूल और योजनाएँ',
+    failed: 'उत्पाद लोड नहीं हो सके।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए उत्पाद लोड नहीं हो सके।',
   },
   platformSchool: {
     add: 'स्कूल जोड़ें',

@@ -414,7 +414,10 @@ function Overview({ overview, plans, t }: { overview: TenantOverview; plans: Pla
           )}
         </span>
         <span className="relative text-meta text-white/60" data-part="mrr-counts">
-          {t.platformTenants.mrrOnPlan(mrr.schoolsOnPlan)}, {t.platformTenants.mrrNoPlan(mrr.schoolsWithoutPlan)}
+          {t.platformTenants.mrrOnPlan(mrr.schoolsOnPlan)}
+          {/* Counted at their products, not a plan (S4-PLT-50); older APIs send no figure. */}
+          {mrr.schoolsOnProducts ? `, ${t.platformProducts.onProducts(mrr.schoolsOnProducts)}` : ''},{' '}
+          {t.platformTenants.mrrNoPlan(mrr.schoolsWithoutPlan)}
         </span>
         <span className="relative text-[11px] leading-snug text-white/50" data-part="mrr-basis">
           {mrr.basis}

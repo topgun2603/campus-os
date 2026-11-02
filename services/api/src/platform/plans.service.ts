@@ -28,7 +28,12 @@ import {
   readModuleSwitches,
   readProductChanges,
   switchedOffAt,
+  type ModuleSwitchRow,
+  type ProductChangeRow,
 } from './product-holdings';
+import { PRODUCT_KEYS, PRODUCTS, type ProductKey } from './products';
+import { perStudentPrice, readModulePrices, readPrices } from './products.service';
+import type { PlugInModuleKey } from './plug-in-modules';
 
 /** The platform's permission cell for schools and plans (0129). */
 export const TENANTS_MODULE = 'platform_tenants' satisfies PlatformModule;
@@ -258,13 +263,23 @@ export class PlansService {
       const productChanges = await readProductChanges(client);
       const switches = await readModuleSwitches(client);
       const now = new Date();
+      // A school gated by products is counted at its products' list prices -
+      // the same figure the products page shows - and not at its plan's
+      // (S4-PLT-50): one school, one figure, on the same yearly basis.
+      const money: ProductMoney = {
+        changes: productChanges,
+        switches,
+        prices: await readPrices(client),
+        modulePrices: await readModulePrices(client),
+      };
       const items: TenantRow[] = roster.map((school) => {
         const current = inForce.get(school.id);
         const plan = current ? byId.get(current.plan_id) : undefined;
         const scheduled = next.get(school.id);
         const scheduledPlan = scheduled ? byId.get(scheduled.plan_id) : undefined;
+        const holding = holdingAt(productChanges, school.id, now);
         const offered = offeredModules(
-          holdingAt(productChanges, school.id, now),
+          holding,
           plan ? plan.modules : null,
           switchedOffAt(switches, school.id, now),
         );
@@ -286,12 +301,16 @@ export class PlansService {
           closedModules: SCHOOL_MODULES.filter((m) => !open.includes(m)),
           campuses: campusCounts.get(school.id)?.open ?? 0,
           closedCampuses: campusCounts.get(school.id)?.closed ?? 0,
-          annualPaise: yearly(plan, school.id),
+          annualPaise: holding.byProducts
+            ? productMonth(money, school.id, students.get(school.id) ?? 0, now).total * 12
+            : yearly(plan, school.id),
           students: students.get(school.id) ?? 0,
+          byProducts: holding.byProducts,
+          products: PRODUCT_KEYS.filter((k) => holding.held.some((h) => h.key === k)),
         };
       });
 
-      return { items, mrr: mrr(roster, plans, inForce, last, students) };
+      return { items, mrr: mrr(roster, plans, inForce, last, students, money) };
     });
   }
 
@@ -567,6 +586,7 @@ function mrr(
   inForce: ReadonlyMap<string, ChangeRow>,
   latest: ReadonlyMap<string, ChangeRow>,
   students: ReadonlyMap<string, number> = new Map(),
+  money: ProductMoney = { changes: [], switches: [], prices: new Map(), modulePrices: new Map() },
 ): Mrr {
   const byId = new Map(plans.map((p) => [p.id, p]));
   // What one school pays a month on a plan: the flat price, or - per student
@@ -594,8 +614,36 @@ function mrr(
   let current = 0;
   let after = 0;
   let onPlan = 0;
+  let onProducts = 0;
+  const today = new Date();
+  // Far enough ahead that every scheduled product change and switch has landed.
+  const someday = new Date(8.64e15);
+  const productPer = new Map<ProductKey, { schools: number; students: number; paise: number }>(
+    PRODUCT_KEYS.map((k) => [k, { schools: 0, students: 0, paise: 0 }]),
+  );
   for (const school of roster) {
-    const now = inForce.get(school.id);
+    const enrolled = students.get(school.id) ?? 0;
+    // A school gated by products (0235) is counted at them, and its plan not at all.
+    const byProducts = holdingAt(money.changes, school.id, today).byProducts;
+    const byProductsLater = holdingAt(money.changes, school.id, someday).byProducts;
+    if (byProducts) {
+      onProducts += 1;
+      const month = productMonth(money, school.id, enrolled, today);
+      current += month.total;
+      currentAnnual += month.total * 12;
+      for (const [key, paise] of month.per) {
+        const split = productPer.get(key)!;
+        split.schools += 1;
+        split.students += enrolled;
+        split.paise += paise;
+      }
+    }
+    if (byProductsLater) {
+      const month = productMonth(money, school.id, enrolled, someday).total;
+      after += month;
+      afterAnnual += month * 12;
+    }
+    const now = byProducts ? undefined : inForce.get(school.id);
     if (now) {
       onPlan += 1;
       const paid = monthly(now.plan_id, school.id);
@@ -606,7 +654,7 @@ function mrr(
       currentAnnual += year;
       perAnnual.set(now.plan_id, (perAnnual.get(now.plan_id) ?? 0) + year);
     }
-    const last = latest.get(school.id);
+    const last = byProductsLater ? undefined : latest.get(school.id);
     if (last) {
       after += monthly(last.plan_id, school.id);
       afterAnnual += annual(last.plan_id, school.id);
@@ -618,7 +666,12 @@ function mrr(
     currentAnnualPaise: currentAnnual,
     afterScheduledAnnualPaise: afterAnnual,
     schoolsOnPlan: onPlan,
-    schoolsWithoutPlan: roster.length - onPlan,
+    schoolsOnProducts: onProducts,
+    schoolsWithoutPlan: roster.length - onPlan - onProducts,
+    byProduct: PRODUCT_KEYS.map((k) => {
+      const split = productPer.get(k)!;
+      return { productKey: k, name: PRODUCTS[k].name, ...split, annualPaise: split.paise * 12 };
+    }),
     byPlan: plans
       .filter((p) => per.has(p.id))
       .map((p) => ({
@@ -631,6 +684,31 @@ function mrr(
       })),
     basis: MRR_BASIS,
   };
+}
+
+/** What the Schools page needs to count a product-gated school as the products page does. */
+interface ProductMoney {
+  changes: readonly ProductChangeRow[];
+  switches: readonly ModuleSwitchRow[];
+  prices: ReadonlyMap<ProductKey, number>;
+  modulePrices: ReadonlyMap<PlugInModuleKey, number>;
+}
+
+/** A school's products for a month at a moment: per product held, students x (base + optional modules on). */
+function productMonth(
+  money: ProductMoney,
+  schoolId: string,
+  enrolled: number,
+  at: Date,
+): { total: number; per: Map<ProductKey, number> } {
+  const off = switchedOffAt(money.switches, schoolId, at);
+  const per = new Map<ProductKey, number>(
+    holdingAt(money.changes, schoolId, at).held.map((h) => [
+      h.key,
+      enrolled * perStudentPrice(h.key, off, money.prices, money.modulePrices),
+    ]),
+  );
+  return { total: [...per.values()].reduce((a, b) => a + b, 0), per };
 }
 
 export function caller(): { userId: string; label: string } {

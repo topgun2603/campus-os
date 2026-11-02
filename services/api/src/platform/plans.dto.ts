@@ -234,6 +234,22 @@ export class TenantRow {
   @ApiProperty({ description: 'Campuses closed: kept, with what was filed there.' }) closedCampuses!: number;
   @ApiProperty({ description: 'What the plan in force is worth a year at list price, in paise; 0 with no plan (S4-PLT-27).' }) annualPaise!: number;
   @ApiProperty({ description: 'Students enrolled, the count a per-student price is made from.' }) students!: number;
+  @ApiProperty({
+    description:
+      'Gated by products (S4-API-37): a product change is in force, so the products decide the modules and the ' +
+      'money, and the plan neither gates nor counts (S4-PLT-50).',
+  })
+  byProducts!: boolean;
+  @ApiProperty({ type: [String], description: 'The products held now, by key.' }) products!: string[];
+}
+
+export class ProductRevenue {
+  @ApiProperty() productKey!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ description: 'Schools holding it now.' }) schools!: number;
+  @ApiProperty({ description: 'Enrolled students at those schools.' }) students!: number;
+  @ApiProperty({ description: 'Students x (base + optional modules on), in paise per month.' }) paise!: number;
+  @ApiProperty({ description: 'The month x 12.' }) annualPaise!: number;
 }
 
 export class PlanMrr {
@@ -259,10 +275,14 @@ export class Mrr {
   currentAnnualPaise!: number;
   @ApiProperty({ description: 'The annual figure if every scheduled change lands.' })
   afterScheduledAnnualPaise!: number;
-  @ApiProperty() schoolsOnPlan!: number;
+  @ApiProperty({ description: 'Schools whose plan decides: no product change in force.' }) schoolsOnPlan!: number;
+  @ApiProperty({ description: 'Schools gated by products; counted at their products, not their plan.' })
+  schoolsOnProducts!: number;
   @ApiProperty({ description: 'Schools with no plan on file: counted at nothing, not guessed.' })
   schoolsWithoutPlan!: number;
   @ApiProperty({ type: [PlanMrr] }) byPlan!: PlanMrr[];
+  @ApiProperty({ type: [ProductRevenue], description: 'Every product, in catalogue order, held by anybody or not.' })
+  byProduct!: ProductRevenue[];
   @ApiProperty({
     description:
       'What this figure is: plan list prices. It is not billing - no invoices, discounts, tax or collections.',

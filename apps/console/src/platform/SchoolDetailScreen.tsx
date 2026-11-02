@@ -18,6 +18,8 @@ import { day, planPrice } from './PlatformTenantsScreen.js';
 import { CampusesPanel } from '../settings/CampusesPanel.js';
 import type { CampusesSource } from '../settings/CampusesPanel.js';
 import type { Plan } from './plans.source.js';
+import type { ProductsSource } from './products.source.js';
+import { SchoolProductsPanel } from './ProductsPanel.js';
 
 /**
  * One school, for the platform (owner, 2026-11-01: "a school detail page",
@@ -32,6 +34,8 @@ export interface SchoolDetailScreenProps {
   addon?: PlatformAddonSource;
   /** The school's campuses, for adding one while setting it up. */
   campuses?: CampusesSource;
+  /** Selling products to the school (S4-PLT-07). Absent, no products panel. */
+  products?: ProductsSource;
   onBack?: () => void;
   onManagePlans?: () => void;
   onManageClaude?: () => void;
@@ -50,6 +54,7 @@ export function SchoolDetailScreen({
   plans,
   addon,
   campuses,
+  products,
   onBack,
   onManagePlans,
   onManageClaude,
@@ -87,6 +92,18 @@ export function SchoolDetailScreen({
   }, [schools, plans, addon, schoolId]);
 
   useEffect(() => load(), [load]);
+
+  // A product change moves the modules and the money the plan card shows:
+  // re-read the school's row, quietly, without blanking the page.
+  const refreshRow = useCallback(() => {
+    plans
+      .tenants()
+      .then((overview) => {
+        const row = overview.items.find((r) => r.id === schoolId) ?? null;
+        setLoaded((l) => (l ? { ...l, row } : l));
+      })
+      .catch(() => undefined);
+  }, [plans, schoolId]);
 
   const status = detailStatus({ t, loaded, failure, roles: user.roles, onRetry: load });
 
@@ -131,6 +148,9 @@ export function SchoolDetailScreen({
             t={t}
             onManagePlans={onManagePlans}
             onManageClaude={onManageClaude}
+            productsPanel={
+              products ? <SchoolProductsPanel schoolId={schoolId} source={products} onChanged={refreshRow} /> : null
+            }
             onChanged={(profile, said) => {
               setLoaded((l) => (l ? { ...l, profile } : l));
               setMessage(said);
@@ -161,10 +181,13 @@ function Detail({
   t,
   onManagePlans,
   onManageClaude,
+  productsPanel,
   onChanged,
   onStale,
 }: {
   loaded: Loaded;
+  /** What the school is sold (S4-PLT-07): beside the plan, above the export and the danger zone. */
+  productsPanel?: React.ReactNode;
   schools: SchoolsSource;
   t: Strings;
   onManagePlans?: (() => void) | undefined;
@@ -273,6 +296,11 @@ function Detail({
               <span className="text-meta text-muted-foreground">
                 {t.platformTenants.modulesOpen(row.modules.length, row.closedModules.length)}
               </span>
+              {row.byProducts ? (
+                <span className="rounded-2xl bg-[#EEF2FF] px-3 py-2 text-meta text-[#3730A3]" data-part="plan-replaced">
+                  {t.platformProducts.planReplaced}
+                </span>
+              ) : null}
               {row.scheduled ? (
                 <span className="w-fit rounded-full bg-[#FEF3C7] px-3 py-1 text-meta font-semibold text-[#92400E]">
                   {t.platformTenants.scheduledAt(row.scheduled.plan.name, row.scheduled.effectiveFrom.slice(0, 10))}
@@ -341,6 +369,7 @@ function Detail({
         </Panel>
       </div>
 
+      {productsPanel}
       {schools.exportData ? <ExportPanel profile={profile} schools={schools} t={t} /> : null}
       <AccessPanel profile={profile} schools={schools} t={t} onChanged={onChanged} onStale={onStale} />
     </motion.div>

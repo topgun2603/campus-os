@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Badge, Button, Card, CardTitle, DateTimeInput, Field, Input, Screen, Skeleton, Textarea } from '../ui/index.js';
+import { Badge, Button, Card, CardTitle, Checkbox, DateTimeInput, Field, Input, Screen, Skeleton, Textarea } from '../ui/index.js';
 import type { ScreenStatus } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -10,7 +10,15 @@ import { cn } from '../lib/cn.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { day, rupees } from './PlatformTenantsScreen.js';
 import { ProductsError } from './products.source.js';
-import type { ChangeProduct, Product, ProductKey, ProductOverview, ProductsSource, SchoolProducts } from './products.source.js';
+import type {
+  ChangeProduct,
+  Product,
+  ProductChange,
+  ProductKey,
+  ProductOverview,
+  ProductsSource,
+  SchoolProducts,
+} from './products.source.js';
 import { PRODUCT_TONES } from './product-tones.js';
 import { SchoolModulesPanel } from './ModuleTiles.js';
 import type { PlatformModulesSource } from './modules.source.js';
@@ -37,7 +45,7 @@ export interface ProductSalesProps {
 }
 
 
-type Pending = { school: SchoolProducts; product: ProductKey; held: boolean };
+export type Pending = { school: SchoolProducts; product: ProductKey; held: boolean };
 
 export function ProductSalesPanel({ source, modules }: ProductSalesProps) {
   const t = useStrings();
@@ -474,7 +482,15 @@ export function changeFromDraft(
   return { body: { productKey: product, held, reason, ...(effectiveFrom ? { effectiveFrom } : {}) } };
 }
 
-function ChangeForm({
+/**
+ * Add or end one product for one school. The date and the reason first; then
+ * the API is asked, as a dry run, what the change opens and closes (S4-PLT-50),
+ * and the operator ticks every closing module the school holds data in before
+ * the change can be sent - with exactly those ticks as the acknowledgement.
+ * If something moved in between and the API still answers 409 with modules,
+ * the form names them and asks again, as before.
+ */
+export function ChangeForm({
   pending,
   source,
   t,
@@ -491,13 +507,46 @@ function ChangeForm({
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const [needsAck, setNeedsAck] = useState<readonly string[]>([]);
+  const [preview, setPreview] = useState<ProductChange | null>(null);
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const name = t.productSales.names[pending.product];
   const tone = PRODUCT_TONES[pending.product];
+  const stale = () => {
+    setPreview(null);
+    setTicked(new Set());
+    setNeedsAck([]);
+  };
+
+  const check = async () => {
+    const made = changeFromDraft(pending.product, pending.held, draft);
+    if ('problem' in made) {
+      setRefused(t.productSales.problems[made.problem]);
+      return;
+    }
+    if (isOffline()) {
+      setRefused(t.productSales.offlineAction);
+      return;
+    }
+    setBusy(true);
+    setRefused(null);
+    try {
+      setPreview(await source.change(pending.school.schoolId, { ...made.body, dryRun: true }));
+      setTicked(new Set());
+    } catch (error) {
+      setRefused(refusal(t, error));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async (acknowledge: readonly string[]) => {
     const made = changeFromDraft(pending.product, pending.held, draft);
     if ('problem' in made) {
       setRefused(t.productSales.problems[made.problem]);
+      return;
+    }
+    if (preview && preview.closedModulesWithData.some((m) => !ticked.has(m))) {
+      setRefused(t.platformProducts.problems.ack);
       return;
     }
     if (isOffline()) {
@@ -514,6 +563,8 @@ function ChangeForm({
       onDone(pending.held ? t.productSales.added(name, pending.school.name) : t.productSales.ended(name, pending.school.name));
     } catch (error) {
       if (error instanceof ProductsError && error.status === 409 && error.code === 'closes_modules_with_data') {
+        // Something moved since the check: name what closes now and ask again.
+        setPreview(null);
         setNeedsAck(error.modules);
         setRefused(null);
       } else setRefused(refusal(t, error));
@@ -544,7 +595,7 @@ function ChangeForm({
             data-field="from"
             onChange={(v) => {
               setDraft((d) => ({ ...d, effectiveFrom: v }));
-              setNeedsAck([]);
+              stale();
             }}
           />
         </Field>
@@ -554,10 +605,14 @@ function ChangeForm({
             maxLength={500}
             value={draft.reason}
             data-field="reason"
-            onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
+            onChange={(e) => {
+              setDraft((d) => ({ ...d, reason: e.target.value }));
+              stale();
+            }}
           />
         </Field>
       </div>
+      {preview ? <ChangePreview preview={preview} ticked={ticked} onTick={setTicked} t={t} /> : null}
       {needsAck.length > 0 ? (
         <div className="flex flex-col gap-2 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4" role="alert" data-part="closes-modules">
           <span className="text-body font-semibold text-[#92400E]">{t.productSales.closesTitle}</span>
@@ -584,13 +639,81 @@ function ChangeForm({
           <Button size="sm" disabled={busy} data-part="confirm-close" onClick={() => void submit(needsAck)}>
             {busy ? t.productSales.working : t.productSales.confirmClose}
           </Button>
+        ) : preview ? (
+          <Button
+            size="sm"
+            variant={pending.held ? 'default' : 'destructive'}
+            disabled={busy || preview.closedModulesWithData.some((m) => !ticked.has(m))}
+            data-part="confirm-change"
+            onClick={() => void submit([...preview.closedModulesWithData])}
+          >
+            {busy ? t.productSales.working : t.platformProducts.confirm(pending.held ? 'add' : 'end')}
+          </Button>
         ) : (
-          <Button size="sm" disabled={busy} data-part="submit-change" onClick={() => void submit([])}>
-            {busy ? t.productSales.working : pending.held ? t.productSales.add : t.productSales.end}
+          <Button size="sm" disabled={busy} data-part="submit-change" onClick={() => void check()}>
+            {busy ? t.platformProducts.reviewing : t.platformProducts.review}
           </Button>
         )}
       </span>
     </Card>
+  );
+}
+
+/** What a change opens and closes, from the dry run; a tick for each closing module that holds data. */
+export function ChangePreview({
+  preview,
+  ticked,
+  onTick,
+  t,
+}: {
+  preview: ProductChange;
+  ticked: ReadonlySet<string>;
+  onTick: (next: ReadonlySet<string>) => void;
+  t: Strings;
+}) {
+  const p = t.platformProducts;
+  const name = (m: string) => t.planModules.items[m]?.name ?? m;
+  const list = (title: string, empty: string, modules: readonly string[], part: string, chip: string, ink: string) => (
+    <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4" data-part={part}>
+      <span className={cn('text-meta font-bold uppercase tracking-wider', ink)}>{title}</span>
+      {modules.length === 0 ? (
+        <span className="text-meta text-muted-foreground">{empty}</span>
+      ) : (
+        <span className="flex flex-wrap gap-1.5">
+          {modules.map((m) => (
+            <span key={m} className={cn('rounded-full px-2.5 py-1 text-meta font-semibold', chip)} data-module={m}>
+              {name(m)}
+              {preview.closedModulesWithData.includes(m) ? <b className="ml-1">· {p.holdsData}</b> : null}
+            </span>
+          ))}
+        </span>
+      )}
+    </div>
+  );
+  return (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2" data-part="product-preview">
+      {list(p.opens, p.opensNothing, preview.openedModules, 'opens', 'bg-[#DCFCE7] text-[#166534]', 'text-[#166534]')}
+      {list(p.closes, p.closesNothing, preview.closedModules, 'closes', 'bg-[#FFE4E6] text-[#9F1239]', 'text-[#9F1239]')}
+      {preview.closedModulesWithData.length > 0 ? (
+        <div className="flex flex-col gap-2 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4 md:col-span-2" data-part="acknowledge">
+          <p className="m-0 text-body text-[#92400E]">{p.acknowledgeLead}</p>
+          {preview.closedModulesWithData.map((m) => (
+            <label key={m} className="flex cursor-pointer items-center gap-2 text-body text-[#92400E]" data-ack={m}>
+              <Checkbox
+                checked={ticked.has(m)}
+                onCheckedChange={(on) => {
+                  const next = new Set(ticked);
+                  if (on === true) next.add(m);
+                  else next.delete(m);
+                  onTick(next);
+                }}
+              />
+              {p.acknowledge(name(m))}
+            </label>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

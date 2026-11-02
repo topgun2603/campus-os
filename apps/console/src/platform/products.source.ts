@@ -11,11 +11,18 @@ export type SchoolProducts = components['schemas']['SchoolProducts'];
 export type ChangeProduct = components['schemas']['ChangeProduct'];
 export type ProductChange = components['schemas']['ProductChange'];
 export type ProductKey = Product['key'];
+export type SchoolProductHistory = components['schemas']['SchoolProductHistory'];
+export type ProductHistoryEntry = components['schemas']['ProductHistoryEntry'];
+
+export const PRODUCT_ORDER: readonly ProductKey[] = ['school_erp', 'lms', 'transport', 'marketplace', 'careers'];
 
 export interface ProductsSource {
   products(): Promise<ProductOverview>;
   setPrice(key: ProductKey, perStudentMonthPaise: number): Promise<Product>;
+  /** Add or end one, or - dryRun - ask what it would open and close (S4-PLT-50). */
   change(schoolId: string, body: ChangeProduct): Promise<ProductChange>;
+  /** Every product change for one school, newest first (S4-PLT-50). */
+  history(schoolId: string): Promise<SchoolProductHistory>;
 }
 
 /**
@@ -63,6 +70,13 @@ export function apiProductsSource(client: ApiClient): ProductsSource {
           params: { path: { key } },
           body: { perStudentMonthPaise },
         }),
+      );
+      if (!response.ok || !data) throw parse(response.status, error);
+      return data;
+    },
+    async history(schoolId) {
+      const { data, error, response } = await reach(() =>
+        client.GET('/v1/platform/tenants/{id}/products', { params: { path: { id: schoolId } } }),
       );
       if (!response.ok || !data) throw parse(response.status, error);
       return data;

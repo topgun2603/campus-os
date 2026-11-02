@@ -37,6 +37,7 @@ import {
   ProductChange,
   ProductOverview,
   SchoolModules,
+  SchoolProductHistory,
   SetProductPrice,
   SwitchModule,
 } from './products.dto';
@@ -156,6 +157,20 @@ export class ProductsController {
   setPrice(@Param('key') key: string, @Body() body: SetProductPrice): Promise<Product> {
     if (!isProductKey(key)) throw new NotFoundException('No such product.');
     return this.products.setPrice(key, body);
+  }
+
+  @Get('tenants/:id/products')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'schoolProductHistory',
+    summary: 'Every product change for one school, newest first: what, from when, why and by whom',
+  })
+  @ApiOkResponse({ type: SchoolProductHistory })
+  @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_tenants.' })
+  @ApiNotFoundResponse({ description: 'No such school.' })
+  history(@Param('id', ParseUUIDPipe) id: string): Promise<SchoolProductHistory> {
+    return this.products.history(id);
   }
 
   @Post('tenants/:id/products')

@@ -5999,6 +5999,17 @@
       "title": "AI oversight: how often each school accepts the AI's proposals, and a spend cap per school",
       "deps": [],
       "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". From ai_proposal: proposed, accepted, edited and rejected per school and kind over 30 days; a monthly Claude spend cap per school that pauses the add-on when reached and tells the school admin. Extend the Claude usage screen rather than a new one. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
+    },
+    {
+      "id": "S4-PLT-50",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "Products, the rest: the Schools ARR counts a product school at its products, a dry-run preview before adding or ending one, and the school page's products with history",
+      "deps": [
+        "S4-PLT-07"
+      ],
+      "notes": "Found building S4-PLT-07 (2026-11-02). Fixes: GET /platform/tenants still counted a school gated by its products at its plan's price, so the Schools page ARR disagreed with the product figures; it now counts such a school at students x (product base + optional modules on), not its plan, and adds byProducts, products, schoolsOnProducts and byProduct. Adds dryRun to POST /platform/tenants/{id}/products (rolled back, nothing written, no audit) so the console lists every module a change opens and closes before it is sent, with a tick for each closing module that holds data - S4-PLT-07's form only learnt of data modules from a 409 after the operator pressed. Adds GET /platform/tenants/{id}/products (every change: when, why, by whom, what was acknowledged) and a Products panel on the school page: the five products as tinted cards with the month and year for this school, Add or End through the same form, and the history as a DataTable with search, an added/ended filter and a From/To day range. Five states, English and Hindi."
     }
   ]
 }

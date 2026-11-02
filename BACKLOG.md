@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 227 items, 520.5 engineer-days
+Weeks 15-22 - 228 items, 521.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -583,3 +583,4 @@ Weeks 15-22 - 227 items, 520.5 engineer-days
 | `S4-PLT-47` | PLT | 2 | Transport across schools: buses on the road now, trips with no position, and crew phones on old builds | S4-TRA-02 |
 | `S4-PLT-48` | PLT | 2 | Payments reconciliation: Razorpay settlements matched to school invoices and fee payments, with mismatches listed | - |
 | `S4-PLT-49` | PLT | 1 | AI oversight: how often each school accepts the AI's proposals, and a spend cap per school | - |
+| `S4-PLT-50` | PLT | 1 | Products, the rest: the Schools ARR counts a product school at its products, a dry-run preview before adding or ending one, and the school page's products with history | S4-PLT-07 |

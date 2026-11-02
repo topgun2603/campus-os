@@ -452,6 +452,80 @@ test('dropping every product strands the roster: refused until acknowledged, kep
 
 // ------------------------------------------------- the trail and the tenancy
 
+// ------------------------------------------ the console's reads (S4-PLT-07)
+
+test('a dry run lists what ending a product would close, flags the data, and records nothing', async () => {
+  const rowsBefore = (await owner.query('SELECT count(*)::int AS n FROM tenant_product_change')).rows[0].n;
+  const auditBefore = (await owner.query('SELECT count(*)::int AS n FROM audit_event')).rows[0].n;
+  const dry = await change(id.greenwood, { productKey: 'transport', held: false, dryRun: true });
+  assert.equal(dry.status, 201, JSON.stringify(dry.body));
+  assert.equal(dry.body.dryRun, true);
+  assert.equal(dry.body.id, null);
+  // Transport is all Greenwood holds now: ending it closes transport and the roster.
+  assert.ok(dry.body.closedModules.includes('transport'));
+  assert.ok(dry.body.closedModules.includes('student_records'));
+  assert.deepEqual(dry.body.closedModulesWithData, ['student_records']);
+  assert.equal((await owner.query('SELECT count(*)::int AS n FROM tenant_product_change')).rows[0].n, rowsBefore);
+  assert.equal((await owner.query('SELECT count(*)::int AS n FROM audit_event')).rows[0].n, auditBefore);
+  assert.equal((await get('students', token.greenwood)).status, 200, 'nothing moved');
+
+  // A dry run is still refused what a change is refused.
+  assert.equal((await change(id.greenwood, { productKey: 'marketplace', held: false, dryRun: true })).status, 409);
+  assert.equal((await change(randomUUID(), { productKey: 'lms', held: true, dryRun: true })).status, 404);
+  const asReader = await post(`platform/tenants/${id.greenwood}/products`, token.reader, {
+    productKey: 'lms',
+    held: true,
+    reason: 'Only looking.',
+    dryRun: true,
+  });
+  assert.equal(asReader.status, 403);
+});
+
+test("a school's product history is every change, newest first, with who and why; only to the platform", async () => {
+  const history = await get(`platform/tenants/${id.greenwood}/products`, token.reader);
+  assert.equal(history.status, 200, JSON.stringify(history.body));
+  const { rows } = await owner.query('SELECT count(*)::int AS n FROM tenant_product_change WHERE school_id = $1', [
+    id.greenwood,
+  ]);
+  assert.equal(history.body.items.length, rows[0].n);
+  const times = history.body.items.map((i) => Date.parse(i.effectiveFrom));
+  assert.deepEqual(times, [...times].sort((a, b) => b - a), 'newest first');
+  assert.equal(history.body.items[0].productKey, 'lms', 'the scheduled change is the newest');
+  assert.ok(history.body.items.every((i) => i.reason.length > 0 && i.byLabel.length > 0));
+  assert.ok(history.body.items.some((i) => i.acknowledgedModules.includes('student_records')));
+
+  assert.equal((await get(`platform/tenants/${randomUUID()}/products`, token.operator)).status, 404);
+  assert.equal((await get(`platform/tenants/${id.platform}/products`, token.operator)).status, 404);
+  assert.equal((await get(`platform/tenants/${id.greenwood}/products`, token.greenwood)).status, 403);
+  assert.equal((await get(`platform/tenants/${id.greenwood}/products`, null)).status, 401);
+});
+
+test('the Schools page counts a product school at its products, split by product, and agrees with the product figures', async () => {
+  const tenants = (await get('platform/tenants', token.operator)).body;
+  const products = (await get('platform/products', token.operator)).body;
+  const greenwood = tenants.items.find((s) => s.id === id.greenwood);
+  assert.equal(greenwood.byProducts, true);
+  assert.deepEqual(greenwood.products, ['transport']);
+  assert.equal(greenwood.annualPaise, 2 * 6_000 * 12, 'students x the monthly price, for a year');
+
+  const transport = tenants.mrr.byProduct.find((p) => p.productKey === 'transport');
+  assert.deepEqual(
+    { schools: transport.schools, students: transport.students, paise: transport.paise, annual: transport.annualPaise },
+    { schools: 1, students: 2, paise: 12_000, annual: 144_000 },
+  );
+  assert.deepEqual(
+    tenants.mrr.byProduct.map((p) => p.productKey),
+    ['school_erp', 'lms', 'transport', 'marketplace', 'careers'],
+  );
+  assert.equal(tenants.mrr.schoolsOnProducts, products.mrr.schoolsWithProducts);
+  assert.equal(tenants.mrr.currentPaise, products.mrr.currentPaise, 'one figure, whichever page asks');
+  assert.equal(tenants.mrr.currentAnnualPaise, products.mrr.currentAnnualPaise);
+  assert.equal(
+    tenants.mrr.schoolsWithoutPlan,
+    tenants.items.length - tenants.mrr.schoolsOnPlan - tenants.mrr.schoolsOnProducts,
+  );
+});
+
 test('every product change is audited in the same transaction', async () => {
   const { rows } = await owner.query(
     `SELECT action, count(*)::int AS n FROM audit_event
