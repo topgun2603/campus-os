@@ -558,6 +558,15 @@ const PATHS = {
     </>
   ),
 
+  /* A stopwatch: how long a school waited for an answer. */
+  stopwatch: (
+    <>
+      <circle cx="12" cy="13.4" r="7" />
+      <path d="M12 13.4V9.6M9.8 3.4h4.4M12 3.4v3" />
+      <path d="m18 7.4 1.4-1.4" />
+    </>
+  ),
+
   /* A shield with a keyhole: a person's data, asked about under the law. */
   privacy: (
     <>

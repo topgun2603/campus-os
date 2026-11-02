@@ -1403,6 +1403,12 @@ export interface Strings {
     replyLabel: string;
     replySend: string;
     closedNote: string;
+    rateTitle: string;
+    rateStar: (n: number) => string;
+    rateComment: string;
+    rateSend: string;
+    rated: (n: number, comment: string) => string;
+    rateFailed: string;
     raised: string;
     replied: string;
     closedConflict: string;
@@ -2721,6 +2727,53 @@ export interface Strings {
     suspendPlaceholder: string;
     suspendWhy: string;
     confirmSuspend: (school: string) => string;
+    mayNotChange: string;
+    failedSave: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
+  /** Support response times and satisfaction (S4-PLT-33). */
+  supportTimes: {
+    title: string;
+    lead: string;
+    periods: Record<'week' | 'month' | 'quarter' | 'custom', string>;
+    from: string;
+    to: string;
+    tickets: string;
+    answeredResolved: (answered: number, resolved: number) => string;
+    firstReply: string;
+    p90: (v: string) => string;
+    replyOnTarget: string;
+    ofAnswered: string;
+    resolve: string;
+    median: string;
+    resolveOnTarget: string;
+    ofResolved: string;
+    satisfaction: string;
+    ratingsCount: (n: number) => string;
+    breachesTitle: (n: number) => string;
+    noBreaches: string;
+    priorities: Record<'urgent' | 'normal' | 'low', string>;
+    noReplyOver: (v: string) => string;
+    unresolvedOver: (v: string) => string;
+    unassigned: string;
+    byOperator: string;
+    noTickets: string;
+    ticketsN: (n: number) => string;
+    resolvedN: (n: number) => string;
+    ratingsTitle: string;
+    noRatings: string;
+    starsTip: (stars: number, n: number) => string;
+    targetsTitle: string;
+    targetsLead: string;
+    replyWithin: string;
+    resolveWithin: string;
+    timeHint: string;
+    badTime: string;
+    resolveAfterReply: (priority: string) => string;
+    save: string;
+    saving: string;
     mayNotChange: string;
     failedSave: string;
     failed: string;
@@ -4856,6 +4909,7 @@ const en: Strings = {
       Billing: 'Billing',
       'Feature flags': 'Feature flags',
       'Data requests': 'Data requests',
+      'Support response times': 'Support response times',
       'Overdue follow-up': 'Overdue follow-up',
       'Find a person': 'Find a person',
       'Message usage': 'Message usage',
@@ -6211,6 +6265,12 @@ const en: Strings = {
     replyLabel: 'Your reply',
     replySend: 'Reply',
     closedNote: 'This ticket is closed. Raise a new one if you need more help.',
+    rateTitle: 'How was the help with this?',
+    rateStar: (n) => `${n} of 5`,
+    rateComment: 'Anything to add? (optional)',
+    rateSend: 'Send rating',
+    rated: (n, comment) => `You rated this ${n} of 5${comment ? `: ${comment}` : '.'}`,
+    rateFailed: 'The rating did not go through. Try again.',
     raised: 'Your ticket was sent.',
     replied: 'Your reply was sent.',
     closedConflict: 'This ticket was closed in the meantime. Raise a new one.',
@@ -7627,6 +7687,52 @@ const en: Strings = {
     mayNotChange: 'You may read this but not act on it.',
     failedSave: 'That did not go through. Nothing was changed.',
     failed: 'The overdue list could not be read.',
+    offline: 'You are offline. Nothing was sent.',
+    module: 'platform tenants',
+  },
+  supportTimes: {
+    title: 'Support response times',
+    lead: 'How fast the platform answers and resolves a school’s ticket, against a target for each priority, what is late right now, and how the schools rated the help. Wall-clock time, from the ticket being raised.',
+    periods: { week: '7 days', month: '30 days', quarter: '90 days', custom: 'Custom' },
+    from: 'From',
+    to: 'To',
+    tickets: 'Tickets raised',
+    answeredResolved: (answered, resolved) => `${answered} answered, ${resolved} resolved`,
+    firstReply: 'First reply',
+    p90: (v) => `median; 90% within ${v}`,
+    replyOnTarget: 'Replied on target',
+    ofAnswered: 'of the tickets answered',
+    resolve: 'Resolution',
+    median: 'median',
+    resolveOnTarget: 'Resolved on target',
+    ofResolved: 'of the tickets resolved',
+    satisfaction: 'Satisfaction',
+    ratingsCount: (n) => (n === 1 ? 'from 1 rating' : `from ${n} ratings`),
+    breachesTitle: (n) => (n === 0 ? 'Late now' : `Late now: ${n}`),
+    noBreaches: 'Nothing open is past its target.',
+    priorities: { urgent: 'Urgent', normal: 'Normal', low: 'Low' },
+    noReplyOver: (v) => `No reply, ${v} over`,
+    unresolvedOver: (v) => `Unresolved, ${v} over`,
+    unassigned: 'Unassigned',
+    byOperator: 'By operator: tickets, resolved, median first reply, rating',
+    noTickets: 'No tickets in this range.',
+    ticketsN: (n) => (n === 1 ? '1 ticket' : `${n} tickets`),
+    resolvedN: (n) => `${n} resolved`,
+    ratingsTitle: 'How schools rated the help',
+    noRatings: 'No closed ticket rated in this range yet. Schools rate a ticket from their Support page once it is closed.',
+    starsTip: (stars, n) => `${n} rated ${stars} of 5`,
+    targetsTitle: 'Targets',
+    targetsLead: 'How fast the platform means to reply to and resolve a ticket of each priority. Changes are audited.',
+    replyWithin: 'First reply within',
+    resolveWithin: 'Resolve within',
+    timeHint: 'Write 45m, 2h, 1d or 1d4h.',
+    badTime: 'Write each time as minutes, hours or days: 45m, 2h, 1d.',
+    resolveAfterReply: (priority) => `${priority}: resolving cannot be faster than the first reply.`,
+    save: 'Save targets',
+    saving: 'Saving...',
+    mayNotChange: 'You may read targets but not change them.',
+    failedSave: 'That did not go through. Nothing was changed.',
+    failed: 'Support times could not be read.',
     offline: 'You are offline. Nothing was sent.',
     module: 'platform tenants',
   },
@@ -9986,6 +10092,7 @@ const hi: Strings = {
       Billing: 'बिलिंग',
       'Feature flags': 'फ़ीचर फ़्लैग',
       'Data requests': 'डेटा अनुरोध',
+      'Support response times': 'सहायता प्रतिक्रिया समय',
       'Overdue follow-up': 'बकाया अनुवर्ती',
       'Find a person': 'व्यक्ति खोजें',
       'Message usage': 'संदेश उपयोग',
@@ -11335,6 +11442,12 @@ const hi: Strings = {
     replyLabel: 'आपका उत्तर',
     replySend: 'उत्तर दें',
     closedNote: 'यह टिकट बंद है। और मदद चाहिए तो नया टिकट बनाएं।',
+    rateTitle: 'इसमें मिली सहायता कैसी थी?',
+    rateStar: (n) => `5 में से ${n}`,
+    rateComment: 'कुछ और कहना है? (वैकल्पिक)',
+    rateSend: 'रेटिंग भेजें',
+    rated: (n, comment) => `आपने इसे 5 में से ${n} दिए${comment ? `: ${comment}` : '।'}`,
+    rateFailed: 'रेटिंग नहीं भेजी जा सकी। फिर कोशिश करें।',
     raised: 'आपका टिकट भेज दिया गया।',
     replied: 'आपका उत्तर भेज दिया गया।',
     closedConflict: 'इसी बीच यह टिकट बंद हो गया। नया टिकट बनाएं।',
@@ -12766,6 +12879,52 @@ const hi: Strings = {
     mayNotChange: 'आप इसे पढ़ सकते हैं पर कार्रवाई नहीं कर सकते।',
     failedSave: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
     failed: 'बकाया सूची पढ़ी नहीं जा सकी।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'platform tenants',
+  },
+  supportTimes: {
+    title: 'सहायता प्रतिक्रिया समय',
+    lead: 'प्लेटफ़ॉर्म स्कूल के टिकट का कितनी जल्दी उत्तर और समाधान करता है, हर प्राथमिकता के लक्ष्य के मुकाबले, अभी क्या देर से है, और स्कूलों ने सहायता को कैसे आँका।',
+    periods: { week: '7 दिन', month: '30 दिन', quarter: '90 दिन', custom: 'कस्टम' },
+    from: 'से',
+    to: 'तक',
+    tickets: 'टिकट बने',
+    answeredResolved: (answered, resolved) => `${answered} उत्तर, ${resolved} हल`,
+    firstReply: 'पहला उत्तर',
+    p90: (v) => `मध्यिका; 90% ${v} में`,
+    replyOnTarget: 'लक्ष्य पर उत्तर',
+    ofAnswered: 'उत्तर दिए गए टिकटों में से',
+    resolve: 'समाधान',
+    median: 'मध्यिका',
+    resolveOnTarget: 'लक्ष्य पर हल',
+    ofResolved: 'हल हुए टिकटों में से',
+    satisfaction: 'संतुष्टि',
+    ratingsCount: (n) => `${n} रेटिंग से`,
+    breachesTitle: (n) => (n === 0 ? 'अभी देर से' : `अभी देर से: ${n}`),
+    noBreaches: 'कोई खुला टिकट अपने लक्ष्य से पार नहीं है।',
+    priorities: { urgent: 'तत्काल', normal: 'सामान्य', low: 'कम' },
+    noReplyOver: (v) => `उत्तर नहीं, ${v} अधिक`,
+    unresolvedOver: (v) => `हल नहीं, ${v} अधिक`,
+    unassigned: 'किसी को नहीं सौंपा',
+    byOperator: 'ऑपरेटर के अनुसार: टिकट, हल, पहले उत्तर की मध्यिका, रेटिंग',
+    noTickets: 'इस अवधि में कोई टिकट नहीं।',
+    ticketsN: (n) => `${n} टिकट`,
+    resolvedN: (n) => `${n} हल`,
+    ratingsTitle: 'स्कूलों ने सहायता को कैसे आँका',
+    noRatings: 'इस अवधि में अभी कोई बंद टिकट रेट नहीं हुआ।',
+    starsTip: (stars, n) => `${n} ने 5 में से ${stars} दिए`,
+    targetsTitle: 'लक्ष्य',
+    targetsLead: 'प्लेटफ़ॉर्म हर प्राथमिकता के टिकट का कितनी जल्दी उत्तर और समाधान करना चाहता है। बदलाव ऑडिट होते हैं।',
+    replyWithin: 'पहला उत्तर इतने में',
+    resolveWithin: 'समाधान इतने में',
+    timeHint: '45m, 2h, 1d या 1d4h लिखें।',
+    badTime: 'हर समय मिनट, घंटे या दिन में लिखें: 45m, 2h, 1d।',
+    resolveAfterReply: (priority) => `${priority}: समाधान पहले उत्तर से तेज़ नहीं हो सकता।`,
+    save: 'लक्ष्य सहेजें',
+    saving: 'सहेजा जा रहा है...',
+    mayNotChange: 'आप लक्ष्य पढ़ सकते हैं, बदल नहीं सकते।',
+    failedSave: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    failed: 'सहायता समय पढ़ा नहीं जा सका।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     module: 'platform tenants',
   },

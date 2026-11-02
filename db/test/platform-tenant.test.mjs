@@ -540,3 +540,21 @@ test('overdue follow-up: the platform’s policy and log; a snooze says why; a s
   assert.deepEqual(await asTenant(id, 'SELECT * FROM platform_dunning_event'), []);
   await assert.rejects(asTenant(platform.id, 'DELETE FROM platform_dunning_event'), /permission denied/);
 });
+
+// ------------------------------------------------------- support times (S4-PLT-33)
+
+test('support: a ticket is rated only once closed, 1 to 5; times are the platform’s to read', async () => {
+  const platform = await platformWithBranch();
+  const id = await school('Asking School');
+  const { rows: [t] } = await db.query(
+    "INSERT INTO support_ticket (tenant_id, number, subject, raised_by, raised_by_label) VALUES ($1, 1, 'Help', $2, 'Head') RETURNING id",
+    [id, randomUUID()],
+  );
+  await assert.rejects(db.query('UPDATE support_ticket SET rating = 5, rated_at = now() WHERE id = $1', [t.id]), /support_ticket_rated_when_closed/);
+  await db.query("UPDATE support_ticket SET status = 'closed', closed_at = now() WHERE id = $1", [t.id]);
+  await assert.rejects(db.query('UPDATE support_ticket SET rating = 6, rated_at = now() WHERE id = $1', [t.id]), /support_ticket_rating_range/);
+  await db.query('UPDATE support_ticket SET rating = 4, rated_at = now() WHERE id = $1', [t.id]);
+  const rows = await asTenant(platform.id, "SELECT school, rating FROM app_platform_support_times(now() - interval '1 day', now() + interval '1 day') WHERE tenant_id = $1", [id]);
+  assert.deepEqual(rows, [{ school: 'Asking School', rating: 4 }]);
+  assert.deepEqual(await asTenant(id, "SELECT * FROM app_platform_support_times(now() - interval '1 day', now() + interval '1 day')"), []);
+});

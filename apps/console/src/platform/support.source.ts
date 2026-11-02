@@ -25,6 +25,8 @@ export interface SchoolSupportSource {
   get(id: string): Promise<Ticket>;
   raise(body: RaiseTicket): Promise<Ticket>;
   reply(id: string, body: string): Promise<Ticket>;
+  /** How the help was, once the ticket is closed (S4-PLT-33). */
+  rate?(id: string, rating: number, comment: string): Promise<Ticket>;
 }
 
 export interface PlatformSupportSource {
@@ -91,6 +93,11 @@ export function apiSchoolSupportSource(client: ApiClient): SchoolSupportSource {
     async reply(id, body) {
       return unwrap(
         await reach(() => client.POST('/v1/support/tickets/{id}/replies', { params: { path: { id } }, body: { body } })),
+      );
+    },
+    async rate(id, rating, comment) {
+      return unwrap(
+        await reach(() => client.POST('/v1/support/tickets/{id}/rating', { params: { path: { id } }, body: { rating, ...(comment.trim() ? { comment: comment.trim() } : {}) } })),
       );
     },
   };

@@ -19,6 +19,7 @@ import {
   CloseSupportTicket,
   PlatformSupportTicket,
   RaiseSupportTicket,
+  RateSupportTicket,
   ReplyToSupportTicket,
   SupportQueue,
   SupportTicket,
@@ -76,6 +77,16 @@ export class SchoolSupportController {
   @ApiConflictResponse({ description: 'The ticket is closed (code ticket_closed).' })
   reply(@Param('id', ParseUUIDPipe) id: string, @Body() body: ReplyToSupportTicket): Promise<SupportTicket> {
     return this.support.replyAsSchool(id, body);
+  }
+
+  @Post(':id/rating')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'support', level: 'W' })
+  @ApiOperation({ operationId: 'rateSupportTicket', summary: 'How the help was, 1 to 5, once the ticket is closed - once', description: 'Audited.' })
+  @ApiOkResponse({ type: SupportTicket })
+  @ApiConflictResponse({ description: 'Not closed yet, or already rated.' })
+  rate(@Param('id', ParseUUIDPipe) id: string, @Body() body: RateSupportTicket): Promise<SupportTicket> {
+    return this.support.rate(id, body);
   }
 }
 

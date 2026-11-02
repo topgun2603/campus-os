@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 204 items, 477 engineer-days
+Weeks 15-22 - 205 items, 479 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -558,5 +558,6 @@ Weeks 15-22 - 204 items, 477 engineer-days
 | `S4-PLT-30` | PLT | 1 | Message usage: texts and WhatsApp messages per school against its plan's monthly allowance, with the overage valued at the plan's rate | S4-PLT-21 |
 | `S4-PLT-31` | PLT | 1 | Find a person across schools: by exact phone or email, with a stated reason, answered with the minimum - which school, which kind of account, its state - and audited on both sides | S4-PLT-14 |
 | `S4-PLT-32` | PLT | 2 | Overdue follow-up: reminders on overdue platform invoices, by hand or on a schedule, and a suspension proposed after N days that a person must confirm | S4-PLT-21 |
+| `S4-PLT-33` | PLT | 2 | Support response times: first reply and resolution against targets per priority, breaches open now, per operator, and the school's satisfaction rating on a closed ticket | S4-PLT-14 |
 | `S4-WEB-46` | WEB | 2 | Promote a class: move a whole class's children into next year's sections at once, holding back the ones the school chooses | S4-PLT-28 |
 | `S4-MOB-23` | MOB | 1 | The Learn app's pages stop at the floating bar: nothing scrolls behind it | S4-MOB-22 |

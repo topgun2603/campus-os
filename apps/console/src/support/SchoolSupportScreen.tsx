@@ -21,6 +21,7 @@ import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
+import { cn } from '../lib/cn.js';
 import { SupportError } from '../platform/support.source.js';
 import type { SchoolSupportSource, Ticket, TicketStatus, TicketSummary } from '../platform/support.source.js';
 
@@ -395,9 +396,12 @@ function Thread({
         ))}
       </ol>
       {ticket.status === 'closed' ? (
-        <p className="m-0 text-meta text-muted-foreground" data-part="closed-note">
-          {t.schoolSupport.closedNote}
-        </p>
+        <>
+          <p className="m-0 text-meta text-muted-foreground" data-part="closed-note">
+            {t.schoolSupport.closedNote}
+          </p>
+          <Rating ticket={ticket} source={source} onRated={setTicket} />
+        </>
       ) : (
         <>
           <Field label={t.schoolSupport.replyLabel}>
@@ -451,4 +455,72 @@ export function schoolSupportStatus({
     return { kind: 'empty', what: t.schoolSupport.emptyWhat, action: t.schoolSupport.emptyAction, onAction: onRaise } as ScreenStatus;
   }
   return { kind: 'ready' };
+}
+
+/**
+ * How the help was, 1 to 5, on a closed ticket - once (S4-PLT-33). It is what
+ * the platform's support report counts as satisfaction, so it is asked only
+ * when the help is over, and a second answer is not taken.
+ */
+function Rating({ ticket, source, onRated }: { ticket: Ticket; source: SchoolSupportSource; onRated: (t: Ticket) => void }) {
+  const t = useStrings();
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!source.rate) return null;
+  if (ticket.rating !== null && ticket.rating !== undefined) {
+    return (
+      <p className="m-0 text-meta font-semibold text-[#15803D]" data-part="rated">
+        {t.schoolSupport.rated(ticket.rating, ticket.ratingComment ?? '')}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-muted/50 p-3" data-part="rate">
+      <span className="text-body font-semibold text-foreground">{t.schoolSupport.rateTitle}</span>
+      <span className="flex gap-1" role="radiogroup" aria-label={t.schoolSupport.rateTitle}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={stars === n}
+            aria-label={t.schoolSupport.rateStar(n)}
+            data-star={n}
+            className={cn('text-[24px] leading-none', n <= stars ? 'text-[#F59E0B]' : 'text-[#CBD5E1] hover:text-[#FCD34D]')}
+            onClick={() => setStars(n)}
+          >
+            ★
+          </button>
+        ))}
+      </span>
+      <Textarea rows={2} maxLength={1000} placeholder={t.schoolSupport.rateComment} value={comment} data-field="rate-comment" onChange={(e) => setComment(e.target.value)} />
+      {failed ? (
+        <p className="m-0 text-meta text-destructive" role="alert" data-part="rate-failed">
+          {t.schoolSupport.rateFailed}
+        </p>
+      ) : null}
+      <span>
+        <Button
+          size="sm"
+          data-part="send-rating"
+          disabled={busy || stars === 0}
+          onClick={async () => {
+            setBusy(true);
+            setFailed(false);
+            try {
+              onRated(await source.rate!(ticket.id, stars, comment));
+            } catch {
+              setFailed(true);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {t.schoolSupport.rateSend}
+        </Button>
+      </span>
+    </div>
+  );
 }

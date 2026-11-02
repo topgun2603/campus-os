@@ -105,6 +105,7 @@ import { ImportCentreScreen, apiImportSource } from '../platform/ImportCentreScr
 import { MessagesScreen, apiMessagesSource } from '../platform/MessagesScreen.js';
 import { FindPersonScreen, apiFindSource } from '../platform/FindPersonScreen.js';
 import { OverdueScreen, apiOverdueSource } from '../platform/OverdueScreen.js';
+import { SupportTimesScreen, apiSupportTimesSource } from '../platform/SupportTimesScreen.js';
 import { DataRequestsScreen, apiPlatformRequestsSource, apiSchoolRequestsSource } from '../platform/DataRequestsScreen.js';
 import { authedFetch } from '../auth/session.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
@@ -1241,6 +1242,18 @@ const overdueRoute = createRoute({
   ),
 });
 
+// Support response times and satisfaction (S4-PLT-33).
+const supportTimesSource = apiSupportTimesSource(api);
+const supportTimesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/support-times',
+  component: () => (
+    <Gated path="/platform/support-times">
+      <SupportTimesScreen source={supportTimesSource} />
+    </Gated>
+  ),
+});
+
 // Parents' DPDP data requests (S4-PLT-20): the platform watches, the school answers.
 const platformRequestsSource = apiPlatformRequestsSource(api);
 const schoolRequestsSource = apiSchoolRequestsSource(api);
@@ -1551,6 +1564,7 @@ export const routeTree = rootRoute.addChildren([
   billingRoute,
   flagsRoute,
   platformRequestsRoute,
+  supportTimesRoute,
   overdueRoute,
   findPersonRoute,
   messageUsageRoute,

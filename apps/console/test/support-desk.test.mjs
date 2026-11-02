@@ -342,6 +342,36 @@ test('school: opening a ticket shows the thread; a reply is sent; a closed ticke
   await closed.unmount();
 });
 
+test('school: a closed ticket is rated 1 to 5 once, and the rating is shown after (S4-PLT-33)', async () => {
+  const rated = [];
+  const { source } = fakeSchool({
+    list: async () => [summary({ status: 'closed' })],
+    get: (id) => ticket({ id, status: 'closed', closedAt: '2026-10-28T10:00:00.000Z', rating: null, ratingComment: null }),
+  });
+  source.rate = async (id, rating, comment) => {
+    rated.push([id, rating, comment]);
+    return ticket({ id, status: 'closed', closedAt: '2026-10-28T10:00:00.000Z', rating, ratingComment: comment || null });
+  };
+  const m = await mount(h(SchoolSupportScreen, { source }));
+  await click(m.q('[data-part="open-ticket"]'));
+  await settle();
+  assert.equal(m.q('[data-part="send-rating"]').disabled, true, 'no rating without stars');
+  await click(m.q('[data-star="4"]'));
+  await type(m.q('[data-field="rate-comment"]'), 'Quick and clear.');
+  await click(m.q('[data-part="send-rating"]'));
+  await settle();
+  assert.deepEqual(rated, [['tk-1', 4, 'Quick and clear.']]);
+  assert.match(m.q('[data-part="rated"]').textContent, /You rated this 4 of 5: Quick and clear\./);
+  assert.equal(m.q('[data-part="rate"]'), null, 'asked once');
+  await m.unmount();
+
+  const open = await mount(h(SchoolSupportScreen, { source: fakeSchool().source }));
+  await click(open.q('[data-part="open-ticket"]'));
+  await settle();
+  assert.equal(open.q('[data-part="rate"]'), null, 'an open ticket is not rated');
+  await open.unmount();
+});
+
 test('school: a reply to a ticket closed in the meantime reloads rather than retrying', async () => {
   const { source, calls } = fakeSchool({
     reply: async () => {

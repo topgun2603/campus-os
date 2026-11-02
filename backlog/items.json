@@ -5745,6 +5745,17 @@
       "notes": "Owner, 2026-11-02 ('build all 9'). A policy (remind after A days overdue, again every B days, propose suspension after C days, automatic reminders on or off), audited. A reminder is a banner on that school's console only (noticeToSchool), logged in platform_dunning_event; the automatic pass runs hourly through runJob and only reminds - it never suspends. A school overdue past C days is proposed; a person suspends it (the existing audited status change, with the reason) or snoozes it with a note. Email and WhatsApp reminders wait for those senders."
     },
     {
+      "id": "S4-PLT-33",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Support response times: first reply and resolution against targets per priority, breaches open now, per operator, and the school's satisfaction rating on a closed ticket",
+      "deps": [
+        "S4-PLT-14"
+      ],
+      "notes": "Owner, 2026-11-02 ('build all 9'). Times are wall-clock, from the ticket's creation to the first operator message and to closing. Targets per priority (urgent, normal, low) are the platform's, editable and audited; defaults 2h/8h/24h to reply, 1/3/7 days to resolve. A school rates a closed ticket 1 to 5 with an optional comment, once, from its own Support screen - audited in its trail. app_platform_support_times(from, to), platform only."
+    },
+    {
       "id": "S4-WEB-46",
       "slice": 4,
       "area": "WEB",

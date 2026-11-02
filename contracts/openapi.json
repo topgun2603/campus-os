@@ -4197,6 +4197,62 @@
         ],
         "type": "object"
       },
+      "Breach": {
+        "properties": {
+          "assignedTo": {
+            "nullable": true,
+            "type": "string"
+          },
+          "breach": {
+            "enum": [
+              "no_reply",
+              "not_resolved"
+            ],
+            "type": "string"
+          },
+          "minutesOver": {
+            "description": "Minutes past the target.",
+            "type": "number"
+          },
+          "number": {
+            "type": "number"
+          },
+          "priority": {
+            "enum": [
+              "urgent",
+              "normal",
+              "low"
+            ],
+            "type": "string"
+          },
+          "school": {
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "ticketId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticketId",
+          "schoolId",
+          "school",
+          "number",
+          "subject",
+          "priority",
+          "breach",
+          "minutesOver",
+          "assignedTo"
+        ],
+        "type": "object"
+      },
       "BulkGuardianAccess": {
         "properties": {
           "classId": {
@@ -24401,6 +24457,35 @@
         ],
         "type": "object"
       },
+      "OperatorTimes": {
+        "properties": {
+          "averageRating": {
+            "nullable": true,
+            "type": "number"
+          },
+          "medianFirstReplyMinutes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "resolved": {
+            "type": "number"
+          },
+          "tickets": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "operator",
+          "tickets",
+          "resolved",
+          "medianFirstReplyMinutes",
+          "averageRating"
+        ],
+        "type": "object"
+      },
       "OptOut": {
         "properties": {
           "note": {
@@ -26957,6 +27042,15 @@
           "raisedBy": {
             "type": "string"
           },
+          "rating": {
+            "description": "How the school rated the help, 1 to 5, once closed (S4-PLT-33).",
+            "nullable": true,
+            "type": "number"
+          },
+          "ratingComment": {
+            "nullable": true,
+            "type": "string"
+          },
           "schoolId": {
             "format": "uuid",
             "type": "string"
@@ -26989,6 +27083,8 @@
           "lastActivityAt",
           "createdAt",
           "closedAt",
+          "rating",
+          "ratingComment",
           "closedBy",
           "messages",
           "schoolId",
@@ -28813,6 +28909,23 @@
         },
         "required": [
           "title"
+        ],
+        "type": "object"
+      },
+      "RateSupportTicket": {
+        "properties": {
+          "comment": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "rating": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "rating"
         ],
         "type": "object"
       },
@@ -35486,6 +35599,44 @@
         ],
         "type": "object"
       },
+      "SupportTarget": {
+        "properties": {
+          "firstReplyMinutes": {
+            "maximum": 43200,
+            "minimum": 5,
+            "type": "number"
+          },
+          "resolveMinutes": {
+            "maximum": 129600,
+            "minimum": 15,
+            "type": "number"
+          }
+        },
+        "required": [
+          "firstReplyMinutes",
+          "resolveMinutes"
+        ],
+        "type": "object"
+      },
+      "SupportTargets": {
+        "properties": {
+          "low": {
+            "$ref": "#/components/schemas/SupportTarget"
+          },
+          "normal": {
+            "$ref": "#/components/schemas/SupportTarget"
+          },
+          "urgent": {
+            "$ref": "#/components/schemas/SupportTarget"
+          }
+        },
+        "required": [
+          "urgent",
+          "normal",
+          "low"
+        ],
+        "type": "object"
+      },
       "SupportTicket": {
         "properties": {
           "assignedTo": {
@@ -35545,6 +35696,15 @@
           "raisedBy": {
             "type": "string"
           },
+          "rating": {
+            "description": "How the school rated the help, 1 to 5, once closed (S4-PLT-33).",
+            "nullable": true,
+            "type": "number"
+          },
+          "ratingComment": {
+            "nullable": true,
+            "type": "string"
+          },
           "status": {
             "enum": [
               "open",
@@ -35570,6 +35730,8 @@
           "lastActivityAt",
           "createdAt",
           "closedAt",
+          "rating",
+          "ratingComment",
           "closedBy",
           "messages"
         ],
@@ -35691,6 +35853,98 @@
           "assignedTo",
           "lastActivityAt",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "SupportTimes": {
+        "properties": {
+          "answered": {
+            "type": "number"
+          },
+          "averageRating": {
+            "nullable": true,
+            "type": "number"
+          },
+          "breaches": {
+            "description": "Open tickets past a target now, worst first - whenever they were raised.",
+            "items": {
+              "$ref": "#/components/schemas/Breach"
+            },
+            "type": "array"
+          },
+          "firstReplyOnTarget": {
+            "description": "0 to 1, of the tickets answered.",
+            "nullable": true,
+            "type": "number"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "medianFirstReplyMinutes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "medianResolveMinutes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "operators": {
+            "items": {
+              "$ref": "#/components/schemas/OperatorTimes"
+            },
+            "type": "array"
+          },
+          "p90FirstReplyMinutes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "ratingCounts": {
+            "description": "How many 1s, 2s, 3s, 4s and 5s.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "ratings": {
+            "type": "number"
+          },
+          "resolveOnTarget": {
+            "description": "0 to 1, of the tickets resolved.",
+            "nullable": true,
+            "type": "number"
+          },
+          "resolved": {
+            "type": "number"
+          },
+          "targets": {
+            "$ref": "#/components/schemas/SupportTargets"
+          },
+          "tickets": {
+            "type": "number"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "targets",
+          "tickets",
+          "answered",
+          "resolved",
+          "medianFirstReplyMinutes",
+          "p90FirstReplyMinutes",
+          "medianResolveMinutes",
+          "firstReplyOnTarget",
+          "resolveOnTarget",
+          "averageRating",
+          "ratings",
+          "ratingCounts",
+          "breaches",
+          "operators"
         ],
         "type": "object"
       },
@@ -64303,6 +64557,43 @@
         ]
       }
     },
+    "/v1/platform/support/targets": {
+      "put": {
+        "operationId": "setSupportTargets",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportTargets"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTimes"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "How fast to reply to and resolve a ticket of each priority. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/support/tickets": {
       "get": {
         "description": "Headers only; open a ticket to read its thread.",
@@ -64329,6 +64620,57 @@
           }
         ],
         "summary": "Every school’s tickets: open work first, with the counts by status",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/support/times": {
+      "get": {
+        "description": "from and to are days in India, inclusive, for tickets raised in them; the last 30 days when left out.",
+        "operationId": "getSupportTimes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTimes"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A date that is not one, or a range the wrong way round."
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "First reply and resolution against targets, breaches open now, per operator, and the schools’ ratings",
         "tags": [
           "platform"
         ]
@@ -69433,6 +69775,56 @@
           }
         ],
         "summary": "One of the school’s tickets with its thread",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/v1/support/tickets/{id}/rating": {
+      "post": {
+        "description": "Audited.",
+        "operationId": "rateSupportTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateSupportTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicket"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Not closed yet, or already rated."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "How the help was, 1 to 5, once the ticket is closed - once",
         "tags": [
           "support"
         ]

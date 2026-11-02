@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 const SOMETHING = { message: 'must contain something other than spaces.' };
 
@@ -36,6 +36,12 @@ export class RaiseSupportTicket {
   @IsOptional()
   @IsIn(TICKET_PRIORITIES)
   priority?: TicketPriority;
+}
+
+/** How the school found the help, once the ticket is closed (S4-PLT-33). */
+export class RateSupportTicket {
+  @ApiProperty({ minimum: 1, maximum: 5 }) @IsInt() @Min(1) @Max(5) rating!: number;
+  @ApiPropertyOptional({ maxLength: 1000 }) @IsOptional() @IsString() @MaxLength(1000) comment?: string;
 }
 
 export class ReplyToSupportTicket {
@@ -118,6 +124,12 @@ export class SupportTicketSummary {
 export class SupportTicket extends SupportTicketSummary {
   @ApiProperty({ type: String, nullable: true, format: 'date-time' })
   closedAt!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true, description: 'How the school rated the help, 1 to 5, once closed (S4-PLT-33).' })
+  rating!: number | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  ratingComment!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
   closedBy!: string | null;

@@ -17,6 +17,7 @@ import type {
   QueuedSupportTicket,
   SupportQueueCounts,
   RaiseSupportTicket,
+  RateSupportTicket,
   ReplyToSupportTicket,
   SupportQueue,
   SupportTicket,
@@ -42,6 +43,8 @@ interface TicketRow {
   closed_at: Date | null;
   closed_by_label: string | null;
   created_at: Date;
+  rating?: number | null;
+  rating_comment?: string | null;
 }
 
 interface MessageRow {
@@ -71,7 +74,7 @@ interface QueueRow {
 
 const TICKET_COLUMNS =
   'id, number, subject, category, priority, status, raised_by_label, assigned_to, assigned_to_label, ' +
-  'last_activity_at, closed_at, closed_by_label, created_at';
+  'last_activity_at, closed_at, closed_by_label, created_at, rating, rating_comment';
 
 /**
  * The support desk (S4-API-22).
@@ -152,6 +155,29 @@ export class SupportService {
         summary: `Replied on support ticket #${before.number}`,
         before: { status: before.status },
         after: { status },
+      });
+    });
+    return this.mineOne(ticketId);
+  }
+
+  /**
+   * How the school found the help, once (S4-PLT-33). Only a closed ticket is
+   * rated - a rating of help still being given measures nothing - and only
+   * once, so a number in the support report is the school's first judgement.
+   */
+  async rate(ticketId: string, body: RateSupportTicket): Promise<SupportTicket> {
+    await this.db.mutate(async (client, audit) => {
+      const before = await lockTicket(client, ticketId);
+      if (before.status !== 'closed') throw new ConflictException('A ticket is rated once it is closed.');
+      if (before.rating !== null && before.rating !== undefined) throw new ConflictException('This ticket is already rated.');
+      const comment = body.comment?.trim() || null;
+      await client.query('UPDATE support_ticket SET rating = $2, rating_comment = $3, rated_at = now() WHERE id = $1', [ticketId, body.rating, comment]);
+      audit({
+        action: 'support.ticket_rated',
+        entityType: ENTITY,
+        entityId: ticketId,
+        summary: `Rated support ticket #${before.number}: ${body.rating} of 5`,
+        after: { rating: body.rating, comment },
       });
     });
     return this.mineOne(ticketId);
@@ -355,6 +381,8 @@ async function readTicket(client: PoolClient, ticketId: string): Promise<Support
     ...toSummary(row),
     closedAt: row.closed_at ? row.closed_at.toISOString() : null,
     closedBy: row.closed_by_label,
+    rating: row.rating ?? null,
+    ratingComment: row.rating_comment ?? null,
     messages: messages.map(toMessage),
   };
 }
