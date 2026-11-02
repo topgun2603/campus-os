@@ -399,6 +399,81 @@ export interface ModuleTilesStrings {
   mayNotAsk: string;
 }
 
+/** The quote builder and the printed quote (S4-PLT-36). */
+export interface QuotesStrings {
+  title: string;
+  lead: string;
+  module: string;
+  statSaved: string;
+  statOpen: string;
+  statOpenValue: string;
+  statOpenValueNote: string;
+  statExpired: string;
+  stepProducts: string;
+  stepModules: string;
+  modulesLead: string;
+  pickProductFirst: string;
+  noOptional: string;
+  unpriced: string;
+  perStudent: (amount: string) => string;
+  stepFor: string;
+  studentsLabel: string;
+  languageLabel: string;
+  forLabel: string;
+  forLead: string;
+  forSchool: string;
+  leadLabel: string;
+  schoolLabel: string;
+  pick: string;
+  noneToPick: string;
+  validLabel: string;
+  validHint: string;
+  noteLabel: string;
+  summaryTitle: string;
+  perMonthBeforeGst: string;
+  nothingPicked: string;
+  perStudentLabel: string;
+  studentsTimes: (n: number) => string;
+  gst: string;
+  monthWithGst: string;
+  yearWithGst: string;
+  save: string;
+  working: string;
+  basis: string;
+  saved: (number: string) => string;
+  savedTitle: string;
+  noQuotes: string;
+  validTill: (day: string) => string;
+  expiredOn: (day: string) => string;
+  monthFor: (students: number) => string;
+  print: string;
+  printNow: string;
+  closeSheet: string;
+  problems: { products: string; students: string; recipient: string };
+  mayNotWrite: string;
+  offlineAction: string;
+  failed: string;
+  offline: string;
+  loadFailed: string;
+  emptyWhat: string;
+  emptyAction: string;
+  sheet: {
+    title: string;
+    from: string;
+    to: string;
+    dated: (day: string) => string;
+    valid: (day: string) => string;
+    forStudents: (n: number) => string;
+    item: string;
+    perStudent: string;
+    monthly: string;
+    includes: (modules: string) => string;
+    optional: string;
+    monthBeforeGst: string;
+    terms: string;
+  };
+}
+
 export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -1172,6 +1247,8 @@ export interface Strings {
   productSales: ProductSalesStrings;
   /** A school's modules as tiles (S4-PLT-09). */
   moduleTiles: ModuleTilesStrings;
+  /** The quote builder (S4-PLT-36). */
+  quotes: QuotesStrings;
   brands: BrandsStrings;
   /** Reviews and doubts, moderated by the platform (S4-WEB-23). */
   community: CommunityModerationStrings;
@@ -5279,6 +5356,7 @@ const en: Strings = {
       'App versions': 'App versions',
       Campuses: 'Campuses',
       Modules: 'Modules',
+      Quotes: 'Quotes',
       'System health': 'System health',
     },
   },
@@ -6176,6 +6254,83 @@ const en: Strings = {
     saveFailed: 'That did not go through. Nothing was saved; try again.',
     emptyWhat: 'No white-label brands yet',
     emptyAction: 'Create the first brand',
+  },
+  quotes: {
+    title: 'Quote builder',
+    lead: 'Pick products, the optional modules inside them and the students; the price follows. Save it for a lead or a school and print it for the principal.',
+    module: 'Schools and plans (platform)',
+    statSaved: 'Quotes saved',
+    statOpen: 'Still valid',
+    statOpenValue: 'Valid quotes, a month',
+    statOpenValueNote: 'Before GST',
+    statExpired: 'Expired',
+    stepProducts: '1. Products',
+    stepModules: '2. Optional modules',
+    modulesLead: 'Core modules come with each product. Add the optional ones the school wants.',
+    pickProductFirst: 'Pick a product to see its optional modules.',
+    noOptional: 'These products have no optional modules.',
+    unpriced: 'not priced',
+    perStudent: (amount) => `${amount} per student a month`,
+    stepFor: '3. Students and who it is for',
+    studentsLabel: 'Students',
+    languageLabel: 'Quote language',
+    forLabel: 'For',
+    forLead: 'A lead',
+    forSchool: 'A school',
+    leadLabel: 'Lead',
+    schoolLabel: 'School',
+    pick: 'Pick one',
+    noneToPick: 'None to pick yet',
+    validLabel: 'Valid until',
+    validHint: 'Empty: 30 days from today.',
+    noteLabel: 'Note on the quote (optional)',
+    summaryTitle: 'The price',
+    perMonthBeforeGst: 'a month, before GST',
+    nothingPicked: 'Pick a product to start.',
+    perStudentLabel: 'Per student a month',
+    studentsTimes: (n) => `× ${n.toLocaleString('en-IN')} students`,
+    gst: 'GST at 18%',
+    monthWithGst: 'A month with GST',
+    yearWithGst: 'A year with GST',
+    save: 'Save and number the quote',
+    working: 'Saving…',
+    basis: 'List prices of today. The saved quote keeps them even if prices change later.',
+    saved: (number) => `Quote ${number} saved.`,
+    savedTitle: 'Saved quotes',
+    noQuotes: 'No quotes yet. The first one you save appears here.',
+    validTill: (day) => `Valid till ${day}`,
+    expiredOn: (day) => `Expired ${day}`,
+    monthFor: (students) => `a month for ${students.toLocaleString('en-IN')} students`,
+    print: 'Open to print',
+    printNow: 'Print or save as PDF',
+    closeSheet: 'Close',
+    problems: {
+      products: 'Pick at least one product.',
+      students: 'Enter the number of students, 1 or more.',
+      recipient: 'Pick the lead or school it is for.',
+    },
+    mayNotWrite: 'You can read quotes but not save them.',
+    offlineAction: 'You are offline. Nothing was saved.',
+    failed: 'That did not go through. Nothing was saved.',
+    offline: 'You are offline, so the quote builder could not load.',
+    loadFailed: 'The quote builder could not load.',
+    emptyWhat: 'No product has a price yet, so there is nothing to quote.',
+    emptyAction: 'Set the products’ prices on the Schools page first.',
+    sheet: {
+      title: 'Quotation',
+      from: 'School management software, by AI School',
+      to: 'Prepared for',
+      dated: (day) => `Dated ${day}`,
+      valid: (day) => `Valid until ${day}`,
+      forStudents: (n) => `For ${n.toLocaleString('en-IN')} students`,
+      item: 'Item',
+      perStudent: 'Per student a month',
+      monthly: 'A month',
+      includes: (modules) => `Includes ${modules}`,
+      optional: 'Optional module',
+      monthBeforeGst: 'A month, before GST',
+      terms: 'Prices are per enrolled student per month, billed monthly with GST. This quotation is valid until the date above.',
+    },
   },
   moduleTiles: {
     title: (school) => `${school}'s modules`,
@@ -10858,6 +11013,7 @@ const hi: Strings = {
       'App versions': 'ऐप संस्करण',
       Campuses: 'कैंपस',
       Modules: 'मॉड्यूल',
+      Quotes: 'कोटेशन',
       'System health': 'सिस्टम स्वास्थ्य',
     },
   },
@@ -11754,6 +11910,83 @@ const hi: Strings = {
     saveFailed: 'यह नहीं हो सका। कुछ नहीं सहेजा गया; फिर कोशिश करें।',
     emptyWhat: 'अभी कोई व्हाइट-लेबल ब्रांड नहीं',
     emptyAction: 'पहला ब्रांड बनाएँ',
+  },
+  quotes: {
+    title: 'कोटेशन बनाएँ',
+    lead: 'उत्पाद, उनके वैकल्पिक मॉड्यूल और विद्यार्थी चुनें; कीमत साथ-साथ दिखती है। इसे किसी लीड या स्कूल के लिए सहेजें और प्रधानाचार्य के लिए प्रिंट करें।',
+    module: 'स्कूल और प्लान (प्लेटफ़ॉर्म)',
+    statSaved: 'सहेजे गए कोटेशन',
+    statOpen: 'अभी मान्य',
+    statOpenValue: 'मान्य कोटेशन, प्रति माह',
+    statOpenValueNote: 'GST से पहले',
+    statExpired: 'अवधि समाप्त',
+    stepProducts: '1. उत्पाद',
+    stepModules: '2. वैकल्पिक मॉड्यूल',
+    modulesLead: 'हर उत्पाद के साथ मुख्य मॉड्यूल आते हैं। स्कूल जो वैकल्पिक मॉड्यूल चाहे, वे जोड़ें।',
+    pickProductFirst: 'वैकल्पिक मॉड्यूल देखने के लिए कोई उत्पाद चुनें।',
+    noOptional: 'इन उत्पादों में कोई वैकल्पिक मॉड्यूल नहीं है।',
+    unpriced: 'कीमत तय नहीं',
+    perStudent: (amount) => `${amount} प्रति विद्यार्थी प्रति माह`,
+    stepFor: '3. विद्यार्थी और किसके लिए',
+    studentsLabel: 'विद्यार्थी',
+    languageLabel: 'कोटेशन की भाषा',
+    forLabel: 'किसके लिए',
+    forLead: 'लीड',
+    forSchool: 'स्कूल',
+    leadLabel: 'लीड',
+    schoolLabel: 'स्कूल',
+    pick: 'एक चुनें',
+    noneToPick: 'अभी चुनने को कुछ नहीं',
+    validLabel: 'कब तक मान्य',
+    validHint: 'खाली: आज से 30 दिन।',
+    noteLabel: 'कोटेशन पर टिप्पणी (वैकल्पिक)',
+    summaryTitle: 'कीमत',
+    perMonthBeforeGst: 'प्रति माह, GST से पहले',
+    nothingPicked: 'शुरू करने के लिए कोई उत्पाद चुनें।',
+    perStudentLabel: 'प्रति विद्यार्थी प्रति माह',
+    studentsTimes: (n) => `× ${n.toLocaleString('hi-IN')} विद्यार्थी`,
+    gst: 'GST 18%',
+    monthWithGst: 'GST सहित प्रति माह',
+    yearWithGst: 'GST सहित प्रति वर्ष',
+    save: 'कोटेशन सहेजें और नंबर दें',
+    working: 'सहेजा जा रहा है…',
+    basis: 'आज की सूची कीमतें। कीमतें बाद में बदलें तो भी सहेजा गया कोटेशन वही रहता है।',
+    saved: (number) => `कोटेशन ${number} सहेजा गया।`,
+    savedTitle: 'सहेजे गए कोटेशन',
+    noQuotes: 'अभी कोई कोटेशन नहीं। पहला सहेजते ही यहाँ दिखेगा।',
+    validTill: (day) => `${day} तक मान्य`,
+    expiredOn: (day) => `${day} को समाप्त`,
+    monthFor: (students) => `${students.toLocaleString('hi-IN')} विद्यार्थियों के लिए प्रति माह`,
+    print: 'प्रिंट के लिए खोलें',
+    printNow: 'प्रिंट करें या PDF सहेजें',
+    closeSheet: 'बंद करें',
+    problems: {
+      products: 'कम से कम एक उत्पाद चुनें।',
+      students: 'विद्यार्थियों की संख्या लिखें, 1 या अधिक।',
+      recipient: 'वह लीड या स्कूल चुनें जिसके लिए यह है।',
+    },
+    mayNotWrite: 'आप कोटेशन देख सकते हैं, सहेज नहीं सकते।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ नहीं सहेजा गया।',
+    failed: 'यह नहीं हो सका। कुछ नहीं सहेजा गया।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए कोटेशन बिल्डर लोड नहीं हुआ।',
+    loadFailed: 'कोटेशन बिल्डर लोड नहीं हुआ।',
+    emptyWhat: 'अभी किसी उत्पाद की कीमत तय नहीं, इसलिए कोटेशन नहीं बन सकता।',
+    emptyAction: 'पहले स्कूल पेज पर उत्पादों की कीमत तय करें।',
+    sheet: {
+      title: 'कोटेशन',
+      from: 'स्कूल प्रबंधन सॉफ़्टवेयर, AI School द्वारा',
+      to: 'इनके लिए तैयार',
+      dated: (day) => `दिनांक ${day}`,
+      valid: (day) => `${day} तक मान्य`,
+      forStudents: (n) => `${n.toLocaleString('hi-IN')} विद्यार्थियों के लिए`,
+      item: 'मद',
+      perStudent: 'प्रति विद्यार्थी प्रति माह',
+      monthly: 'प्रति माह',
+      includes: (modules) => `शामिल: ${modules}`,
+      optional: 'वैकल्पिक मॉड्यूल',
+      monthBeforeGst: 'प्रति माह, GST से पहले',
+      terms: 'कीमतें प्रति नामांकित विद्यार्थी प्रति माह हैं, GST सहित मासिक बिल। यह कोटेशन ऊपर दी गई तारीख तक मान्य है।',
+    },
   },
   moduleTiles: {
     title: (school) => `${school} के मॉड्यूल`,

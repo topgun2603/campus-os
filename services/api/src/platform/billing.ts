@@ -45,7 +45,7 @@ import { PlansService, TENANTS_MODULE } from './plans.service';
  * is connected (S4-PAY-05); a wrong invoice is voided with a reason, never
  * deleted. Everything is audited in the platform's trail.
  */
-const GST_BP = 1800;
+export const GST_BP = 1800;
 const DUE_DAYS = 15;
 const PLATFORM_STATE = (): string => process.env['PLATFORM_STATE_CODE']?.trim() || '33';
 

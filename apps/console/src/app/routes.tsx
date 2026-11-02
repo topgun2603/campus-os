@@ -104,6 +104,8 @@ import { AppVersionsScreen, apiAppVersionsSource } from '../platform/AppVersions
 import { OnboardingScreen, apiOnboardingSource } from '../platform/OnboardingScreen.js';
 import { RenewalsScreen, apiRenewalsSource } from '../platform/RenewalsScreen.js';
 import { SalesPipelineScreen, apiLeadsSource } from '../platform/LeadsScreen.js';
+import { QuoteBuilderScreen } from '../platform/QuoteBuilderScreen.js';
+import { apiQuotesSource } from '../platform/quotes.source.js';
 import { RolloverScreen, apiRolloverSource } from '../platform/RolloverScreen.js';
 import { ImportCentreScreen, apiImportSource } from '../platform/ImportCentreScreen.js';
 import { MessagesScreen, apiMessagesSource } from '../platform/MessagesScreen.js';
@@ -1219,6 +1221,18 @@ const leadsRoute = createRoute({
   ),
 });
 
+// The quote builder (S4-PLT-36): products, modules and students, priced and printed.
+const quotesSource = apiQuotesSource(api);
+const quotesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/quotes',
+  component: () => (
+    <Gated path="/platform/quotes">
+      <QuoteBuilderScreen source={quotesSource} />
+    </Gated>
+  ),
+});
+
 // Every school moving to the next academic year (S4-PLT-28).
 const rolloverSource = apiRolloverSource(api);
 const rolloverRoute = createRoute({
@@ -1609,6 +1623,7 @@ export const routeTree = rootRoute.addChildren([
   rolloverRoute,
   renewalsRoute,
   leadsRoute,
+  quotesRoute,
   onboardingRoute,
   appVersionsRoute,
   schoolRequestsRoute,

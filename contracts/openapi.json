@@ -11987,6 +11987,85 @@
         ],
         "type": "object"
       },
+      "CreateQuote": {
+        "properties": {
+          "language": {
+            "default": "en",
+            "description": "The language the quote is printed in.",
+            "enum": [
+              "en",
+              "hi"
+            ],
+            "type": "string"
+          },
+          "leadId": {
+            "description": "The lead it is for. Exactly one of leadId and schoolId.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "modules": {
+            "description": "Optional modules included. Each must belong to a product picked; core ones come with the product.",
+            "items": {
+              "enum": [
+                "administrative",
+                "academics",
+                "examinations",
+                "accounts",
+                "library",
+                "inventory",
+                "hostel",
+                "events",
+                "sports",
+                "communication",
+                "learning",
+                "transport",
+                "store",
+                "careers"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "note": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "products": {
+            "items": {
+              "enum": [
+                "school_erp",
+                "lms",
+                "transport",
+                "marketplace",
+                "careers"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "schoolId": {
+            "description": "The school it is for. Exactly one of leadId and schoolId.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "students": {
+            "maximum": 100000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "validUntil": {
+            "description": "Valid until this day. Omitted: 30 days from today.",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "products",
+          "modules",
+          "students"
+        ],
+        "type": "object"
+      },
       "CreateRoom": {
         "properties": {
           "beds": {
@@ -30062,6 +30141,146 @@
           "schoolName",
           "schoolSlug",
           "assignedToId"
+        ],
+        "type": "object"
+      },
+      "Quote": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "expired": {
+            "description": "Past its validity date.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "hi"
+            ],
+            "type": "string"
+          },
+          "leadId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteLine"
+            },
+            "type": "array"
+          },
+          "monthlyGstPaise": {
+            "type": "number"
+          },
+          "monthlyPaise": {
+            "description": "Students x per student, a month, before GST.",
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          },
+          "number": {
+            "example": "Q-2026-0001",
+            "type": "string"
+          },
+          "perStudentMonthPaise": {
+            "type": "number"
+          },
+          "recipientName": {
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "students": {
+            "type": "number"
+          },
+          "validUntil": {
+            "format": "date",
+            "type": "string"
+          },
+          "yearlyGstPaise": {
+            "type": "number"
+          },
+          "yearlyPaise": {
+            "description": "The monthly figure x 12, before GST.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "leadId",
+          "schoolId",
+          "recipientName",
+          "students",
+          "language",
+          "lines",
+          "perStudentMonthPaise",
+          "monthlyPaise",
+          "monthlyGstPaise",
+          "yearlyPaise",
+          "yearlyGstPaise",
+          "validUntil",
+          "expired",
+          "note",
+          "createdBy",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "QuoteLine": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "product",
+              "module"
+            ],
+            "type": "string"
+          },
+          "perStudentMonthPaise": {
+            "description": "Per student a month, in paise, as quoted. 0 when it had no price yet.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "key",
+          "perStudentMonthPaise"
+        ],
+        "type": "object"
+      },
+      "QuoteList": {
+        "properties": {
+          "gstBasisPoints": {
+            "description": "GST rate shown on quotes, in basis points.",
+            "type": "number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Quote"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "gstBasisPoints"
         ],
         "type": "object"
       },
@@ -65854,6 +66073,119 @@
           }
         ],
         "summary": "Set a product's per-student monthly list price",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/quotes": {
+      "get": {
+        "operationId": "listQuotes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Quotes, newest first, with their totals and validity",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "createQuote",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding W on platform_tenants."
+          },
+          "404": {
+            "description": "No such lead or school."
+          },
+          "422": {
+            "description": "Neither or both of lead and school, a core module, a module outside the products picked, or a past date."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Price products, optional modules and a student count for a lead or a school, and save it numbered. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/quotes/{id}": {
+      "get": {
+        "operationId": "getQuote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such quote."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One quote with its lines, to print",
         "tags": [
           "platform"
         ]
