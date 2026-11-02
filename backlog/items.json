@@ -5832,6 +5832,140 @@
         "S4-MOB-22"
       ],
       "notes": "Owner 2026-11-01: \"in the explore page the scroll is appearing behind the bottom navigation bar ... the content going behind the navigation bar should not be shown\". S4-MOB-22 drew the tabs under the floating bar (extendBody); the page now ends where the bar's band begins, on the page's own colour, on every tab."
+    },
+    {
+      "id": "S4-PLT-36",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Quote builder: pick products, optional modules and a student count, get the monthly and yearly price and a PDF quote for the principal",
+      "deps": [
+        "S4-API-41"
+      ],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". From the module catalogue (S4-API-41) and the prices in DEC-10 (operator-entered; until S4-PLT-07 exists, a price table on this screen). GST shown; a quote saved against a lead (S4-PLT-37) or a school, numbered, with a validity date; the PDF in the school's language. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
+    },
+    {
+      "id": "S4-PLT-37",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Sales pipeline: leads from enquiry to demo to trial to paid, with the next step and who owns it",
+      "deps": [],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". A lead (school name, city, board, students, contact, source) moves through enquiry, demo booked, demo done, trial (opens the S4-PLT-10 trial school), won or lost with a reason. Next step and its date per lead; a board view by stage and a list; conversion and time-in-stage figures. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
+    },
+    {
+      "id": "S4-PLT-38",
+      "slice": 4,
+      "area": "PLT",
+      "days": 3,
+      "title": "Board templates: CBSE, ICSE and state-board presets for classes, subjects, grading scales and state holiday calendars, applied when a school is added",
+      "deps": [],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". So a new school is set up in an hour. Templates are platform data an operator edits: per board, the classes and their subjects, a grading scale, report-card terms; per state, the public holidays of the academic year. Applied by S4-PLT-10's add-a-school (choose board and state) and re-appliable to a school with a preview of what changes. Check what S4-PLT-10 already seeds and extend it."
+    },
+    {
+      "id": "S4-PLT-39",
+      "slice": 4,
+      "area": "PLT",
+      "days": 3,
+      "title": "Resellers: partners who sell in a region, with their schools, their commission and optionally their own white-label",
+      "deps": [
+        "S4-PLT-37"
+      ],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". A partner (company, region, contact, commission % of collected subscription) owns leads and schools; a partner login sees only their own; commission statements per month from S4-PLT-21 invoices paid; a partner may be tied to a white-label brand (S4-PLT-08). Partner access is its own platform role. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
+    },
+    {
+      "id": "S4-PLT-40",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Module usage per school: who uses each module they hold, how often, and modules paid for but unused",
+      "deps": [
+        "S4-API-41"
+      ],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". Per school and plug-in module (ADR-0029): weekly active users and actions over 30 days, from audit events and sign-ins; \"held but unused for 30 days\" flagged (an upsell or churn sign); \"used daily\" too. Extend the adoption screen (S4-PLT-02's AdoptionScreen) rather than a second one. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
+    },
+    {
+      "id": "S4-PLT-41",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "NPS survey: a short in-app question to principals and parents, the score per school and the comments",
+      "deps": [],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". 0-10 and an optional comment, asked at most once a quarter per person, in the console (principals) and the parent app; the platform sees the score per school, the trend, and detractors to call. Answers are the school's data under its tenant; the platform reads aggregates and comments, never a parent's identity unless they chose to be contacted. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
+    },
+    {
+      "id": "S4-PLT-42",
+      "slice": 4,
+      "area": "PLT",
+      "days": 3,
+      "title": "Cost per school and margin: storage, messages, AI and the cloud share against what the school pays",
+      "deps": [],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". Per school per month: storage bytes (S3, mostly lesson video) at the storage price, messages from S4-PLT-30, Claude spend from the usage screen, and a share of fixed cloud cost by students; against the S4-PLT-21 invoice. Margin per school and the schools below a threshold. Unit prices are platform settings, not code. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
+    },
+    {
+      "id": "S4-PLT-43",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1.5,
+      "title": "Storage limits per school: used against the plan's allowance, warnings before the limit, and what uses it most",
+      "deps": [],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". Bytes per school by kind (lesson video, attachments, exports) from the storage layer; an allowance per plan; warnings to the school admin at 80% and 100%; above it, new uploads refused with a clear message, never deletion. Check what S4-PLT-24 already reports and build on it. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
+    },
+    {
+      "id": "S4-PLT-44",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "App crashes and slow screens per school and app version, so the platform knows before the school calls",
+      "deps": [],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". The three apps report crashes and screen load times (Firebase Crashlytics or Sentry, keys from S4-PLT-23) tagged with app, build and a school id hash; the platform sees crash-free rate by build and device model, the slowest screens, and schools with a spike. Extends S4-PLT-24 and S4-PLT-25. No child data in a report."
+    },
+    {
+      "id": "S4-PLT-45",
+      "slice": 4,
+      "area": "PLT",
+      "days": 3,
+      "title": "Restore one school: point-in-time recovery of a single school's data, rehearsed, without touching other schools",
+      "deps": [],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". RDS point-in-time restore into a scratch database, then copy one tenant's rows back through the API's own tables under RLS, with a dry run listing what changes. Audited, two operators to run it, and a quarterly rehearsal recorded. Infra may need the restore role; if the AWS side is not available, park with an unpark condition."
+    },
+    {
+      "id": "S4-PLT-46",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Platform security: two-factor sign-in for every operator, and alerts on suspicious sign-ins across schools",
+      "deps": [],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". TOTP enforced for platform-role accounts (S4-PLT-15's team), with recovery codes; alerts for many failed sign-ins on one account or one school, sign-ins from a new country, and a principal's account used from many devices at once; each alert to the platform home (S4-PLT-13) with the evidence. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
+    },
+    {
+      "id": "S4-PLT-47",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Transport across schools: buses on the road now, trips with no position, and crew phones on old builds",
+      "deps": [
+        "S4-TRA-02"
+      ],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". For the platform, from S4-TRA-02's trips: per school, trips running, trips with no fix for 5 minutes, trips started but never ended yesterday, and crew devices below the minimum build (S4-PLT-25). Counts and school names only; no pupil and no position is shown to the platform. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
+    },
+    {
+      "id": "S4-PLT-48",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Payments reconciliation: Razorpay settlements matched to school invoices and fee payments, with mismatches listed",
+      "deps": [],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". Settlements and payments from Razorpay's reports API matched to S4-PLT-21 invoices (the platform's revenue) and, read-only, to schools' fee payments (ADR-0009: money settles to the school); unmatched, short and duplicate items listed for an operator to resolve with a note. Read-only towards Razorpay. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
+    },
+    {
+      "id": "S4-PLT-49",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "AI oversight: how often each school accepts the AI's proposals, and a spend cap per school",
+      "deps": [],
+      "notes": "META-88, owner 2026-11-02: \"add everything and do the features one by one\". From ai_proposal: proposed, accepted, edited and rejected per school and kind over 30 days; a monthly Claude spend cap per school that pauses the add-on when reached and tells the school admin. Extend the Claude usage screen rather than a new one. Five screen states, shadcn, the colourful card look, screenshots against the reference; behind a platform cell, audited, and a school's figures never reach another school's operator outside the platform role."
     }
   ]
 }

@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 210 items, 485 engineer-days
+Weeks 15-22 - 224 items, 515.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -566,3 +566,17 @@ Weeks 15-22 - 210 items, 485 engineer-days
 | `S4-WEB-48` | WEB | 1 | Support desk and data requests as paged, filtered tables; data requests explained; one shared pager and search | S4-PLT-20, S4-WEB-47 |
 | `S4-WEB-49` | WEB | 1 | Adoption health explained: how the score is made, the bands, each signal and what to do; a paged, filtered list | S4-WEB-48 |
 | `S4-MOB-23` | MOB | 1 | The Learn app's pages stop at the floating bar: nothing scrolls behind it | S4-MOB-22 |
+| `S4-PLT-36` | PLT | 2 | Quote builder: pick products, optional modules and a student count, get the monthly and yearly price and a PDF quote for the principal | S4-API-41 |
+| `S4-PLT-37` | PLT | 2 | Sales pipeline: leads from enquiry to demo to trial to paid, with the next step and who owns it | - |
+| `S4-PLT-38` | PLT | 3 | Board templates: CBSE, ICSE and state-board presets for classes, subjects, grading scales and state holiday calendars, applied when a school is added | - |
+| `S4-PLT-39` | PLT | 3 | Resellers: partners who sell in a region, with their schools, their commission and optionally their own white-label | S4-PLT-37 |
+| `S4-PLT-40` | PLT | 2 | Module usage per school: who uses each module they hold, how often, and modules paid for but unused | S4-API-41 |
+| `S4-PLT-41` | PLT | 2 | NPS survey: a short in-app question to principals and parents, the score per school and the comments | - |
+| `S4-PLT-42` | PLT | 3 | Cost per school and margin: storage, messages, AI and the cloud share against what the school pays | - |
+| `S4-PLT-43` | PLT | 1.5 | Storage limits per school: used against the plan's allowance, warnings before the limit, and what uses it most | - |
+| `S4-PLT-44` | PLT | 2 | App crashes and slow screens per school and app version, so the platform knows before the school calls | - |
+| `S4-PLT-45` | PLT | 3 | Restore one school: point-in-time recovery of a single school's data, rehearsed, without touching other schools | - |
+| `S4-PLT-46` | PLT | 2 | Platform security: two-factor sign-in for every operator, and alerts on suspicious sign-ins across schools | - |
+| `S4-PLT-47` | PLT | 2 | Transport across schools: buses on the road now, trips with no position, and crew phones on old builds | S4-TRA-02 |
+| `S4-PLT-48` | PLT | 2 | Payments reconciliation: Razorpay settlements matched to school invoices and fee payments, with mismatches listed | - |
+| `S4-PLT-49` | PLT | 1 | AI oversight: how often each school accepts the AI's proposals, and a spend cap per school | - |
