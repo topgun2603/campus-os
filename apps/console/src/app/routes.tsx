@@ -100,6 +100,7 @@ import { FlagsScreen, apiFlagsSource } from '../platform/FlagsScreen.js';
 import { AppVersionsScreen, apiAppVersionsSource } from '../platform/AppVersionsScreen.js';
 import { OnboardingScreen, apiOnboardingSource } from '../platform/OnboardingScreen.js';
 import { RenewalsScreen, apiRenewalsSource } from '../platform/RenewalsScreen.js';
+import { RolloverScreen, apiRolloverSource } from '../platform/RolloverScreen.js';
 import { DataRequestsScreen, apiPlatformRequestsSource, apiSchoolRequestsSource } from '../platform/DataRequestsScreen.js';
 import { authedFetch } from '../auth/session.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
@@ -1176,6 +1177,18 @@ const renewalsRoute = createRoute({
   ),
 });
 
+// Every school moving to the next academic year (S4-PLT-28).
+const rolloverSource = apiRolloverSource(api);
+const rolloverRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/rollover',
+  component: () => (
+    <Gated path="/platform/rollover">
+      <RolloverScreen source={rolloverSource} />
+    </Gated>
+  ),
+});
+
 // Parents' DPDP data requests (S4-PLT-20): the platform watches, the school answers.
 const platformRequestsSource = apiPlatformRequestsSource(api);
 const schoolRequestsSource = apiSchoolRequestsSource(api);
@@ -1486,6 +1499,7 @@ export const routeTree = rootRoute.addChildren([
   billingRoute,
   flagsRoute,
   platformRequestsRoute,
+  rolloverRoute,
   renewalsRoute,
   onboardingRoute,
   appVersionsRoute,

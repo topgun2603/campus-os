@@ -5690,6 +5690,17 @@
       "notes": "Owner, 2026-11-02 ('build all 9'). Yearly plans renew on the anniversary of a school's first plan; a school with no plan is due at its trial end. Risk: adoption at_risk or an overdue invoice is high, watch or no data is medium. Outreach is a log (contacted, committed, at risk, lost, note), audited. A reminder is a banner to that one school only: platform_announcement gains school_id (null = every school), and app_live_announcements shows a school only its own. Email reminders wait for an email sender."
     },
     {
+      "id": "S4-PLT-28",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "Academic year rollover: per school, whether next year's classes exist and how many children have moved into them, and what blocks it",
+      "deps": [
+        "S4-PLT-26"
+      ],
+      "notes": "Owner, 2026-11-02 ('build all 9'). Indian schools roll over in April or June. Per school, for a chosen year and the one after: classes and sections made for next year, enrolled children already in a next-year section, still in this year's, or in none, and children with fees outstanding for this year. State: not started, classes ready, in progress, done (95% moved). app_platform_rollover(current, next), counts only, platform only. The school-side tool to promote a class at once does not exist yet: registered separately."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",

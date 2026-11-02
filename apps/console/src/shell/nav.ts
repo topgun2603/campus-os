@@ -386,6 +386,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'plug', hue: 'teal' },
       { label: 'System health', to: '/platform/system', module: 'platform_tenants', icon: 'pulse', hue: 'green' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
+      /* Every school moving to the next academic year (S4-PLT-28). */
+      { label: 'Year rollover', to: '/platform/rollover', module: 'platform_tenants', icon: 'rollover', hue: 'teal' },
       /* Renewals and trial ends, with ARR, risk and outreach (S4-PLT-27). */
       { label: 'Renewals', to: '/platform/renewals', module: 'platform_tenants', icon: 'renew', hue: 'amber' },
       /* Each new school's setup checklist, and who is stuck (S4-PLT-26). */

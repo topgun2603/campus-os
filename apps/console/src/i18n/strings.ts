@@ -2538,6 +2538,33 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** Moving every school to the next academic year (S4-PLT-28). */
+  rollover: {
+    title: string;
+    lead: string;
+    closing: (year: string) => string;
+    moving: (year: string, next: string) => string;
+    startsOn: (when: string) => string;
+    countdown: (days: number) => string;
+    childrenMoved: (moved: number, enrolled: number) => string;
+    states: Record<'not_started' | 'classes_ready' | 'in_progress' | 'done' | 'no_students', string>;
+    search: string;
+    legend: { moved: (year: string) => string; waiting: (year: string) => string; unplaced: string };
+    classesNext: (year: string) => string;
+    sections: (n: number) => string;
+    moved: string;
+    waiting: string;
+    unplaced: string;
+    owing: (year: string) => string;
+    barLabel: (moved: number, waiting: number, unplaced: number) => string;
+    noneMatch: string;
+    toolNote: string;
+    empty: string;
+    checkAgain: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4667,6 +4694,7 @@ const en: Strings = {
       Billing: 'Billing',
       'Feature flags': 'Feature flags',
       'Data requests': 'Data requests',
+      'Year rollover': 'Year rollover',
       Renewals: 'Renewals',
       Onboarding: 'Onboarding',
       'App versions': 'App versions',
@@ -7231,6 +7259,32 @@ const en: Strings = {
     offline: 'You are offline. Nothing was sent.',
     module: 'platform tenants',
   },
+  rollover: {
+    title: 'Year rollover',
+    lead: "Every school moves to the next academic year in April or June, and that is when the support line rings. Per school: whether next year's classes exist, how many children have moved into them, and what holds the rest.",
+    closing: (year) => year,
+    moving: (year, next) => `${year} to ${next}`,
+    startsOn: (when) => `The new year starts ${when}`,
+    countdown: (days) => (days > 1 ? `In ${days} days` : days === 1 ? 'Tomorrow' : days === 0 ? 'Today' : `Began ${-days} days ago`),
+    childrenMoved: (moved, enrolled) => `${moved.toLocaleString('en-IN')} of ${enrolled.toLocaleString('en-IN')} children moved, across every school`,
+    states: { not_started: 'Not started', classes_ready: 'Classes ready', in_progress: 'Moving', done: 'Done', no_students: 'No children yet' },
+    search: 'Search schools...',
+    legend: { moved: (year) => `In ${year}`, waiting: (year) => `Still in ${year}`, unplaced: 'In no section' },
+    classesNext: (year) => `${year} classes`,
+    sections: (n) => (n === 1 ? '1 section' : `${n} sections`),
+    moved: 'Moved',
+    waiting: 'Still to move',
+    unplaced: 'In no section',
+    owing: (year) => `Owe fees for ${year}`,
+    barLabel: (moved, waiting, unplaced) => `${moved} moved, ${waiting} still to move, ${unplaced} in no section`,
+    noneMatch: 'No school matches these filters.',
+    toolNote: 'Schools move children by putting them in next year’s sections. A tool to promote a whole class at once is planned separately.',
+    empty: 'No active school yet.',
+    checkAgain: 'Check again',
+    failed: 'The rollover could not be read.',
+    offline: 'You are offline. It will load when you are back.',
+    module: 'platform tenants',
+  },
   planModules: {
     selectedCount: (n, of) => `${n} of ${of} modules`,
     groupCount: (n, of) => `${n}/${of}`,
@@ -9587,6 +9641,7 @@ const hi: Strings = {
       Billing: 'बिलिंग',
       'Feature flags': 'फ़ीचर फ़्लैग',
       'Data requests': 'डेटा अनुरोध',
+      'Year rollover': 'वर्ष परिवर्तन',
       Renewals: 'नवीनीकरण',
       Onboarding: 'ऑनबोर्डिंग',
       'App versions': 'ऐप संस्करण',
@@ -12158,6 +12213,32 @@ const hi: Strings = {
     failedSave: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
     failed: 'नवीनीकरण पढ़े नहीं जा सके।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'platform tenants',
+  },
+  rollover: {
+    title: 'वर्ष परिवर्तन',
+    lead: 'हर स्कूल अप्रैल या जून में अगले शैक्षणिक वर्ष में जाता है, और तभी सहायता लाइन बजती है। हर स्कूल के लिए: अगले वर्ष की कक्षाएँ बनी या नहीं, कितने बच्चे उनमें गए, और बाकी को क्या रोक रहा है।',
+    closing: (year) => year,
+    moving: (year, next) => `${year} से ${next}`,
+    startsOn: (when) => `नया वर्ष ${when} को शुरू`,
+    countdown: (days) => (days > 0 ? `${days} दिन में` : days === 0 ? 'आज' : `${-days} दिन पहले शुरू हुआ`),
+    childrenMoved: (moved, enrolled) => `सभी स्कूलों में ${enrolled} में से ${moved} बच्चे आगे बढ़े`,
+    states: { not_started: 'शुरू नहीं', classes_ready: 'कक्षाएँ तैयार', in_progress: 'जारी', done: 'पूरा', no_students: 'अभी बच्चे नहीं' },
+    search: 'स्कूल खोजें...',
+    legend: { moved: (year) => `${year} में`, waiting: (year) => `अभी ${year} में`, unplaced: 'किसी सेक्शन में नहीं' },
+    classesNext: (year) => `${year} की कक्षाएँ`,
+    sections: (n) => `${n} सेक्शन`,
+    moved: 'आगे बढ़े',
+    waiting: 'बाकी',
+    unplaced: 'किसी सेक्शन में नहीं',
+    owing: (year) => `${year} का शुल्क बकाया`,
+    barLabel: (moved, waiting, unplaced) => `${moved} आगे बढ़े, ${waiting} बाकी, ${unplaced} किसी सेक्शन में नहीं`,
+    noneMatch: 'इन फ़िल्टर से कोई स्कूल मेल नहीं खाता।',
+    toolNote: 'स्कूल बच्चों को अगले वर्ष के सेक्शन में रखकर आगे बढ़ाते हैं। पूरी कक्षा को एक साथ बढ़ाने का टूल अलग से योजना में है।',
+    empty: 'अभी कोई सक्रिय स्कूल नहीं।',
+    checkAgain: 'फिर जाँचें',
+    failed: 'वर्ष परिवर्तन पढ़ा नहीं जा सका।',
+    offline: 'आप ऑफ़लाइन हैं। वापस आने पर लोड होगा।',
     module: 'platform tenants',
   },
   planModules: {

@@ -511,6 +511,15 @@ const PATHS = {
     </>
   ),
 
+  /* A calendar page with an arrow onward: the year turning over. */
+  rollover: (
+    <>
+      <rect x="3.6" y="5" width="12.4" height="14" rx="2" />
+      <path d="M3.6 9h12.4M7.4 3.4V6.4M12.2 3.4V6.4" />
+      <path d="M17.6 12h3.2M19.2 10.4l1.6 1.6-1.6 1.6" />
+    </>
+  ),
+
   /* A shield with a keyhole: a person's data, asked about under the law. */
   privacy: (
     <>

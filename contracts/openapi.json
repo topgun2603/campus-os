@@ -29954,6 +29954,170 @@
         ],
         "type": "object"
       },
+      "RolloverBoard": {
+        "properties": {
+          "childrenEnrolled": {
+            "type": "number"
+          },
+          "childrenMoved": {
+            "type": "number"
+          },
+          "counts": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RolloverCounts"
+              }
+            ],
+            "description": "Schools per state."
+          },
+          "daysToNextYear": {
+            "description": "Days until then; negative once it has begun.",
+            "type": "number"
+          },
+          "items": {
+            "description": "Furthest behind first.",
+            "items": {
+              "$ref": "#/components/schemas/RolloverSchool"
+            },
+            "type": "array"
+          },
+          "nextYear": {
+            "example": "2027-28",
+            "type": "string"
+          },
+          "nextYearStarts": {
+            "description": "The day the next year begins (1 April).",
+            "format": "date",
+            "type": "string"
+          },
+          "year": {
+            "example": "2026-27",
+            "type": "string"
+          }
+        },
+        "required": [
+          "year",
+          "nextYear",
+          "nextYearStarts",
+          "daysToNextYear",
+          "counts",
+          "childrenMoved",
+          "childrenEnrolled",
+          "items"
+        ],
+        "type": "object"
+      },
+      "RolloverCounts": {
+        "properties": {
+          "classes_ready": {
+            "type": "number"
+          },
+          "done": {
+            "type": "number"
+          },
+          "in_progress": {
+            "type": "number"
+          },
+          "no_students": {
+            "type": "number"
+          },
+          "not_started": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "not_started",
+          "classes_ready",
+          "in_progress",
+          "done",
+          "no_students"
+        ],
+        "type": "object"
+      },
+      "RolloverSchool": {
+        "properties": {
+          "blockers": {
+            "description": "What holds it, in words; empty when nothing does.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "classesNext": {
+            "type": "number"
+          },
+          "classesNow": {
+            "type": "number"
+          },
+          "enrolled": {
+            "description": "Enrolled children.",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "moved": {
+            "description": "Already in a next-year section.",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owing": {
+            "description": "Children with fees outstanding for the year closing.",
+            "type": "number"
+          },
+          "sectionsNext": {
+            "type": "number"
+          },
+          "share": {
+            "description": "0 to 1: moved over enrolled.",
+            "type": "number"
+          },
+          "startedAt": {
+            "description": "When next year's first class was made.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "not_started",
+              "classes_ready",
+              "in_progress",
+              "done",
+              "no_students"
+            ],
+            "type": "string"
+          },
+          "unplaced": {
+            "description": "In no section at all.",
+            "type": "number"
+          },
+          "waiting": {
+            "description": "Still in a section of the year closing.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "classesNow",
+          "classesNext",
+          "sectionsNext",
+          "enrolled",
+          "moved",
+          "waiting",
+          "unplaced",
+          "owing",
+          "share",
+          "blockers",
+          "startedAt"
+        ],
+        "type": "object"
+      },
       "RoomOption": {
         "properties": {
           "branchId": {
@@ -62013,6 +62177,49 @@
           }
         ],
         "summary": "Log outreach on a renewal: contacted, committed, at risk, lost, or a note. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/rollover": {
+      "get": {
+        "description": "year is the one closing, as 2026-27; the current academic year (April to March, India) when left out.",
+        "operationId": "getRolloverBoard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloverBoard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Not an academic year."
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Per school: next year's classes, how many children have moved into them, and what holds the rest",
         "tags": [
           "platform"
         ]

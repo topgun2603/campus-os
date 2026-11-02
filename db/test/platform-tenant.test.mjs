@@ -416,3 +416,33 @@ test('renewal outreach is the platform’s, and never edited', async () => {
     /note_for_a_note/,
   );
 });
+
+// ------------------------------------------------------- rollover (S4-PLT-28)
+
+test('rollover: children in next year’s sections, this year’s, and none; platform only', async () => {
+  const platform = await platformWithBranch();
+  const id = await school('Rolling Over');
+  const { rows: [branch] } = await db.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id", [id]);
+  const section = async (year) => {
+    const { rows: [c] } = await db.query("INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal) VALUES ($1, $2, $3, 'Class 2', 2) RETURNING id", [id, branch.id, year]);
+    const { rows: [s] } = await db.query("INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'A') RETURNING id", [id, c.id]);
+    return s.id;
+  };
+  const now = await section('2026-27');
+  const next = await section('2027-28');
+  const child = (sectionId, n) =>
+    db.query(
+      "INSERT INTO student (tenant_id, branch_id, admission_no, full_name, section_id) VALUES ($1, $2, $3, 'Child', $4)",
+      [id, branch.id, `A-${randomUUID().slice(0, 8)}-${n}`, sectionId],
+    );
+  await child(now, 1);
+  await child(next, 2);
+  await child(next, 3);
+  await child(null, 4);
+  const [row] = await asTenant(platform.id, "SELECT * FROM app_platform_rollover('2026-27', '2027-28') WHERE id = $1", [id]);
+  assert.deepEqual(
+    { classes_next: Number(row.classes_next), sections_next: Number(row.sections_next), enrolled: Number(row.enrolled), in_next: Number(row.in_next), in_now: Number(row.in_now), unplaced: Number(row.unplaced) },
+    { classes_next: 1, sections_next: 1, enrolled: 4, in_next: 2, in_now: 1, unplaced: 1 },
+  );
+  assert.deepEqual(await asTenant(id, "SELECT * FROM app_platform_rollover('2026-27', '2027-28')"), []);
+});

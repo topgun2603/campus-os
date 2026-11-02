@@ -15,6 +15,7 @@ import { TeamController, TeamService } from './team';
 import { AnnouncementsController, AnnouncementsService, LiveAnnouncementsController } from './announcements';
 import { SupportModule } from '../support/support.module';
 import { HealthService } from './health';
+import { RolloverController, RolloverService } from './rollover';
 import { RenewalsController, RenewalsService } from './renewals';
 import { OnboardingController, OnboardingService } from './onboarding';
 import { IntegrationsController, IntegrationsService } from './integrations';
@@ -50,6 +51,7 @@ import {
     LiveAnnouncementsController,
     SystemController,
     IntegrationsController,
+    RolloverController,
     RenewalsController,
     OnboardingController,
     BillingController,
@@ -59,7 +61,7 @@ import {
     SchoolDataRequestsController,
     PlatformDataRequestsController,
   ],
-  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, RenewalsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
+  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, RolloverService, RenewalsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
   exports: [PlatformService],
 })
 export class PlatformModule {}
