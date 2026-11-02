@@ -1463,6 +1463,18 @@ export interface Strings {
   };
   /** Adoption health and the sandbox reset (S4-PLT-02). */
   adoption: {
+    /** Reading the score, and the list (S4-WEB-49). */
+    howTitle: string;
+    howLead: (days: number) => string;
+    bandRange: Record<'healthy' | 'watch' | 'atRisk' | 'noData', string>;
+    signal: Record<'logins' | 'attendance' | 'online_fees' | 'homework', { what: string; low: string }>;
+    averageScore: string;
+    colWeakest: string;
+    weakest: (name: string, score: number) => string;
+    allStrong: string;
+    search: string;
+    bandFilter: Record<'all' | 'healthy' | 'watch' | 'at_risk' | 'no_data', string>;
+    noMatch: string;
     title: string;
     lead: string;
     module: string;
@@ -6371,6 +6383,22 @@ const en: Strings = {
     counts: (open, inProgress, waiting) => `${open} open, ${inProgress} in progress, ${waiting} waiting on the school`,
   },
   adoption: {
+    howTitle: 'How to read adoption health',
+    howLead: (days) => `Each school gets a score from 0 to 100: the average of four signals from the last ${days} days, all counted from what the school actually recorded. A signal with nothing to measure yet (no fees due, no sections) is left out, not counted as zero.`,
+    bandRange: { healthy: '70 to 100', watch: '40 to 69', atRisk: 'Below 40', noData: 'Nothing recorded yet' },
+    signal: {
+      logins: { what: 'Of the school\u2019s active accounts, how many signed in.', low: 'People have logins but are not using them: offer training, resend the welcome texts.' },
+      attendance: { what: 'Of the weekdays, on how many any class had attendance marked.', low: 'Attendance is still on paper: help teachers start with the teacher app.' },
+      online_fees: { what: 'Of the fees collected, how much came online (UPI, card, netbanking).', low: 'Parents are paying cash: switch on online payment and tell parents.' },
+      homework: { what: 'Of the sections, how many were set any homework.', low: 'Teachers are not using homework: show them how, in a short session.' },
+    },
+    averageScore: 'Average score',
+    colWeakest: 'Weakest signal, and what to do',
+    weakest: (name, score) => `${name}: ${score}%`,
+    allStrong: 'Every signal is strong.',
+    search: 'Search schools...',
+    bandFilter: { all: 'All', healthy: 'Healthy', watch: 'Watch', at_risk: 'At risk', no_data: 'No data' },
+    noMatch: 'No school matches these filters.',
     title: 'Adoption health',
     lead: 'How much each school actually uses the product, counted from what it recorded. No estimates.',
     module: 'platform tenants',
@@ -11599,6 +11627,22 @@ const hi: Strings = {
     counts: (open, inProgress, waiting) => `${open} खुले, ${inProgress} प्रगति में, ${waiting} स्कूल के उत्तर की प्रतीक्षा में`,
   },
   adoption: {
+    howTitle: 'अपनाने की स्थिति कैसे पढ़ें',
+    howLead: (days) => `हर स्कूल को 0 से 100 तक स्कोर मिलता है: पिछले ${days} दिनों के चार संकेतों का औसत, स्कूल के दर्ज किए गए डेटा से। जिस संकेत को मापने को कुछ नहीं, उसे शून्य नहीं गिना जाता।`,
+    bandRange: { healthy: '70 से 100', watch: '40 से 69', atRisk: '40 से कम', noData: 'अभी कुछ दर्ज नहीं' },
+    signal: {
+      logins: { what: 'स्कूल के सक्रिय खातों में से कितनों ने साइन इन किया।', low: 'लॉगिन हैं पर उपयोग नहीं: प्रशिक्षण दें, स्वागत संदेश फिर भेजें।' },
+      attendance: { what: 'कितने कार्यदिवसों पर किसी कक्षा की उपस्थिति लगी।', low: 'उपस्थिति अभी कागज़ पर: शिक्षक ऐप से शुरू करवाएँ।' },
+      online_fees: { what: 'जमा शुल्क में से कितना ऑनलाइन आया (UPI, कार्ड, नेटबैंकिंग)।', low: 'अभिभावक नकद दे रहे हैं: ऑनलाइन भुगतान चालू करें और बताएँ।' },
+      homework: { what: 'कितने सेक्शन को कोई गृहकार्य दिया गया।', low: 'शिक्षक गृहकार्य का उपयोग नहीं कर रहे: एक छोटे सत्र में दिखाएँ।' },
+    },
+    averageScore: 'औसत स्कोर',
+    colWeakest: 'सबसे कमज़ोर संकेत, और क्या करें',
+    weakest: (name, score) => `${name}: ${score}%`,
+    allStrong: 'हर संकेत मज़बूत है।',
+    search: 'स्कूल खोजें...',
+    bandFilter: { all: 'सभी', healthy: 'स्वस्थ', watch: 'ध्यान दें', at_risk: 'जोखिम में', no_data: 'कोई डेटा नहीं' },
+    noMatch: 'इन फ़िल्टर से कोई स्कूल मेल नहीं खाता।',
     title: 'अपनाने का स्वास्थ्य',
     lead: 'हर स्कूल उत्पाद का कितना उपयोग करता है, उसके दर्ज किए रिकॉर्ड से गिना गया। कोई अनुमान नहीं।',
     module: 'प्लेटफ़ॉर्म स्कूल',

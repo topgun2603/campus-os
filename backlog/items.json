@@ -5801,6 +5801,17 @@
       "notes": "Owner, 2026-11-02: 'data request page is not informational; support desk also should have tanstack tables with pagination and filter' - and the standing rule that every list that can grow pages and filters. usePaged, SearchBox, FilterPills and a day range move to ui/list-tools.tsx (the Schools page's own, now shared). Support desk: search (school, #number, subject), status, priority, whose (anyone, mine, unassigned), raised From/To, 10/25/50 a page. Data requests: what access, correct and erase mean and the 30-day clock; open, due in 7 days, overdue, answered, refused, average days to answer; a table searched by child, parent or school and filtered by status, kind, school and the day asked, with a countdown on each; View opens the request's whole story, and the school's actions there."
     },
     {
+      "id": "S4-WEB-49",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Adoption health explained: how the score is made, the bands, each signal and what to do; a paged, filtered list",
+      "deps": [
+        "S4-WEB-48"
+      ],
+      "notes": "Owner, 2026-11-02: 'give more information on adoption health to understand easily'. A 'How to read' card: the 0-100 score as the mean of four signals over 30 days, the three bands with their ranges, each signal in plain words with what a low one means and what to do. Tiles per band (they filter) and the average score. The list pages and filters (search, band), each signal drawn as a meter coloured by the same bands, and the weakest signal named with its next step."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, ConfirmDelete, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableWrapper } from '../ui/index.js';
+import { Badge, Button, Card, ConfirmDelete, DataTable, FilterPills, SearchBox, Skeleton, usePaged, type Column } from '../ui/index.js';
+import { cn } from '../lib/cn.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -22,6 +23,23 @@ export interface AdoptionScreenProps {
 }
 
 const BAND_TONE = { healthy: 'paid', watch: 'pending', at_risk: 'highRisk', no_data: 'skipped' } as const;
+const BAND_LOOK = {
+  healthy: { tile: 'from-[#22C55E] to-[#15803D]', soft: 'bg-[#DCFCE7] text-[#14532D]', bar: '#16A34A' },
+  watch: { tile: 'from-[#F59E0B] to-[#C2410C]', soft: 'bg-[#FEF3C7] text-[#78350F]', bar: '#D97706' },
+  at_risk: { tile: 'from-[#F43F5E] to-[#BE123C]', soft: 'bg-[#FFE4E6] text-[#881337]', bar: '#E11D48' },
+  no_data: { tile: 'from-[#94A3B8] to-[#475569]', soft: 'bg-muted text-muted-foreground', bar: '#94A3B8' },
+} as const;
+
+/** The same bands for one signal's share, so a 20% shows red as a 20 score would. */
+const bandFromScore = (score: number): SchoolAdoption['band'] => (score >= 70 ? 'healthy' : score >= 40 ? 'watch' : 'at_risk');
+
+/** The signal pulling a school down the most - the first thing to fix - when any is below healthy. */
+export function weakestSignal(school: SchoolAdoption): AdoptionComponent | null {
+  const measured = school.components.filter((c) => c.score !== null);
+  if (!measured.length) return null;
+  const low = [...measured].sort((a, b) => (a.score ?? 0) - (b.score ?? 0))[0]!;
+  return (low.score ?? 0) < 70 ? low : null;
+}
 
 export function bandLabel(t: Strings, band: SchoolAdoption['band']): string {
   const b = t.adoption.band;
@@ -70,6 +88,112 @@ export function AdoptionScreen({ source }: AdoptionScreenProps) {
   useEffect(() => load(), [load]);
 
   const status = adoptionStatus({ t, data, failure, roles: user.roles, onRetry: load });
+  const [search, setSearch] = useState('');
+  const [bandFilter, setBandFilter] = useState<'all' | SchoolAdoption['band']>('all');
+  const matching = useMemo(
+    () =>
+      (data?.items ?? []).filter(
+        (s) => (bandFilter === 'all' || s.band === bandFilter) && (!search.trim() || s.schoolName.toLowerCase().includes(search.trim().toLowerCase())),
+      ),
+    [data, bandFilter, search],
+  );
+  const { shown, pager, reset } = usePaged(matching);
+  useEffect(() => reset(), [bandFilter, search]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scored = (data?.items ?? []).filter((s) => s.score !== null);
+  const average = scored.length ? Math.round(scored.reduce((n, s) => n + (s.score ?? 0), 0) / scored.length) : null;
+  const columns = useMemo<Column<SchoolAdoption>[]>(
+    () => [
+      {
+        id: 'school',
+        header: t.adoption.colSchool,
+        cell: ({ row }) => (
+          <span className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+            {row.original.schoolName}
+            {row.original.isSandbox ? <Badge tone="read">{t.adoption.sandboxBadge}</Badge> : null}
+          </span>
+        ),
+      },
+      {
+        id: 'score',
+        header: t.adoption.colScore,
+        cell: ({ row }) => {
+          const school = row.original;
+          return (
+            <span className="flex min-w-32 flex-col gap-1" data-part="score">
+              <span className="flex items-center gap-2">
+                <span className="text-[18px] font-extrabold tabular-nums text-foreground">{school.score === null ? t.adoption.noScore : school.score}</span>
+                <Badge tone={BAND_TONE[school.band]}>{bandLabel(t, school.band)}</Badge>
+              </span>
+              {school.score !== null ? (
+                <span className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                  <span className="block h-full rounded-full" style={{ width: `${Math.max(3, school.score)}%`, background: BAND_LOOK[school.band].bar }} />
+                </span>
+              ) : null}
+            </span>
+          );
+        },
+      },
+      {
+        id: 'signals',
+        header: t.adoption.colComponents,
+        cell: ({ row }) => (
+          <ul className="m-0 grid min-w-64 list-none grid-cols-1 gap-1 p-0 text-meta sm:grid-cols-2" data-part="components">
+            {row.original.components.map((c) => (
+              <li key={c.key} data-component={c.key} title={c.basis} className="flex flex-col gap-0.5">
+                <span className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">{componentName(t, c.key)}</span>
+                  <span className="tabular-nums text-foreground">{componentFigure(t, c)}</span>
+                </span>
+                {c.score !== null ? (
+                  <span className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                    <span className="block h-full rounded-full" style={{ width: `${Math.max(2, c.score)}%`, background: BAND_LOOK[bandFromScore(c.score)].bar }} />
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ),
+      },
+      {
+        id: 'weakest',
+        header: t.adoption.colWeakest,
+        cell: ({ row }) => {
+          const weak = weakestSignal(row.original);
+          return (
+            <span className="flex max-w-72 flex-col gap-0.5 text-meta" data-part="weakest">
+              {weak ? (
+                <>
+                  <span className="font-semibold text-[#B45309]">{t.adoption.weakest(componentName(t, weak.key), weak.score ?? 0)}</span>
+                  <span className="text-foreground">{t.adoption.signal[weak.key].low}</span>
+                </>
+              ) : (
+                <span className="text-[#15803D]">{row.original.score === null ? t.adoption.noScore : t.adoption.allStrong}</span>
+              )}
+            </span>
+          );
+        },
+      },
+      {
+        id: 'reset',
+        header: () => <span className="sr-only">{t.adoption.resetButton}</span>,
+        cell: ({ row }) =>
+          row.original.isSandbox ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              data-part="reset"
+              onClick={() => {
+                setRefused(null);
+                setResetting(row.original);
+              }}
+            >
+              {t.adoption.resetButton}
+            </Button>
+          ) : null,
+      },
+    ],
+    [t],
+  );
 
   const doReset = async () => {
     if (!resetting) return;
@@ -133,65 +257,72 @@ export function AdoptionScreen({ source }: AdoptionScreenProps) {
       >
         {data ? (
           <motion.div
+            className="flex flex-col gap-4"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
-            <TableWrapper>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t.adoption.colSchool}</TableHead>
-                    <TableHead>{t.adoption.colScore}</TableHead>
-                    <TableHead>{t.adoption.colBand}</TableHead>
-                    <TableHead>{t.adoption.colComponents}</TableHead>
-                    <TableHead>
-                      <span className="sr-only">{t.adoption.resetButton}</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.items.map((school) => (
-                    <TableRow key={school.schoolId} data-school={school.schoolId}>
-                      <TableCell>
-                        {school.schoolName}{' '}
-                        {school.isSandbox ? <Badge tone="read">{t.adoption.sandboxBadge}</Badge> : null}
-                      </TableCell>
-                      <TableCell className="tabular-nums" data-part="score">
-                        {school.score === null ? t.adoption.noScore : school.score}
-                      </TableCell>
-                      <TableCell>
-                        <Badge tone={BAND_TONE[school.band]}>{bandLabel(t, school.band)}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-meta" data-part="components">
-                          {school.components.map((c) => (
-                            <li key={c.key} data-component={c.key} title={c.basis}>
-                              {componentName(t, c.key)}: <span className="tabular-nums">{componentFigure(t, c)}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </TableCell>
-                      <TableCell>
-                        {school.isSandbox ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            data-part="reset"
-                            onClick={() => {
-                              setRefused(null);
-                              setResetting(school);
-                            }}
-                          >
-                            {t.adoption.resetButton}
-                          </Button>
-                        ) : null}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableWrapper>
+            <section className="flex flex-col gap-4 rounded-[20px] border border-[#BBF7D0] bg-[#F0FDF4] p-5" data-part="how">
+              <span className="flex flex-col gap-1">
+                <h2 className="m-0 text-[16px] font-bold text-[#14532D]">{t.adoption.howTitle}</h2>
+                <p className="m-0 text-meta text-[#166534]">{t.adoption.howLead(data.windowDays)}</p>
+              </span>
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-part="bands">
+                {(['healthy', 'watch', 'at_risk', 'no_data'] as const).map((band) => (
+                  <span key={band} className={cn('flex flex-col rounded-2xl px-3 py-2', BAND_LOOK[band].soft)} data-band-range={band}>
+                    <span className="text-meta font-bold">{bandLabel(t, band)}</span>
+                    <span className="text-meta">{t.adoption.bandRange[band === 'at_risk' ? 'atRisk' : band === 'no_data' ? 'noData' : band]}</span>
+                  </span>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-4" data-part="signals">
+                {(['logins', 'attendance', 'online_fees', 'homework'] as const).map((key) => (
+                  <div key={key} className="flex flex-col gap-1 rounded-2xl bg-white p-3" data-signal={key}>
+                    <span className="text-meta font-bold text-foreground">{componentName(t, key)}</span>
+                    <span className="text-meta text-foreground">{t.adoption.signal[key].what}</span>
+                    <span className="text-meta text-[#B45309]">{t.adoption.signal[key].low}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-5" data-part="tiles">
+              {(['healthy', 'watch', 'at_risk', 'no_data'] as const).map((band) => (
+                <button
+                  key={band}
+                  type="button"
+                  aria-pressed={bandFilter === band}
+                  onClick={() => setBandFilter(bandFilter === band ? 'all' : band)}
+                  className={cn('flex flex-col gap-1 rounded-[20px] bg-gradient-to-br p-4 text-left text-white', BAND_LOOK[band].tile, bandFilter === band ? 'ring-4 ring-offset-2 ring-[#93C5FD]' : '')}
+                  data-tile={band}
+                >
+                  <span className="text-meta font-semibold text-white/85">{bandLabel(t, band)}</span>
+                  <span className="text-[26px] font-extrabold leading-none tabular-nums">{data.items.filter((i) => i.band === band).length}</span>
+                </button>
+              ))}
+              <div className="flex flex-col gap-1 rounded-[20px] bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] p-4 text-white" data-tile="average">
+                <span className="text-meta font-semibold text-white/85">{t.adoption.averageScore}</span>
+                <span className="text-[26px] font-extrabold leading-none tabular-nums">{average === null ? '-' : average}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 rounded-[20px] border border-border bg-card p-3" data-part="toolbar">
+              <SearchBox value={search} onChange={setSearch} label={t.adoption.search} />
+              <FilterPills
+                label={t.adoption.colBand}
+                value={bandFilter}
+                onChange={setBandFilter}
+                options={(['all', 'healthy', 'watch', 'at_risk', 'no_data'] as const).map((k) => ({ key: k, label: t.adoption.bandFilter[k] }))}
+              />
+            </div>
+
+            {matching.length === 0 ? (
+              <p className="m-0 rounded-[20px] border border-dashed border-border p-6 text-center text-muted-foreground" data-part="no-match">
+                {t.adoption.noMatch}
+              </p>
+            ) : (
+              <DataTable label={t.adoption.title} columns={columns} data={shown} pager={pager} rowData={(r) => ({ 'data-school': r.schoolId })} />
+            )}
           </motion.div>
         ) : null}
       </Screen>

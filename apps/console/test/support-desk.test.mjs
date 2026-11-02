@@ -46,7 +46,7 @@ const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { SchoolSupportScreen, schoolSupportStatus } = await import('../dist-test/support/SchoolSupportScreen.js');
 const { deskTickets, SupportDeskScreen, supportDeskStatus, visibleTickets } = await import('../dist-test/platform/SupportDeskScreen.js');
-const { AdoptionScreen, adoptionStatus, componentFigure } = await import('../dist-test/platform/AdoptionScreen.js');
+const { AdoptionScreen, adoptionStatus, componentFigure, weakestSignal } = await import('../dist-test/platform/AdoptionScreen.js');
 const { SupportError } = await import('../dist-test/platform/support.source.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { LanguageProvider } = await import('../dist-test/i18n/context.js');
@@ -678,3 +678,34 @@ test('Hindi covers every string of the three screens, and the screens draw it', 
   assert.match(a.container.textContent, /अपनाने का स्वास्थ्य/);
   await a.unmount();
 });
+
+test('adoption: how to read it, the bands with their ranges, and each signal with what a low one means (S4-WEB-49)', async () => {
+  const { source } = fakeAdoption();
+  const m = await mount(h(AdoptionScreen, { source }));
+  assert.match(m.q('[data-part="how"]').textContent, /score from 0 to 100.*average of four signals/);
+  assert.match(m.q('[data-band-range="healthy"]').textContent, /Healthy.*70 to 100/);
+  assert.match(m.q('[data-band-range="at_risk"]').textContent, /Below 40/);
+  assert.match(m.q('[data-signal="online_fees"]').textContent, /paying cash/);
+  await m.unmount();
+});
+
+test('adoption: the weakest signal and what to do; band tiles and search narrow the list', async () => {
+  assert.equal(weakestSignal(school()).key, 'online_fees');
+  assert.equal(weakestSignal(school({ components: [component('logins', 90, 9, 10)] })), null, 'all strong');
+  const items = [
+    school(),
+    school({ schoolId: 'sch-3', schoolName: 'Lotus Valley', score: 82, band: 'healthy', components: [component('logins', 82, 82, 100)] }),
+  ];
+  const { source } = fakeAdoption({ overviewOf: () => overview(items) });
+  const m = await mount(h(AdoptionScreen, { source }));
+  assert.match(m.q('[data-school="sch-1"] [data-part="weakest"]').textContent, /Fees collected online: 40%.*switch on online payment/);
+  assert.match(m.q('[data-school="sch-3"] [data-part="weakest"]').textContent, /Every signal is strong/);
+  assert.match(m.q('[data-tile="average"]').textContent, /69/);
+  await click(m.q('[data-tile="healthy"]'));
+  assert.deepEqual(m.all('[data-school]').map((e) => e.getAttribute('data-school')), ['sch-3']);
+  await click(m.q('[data-filter="all"]'));
+  await type(m.q('[data-part="search"]'), 'green');
+  assert.deepEqual(m.all('[data-school]').map((e) => e.getAttribute('data-school')), ['sch-1']);
+  await m.unmount();
+});
+
