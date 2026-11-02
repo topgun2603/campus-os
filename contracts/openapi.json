@@ -334,6 +334,30 @@
         ],
         "type": "object"
       },
+      "AddCampus": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "code": {
+            "description": "Short code: capitals, digits and hyphens. Made from the name when left out.",
+            "example": "NORTH",
+            "type": "string"
+          },
+          "name": {
+            "example": "Mogappair Campus",
+            "type": "string"
+          },
+          "stateCode": {
+            "example": "33",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "AddChildDto": {
         "properties": {
           "consent": {
@@ -4336,6 +4360,63 @@
         ],
         "type": "object"
       },
+      "Campus": {
+        "properties": {
+          "address": {
+            "nullable": true,
+            "type": "string"
+          },
+          "classes": {
+            "type": "number"
+          },
+          "code": {
+            "example": "NORTH",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "staff": {
+            "type": "number"
+          },
+          "stateCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "suspended",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "students": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "address",
+          "stateCode",
+          "status",
+          "students",
+          "staff",
+          "classes",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "CampusWeek": {
         "properties": {
           "branchId": {
@@ -4620,6 +4701,28 @@
           "onLeaving",
           "series"
         ],
+        "type": "object"
+      },
+      "ChangeCampus": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stateCode": {
+            "type": "string"
+          },
+          "status": {
+            "description": "Close a campus, or reopen it.",
+            "enum": [
+              "active",
+              "closed"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ChargeResult": {
@@ -40283,6 +40386,123 @@
         ]
       }
     },
+    "/v1/campuses": {
+      "get": {
+        "operationId": "listCampuses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Campus"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The school’s campuses, with children, staff and classes at each",
+        "tags": [
+          "settings"
+        ]
+      },
+      "post": {
+        "operationId": "addCampus",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCampus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campus"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Another campus already has that code."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a campus to the school",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/campuses/{id}": {
+      "patch": {
+        "operationId": "changeCampus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCampus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campus"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The only open campus, or children still enrolled there."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Rename a campus, change its address, or close or reopen it",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/v1/certificates": {
       "get": {
         "description": "Cancelled certificates are listed too, with their reason. They keep their numbers and are never deleted, so the paper somebody is holding still matches a row. Only the certificates of students the caller reaches are listed; naming a student outside that reach is refused.",
@@ -60900,6 +61120,146 @@
           }
         ],
         "summary": "Suspend a school (nobody can sign in) or reopen it, with a reason",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/campuses": {
+      "get": {
+        "operationId": "listSchoolCampuses",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Campus"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A school’s campuses, for the platform",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "addSchoolCampus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCampus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campus"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a campus to a school, recorded in its trail as the platform",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/campuses/{id}": {
+      "patch": {
+        "operationId": "changeSchoolCampus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCampus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campus"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Rename, close or reopen a school’s campus",
         "tags": [
           "platform"
         ]

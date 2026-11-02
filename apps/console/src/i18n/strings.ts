@@ -2329,6 +2329,40 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** A school's campuses (owner, 2026-11-02). */
+  campuses: {
+    title: string;
+    lead: string;
+    add: string;
+    formTitle: string;
+    name: string;
+    code: string;
+    codeHint: string;
+    address: string;
+    stateCode: string;
+    stateCodeHint: string;
+    save: string;
+    saving: string;
+    cancel: string;
+    edit: string;
+    close: string;
+    reopen: string;
+    closed: string;
+    open: string;
+    students: string;
+    staff: string;
+    classes: string;
+    count: (open: number, closed: number) => string;
+    added: (name: string) => string;
+    changed: (name: string) => string;
+    closedSaid: (name: string) => string;
+    reopenedSaid: (name: string) => string;
+    problems: { name: string; code: string; state: string };
+    taken: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4458,6 +4492,7 @@ const en: Strings = {
       Billing: 'Billing',
       'Feature flags': 'Feature flags',
       'Data requests': 'Data requests',
+      Campuses: 'Campuses',
       'System health': 'System health',
     },
   },
@@ -6799,6 +6834,43 @@ const en: Strings = {
     failed: 'That did not go through. Nothing was changed.',
     offline: 'You are offline. Nothing was sent.',
     module: 'consent',
+  },
+  campuses: {
+    title: 'Campuses',
+    lead: 'Every campus of the school. Each keeps its own classes, staff and children; the campus picker at the top switches between them.',
+    add: 'Add a campus',
+    formTitle: 'New campus',
+    name: 'Campus name',
+    code: 'Short code',
+    codeHint: 'Capitals and digits, like NORTH. Made from the name when left empty.',
+    address: 'Address',
+    stateCode: 'GST state code',
+    stateCodeHint: 'Two digits, such as 33 for Tamil Nadu.',
+    save: 'Save',
+    saving: 'Saving...',
+    cancel: 'Cancel',
+    edit: 'Edit',
+    close: 'Close campus',
+    reopen: 'Reopen',
+    closed: 'Closed',
+    open: 'Open',
+    students: 'Students',
+    staff: 'Staff',
+    classes: 'Classes',
+    count: (open, closed) => `${open} open${closed ? `, ${closed} closed` : ''}`,
+    added: (name) => `${name} is added. It is in the campus picker now.`,
+    changed: (name) => `${name} is saved.`,
+    closedSaid: (name) => `${name} is closed. Everything filed there stays.`,
+    reopenedSaid: (name) => `${name} is open again.`,
+    problems: {
+      name: 'Give the campus a name.',
+      code: 'The code is 1 to 16 capitals, digits and hyphens.',
+      state: 'The state code is two digits.',
+    },
+    taken: 'Another campus already has that code.',
+    failed: 'That did not go through. Nothing was changed.',
+    offline: 'You are offline. Nothing was sent.',
+    module: 'roles audit',
   },
   planModules: {
     selectedCount: (n, of) => `${n} of ${of} modules`,
@@ -9156,6 +9228,7 @@ const hi: Strings = {
       Billing: 'बिलिंग',
       'Feature flags': 'फ़ीचर फ़्लैग',
       'Data requests': 'डेटा अनुरोध',
+      Campuses: 'कैंपस',
       'System health': 'सिस्टम स्वास्थ्य',
     },
   },
@@ -11506,6 +11579,43 @@ const hi: Strings = {
     failed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     module: 'consent',
+  },
+  campuses: {
+    title: 'कैंपस',
+    lead: 'स्कूल का हर कैंपस। हर एक की अपनी कक्षाएँ, स्टाफ़ और बच्चे हैं; ऊपर का कैंपस चयनकर्ता उनके बीच बदलता है।',
+    add: 'कैंपस जोड़ें',
+    formTitle: 'नया कैंपस',
+    name: 'कैंपस का नाम',
+    code: 'छोटा कोड',
+    codeHint: 'बड़े अक्षर और अंक, जैसे NORTH। खाली छोड़ने पर नाम से बनता है।',
+    address: 'पता',
+    stateCode: 'GST राज्य कोड',
+    stateCodeHint: 'दो अंक, जैसे तमिलनाडु के लिए 33।',
+    save: 'सहेजें',
+    saving: 'सहेजा जा रहा है...',
+    cancel: 'रद्द करें',
+    edit: 'बदलें',
+    close: 'कैंपस बंद करें',
+    reopen: 'फिर खोलें',
+    closed: 'बंद',
+    open: 'खुला',
+    students: 'विद्यार्थी',
+    staff: 'स्टाफ़',
+    classes: 'कक्षाएँ',
+    count: (open, closed) => `${open} खुले${closed ? `, ${closed} बंद` : ''}`,
+    added: (name) => `${name} जुड़ गया। यह अब कैंपस चयनकर्ता में है।`,
+    changed: (name) => `${name} सहेजा गया।`,
+    closedSaid: (name) => `${name} बंद है। वहाँ दर्ज सब कुछ रहता है।`,
+    reopenedSaid: (name) => `${name} फिर से खुला है।`,
+    problems: {
+      name: 'कैंपस को एक नाम दें।',
+      code: 'कोड 1 से 16 बड़े अक्षर, अंक और हाइफ़न का हो।',
+      state: 'राज्य कोड दो अंक का हो।',
+    },
+    taken: 'किसी दूसरे कैंपस का यह कोड पहले से है।',
+    failed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'roles audit',
   },
   planModules: {
     selectedCount: (n, of) => `${of} में से ${n} मॉड्यूल`,

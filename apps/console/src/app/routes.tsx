@@ -87,6 +87,7 @@ import { ClaudeUsageScreen } from '../platform/ClaudeUsageScreen.js';
 import { apiClaudeUsageSource } from '../platform/usage.source.js';
 import { apiSchoolsSource } from '../platform/schools.source.js';
 import { SchoolDetailScreen } from '../platform/SchoolDetailScreen.js';
+import { CampusesScreen, apiCampusesSource, apiSchoolCampusesSource } from '../settings/CampusesPanel.js';
 import { PlatformHomeScreen } from '../platform/PlatformHomeScreen.js';
 import { PlatformAuditScreen } from '../platform/PlatformAuditScreen.js';
 import { PlatformTeamScreen } from '../platform/PlatformTeamScreen.js';
@@ -748,6 +749,22 @@ const platformAdoptionRoute = createRoute({
 });
 
 /** The GSTIN invoices are issued under: invoicing_payments, as the API's GET is. */
+// A school's campuses (owner, 2026-11-02): add, rename, close, reopen.
+const campusesSource = apiCampusesSource(api);
+function Campuses() {
+  const modules = useModules();
+  return (
+    <Gated path="/settings/campuses">
+      <CampusesScreen source={campusesSource} onChanged={() => modules?.reload?.()} />
+    </Gated>
+  );
+}
+const campusesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/campuses',
+  component: Campuses,
+});
+
 const gstRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings/gst',
@@ -1020,10 +1037,13 @@ const tenantsRoute = createRoute({
 function SchoolPage() {
   const { schoolId } = useParams({ from: '/platform/schools/$schoolId' });
   const navigate = useNavigate();
+  // One source per school, not per render: the panel reloads when its source changes.
+  const campuses = useMemo(() => apiSchoolCampusesSource(api, schoolId), [schoolId]);
   return (
     <Gated path="/platform/tenants">
       <SchoolDetailScreen
         schoolId={schoolId}
+        campuses={campuses}
         schools={schoolsSource}
         plans={plansSource}
         addon={inlinePlatformAddonSource}
@@ -1436,6 +1456,7 @@ export const routeTree = rootRoute.addChildren([
   authorRoute,
   playerRoute,
   gstRoute,
+  campusesRoute,
   claudeAddonRoute,
   platformAddonRoute,
   claudeUsageRoute,

@@ -15,6 +15,8 @@ import { SchoolsError } from './schools.source.js';
 import type { SchoolProfile, SchoolsSource } from './schools.source.js';
 import type { PlansSource, TenantRow } from './plans.source.js';
 import { day, planPrice } from './PlatformTenantsScreen.js';
+import { CampusesPanel } from '../settings/CampusesPanel.js';
+import type { CampusesSource } from '../settings/CampusesPanel.js';
 import type { Plan } from './plans.source.js';
 
 /**
@@ -28,6 +30,8 @@ export interface SchoolDetailScreenProps {
   schools: SchoolsSource;
   plans: PlansSource;
   addon?: PlatformAddonSource;
+  /** The school's campuses, for adding one while setting it up. */
+  campuses?: CampusesSource;
   onBack?: () => void;
   onManagePlans?: () => void;
   onManageClaude?: () => void;
@@ -45,6 +49,7 @@ export function SchoolDetailScreen({
   schools,
   plans,
   addon,
+  campuses,
   onBack,
   onManagePlans,
   onManageClaude,
@@ -137,6 +142,7 @@ export function SchoolDetailScreen({
           />
         ) : null}
       </Screen>
+      {loaded && campuses ? <CampusesPanel source={campuses} /> : null}
     </div>
   );
 }

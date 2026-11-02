@@ -5624,6 +5624,17 @@
       "notes": "Owner, 2026-11-01: 'some of the date pickers are not shadcn'. 38 native inputs across 18 screens become DateInput, DateTimeInput, TimeInput and MonthInput: the design system's Input, typable (DD/MM/YYYY, 24-hour time, or ISO), with the shadcn Calendar, a time list or a month grid in a Popover. Values are the strings the native inputs gave. The platform admin's rail entries get glyphs of their own."
     },
     {
+      "id": "S4-PLT-22",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "A school's campuses: add, rename, close and reopen, from the school's Settings and the platform's school page",
+      "deps": [
+        "S4-PLT-10"
+      ],
+      "notes": "Owner, 2026-11-02: 'we can have multiple campus of the same school, how to create that, now there is no way'. /v1/campuses on roles_audit (R reads, W changes) and /v1/platform/schools/:id/campuses on platform_tenants, writing inside the school's transaction. Closed, never deleted; the last open campus and one with children enrolled cannot be closed."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",

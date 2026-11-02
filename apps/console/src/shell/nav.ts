@@ -346,6 +346,8 @@ export const NAV: readonly NavGroup[] = [
       /* Ask the platform for help (S4-PLT-02), on the school's own `support` cell. */
       { label: 'Support', to: '/support', module: 'support', icon: 'support', hue: 'teal' },
       { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings', hue: 'blue' },
+      /* Every campus of the school (owner, 2026-11-02). */
+      { label: 'Campuses', to: '/settings/campuses', module: 'roles_audit', icon: 'campus', hue: 'teal' },
     ],
   },
   {

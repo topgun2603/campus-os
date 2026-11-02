@@ -539,6 +539,15 @@ const PATHS = {
     </>
   ),
 
+  /* A map pin: one of a school's campuses, each its own place. */
+  campus: (
+    <>
+      <path d="M12 21s-6.4-5.6-6.4-11a6.4 6.4 0 0 1 12.8 0c0 5.4-6.4 11-6.4 11Z" />
+      <path d="M9.4 11.4V9l2.6-1.6L14.6 9v2.4" />
+      <path d="M11.2 11.4v-1.4h1.6v1.4" />
+    </>
+  ),
+
   /* A rising line on a chart: how much Claude the schools use. */
   usage: (
     <>

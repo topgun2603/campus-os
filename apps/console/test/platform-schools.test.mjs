@@ -39,6 +39,7 @@ const { createRoot } = await import('react-dom/client');
 const { openFromDraft, slugFrom, EMPTY_DRAFT, OpenSchoolForm } = await import('../dist-test/platform/OpenSchoolForm.js');
 const { SchoolDetailScreen } = await import('../dist-test/platform/SchoolDetailScreen.js');
 const { SchoolsError } = await import('../dist-test/platform/schools.source.js');
+const { CampusesScreen, CampusesError, campusFromDraft } = await import('../dist-test/settings/CampusesPanel.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
 
@@ -212,4 +213,42 @@ test('a 404 is no such school; a 403 is no permission', async () => {
 test('Hindi has every key', () => {
   for (const key of Object.keys(t.platformSchool)) assert.ok(key in hi.platformSchool, `hi lacks ${key}`);
   for (const key of Object.keys(t.platformSchool.problems)) assert.notEqual(hi.platformSchool.problems[key], t.platformSchool.problems[key]);
+});
+
+test('campuses: a draft is checked; adding sends only what was typed; a refused close says why', async () => {
+  assert.equal(campusFromDraft({ name: 'x', code: '', address: '', stateCode: '' }, false).problem, 'name');
+  assert.equal(campusFromDraft({ name: 'North', code: 'bad code', address: '', stateCode: '' }, false).problem, 'code');
+  assert.deepEqual(campusFromDraft({ name: ' Velachery Campus ', code: '', address: '', stateCode: '33' }, false).body, { name: 'Velachery Campus', stateCode: '33' });
+
+  const list = [
+    { id: 'c1', code: 'MAIN', name: 'Anna Nagar Campus', address: null, stateCode: '33', status: 'active', students: 120, staff: 10, classes: 7, createdAt: '2026-01-01T00:00:00Z' },
+  ];
+  const sent = [];
+  let reloaded = 0;
+  const source = {
+    list: async () => list,
+    add: async (body) => {
+      sent.push(body);
+      const made = { id: 'c2', code: 'VELACHERY', name: body.name, address: null, stateCode: body.stateCode ?? null, status: 'active', students: 0, staff: 0, classes: 0, createdAt: '2026-11-02T00:00:00Z' };
+      list.push(made);
+      return made;
+    },
+    change: async () => {
+      throw new CampusesError(409, '120 children are enrolled at this campus. Move them before closing it.');
+    },
+  };
+  const m = await mount(h(CampusesScreen, { source, onChanged: () => (reloaded += 1) }));
+  assert.equal(m.container.querySelectorAll('[data-campus]').length, 1);
+  await click(m.q('[data-part="add-campus"]'));
+  await type(m.q('[data-field="campus-name"]'), 'Velachery Campus');
+  await type(m.q('[data-field="campus-state"]'), '33');
+  await click(m.q('[data-part="save-campus"]'));
+  await settle();
+  assert.deepEqual(sent, [{ name: 'Velachery Campus', stateCode: '33' }]);
+  assert.ok(m.q('[data-campus="VELACHERY"]'), 'the new campus is listed');
+  assert.equal(reloaded, 1, 'the campus picker is reloaded');
+  await click(m.q('[data-campus="MAIN"] [data-part="toggle-campus"]'));
+  await settle();
+  assert.match(m.q('[data-campus="MAIN"] [data-part="refused"]').textContent, /120 children are enrolled/);
+  await m.unmount();
 });
