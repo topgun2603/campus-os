@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
+import { CircleCheck, Eye, Send, UserCheck } from 'lucide-react';
 import { Badge, Button, Card, CardTitle, Field, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableWrapper, Textarea } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -149,6 +150,7 @@ export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
                           data-part="open"
                           onClick={() => setChosen(chosen?.id === ticket.id ? null : ticket)}
                         >
+                          <Eye aria-hidden="true" className="size-4" />
                           {t.supportDesk.open}
                         </Button>
                       </TableCell>
@@ -305,6 +307,7 @@ function Detail({
               data-part="assign"
               onClick={() => void act(() => source.assign(ticket.schoolId, ticket.id), t.supportDesk.assigned)}
             >
+              <UserCheck aria-hidden="true" className="size-4" />
               {t.supportDesk.assignToMe}
             </Button>
             <Button
@@ -319,6 +322,7 @@ function Detail({
                 }, t.supportDesk.replySend)
               }
             >
+              <Send aria-hidden="true" className="size-4" />
               {t.supportDesk.replySend}
             </Button>
             <Button
@@ -328,6 +332,7 @@ function Detail({
               data-part="close"
               onClick={() => void act(() => source.close(ticket.schoolId, ticket.id, note), t.supportDesk.closeTicket)}
             >
+              <CircleCheck aria-hidden="true" className="size-4" />
               {t.supportDesk.closeTicket}
             </Button>
           </span>

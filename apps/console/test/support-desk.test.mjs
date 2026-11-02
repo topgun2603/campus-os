@@ -412,6 +412,9 @@ test('desk: the queue with counts, open work shown, and a filter by status', asy
 test('desk: assign, reply and close send what was asked, for the right school and ticket', async () => {
   const { source, calls } = fakeDesk();
   const m = await mount(h(SupportDeskScreen, { source }));
+  // 'View', not 'Open': a ticket's status is Open, and the button beside it read the same (S4-WEB-47).
+  assert.match(m.q('[data-part="open"]').textContent, /^View$/);
+  assert.ok(m.q('[data-part="open"] svg'), 'with its icon');
   await click(m.q('[data-part="open"]'));
   await settle();
   assert.match(m.q('[data-part="thread"]').textContent, /Greenwood Public/);

@@ -5767,6 +5767,17 @@
       "notes": "Found building S4-PLT-28 (2026-11-02): the rollover board can show who has moved, but a school can only move children one by one today. A promotion tool on the school console: pick this year's class, map each section to a next-year section, hold back named children (fees owing, detained), preview, then move in one audited transaction. Not started."
     },
     {
+      "id": "S4-WEB-47",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "Support desk: the row button reads View, not Open, and the desk's buttons carry icons",
+      "deps": [
+        "S4-PLT-33"
+      ],
+      "notes": "Owner, 2026-11-02: 'in support desk the open ticket and open button is conflicting; for open button give view, and add icons to the buttons'. A ticket's status is Open and the button beside it said Open too. The button now reads View (Hindi: dekhen) with an eye; Assign to me, Send reply and Close ticket carry their own icons."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",
