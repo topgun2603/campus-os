@@ -19895,6 +19895,426 @@
         ],
         "type": "object"
       },
+      "Lead": {
+        "properties": {
+          "board": {
+            "enum": [
+              "cbse",
+              "icse",
+              "state",
+              "ib",
+              "igcse",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "contactPhone": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "daysInStage": {
+            "description": "Whole days in the current stage.",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lostNote": {
+            "type": "string"
+          },
+          "lostReason": {
+            "enum": [
+              "price",
+              "timing",
+              "competitor",
+              "no_response",
+              "not_a_fit",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "moves": {
+            "description": "Oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/LeadMove"
+            },
+            "type": "array"
+          },
+          "nextStep": {
+            "type": "string"
+          },
+          "nextStepOn": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "ownerId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "ownerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "schoolId": {
+            "description": "The school opened for its trial.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "website",
+              "referral",
+              "event",
+              "call",
+              "partner",
+              "other"
+            ],
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "enquiry",
+              "demo_booked",
+              "demo_done",
+              "trial",
+              "won",
+              "lost"
+            ],
+            "type": "string"
+          },
+          "stageSince": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "stale": {
+            "description": "An open lead whose next step is dated before today, or has none.",
+            "type": "boolean"
+          },
+          "students": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "schoolName",
+          "city",
+          "board",
+          "students",
+          "contactName",
+          "contactPhone",
+          "contactEmail",
+          "source",
+          "stage",
+          "stageSince",
+          "daysInStage",
+          "lostReason",
+          "lostNote",
+          "nextStep",
+          "nextStepOn",
+          "stale",
+          "ownerId",
+          "ownerName",
+          "schoolId",
+          "createdAt",
+          "moves"
+        ],
+        "type": "object"
+      },
+      "LeadConversion": {
+        "properties": {
+          "rate": {
+            "description": "reached over every lead, 0 to 1.",
+            "type": "number"
+          },
+          "reached": {
+            "description": "Leads that ever reached this stage.",
+            "type": "number"
+          },
+          "stage": {
+            "enum": [
+              "enquiry",
+              "demo_booked",
+              "demo_done",
+              "trial",
+              "won"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "reached",
+          "rate"
+        ],
+        "type": "object"
+      },
+      "LeadDetails": {
+        "properties": {
+          "board": {
+            "enum": [
+              "cbse",
+              "icse",
+              "state",
+              "ib",
+              "igcse",
+              "other"
+            ],
+            "type": "string"
+          },
+          "city": {
+            "maxLength": 80,
+            "type": "string"
+          },
+          "contactEmail": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "contactName": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "contactPhone": {
+            "example": "+919876543210",
+            "type": "string"
+          },
+          "nextStep": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "nextStepOn": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "ownerId": {
+            "description": "A member of the platform team.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "schoolName": {
+            "maxLength": 160,
+            "minLength": 2,
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "website",
+              "referral",
+              "event",
+              "call",
+              "partner",
+              "other"
+            ],
+            "type": "string"
+          },
+          "students": {
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "schoolName",
+          "source"
+        ],
+        "type": "object"
+      },
+      "LeadMove": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "from": {
+            "enum": [
+              "enquiry",
+              "demo_booked",
+              "demo_done",
+              "trial",
+              "won",
+              "lost"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "to": {
+            "enum": [
+              "enquiry",
+              "demo_booked",
+              "demo_done",
+              "trial",
+              "won",
+              "lost"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "note",
+          "by",
+          "at"
+        ],
+        "type": "object"
+      },
+      "LeadOwner": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "LeadPipeline": {
+        "properties": {
+          "conversion": {
+            "items": {
+              "$ref": "#/components/schemas/LeadConversion"
+            },
+            "type": "array"
+          },
+          "items": {
+            "description": "Next step soonest first; closed leads last.",
+            "items": {
+              "$ref": "#/components/schemas/Lead"
+            },
+            "type": "array"
+          },
+          "owners": {
+            "description": "Who a lead can be given to: the platform team.",
+            "items": {
+              "$ref": "#/components/schemas/LeadOwner"
+            },
+            "type": "array"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/LeadStageCount"
+            },
+            "type": "array"
+          },
+          "stale": {
+            "description": "Open leads with no next step, or one dated before today.",
+            "type": "number"
+          },
+          "timeInStage": {
+            "items": {
+              "$ref": "#/components/schemas/LeadStageTime"
+            },
+            "type": "array"
+          },
+          "winRate": {
+            "description": "Won over won and lost, 0 to 1; null before anything closed.",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "stages",
+          "conversion",
+          "winRate",
+          "timeInStage",
+          "stale",
+          "owners",
+          "items"
+        ],
+        "type": "object"
+      },
+      "LeadStageCount": {
+        "properties": {
+          "leads": {
+            "type": "number"
+          },
+          "stage": {
+            "enum": [
+              "enquiry",
+              "demo_booked",
+              "demo_done",
+              "trial",
+              "won",
+              "lost"
+            ],
+            "type": "string"
+          },
+          "students": {
+            "description": "Students across those leads, where known.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "stage",
+          "leads",
+          "students"
+        ],
+        "type": "object"
+      },
+      "LeadStageTime": {
+        "properties": {
+          "medianDays": {
+            "description": "Median whole days a lead spent here before moving on; null with no move yet.",
+            "nullable": true,
+            "type": "number"
+          },
+          "samples": {
+            "type": "number"
+          },
+          "stage": {
+            "enum": [
+              "enquiry",
+              "demo_booked",
+              "demo_done",
+              "trial",
+              "won",
+              "lost"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "medianDays",
+          "samples"
+        ],
+        "type": "object"
+      },
       "LearningStreak": {
         "properties": {
           "best": {
@@ -22675,6 +23095,46 @@
         "required": [
           "paise",
           "display"
+        ],
+        "type": "object"
+      },
+      "MoveLead": {
+        "properties": {
+          "lostReason": {
+            "description": "Required for lost.",
+            "enum": [
+              "price",
+              "timing",
+              "competitor",
+              "no_response",
+              "not_a_fit",
+              "other"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "schoolId": {
+            "description": "Required for trial: the school opened for it.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "enquiry",
+              "demo_booked",
+              "demo_done",
+              "trial",
+              "won",
+              "lost"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
         ],
         "type": "object"
       },
@@ -62176,6 +62636,175 @@
           }
         ],
         "summary": "Make one harmless call to a provider with the keys this server holds, and record what it said",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/leads": {
+      "get": {
+        "operationId": "getSalesPipeline",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadPipeline"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every lead with its stage, next step and owner; counts by stage, conversion and time in stage",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "createLead",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A field out of range, or an owner not on the platform team."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a lead at enquiry. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/leads/{id}": {
+      "patch": {
+        "operationId": "updateLead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such lead."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change a lead's details, next step or owner. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/leads/{id}/stage": {
+      "post": {
+        "operationId": "moveLead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveLead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Lost without a reason, trial without a school, or the stage it is already at."
+          },
+          "404": {
+            "description": "No such lead."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Move a lead to another stage. Trial names the school opened for it; lost needs a reason. Audited.",
         "tags": [
           "platform"
         ]

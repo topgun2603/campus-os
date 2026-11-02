@@ -100,6 +100,7 @@ import { FlagsScreen, apiFlagsSource } from '../platform/FlagsScreen.js';
 import { AppVersionsScreen, apiAppVersionsSource } from '../platform/AppVersionsScreen.js';
 import { OnboardingScreen, apiOnboardingSource } from '../platform/OnboardingScreen.js';
 import { RenewalsScreen, apiRenewalsSource } from '../platform/RenewalsScreen.js';
+import { SalesPipelineScreen, apiLeadsSource } from '../platform/LeadsScreen.js';
 import { RolloverScreen, apiRolloverSource } from '../platform/RolloverScreen.js';
 import { ImportCentreScreen, apiImportSource } from '../platform/ImportCentreScreen.js';
 import { MessagesScreen, apiMessagesSource } from '../platform/MessagesScreen.js';
@@ -1182,6 +1183,20 @@ const renewalsRoute = createRoute({
   ),
 });
 
+// The sales pipeline (S4-PLT-37). A lead's trial opens a school with the
+// Schools page's own form, so it takes that source and the plans.
+const leadsSource = apiLeadsSource(api);
+const salesPlans = () => plansSource.plans().then((list) => list.items);
+const leadsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/sales',
+  component: () => (
+    <Gated path="/platform/sales">
+      <SalesPipelineScreen source={leadsSource} schools={schoolsSource} plans={salesPlans} />
+    </Gated>
+  ),
+});
+
 // Every school moving to the next academic year (S4-PLT-28).
 const rolloverSource = apiRolloverSource(api);
 const rolloverRoute = createRoute({
@@ -1571,6 +1586,7 @@ export const routeTree = rootRoute.addChildren([
   importCentreRoute,
   rolloverRoute,
   renewalsRoute,
+  leadsRoute,
   onboardingRoute,
   appVersionsRoute,
   schoolRequestsRoute,

@@ -502,6 +502,14 @@ const PATHS = {
     </>
   ),
 
+  /* A funnel with a coin under it: leads narrowing to a sale. */
+  funnel: (
+    <>
+      <path d="M3.6 4.4h16.8l-6.4 7.6v5.2l-4 2.4v-7.6Z" />
+      <path d="M8.4 8.2h7.2" />
+    </>
+  ),
+
   /* Two arrows chasing round a year: a plan renewing. */
   renew: (
     <>

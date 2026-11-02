@@ -86,15 +86,20 @@ export function OpenSchoolForm({
   t,
   onOpened,
   onCancel,
+  initial,
 }: {
   source: SchoolsSource;
   plans: Plan[];
   t: Strings;
   onOpened: (opened: CreatedSchool) => void;
   onCancel: () => void;
+  /** Filled in from somewhere else: a sales lead becoming a trial (S4-PLT-37). */
+  initial?: Partial<OpenSchoolDraft> | undefined;
 }) {
   const s = t.platformSchool;
-  const [draft, setDraft] = useState<OpenSchoolDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<OpenSchoolDraft>(() =>
+    initial ? { ...EMPTY_DRAFT, ...initial, slug: initial.slug ?? slugFrom(initial.name ?? '') } : EMPTY_DRAFT,
+  );
   const [slugTouched, setSlugTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);

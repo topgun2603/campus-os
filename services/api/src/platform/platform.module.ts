@@ -29,6 +29,7 @@ import { MessagesController, MessagesService } from './messages';
 import { ImportsController, ImportsService } from './imports';
 import { RolloverController, RolloverService } from './rollover';
 import { RenewalsController, RenewalsService } from './renewals';
+import { SalesController, SalesService } from './sales';
 import { OnboardingController, OnboardingService } from './onboarding';
 import { IntegrationsController, IntegrationsService } from './integrations';
 import { SystemController, SystemService } from './system';
@@ -72,6 +73,7 @@ import {
     ImportsController,
     RolloverController,
     RenewalsController,
+    SalesController,
     OnboardingController,
     BillingController,
     FlagsController,
@@ -80,7 +82,7 @@ import {
     SchoolDataRequestsController,
     PlatformDataRequestsController,
   ],
-  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ProductsService, ModuleSwitchesService, MyModulesService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, SupportTimesService, DunningService, PeopleService, MessagesService, ImportsService, RolloverService, RenewalsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
+  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ProductsService, ModuleSwitchesService, MyModulesService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, SupportTimesService, DunningService, PeopleService, MessagesService, ImportsService, RolloverService, RenewalsService, SalesService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
   exports: [PlatformService],
 })
 export class PlatformModule {}

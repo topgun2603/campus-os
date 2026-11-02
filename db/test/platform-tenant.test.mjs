@@ -591,3 +591,37 @@ test('support times: an internal note is not a first reply', async () => {
   await db.query("INSERT INTO support_message (tenant_id, ticket_id, side, author_id, author_label, body) VALUES ($1, $2, 'operator', $3, 'Ops', 'Fixed')", [id, t.id, randomUUID()]);
   assert.ok(await first(), 'a reply the school reads counts');
 });
+
+// ------------------------------------------------------- sales pipeline (S4-PLT-37)
+
+test('leads are the platform’s: a school reads none; trial is a school, lost says why; moves never edited', async () => {
+  const platform = await platformWithBranch();
+  const trial = await school('Trial School');
+  const lead = (stage, extra = {}) =>
+    db.query(
+      `INSERT INTO platform_lead (tenant_id, branch_id, school_name, source, stage, lost_reason, school_id, created_by)
+       VALUES ($1, $2, 'Green Valley', 'website', $3, $4, $5, 'Ops') RETURNING id`,
+      [platform.id, platform.branch, stage, extra.lostReason ?? null, extra.schoolId ?? null],
+    );
+  const { rows: [l] } = await lead('enquiry');
+  await db.query(
+    "INSERT INTO platform_lead_stage (tenant_id, branch_id, lead_id, to_stage, by_label) VALUES ($1, $2, $3, 'enquiry', 'Ops')",
+    [platform.id, platform.branch, l.id],
+  );
+  assert.deepEqual(await asTenant(trial, 'SELECT * FROM platform_lead'), [], 'a school reads no lead');
+  assert.deepEqual(await asTenant(trial, 'SELECT * FROM platform_lead_stage'), []);
+  assert.equal((await asTenant(platform.id, 'SELECT id FROM platform_lead WHERE id = $1', [l.id])).length, 1);
+  await assert.rejects(lead('trial'), /platform_lead_trial_is_a_school/);
+  await lead('trial', { schoolId: trial });
+  await assert.rejects(lead('lost'), /platform_lead_lost_says_why/);
+  await assert.rejects(lead('enquiry', { lostReason: 'price' }), /platform_lead_lost_says_why/, 'an open lead has no lost reason');
+  await assert.rejects(asTenant(platform.id, "UPDATE platform_lead_stage SET to_stage = 'won'"), /permission denied/);
+  await db.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') ON CONFLICT DO NOTHING", [trial]);
+  await assert.rejects(
+    db.query(
+      "INSERT INTO platform_lead (tenant_id, branch_id, school_name, source, created_by) SELECT $1, id, 'Wrong Place', 'call', 'Ops' FROM branch WHERE tenant_id = $1 LIMIT 1",
+      [trial],
+    ),
+    'a lead is never filed in a school',
+  );
+});

@@ -2625,6 +2625,67 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** The sales pipeline: leads from enquiry to won (S4-PLT-37). */
+  sales: {
+    title: string;
+    lead: string;
+    views: Record<'board' | 'list', string>;
+    add: string;
+    addTitle: string;
+    addLead: string;
+    addSave: string;
+    kpi: Record<'open' | 'trials' | 'winRate' | 'stale', string>;
+    kpiNote: { open: (students: string) => string; trials: string; winRate: (won: number, lost: number) => string; stale: string };
+    conversion: string;
+    enquiryToWon: string;
+    timeInStage: string;
+    medianDays: (days: number, samples: number) => string;
+    noMoves: string;
+    search: string;
+    owner: string;
+    everyOwner: string;
+    unowned: string;
+    stageFilter: string;
+    openOnly: string;
+    all: string;
+    stages: Record<'enquiry' | 'demo_booked' | 'demo_done' | 'trial' | 'won' | 'lost', string>;
+    sources: Record<'website' | 'referral' | 'event' | 'call' | 'partner' | 'other', string>;
+    boards: Record<'cbse' | 'icse' | 'state' | 'ib' | 'igcse' | 'other', string>;
+    lostReasons: Record<'price' | 'timing' | 'competitor' | 'no_response' | 'not_a_fit' | 'other', string>;
+    students: (n: number) => string;
+    days: (n: number) => string;
+    closedOn: (when: string) => string;
+    noNextStep: string;
+    noneHere: string;
+    noneMatch: string;
+    open: string;
+    fields: Record<'schoolName' | 'city' | 'board' | 'students' | 'contactName' | 'contactPhone' | 'contactEmail' | 'source' | 'nextStep' | 'nextStepOn', string>;
+    nextStepHint: string;
+    problems: Record<'name' | 'students' | 'phone' | 'email', string>;
+    staleBadge: string;
+    trialSchool: string;
+    contact: string;
+    noContact: string;
+    edit: string;
+    saveChanges: string;
+    moveTo: string;
+    markLost: string;
+    whyLost: string;
+    notePlaceholder: string;
+    trialHow: string;
+    history: string;
+    moved: (from: string, to: string) => string;
+    added: string;
+    saving: string;
+    cancel: string;
+    empty: string;
+    mayNotChange: string;
+    failedSave: string;
+    failed: string;
+    offlineRead: string;
+    offline: string;
+    module: string;
+  };
   /** Moving every school to the next academic year (S4-PLT-28). */
   rollover: {
     title: string;
@@ -7658,6 +7719,87 @@ const en: Strings = {
     mayNotChange: 'You may read renewals but not change them.',
     failedSave: 'That did not go through. Nothing was changed.',
     failed: 'Renewals could not be read.',
+    offline: 'You are offline. Nothing was sent.',
+    module: 'platform tenants',
+  },
+  sales: {
+    title: 'Sales pipeline',
+    lead: 'Every school we are trying to sign: where it stands, the next step and who owns it. A trial is a real school, opened from the lead.',
+    views: { board: 'Board', list: 'List' },
+    add: 'Add a lead',
+    addTitle: 'A new lead',
+    addLead: 'It starts at enquiry. Give it a next step and an owner so somebody is working it.',
+    addSave: 'Add the lead',
+    kpi: { open: 'Open leads', trials: 'On trial', winRate: 'Win rate', stale: 'Next step overdue' },
+    kpiNote: {
+      open: (students) => `${students} students between them`,
+      trials: 'Schools trying the product now',
+      winRate: (won, lost) => `${won} won, ${lost} lost`,
+      stale: 'No next step, or its day has passed',
+    },
+    conversion: 'How far leads get',
+    enquiryToWon: 'Enquiry to won',
+    timeInStage: 'Time in each stage',
+    medianDays: (days, samples) => `${days} day${days === 1 ? '' : 's'} (median of ${samples})`,
+    noMoves: 'No lead has moved on yet',
+    search: 'Search school, city or contact...',
+    owner: 'Owner',
+    everyOwner: 'Every owner',
+    unowned: 'Nobody yet',
+    stageFilter: 'Stage',
+    openOnly: 'Open',
+    all: 'All',
+    stages: { enquiry: 'Enquiry', demo_booked: 'Demo booked', demo_done: 'Demo done', trial: 'Trial', won: 'Won', lost: 'Lost' },
+    sources: { website: 'Website', referral: 'Referral', event: 'Event', call: 'Call', partner: 'Partner', other: 'Other' },
+    boards: { cbse: 'CBSE', icse: 'ICSE', state: 'State board', ib: 'IB', igcse: 'IGCSE', other: 'Other board' },
+    lostReasons: { price: 'Price', timing: 'Timing', competitor: 'Went elsewhere', no_response: 'Stopped replying', not_a_fit: 'Not a fit', other: 'Other' },
+    students: (n) => `${n.toLocaleString('en-IN')} students`,
+    days: (n) => (n === 0 ? 'Today' : `${n} day${n === 1 ? '' : 's'} here`),
+    closedOn: (when) => `Closed ${when}`,
+    noNextStep: 'No next step',
+    noneHere: 'None here',
+    noneMatch: 'No lead matches these filters.',
+    open: 'Open',
+    fields: {
+      schoolName: 'School',
+      city: 'City',
+      board: 'Board',
+      students: 'Students (about)',
+      contactName: 'Contact',
+      contactPhone: 'Phone',
+      contactEmail: 'Email',
+      source: 'Where we heard of it',
+      nextStep: 'Next step',
+      nextStepOn: 'Next step on',
+    },
+    nextStepHint: 'Call the principal to book a demo',
+    problems: {
+      name: 'Give the school a name.',
+      students: 'Students is a whole number, or empty.',
+      phone: 'That phone number does not look right.',
+      email: 'That email does not look right.',
+    },
+    staleBadge: 'Next step overdue',
+    trialSchool: 'Open the trial school',
+    contact: 'Contact',
+    noContact: 'Nobody named yet',
+    edit: 'Edit details, next step or owner',
+    saveChanges: 'Save changes',
+    moveTo: 'Move to',
+    markLost: 'Mark lost',
+    whyLost: 'Why was it lost?',
+    notePlaceholder: 'Anything worth remembering next time.',
+    trialHow: "A trial is a real school. Open it here - the lead's details are filled in - and the lead moves to trial with it.",
+    history: 'What happened',
+    moved: (from, to) => `${from} to ${to}`,
+    added: 'Added at enquiry',
+    saving: 'Saving...',
+    cancel: 'Cancel',
+    empty: 'No leads yet. Add the first school you are talking to.',
+    mayNotChange: 'You may read the pipeline but not change it.',
+    failedSave: 'That did not go through. Nothing was changed.',
+    failed: 'The pipeline could not be read.',
+    offlineRead: 'You are offline. The pipeline will load when you are back.',
     offline: 'You are offline. Nothing was sent.',
     module: 'platform tenants',
   },
@@ -12945,6 +13087,87 @@ const hi: Strings = {
     mayNotChange: 'आप नवीनीकरण पढ़ सकते हैं, बदल नहीं सकते।',
     failedSave: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
     failed: 'नवीनीकरण पढ़े नहीं जा सके।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'platform tenants',
+  },
+  sales: {
+    title: 'बिक्री पाइपलाइन',
+    lead: 'हर वह स्कूल जिसे हम जोड़ना चाहते हैं: वह कहाँ है, अगला कदम क्या है और कौन ज़िम्मेदार है। ट्रायल एक असली स्कूल है, जो लीड से खोला जाता है।',
+    views: { board: 'बोर्ड', list: 'सूची' },
+    add: 'लीड जोड़ें',
+    addTitle: 'नई लीड',
+    addLead: 'यह पूछताछ से शुरू होती है। अगला कदम और ज़िम्मेदार व्यक्ति दें ताकि कोई इस पर काम करे।',
+    addSave: 'लीड जोड़ें',
+    kpi: { open: 'खुली लीड', trials: 'ट्रायल पर', winRate: 'जीत दर', stale: 'अगला कदम बाकी' },
+    kpiNote: {
+      open: (students) => `कुल ${students} छात्र`,
+      trials: 'अभी उत्पाद आज़मा रहे स्कूल',
+      winRate: (won, lost) => `${won} जीते, ${lost} खोए`,
+      stale: 'कोई अगला कदम नहीं, या उसका दिन बीत गया',
+    },
+    conversion: 'लीड कितनी आगे बढ़ती हैं',
+    enquiryToWon: 'पूछताछ से जीत तक',
+    timeInStage: 'हर चरण में समय',
+    medianDays: (days, samples) => `${days} दिन (${samples} का माध्यिका)`,
+    noMoves: 'अभी कोई लीड आगे नहीं बढ़ी',
+    search: 'स्कूल, शहर या संपर्क खोजें...',
+    owner: 'ज़िम्मेदार',
+    everyOwner: 'सभी',
+    unowned: 'अभी कोई नहीं',
+    stageFilter: 'चरण',
+    openOnly: 'खुली',
+    all: 'सभी',
+    stages: { enquiry: 'पूछताछ', demo_booked: 'डेमो तय', demo_done: 'डेमो हुआ', trial: 'ट्रायल', won: 'जीते', lost: 'खोए' },
+    sources: { website: 'वेबसाइट', referral: 'रेफ़रल', event: 'कार्यक्रम', call: 'कॉल', partner: 'पार्टनर', other: 'अन्य' },
+    boards: { cbse: 'CBSE', icse: 'ICSE', state: 'राज्य बोर्ड', ib: 'IB', igcse: 'IGCSE', other: 'अन्य बोर्ड' },
+    lostReasons: { price: 'कीमत', timing: 'समय', competitor: 'कहीं और गए', no_response: 'जवाब बंद', not_a_fit: 'उपयुक्त नहीं', other: 'अन्य' },
+    students: (n) => `${n.toLocaleString('en-IN')} छात्र`,
+    days: (n) => (n === 0 ? 'आज' : `${n} दिन से यहाँ`),
+    closedOn: (when) => `${when} को बंद`,
+    noNextStep: 'कोई अगला कदम नहीं',
+    noneHere: 'यहाँ कोई नहीं',
+    noneMatch: 'इन फ़िल्टर से कोई लीड नहीं मिली।',
+    open: 'खोलें',
+    fields: {
+      schoolName: 'स्कूल',
+      city: 'शहर',
+      board: 'बोर्ड',
+      students: 'छात्र (लगभग)',
+      contactName: 'संपर्क',
+      contactPhone: 'फ़ोन',
+      contactEmail: 'ईमेल',
+      source: 'हमें कहाँ से पता चला',
+      nextStep: 'अगला कदम',
+      nextStepOn: 'अगले कदम की तारीख',
+    },
+    nextStepHint: 'डेमो के लिए प्रधानाचार्य को फ़ोन करें',
+    problems: {
+      name: 'स्कूल का नाम दें।',
+      students: 'छात्र एक पूर्ण संख्या हो, या खाली।',
+      phone: 'यह फ़ोन नंबर सही नहीं लगता।',
+      email: 'यह ईमेल सही नहीं लगता।',
+    },
+    staleBadge: 'अगला कदम बाकी',
+    trialSchool: 'ट्रायल स्कूल खोलें',
+    contact: 'संपर्क',
+    noContact: 'अभी कोई नाम नहीं',
+    edit: 'विवरण, अगला कदम या ज़िम्मेदार बदलें',
+    saveChanges: 'बदलाव सहेजें',
+    moveTo: 'यहाँ ले जाएँ',
+    markLost: 'खोई हुई मानें',
+    whyLost: 'यह क्यों खोई?',
+    notePlaceholder: 'अगली बार के लिए याद रखने योग्य बात।',
+    trialHow: 'ट्रायल एक असली स्कूल है। इसे यहीं खोलें - लीड का विवरण भरा हुआ है - और लीड इसके साथ ट्रायल में चली जाएगी।',
+    history: 'क्या हुआ',
+    moved: (from, to) => `${from} से ${to}`,
+    added: 'पूछताछ में जोड़ी गई',
+    saving: 'सहेजा जा रहा है...',
+    cancel: 'रद्द करें',
+    empty: 'अभी कोई लीड नहीं। जिस पहले स्कूल से बात चल रही है उसे जोड़ें।',
+    mayNotChange: 'आप पाइपलाइन पढ़ सकते हैं, बदल नहीं सकते।',
+    failedSave: 'यह नहीं हो पाया। कुछ नहीं बदला।',
+    failed: 'पाइपलाइन नहीं पढ़ी जा सकी।',
+    offlineRead: 'आप ऑफ़लाइन हैं। वापस ऑनलाइन होने पर पाइपलाइन खुलेगी।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     module: 'platform tenants',
   },

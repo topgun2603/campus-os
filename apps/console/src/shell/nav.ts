@@ -400,6 +400,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Year rollover', to: '/platform/rollover', module: 'platform_tenants', icon: 'rollover', hue: 'teal' },
       /* Renewals and trial ends, with ARR, risk and outreach (S4-PLT-27). */
       { label: 'Renewals', to: '/platform/renewals', module: 'platform_tenants', icon: 'renew', hue: 'amber' },
+      /* Leads from enquiry to demo, trial and won, with the next step and its owner (S4-PLT-37). */
+      { label: 'Sales pipeline', to: '/platform/sales', module: 'platform_tenants', icon: 'funnel', hue: 'purple' },
       /* Each new school's setup checklist, and who is stuck (S4-PLT-26). */
       { label: 'Onboarding', to: '/platform/onboarding', module: 'platform_tenants', icon: 'rocket', hue: 'blue' },
       /* Which builds phones are on, and the minimum that forces an update (S4-PLT-25). */
