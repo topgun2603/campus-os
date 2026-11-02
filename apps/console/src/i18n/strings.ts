@@ -2218,6 +2218,30 @@ export interface Strings {
     environment: (env: string, version: string) => string;
     refresh: string;
     secretsNote: string;
+    inUse: string;
+    rotated: (when: string) => string;
+    rotationUnknown: string;
+    lastTest: (when: string, by: string) => string;
+    neverTested: string;
+    working: string;
+    failing: string;
+    test: string;
+    testing: string;
+    pause: string;
+    resume: string;
+    pausing: string;
+    paused: string;
+    pausedDetail: string;
+    pauseHint: string;
+    note: string;
+    notePlaceholder: string;
+    noNote: string;
+    editNote: string;
+    saveNote: string;
+    cancel: string;
+    mayNotChange: string;
+    changeFailed: string;
+    changeOffline: string;
     failed: string;
     offline: string;
     module: string;
@@ -6728,7 +6752,32 @@ const en: Strings = {
     checkedAt: (when) => `Checked ${when}`,
     environment: (env, version) => `${env}, version ${version}`,
     refresh: 'Check again',
-    secretsNote: 'Keys are read from the server’s settings. Changing one is a deployment, not a click.',
+    secretsNote:
+      'Keys live in the server’s secret store, never in this console. To rotate one: put the new key in Secrets Manager, set <NAME>_ROTATED_AT to today, restart the API, then press Test connection here.',
+    inUse: 'In use',
+    rotated: (when) => `Rotated ${when}`,
+    rotationUnknown: 'Rotation date not recorded',
+    lastTest: (when, by) => `Tested ${when} by ${by}`,
+    neverTested: 'Not tested from here yet.',
+    working: 'Working',
+    failing: 'Failing',
+    test: 'Test connection',
+    testing: 'Testing...',
+    pause: 'Pause sending',
+    resume: 'Resume sending',
+    pausing: 'Saving...',
+    paused: 'Paused',
+    pausedDetail: 'Paused from this console: messages are written to the log, not sent to anybody.',
+    pauseHint: 'For when the provider is sending the wrong thing. Sign-in codes are never paused.',
+    note: 'Operator note',
+    notePlaceholder: 'Who owns the account, where the runbook is. Never a key.',
+    noNote: 'No note.',
+    editNote: 'Edit note',
+    saveNote: 'Save note',
+    cancel: 'Cancel',
+    mayNotChange: 'You may read integrations but not change them.',
+    changeFailed: 'That did not go through. Nothing was changed.',
+    changeOffline: 'You are offline. Nothing was sent.',
     failed: 'The status could not be read.',
     offline: 'You are offline. The status will load when you are back.',
     module: 'platform tenants',
@@ -11476,7 +11525,32 @@ const hi: Strings = {
     checkedAt: (when) => `${when} पर जाँचा`,
     environment: (env, version) => `${env}, संस्करण ${version}`,
     refresh: 'फिर जाँचें',
-    secretsNote: 'कुंजियाँ सर्वर की सेटिंग से पढ़ी जाती हैं। एक बदलना परिनियोजन है, एक क्लिक नहीं।',
+    secretsNote:
+      'कुंजियाँ सर्वर के गुप्त भंडार में रहती हैं, इस कंसोल में कभी नहीं। एक बदलने के लिए: नई कुंजी Secrets Manager में रखें, <NAME>_ROTATED_AT को आज पर सेट करें, API फिर से चालू करें, फिर यहाँ कनेक्शन जाँचें दबाएँ।',
+    inUse: 'उपयोग में',
+    rotated: (when) => `${when} को बदली गई`,
+    rotationUnknown: 'बदलने की तारीख दर्ज नहीं',
+    lastTest: (when, by) => `${when} को ${by} ने जाँचा`,
+    neverTested: 'यहाँ से अभी तक नहीं जाँचा गया।',
+    working: 'चल रहा है',
+    failing: 'विफल',
+    test: 'कनेक्शन जाँचें',
+    testing: 'जाँच हो रही है...',
+    pause: 'भेजना रोकें',
+    resume: 'भेजना फिर शुरू करें',
+    pausing: 'सहेजा जा रहा है...',
+    paused: 'रुका हुआ',
+    pausedDetail: 'इस कंसोल से रोका गया: संदेश लॉग में लिखे जाते हैं, किसी को भेजे नहीं जाते।',
+    pauseHint: 'जब प्रदाता गलत चीज़ भेज रहा हो। साइन-इन कोड कभी नहीं रुकते।',
+    note: 'ऑपरेटर नोट',
+    notePlaceholder: 'खाता किसका है, रनबुक कहाँ है। कभी कोई कुंजी नहीं।',
+    noNote: 'कोई नोट नहीं।',
+    editNote: 'नोट बदलें',
+    saveNote: 'नोट सहेजें',
+    cancel: 'रद्द करें',
+    mayNotChange: 'आप इंटीग्रेशन पढ़ सकते हैं, बदल नहीं सकते।',
+    changeFailed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
+    changeOffline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     failed: 'स्थिति पढ़ी नहीं जा सकी।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर स्थिति लोड होगी।',
     module: 'platform tenants',

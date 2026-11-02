@@ -4725,6 +4725,20 @@
         },
         "type": "object"
       },
+      "ChangeIntegration": {
+        "properties": {
+          "note": {
+            "description": "Who owns the account, where the runbook is. Never a key.",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "paused": {
+            "description": "Pause sending: messages are logged, not sent. WhatsApp and SMS only.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "ChargeResult": {
         "properties": {
           "charged": {
@@ -18537,16 +18551,48 @@
             "description": "What that means here, in words.",
             "type": "string"
           },
+          "identity": {
+            "description": "Which account is in use: the public half of the key, masked to its last four. Never the secret.",
+            "example": "rzp_live_…a91F",
+            "nullable": true,
+            "type": "string"
+          },
           "key": {
             "example": "razorpay",
             "type": "string"
+          },
+          "lastTest": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IntegrationTest"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
           },
           "name": {
             "example": "Razorpay",
             "type": "string"
           },
+          "note": {
+            "description": "An operator's note: who owns the account, where the runbook is.",
+            "type": "string"
+          },
+          "pausable": {
+            "description": "Whether sending through it can be paused from the console.",
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
+          },
           "purpose": {
             "description": "What it is for.",
+            "type": "string"
+          },
+          "rotatedAt": {
+            "description": "When the key was last rotated, from <NAME>_ROTATED_AT.",
+            "format": "date-time",
+            "nullable": true,
             "type": "string"
           },
           "state": {
@@ -18556,6 +18602,10 @@
               "not_set"
             ],
             "type": "string"
+          },
+          "testable": {
+            "description": "Whether Test connection can make a harmless call to it on this server.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -18563,7 +18613,40 @@
           "name",
           "state",
           "detail",
-          "purpose"
+          "purpose",
+          "identity",
+          "rotatedAt",
+          "testable",
+          "pausable",
+          "paused",
+          "note",
+          "lastTest"
+        ],
+        "type": "object"
+      },
+      "IntegrationTest": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "description": "Who pressed Test.",
+            "type": "string"
+          },
+          "detail": {
+            "description": "What the provider said, in words.",
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "at",
+          "ok",
+          "detail",
+          "by"
         ],
         "type": "object"
       },
@@ -58668,6 +58751,98 @@
           }
         ],
         "summary": "Turn a flag on or off for one school, or back to the default",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/integrations/{key}": {
+      "put": {
+        "operationId": "changeIntegration",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeIntegration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationStatus"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator who may change platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Pause or resume sending (WhatsApp, SMS), or change the operator note. Never a key.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/integrations/{key}/test": {
+      "post": {
+        "description": "Nothing is created and nobody is messaged. The keys are never returned.",
+        "operationId": "testIntegration",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationStatus"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator who may change platform_tenants."
+          },
+          "409": {
+            "description": "Not set on this server, or no harmless test exists for it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Make one harmless call to a provider with the keys this server holds, and record what it said",
         "tags": [
           "platform"
         ]

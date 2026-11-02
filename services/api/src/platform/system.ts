@@ -2,7 +2,12 @@ import { Controller, Get, Injectable, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { DatabaseService } from '../database/database.service';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
+import { IntegrationStatus } from './integrations-env';
+import { IntegrationsService } from './integrations';
 import { TENANTS_MODULE } from './plans.service';
+
+export { integrations, masked } from './integrations-env';
+export type { IntegrationStatus } from './integrations-env';
 
 /**
  * What the deployment is connected to, and how it is doing (owner,
@@ -13,14 +18,6 @@ import { TENANTS_MODULE } from './plans.service';
  * a test or a live one, and the Firebase project id - which every browser
  * already holds - is the one value shown.
  */
-export class IntegrationStatus {
-  @ApiProperty({ example: 'razorpay' }) key!: string;
-  @ApiProperty({ example: 'Razorpay' }) name!: string;
-  @ApiProperty({ enum: ['connected', 'log_only', 'not_set'] }) state!: 'connected' | 'log_only' | 'not_set';
-  @ApiProperty({ description: 'What that means here, in words.' }) detail!: string;
-  @ApiProperty({ description: 'What it is for.' }) purpose!: string;
-}
-
 export class HealthCheck {
   @ApiProperty() key!: string;
   @ApiProperty() name!: string;
@@ -41,14 +38,17 @@ const set = (name: string): boolean => Boolean(process.env[name]?.trim());
 
 @Injectable()
 export class SystemService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly settings: IntegrationsService,
+  ) {}
 
   async status(): Promise<SystemStatus> {
     return {
       checkedAt: new Date().toISOString(),
       environment: process.env['NODE_ENV'] ?? 'development',
       version: process.env['APP_VERSION'] ?? 'local',
-      integrations: integrations(),
+      integrations: await this.settings.list(),
       health: await this.health(),
     };
   }
@@ -155,81 +155,6 @@ function uptime(seconds: number): string {
   const h = Math.floor((seconds % 86_400) / 3_600);
   const m = Math.floor((seconds % 3_600) / 60);
   return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`;
-}
-
-export function integrations(env: NodeJS.ProcessEnv = process.env): IntegrationStatus[] {
-  const has = (name: string) => Boolean(env[name]?.trim());
-  const razorpayKey = env['RAZORPAY_KEY_ID']?.trim() ?? '';
-  return [
-    {
-      key: 'razorpay',
-      name: 'Razorpay',
-      purpose: 'Fee payments, course purchases and the platform’s own billing.',
-      ...(has('RAZORPAY_KEY_ID') && has('RAZORPAY_KEY_SECRET')
-        ? {
-            state: 'connected' as const,
-            detail:
-              `${razorpayKey.startsWith('rzp_live_') ? 'Live' : 'Test'} keys are set` +
-              (has('RAZORPAY_WEBHOOK_SECRET') ? ', with the webhook secret.' : '; the webhook secret is missing.'),
-          }
-        : { state: 'not_set' as const, detail: 'No keys yet: payments cannot be taken.' }),
-    },
-    {
-      key: 'firebase',
-      name: 'Firebase',
-      purpose: 'Signing in with Google, and phone codes in the apps.',
-      ...(has('FIREBASE_PROJECT_ID')
-        ? { state: 'connected' as const, detail: `Project ${env['FIREBASE_PROJECT_ID']}.` }
-        : { state: 'not_set' as const, detail: 'Google sign-in is off.' }),
-    },
-    {
-      key: 'sms',
-      name: 'SMS',
-      purpose: 'Sign-in codes and alerts by text, on DLT-registered templates.',
-      ...(env['SMS_PROVIDER'] === 'aws'
-        ? { state: 'connected' as const, detail: `Sent through AWS SNS${env['AWS_REGION'] ? ` in ${env['AWS_REGION']}` : ''}.` }
-        : { state: 'log_only' as const, detail: 'Codes are written to the server log; no text is sent.' }),
-    },
-    {
-      key: 'whatsapp',
-      name: 'WhatsApp Business',
-      purpose: 'Fee reminders, absence alerts and circulars to parents.',
-      ...(env['WHATSAPP_PROVIDER'] === 'http' && has('WHATSAPP_API_TOKEN') && has('WHATSAPP_PHONE_NUMBER_ID')
-        ? { state: 'connected' as const, detail: 'Sending through the WhatsApp Business API.' }
-        : { state: 'log_only' as const, detail: 'Messages are written to the server log; nothing is sent.' }),
-    },
-    {
-      key: 'video',
-      name: 'Mux video',
-      purpose: 'Lesson videos and shorts: upload, streaming and thumbnails.',
-      ...(has('MUX_TOKEN_ID') && has('MUX_TOKEN_SECRET')
-        ? { state: 'connected' as const, detail: has('MUX_SIGNING_KEY_ID') ? 'Uploads and signed playback are set.' : 'Uploads are set; playback is not signed.' }
-        : { state: 'not_set' as const, detail: 'No Mux keys: video uploads are off.' }),
-    },
-    {
-      key: 'storage',
-      name: 'File storage',
-      purpose: 'Uploads: answer sheets, documents, photos and course files.',
-      ...(has('UPLOADS_BUCKET')
-        ? { state: 'connected' as const, detail: `Amazon S3 bucket ${env['UPLOADS_BUCKET']}.` }
-        : { state: 'log_only' as const, detail: `On this server’s disk${env['STORAGE_DIR'] ? ` (${env['STORAGE_DIR']})` : ''}: not for production.` }),
-    },
-    {
-      key: 'claude',
-      name: 'Claude (AI gateway)',
-      purpose: 'Reading answer sheets, drafting papers and notes; it proposes, a person decides.',
-      ...(has('AI_SERVICE_URL') && has('AI_SERVICE_TOKEN')
-        ? { state: 'connected' as const, detail: 'The gateway address and its token are set.' }
-        : { state: 'not_set' as const, detail: 'No AI gateway configured.' }),
-    },
-    {
-      key: 'email',
-      name: 'Email',
-      purpose: 'Receipts, invoices and password resets by email.',
-      state: 'not_set',
-      detail: 'No email sender is built yet.',
-    },
-  ];
 }
 
 @ApiTags('platform')

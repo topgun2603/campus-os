@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { createSign } from 'node:crypto';
+import { isPaused } from '../common/integration-pauses';
 
 /**
  * The two wires a notification can leave on, each behind an interface.
@@ -331,5 +332,28 @@ export function whatsAppSenderFor(env: NodeJS.ProcessEnv = process.env): WhatsAp
       'WHATSAPP_PROVIDER=http needs WHATSAPP_API_BASE, WHATSAPP_API_TOKEN and WHATSAPP_PHONE_NUMBER_ID.',
     );
   }
-  return new HttpWhatsAppSender(base, token, phoneNumberId);
+  return new PausableWhatsAppSender(new HttpWhatsAppSender(base, token, phoneNumberId));
+}
+
+/**
+ * The real sender, behind the platform's pause switch (S4-PLT-23). Paused, a
+ * message is logged and reported sent through "paused" - the delivery row says
+ * plainly that nothing left the building.
+ */
+export class PausableWhatsAppSender extends WhatsAppSender {
+  private readonly logger = new Logger('WhatsAppSender');
+
+  constructor(private readonly inner: WhatsAppSender) {
+    super();
+  }
+
+  get provider(): string {
+    return isPaused('whatsapp') ? 'paused' : this.inner.provider;
+  }
+
+  send(message: WhatsAppTemplateMessage): Promise<Sent> {
+    if (!isPaused('whatsapp')) return this.inner.send(message);
+    this.logger.warn(`WhatsApp is paused by the platform, so not sent. To ${message.to}: template ${message.templateName}`);
+    return Promise.resolve({ ref: null });
+  }
 }

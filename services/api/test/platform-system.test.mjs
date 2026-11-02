@@ -53,3 +53,74 @@ test('a live Razorpay key says live, and a missing webhook secret is called out'
   const r = integrations({ RAZORPAY_KEY_ID: 'rzp_live_X', RAZORPAY_KEY_SECRET: 'y' }).find((i) => i.key === 'razorpay');
   assert.match(r.detail, /^Live keys are set; the webhook secret is missing/);
 });
+
+/*
+ * S4-PLT-23: which key is in use, masked; when it was rotated; a harmless
+ * test call; and a pause that stops WhatsApp and SMS leaving the building.
+ */
+const { masked } = await import('../dist/platform/system.js');
+const { testConnection } = await import('../dist/platform/integrations.js');
+const { setPaused } = await import('../dist/common/integration-pauses.js');
+const { PausableWhatsAppSender } = await import('../dist/notifications/senders.js');
+const { PausableSender } = await import('../dist/sms/sender.js');
+
+test('identity: the public half masked to its last four, never the whole key', () => {
+  assert.equal(masked('rzp_live_AbCdEf123456'), 'rzp_live_…3456');
+  assert.equal(masked('1234567890'), '…7890');
+  assert.equal(masked('short'), null, 'too short to mask is not shown');
+  const by = Object.fromEntries(integrations({ ...SECRETS, RAZORPAY_ROTATED_AT: '2026-10-01', MUX_ROTATED_AT: 'not a date' }).map((i) => [i.key, i]));
+  assert.equal(by.razorpay.identity, 'rzp_test_…3456');
+  assert.equal(by.razorpay.rotatedAt, '2026-10-01T00:00:00.000Z');
+  assert.equal(by.video.rotatedAt, null, 'a bad date is no date');
+  assert.equal(by.claude.identity, 'ai:8000');
+  assert.equal(by.razorpay.testable, true);
+  assert.equal(by.sms.testable, false, 'a test would be a real text');
+  assert.deepEqual(Object.values(by).filter((i) => i.pausable).map((i) => i.key).sort(), ['sms', 'whatsapp']);
+  assert.equal(Object.fromEntries(integrations({}).map((i) => [i.key, i])).razorpay.testable, false, 'nothing set, nothing to test');
+});
+
+test('a test: the keys sent as the provider wants, and each answer said in words', async () => {
+  const seen = [];
+  const answer = (status) => async (url, init) => (seen.push({ url, auth: init.headers.authorization }), new Response('{}', { status }));
+  const ok = await testConnection('razorpay', SECRETS, answer(200));
+  assert.equal(ok.ok, true);
+  assert.match(ok.detail, /Razorpay accepted the keys/);
+  assert.equal(seen[0].url, 'https://api.razorpay.com/v1/payments?count=1');
+  assert.equal(seen[0].auth, `Basic ${Buffer.from('rzp_test_AbCdEf123456:super-secret-razorpay').toString('base64')}`);
+
+  const refused = await testConnection('video', SECRETS, answer(401));
+  assert.equal(refused.ok, false);
+  assert.match(refused.detail, /Mux refused the keys \(401\)/);
+  assert.ok(!refused.detail.includes('mux-secret-1'));
+
+  const down = await testConnection('claude', SECRETS, async () => {
+    throw new Error('connect ECONNREFUSED');
+  });
+  assert.equal(down.ok, false);
+  assert.match(down.detail, /did not answer: connect ECONNREFUSED/);
+  assert.equal((await testConnection('whatsapp', { ...SECRETS, WHATSAPP_API_BASE: 'https://graph.example/v19.0/' }, answer(500))).detail, 'The WhatsApp provider answered 500.');
+  assert.equal((await testConnection('email', SECRETS, answer(200))).ok, false, 'no test for what has none');
+});
+
+test('paused: WhatsApp and SMS log instead of sending, and resume sends again', async () => {
+  const sent = [];
+  const whatsapp = new PausableWhatsAppSender({ provider: 'whatsapp-http', send: async (m) => (sent.push(m.to), { ref: 'wamid.1' }) });
+  const sms = new PausableSender({ provider: 'aws', send: async (m) => (sent.push(m.to), { ref: 'sms-1', provider: 'aws' }) });
+  const wa = { to: '+919800000001', templateName: 'fee_due', language: 'en', variables: [], dltTemplateId: null, idempotencyKey: 'k' };
+  const text = { to: '+919800000002', body: 'hi', header: 'SCHOOL', entityId: 'e', templateId: 't' };
+  try {
+    setPaused(['whatsapp', 'sms']);
+    assert.deepEqual(await whatsapp.send(wa), { ref: null });
+    assert.equal(whatsapp.provider, 'paused');
+    assert.deepEqual(await sms.send(text), { ref: null, provider: 'paused' });
+    assert.deepEqual(sent, [], 'nothing left');
+
+    setPaused([]);
+    assert.deepEqual(await whatsapp.send(wa), { ref: 'wamid.1' });
+    assert.equal(whatsapp.provider, 'whatsapp-http');
+    assert.equal((await sms.send(text)).provider, 'aws');
+    assert.deepEqual(sent, ['+919800000001', '+919800000002']);
+  } finally {
+    setPaused([]);
+  }
+});

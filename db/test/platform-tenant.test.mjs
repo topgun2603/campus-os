@@ -229,3 +229,50 @@ test('the list is the only thing it will do', async () => {
   // Nothing about the function widens what else a session can read.
   assert.equal(rows[0].n, 0);
 });
+
+// ------------------------------------------------------- integrations (S4-PLT-23)
+
+const platformWithBranch = async () => {
+  let { rows } = await db.query("SELECT id FROM tenant WHERE kind = 'platform'");
+  if (!rows[0]) {
+    ({ rows } = await db.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id"));
+  }
+  const id = rows[0].id;
+  await db.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'HQ') ON CONFLICT DO NOTHING", [id]);
+  const branch = (await db.query('SELECT id FROM branch WHERE tenant_id = $1 LIMIT 1', [id])).rows[0].id;
+  return { id, branch };
+};
+
+test('an integration pause is the platform’s: a school reads none of it', async () => {
+  const platform = await platformWithBranch();
+  await db.query(
+    `INSERT INTO platform_integration (tenant_id, branch_id, key, paused, note, updated_by_label)
+     VALUES ($1, $2, 'whatsapp', true, 'BSP account: ops', 'Ops') ON CONFLICT (tenant_id, key) DO UPDATE SET paused = true`,
+    [platform.id, platform.branch],
+  );
+  const read = async (tenantId) => {
+    await app.query('BEGIN');
+    await app.query('SELECT set_config($1, $2, true)', ['app.tenant_id', tenantId]);
+    const { rows } = await app.query('SELECT key, paused FROM platform_integration');
+    await app.query('ROLLBACK');
+    return rows;
+  };
+  assert.deepEqual(await read(platform.id), [{ key: 'whatsapp', paused: true }]);
+  assert.deepEqual(await read(await school('Curious')), []);
+});
+
+test('an integration row cannot be filed in a school, nor carry a half-recorded test', async () => {
+  const id = await school('Not the platform');
+  const { rows } = await db.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id", [id]);
+  await assert.rejects(
+    db.query("INSERT INTO platform_integration (tenant_id, branch_id, key, updated_by_label) VALUES ($1, $2, 'sms', 'x')", [id, rows[0].id]),
+  );
+  const platform = await platformWithBranch();
+  await assert.rejects(
+    db.query(
+      "INSERT INTO platform_integration (tenant_id, branch_id, key, last_test_at, updated_by_label) VALUES ($1, $2, 'video', now(), 'x')",
+      [platform.id, platform.branch],
+    ),
+    /platform_integration_test_whole/,
+  );
+});

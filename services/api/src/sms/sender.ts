@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { isPaused } from '../common/integration-pauses';
 
 /**
  * Putting a message on a wire, behind one interface.
@@ -149,5 +150,28 @@ export class AwsSender extends SmsSender {
  * copied from somewhere.
  */
 export function senderFor(env: NodeJS.ProcessEnv = process.env): SmsSender {
-  return env['SMS_PROVIDER'] === 'aws' ? new AwsSender() : new LoggingSender();
+  return env['SMS_PROVIDER'] === 'aws' ? new PausableSender(new AwsSender()) : new LoggingSender();
+}
+
+/**
+ * The real sender, behind the platform's pause switch (S4-PLT-23). Paused, the
+ * message is logged and recorded as sent through "paused". Sign-in codes do not
+ * come through here, so a pause never locks anybody out.
+ */
+export class PausableSender extends SmsSender {
+  private readonly logger = new Logger('SmsSender');
+
+  constructor(private readonly inner: SmsSender) {
+    super();
+  }
+
+  get provider(): string {
+    return isPaused('sms') ? 'paused' : this.inner.provider;
+  }
+
+  async send(message: Outgoing): Promise<Sent> {
+    if (!isPaused('sms')) return this.inner.send(message);
+    this.logger.warn(`SMS is paused by the platform, so not sent. To ${message.to} as ${message.header}`);
+    return { ref: null, provider: 'paused' };
+  }
 }

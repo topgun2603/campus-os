@@ -5635,6 +5635,17 @@
       "notes": "Owner, 2026-11-02: 'we can have multiple campus of the same school, how to create that, now there is no way'. /v1/campuses on roles_audit (R reads, W changes) and /v1/platform/schools/:id/campuses on platform_tenants, writing inside the school's transaction. Closed, never deleted; the last open campus and one with children enrolled cannot be closed."
     },
     {
+      "id": "S4-PLT-23",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "Integrations: see which key is live, test the connection, pause sending - keys stay on the server",
+      "deps": [
+        "S4-PLT-16"
+      ],
+      "notes": "Owner, 2026-11-02: 'integration keys in the server or configured in the UI?' - agreed: secrets stay in the server's environment (Secrets Manager in production); the UI shows a masked identity of the public half, when it was rotated (<NAME>_ROTATED_AT), a Test button that makes one harmless call, and edits only non-secret settings: a pause switch for WhatsApp and SMS (log instead of send) and an operator note. platform_integration in the platform tenant, audited. Per-school settings (Razorpay Route linked accounts) belong to the payments items, not here."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",

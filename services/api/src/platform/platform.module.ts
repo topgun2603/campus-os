@@ -13,6 +13,7 @@ import { SchoolsController } from './schools.controller';
 import { SchoolsService } from './schools.service';
 import { TeamController, TeamService } from './team';
 import { AnnouncementsController, AnnouncementsService, LiveAnnouncementsController } from './announcements';
+import { IntegrationsController, IntegrationsService } from './integrations';
 import { SystemController, SystemService } from './system';
 import { BillingController, BillingService } from './billing';
 import { FlagsController, FlagsService, MyFlagsController } from './flags';
@@ -44,6 +45,7 @@ import {
     AnnouncementsController,
     LiveAnnouncementsController,
     SystemController,
+    IntegrationsController,
     BillingController,
     FlagsController,
     MyFlagsController,
@@ -51,7 +53,7 @@ import {
     SchoolDataRequestsController,
     PlatformDataRequestsController,
   ],
-  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, BillingService, FlagsService, DataRequestsService],
+  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
   exports: [PlatformService],
 })
 export class PlatformModule {}
