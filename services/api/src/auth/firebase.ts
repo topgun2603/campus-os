@@ -1,3 +1,4 @@
+import { Injectable } from '@nestjs/common';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 /**
@@ -56,5 +57,35 @@ export async function verifyFirebaseToken(
     return { uid, phone, email, provider: firebase.sign_in_provider ?? 'unknown' };
   } catch {
     return null;
+  }
+}
+
+/** What became of a token: who it proves, or why it proves nobody. */
+export type FirebaseCheck =
+  | { kind: 'ok'; who: FirebaseIdentity }
+  /** No FIREBASE_PROJECT_ID: this deployment has not switched Firebase on. */
+  | { kind: 'off' }
+  /** Forged, expired, another project's, or carrying nothing verified. */
+  | { kind: 'invalid' };
+
+/**
+ * The marketplace's Firebase check (S4-PUB-26), as a provider so a test can
+ * stand its own keys in for Google's and run the real routes.
+ */
+@Injectable()
+export class FirebaseVerifier {
+  /** Google's public keys. Replaced only by tests, in-process. */
+  keys: Parameters<typeof jwtVerify>[1] = GOOGLE_KEYS;
+
+  /** Whether this deployment trusts a Firebase project at all. */
+  enabled(): boolean {
+    return firebaseProject() !== null;
+  }
+
+  async check(idToken: string): Promise<FirebaseCheck> {
+    const project = firebaseProject();
+    if (!project) return { kind: 'off' };
+    const who = await verifyFirebaseToken(idToken, project, this.keys);
+    return who ? { kind: 'ok', who } : { kind: 'invalid' };
   }
 }

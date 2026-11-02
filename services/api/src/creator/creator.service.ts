@@ -8,6 +8,8 @@ import {
 import type { PoolClient } from 'pg';
 import { AuthService } from '../auth/auth.service';
 import type { DeviceInfo } from '../auth/auth.service';
+import { FirebaseVerifier } from '../auth/firebase';
+import type { FirebaseIdentity } from '../auth/firebase';
 import { writeAuditEvents } from '../database/audit';
 import type { AuditEvent } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
@@ -18,6 +20,13 @@ import type { CreatorCommission } from '../network/commission-rates.dto';
 import { currentRequestId } from '../observability/request-context';
 import { resolveCommission } from '../payments/commission-rule';
 import { OPEN_TENANT_SLUG, OpenTenant } from '../open/open-tenant';
+import {
+  firebaseOff,
+  firebaseTokenRefused,
+  noMarketAccount,
+  recordFirebaseProof,
+  unlessTaken,
+} from '../open/firebase-proof';
 import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
 import type { ObjectStream } from '../storage/storage.service';
 import { gstStateName, gstinProblem, normaliseGstin } from '../tax/gstin';
@@ -30,6 +39,8 @@ import type {
   CreatorSignupDto,
   CreatorSignupResultDto,
   MarketAccount,
+  MarketFirebaseSignInDto,
+  MarketFirebaseSignInResultDto,
   SetCreatorGstDto,
   UpdateCreatorProfileDto,
 } from './creator.dto';
@@ -73,6 +84,7 @@ export class CreatorService {
     private readonly auth: AuthService,
     private readonly open: OpenTenant,
     private readonly files: FileStore,
+    private readonly firebase: FirebaseVerifier,
   ) {}
 
   /** Sends a code, through the open tenant's challenge table and limits. */
@@ -98,6 +110,8 @@ export class CreatorService {
     const displayName = body.displayName.trim();
     const legalName = body.legalName.trim();
     if (!displayName || !legalName) throw new BadRequestException('Names must not be blank.');
+    // Before the code is touched: a token that does not verify leaves it unspent.
+    const proof = await this.linkProof(body.firebaseIdToken);
 
     const openContext: RequestContext = {
       tenantId: openTenantId,
@@ -140,6 +154,7 @@ export class CreatorService {
         entityId: challenge,
         summary: `Code for ${body.phone} spent on a creator sign-up`,
       });
+      if (proof) await recordFirebaseProof(client, openTenantId, proof, 'link');
       await writeAuditEvents(client, openContext, openEvents);
 
       // From here on the transaction is the creator's tenant, and only it.
@@ -164,6 +179,9 @@ export class CreatorService {
         return null;
       }
 
+      const linkedEmail = proof
+        ? await this.linkCreatorEmail(client, audit, creatorTenantId, user.id, proof)
+        : undefined;
       const tokens = await this.auth.startSession(client, audit, creatorTenantId, user, 'otp', device);
       await writeAuditEvents(
         client,
@@ -185,6 +203,7 @@ export class CreatorService {
         tenantId: creatorTenantId,
         tenantSlug: slug.rows[0]?.slug as string,
         created: opened.created,
+        ...(linkedEmail === undefined ? {} : { linkedEmail }),
       };
     });
 
@@ -210,6 +229,8 @@ export class CreatorService {
   async signIn(body: CreatorSignInDto, device: DeviceInfo): Promise<CreatorSignInResultDto> {
     const { tenantId: openTenantId } = await this.open.ids();
     const prefer: MarketAccount = body.prefer ?? 'creator';
+    // Before the code is touched: a token that does not verify leaves it unspent.
+    const proof = await this.linkProof(body.firebaseIdToken);
     const openContext: RequestContext = {
       tenantId: openTenantId,
       actorLabel: 'Marketplace sign-in',
@@ -227,6 +248,7 @@ export class CreatorService {
         await writeAuditEvents(client, openContext, openEvents);
         return null;
       }
+      if (proof) await recordFirebaseProof(client, openTenantId, proof, 'link');
 
       const lookup = await client.query<{ id: string | null }>(
         'SELECT app_creator_tenant_for_spent_code($1) AS id',
@@ -248,13 +270,20 @@ export class CreatorService {
       }
 
       if (account === 'learner' && learner) {
+        const linkedEmail = proof ? await this.linkEmail(client, record, learner.id, proof) : undefined;
         const tokens = await this.auth.startSession(client, record, openTenantId, learner, 'otp', device);
         await writeAuditEvents(
           client,
           { ...openContext, userId: learner.id, actorLabel: learner.full_name },
           openEvents,
         );
-        return { ...tokens, account, tenantId: openTenantId, tenantSlug: OPEN_TENANT_SLUG };
+        return {
+          ...tokens,
+          account,
+          tenantId: openTenantId,
+          tenantSlug: OPEN_TENANT_SLUG,
+          ...(linkedEmail === undefined ? {} : { linkedEmail }),
+        };
       }
 
       const tenantId = creatorTenantId as string;
@@ -282,6 +311,7 @@ export class CreatorService {
         await writeAuditEvents(client, { ...openContext, tenantId }, creatorEvents);
         return null;
       }
+      const linkedEmail = proof ? await this.linkCreatorEmail(client, audit, tenantId, user.id, proof) : undefined;
       const tokens = await this.auth.startSession(client, audit, tenantId, user, 'otp', device);
       await writeAuditEvents(
         client,
@@ -289,11 +319,286 @@ export class CreatorService {
         creatorEvents,
       );
       const slug = await client.query<{ slug: string }>('SELECT slug FROM tenant WHERE id = $1', [tenantId]);
-      return { ...tokens, account, tenantId, tenantSlug: slug.rows[0]?.slug as string };
+      return {
+        ...tokens,
+        account,
+        tenantId,
+        tenantSlug: slug.rows[0]?.slug as string,
+        ...(linkedEmail === undefined ? {} : { linkedEmail }),
+      };
     });
 
     if (!outcome) throw new UnauthorizedException('That code is not valid.');
     return outcome;
+  }
+
+  // ------------------------------------------------- Google and email (S4-PUB-26)
+
+  /**
+   * Signing in on the marketplace with what Firebase proved - a Google
+   * account or an opened email link (ADR-0030) - instead of a phone code.
+   *
+   * As the code sign-in: run in the open learning tenant, which records the
+   * proof (0238's firebase_proof) and only then asks for the creator tenant
+   * of exactly that email; the account preferred if the email holds both,
+   * else the one it holds. `strict` makes only the preferred one count - a
+   * sign-up asks that way, so a parent joining as a teacher is not signed in
+   * as a parent instead.
+   *
+   * Unlike a code, a proved email with no account is told so (404,
+   * no_account): only the email's owner can hold the proof, so the answer
+   * tells nobody anything they did not know. The page then offers sign-up,
+   * or a phone code that adds this email to the account the phone holds.
+   */
+  async signInWithFirebase(body: MarketFirebaseSignInDto, device: DeviceInfo): Promise<MarketFirebaseSignInResultDto> {
+    const check = await this.firebase.check(body.idToken);
+    if (check.kind === 'off') throw firebaseOff();
+    const { tenantId: openTenantId } = await this.open.ids();
+    const prefer: MarketAccount = body.prefer ?? 'creator';
+    const openContext: RequestContext = {
+      tenantId: openTenantId,
+      actorLabel: 'Marketplace sign-in',
+      ip: device.ip,
+      requestId: currentRequestId(),
+    };
+
+    if (check.kind === 'invalid' || !check.who.email) {
+      await this.db.mutateAsTenant(openContext, (_client, audit) => {
+        audit({
+          action: 'auth.firebase_failed',
+          entityType: 'app_user',
+          summary: 'A marketplace sign-in with a Firebase token that did not verify, or proved no email',
+        });
+        return Promise.resolve();
+      });
+      throw firebaseTokenRefused();
+    }
+    const who = check.who;
+    const email = who.email as string;
+
+    const outcome = await this.db.withTenant(openTenantId, async (client) => {
+      const openEvents: AuditEvent[] = [];
+      const record = (event: AuditEvent): void => {
+        openEvents.push(event);
+      };
+      await recordFirebaseProof(client, openTenantId, who, 'sign_in');
+
+      const lookup = await client.query<{ id: string | null }>(
+        'SELECT app_creator_tenant_for_proved_email($1) AS id',
+        [email],
+      );
+      const creatorTenantId = lookup.rows[0]?.id ?? null;
+      const learner = await this.memberByEmail(client, email);
+      const account = body.strict
+        ? pickAccount(prefer, prefer === 'creator' && creatorTenantId !== null, prefer === 'learner' && learner !== null)
+        : pickAccount(prefer, creatorTenantId !== null, learner !== null);
+
+      if (!account) {
+        record({
+          action: 'auth.firebase_failed',
+          entityType: 'app_user',
+          summary: `Firebase ${who.provider} proof for ${email}, which holds no ${body.strict ? prefer : 'marketplace'} account`,
+        });
+        await writeAuditEvents(client, openContext, openEvents);
+        return null;
+      }
+
+      if (account === 'learner' && learner) {
+        const tokens = await this.auth.startSession(client, record, openTenantId, learner, 'firebase', device);
+        await writeAuditEvents(
+          client,
+          { ...openContext, userId: learner.id, actorLabel: learner.full_name },
+          openEvents,
+        );
+        return { ...tokens, account, tenantId: openTenantId, tenantSlug: OPEN_TENANT_SLUG, email };
+      }
+
+      const tenantId = creatorTenantId as string;
+      record({
+        action: 'auth.firebase_spent',
+        entityType: 'app_user',
+        summary: `Firebase ${who.provider} proof for ${email} used on a creator sign-in`,
+      });
+      await writeAuditEvents(client, openContext, openEvents);
+
+      // From here on the transaction is the creator's tenant, and only it.
+      await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', tenantId]);
+      const creatorEvents: AuditEvent[] = [];
+      const audit = (event: AuditEvent): void => {
+        creatorEvents.push(event);
+      };
+      const user = await this.creatorMember(client);
+      if (!user) {
+        audit({
+          action: 'auth.firebase_failed',
+          entityType: 'app_user',
+          summary: `Firebase ${who.provider} proof for ${email}, whose creator account is disabled`,
+        });
+        await writeAuditEvents(client, { ...openContext, tenantId }, creatorEvents);
+        return null;
+      }
+      const tokens = await this.auth.startSession(client, audit, tenantId, user, 'firebase', device);
+      await writeAuditEvents(
+        client,
+        { tenantId, userId: user.id, actorLabel: user.full_name, ip: device.ip, requestId: currentRequestId() },
+        creatorEvents,
+      );
+      const slug = await client.query<{ slug: string }>('SELECT slug FROM tenant WHERE id = $1', [tenantId]);
+      return { ...tokens, account, tenantId, tenantSlug: slug.rows[0]?.slug as string, email };
+    });
+
+    if (!outcome) throw noMarketAccount();
+    return outcome;
+  }
+
+  /** Whether Google and email sign-in are on here. The phone code always is. */
+  signInMethods(): { phone: boolean; google: boolean; emailLink: boolean } {
+    const on = this.firebase.enabled();
+    return { phone: true, google: on, emailLink: on };
+  }
+
+  /**
+   * The Firebase proof that goes with a phone code, to add its email to the
+   * account the code signs in to. Checked before the code is spent; null when
+   * none was sent.
+   */
+  private async linkProof(idToken: string | undefined): Promise<FirebaseIdentity | null> {
+    if (idToken === undefined) return null;
+    const check = await this.firebase.check(idToken);
+    if (check.kind === 'off') throw firebaseOff();
+    if (check.kind === 'invalid' || !check.who.email) throw firebaseTokenRefused();
+    return check.who;
+  }
+
+  /**
+   * Adds a proved email to an account in the transaction's tenant, so it signs
+   * in with it from then on. Only to an account with no email or this one: an
+   * account's email is never replaced from a sign-in, and an email another
+   * account here holds is not taken from it. The email added, or null.
+   */
+  private async linkEmail(
+    client: PoolClient,
+    audit: (event: AuditEvent) => void,
+    userId: string,
+    who: FirebaseIdentity,
+  ): Promise<string | null> {
+    const email = who.email as string;
+    const { rows } = await client.query<{ email: string | null }>('SELECT email FROM app_user WHERE id = $1', [userId]);
+    const current = rows[0]?.email ?? null;
+    if (current === email) return email;
+    const added =
+      current === null &&
+      (await unlessTaken(
+        client,
+        async () =>
+          (await client.query('UPDATE app_user SET email = $1 WHERE id = $2 AND email IS NULL', [email, userId]))
+            .rowCount === 1,
+      ));
+    audit(
+      added
+        ? {
+            action: 'app_user.email_linked',
+            entityType: 'app_user',
+            entityId: userId,
+            summary: `${email} added to sign in with (${who.provider})`,
+            before: { email: null },
+            after: { email, provider: who.provider },
+          }
+        : {
+            action: 'app_user.email_link_refused',
+            entityType: 'app_user',
+            entityId: userId,
+            summary:
+              current === null
+                ? `${email} not added: another account here uses it`
+                : `${email} not added: the account already signs in with another email`,
+          },
+    );
+    return added ? email : null;
+  }
+
+  /**
+   * linkEmail for a teacher: the email goes on the creator's account and on
+   * the creator tenant (0238's creator_email), which is how a Google or email
+   * sign-in finds the tenant again. One creator tenant per email; a tenant
+   * that already has a different one keeps it.
+   */
+  private async linkCreatorEmail(
+    client: PoolClient,
+    audit: (event: AuditEvent) => void,
+    tenantId: string,
+    userId: string,
+    who: FirebaseIdentity,
+  ): Promise<string | null> {
+    const email = who.email as string;
+    const tenant = await client.query<{ creator_email: string | null }>(
+      'SELECT creator_email FROM tenant WHERE id = $1',
+      [tenantId],
+    );
+    const current = tenant.rows[0]?.creator_email ?? null;
+    let onTenant = current === email;
+    if (current === null) {
+      onTenant = await unlessTaken(
+        client,
+        async () =>
+          (
+            await client.query(
+              'UPDATE tenant SET creator_email = $1 WHERE id = $2 AND creator_email IS NULL',
+              [email, tenantId],
+            )
+          ).rowCount === 1,
+      );
+      if (onTenant) {
+        audit({
+          action: 'tenant.creator_email_linked',
+          entityType: 'tenant',
+          entityId: tenantId,
+          summary: `${email} added to sign in to this studio with (${who.provider})`,
+          before: { creatorEmail: null },
+          after: { creatorEmail: email },
+        });
+      }
+    }
+    if (!onTenant) {
+      audit({
+        action: 'tenant.creator_email_link_refused',
+        entityType: 'tenant',
+        entityId: tenantId,
+        summary:
+          current === null
+            ? `${email} not added: another teacher signs in with it`
+            : `${email} not added: this studio already signs in with another email`,
+      });
+      return null;
+    }
+    // The tenant is what a Google or email sign-in finds; the account's own
+    // email follows it where it can, and is only a convenience if it cannot.
+    await this.linkEmail(client, audit, userId, who);
+    return email;
+  }
+
+  /** The creator of the transaction's creator tenant, unless disabled. */
+  private async creatorMember(client: PoolClient): Promise<{ id: string; full_name: string } | null> {
+    const { rows } = await client.query<{ id: string; full_name: string; status: string }>(
+      'SELECT u.id, u.full_name, u.status FROM creator_profile p JOIN app_user u ON u.id = p.user_id',
+    );
+    const found = rows[0];
+    if (!found || found.status === 'disabled') return null;
+    return { id: found.id, full_name: found.full_name };
+  }
+
+  /** The account for this email in the transaction's tenant, unless disabled. */
+  private async memberByEmail(
+    client: PoolClient,
+    email: string,
+  ): Promise<{ id: string; full_name: string } | null> {
+    const { rows } = await client.query<{ id: string; full_name: string; status: string }>(
+      'SELECT id, full_name, status FROM app_user WHERE email = $1',
+      [email],
+    );
+    const found = rows[0];
+    if (!found || found.status === 'disabled') return null;
+    return { id: found.id, full_name: found.full_name };
   }
 
   /**

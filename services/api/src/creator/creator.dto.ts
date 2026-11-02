@@ -43,6 +43,17 @@ export class CreatorSignupDto extends OpenOtpRequestDto {
   })
   @Matches(/^[0-9]{2}$/, { message: 'stateCode must be a two-digit GST state code, e.g. 29.' })
   stateCode!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'A Firebase ID token (Google or an email link, ADR-0030) to add its verified email to the account ' +
+      'this code signs in to, so the email signs in to it from then on. Checked before the code is spent: ' +
+      'a token that does not verify is refused (401, reason firebase_token) and the code stays unspent.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4096)
+  firebaseIdToken?: string;
 }
 
 export const MARKET_ACCOUNTS = ['creator', 'learner'] as const;
@@ -68,6 +79,17 @@ export class CreatorSignInDto extends OpenOtpRequestDto {
   @IsOptional()
   @IsIn(MARKET_ACCOUNTS)
   prefer?: MarketAccount;
+
+  @ApiPropertyOptional({
+    description:
+      'A Firebase ID token (Google or an email link, ADR-0030) to add its verified email to the account ' +
+      'this code signs in to, so the email signs in to it from then on. Checked before the code is spent: ' +
+      'a token that does not verify is refused (401, reason firebase_token) and the code stays unspent.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4096)
+  firebaseIdToken?: string;
 }
 
 export class CreatorSignInResultDto {
@@ -88,6 +110,60 @@ export class CreatorSignInResultDto {
 
   @ApiProperty({ example: 'creator-0f3a9c21b7d4' })
   tenantSlug!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'With firebaseIdToken: the email now on the account. Null when it could not be added - it is ' +
+      'another account’s, or the account already has a different one. Absent without a token.',
+  })
+  linkedEmail?: string | null;
+}
+
+/** Signing in on the marketplace with what Firebase proved: a Google account or an opened email link. */
+export class MarketFirebaseSignInDto {
+  @ApiProperty({ description: 'The Firebase ID token from the client’s Google or email-link sign-in (ADR-0030).' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(4096)
+  idToken!: string;
+
+  @ApiPropertyOptional({
+    enum: MARKET_ACCOUNTS,
+    default: 'creator',
+    description: 'Which account to sign in to when the email holds both, as for a phone code.',
+  })
+  @IsOptional()
+  @IsIn(MARKET_ACCOUNTS)
+  prefer?: MarketAccount;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'Only the preferred account will do: an email that holds only the other is answered as holding ' +
+      'none. Sign-up uses it, so a parent joining as a teacher is not signed in as a parent instead.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  strict?: boolean;
+}
+
+export class MarketFirebaseSignInResultDto extends CreatorSignInResultDto {
+  @ApiProperty({ example: 'meera@example.com', description: 'The verified email that signed in.' })
+  email!: string;
+}
+
+/** Which ways in this deployment offers, so a sign-in page draws only the ones that work. */
+export class SignInMethodsDto {
+  @ApiProperty({ description: 'A one-time code to a phone. Always.' })
+  phone!: boolean;
+
+  @ApiProperty({ description: 'Continue with Google, through Firebase. Off until FIREBASE_PROJECT_ID is set.' })
+  google!: boolean;
+
+  @ApiProperty({ description: 'A sign-in link by email, sent by Firebase. Off until FIREBASE_PROJECT_ID is set.' })
+  emailLink!: boolean;
 }
 
 export class CreatorSignupResultDto {
@@ -115,6 +191,15 @@ export class CreatorSignupResultDto {
       'signing up again signs in and changes nothing.',
   })
   created!: boolean;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'With firebaseIdToken: the email now on the account. Null when it could not be added - it is ' +
+      'another account’s, or the account already has a different one. Absent without a token.',
+  })
+  linkedEmail?: string | null;
 }
 
 export class CreatorProfileDto {

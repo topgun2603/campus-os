@@ -52,3 +52,29 @@ and Google sign-in through Firebase, and created the project `campus-os-64417`.
   SHA fingerprints registered in Firebase.
 - Firebase has no emailed six-digit code; email sign-in is a link.
 - Microsoft stays disabled until it is set up the same way.
+
+## Addendum, 2026-11-02 (S4-PUB-26): the marketplace signs up as well
+
+The "Rejected: creating users from a Firebase sign-in" above is about
+schools, and still holds there. The learning marketplace is different: its
+accounts are made by the people themselves (ADR-0020), so on the marketplace
+a proved email may also *sign up*.
+
+- `POST /v1/creator/signin/firebase` signs a proved email in to the open
+  learning account or the creator tenant that holds it. A proved email with
+  no account is told so (`reason: no_account`): only its owner can hold the
+  proof, so the answer reveals nothing.
+- `POST /v1/open/signup/firebase` makes an adult's open learning account
+  with the email and no phone. The 18+ confirmation is required as on the
+  phone sign-up; children still never sign up.
+- A teacher still opens a creator tenant with a phone code - payouts go to a
+  person reachable by phone. `firebaseIdToken` beside the code (sign-up or
+  sign-in) adds the email; migration 0238 keeps it on the tenant as
+  `creator_email` and records each proof in `firebase_proof`. The database
+  answers "which teacher has this email" only to a transaction that has just
+  recorded a proof of it, as 0188 does for a spent code.
+- Refusals carry a machine `reason`: `firebase_off`, `firebase_token`,
+  `no_account`, `disabled`.
+- The email link needs "Email link (passwordless sign-in)" switched on under
+  Email/Password in the Firebase console; until then Firebase answers
+  `OPERATION_NOT_ALLOWED` and the pages say email sign-in is not on yet.

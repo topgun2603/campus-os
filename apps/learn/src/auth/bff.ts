@@ -35,7 +35,12 @@ export type AuthError =
   | 'forbidden' // signed in, but this account cannot do that
   | 'conflict' // the consent text changed under the form
   | 'unreachable' // the API did not answer
-  | 'server'; // the API answered with a failure of its own
+  | 'server' // the API answered with a failure of its own
+  // Google and email sign-in (S4-PUB-26):
+  | 'proof' // the Firebase sign-in could not be checked: start it again
+  | 'noAccount' // the proved email holds no account: offer sign-up, or a code to add it
+  | 'firebaseOff' // this server has not switched Google and email on; the code still works
+  | 'disabled'; // the account is closed
 
 export interface BffResult {
   status: number;
@@ -107,6 +112,33 @@ export function refusal(response: Response | null, cookies: CookieWrite[] = []):
   }
 }
 
+/**
+ * As `refusal`, but reading the machine reason the API puts beside its words
+ * on the Google and email routes (`reason`: firebase_off, firebase_token,
+ * no_account, disabled) - never the words themselves.
+ */
+export async function refusalWithReason(response: Response | null, cookies: CookieWrite[] = []): Promise<BffResult> {
+  if (!response) return fail(502, 'unreachable', cookies);
+  let reason: unknown;
+  try {
+    reason = ((await response.clone().json()) as { reason?: unknown }).reason;
+  } catch {
+    // No body: the status says enough.
+  }
+  switch (reason) {
+    case 'firebase_off':
+      return fail(503, 'firebaseOff', cookies);
+    case 'firebase_token':
+      return fail(401, 'proof', cookies);
+    case 'no_account':
+      return fail(404, 'noAccount', cookies);
+    case 'disabled':
+      return fail(403, 'disabled', cookies);
+    default:
+      return refusal(response, cookies);
+  }
+}
+
 async function tokensFrom(response: Response): Promise<(TokenPair & Record<string, unknown>) | null> {
   try {
     const data = (await response.json()) as Record<string, unknown>;
@@ -124,6 +156,10 @@ const text = (v: unknown, max: number): string | null => {
 };
 
 const code = (v: unknown): string | null => (typeof v === 'string' && /^[0-9]{6}$/.test(v) ? v : null);
+
+/** A Firebase ID token as the browser hands it over: a JWT, never longer than the API takes. */
+const idToken = (v: unknown): string | null =>
+  typeof v === 'string' && v.length <= 4096 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(v) ? v : null;
 
 // --------------------------------------------------------------- the code
 
@@ -179,14 +215,75 @@ export async function signIn(input: unknown, ctx: BffContext): Promise<BffResult
   const otp = code(raw['code']);
   if (!otp) return fail(422, 'code');
   const prefer = raw['as'] === 'teacher' ? 'creator' : 'learner';
+  // A Google or email proof that found no account: the code adds its email (S4-PUB-26).
+  const link = raw['idToken'] === undefined ? null : idToken(raw['idToken']);
+  if (raw['idToken'] !== undefined && !link) return fail(401, 'proof');
 
-  const response = await call(ctx, 'POST', '/v1/creator/signin', { phone, code: otp, prefer });
-  if (!response || !response.ok) return refusal(response);
+  const response = await call(ctx, 'POST', '/v1/creator/signin', { phone, code: otp, prefer, ...(link ? { firebaseIdToken: link } : {}) });
+  if (!response || !response.ok) return link ? refusalWithReason(response) : refusal(response);
+  const tokens = await tokensFrom(response);
+  if (!tokens) return fail(502, 'server');
+  const kind: AccountKind = tokens['account'] === 'creator' ? 'teacher' : 'learner';
+  const who: Who = { name: firstName(peekClaims(tokens.accessToken)?.name ?? ''), kind };
+  return {
+    status: 200,
+    body: { signedIn: true, name: who.name, kind, ...(link ? { linkedEmail: tokens['linkedEmail'] ?? null } : {}) },
+    cookies: sessionCookies(tokens, who),
+  };
+}
+
+// ------------------------------------------------- Google and email (S4-PUB-26)
+
+/**
+ * Signing in with what Firebase proved in the browser - a Google account or
+ * an opened email link - to whichever account the email holds, as a code
+ * signs in to whichever the phone holds. `strict` (sign-up) counts only the
+ * account the visitor came for. An email with no account is told so
+ * (`noAccount`), so the page can offer sign-up or a code to add the email.
+ */
+export async function signInWithFirebase(input: unknown, ctx: BffContext): Promise<BffResult> {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const token = idToken(raw['idToken']);
+  if (!token) return fail(401, 'proof');
+  const prefer = raw['as'] === 'teacher' ? 'creator' : 'learner';
+  const response = await call(ctx, 'POST', '/v1/creator/signin/firebase', {
+    idToken: token,
+    prefer,
+    ...(raw['strict'] === true ? { strict: true } : {}),
+  });
+  if (!response || !response.ok) return refusalWithReason(response);
   const tokens = await tokensFrom(response);
   if (!tokens) return fail(502, 'server');
   const kind: AccountKind = tokens['account'] === 'creator' ? 'teacher' : 'learner';
   const who: Who = { name: firstName(peekClaims(tokens.accessToken)?.name ?? ''), kind };
   return { status: 200, body: { signedIn: true, name: who.name, kind }, cookies: sessionCookies(tokens, who) };
+}
+
+export interface SignInMethods {
+  google: boolean;
+  emailLink: boolean;
+}
+
+let methodsCache: { at: number; value: SignInMethods } | null = null;
+
+/**
+ * Which ways in the API offers, for the sign-in and sign-up pages to draw
+ * only the ones that work. Kept a minute. When the API cannot be asked, the
+ * buttons are drawn and a press says what went wrong - the phone code would
+ * not work either.
+ */
+export async function signInMethods(ctx: BffContext, now = Date.now()): Promise<SignInMethods> {
+  if (methodsCache && now - methodsCache.at < 60_000 && !ctx.fetch) return methodsCache.value;
+  const response = await call(ctx, 'GET', '/v1/creator/sign-in-methods');
+  if (!response || !response.ok) return { google: true, emailLink: true };
+  try {
+    const data = (await response.json()) as Record<string, unknown>;
+    const value = { google: data['google'] === true, emailLink: data['emailLink'] === true };
+    if (!ctx.fetch) methodsCache = { at: now, value };
+    return value;
+  } catch {
+    return { google: true, emailLink: true };
+  }
 }
 
 // ---------------------------------------------------------------- sign up
@@ -201,6 +298,24 @@ export async function signUp(input: unknown, ctx: BffContext): Promise<BffResult
   if (raw['adultConfirmed'] !== true) return fail(422, 'adult');
   const kind: AccountKind | null = raw['kind'] === 'learner' ? 'learner' : raw['kind'] === 'teacher' ? 'teacher' : null;
   if (!kind) return fail(422, 'fields');
+  // Google or an email link in place of a code (S4-PUB-26). A teacher still
+  // verifies a phone - payouts go to it - and the proof adds the email.
+  const proof = raw['idToken'] === undefined ? null : idToken(raw['idToken']);
+  if (raw['idToken'] !== undefined && !proof) return fail(401, 'proof');
+  if (proof && kind === 'learner') {
+    const fullName = text(raw['fullName'], 120);
+    if (!fullName) return fail(422, 'fields', [], { field: 'fullName' });
+    const response = await call(ctx, 'POST', '/v1/open/signup/firebase', { idToken: proof, fullName, adultConfirmed: true });
+    if (!response || !response.ok) return refusalWithReason(response);
+    const tokens = await tokensFrom(response);
+    if (!tokens) return fail(502, 'server');
+    const who: Who = { name: firstName(peekClaims(tokens.accessToken)?.name ?? fullName), kind };
+    return {
+      status: 200,
+      body: { signedUp: true, kind, created: tokens['created'] !== false, name: who.name },
+      cookies: sessionCookies(tokens, who),
+    };
+  }
   const phone = typeof raw['phone'] === 'string' ? toE164(raw['phone']) : null;
   if (!phone) return fail(422, 'phone');
   const otp = code(raw['code']);
@@ -216,15 +331,28 @@ export async function signUp(input: unknown, ctx: BffContext): Promise<BffResult
     const stateCode = typeof raw['stateCode'] === 'string' && /^[0-9]{2}$/.test(raw['stateCode']) ? raw['stateCode'] : null;
     if (!stateCode) return fail(422, 'fields', [], { field: 'stateCode' });
     // The legal name is the one on the PAN; the person's own name is it.
-    response = await call(ctx, 'POST', '/v1/creator/signup', { phone, code: otp, displayName, legalName: fullName, stateCode });
+    response = await call(ctx, 'POST', '/v1/creator/signup', {
+      phone,
+      code: otp,
+      displayName,
+      legalName: fullName,
+      stateCode,
+      ...(proof ? { firebaseIdToken: proof } : {}),
+    });
   }
-  if (!response || !response.ok) return refusal(response);
+  if (!response || !response.ok) return proof ? refusalWithReason(response) : refusal(response);
   const tokens = await tokensFrom(response);
   if (!tokens) return fail(502, 'server');
   const who: Who = { name: firstName(fullName), kind };
   return {
     status: 200,
-    body: { signedUp: true, kind, created: tokens['created'] !== false, name: who.name },
+    body: {
+      signedUp: true,
+      kind,
+      created: tokens['created'] !== false,
+      name: who.name,
+      ...(proof ? { linkedEmail: tokens['linkedEmail'] ?? null } : {}),
+    },
     cookies: sessionCookies(tokens, who),
   };
 }

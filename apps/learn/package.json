@@ -29,6 +29,7 @@
     "@tanstack/react-table": "9.2.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "firebase": "^11",
     "framer-motion": "^11.15.0",
     "hls.js": "1.5.20",
     "katex": "^0.16",

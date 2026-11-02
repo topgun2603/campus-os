@@ -44,6 +44,7 @@ import {
   ConsentTextDto,
   ConsentTextParams,
   FamilyDto,
+  OpenFirebaseSignupDto,
   OpenOtpRequestDto,
   OpenSignupDto,
   OpenSignupResultDto,
@@ -127,6 +128,30 @@ export class OpenSignupController {
   @ApiTooManyRequestsResponse({ description: 'Too many sign-up attempts from this address.' })
   signUp(@Body() body: OpenSignupDto, @Req() request: Request): Promise<OpenSignupResultDto> {
     return this.open.signUp(body, device(request));
+  }
+
+  @Post('signup/firebase')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
+  @ApiOperation({
+    operationId: 'signUpWithoutSchoolByFirebase',
+    summary: 'Sign up with Google or an email link, with no school',
+    description:
+      'As signup, with a Firebase ID token in place of the phone code (ADR-0030, S4-PUB-26): the account is ' +
+      'made with the verified email and no phone. Adults only, the confirmation recorded; an email that ' +
+      'already has an account is signed in to it and nothing new is made. Refusals carry a reason: ' +
+      'firebase_off (503: not set up here - use a phone code), firebase_token (401: the token did not ' +
+      'verify or proved no email), disabled (403).',
+  })
+  @ApiOkResponse({ type: OpenSignupResultDto })
+  @ApiBadRequestResponse({ description: 'A malformed body, adultConfirmed missing among them.' })
+  @ApiUnauthorizedResponse({ description: 'reason firebase_token: the token did not verify, or proved no email.' })
+  @ApiForbiddenResponse({ description: 'reason disabled: the email’s account is closed.' })
+  @ApiUnprocessableEntityResponse({ description: 'adultConfirmed is not true: only adults sign up.' })
+  @ApiTooManyRequestsResponse({ description: 'Too many sign-up attempts from this address.' })
+  signUpWithFirebase(@Body() body: OpenFirebaseSignupDto, @Req() request: Request): Promise<OpenSignupResultDto> {
+    return this.open.signUpWithFirebase(body, device(request));
   }
 }
 

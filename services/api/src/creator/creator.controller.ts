@@ -27,13 +27,14 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
   ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { memoryStorage } from 'multer';
 import { ENQUIRY_LIMIT, ENQUIRY_WINDOW_MS } from '../admissions/enquiry-limit';
@@ -51,7 +52,10 @@ import {
   CreatorSignInResultDto,
   CreatorSignupDto,
   CreatorSignupResultDto,
+  MarketFirebaseSignInDto,
+  MarketFirebaseSignInResultDto,
   SetCreatorGstDto,
+  SignInMethodsDto,
   UpdateCreatorProfileDto,
 } from './creator.dto';
 
@@ -133,6 +137,45 @@ export class CreatorSignupController {
       userAgent: request.header('user-agent') ?? undefined,
       ip: request.ip ?? undefined,
     });
+  }
+
+  @Post('signin/firebase')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'signInOnMarketplaceByFirebase',
+    summary: 'Sign in on the marketplace with Google or an email link, to the creator or the learner account',
+    description:
+      'A Firebase ID token (ADR-0030, S4-PUB-26) in place of the phone code. The verified email finds the ' +
+      'learner account in open learning and the creator tenant that holds it; the preferred one wins when ' +
+      'it holds both, and with strict only the preferred one counts. Refusals carry a reason: firebase_off ' +
+      '(503: not set up here - use a phone code), firebase_token (401: the token did not verify or proved no ' +
+      'email), no_account (404: the email holds no account - offer sign-up, or a phone code with ' +
+      'firebaseIdToken to add this email to the phone’s account).',
+  })
+  @ApiOkResponse({ type: MarketFirebaseSignInResultDto })
+  @ApiBadRequestResponse({ description: 'A field is missing or malformed.' })
+  @ApiUnauthorizedResponse({ description: 'reason firebase_token.' })
+  @ApiNotFoundResponse({ description: 'reason no_account: no account uses this email.' })
+  @ApiServiceUnavailableResponse({ description: 'reason firebase_off: Firebase is not set up on this server.' })
+  signInWithFirebase(@Body() body: MarketFirebaseSignInDto, @Req() request: Request): Promise<MarketFirebaseSignInResultDto> {
+    return this.creators.signInWithFirebase(body, {
+      userAgent: request.header('user-agent') ?? undefined,
+      ip: request.ip ?? undefined,
+    });
+  }
+
+  @Get('sign-in-methods')
+  @Public()
+  @SkipThrottle()
+  @ApiOperation({
+    operationId: 'getMarketplaceSignInMethods',
+    summary: 'Which ways in this server offers: the phone code, Google, an email link',
+    description: 'Google and the email link are on when the server trusts a Firebase project (ADR-0030).',
+  })
+  @ApiOkResponse({ type: SignInMethodsDto })
+  signInMethods(): SignInMethodsDto {
+    return this.creators.signInMethods();
   }
 }
 

@@ -116,6 +116,46 @@ export class OpenSignupDto extends OpenOtpRequestDto {
   familyName?: string;
 }
 
+/**
+ * Signing up with what Firebase proved - a Google account or an opened email
+ * link (ADR-0030, S4-PUB-26) - instead of a phone code. The account is made
+ * with the verified email and no phone; everything else is as the phone
+ * sign-up: adults only, the confirmation recorded, a family and the preset.
+ */
+export class OpenFirebaseSignupDto {
+  @ApiProperty({ description: 'The Firebase ID token from the client’s Google or email-link sign-in.' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(4096)
+  idToken!: string;
+
+  @ApiProperty({ example: 'Priya Sharma', description: 'The adult signing up.' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  fullName!: string;
+
+  @ApiProperty({
+    example: true,
+    description:
+      'The same one required confirmation as the phone sign-up. Anything but true is refused (422) ' +
+      'before anything is written.',
+  })
+  @IsDefined({ message: 'adultConfirmed is required: only adults sign up.' })
+  @IsBoolean()
+  adultConfirmed!: boolean;
+
+  @ApiPropertyOptional({
+    example: 'The Sharmas',
+    description: 'What the family is called in the app. Defaults to the parent’s name.',
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  familyName?: string;
+}
+
 export class OpenSignupResultDto {
   @ApiProperty()
   accessToken!: string;

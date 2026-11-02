@@ -13723,6 +13723,11 @@
             "minLength": 6,
             "type": "string"
           },
+          "firebaseIdToken": {
+            "description": "A Firebase ID token (Google or an email link, ADR-0030) to add its verified email to the account this code signs in to, so the email signs in to it from then on. Checked before the code is spent: a token that does not verify is refused (401, reason firebase_token) and the code stays unspent.",
+            "maxLength": 4096,
+            "type": "string"
+          },
           "phone": {
             "description": "E.164. Indian mobiles are +91…",
             "example": "+919876543210",
@@ -13761,6 +13766,11 @@
             "example": 900,
             "type": "number"
           },
+          "linkedEmail": {
+            "description": "With firebaseIdToken: the email now on the account. Null when it could not be added - it is another account�s, or the account already has a different one. Absent without a token.",
+            "nullable": true,
+            "type": "string"
+          },
           "refreshToken": {
             "type": "string"
           },
@@ -13795,6 +13805,11 @@
             "description": "What learners see on the marketplace.",
             "example": "Maths with Meera",
             "maxLength": 120,
+            "type": "string"
+          },
+          "firebaseIdToken": {
+            "description": "A Firebase ID token (Google or an email link, ADR-0030) to add its verified email to the account this code signs in to, so the email signs in to it from then on. Checked before the code is spent: a token that does not verify is refused (401, reason firebase_token) and the code stays unspent.",
+            "maxLength": 4096,
             "type": "string"
           },
           "legalName": {
@@ -13836,6 +13851,11 @@
           "expiresIn": {
             "example": 900,
             "type": "number"
+          },
+          "linkedEmail": {
+            "description": "With firebaseIdToken: the email now on the account. Null when it could not be added - it is another account�s, or the account already has a different one. Absent without a token.",
+            "nullable": true,
+            "type": "string"
           },
           "refreshToken": {
             "type": "string"
@@ -22436,6 +22456,83 @@
         ],
         "type": "object"
       },
+      "MarketFirebaseSignInDto": {
+        "properties": {
+          "idToken": {
+            "description": "The Firebase ID token from the client�s Google or email-link sign-in (ADR-0030).",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "prefer": {
+            "default": "creator",
+            "description": "Which account to sign in to when the email holds both, as for a phone code.",
+            "enum": [
+              "creator",
+              "learner"
+            ],
+            "type": "string"
+          },
+          "strict": {
+            "default": false,
+            "description": "Only the preferred account will do: an email that holds only the other is answered as holding none. Sign-up uses it, so a parent joining as a teacher is not signed in as a parent instead.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "idToken"
+        ],
+        "type": "object"
+      },
+      "MarketFirebaseSignInResultDto": {
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "account": {
+            "description": "Which account the tokens are for.",
+            "enum": [
+              "creator",
+              "learner"
+            ],
+            "type": "string"
+          },
+          "email": {
+            "description": "The verified email that signed in.",
+            "example": "meera@example.com",
+            "type": "string"
+          },
+          "expiresIn": {
+            "example": 900,
+            "type": "number"
+          },
+          "linkedEmail": {
+            "description": "With firebaseIdToken: the email now on the account. Null when it could not be added - it is another account�s, or the account already has a different one. Absent without a token.",
+            "nullable": true,
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "tenantSlug": {
+            "example": "creator-0f3a9c21b7d4",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "account",
+          "tenantId",
+          "tenantSlug",
+          "email"
+        ],
+        "type": "object"
+      },
       "MarketReport": {
         "properties": {
           "courseTitle": {
@@ -25101,6 +25198,38 @@
           "title",
           "periodStart",
           "periodEnd"
+        ],
+        "type": "object"
+      },
+      "OpenFirebaseSignupDto": {
+        "properties": {
+          "adultConfirmed": {
+            "description": "The same one required confirmation as the phone sign-up. Anything but true is refused (422) before anything is written.",
+            "example": true,
+            "type": "boolean"
+          },
+          "familyName": {
+            "description": "What the family is called in the app. Defaults to the parent�s name.",
+            "example": "The Sharmas",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "fullName": {
+            "description": "The adult signing up.",
+            "example": "Priya Sharma",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "idToken": {
+            "description": "The Firebase ID token from the client�s Google or email-link sign-in.",
+            "maxLength": 4096,
+            "type": "string"
+          }
+        },
+        "required": [
+          "idToken",
+          "fullName",
+          "adultConfirmed"
         ],
         "type": "object"
       },
@@ -34994,6 +35123,28 @@
         },
         "required": [
           "liked"
+        ],
+        "type": "object"
+      },
+      "SignInMethodsDto": {
+        "properties": {
+          "emailLink": {
+            "description": "A sign-in link by email, sent by Firebase. Off until FIREBASE_PROJECT_ID is set.",
+            "type": "boolean"
+          },
+          "google": {
+            "description": "Continue with Google, through Firebase. Off until FIREBASE_PROJECT_ID is set.",
+            "type": "boolean"
+          },
+          "phone": {
+            "description": "A one-time code to a phone. Always.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "phone",
+          "google",
+          "emailLink"
         ],
         "type": "object"
       },
@@ -47975,6 +48126,29 @@
         ]
       }
     },
+    "/v1/creator/sign-in-methods": {
+      "get": {
+        "description": "Google and the email link are on when the server trusts a Firebase project (ADR-0030).",
+        "operationId": "getMarketplaceSignInMethods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethodsDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Which ways in this server offers: the phone code, Google, an email link",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
     "/v1/creator/signin": {
       "post": {
         "description": "The code is the one asked for in the open learning tenant (auth/otp/request with its slug). It is spent there, and only then is the phone’s creator tenant looked up - nobody can ask which creator a phone is without its code. A phone holding both accounts gets the one it prefers (creator by default); a phone holding one gets that one. A phone holding neither is answered as a wrong code.",
@@ -48009,6 +48183,51 @@
           }
         },
         "summary": "Sign in on the marketplace with a code, to the creator account or the learner account",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/signin/firebase": {
+      "post": {
+        "description": "A Firebase ID token (ADR-0030, S4-PUB-26) in place of the phone code. The verified email finds the learner account in open learning and the creator tenant that holds it; the preferred one wins when it holds both, and with strict only the preferred one counts. Refusals carry a reason: firebase_off (503: not set up here - use a phone code), firebase_token (401: the token did not verify or proved no email), no_account (404: the email holds no account - offer sign-up, or a phone code with firebaseIdToken to add this email to the phone’s account).",
+        "operationId": "signInOnMarketplaceByFirebase",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketFirebaseSignInDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketFirebaseSignInResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A field is missing or malformed."
+          },
+          "401": {
+            "description": "reason firebase_token."
+          },
+          "404": {
+            "description": "reason no_account: no account uses this email."
+          },
+          "503": {
+            "description": "reason firebase_off: Firebase is not set up on this server."
+          }
+        },
+        "summary": "Sign in on the marketplace with Google or an email link, to the creator or the learner account",
         "tags": [
           "creator"
         ]
@@ -61281,6 +61500,54 @@
           }
         },
         "summary": "Sign up with a phone code, with no school",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/signup/firebase": {
+      "post": {
+        "description": "As signup, with a Firebase ID token in place of the phone code (ADR-0030, S4-PUB-26): the account is made with the verified email and no phone. Adults only, the confirmation recorded; an email that already has an account is signed in to it and nothing new is made. Refusals carry a reason: firebase_off (503: not set up here - use a phone code), firebase_token (401: the token did not verify or proved no email), disabled (403).",
+        "operationId": "signUpWithoutSchoolByFirebase",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenFirebaseSignupDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenSignupResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A malformed body, adultConfirmed missing among them."
+          },
+          "401": {
+            "description": "reason firebase_token: the token did not verify, or proved no email."
+          },
+          "403": {
+            "description": "reason disabled: the email’s account is closed."
+          },
+          "422": {
+            "description": "adultConfirmed is not true: only adults sign up."
+          },
+          "429": {
+            "description": "Too many sign-up attempts from this address."
+          }
+        },
+        "summary": "Sign up with Google or an email link, with no school",
         "tags": [
           "open learning"
         ]

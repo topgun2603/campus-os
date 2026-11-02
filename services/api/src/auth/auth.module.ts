@@ -7,6 +7,7 @@ import { AuthGuard } from './auth.guard';
 import { TenantContextMiddleware } from './tenant-context.middleware';
 import { TokensService } from './tokens.service';
 import { LoggingOtpSender, OtpSender } from './otp';
+import { FirebaseVerifier } from './firebase';
 
 /**
  * The guard is registered with APP_GUARD, so every route requires a token
@@ -22,10 +23,11 @@ import { LoggingOtpSender, OtpSender } from './otp';
   providers: [
     AuthService,
     TokensService,
+    FirebaseVerifier,
     { provide: OtpSender, useClass: LoggingOtpSender },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [AuthService, TokensService],
+  exports: [AuthService, TokensService, FirebaseVerifier],
 })
 export class AuthModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

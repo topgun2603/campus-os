@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -9,10 +11,12 @@ import type { PoolClient } from 'pg';
 import type { AuditRecorder } from '../database/audit';
 import { AuthService } from '../auth/auth.service';
 import type { DeviceInfo } from '../auth/auth.service';
+import { FirebaseVerifier } from '../auth/firebase';
 import { DatabaseService } from '../database/database.service';
 import { currentContext, NoTenantContextError } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { OPEN_TENANT_SLUG, OpenTenant } from './open-tenant';
+import { firebaseOff, firebaseTokenRefused, recordFirebaseProof } from './firebase-proof';
 import { ADULT_CONFIRMATION } from './open.dto';
 import type {
   AddChildDto,
@@ -20,6 +24,7 @@ import type {
   ConsentPurpose,
   ConsentTextDto,
   FamilyDto,
+  OpenFirebaseSignupDto,
   OpenSignupDto,
   OpenSignupResultDto,
 } from './open.dto';
@@ -65,6 +70,7 @@ export class OpenLearningService {
     private readonly db: DatabaseService,
     private readonly auth: AuthService,
     private readonly open: OpenTenant,
+    private readonly firebase: FirebaseVerifier,
   ) {}
 
   // ---------------------------------------------------------- consent text
@@ -169,75 +175,180 @@ export class OpenLearningService {
           user = found;
         }
 
-        // The person's own word that they are an adult, as the form put it.
-        // Recorded on every sign-up, a repeat one included: each is a fresh
-        // statement, made to whatever wording was shown at the time.
-        audit({
-          action: 'open_signup.adult_confirmed',
-          entityType: 'app_user',
-          entityId: user.id,
-          summary: `Confirmed 18 or older at sign-up (text ${ADULT_CONFIRMATION.version})`,
-          after: {
-            adultConfirmed: true,
-            textVersion: ADULT_CONFIRMATION.version,
-            text: ADULT_CONFIRMATION.text,
-          },
-        });
-
-        const family = await client.query<{ id: string }>(
-          `INSERT INTO family (tenant_id, branch_id, owner_user_id, display_name)
-           VALUES ($1, $2, $3, $4)
-           ON CONFLICT (tenant_id, owner_user_id) DO NOTHING
-           RETURNING id`,
-          [tenantId, branchId, user.id, familyName],
-        );
-        let familyId = family.rows[0]?.id;
-        if (familyId) {
-          audit({
-            action: 'family.created',
-            entityType: 'family',
-            entityId: familyId,
-            branchId,
-            summary: `Family "${familyName}" created`,
-            after: { id: familyId, displayName: familyName, ownerUserId: user.id },
-          });
-        } else {
-          const mine = await client.query<{ id: string }>(
-            'SELECT id FROM family WHERE owner_user_id = $1',
-            [user.id],
-          );
-          familyId = mine.rows[0]?.id;
-        }
-        // The insert yielded to a family that the select then could not find:
-        // only possible if it was deleted in between, and nothing deletes one.
-        if (!familyId) throw new Error(`No family for ${user.id} after sign-up.`);
-
-        // What an adult may do is the open_adult preset (migration 0165).
-        // Granted on every sign-up, so an account from before the preset
-        // existed is healed by signing up again rather than locked out.
-        const granted = await client.query(
-          `INSERT INTO role_grant (tenant_id, user_id, role_id)
-           SELECT $1, $2, r.id FROM role r WHERE r.key = 'open_adult' AND r.is_system
-           ON CONFLICT DO NOTHING`,
-          [tenantId, user.id],
-        );
-        if (granted.rowCount) {
-          audit({
-            action: 'role_grant.created',
-            entityType: 'app_user',
-            entityId: user.id,
-            summary: 'Preset open_adult granted at sign-up',
-            after: { preset: 'open_adult' },
-          });
-        }
-
-        const tokens = await this.auth.startSession(client, audit, tenantId, user, 'otp', device);
-        return { ...tokens, familyId, created };
+        return this.finishSignUp(client, audit, { tenantId, branchId }, user, familyName, created, 'otp', device);
       },
     );
 
     if (!outcome) throw new UnauthorizedException('That code is not valid.');
     return outcome;
+  }
+
+  /**
+   * Signing up with what Firebase proved - a Google account or an opened
+   * email link (ADR-0030, S4-PUB-26) - instead of a phone code.
+   *
+   * The account is made with the verified email and no phone. Somebody whose
+   * email already has an account here is signed in to it and nothing new is
+   * made, exactly as a phone that signs up twice. The adult confirmation is
+   * checked first, before the token is looked at or anything is written.
+   *
+   * Unlike a phone code, a refusal here can say what went wrong: only the
+   * owner of an email can hold a token proving it, so "this email has no
+   * account" tells nobody anything they could not already find out.
+   */
+  async signUpWithFirebase(body: OpenFirebaseSignupDto, device: DeviceInfo): Promise<OpenSignupResultDto> {
+    if (body.adultConfirmed !== true) {
+      throw new UnprocessableEntityException(
+        'Only adults sign up. A parent adds their children from their own account after signing up.',
+      );
+    }
+    const check = await this.firebase.check(body.idToken);
+    if (check.kind === 'off') throw firebaseOff();
+
+    const { tenantId, branchId } = await this.open.ids();
+    const fullName = body.fullName.trim();
+    const familyName = (body.familyName ?? body.fullName).trim();
+    if (!fullName || !familyName) throw new BadRequestException('Names must not be blank.');
+    const context = { tenantId, actorLabel: 'Open learning sign-up', ip: device.ip, requestId: currentRequestId() };
+
+    if (check.kind === 'invalid' || !check.who.email) {
+      await this.db.mutateAsTenant(context, (_client, audit) => {
+        audit({
+          action: 'auth.firebase_failed',
+          entityType: 'app_user',
+          summary: 'A sign-up with a Firebase token that did not verify, or proved no email',
+        });
+        return Promise.resolve();
+      });
+      throw firebaseTokenRefused();
+    }
+    const who = check.who;
+    const email = who.email as string;
+
+    const outcome = await this.db.mutateAsTenant(context, async (client, audit) => {
+      await recordFirebaseProof(client, tenantId, who, 'sign_up');
+      const inserted = await client.query<{ id: string; full_name: string }>(
+        `INSERT INTO app_user (tenant_id, full_name, email, status, last_login_at)
+         VALUES ($1, $2, $3, 'active', now())
+         ON CONFLICT (tenant_id, email) WHERE email IS NOT NULL DO NOTHING
+         RETURNING id, full_name`,
+        [tenantId, fullName, email],
+      );
+      let user = inserted.rows[0];
+      const created = Boolean(user);
+      if (user) {
+        audit({
+          action: 'app_user.created',
+          entityType: 'app_user',
+          entityId: user.id,
+          summary: `Signed up to open learning with ${email} (${who.provider})`,
+          after: { id: user.id, fullName: user.full_name, email, provider: who.provider },
+        });
+      } else {
+        const existing = await client.query<{ id: string; full_name: string; status: string }>(
+          'SELECT id, full_name, status FROM app_user WHERE email = $1',
+          [email],
+        );
+        const found = existing.rows[0];
+        if (!found || found.status === 'disabled') {
+          audit({
+            action: 'auth.firebase_failed',
+            entityType: 'app_user',
+            entityId: found?.id,
+            summary: `Firebase ${who.provider} proof for ${email}, whose open learning account is disabled`,
+          });
+          return null;
+        }
+        user = { id: found.id, full_name: found.full_name };
+      }
+      return this.finishSignUp(client, audit, { tenantId, branchId }, user, familyName, created, 'firebase', device);
+    });
+
+    if (!outcome) {
+      throw new ForbiddenException({ statusCode: 403, message: 'This account is closed.', reason: 'disabled' });
+    }
+    return outcome;
+  }
+
+  /**
+   * What every sign-up does once it knows the person - by a spent code or by
+   * a Firebase proof: records the adult confirmation, makes or finds the
+   * family, grants the open_adult preset and starts the session. Inside the
+   * caller's transaction, so all of it happens with the proof or none of it.
+   */
+  private async finishSignUp(
+    client: PoolClient,
+    audit: AuditRecorder,
+    { tenantId, branchId }: { tenantId: string; branchId: string },
+    user: { id: string; full_name: string },
+    familyName: string,
+    created: boolean,
+    method: 'otp' | 'firebase',
+    device: DeviceInfo,
+  ): Promise<OpenSignupResultDto> {
+    // The person's own word that they are an adult, as the form put it.
+    // Recorded on every sign-up, a repeat one included: each is a fresh
+    // statement, made to whatever wording was shown at the time.
+    audit({
+      action: 'open_signup.adult_confirmed',
+      entityType: 'app_user',
+      entityId: user.id,
+      summary: `Confirmed 18 or older at sign-up (text ${ADULT_CONFIRMATION.version})`,
+      after: {
+        adultConfirmed: true,
+        textVersion: ADULT_CONFIRMATION.version,
+        text: ADULT_CONFIRMATION.text,
+      },
+    });
+
+    const family = await client.query<{ id: string }>(
+      `INSERT INTO family (tenant_id, branch_id, owner_user_id, display_name)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (tenant_id, owner_user_id) DO NOTHING
+       RETURNING id`,
+      [tenantId, branchId, user.id, familyName],
+    );
+    let familyId = family.rows[0]?.id;
+    if (familyId) {
+      audit({
+        action: 'family.created',
+        entityType: 'family',
+        entityId: familyId,
+        branchId,
+        summary: `Family "${familyName}" created`,
+        after: { id: familyId, displayName: familyName, ownerUserId: user.id },
+      });
+    } else {
+      const mine = await client.query<{ id: string }>('SELECT id FROM family WHERE owner_user_id = $1', [
+        user.id,
+      ]);
+      familyId = mine.rows[0]?.id;
+    }
+    // The insert yielded to a family that the select then could not find:
+    // only possible if it was deleted in between, and nothing deletes one.
+    if (!familyId) throw new Error(`No family for ${user.id} after sign-up.`);
+
+    // What an adult may do is the open_adult preset (migration 0165).
+    // Granted on every sign-up, so an account from before the preset
+    // existed is healed by signing up again rather than locked out.
+    const granted = await client.query(
+      `INSERT INTO role_grant (tenant_id, user_id, role_id)
+       SELECT $1, $2, r.id FROM role r WHERE r.key = 'open_adult' AND r.is_system
+       ON CONFLICT DO NOTHING`,
+      [tenantId, user.id],
+    );
+    if (granted.rowCount) {
+      audit({
+        action: 'role_grant.created',
+        entityType: 'app_user',
+        entityId: user.id,
+        summary: 'Preset open_adult granted at sign-up',
+        after: { preset: 'open_adult' },
+      });
+    }
+
+    const tokens = await this.auth.startSession(client, audit, tenantId, user, method, device);
+    return { ...tokens, familyId, created };
   }
 
   /** The account a phone already has here, unless it is disabled. */
