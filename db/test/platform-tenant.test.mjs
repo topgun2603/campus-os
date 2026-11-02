@@ -576,3 +576,18 @@ test('support: only an operator writes an internal note; saved replies are the p
   await db.query("INSERT INTO platform_support_reply (tenant_id, branch_id, title, body, updated_by_label) VALUES ($1, $2, 'Hi', 'Hello there', 'Ops')", [platform.id, platform.branch]);
   assert.deepEqual(await asTenant(id, 'SELECT * FROM platform_support_reply'), []);
 });
+
+test('support times: an internal note is not a first reply', async () => {
+  const platform = await platformWithBranch();
+  const id = await school('Waiting School');
+  const { rows: [t] } = await db.query(
+    "INSERT INTO support_ticket (tenant_id, number, subject, raised_by, raised_by_label) VALUES ($1, 1, 'Help', $2, 'Head') RETURNING id",
+    [id, randomUUID()],
+  );
+  await db.query("INSERT INTO support_message (tenant_id, ticket_id, side, author_id, author_label, body, internal) VALUES ($1, $2, 'operator', $3, 'Ops', 'Looking', true)", [id, t.id, randomUUID()]);
+  const first = async () =>
+    (await asTenant(platform.id, "SELECT first_reply_at FROM app_platform_support_times(now() - interval '1 day', now() + interval '1 day') WHERE ticket_id = $1", [t.id]))[0].first_reply_at;
+  assert.equal(await first(), null, 'the school has heard nothing yet');
+  await db.query("INSERT INTO support_message (tenant_id, ticket_id, side, author_id, author_label, body) VALUES ($1, $2, 'operator', $3, 'Ops', 'Fixed')", [id, t.id, randomUUID()]);
+  assert.ok(await first(), 'a reply the school reads counts');
+});
