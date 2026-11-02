@@ -22,6 +22,7 @@ import type {
 } from './plans.dto';
 import { ADDON_MODULES, isSchoolModule, SCHOOL_MODULES } from './school-modules';
 import type { PlatformModule } from './platform-permission';
+import { holdingAt, offeredModules, readProductChanges } from './product-holdings';
 
 /** The platform's permission cell for schools and plans (0129). */
 export const TENANTS_MODULE = 'platform_tenants' satisfies PlatformModule;
@@ -30,9 +31,9 @@ const PLAN_ENTITY = 'plan';
 const CHANGE_ENTITY = 'tenant_plan_change';
 
 /** How far ahead a plan change may be scheduled. A typo in the year is refused, not scheduled. */
-const HORIZON_DAYS = 366;
+export const HORIZON_DAYS = 366;
 /** A request takes a moment to arrive; "now" typed a second ago is not the past. */
-const GRACE_MS = 60_000;
+export const GRACE_MS = 60_000;
 
 const MRR_BASIS =
   'Plan list prices for a year - enrolled students x the yearly price, or a monthly price x 12 - summed over ' +
@@ -247,13 +248,17 @@ export class PlansService {
       );
       const yearly = (p: PlanRow | undefined, schoolId: string): number =>
         !p ? 0 : p.price_basis === 'per_student_year' ? (students.get(schoolId) ?? 0) * Number(p.per_student_year_paise) : Number(p.monthly_paise) * 12;
+      // A school that holds products is gated by them, not its plan (0235).
+      const productChanges = await readProductChanges(client);
+      const now = new Date();
       const items: TenantRow[] = roster.map((school) => {
         const current = inForce.get(school.id);
         const plan = current ? byId.get(current.plan_id) : undefined;
         const scheduled = next.get(school.id);
         const scheduledPlan = scheduled ? byId.get(scheduled.plan_id) : undefined;
+        const offered = offeredModules(holdingAt(productChanges, school.id, now), plan ? plan.modules : null);
         const open = SCHOOL_MODULES.filter(
-          (m) => reachable(school.modules_enabled, m) && (!plan || plan.modules.includes(m)),
+          (m) => reachable(school.modules_enabled, m) && (!offered || offered.includes(m)),
         );
         return {
           id: school.id,
@@ -345,8 +350,12 @@ export class PlansService {
           throw new ConflictException(`The school is already on ${plan.name} at that moment.`);
         }
 
+        // A school gated by products at that moment is not gated by its plan
+        // (0235): moving the plan closes nothing it can reach.
+        const byProducts = holdingAt(await readProductChanges(client, schoolId), schoolId, at).byProducts;
         const closed = SCHOOL_MODULES.filter(
           (m) =>
+            !byProducts &&
             reachable(school.modules_enabled, m) &&
             (!before || before.modules.includes(m)) &&
             !plan.modules.includes(m),
@@ -449,7 +458,7 @@ const LATEST_OF_ALL = `
     FROM tenant_plan_change c
    ORDER BY c.school_id, c.effective_from DESC`;
 
-async function readRoster(client: PoolClient): Promise<RosterRow[]> {
+export async function readRoster(client: PoolClient): Promise<RosterRow[]> {
   const { rows } = await client.query<RosterRow>('SELECT * FROM app_platform_school_roster()');
   return rows;
 }
@@ -459,7 +468,7 @@ async function readPlanRows(client: PoolClient): Promise<PlanRow[]> {
   return rows;
 }
 
-async function platformBranch(client: PoolClient): Promise<string> {
+export async function platformBranch(client: PoolClient): Promise<string> {
   const { rows } = await client.query<{ id: string }>(
     'SELECT id FROM branch WHERE tenant_id = app_current_tenant_id() ORDER BY created_at, id LIMIT 1',
   );
@@ -468,7 +477,7 @@ async function platformBranch(client: PoolClient): Promise<string> {
   return branch.id;
 }
 
-async function holdsData(client: PoolClient, schoolId: string, module: string): Promise<boolean> {
+export async function holdsData(client: PoolClient, schoolId: string, module: string): Promise<boolean> {
   const { rows } = await client.query<{ held: boolean }>('SELECT app_school_holds_data($1, $2) AS held', [
     schoolId,
     module,
@@ -479,7 +488,7 @@ async function holdsData(client: PoolClient, schoolId: string, module: string): 
 // ------------------------------------------------------------------- helpers
 
 /** The school's own switch: NULL is every module. */
-const reachable = (enabled: string[] | null, module: string): boolean => enabled === null || enabled.includes(module);
+export const reachable = (enabled: string[] | null, module: string): boolean => enabled === null || enabled.includes(module);
 
 function cleanModules(modules: readonly string[]): string[] {
   const addons = modules.filter((m) => (ADDON_MODULES as readonly string[]).includes(m));
@@ -509,7 +518,7 @@ function cleanModules(modules: readonly string[]): string[] {
  * was rejected: the gate is a yes/no on the module and a half-open module
  * would need every route to know which of its verbs are reads.
  */
-function refuseUnlessAcknowledged(withData: readonly string[], acknowledged: readonly string[] | undefined): void {
+export function refuseUnlessAcknowledged(withData: readonly string[], acknowledged: readonly string[] | undefined): void {
   const missing = withData.filter((m) => !(acknowledged ?? []).includes(m));
   if (missing.length === 0) return;
   throw new ConflictException({
@@ -613,7 +622,7 @@ function mrr(
   };
 }
 
-function caller(): { userId: string; label: string } {
+export function caller(): { userId: string; label: string } {
   const context = currentContext();
   if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
   return { userId: context.userId, label: `${context.actorLabel ?? 'An operator'} (platform)` };

@@ -4963,6 +4963,49 @@
         },
         "type": "object"
       },
+      "ChangeProduct": {
+        "properties": {
+          "acknowledgeClosedModules": {
+            "description": "Modules this change closes while the school still holds data in them. Refused (409) until every one is named here. The data is kept either way.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "effectiveFrom": {
+            "description": "When it takes effect. Omitted means now. Not in the past, and within a year.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "held": {
+            "description": "true: the school starts holding the product; false: it stops.",
+            "type": "boolean"
+          },
+          "productKey": {
+            "enum": [
+              "school_erp",
+              "lms",
+              "transport",
+              "marketplace",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why. Kept in the audit trail.",
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "productKey",
+          "held",
+          "reason"
+        ],
+        "type": "object"
+      },
       "ChargeResult": {
         "properties": {
           "charged": {
@@ -18147,6 +18190,29 @@
         ],
         "type": "object"
       },
+      "HeldProduct": {
+        "properties": {
+          "key": {
+            "enum": [
+              "school_erp",
+              "lms",
+              "transport",
+              "marketplace",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "since"
+        ],
+        "type": "object"
+      },
       "HideDoubtDto": {
         "properties": {
           "reason": {
@@ -28139,6 +28205,178 @@
         ],
         "type": "object"
       },
+      "Product": {
+        "properties": {
+          "key": {
+            "enum": [
+              "school_erp",
+              "lms",
+              "transport",
+              "marketplace",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "modules": {
+            "description": "The school modules the product includes. Fixed in code (ADR-0026).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "monthlyPaise": {
+            "description": "Students x the price, in paise per month.",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "perStudentMonthPaise": {
+            "description": "Per enrolled student per month, in paise. Null: not priced yet, counted at nothing.",
+            "nullable": true,
+            "type": "number"
+          },
+          "schools": {
+            "description": "Schools holding the product today.",
+            "type": "number"
+          },
+          "students": {
+            "description": "Enrolled students in those schools.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "modules",
+          "perStudentMonthPaise",
+          "schools",
+          "students",
+          "monthlyPaise"
+        ],
+        "type": "object"
+      },
+      "ProductChange": {
+        "properties": {
+          "closedModules": {
+            "description": "Modules this change closed.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "closedModulesWithData": {
+            "description": "Closed modules the school holds data in; kept, unreachable.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "openedModules": {
+            "description": "Modules this change opened.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "productKey": {
+            "enum": [
+              "school_erp",
+              "lms",
+              "transport",
+              "marketplace",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "productKey",
+          "held",
+          "effectiveFrom",
+          "openedModules",
+          "closedModules",
+          "closedModulesWithData"
+        ],
+        "type": "object"
+      },
+      "ProductMrr": {
+        "properties": {
+          "basis": {
+            "description": "What this figure is: product list prices. It is not billing - no invoices, discounts, tax or collections.",
+            "type": "string"
+          },
+          "currentAnnualPaise": {
+            "description": "The same figure x 12.",
+            "type": "number"
+          },
+          "currentPaise": {
+            "description": "The sum over every school of students x the price of each product it holds, in paise.",
+            "type": "number"
+          },
+          "schoolsWithProducts": {
+            "description": "Schools holding at least one product.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "currentPaise",
+          "currentAnnualPaise",
+          "schoolsWithProducts",
+          "basis"
+        ],
+        "type": "object"
+      },
+      "ProductOverview": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            },
+            "type": "array"
+          },
+          "mrr": {
+            "$ref": "#/components/schemas/ProductMrr"
+          },
+          "schools": {
+            "items": {
+              "$ref": "#/components/schemas/SchoolProducts"
+            },
+            "type": "array"
+          },
+          "sharedModules": {
+            "description": "Modules every product brings with it: the roster, roles and support (ADR-0026).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "schools",
+          "sharedModules",
+          "mrr"
+        ],
+        "type": "object"
+      },
       "ProgressPacket": {
         "properties": {
           "clientTs": {
@@ -31490,6 +31728,33 @@
         ],
         "type": "object"
       },
+      "ScheduledProductChange": {
+        "properties": {
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "key": {
+            "enum": [
+              "school_erp",
+              "lms",
+              "transport",
+              "marketplace",
+              "careers"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "held",
+          "effectiveFrom"
+        ],
+        "type": "object"
+      },
       "ScheduledSwitch": {
         "properties": {
           "effectiveFrom": {
@@ -32068,6 +32333,52 @@
         "required": [
           "academicYear",
           "campuses"
+        ],
+        "type": "object"
+      },
+      "SchoolProducts": {
+        "properties": {
+          "byProducts": {
+            "description": "Whether the school is gated by products. False: no product change in force, so its plan decides.",
+            "type": "boolean"
+          },
+          "held": {
+            "description": "Products held now.",
+            "items": {
+              "$ref": "#/components/schemas/HeldProduct"
+            },
+            "type": "array"
+          },
+          "monthlyPaise": {
+            "description": "What its products list at a month, in paise.",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scheduled": {
+            "description": "Product changes still to come, earliest first.",
+            "items": {
+              "$ref": "#/components/schemas/ScheduledProductChange"
+            },
+            "type": "array"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "students": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "schoolId",
+          "name",
+          "held",
+          "scheduled",
+          "byProducts",
+          "students",
+          "monthlyPaise"
         ],
         "type": "object"
       },
@@ -33150,6 +33461,21 @@
         },
         "required": [
           "minimumBuild"
+        ],
+        "type": "object"
+      },
+      "SetProductPrice": {
+        "properties": {
+          "perStudentMonthPaise": {
+            "description": "The LIST price per enrolled student per month, in paise. Not an invoice: no discount or tax.",
+            "example": 4000,
+            "maximum": 10000000000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "perStudentMonthPaise"
         ],
         "type": "object"
       },
@@ -63643,6 +63969,96 @@
         ]
       }
     },
+    "/v1/platform/products": {
+      "get": {
+        "description": "The MRR is students x list prices and says so. It is not billing.",
+        "operationId": "listProducts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOverview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The five products, their prices, which school holds which, and the MRR by product",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/products/{key}/price": {
+      "put": {
+        "operationId": "setProductPrice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "enum": [
+                "school_erp",
+                "lms",
+                "transport",
+                "marketplace",
+                "careers"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProductPrice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_tenants."
+          },
+          "404": {
+            "description": "No such product."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set a product's per-student monthly list price",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/renewals": {
       "get": {
         "description": "from and to are days in India; 30 days back to 90 ahead when left out.",
@@ -65849,6 +66265,65 @@
           }
         ],
         "summary": "Put a school on a plan, from now or from a date",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{id}/products": {
+      "post": {
+        "description": "Audited in the platform trail. Insert-only; a future date is scheduled and the gate reads it when the moment arrives. Once a school holds products it is gated by them, not by its plan.",
+        "operationId": "changeSchoolProduct",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeProduct"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductChange"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_tenants."
+          },
+          "404": {
+            "description": "No such school."
+          },
+          "409": {
+            "description": "Already holds (or does not hold) it at that moment, the moment is taken, or the change closes a module the school holds data in (code closes_modules_with_data) and was not acknowledged."
+          },
+          "422": {
+            "description": "A time in the past or beyond a year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A school starts or stops holding a product, from now or from a date",
         "tags": [
           "platform"
         ]

@@ -731,6 +731,39 @@ test('the plan gate reads a school its own plan, and nobody another school’s',
   });
 });
 
+test('a school that holds products is gated by them, read by the owner for that school alone (0235)', async () => {
+  await platform();
+  await trying(app, P.id, async (db) => {
+    const hold = (schoolId, product) =>
+      db.query(
+        `INSERT INTO tenant_product_change
+           (tenant_id, branch_id, school_id, product_key, held, effective_from, reason, assigned_by, assigned_by_label)
+         VALUES ($1, $2, $3, $4, true, now() - interval '1 minute', 'Signed up', $5, 'Ops')`,
+        [P.id, P.branch, schoolId, product, randomUUID()],
+      );
+    await hold(A.id, 'transport');
+    await assert.rejects(
+      db.query('SAVEPOINT s').then(() => hold(P.id, 'lms')),
+      /A product is assigned to a school, not to a tenant of kind platform/,
+    );
+    await db.query('ROLLBACK TO SAVEPOINT s');
+
+    const gate = (as, of) =>
+      db
+        .query("SELECT set_config('app.tenant_id', $1, true)", [as])
+        .then(() => db.query("SELECT app_tenant_plan_modules($1) AS modules, app_tenant_has_module($1, 'attendance') AS att", [of]))
+        .then((r) => r.rows[0]);
+    // A's own: its product and the shared roster, not its plan any more.
+    assert.deepEqual(await gate(A.id, A.id), {
+      modules: ['roles_audit', 'student_records', 'support', 'transport'],
+      att: false,
+    });
+    // B, holding none, is still on its plan; and B cannot read A's.
+    assert.deepEqual((await gate(B.id, B.id)).modules, ['student_records']);
+    assert.equal((await gate(B.id, A.id)).modules, null);
+  });
+});
+
 test('the operator’s roster lists every school to the platform, and nothing to anybody else', async () => {
   await platform();
   const roster = (as) =>
