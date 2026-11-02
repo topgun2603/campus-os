@@ -21482,6 +21482,10 @@
       },
       "Mrr": {
         "properties": {
+          "afterScheduledAnnualPaise": {
+            "description": "The annual figure if every scheduled change lands.",
+            "type": "number"
+          },
           "afterScheduledPaise": {
             "description": "The same sum if every scheduled change lands.",
             "type": "number"
@@ -21495,6 +21499,10 @@
               "$ref": "#/components/schemas/PlanMrr"
             },
             "type": "array"
+          },
+          "currentAnnualPaise": {
+            "description": "Annual recurring revenue, in paise: per student per year, enrolled students x the yearly price; per school per month, the price x 12. Exact, not the monthly figure rounded and multiplied.",
+            "type": "number"
           },
           "currentPaise": {
             "description": "The sum of the list price of the plan each school is on today, in paise.",
@@ -21511,6 +21519,8 @@
         "required": [
           "currentPaise",
           "afterScheduledPaise",
+          "currentAnnualPaise",
+          "afterScheduledAnnualPaise",
           "schoolsOnPlan",
           "schoolsWithoutPlan",
           "byPlan",
@@ -25019,6 +25029,10 @@
       },
       "PlanMrr": {
         "properties": {
+          "annualPaise": {
+            "description": "The same for a year: enrolled students x the yearly price, or the monthly price x 12.",
+            "type": "number"
+          },
           "key": {
             "type": "string"
           },
@@ -25042,7 +25056,8 @@
           "key",
           "name",
           "schools",
-          "paise"
+          "paise",
+          "annualPaise"
         ],
         "type": "object"
       },

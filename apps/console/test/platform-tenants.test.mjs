@@ -157,6 +157,8 @@ const overview = (over = {}) => ({
   ],
   mrr: {
     currentPaise: 3_000_000,
+    currentAnnualPaise: 36_000_000,
+    afterScheduledAnnualPaise: 38_400_000,
     afterScheduledPaise: 3_200_000,
     schoolsOnPlan: 2,
     schoolsWithoutPlan: 1,
@@ -260,8 +262,10 @@ test('error then retry; and offline says offline', async () => {
 
 test('ready: MRR with its basis, each school with plan and modules, scheduled changes, and the plans', async () => {
   const m = await mount(fake().source);
-  assert.match(m.q('[data-part="mrr-now"]').textContent, /₹30,000/);
-  assert.match(m.q('[data-part="mrr-after"]').textContent, /₹32,000/);
+  // A year, not a month: plans are sold per student per year.
+  assert.match(m.q('[data-part="mrr-now"]').textContent, /₹3,60,000/);
+  assert.match(m.q('[data-part="mrr-after"]').textContent, /₹3,84,000/);
+  assert.match(m.q('[data-part="mrr"]').textContent, /Annual recurring revenue/);
   assert.match(m.q('[data-part="mrr-basis"]').textContent, /not billing/);
   assert.match(m.q('[data-part="mrr-counts"]').textContent, /1 school with no plan, counted at nothing/);
   assert.equal(m.all('[data-tenant]').length, 3);

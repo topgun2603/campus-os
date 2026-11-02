@@ -296,6 +296,8 @@ test('a school on the full plan reaches everything it did before; MRR is the pla
   assert.equal(row.plan.key, 'full');
   assert.equal(row.modules.length, SCHOOL_MODULES.length);
   assert.equal(overview.mrr.currentPaise, 1_500_000);
+  // A year exactly: a per-school-month price x 12 (owner, 2026-11-01: ARR, not MRR).
+  assert.equal(overview.mrr.currentAnnualPaise, 18_000_000);
   assert.equal(overview.mrr.schoolsOnPlan, 1);
   assert.equal(overview.mrr.schoolsWithoutPlan, 1);
   assert.match(overview.mrr.basis, /not billing/);

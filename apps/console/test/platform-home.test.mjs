@@ -59,7 +59,7 @@ const states = [
 ];
 const overview = {
   items: [{ id: 'b', plan: { id: 'p' } }, { id: 'a', plan: null }, { id: 'c', plan: null }, { id: 'd', plan: null }],
-  mrr: { currentPaise: 1_234_500, afterScheduledPaise: 0, schoolsOnPlan: 1, schoolsWithoutPlan: 3, byPlan: [], basis: '' },
+  mrr: { currentPaise: 1_234_500, currentAnnualPaise: 14_814_000, afterScheduledPaise: 0, afterScheduledAnnualPaise: 0, schoolsOnPlan: 1, schoolsWithoutPlan: 3, byPlan: [], basis: '' },
 };
 
 test('alerts: suspended first, then trials ending or over without a plan, then no plan and tickets', () => {
@@ -95,7 +95,8 @@ test('the page: revenue, the four tiles, and a failed read leaves its tile empty
   await settle();
   const q = (s) => container.querySelector(s);
   assert.match(q('[data-part="home-band"]').textContent, /Good to see you, Priya/);
-  assert.match(q('[data-part="home-mrr"]').textContent, /₹12,345/);
+  assert.match(q('[data-part="home-mrr"]').textContent, /₹1,48,140/);
+  assert.match(q('[data-part="home-mrr"]').textContent, /Annual recurring revenue/);
   assert.match(q('[data-part="tile-schools"] [data-part="value"]').textContent, /^4$/);
   assert.match(q('[data-part="tile-new"] [data-part="value"]').textContent, /^2$/);
   assert.equal(q('[data-part="tile-support"] [data-part="value"]').textContent, '-');

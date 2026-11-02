@@ -345,7 +345,8 @@ function Overview({ overview, plans, t }: { overview: TenantOverview; plans: Pla
   const ordered = [...plans].sort((a, b) => listPrice(a) - listPrice(b));
   const toneOf = (planId: string) =>
     PLAN_TONES[Math.max(0, ordered.findIndex((p) => p.id === planId)) % PLAN_TONES.length] ?? PLAN_TONES[0]!;
-  const largest = Math.max(1, ...mrr.byPlan.map((b) => b.paise));
+  // A year, not a month: plans are sold per student per year (owner, 2026-11-01: ARR, not MRR).
+  const largest = Math.max(1, ...mrr.byPlan.map((b) => b.annualPaise));
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3" data-part="overview">
       <section
@@ -360,7 +361,7 @@ function Overview({ overview, plans, t }: { overview: TenantOverview; plans: Pla
             <span className="text-meta uppercase tracking-wider text-white/60">{t.platformTenants.mrrNow}</span>
             <span className="flex items-baseline gap-1.5">
               <span className="text-[40px] font-extrabold leading-none tabular-nums" data-part="mrr-now">
-                {rupees(mrr.currentPaise)}
+                {rupees(mrr.currentAnnualPaise)}
               </span>
               <span className="text-body text-white/70">{t.platformTenants.perMonthShort}</span>
             </span>
@@ -368,7 +369,7 @@ function Overview({ overview, plans, t }: { overview: TenantOverview; plans: Pla
           <span className="flex flex-col gap-1">
             <span className="text-meta text-white/60">{t.platformTenants.mrrAfter}</span>
             <span className="text-[20px] font-bold tabular-nums" data-part="mrr-after">
-              {rupees(mrr.afterScheduledPaise)}
+              {rupees(mrr.afterScheduledAnnualPaise)}
             </span>
           </span>
         </span>
@@ -385,10 +386,10 @@ function Overview({ overview, plans, t }: { overview: TenantOverview; plans: Pla
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/15">
                     <span
                       className={cn('block h-full rounded-full bg-gradient-to-r', toneOf(b.planId))}
-                      style={{ width: `${Math.max(4, (b.paise / largest) * 100)}%` }}
+                      style={{ width: `${Math.max(4, (b.annualPaise / largest) * 100)}%` }}
                     />
                   </span>
-                  <span className="w-24 text-right tabular-nums text-white/85">{rupees(b.paise)}</span>
+                  <span className="w-24 text-right tabular-nums text-white/85">{rupees(b.annualPaise)}</span>
                 </span>
               ))
           )}

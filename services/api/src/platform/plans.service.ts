@@ -35,8 +35,8 @@ const HORIZON_DAYS = 366;
 const GRACE_MS = 60_000;
 
 const MRR_BASIS =
-  'Plan list prices per month, summed over the plan each school is on. It is not billing: ' +
-  'no invoices, discounts, tax, trials or collections are included.';
+  'Plan list prices for a year - enrolled students x the yearly price, or a monthly price x 12 - summed over ' +
+  'the plan each school is on. It is not billing: no invoices, discounts, tax, trials or collections are included.';
 
 interface PlanRow {
   id: string;
@@ -546,7 +546,17 @@ function mrr(
     }
     return Number(p.monthly_paise);
   };
+  // And a year, exactly: plans are sold per student per year (owner, 2026-11-01: "ARR is correct, not MRR").
+  const annual = (planId: string, schoolId: string): number => {
+    const p = byId.get(planId);
+    if (!p) return 0;
+    if (p.price_basis === 'per_student_year') return (students.get(schoolId) ?? 0) * Number(p.per_student_year_paise);
+    return Number(p.monthly_paise) * 12;
+  };
   const per = new Map<string, number>();
+  const perAnnual = new Map<string, number>();
+  let currentAnnual = 0;
+  let afterAnnual = 0;
   const perPaise = new Map<string, number>();
   let current = 0;
   let after = 0;
@@ -559,13 +569,21 @@ function mrr(
       current += paid;
       per.set(now.plan_id, (per.get(now.plan_id) ?? 0) + 1);
       perPaise.set(now.plan_id, (perPaise.get(now.plan_id) ?? 0) + paid);
+      const year = annual(now.plan_id, school.id);
+      currentAnnual += year;
+      perAnnual.set(now.plan_id, (perAnnual.get(now.plan_id) ?? 0) + year);
     }
     const last = latest.get(school.id);
-    if (last) after += monthly(last.plan_id, school.id);
+    if (last) {
+      after += monthly(last.plan_id, school.id);
+      afterAnnual += annual(last.plan_id, school.id);
+    }
   }
   return {
     currentPaise: current,
     afterScheduledPaise: after,
+    currentAnnualPaise: currentAnnual,
+    afterScheduledAnnualPaise: afterAnnual,
     schoolsOnPlan: onPlan,
     schoolsWithoutPlan: roster.length - onPlan,
     byPlan: plans
@@ -576,6 +594,7 @@ function mrr(
         name: p.name,
         schools: per.get(p.id) ?? 0,
         paise: perPaise.get(p.id) ?? 0,
+        annualPaise: perAnnual.get(p.id) ?? 0,
       })),
     basis: MRR_BASIS,
   };

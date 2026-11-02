@@ -165,7 +165,8 @@ function Home({
   const decided = u ? u.totals.accepted + u.totals.rejected : 0;
   const alerts = homeAlerts(loaded, t, now);
   const newest = [...states].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
-  const mrr = loaded.overview?.mrr.currentPaise ?? 0;
+  // Annual: plans are sold per student per year.
+  const mrr = loaded.overview?.mrr.currentAnnualPaise ?? 0;
 
   const tiles: { label: string; value: string; sub: string; icon: IconName; tone: string; part: string; go?: string }[] = [
     {

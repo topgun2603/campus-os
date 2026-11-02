@@ -238,6 +238,8 @@ export class PlanMrr {
   @ApiProperty() name!: string;
   @ApiProperty() schools!: number;
   @ApiProperty({ description: 'Schools x list price, in paise per month.' }) paise!: number;
+  @ApiProperty({ description: 'The same for a year: enrolled students x the yearly price, or the monthly price x 12.' })
+  annualPaise!: number;
 }
 
 export class Mrr {
@@ -245,6 +247,14 @@ export class Mrr {
   currentPaise!: number;
   @ApiProperty({ description: 'The same sum if every scheduled change lands.' })
   afterScheduledPaise!: number;
+  @ApiProperty({
+    description:
+      'Annual recurring revenue, in paise: per student per year, enrolled students x the yearly price; ' +
+      'per school per month, the price x 12. Exact, not the monthly figure rounded and multiplied.',
+  })
+  currentAnnualPaise!: number;
+  @ApiProperty({ description: 'The annual figure if every scheduled change lands.' })
+  afterScheduledAnnualPaise!: number;
   @ApiProperty() schoolsOnPlan!: number;
   @ApiProperty({ description: 'Schools with no plan on file: counted at nothing, not guessed.' })
   schoolsWithoutPlan!: number;
