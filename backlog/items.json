@@ -5723,6 +5723,17 @@
       "notes": "Owner, 2026-11-02 ('build all 9'). Counted from what was actually sent: sms_message (sent or delivered, in SMS segments - 160 characters, 70 with any non-Latin letter, 153/67 per part when longer) and notification rows on WhatsApp that were sent; failures counted apart; push is free and shown for context. A plan gains a monthly allowance and a per-message overage price for each (null allowance = unlimited), set on this screen and audited. The allowance is prorated to the range shown (allowance x days / 30). app_platform_message_usage(from, to), counts only, platform only."
     },
     {
+      "id": "S4-PLT-31",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "Find a person across schools: by exact phone or email, with a stated reason, answered with the minimum - which school, which kind of account, its state - and audited on both sides",
+      "deps": [
+        "S4-PLT-14"
+      ],
+      "notes": "Owner, 2026-11-02 ('build all 9'): support's first question is 'which school is this number in?'. Exact match only, never a partial or a name search, so it cannot be used to browse. The answer is the minimum DPDP allows for the purpose: school, account kind (parent with N children, staff, pupil login, other), roles, status, last sign-in, and the name masked to a first name and initial. A reason of a sentence is required; the search is audited in the platform with the term masked, and in every school it found someone in. app_platform_find_person(phone, email), platform only, at most 25 rows."
+    },
+    {
       "id": "S4-WEB-46",
       "slice": 4,
       "area": "WEB",

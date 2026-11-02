@@ -498,3 +498,21 @@ test('message usage: texts in billed segments, WhatsApp and push sent, failures 
   assert.deepEqual(row, { sms: 3, sms_segments: 5, sms_failed: 1, whatsapp: 1, whatsapp_failed: 1, push: 1 });
   assert.deepEqual(await asTenant(id, "SELECT * FROM app_platform_message_usage(now() - interval '1 day', now())"), []);
 });
+
+// ------------------------------------------------------- find a person (S4-PLT-31)
+
+test('find a person: an exact phone or email across schools, for the platform only, never a partial', async () => {
+  const platform = await platformWithBranch();
+  const one = await school('Finder One');
+  const two = await school('Finder Two');
+  const phone = `+9198${String(Date.now()).slice(-8)}`;
+  for (const id of [one, two]) {
+    await db.query("INSERT INTO app_user (tenant_id, full_name, phone, email) VALUES ($1, 'Priya Iyer', $2, $3)", [id, phone, `priya-${id}@example.in`]);
+  }
+  const byPhone = await asTenant(platform.id, 'SELECT school FROM app_platform_find_person($1, NULL)', [phone]);
+  assert.deepEqual(byPhone.map((r) => r.school).sort(), ['Finder One', 'Finder Two']);
+  const byEmail = await asTenant(platform.id, 'SELECT school FROM app_platform_find_person(NULL, $1)', [`PRIYA-${one}@Example.IN`]);
+  assert.deepEqual(byEmail.map((r) => r.school), ['Finder One'], 'email matched without regard to case');
+  assert.deepEqual(await asTenant(platform.id, 'SELECT * FROM app_platform_find_person($1, NULL)', [phone.slice(0, -2)]), [], 'never part of a number');
+  assert.deepEqual(await asTenant(one, 'SELECT * FROM app_platform_find_person($1, NULL)', [phone]), [], 'a school learns nothing');
+});

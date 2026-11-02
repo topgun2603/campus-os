@@ -103,6 +103,7 @@ import { RenewalsScreen, apiRenewalsSource } from '../platform/RenewalsScreen.js
 import { RolloverScreen, apiRolloverSource } from '../platform/RolloverScreen.js';
 import { ImportCentreScreen, apiImportSource } from '../platform/ImportCentreScreen.js';
 import { MessagesScreen, apiMessagesSource } from '../platform/MessagesScreen.js';
+import { FindPersonScreen, apiFindSource } from '../platform/FindPersonScreen.js';
 import { DataRequestsScreen, apiPlatformRequestsSource, apiSchoolRequestsSource } from '../platform/DataRequestsScreen.js';
 import { authedFetch } from '../auth/session.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
@@ -1215,6 +1216,18 @@ const messageUsageRoute = createRoute({
   ),
 });
 
+// Which school holds this phone or email (S4-PLT-31).
+const findSource = apiFindSource(api);
+const findPersonRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/find',
+  component: () => (
+    <Gated path="/platform/find">
+      <FindPersonScreen source={findSource} />
+    </Gated>
+  ),
+});
+
 // Parents' DPDP data requests (S4-PLT-20): the platform watches, the school answers.
 const platformRequestsSource = apiPlatformRequestsSource(api);
 const schoolRequestsSource = apiSchoolRequestsSource(api);
@@ -1525,6 +1538,7 @@ export const routeTree = rootRoute.addChildren([
   billingRoute,
   flagsRoute,
   platformRequestsRoute,
+  findPersonRoute,
   messageUsageRoute,
   importCentreRoute,
   rolloverRoute,

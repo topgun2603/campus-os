@@ -537,6 +537,16 @@ const PATHS = {
     </>
   ),
 
+  /* A person with a magnifier: who this number belongs to, and where. */
+  findPerson: (
+    <>
+      <circle cx="9.6" cy="8" r="3.2" />
+      <path d="M3.6 19.4c.6-3.4 3-5.4 6-5.4 1.2 0 2.3.3 3.2.8" />
+      <circle cx="16.6" cy="15.6" r="2.6" />
+      <path d="m18.5 17.5 2.1 2.1" />
+    </>
+  ),
+
   /* A shield with a keyhole: a person's data, asked about under the law. */
   privacy: (
     <>

@@ -2656,6 +2656,30 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** Find a person across schools (S4-PLT-31). */
+  findPerson: {
+    title: string;
+    lead: string;
+    termPlaceholder: string;
+    reasonPlaceholder: string;
+    find: string;
+    finding: string;
+    rules: string;
+    badTerm: string;
+    needReason: string;
+    found: (n: number, searched: string) => string;
+    none: string;
+    kinds: Record<'staff' | 'pupil' | 'other', string>;
+    parentOf: (n: number) => string;
+    noRoles: string;
+    status: (s: string) => string;
+    lastSignIn: (when: string) => string;
+    neverSignedIn: string;
+    audited: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4785,6 +4809,7 @@ const en: Strings = {
       Billing: 'Billing',
       'Feature flags': 'Feature flags',
       'Data requests': 'Data requests',
+      'Find a person': 'Find a person',
       'Message usage': 'Message usage',
       'Import centre': 'Import centre',
       'Year rollover': 'Year rollover',
@@ -7481,6 +7506,29 @@ const en: Strings = {
     offline: 'You are offline. Nothing was sent.',
     module: 'platform tenants',
   },
+  findPerson: {
+    title: 'Find a person',
+    lead: 'Which school is this number in? Search one exact phone number or email, say why, and see which schools hold an account with it and what kind.',
+    termPlaceholder: 'Phone number or email',
+    reasonPlaceholder: 'Why, e.g. "Ticket 418: parent cannot see fees"',
+    find: 'Find',
+    finding: 'Finding...',
+    rules: 'Exact matches only - never part of a number or a name - and the name comes back masked. Every search is recorded, in the platform and in each school it found someone in.',
+    badTerm: 'Enter a whole phone number (10 digits, or with +country code) or an email address.',
+    needReason: 'Say why, in a sentence.',
+    found: (n, searched) => (n === 0 ? `Nobody with ${searched}` : `${n} account${n === 1 ? '' : 's'} with ${searched}`),
+    none: 'No school holds an account with that number or email.',
+    kinds: { staff: 'Staff', pupil: 'Pupil login', other: 'Other' },
+    parentOf: (n) => `Parent of ${n} child${n === 1 ? '' : 'ren'}`,
+    noRoles: 'No role',
+    status: (s) => (s === 'active' ? 'Active' : s === 'disabled' ? 'Disabled' : s),
+    lastSignIn: (when) => `Last signed in ${when}`,
+    neverSignedIn: 'Has never signed in',
+    audited: 'This search is in the audit trail with your name and reason.',
+    failed: 'The search did not go through.',
+    offline: 'You are offline. Nothing was searched.',
+    module: 'platform tenants',
+  },
   planModules: {
     selectedCount: (n, of) => `${n} of ${of} modules`,
     groupCount: (n, of) => `${n}/${of}`,
@@ -9837,6 +9885,7 @@ const hi: Strings = {
       Billing: 'बिलिंग',
       'Feature flags': 'फ़ीचर फ़्लैग',
       'Data requests': 'डेटा अनुरोध',
+      'Find a person': 'व्यक्ति खोजें',
       'Message usage': 'संदेश उपयोग',
       'Import centre': 'आयात केंद्र',
       'Year rollover': 'वर्ष परिवर्तन',
@@ -12540,6 +12589,29 @@ const hi: Strings = {
     checkAgain: 'फिर जाँचें',
     failed: 'संदेश उपयोग पढ़ा नहीं जा सका।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'platform tenants',
+  },
+  findPerson: {
+    title: 'व्यक्ति खोजें',
+    lead: 'यह नंबर किस स्कूल में है? एक सटीक फ़ोन नंबर या ईमेल खोजें, कारण बताएँ, और देखें किन स्कूलों में इसका खाता है और किस प्रकार का।',
+    termPlaceholder: 'फ़ोन नंबर या ईमेल',
+    reasonPlaceholder: 'क्यों, जैसे "टिकट 418: अभिभावक शुल्क नहीं देख पा रहे"',
+    find: 'खोजें',
+    finding: 'खोज रहे हैं...',
+    rules: 'केवल सटीक मिलान - नंबर या नाम का हिस्सा कभी नहीं - और नाम छिपा हुआ आता है। हर खोज प्लेटफ़ॉर्म में और हर उस स्कूल में दर्ज होती है जहाँ कोई मिला।',
+    badTerm: 'पूरा फ़ोन नंबर (10 अंक, या +देश कोड के साथ) या ईमेल पता लिखें।',
+    needReason: 'एक वाक्य में कारण बताएँ।',
+    found: (n, searched) => (n === 0 ? `${searched} वाला कोई नहीं` : `${searched} वाले ${n} खाते`),
+    none: 'किसी स्कूल में इस नंबर या ईमेल का खाता नहीं है।',
+    kinds: { staff: 'स्टाफ़', pupil: 'विद्यार्थी लॉगिन', other: 'अन्य' },
+    parentOf: (n) => `${n} बच्चों के अभिभावक`,
+    noRoles: 'कोई भूमिका नहीं',
+    status: (s) => (s === 'active' ? 'सक्रिय' : s === 'disabled' ? 'अक्षम' : s),
+    lastSignIn: (when) => `आखिरी साइन इन ${when}`,
+    neverSignedIn: 'कभी साइन इन नहीं किया',
+    audited: 'यह खोज आपके नाम और कारण के साथ ऑडिट ट्रेल में है।',
+    failed: 'खोज नहीं हो सकी।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं खोजा गया।',
     module: 'platform tenants',
   },
   planModules: {

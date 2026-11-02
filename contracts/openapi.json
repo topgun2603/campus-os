@@ -16691,6 +16691,27 @@
         ],
         "type": "object"
       },
+      "FindPerson": {
+        "properties": {
+          "email": {
+            "example": "parent@example.in",
+            "type": "string"
+          },
+          "phone": {
+            "description": "A phone number; Indian when it has no country code.",
+            "example": "98765 00011",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why: a ticket, a call. Recorded with the search.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "FirebaseSignInDto": {
         "properties": {
           "idToken": {
@@ -25832,6 +25853,75 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "PersonMatch": {
+        "properties": {
+          "children": {
+            "description": "Children linked, for a parent.",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "parent",
+              "staff",
+              "pupil",
+              "other"
+            ],
+            "type": "string"
+          },
+          "lastSignInAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "First name and the initial of the rest; never the full name.",
+            "type": "string"
+          },
+          "roles": {
+            "type": "string"
+          },
+          "school": {
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "school",
+          "name",
+          "kind",
+          "children",
+          "roles",
+          "status",
+          "lastSignInAt"
+        ],
+        "type": "object"
+      },
+      "PersonSearch": {
+        "properties": {
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/PersonMatch"
+            },
+            "type": "array"
+          },
+          "searched": {
+            "description": "What was searched for, masked.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "searched",
+          "matches"
         ],
         "type": "object"
       },
@@ -62465,6 +62555,50 @@
           }
         ],
         "summary": "Each school's setup checklist, from its own data, and who is stuck at which step",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/people/find": {
+      "post": {
+        "description": "A POST so the number is never in a URL or an access log. The name comes back masked.",
+        "operationId": "findPerson",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindPerson"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonSearch"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No phone or email, one that is not one, or no reason."
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Which schools hold an account with this exact phone or email, and what kind - with a reason, audited on both sides",
         "tags": [
           "platform"
         ]
