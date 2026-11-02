@@ -310,6 +310,10 @@ export function HistoryPanel({
   const start = data ? Date.parse(data.from) : 0;
   const total = data ? Math.max(1, Date.parse(data.to) - start) : 1;
   const anything = data?.checks.some((c) => c.segments.length > 0) ?? false;
+  const firstSeen = data
+    ? Math.min(...data.checks.flatMap((c) => c.segments.map((seg) => Date.parse(seg.from))), Number.POSITIVE_INFINITY)
+    : Number.POSITIVE_INFINITY;
+  const lateStart = data && Number.isFinite(firstSeen) && firstSeen - start > 60_000 ? new Date(firstSeen).toISOString() : null;
 
   return (
     <section className={card} data-part="history">
@@ -400,6 +404,11 @@ export function HistoryPanel({
               </li>
             ))}
           </ul>
+          {lateStart ? (
+            <p className="m-0 text-meta text-muted-foreground" data-part="recorded-since">
+              {s.recordedSince(moment(lateStart, locale))}
+            </p>
+          ) : null}
           <footer className="flex flex-wrap items-center justify-between gap-3 text-meta text-muted-foreground">
             <span>{moment(data.from, locale)}</span>
             <span className="flex flex-wrap items-center gap-3" data-part="legend">

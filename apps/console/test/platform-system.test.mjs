@@ -280,6 +280,7 @@ test('health: the alert, the API minutes, the database, a failing job and stuck 
   assert.match(m.q('[data-history="database"] [data-part="uptime"]').textContent, /97\.50% up/);
   assert.deepEqual([...m.container.querySelectorAll('[data-history="database"] [data-state]')].map((e) => e.getAttribute('data-state')), ['ok', 'down']);
   assert.match(m.q('[data-history="ai"] [data-part="uptime"]').textContent, /No data/);
+  assert.equal(m.q('[data-part="recorded-since"]'), null, 'recorded from the start of the range');
   await m.unmount();
 });
 

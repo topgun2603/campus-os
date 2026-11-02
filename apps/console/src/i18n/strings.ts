@@ -2281,6 +2281,7 @@ export interface Strings {
     segmentTip: (state: string, from: string, to: string, detail: string) => string;
     historyFailed: string;
     historyEmpty: string;
+    recordedSince: (when: string) => string;
     failed: string;
     offline: string;
     module: string;
@@ -6836,7 +6837,7 @@ const en: Strings = {
     every: (text) => `Every ${text}`,
     lastRun: (ago) => `Last ran ${ago} ago`,
     neverRan: 'Has not run yet',
-    runsFailures: (runs, failures) => `${runs} runs, ${failures} failed`,
+    runsFailures: (runs, failures) => `${runs === 1 ? '1 run' : `${runs} runs`}, ${failures} failed`,
     jobState: { ok: 'On time', warn: 'Last run failed', down: 'Late' },
     noJobs: 'No background job runs in this server.',
     workTitle: 'Stuck work',
@@ -6856,6 +6857,7 @@ const en: Strings = {
     segmentTip: (state, from, to, detail) => `${state}, ${from} to ${to}. ${detail}`,
     historyFailed: 'The history could not be read.',
     historyEmpty: 'Nothing recorded in this range yet.',
+    recordedSince: (when) => `Recording began ${when}; the grey before it is time before the platform was looking.`,
     failed: 'The status could not be read.',
     offline: 'You are offline. The status will load when you are back.',
     module: 'platform tenants',
@@ -11668,6 +11670,7 @@ const hi: Strings = {
     segmentTip: (state, from, to, detail) => `${state}, ${from} से ${to} तक। ${detail}`,
     historyFailed: 'इतिहास पढ़ा नहीं जा सका।',
     historyEmpty: 'इस अवधि में अभी कुछ दर्ज नहीं।',
+    recordedSince: (when) => `रिकॉर्डिंग ${when} को शुरू हुई; उससे पहले का धूसर भाग वह समय है जब प्लेटफ़ॉर्म देख नहीं रहा था।`,
     failed: 'स्थिति पढ़ी नहीं जा सकी।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर स्थिति लोड होगी।',
     module: 'platform tenants',
