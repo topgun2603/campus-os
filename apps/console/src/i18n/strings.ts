@@ -333,6 +333,72 @@ export interface ProductSalesStrings {
   emptyAction: string;
 }
 
+/** A school's plug-in modules as tiles: the operator's and the school's own (S4-PLT-09). */
+export interface ModuleTilesStrings {
+  title: (school: string) => string;
+  lead: string;
+  open: string;
+  close: string;
+  module: string;
+  names: Record<'administrative' | 'academics' | 'examinations' | 'accounts' | 'library' | 'inventory' | 'hostel' | 'events' | 'sports' | 'communication' | 'learning' | 'transport' | 'store' | 'careers', string>;
+  states: Record<'included' | 'on' | 'off' | 'not_held' | 'coming', string>;
+  modulesCount: (n: number) => string;
+  perStudent: string;
+  monthly: string;
+  studentsLabel: string;
+  onPlanNote: string;
+  inBase: string;
+  notPriced: string;
+  priceAdd: (amount: string) => string;
+  needs: (names: string) => string;
+  needsWhenFees: (names: string) => string;
+  neededBy: (names: string) => string;
+  scheduledOn: (day: string) => string;
+  scheduledOff: (day: string) => string;
+  switchOn: string;
+  switchOff: string;
+  switchTitleOn: (module: string, school: string) => string;
+  switchTitleOff: (module: string, school: string) => string;
+  switchLeadOn: string;
+  switchLeadOff: string;
+  priceNow: string;
+  priceAfterLabel: string;
+  perStudentMonth: string;
+  fromLabel: string;
+  fromHint: string;
+  reasonLabel: string;
+  closesNote: string;
+  switchedOn: (module: string) => string;
+  switchedOff: (module: string) => string;
+  neededByRefusal: (needing: string, module: string) => string;
+  needsRefusal: (module: string, missing: string) => string;
+  problems: { start: string; reason: string };
+  working: string;
+  cancel: string;
+  mayNotWrite: string;
+  offlineAction: string;
+  failed: string;
+  offline: string;
+  loadFailed: string;
+  emptyWhat: string;
+  emptyAction: string;
+  myTitle: string;
+  myLead: string;
+  statOn: string;
+  statOff: string;
+  statOffNote: string;
+  statComing: string;
+  coreNote: string;
+  optionalNote: string;
+  ask: string;
+  askTitle: (module: string) => string;
+  askLead: string;
+  noteLabel: string;
+  sendAsk: string;
+  asked: (module: string, ticket: number) => string;
+  mayNotAsk: string;
+}
+
 export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -1104,6 +1170,8 @@ export interface Strings {
   payouts: CreatorPayoutsStrings;
   /** Selling products to a school (S4-PLT-07). */
   productSales: ProductSalesStrings;
+  /** A school's modules as tiles (S4-PLT-09). */
+  moduleTiles: ModuleTilesStrings;
   brands: BrandsStrings;
   /** Reviews and doubts, moderated by the platform (S4-WEB-23). */
   community: CommunityModerationStrings;
@@ -5131,6 +5199,7 @@ const en: Strings = {
       Onboarding: 'Onboarding',
       'App versions': 'App versions',
       Campuses: 'Campuses',
+      Modules: 'Modules',
       'System health': 'System health',
     },
   },
@@ -6028,6 +6097,74 @@ const en: Strings = {
     saveFailed: 'That did not go through. Nothing was saved; try again.',
     emptyWhat: 'No white-label brands yet',
     emptyAction: 'Create the first brand',
+  },
+  moduleTiles: {
+    title: (school) => `${school}'s modules`,
+    lead: 'Core modules come with the product. Switch an optional one on or off from a date; nothing is deleted when it is off.',
+    open: 'Modules',
+    close: 'Close',
+    module: 'Schools and plans (platform)',
+    names: {
+      administrative: 'Administrative', academics: 'Academics', examinations: 'Examinations', accounts: 'Accounts',
+      library: 'Library', inventory: 'Inventory', hostel: 'Hostel', events: 'Events', sports: 'Sports',
+      communication: 'Communication', learning: 'Learning', transport: 'Transport', store: 'Store', careers: 'Careers',
+    },
+    states: { included: 'Included', on: 'On', off: 'Off', not_held: 'Product not held', coming: 'Coming soon' },
+    modulesCount: (n) => (n === 1 ? '1 module' : `${n} modules`),
+    perStudent: 'Per student a month',
+    monthly: 'A month',
+    studentsLabel: 'Students',
+    onPlanNote: 'This school is on a plan, not on products: its plan decides its modules. Give it a product to switch modules.',
+    inBase: 'In the product price',
+    notPriced: 'Optional, not priced yet',
+    priceAdd: (amount) => `+${amount} per student a month`,
+    needs: (names) => `Needs ${names}`,
+    needsWhenFees: (names) => `Needs ${names} when fees are collected through us`,
+    neededBy: (names) => `Needed by ${names}`,
+    scheduledOn: (day) => `Switches on ${day}`,
+    scheduledOff: (day) => `Switches off ${day}`,
+    switchOn: 'Switch on',
+    switchOff: 'Switch off',
+    switchTitleOn: (module, school) => `Switch ${module} on for ${school}`,
+    switchTitleOff: (module, school) => `Switch ${module} off for ${school}`,
+    switchLeadOn: 'The school reaches it from the date you choose, as far as its roles allow.',
+    switchLeadOff: 'It is hidden and closed from the date you choose. Nothing is deleted; it all comes back when switched on.',
+    priceNow: 'Now',
+    priceAfterLabel: 'After',
+    perStudentMonth: 'per student a month',
+    fromLabel: 'From',
+    fromHint: 'Leave empty for now. Within a year.',
+    reasonLabel: 'Why',
+    closesNote: 'The data is kept and comes back when the module is switched on. Confirm to go ahead.',
+    switchedOn: (module) => `${module} is switched on.`,
+    switchedOff: (module) => `${module} is switched off.`,
+    neededByRefusal: (needing, module) => `${module} is needed by ${needing}. Switch ${needing} off first.`,
+    needsRefusal: (module, missing) => `${module} needs ${missing}. Switch that on first.`,
+    problems: { start: 'Pick a time from now on, or leave it empty for now.', reason: 'Say why, in a few words.' },
+    working: 'Saving…',
+    cancel: 'Cancel',
+    mayNotWrite: 'You can read modules but not switch them.',
+    offlineAction: 'You are offline. Nothing was changed.',
+    failed: 'That did not go through. Nothing was changed.',
+    offline: 'You are offline, so the modules could not be loaded.',
+    loadFailed: 'The modules could not be loaded.',
+    emptyWhat: 'No modules to show.',
+    emptyAction: 'Try again in a moment.',
+    myTitle: 'Modules',
+    myLead: 'What your school has, and what it can ask for. Switching a module off hides it; nothing is deleted.',
+    statOn: 'Modules on',
+    statOff: 'You can ask for',
+    statOffNote: 'Ask and we will get back to you',
+    statComing: 'Coming soon',
+    coreNote: 'Comes with your product.',
+    optionalNote: 'Optional: priced per student.',
+    ask: 'Ask for this module',
+    askTitle: (module) => `Ask for ${module}`,
+    askLead: 'This goes to our team as a support ticket. We will reply there with the price and a start date.',
+    noteLabel: 'Anything we should know (optional)',
+    sendAsk: 'Send the request',
+    asked: (module, ticket) => `Asked for ${module}. Your ticket is #${ticket}.`,
+    mayNotAsk: 'Only someone who can raise support tickets can ask for a module.',
   },
   productSales: {
     title: 'Products',
@@ -10553,6 +10690,7 @@ const hi: Strings = {
       Onboarding: 'ऑनबोर्डिंग',
       'App versions': 'ऐप संस्करण',
       Campuses: 'कैंपस',
+      Modules: 'मॉड्यूल',
       'System health': 'सिस्टम स्वास्थ्य',
     },
   },
@@ -11449,6 +11587,74 @@ const hi: Strings = {
     saveFailed: 'यह नहीं हो सका। कुछ नहीं सहेजा गया; फिर कोशिश करें।',
     emptyWhat: 'अभी कोई व्हाइट-लेबल ब्रांड नहीं',
     emptyAction: 'पहला ब्रांड बनाएँ',
+  },
+  moduleTiles: {
+    title: (school) => `${school} के मॉड्यूल`,
+    lead: 'मुख्य मॉड्यूल उत्पाद के साथ आते हैं। वैकल्पिक मॉड्यूल किसी तारीख से चालू या बंद करें; बंद होने पर कुछ मिटाया नहीं जाता।',
+    open: 'मॉड्यूल',
+    close: 'बंद करें',
+    module: 'स्कूल और प्लान (प्लेटफ़ॉर्म)',
+    names: {
+      administrative: 'प्रशासन', academics: 'शैक्षणिक', examinations: 'परीक्षाएँ', accounts: 'लेखा',
+      library: 'पुस्तकालय', inventory: 'इन्वेंटरी', hostel: 'छात्रावास', events: 'कार्यक्रम', sports: 'खेल',
+      communication: 'संचार', learning: 'लर्निंग', transport: 'परिवहन', store: 'स्टोर', careers: 'करियर',
+    },
+    states: { included: 'शामिल', on: 'चालू', off: 'बंद', not_held: 'उत्पाद नहीं लिया', coming: 'जल्द आ रहा है' },
+    modulesCount: (n) => `${n} मॉड्यूल`,
+    perStudent: 'प्रति विद्यार्थी प्रति माह',
+    monthly: 'प्रति माह',
+    studentsLabel: 'विद्यार्थी',
+    onPlanNote: 'यह स्कूल प्लान पर है, उत्पादों पर नहीं: इसके मॉड्यूल प्लान तय करता है। मॉड्यूल बदलने के लिए इसे कोई उत्पाद दें।',
+    inBase: 'उत्पाद की कीमत में शामिल',
+    notPriced: 'वैकल्पिक, अभी कीमत तय नहीं',
+    priceAdd: (amount) => `+${amount} प्रति विद्यार्थी प्रति माह`,
+    needs: (names) => `${names} ज़रूरी है`,
+    needsWhenFees: (names) => `फ़ीस हमारे ज़रिए ली जाए तो ${names} ज़रूरी है`,
+    neededBy: (names) => `${names} को इसकी ज़रूरत है`,
+    scheduledOn: (day) => `${day} को चालू होगा`,
+    scheduledOff: (day) => `${day} को बंद होगा`,
+    switchOn: 'चालू करें',
+    switchOff: 'बंद करें',
+    switchTitleOn: (module, school) => `${school} के लिए ${module} चालू करें`,
+    switchTitleOff: (module, school) => `${school} के लिए ${module} बंद करें`,
+    switchLeadOn: 'चुनी तारीख से स्कूल इस तक पहुँचता है, जितना उसकी भूमिकाएँ अनुमति दें।',
+    switchLeadOff: 'चुनी तारीख से यह छिपा और बंद रहेगा। कुछ मिटाया नहीं जाता; चालू करने पर सब लौट आता है।',
+    priceNow: 'अभी',
+    priceAfterLabel: 'बाद में',
+    perStudentMonth: 'प्रति विद्यार्थी प्रति माह',
+    fromLabel: 'कब से',
+    fromHint: 'अभी के लिए खाली छोड़ें। एक वर्ष के भीतर।',
+    reasonLabel: 'क्यों',
+    closesNote: 'डेटा रखा जाता है और मॉड्यूल चालू होने पर लौट आता है। आगे बढ़ने के लिए पुष्टि करें।',
+    switchedOn: (module) => `${module} चालू किया गया।`,
+    switchedOff: (module) => `${module} बंद किया गया।`,
+    neededByRefusal: (needing, module) => `${needing} को ${module} की ज़रूरत है। पहले उसे बंद करें।`,
+    needsRefusal: (module, missing) => `${module} के लिए ${missing} ज़रूरी है। पहले उसे चालू करें।`,
+    problems: { start: 'अभी या आगे का समय चुनें, या अभी के लिए खाली छोड़ें।', reason: 'कुछ शब्दों में कारण बताएँ।' },
+    working: 'सहेजा जा रहा है…',
+    cancel: 'रद्द करें',
+    mayNotWrite: 'आप मॉड्यूल देख सकते हैं, बदल नहीं सकते।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ नहीं बदला।',
+    failed: 'यह नहीं हो सका। कुछ नहीं बदला।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए मॉड्यूल लोड नहीं हो सके।',
+    loadFailed: 'मॉड्यूल लोड नहीं हो सके।',
+    emptyWhat: 'दिखाने के लिए कोई मॉड्यूल नहीं।',
+    emptyAction: 'थोड़ी देर में फिर कोशिश करें।',
+    myTitle: 'मॉड्यूल',
+    myLead: 'आपके स्कूल के पास क्या है, और वह क्या माँग सकता है। बंद मॉड्यूल छिपता है; कुछ मिटाया नहीं जाता।',
+    statOn: 'चालू मॉड्यूल',
+    statOff: 'आप माँग सकते हैं',
+    statOffNote: 'माँगें, हम जवाब देंगे',
+    statComing: 'जल्द आ रहे हैं',
+    coreNote: 'आपके उत्पाद के साथ आता है।',
+    optionalNote: 'वैकल्पिक: प्रति विद्यार्थी कीमत।',
+    ask: 'यह मॉड्यूल माँगें',
+    askTitle: (module) => `${module} माँगें`,
+    askLead: 'यह हमारी टीम को सपोर्ट टिकट के रूप में जाता है। हम वहीं कीमत और शुरू होने की तारीख बताएँगे।',
+    noteLabel: 'कुछ और बताना हो (वैकल्पिक)',
+    sendAsk: 'अनुरोध भेजें',
+    asked: (module, ticket) => `${module} माँगा गया। आपका टिकट #${ticket} है।`,
+    mayNotAsk: 'मॉड्यूल वही माँग सकता है जो सपोर्ट टिकट बना सकता है।',
   },
   productSales: {
     title: 'उत्पाद',

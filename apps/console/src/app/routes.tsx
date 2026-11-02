@@ -14,6 +14,8 @@ import { OpsScreen } from '../platform/OpsScreen.js';
 import { PlatformTenantsScreen } from '../platform/PlatformTenantsScreen.js';
 import { apiPlansSource } from '../platform/plans.source.js';
 import { apiProductsSource } from '../platform/products.source.js';
+import { apiMyModulesSource, apiPlatformModulesSource } from '../platform/modules.source.js';
+import { ModulesScreen } from '../settings/ModulesScreen.js';
 import { apiImpersonationSource } from '../platform/impersonation.source.js';
 import { apiPlatformSource } from '../platform/platform.source.js';
 import { DisputesScreen } from '../platform/DisputesScreen.js';
@@ -783,6 +785,18 @@ const campusesRoute = createRoute({
   component: Campuses,
 });
 
+/** The school's own modules, read-only, and asking for one (S4-PLT-09): `support`. */
+const myModulesSource = apiMyModulesSource(api);
+const myModulesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/modules',
+  component: () => (
+    <Gated path="/settings/modules">
+      <ModulesScreen source={myModulesSource} />
+    </Gated>
+  ),
+});
+
 const gstRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings/gst',
@@ -1020,6 +1034,8 @@ const disputesRoute = createRoute({
 const plansSource = apiPlansSource(api);
 // Products sold to schools, on the same page (S4-PLT-07).
 const productsSource = apiProductsSource(api);
+// A school's modules as tiles, from the same page (S4-PLT-09).
+const platformModulesSource = apiPlatformModulesSource(api);
 // Acting as one user of a school, from the same screen (S4-PLT-03).
 const actingSource = apiImpersonationSource(api);
 
@@ -1031,6 +1047,7 @@ function Tenants() {
       section="schools"
       source={plansSource}
       products={productsSource}
+      modules={platformModulesSource}
       schools={schoolsSource}
       onViewSchool={(schoolId) => void navigate({ to: '/platform/schools/$schoolId', params: { schoolId } })}
       acting={actingSource}
@@ -1610,6 +1627,7 @@ export const routeTree = rootRoute.addChildren([
   playerRoute,
   gstRoute,
   campusesRoute,
+  myModulesRoute,
   claudeAddonRoute,
   platformAddonRoute,
   claudeUsageRoute,

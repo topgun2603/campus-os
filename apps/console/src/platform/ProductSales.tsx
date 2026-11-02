@@ -11,6 +11,11 @@ import { isOffline } from '../lms/LibraryPanel.js';
 import { day, rupees } from './PlatformTenantsScreen.js';
 import { ProductsError } from './products.source.js';
 import type { ChangeProduct, Product, ProductKey, ProductOverview, ProductsSource, SchoolProducts } from './products.source.js';
+import { PRODUCT_TONES } from './product-tones.js';
+import { SchoolModulesPanel } from './ModuleTiles.js';
+import type { PlatformModulesSource } from './modules.source.js';
+
+export { PRODUCT_TONES };
 
 /**
  * Selling products to a school (S4-PLT-07, on S4-API-37; ADR-0026).
@@ -27,25 +32,21 @@ import type { ChangeProduct, Product, ProductKey, ProductOverview, ProductsSourc
  */
 export interface ProductSalesProps {
   source: ProductsSource;
+  /** A school's modules as tiles (S4-PLT-09). Absent, no Modules button. */
+  modules?: PlatformModulesSource;
 }
 
-export const PRODUCT_TONES: Record<ProductKey, { band: string; chip: string; icon: Parameters<typeof Icon>[0]['name'] }> = {
-  school_erp: { band: 'from-[#2563EB] via-[#1D4ED8] to-[#1E3A8A]', chip: 'bg-[#DBEAFE] text-[#1E40AF]', icon: 'school' },
-  lms: { band: 'from-[#9333EA] via-[#7E22CE] to-[#4C1D95]', chip: 'bg-[#F3E8FF] text-[#6B21A8]', icon: 'learning' },
-  transport: { band: 'from-[#F59E0B] via-[#EA580C] to-[#9A3412]', chip: 'bg-[#FEF3C7] text-[#92400E]', icon: 'transport' },
-  marketplace: { band: 'from-[#10B981] via-[#059669] to-[#065F46]', chip: 'bg-[#D1FAE5] text-[#065F46]', icon: 'brands' },
-  careers: { band: 'from-[#F43F5E] via-[#E11D48] to-[#881337]', chip: 'bg-[#FFE4E6] text-[#9F1239]', icon: 'alumni' },
-};
 
 type Pending = { school: SchoolProducts; product: ProductKey; held: boolean };
 
-export function ProductSalesPanel({ source }: ProductSalesProps) {
+export function ProductSalesPanel({ source, modules }: ProductSalesProps) {
   const t = useStrings();
   const { user } = useTenant();
   const [loaded, setLoaded] = useState<ProductOverview | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [tilesFor, setTilesFor] = useState<SchoolProducts | null>(null);
   const token = useRef(0);
 
   const load = useCallback(() => {
@@ -103,7 +104,30 @@ export function ProductSalesPanel({ source }: ProductSalesProps) {
               overview={loaded}
               t={t}
               onPick={(school, product, held) => setPending({ school, product, held })}
+              {...(modules ? { onModules: (school: SchoolProducts) => setTilesFor(school) } : {})}
             />
+            <AnimatePresence initial={false}>
+              {tilesFor && modules ? (
+                <motion.div
+                  key={`tiles-${tilesFor.schoolId}`}
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <SchoolModulesPanel
+                    schoolId={tilesFor.schoolId}
+                    schoolName={tilesFor.name}
+                    source={modules}
+                    onClose={() => {
+                      setTilesFor(null);
+                      load();
+                    }}
+                  />
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
             <AnimatePresence initial={false}>
               {pending ? (
                 <motion.div
@@ -336,10 +360,12 @@ function Schools({
   overview,
   t,
   onPick,
+  onModules,
 }: {
   overview: ProductOverview;
   t: Strings;
   onPick: (school: SchoolProducts, product: ProductKey, held: boolean) => void;
+  onModules?: (school: SchoolProducts) => void;
 }) {
   const locale = useLanguage()?.locale ?? 'en';
   return (
@@ -363,11 +389,18 @@ function Schools({
                   {school.held.length > 0 ? ` · ${t.productSales.monthlyOf(rupees(school.monthlyPaise))}` : ''}
                 </span>
               </span>
-              {school.byProducts ? null : (
-                <Badge tone="pending" data-part="on-plan">
-                  {t.productSales.onPlan}
-                </Badge>
-              )}
+              <span className="flex items-center gap-2">
+                {school.byProducts ? null : (
+                  <Badge tone="pending" data-part="on-plan">
+                    {t.productSales.onPlan}
+                  </Badge>
+                )}
+                {onModules ? (
+                  <Button size="xs" variant="secondary" data-part="open-modules" onClick={() => onModules(school)}>
+                    {t.moduleTiles.open}
+                  </Button>
+                ) : null}
+              </span>
             </span>
             <span className="flex flex-wrap gap-2">
               {overview.items.map((p) => {

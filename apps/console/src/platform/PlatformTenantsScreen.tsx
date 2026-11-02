@@ -18,6 +18,7 @@ import type { ActingAsSession, ImpersonationSource, StartActingAs } from './impe
 import { DateTimeInput } from '../ui/index.js';
 import { ProductSalesPanel } from './ProductSales.js';
 import type { ProductsSource } from './products.source.js';
+import type { PlatformModulesSource } from './modules.source.js';
 
 /**
  * Schools, plans and MRR (S4-PLT-01, on S4-API-07).
@@ -51,6 +52,8 @@ export interface PlatformTenantsScreenProps {
   onViewSchool?: (id: string) => void;
   /** Selling products to schools (S4-PLT-07). Absent, the schools page shows plans alone. */
   products?: ProductsSource;
+  /** A school's modules as tiles (S4-PLT-09). */
+  modules?: PlatformModulesSource;
 }
 
 interface Loaded {
@@ -67,6 +70,7 @@ export function PlatformTenantsScreen({
   schools,
   onViewSchool,
   products,
+  modules,
 }: PlatformTenantsScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
@@ -265,7 +269,7 @@ export function PlatformTenantsScreen({
                 </motion.div>
               ) : null}
             </AnimatePresence>
-            {products ? <ProductSalesPanel source={products} /> : null}
+            {products ? <ProductSalesPanel source={products} {...(modules ? { modules } : {})} /> : null}
             </>
             ) : (
             <>

@@ -348,6 +348,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings', hue: 'blue' },
       /* Every campus of the school (owner, 2026-11-02). */
       { label: 'Campuses', to: '/settings/campuses', module: 'roles_audit', icon: 'campus', hue: 'teal' },
+      /* The school's own modules, and asking for one (S4-PLT-09): asking is a support ticket. */
+      { label: 'Modules', to: '/settings/modules', module: 'support', icon: 'plug', hue: 'purple' },
     ],
   },
   {
