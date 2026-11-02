@@ -29,27 +29,23 @@ writing it down.
 
 ## Rules that do not bend
 
-1. **Never commit to `main`.** Every change goes through a branch and a PR.
-   `node scripts/backlog.mjs start <ID>` names the branch correctly.
-2. **The PR body's last line is `Item: <ID>`.** Squash merge turns the PR body
-   into the commit message, and that trailer is the only record that the item
-   shipped. No trailer, and `status` will keep reporting it as not started.
+1. **No pull requests: work lands on `main` directly.** The owner's standing
+   instruction (2026-10-28, repeated 2026-11-02 after a session ignored it). An
+   item is built on a branch named by `node scripts/backlog.mjs start <ID>`,
+   squashed to one commit on top of the latest `origin/main`, and pushed with
+   `git push origin HEAD:main`. Never `gh pr create`; never `--no-verify` or
+   `--force`. If the push is refused because main moved, fetch, rebase, push.
+2. **The commit message carries `Item: <ID>` on its own line.** That trailer
+   is the only record that the item shipped: `status` reads it from main's
+   history. A `Co-Authored-By` line after it is fine. After pushing, check
+   `git log origin/main -1 --format=%B | grep -x "Item: <ID>"`.
+3. **One item per commit.** If the work grows past the item's scope, stop and
+   add a new item to `backlog/items.json` rather than widening the change.
 
-   That holds only while the repository's squash setting is "pull request
-   title and description" (`squash_merge_commit_message: PR_BODY`). It was
-   once "commit messages", and #271-#277 merged with no trailer until META-84
-   noticed. After a merge, `git log main -1 --format=%B | tail -1` should
-   print the trailer; if it does not, record the item in a META PR's body.
-3. **One item per PR.** If the work grows past the item's scope, stop and add a
-   new item to `backlog/items.json` rather than widening the branch.
-
-   A newly found item is registered **in the same PR that builds it**: add it to
-   `backlog/items.json`, re-render `BACKLOG.md`, then `start` it. The
-   traceability check reads the PR's own registry, so it passes. A separate
-   `META` PR is for changing the plan without building anything - parking,
-   unparking, re-scoping, or registering work nobody is starting yet. Splitting
-   registration from the fix cost a full CI cycle per bug and bought nothing:
-   the item and its first commit land together either way.
+   A newly found item is registered **in the same commit that builds it**: add
+   it to `backlog/items.json`, re-render `BACKLOG.md`, then `start` it. A
+   `META-<n>` commit is for changing the plan without building anything -
+   parking, unparking, re-scoping, or registering work nobody is starting yet.
 4. **Never use `--no-verify` or `--admin` to bypass a failing check.** The
    checks exist because nobody else is looking.
 
