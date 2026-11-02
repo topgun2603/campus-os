@@ -14,6 +14,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { MAX_MONTHLY_PAISE } from './plans.dto';
+import { PLUG_IN_MODULE_KEYS, type PlugInModuleKey } from './plug-in-modules';
 import { PRODUCT_KEYS, type ProductKey } from './products';
 
 export class SetProductPrice {
@@ -136,4 +137,47 @@ export class ProductOverview {
   })
   sharedModules!: string[];
   @ApiProperty({ type: ProductMrr }) mrr!: ProductMrr;
+}
+
+// ------------------------------------------------- the plug-in modules (S4-API-41)
+
+export class ModuleNeedDto {
+  @ApiProperty({ enum: PLUG_IN_MODULE_KEYS }) module!: PlugInModuleKey;
+  @ApiPropertyOptional({
+    enum: ['fees_collected_through_us'],
+    description: 'Only under this condition. Absent: always.',
+  })
+  when?: 'fees_collected_through_us';
+  @ApiProperty() why!: string;
+}
+
+export class PlugInModuleDto {
+  @ApiProperty({ enum: PLUG_IN_MODULE_KEYS }) key!: PlugInModuleKey;
+  @ApiProperty() name!: string;
+  @ApiProperty({ enum: PRODUCT_KEYS, description: 'The product that owns it, and whose price covers it.' })
+  product!: ProductKey;
+  @ApiProperty({ description: 'Comes with the product and is not switched off inside it.' }) core!: boolean;
+  @ApiProperty({ description: 'Comes with every product, not only its own.' }) everyProduct!: boolean;
+  @ApiProperty({ type: [String], description: 'The permission module keys (role_grant cells) it is today.' })
+  permissionKeys!: string[];
+  @ApiProperty({ type: [String], description: 'Keys the design gives it that do not exist yet.' })
+  plannedKeys!: string[];
+  @ApiProperty({ type: [ModuleNeedDto] }) needs!: ModuleNeedDto[];
+  @ApiProperty({
+    enum: PLUG_IN_MODULE_KEYS,
+    isArray: true,
+    description: 'Modules that need this one, under the conditions they name.',
+  })
+  neededBy!: PlugInModuleKey[];
+}
+
+export class ProductRef {
+  @ApiProperty({ enum: PRODUCT_KEYS }) key!: ProductKey;
+  @ApiProperty() name!: string;
+}
+
+export class ModuleCatalogue {
+  @ApiProperty({ type: [PlugInModuleDto], description: 'The fourteen plug-in modules (ADR-0029).' })
+  items!: PlugInModuleDto[];
+  @ApiProperty({ type: [ProductRef] }) products!: ProductRef[];
 }

@@ -22519,6 +22519,66 @@
         ],
         "type": "object"
       },
+      "ModuleCatalogue": {
+        "properties": {
+          "items": {
+            "description": "The fourteen plug-in modules (ADR-0029).",
+            "items": {
+              "$ref": "#/components/schemas/PlugInModuleDto"
+            },
+            "type": "array"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductRef"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "products"
+        ],
+        "type": "object"
+      },
+      "ModuleNeedDto": {
+        "properties": {
+          "module": {
+            "enum": [
+              "administrative",
+              "academics",
+              "examinations",
+              "accounts",
+              "library",
+              "inventory",
+              "hostel",
+              "events",
+              "sports",
+              "communication",
+              "learning",
+              "transport",
+              "store",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "when": {
+            "description": "Only under this condition. Absent: always.",
+            "enum": [
+              "fees_collected_through_us"
+            ],
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "module",
+          "why"
+        ],
+        "type": "object"
+      },
       "Money": {
         "properties": {
           "display": {
@@ -27385,6 +27445,106 @@
         ],
         "type": "object"
       },
+      "PlugInModuleDto": {
+        "properties": {
+          "core": {
+            "description": "Comes with the product and is not switched off inside it.",
+            "type": "boolean"
+          },
+          "everyProduct": {
+            "description": "Comes with every product, not only its own.",
+            "type": "boolean"
+          },
+          "key": {
+            "enum": [
+              "administrative",
+              "academics",
+              "examinations",
+              "accounts",
+              "library",
+              "inventory",
+              "hostel",
+              "events",
+              "sports",
+              "communication",
+              "learning",
+              "transport",
+              "store",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "neededBy": {
+            "description": "Modules that need this one, under the conditions they name.",
+            "items": {
+              "enum": [
+                "administrative",
+                "academics",
+                "examinations",
+                "accounts",
+                "library",
+                "inventory",
+                "hostel",
+                "events",
+                "sports",
+                "communication",
+                "learning",
+                "transport",
+                "store",
+                "careers"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "needs": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleNeedDto"
+            },
+            "type": "array"
+          },
+          "permissionKeys": {
+            "description": "The permission module keys (role_grant cells) it is today.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "plannedKeys": {
+            "description": "Keys the design gives it that do not exist yet.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "product": {
+            "description": "The product that owns it, and whose price covers it.",
+            "enum": [
+              "school_erp",
+              "lms",
+              "transport",
+              "marketplace",
+              "careers"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "product",
+          "core",
+          "everyProduct",
+          "permissionKeys",
+          "plannedKeys",
+          "needs",
+          "neededBy"
+        ],
+        "type": "object"
+      },
       "PostChatMessage": {
         "properties": {
           "attachments": {
@@ -28374,6 +28534,28 @@
           "schools",
           "sharedModules",
           "mrr"
+        ],
+        "type": "object"
+      },
+      "ProductRef": {
+        "properties": {
+          "key": {
+            "enum": [
+              "school_erp",
+              "lms",
+              "transport",
+              "marketplace",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
         ],
         "type": "object"
       },
@@ -62680,6 +62862,37 @@
           }
         ],
         "summary": "Texts and WhatsApp messages each school sent in a range, against its plan’s allowance, with the overage valued",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/modules": {
+      "get": {
+        "description": "The catalogue is code (ADR-0029); it is the same for every school.",
+        "operationId": "listPlugInModules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleCatalogue"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The fourteen plug-in modules: permission keys, product, core or optional, and what each needs",
         "tags": [
           "platform"
         ]

@@ -222,6 +222,70 @@ test('every school module belongs to exactly one product, and the database agree
   assert.deepEqual((await owner.query("SELECT app_product_modules('nothing') AS m")).rows[0].m, []);
 });
 
+test('every permission key belongs to exactly one plug-in module, inside its product, and every need exists (S4-API-41)', async () => {
+  const { PLUG_IN_MODULES, PLUG_IN_MODULE_KEYS } = await import('../dist/platform/plug-in-modules.js');
+  const { PRODUCTS } = await import('../dist/platform/products.js');
+  assert.equal(PLUG_IN_MODULES.length, 14, "the owner's thirteen and Hostel");
+  assert.deepEqual(PLUG_IN_MODULES.map((m) => m.key), [...PLUG_IN_MODULE_KEYS]);
+
+  const homes = new Map();
+  for (const m of PLUG_IN_MODULES) {
+    for (const key of m.permissionKeys) homes.set(key, [...(homes.get(key) ?? []), m.key]);
+  }
+  assert.deepEqual(
+    MATRIX_SCHOOL_MODULES.filter((k) => !homes.has(k)),
+    [],
+    'a permission key in no plug-in module: give it one in plug-in-modules.ts',
+  );
+  assert.deepEqual(
+    [...homes].filter(([, ms]) => ms.length > 1).map(([k]) => k),
+    [],
+    'a permission key in two plug-in modules',
+  );
+  assert.deepEqual([...homes.keys()].filter((k) => !MATRIX_SCHOOL_MODULES.includes(k)), [], 'not a matrix key');
+  for (const add of ADDONS) assert.ok(!homes.has(add), `${add} is an add-on, bought beside a product`);
+
+  for (const m of PLUG_IN_MODULES) {
+    for (const key of m.permissionKeys) {
+      assert.ok(PRODUCTS[m.product].modules.includes(key), `${m.key}'s ${key} is not in ${m.product}`);
+    }
+    // A planned key must not already exist (then it is a permission key) nor be planned twice.
+    for (const key of m.plannedKeys) assert.ok(!MATRIX_SCHOOL_MODULES.includes(key), `${key} exists: move it to permissionKeys`);
+    for (const need of m.needs) {
+      assert.ok(PLUG_IN_MODULE_KEYS.includes(need.module), `${m.key} needs ${need.module}, which does not exist`);
+      assert.notEqual(need.module, m.key, `${m.key} needs itself`);
+    }
+  }
+  const planned = PLUG_IN_MODULES.flatMap((m) => m.plannedKeys);
+  assert.equal(new Set(planned).size, planned.length, 'a planned key in two modules');
+
+  // Each product has a core module, so holding it always opens something.
+  for (const key of Object.keys(PRODUCTS)) {
+    assert.ok(PLUG_IN_MODULES.some((m) => m.product === key && m.core), `${key} has no core module`);
+  }
+  // The ADR-0029 dependencies, as decided.
+  const needs = (key) => PLUG_IN_MODULES.find((m) => m.key === key).needs.map((n) => n.module);
+  assert.deepEqual(needs('examinations'), ['academics']);
+  assert.deepEqual(needs('hostel'), ['accounts']);
+  assert.deepEqual(needs('store'), ['accounts']);
+});
+
+test('the catalogue is served to the platform, and to no school', async () => {
+  const served = await get('platform/modules', token.reader);
+  assert.equal(served.status, 200, JSON.stringify(served.body));
+  assert.equal(served.body.items.length, 14);
+  assert.equal(served.body.products.length, 5);
+  const accounts = served.body.items.find((m) => m.key === 'accounts');
+  assert.equal(accounts.core, false);
+  assert.deepEqual(accounts.neededBy.sort(), ['hostel', 'store']);
+  const hostel = served.body.items.find((m) => m.key === 'hostel');
+  assert.deepEqual(hostel.needs, [
+    { module: 'accounts', when: 'fees_collected_through_us', why: hostel.needs[0].why },
+  ]);
+  assert.equal((await get('platform/modules', token.greenwood)).status, 403);
+  assert.equal((await get('platform/modules', null)).status, 401);
+});
+
 // ------------------------------------------------------------- the refusals
 
 test('a school admin is refused at every product route; R reads and A writes', async () => {

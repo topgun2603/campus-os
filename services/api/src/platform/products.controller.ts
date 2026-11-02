@@ -25,12 +25,39 @@ import {
 } from '@nestjs/swagger';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
 import { TENANTS_MODULE } from './plans.service';
-import { isProductKey, PRODUCT_KEYS } from './products';
-import { ChangeProduct, Product, ProductChange, ProductOverview, SetProductPrice } from './products.dto';
+import { PLUG_IN_MODULES } from './plug-in-modules';
+import { isProductKey, PRODUCT_KEYS, PRODUCTS } from './products';
+import {
+  ChangeProduct,
+  ModuleCatalogue,
+  Product,
+  ProductChange,
+  ProductOverview,
+  SetProductPrice,
+} from './products.dto';
 import { ProductsService } from './products.service';
 
+/** The plug-in module catalogue as the console reads it, with each module's dependants worked out. */
+export function catalogue(): ModuleCatalogue {
+  return {
+    items: PLUG_IN_MODULES.map((m) => ({
+      key: m.key,
+      name: m.name,
+      product: m.product,
+      core: m.core,
+      everyProduct: m.everyProduct,
+      permissionKeys: [...m.permissionKeys],
+      plannedKeys: [...m.plannedKeys],
+      needs: m.needs.map((n) => ({ ...n })),
+      neededBy: PLUG_IN_MODULES.filter((other) => other.needs.some((n) => n.module === m.key)).map((o) => o.key),
+    })),
+    products: PRODUCT_KEYS.map((key) => ({ key, name: PRODUCTS[key].name })),
+  };
+}
+
 /**
- * The five products for the platform console (S4-API-37, ADR-0026).
+ * The five products for the platform console (S4-API-37, ADR-0026), and the
+ * fourteen plug-in modules inside them (S4-API-41, ADR-0029).
  *
  * On the same cell as plans, platform_tenants: what a school is sold is one
  * job. R reads, A writes. A school is refused whatever cells it authors,
@@ -54,6 +81,20 @@ export class ProductsController {
   @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_tenants.' })
   list(): Promise<ProductOverview> {
     return this.products.overview();
+  }
+
+  @Get('modules')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listPlugInModules',
+    summary: 'The fourteen plug-in modules: permission keys, product, core or optional, and what each needs',
+    description: 'The catalogue is code (ADR-0029); it is the same for every school.',
+  })
+  @ApiOkResponse({ type: ModuleCatalogue })
+  @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_tenants.' })
+  modules(): ModuleCatalogue {
+    return catalogue();
   }
 
   @Put('products/:key/price')
