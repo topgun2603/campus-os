@@ -89,6 +89,51 @@ export class PlatformParentsResult extends BulkGuardianResult {
   @ApiProperty({ format: 'uuid' }) visitId!: string;
 }
 
+export class PlaceClass {
+  @ApiProperty() name!: string;
+  @ApiProperty({ type: [String] }) sections!: string[];
+}
+
+export class PlaceCampus {
+  @ApiProperty() code!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ type: [PlaceClass], description: 'Classes of the newest year at this campus.' }) classes!: PlaceClass[];
+}
+
+/** A school's own names, for its template and its refusals (S4-PLT-34). */
+export class SchoolPlaces {
+  @ApiProperty({ nullable: true, type: String, description: 'The newest academic year with classes, or null when there are none.' }) academicYear!: string | null;
+  @ApiProperty({ type: [PlaceCampus] }) campuses!: PlaceCampus[];
+}
+
+/** Names that exist, said after a refusal that named one that does not. */
+export function withWhatExists(message: string, places: SchoolPlaces): string {
+  const list = (names: string[]) => (names.length > 8 ? `${names.slice(0, 8).join(', ')} and ${names.length - 8} more` : names.join(', '));
+  if (/campus/i.test(message) && /no (open )?campus|more than one campus|campus called/i.test(message)) {
+    return `${message} This school has: ${list(places.campuses.map((c) => `${c.name} (${c.code})`))}.`;
+  }
+  if (/no class called|no section|section called/i.test(message)) {
+    const classes = places.campuses.flatMap((c) => c.classes.map((k) => (k.sections.length ? `${k.name} (${k.sections.join(', ')})` : k.name)));
+    return classes.length
+      ? `${message} Classes this year: ${list(classes)}.`
+      : `${message} This school has no classes yet: leave Class and Section empty, or have the school create its classes first.`;
+  }
+  return message;
+}
+
+export function placesFrom(rows: { campus_code: string; campus_name: string; academic_year: string | null; class_name: string | null; section_name: string | null }[]): SchoolPlaces {
+  const campuses: PlaceCampus[] = [];
+  for (const r of rows) {
+    let campus = campuses.find((c) => c.code === r.campus_code);
+    if (!campus) campuses.push((campus = { code: r.campus_code, name: r.campus_name, classes: [] }));
+    if (!r.class_name) continue;
+    let klass = campus.classes.find((k) => k.name === r.class_name);
+    if (!klass) campus.classes.push((klass = { name: r.class_name, sections: [] }));
+    if (r.section_name && !klass.sections.includes(r.section_name)) klass.sections.push(r.section_name);
+  }
+  return { academicYear: rows.find((r) => r.class_name)?.academic_year ?? null, campuses };
+}
+
 export class ImportLogEntry {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) schoolId!: string;
@@ -206,6 +251,19 @@ export class ImportsService {
     });
   }
 
+  async places(schoolId: string): Promise<SchoolPlaces> {
+    const rows = await this.db.withCurrentTenant(async (client) =>
+      (
+        await client.query<{ campus_code: string; campus_name: string; academic_year: string | null; class_name: string | null; section_name: string | null }>(
+          'SELECT * FROM app_platform_school_places($1)',
+          [schoolId],
+        )
+      ).rows,
+    );
+    if (rows.length === 0) throw new NotFoundException('No such school, or it has no open campus.');
+    return placesFrom(rows);
+  }
+
   async run(schoolId: string, body: ImportBody): Promise<PlatformImportResult> {
     const op = operator();
     const rows = body.kind === 'students' ? body.students ?? [] : body.staff ?? [];
@@ -221,7 +279,12 @@ export class ImportsService {
       await this.log(schoolId, body.kind, body.fileName?.trim() ?? '', rows.length, result.created, reason, visitId, op);
       await this.endVisit(schoolId, op, visitId);
     }
-    return { committed: result.committed, created: result.created, problems: asProblems(result), visitId };
+    const problems = asProblems(result);
+    if (problems.length) {
+      const places = await this.places(schoolId);
+      for (const p of problems) p.message = withWhatExists(p.message, places);
+    }
+    return { committed: result.committed, created: result.created, problems, visitId };
   }
 
   async parents(schoolId: string, body: ParentsBody): Promise<PlatformParentsResult> {
@@ -289,6 +352,18 @@ export class ImportsController {
   @ApiForbiddenResponse({ description: 'The school is not active, or the caller may not change platform tenants.' })
   run(@Param('schoolId', ParseUUIDPipe) schoolId: string, @Body() body: ImportBody): Promise<PlatformImportResult> {
     return this.imports.run(schoolId, body);
+  }
+
+  @Get('schools/:schoolId/places')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
+  @ApiOperation({
+    operationId: 'getSchoolPlaces',
+    summary: "A school's campuses, and the classes and sections of its newest year, by name - for its import template",
+    description: 'Names only. No visit is opened: nothing about a person is read.',
+  })
+  @ApiOkResponse({ type: SchoolPlaces })
+  places(@Param('schoolId', ParseUUIDPipe) schoolId: string): Promise<SchoolPlaces> {
+    return this.imports.places(schoolId);
   }
 
   @Post('schools/:schoolId/parents-access')

@@ -2580,6 +2580,15 @@ export interface Strings {
     pickSchool: string;
     reasonPlaceholder: string;
     visitNote: string;
+    reasonLabel: string;
+    reasonShort: string;
+    guideTitle: string;
+    guideSteps: string[];
+    requiredNote: string;
+    templateFor: (school: string) => string;
+    campusesAre: string;
+    classesAre: (year: string) => string;
+    noClassesYet: string;
     step2: string;
     kinds: Record<'students' | 'staff' | 'parents', string>;
     needsWho: string;
@@ -7519,6 +7528,15 @@ const en: Strings = {
     pickSchool: 'Choose a school',
     reasonPlaceholder: 'Why the platform is doing this, e.g. "Onboarding: the admissions register they sent on 2 Nov"',
     visitNote: 'This is recorded as a platform support visit the school can see, with your name and this reason.',
+    reasonLabel: 'Why you are importing',
+    reasonShort: 'A sentence, please: at least 8 characters, e.g. a ticket number and what the school sent.',
+    guideTitle: 'Before you start',
+    guideSteps: ['Download the template for students or staff', 'Fill one row per person; columns marked * are required', 'Choose the school and say why', 'Upload the file, check it, then import'],
+    requiredNote: 'Columns marked * must be filled on every row. Campus, Class and Section must match the school\u2019s own names exactly - choose the school to see them.',
+    templateFor: (school) => `Template for ${school}`,
+    campusesAre: 'Campuses:',
+    classesAre: (year) => `Classes ${year}:`,
+    noClassesYet: 'This school has no classes yet. Leave Class and Section empty to enrol students at the campus, or have the school create its classes first.',
     step2: '2. What to bring in',
     kinds: { students: 'Students', staff: 'Staff', parents: 'Parents on the app' },
     needsWho: 'Choose the school and say why (a sentence) first.',
@@ -12711,6 +12729,15 @@ const hi: Strings = {
     pickSchool: 'स्कूल चुनें',
     reasonPlaceholder: 'प्लेटफ़ॉर्म यह क्यों कर रहा है, जैसे "ऑनबोर्डिंग: 2 नवंबर को भेजा गया प्रवेश रजिस्टर"',
     visitNote: 'यह एक प्लेटफ़ॉर्म सहायता यात्रा के रूप में दर्ज होता है जिसे स्कूल आपके नाम और इस कारण के साथ देख सकता है।',
+    reasonLabel: 'आयात का कारण',
+    reasonShort: 'एक वाक्य लिखें: कम से कम 8 अक्षर, जैसे टिकट संख्या और स्कूल ने क्या भेजा।',
+    guideTitle: 'शुरू करने से पहले',
+    guideSteps: ['विद्यार्थियों या स्टाफ़ का टेम्पलेट डाउनलोड करें', 'हर व्यक्ति की एक पंक्ति भरें; * वाले कॉलम ज़रूरी हैं', 'स्कूल चुनें और कारण बताएँ', 'फ़ाइल अपलोड करें, जाँचें, फिर आयात करें'],
+    requiredNote: '* वाले कॉलम हर पंक्ति में भरे होने चाहिए। कैंपस, कक्षा और सेक्शन स्कूल के अपने नामों से ठीक मेल खाएँ - उन्हें देखने के लिए स्कूल चुनें।',
+    templateFor: (school) => `${school} का टेम्पलेट`,
+    campusesAre: 'कैंपस:',
+    classesAre: (year) => `कक्षाएँ ${year}:`,
+    noClassesYet: 'इस स्कूल में अभी कोई कक्षा नहीं। कैंपस में विद्यार्थियों को दर्ज करने के लिए कक्षा और सेक्शन खाली छोड़ें, या पहले स्कूल से कक्षाएँ बनवाएँ।',
     step2: '2. क्या लाना है',
     kinds: { students: 'विद्यार्थी', staff: 'स्टाफ़', parents: 'ऐप पर अभिभावक' },
     needsWho: 'पहले स्कूल चुनें और कारण लिखें (एक वाक्य)।',

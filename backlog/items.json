@@ -5756,6 +5756,17 @@
       "notes": "Owner, 2026-11-02 ('build all 9'). Times are wall-clock, from the ticket's creation to the first operator message and to closing. Targets per priority (urgent, normal, low) are the platform's, editable and audited; defaults 2h/8h/24h to reply, 1/3/7 days to resolve. A school rates a closed ticket 1 to 5 with an optional comment, once, from its own Support screen - audited in its trail. app_platform_support_times(from, to), platform only."
     },
     {
+      "id": "S4-PLT-34",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "Import centre: guide and templates first, required columns marked, the template built from the school's own campuses and classes, and refusals that name what exists",
+      "deps": [
+        "S4-PLT-29"
+      ],
+      "notes": "Owner, 2026-11-02: the shipped template said 'Main Campus / Grade 6 / A', the school had 'Saibaba Colony Campus' and no classes, so its own sample row was refused - and 'before entering the comments show the sample download, the user is confused; give a mandatory hint'. A 'Before you start' card leads the page with the steps, both templates and the required columns (*); once a school is chosen the page shows its campuses and classes, warns when it has none, and its template uses them; a campus or class not found is answered with the names that exist. app_platform_school_places(school), names only, platform only."
+    },
+    {
       "id": "S4-WEB-46",
       "slice": 4,
       "area": "WEB",

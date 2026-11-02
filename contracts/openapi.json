@@ -26233,6 +26233,47 @@
         ],
         "type": "object"
       },
+      "PlaceCampus": {
+        "properties": {
+          "classes": {
+            "description": "Classes of the newest year at this campus.",
+            "items": {
+              "$ref": "#/components/schemas/PlaceClass"
+            },
+            "type": "array"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "classes"
+        ],
+        "type": "object"
+      },
+      "PlaceClass": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "sections"
+        ],
+        "type": "object"
+      },
       "Plan": {
         "properties": {
           "createdAt": {
@@ -31931,6 +31972,26 @@
           "smsOver",
           "whatsappOver",
           "overagePaise"
+        ],
+        "type": "object"
+      },
+      "SchoolPlaces": {
+        "properties": {
+          "academicYear": {
+            "description": "The newest academic year with classes, or null when there are none.",
+            "nullable": true,
+            "type": "string"
+          },
+          "campuses": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceCampus"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "academicYear",
+          "campuses"
         ],
         "type": "object"
       },
@@ -64307,6 +64368,43 @@
           }
         ],
         "summary": "Give app access to every parent on a school's admissions, as a recorded support visit",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{schoolId}/places": {
+      "get": {
+        "description": "Names only. No visit is opened: nothing about a person is read.",
+        "operationId": "getSchoolPlaces",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolPlaces"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A school's campuses, and the classes and sections of its newest year, by name - for its import template",
         "tags": [
           "platform"
         ]

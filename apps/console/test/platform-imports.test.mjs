@@ -11,7 +11,7 @@ import { act, click, failing, h, mount, settle, type, window } from './platform-
  * and the log with its range.
  */
 const { readXlsx, dayCell, guess } = await import('../dist-test/platform/sheets.js');
-const { ImportCentreScreen, ImportError, rowsFrom, STAFF_FIELDS, STUDENT_FIELDS } = await import('../dist-test/platform/ImportCentreScreen.js');
+const { ImportCentreScreen, ImportError, rowsFrom, STAFF_FIELDS, STUDENT_FIELDS, templateFor } = await import('../dist-test/platform/ImportCentreScreen.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
 
 /** A zip, the way Excel writes one, from {name: text}. */
@@ -226,3 +226,45 @@ test('Hindi has every key', () => {
   for (const key of Object.keys(en)) assert.ok(key in hi, `hi lacks ${key}`);
   for (const key of Object.keys(en.fields)) assert.notEqual(hi.fields[key], en.fields[key]);
 });
+
+// ------------------------------------------------------- S4-PLT-34
+
+const SUNRISE = { academicYear: null, campuses: [{ code: 'MAIN', name: 'Saibaba Colony Campus', classes: [] }] };
+const GREENWOOD = { academicYear: '2026-27', campuses: [{ code: 'MAIN', name: 'Anna Nagar, Main', classes: [{ name: 'Grade 6', sections: ['A', 'B'] }] }] };
+
+test('a template from the school’s own names: its campus, and its first class and section when it has one', () => {
+  assert.match(templateFor('students', SUNRISE), /\nADM-0001,Asha Menon,2014-06-12,female,Saibaba Colony Campus,,\n$/);
+  assert.match(templateFor('students', GREENWOOD), /,"Anna Nagar, Main",Grade 6,A\n$/, 'a comma in a name is quoted');
+  assert.match(templateFor('staff', SUNRISE), /01\/06\/2020,Saibaba Colony Campus,teaching/);
+  assert.match(templateFor('students'), /female,,,\n$/, 'no school yet: left for the operator');
+});
+
+test('the guide comes first, before any school or reason, with the required columns marked', async () => {
+  const m = await mount(h(ImportCentreScreen, { source: fake().source }));
+  const guide = m.q('[data-part="guide"]');
+  assert.ok(guide);
+  assert.ok(guide.compareDocumentPosition(m.q('[data-part="who"]')) & 4, 'above the school and reason');
+  assert.ok(m.q('[data-part="guide-template-students"]') && m.q('[data-part="guide-template-staff"]'));
+  assert.deepEqual(m.all('[data-part="columns-students"] [data-required]').map((e) => e.textContent), ['Admission no *', 'Name *']);
+  assert.deepEqual(m.all('[data-part="columns-staff"] [data-required]').map((e) => e.textContent), ['Employee no *', 'Name *']);
+  await type(m.q('[data-field="reason"]'), 'short');
+  assert.match(m.q('[data-part="reason-hint"]').textContent, /at least 8 characters/);
+  await m.unmount();
+});
+
+test('once a school is chosen: its campuses and classes, or a warning that it has none', async () => {
+  const { source } = fake();
+  source.places = async () => SUNRISE;
+  const m = await mount(h(ImportCentreScreen, { source, initialSchoolId: 's-1' }));
+  await settle();
+  assert.match(m.q('[data-part="places"]').textContent, /Saibaba Colony Campus \(MAIN\)/);
+  assert.match(m.q('[data-part="no-classes"]').textContent, /no classes yet.*Leave Class and Section empty/);
+  await m.unmount();
+  const g = fake().source;
+  g.places = async () => GREENWOOD;
+  const n = await mount(h(ImportCentreScreen, { source: g, initialSchoolId: 's-1' }));
+  await settle();
+  assert.match(n.q('[data-part="places"]').textContent, /Classes 2026-27: Grade 6 \(A, B\)/);
+  await n.unmount();
+});
+

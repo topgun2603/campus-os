@@ -7,6 +7,7 @@ import { useLanguage, useStrings } from '../i18n/context.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
+import { Download, FileSpreadsheet, ListChecks, Upload } from 'lucide-react';
 import type { Sheet } from '../students/csv.js';
 import { dayCell, guess, readSpreadsheet } from './sheets.js';
 
@@ -20,6 +21,7 @@ export type ImportResult = components['schemas']['PlatformImportResult'];
 export type ParentsResult = components['schemas']['PlatformParentsResult'];
 export type ImportLogEntry = components['schemas']['ImportLogEntry'];
 type ImportBody = components['schemas']['ImportBody'];
+export type SchoolPlaces = components['schemas']['SchoolPlaces'];
 
 export class ImportError extends Error {
   constructor(
@@ -35,6 +37,8 @@ export interface ImportSource {
   run(schoolId: string, body: ImportBody): Promise<ImportResult>;
   parents(schoolId: string, reason: string, sendWelcome: boolean): Promise<ParentsResult>;
   history(from: string, to: string): Promise<ImportLogEntry[]>;
+  /** The school's own campus and class names, for its template (S4-PLT-34). */
+  places?(schoolId: string): Promise<SchoolPlaces>;
 }
 
 const said = (error: unknown): string | undefined => {
@@ -59,6 +63,7 @@ export function apiImportSource(client: ApiClient): ImportSource {
     run: (schoolId, body) => call(() => client.POST('/v1/platform/schools/{schoolId}/imports', { params: { path: { schoolId } }, body })),
     parents: (schoolId, reason, sendWelcome) =>
       call(() => client.POST('/v1/platform/schools/{schoolId}/parents-access', { params: { path: { schoolId } }, body: { reason, sendWelcome } })),
+    places: (schoolId) => call(() => client.GET('/v1/platform/schools/{schoolId}/places', { params: { path: { schoolId } } })),
     history: (from, to) =>
       call(() => client.GET('/v1/platform/imports', { params: { query: { ...(from ? { from } : {}), ...(to ? { to } : {}) } } })),
   };
@@ -105,10 +110,35 @@ export function rowsFrom(sheet: Sheet, columns: readonly (string | null)[]): Rec
     .filter((r) => Object.keys(r).length > 1);
 }
 
-export function templateFor(kind: 'students' | 'staff'): string {
-  return kind === 'students'
-    ? 'Admission No,Student Name,Date of Birth,Gender,Campus,Class,Section\nADM-0001,Asha Menon,2014-06-12,female,Main Campus,Grade 6,A\n'
-    : 'Employee No,Name,Date of Joining,Campus,Category,Designation,Department,Phone,Email\nEMP-0001,Meera Iyer,01/06/2020,Main Campus,teaching,Senior Teacher,Science,+919876543210,meera@school.example\n';
+const csvCell = (v: string) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
+
+/**
+ * A template to fill in. Built from the chosen school's own names when they
+ * are known (S4-PLT-34): a template naming "Main Campus" for a school whose
+ * campus is "Saibaba Colony Campus" is refused on its own sample row, which
+ * reads as the import being broken. With no school yet, the campus and class
+ * are left for the operator to fill.
+ */
+export function templateFor(kind: 'students' | 'staff', places?: SchoolPlaces | null): string {
+  const campus = places?.campuses[0];
+  const klass = places?.campuses.flatMap((c) => c.classes.map((k) => ({ campus: c, klass: k })))[0];
+  if (kind === 'students') {
+    const where = klass
+      ? [klass.campus.name, klass.klass.name, klass.klass.sections[0] ?? '']
+      : [campus?.name ?? '', '', ''];
+    return ['Admission No,Student Name,Date of Birth,Gender,Campus,Class,Section', ['ADM-0001', 'Asha Menon', '2014-06-12', 'female', ...where].map(csvCell).join(',')].join('\n') + '\n';
+  }
+  return (
+    ['Employee No,Name,Date of Joining,Campus,Category,Designation,Department,Phone,Email', ['EMP-0001', 'Meera Iyer', '01/06/2020', campus?.name ?? '', 'teaching', 'Senior Teacher', 'Science', '+919876543210', 'meera@school.example'].map(csvCell).join(',')].join('\n') + '\n'
+  );
+}
+
+export function downloadTemplate(kind: 'students' | 'staff', places?: SchoolPlaces | null): void {
+  const blob = new Blob([templateFor(kind, places)], { type: 'text/csv;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `${kind}-template.csv`;
+  link.click();
 }
 
 const card = 'flex flex-col gap-4 rounded-[20px] border border-border bg-card p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.55)]';
@@ -142,6 +172,19 @@ export function ImportCentreScreen({ source, initialSchoolId }: { source: Import
             : { kind: 'ready' };
   const school = schools?.find((s) => s.id === schoolId);
   const reasonOk = reason.trim().length >= 8;
+  const [places, setPlaces] = useState<SchoolPlaces | null>(null);
+  useEffect(() => {
+    setPlaces(null);
+    if (!schoolId || !source.places) return;
+    let live = true;
+    source.places(schoolId).then(
+      (p) => live && setPlaces(p),
+      () => live && setPlaces(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [schoolId, source]);
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-screen="import-centre">
@@ -160,13 +203,28 @@ export function ImportCentreScreen({ source, initialSchoolId }: { source: Import
       >
         {schools ? (
           <motion.div className="flex flex-col gap-4" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
+            <Guide places={places} />
+
             <section className={card} data-part="who">
               <h2 className="m-0 text-[18px] font-bold">{m.step1}</h2>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(240px,1fr)_2fr]">
-                <Select label={m.school} placeholder={m.pickSchool} value={schoolId} onChange={setSchoolId} options={schools.map((s) => ({ value: s.id, label: s.name }))} />
-                <Input placeholder={m.reasonPlaceholder} value={reason} maxLength={300} data-field="reason" onChange={(e) => setReason(e.currentTarget.value)} />
+                <label className="flex flex-col gap-1 text-meta font-semibold text-foreground">
+                  <span>
+                    {m.school} <span className="text-destructive">*</span>
+                  </span>
+                  <Select label={m.school} placeholder={m.pickSchool} value={schoolId} onChange={setSchoolId} options={schools.map((s) => ({ value: s.id, label: s.name }))} />
+                </label>
+                <label className="flex flex-col gap-1 text-meta font-semibold text-foreground">
+                  <span>
+                    {m.reasonLabel} <span className="text-destructive">*</span>
+                  </span>
+                  <Input placeholder={m.reasonPlaceholder} value={reason} maxLength={300} data-field="reason" onChange={(e) => setReason(e.currentTarget.value)} />
+                </label>
               </div>
-              <p className="m-0 text-meta text-muted-foreground">{m.visitNote}</p>
+              <p className={cn('m-0 text-meta', reason && !reasonOk ? 'text-[#B45309]' : 'text-muted-foreground')} data-part="reason-hint">
+                {reason && !reasonOk ? m.reasonShort : m.visitNote}
+              </p>
+              {school && places ? <PlacesSummary places={places} /> : null}
             </section>
 
             <section className={card} data-part="what">
@@ -194,7 +252,7 @@ export function ImportCentreScreen({ source, initialSchoolId }: { source: Import
               ) : kind === 'parents' ? (
                 <ParentsPanel key={schoolId} source={source} schoolId={schoolId} schoolName={school.name} reason={reason.trim()} onDone={() => setHistoryKey((k) => k + 1)} />
               ) : (
-                <FilePanel key={`${schoolId}-${kind}`} source={source} kind={kind} schoolId={schoolId} schoolName={school.name} reason={reason.trim()} onDone={() => setHistoryKey((k) => k + 1)} />
+                <FilePanel key={`${schoolId}-${kind}`} source={source} kind={kind} schoolId={schoolId} schoolName={school.name} reason={reason.trim()} places={places} onDone={() => setHistoryKey((k) => k + 1)} />
               )}
             </section>
 
@@ -212,6 +270,7 @@ function FilePanel({
   schoolId,
   schoolName,
   reason,
+  places,
   onDone,
 }: {
   source: ImportSource;
@@ -219,6 +278,7 @@ function FilePanel({
   schoolId: string;
   schoolName: string;
   reason: string;
+  places: SchoolPlaces | null;
   onDone: () => void;
 }) {
   const m = useStrings().importCentre;
@@ -276,13 +336,7 @@ function FilePanel({
     }
   };
 
-  const download = () => {
-    const blob = new Blob([templateFor(kind)], { type: 'text/csv;charset=utf-8' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `${kind}-template.csv`;
-    link.click();
-  };
+  const download = () => downloadTemplate(kind, places);
 
   const clean = preview && preview.problems.length === 0;
 
@@ -303,7 +357,8 @@ function FilePanel({
           />
         </label>
         <Button size="sm" variant="secondary" data-part="template" onClick={download}>
-          {m.template}
+          <Download aria-hidden="true" className="size-4" />
+          {m.templateFor(schoolName)}
         </Button>
         <span className="text-meta text-muted-foreground">{m.formats}</span>
       </div>
@@ -490,5 +545,90 @@ function HistoryPanel({ source }: { source: ImportSource }) {
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * What to have ready, before anything is chosen (owner, 2026-11-02: "show the
+ * sample download first, the user is confused; give a mandatory hint"). The
+ * steps, both templates, and which columns a file must have.
+ */
+function Guide({ places }: { places: SchoolPlaces | null }) {
+  const m = useStrings().importCentre;
+  const columns = (kind: 'students' | 'staff') =>
+    (kind === 'students' ? (Object.keys(STUDENT_FIELDS) as string[]) : (Object.keys(STAFF_FIELDS) as string[])).map((f) => ({
+      key: f,
+      label: m.fields[f as keyof typeof m.fields],
+      required: REQUIRED[kind].includes(f),
+    }));
+  return (
+    <section className="flex flex-col gap-4 rounded-[20px] border border-[#BFDBFE] bg-[#EFF6FF] p-5" data-part="guide">
+      <span className="flex items-center gap-2">
+        <ListChecks aria-hidden="true" className="size-5 text-[#1D4ED8]" />
+        <h2 className="m-0 text-[18px] font-bold text-[#1E3A8A]">{m.guideTitle}</h2>
+      </span>
+      <ol className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-4">
+        {m.guideSteps.map((step, i) => (
+          <li key={step} className="flex items-start gap-2 rounded-2xl bg-white/80 px-3 py-2 text-meta text-[#1E3A8A]">
+            <span className="flex size-5 flex-none items-center justify-center rounded-full bg-[#1D4ED8] text-[11px] font-bold text-white">{i + 1}</span>
+            {step}
+          </li>
+        ))}
+      </ol>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {(['students', 'staff'] as const).map((kind) => (
+          <div key={kind} className="flex flex-col gap-2 rounded-2xl bg-white p-4" data-guide={kind}>
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-2 font-semibold text-foreground">
+                <FileSpreadsheet aria-hidden="true" className="size-4 text-[#15803D]" />
+                {m.kinds[kind]}
+              </span>
+              <Button size="sm" variant="secondary" data-part={`guide-template-${kind}`} onClick={() => downloadTemplate(kind, places)}>
+                <Download aria-hidden="true" className="size-4" />
+                {m.template}
+              </Button>
+            </span>
+            <span className="flex flex-wrap gap-1.5" data-part={`columns-${kind}`}>
+              {columns(kind).map((c) => (
+                <span
+                  key={c.key}
+                  className={cn('rounded-full px-2 py-0.5 text-meta', c.required ? 'bg-[#FEE2E2] font-semibold text-[#9F1239]' : 'bg-muted text-muted-foreground')}
+                  data-required={c.required || undefined}
+                >
+                  {c.label}
+                  {c.required ? ' *' : ''}
+                </span>
+              ))}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="m-0 flex items-center gap-2 text-meta text-[#1E3A8A]">
+        <Upload aria-hidden="true" className="size-4" />
+        {m.requiredNote}
+      </p>
+    </section>
+  );
+}
+
+/** The chosen school's own names: what a file's Campus, Class and Section must say. */
+function PlacesSummary({ places }: { places: SchoolPlaces }) {
+  const m = useStrings().importCentre;
+  const classes = places.campuses.flatMap((c) => c.classes.map((k) => `${k.name}${k.sections.length ? ` (${k.sections.join(', ')})` : ''}`));
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-muted/50 p-3 text-meta" data-part="places">
+      <span>
+        <span className="font-semibold text-foreground">{m.campusesAre}</span> {places.campuses.map((c) => `${c.name} (${c.code})`).join(', ')}
+      </span>
+      {classes.length ? (
+        <span>
+          <span className="font-semibold text-foreground">{m.classesAre(places.academicYear ?? '')}</span> {classes.join(', ')}
+        </span>
+      ) : (
+        <span className="font-semibold text-[#B45309]" data-part="no-classes">
+          {m.noClassesYet}
+        </span>
+      )}
+    </div>
   );
 }
