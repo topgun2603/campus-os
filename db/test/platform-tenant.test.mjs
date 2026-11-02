@@ -362,3 +362,23 @@ test('app builds: counted per app and build across schools, for the platform onl
   ]);
   assert.deepEqual(await asTenant(one, 'SELECT * FROM app_platform_app_builds()'), [], 'a school learns nothing');
 });
+
+// ------------------------------------------------------- onboarding (S4-PLT-26)
+
+test('onboarding: a school’s setup counted and first-dated for the platform; a school learns nothing', async () => {
+  const platform = await platformWithBranch();
+  const id = await school('Setting Up');
+  const { rows: [branch] } = await db.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id", [id]);
+  await db.query(
+    "INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal, created_at) VALUES ($1, $2, '2026-27', 'Class 1', 1, '2026-10-02T00:00:00Z')",
+    [id, branch.id],
+  );
+  const [row] = await asTenant(platform.id, 'SELECT * FROM app_platform_onboarding() WHERE id = $1', [id]);
+  assert.equal(row.has_profile, false);
+  assert.equal(Number(row.classes), 1);
+  assert.equal(Number(row.sections), 0);
+  assert.equal(row.first_class_at.toISOString(), '2026-10-02T00:00:00.000Z');
+  assert.equal(Number(row.students), 0);
+  assert.equal(row.first_sign_in_at, null);
+  assert.deepEqual(await asTenant(id, 'SELECT * FROM app_platform_onboarding()'), []);
+});

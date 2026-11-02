@@ -2465,6 +2465,37 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** New schools' setup checklist (S4-PLT-26). */
+  onboarding: {
+    title: string;
+    lead: string;
+    stuckCount: string;
+    stuckHint: (days: number) => string;
+    settingUp: string;
+    settingUpHint: string;
+    live: string;
+    liveHint: string;
+    median: string;
+    medianHint: string;
+    days: (n: number) => string;
+    search: string;
+    filters: Record<'all' | 'stuck' | 'setting_up' | 'live', string>;
+    openedFrom: string;
+    openedTo: string;
+    noneMatch: string;
+    demo: string;
+    opened: (when: string, days: number) => string;
+    stepsDone: (done: number, total: number) => string;
+    steps: Record<'profile' | 'classes' | 'students' | 'staff' | 'fees' | 'parents_linked' | 'parents_active', string>;
+    isLive: string;
+    stuckAt: (step: string, days: number) => string;
+    nextUp: (step: string, days: number) => string;
+    emptyTitle: string;
+    emptyBody: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   planModules: {
     selectedCount: (n: number, of: number) => string;
     groupCount: (n: number, of: number) => string;
@@ -4594,6 +4625,7 @@ const en: Strings = {
       Billing: 'Billing',
       'Feature flags': 'Feature flags',
       'Data requests': 'Data requests',
+      Onboarding: 'Onboarding',
       'App versions': 'App versions',
       Campuses: 'Campuses',
       'System health': 'System health',
@@ -7077,6 +7109,44 @@ const en: Strings = {
     offline: 'You are offline. Nothing was sent.',
     module: 'platform tenants',
   },
+  onboarding: {
+    title: 'Onboarding',
+    lead: "Each school's setup, from its own data: a step is done when the evidence is there, not when a box is ticked. Stuck schools first - that is who to call today.",
+    stuckCount: 'Stuck',
+    stuckHint: (days) => `Next step waiting over ${days} days`,
+    settingUp: 'Setting up',
+    settingUpHint: 'Moving along',
+    live: 'Live',
+    liveHint: 'Every step done',
+    median: 'Days to go live',
+    medianHint: 'Median, over live schools',
+    days: (n) => (n === 1 ? '1 day' : `${n} days`),
+    search: 'Search schools...',
+    filters: { all: 'All', stuck: 'Stuck', setting_up: 'Setting up', live: 'Live' },
+    openedFrom: 'Opened from',
+    openedTo: 'Opened to',
+    noneMatch: 'No school matches these filters.',
+    demo: 'Demo',
+    opened: (when, days) => `Opened ${when} · ${days === 1 ? '1 day' : `${days} days`} ago`,
+    stepsDone: (done, total) => `${done} of ${total} steps`,
+    steps: {
+      profile: 'Profile',
+      classes: 'Classes',
+      students: 'Students',
+      staff: 'Staff',
+      fees: 'Fees',
+      parents_linked: 'Parents linked',
+      parents_active: 'Parents signed in',
+    },
+    isLive: 'Live: every step is done.',
+    stuckAt: (step, days) => `Stuck at ${step} for ${days} days.`,
+    nextUp: (step, days) => `Next: ${step}, waiting ${days === 1 ? '1 day' : `${days} days`}.`,
+    emptyTitle: 'No school has been opened yet. One opened from Schools appears here with its setup checklist.',
+    emptyBody: 'Check again',
+    failed: 'Onboarding could not be read.',
+    offline: 'You are offline. It will load when you are back.',
+    module: 'platform tenants',
+  },
   planModules: {
     selectedCount: (n, of) => `${n} of ${of} modules`,
     groupCount: (n, of) => `${n}/${of}`,
@@ -9433,6 +9503,7 @@ const hi: Strings = {
       Billing: 'बिलिंग',
       'Feature flags': 'फ़ीचर फ़्लैग',
       'Data requests': 'डेटा अनुरोध',
+      Onboarding: 'ऑनबोर्डिंग',
       'App versions': 'ऐप संस्करण',
       Campuses: 'कैंपस',
       'System health': 'सिस्टम स्वास्थ्य',
@@ -11923,6 +11994,44 @@ const hi: Strings = {
     failedSave: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
     failed: 'ऐप संस्करण पढ़े नहीं जा सके।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'platform tenants',
+  },
+  onboarding: {
+    title: 'ऑनबोर्डिंग',
+    lead: 'हर स्कूल की तैयारी, उसके अपने डेटा से: कोई चरण तब पूरा है जब उसका प्रमाण हो, न कि जब कोई बॉक्स टिक हो। अटके स्कूल पहले - आज उन्हें फ़ोन करना है।',
+    stuckCount: 'अटके',
+    stuckHint: (days) => `अगला चरण ${days} दिन से अधिक से रुका`,
+    settingUp: 'तैयारी में',
+    settingUpHint: 'आगे बढ़ रहे हैं',
+    live: 'चालू',
+    liveHint: 'हर चरण पूरा',
+    median: 'चालू होने में दिन',
+    medianHint: 'मध्यिका, चालू स्कूलों पर',
+    days: (n) => `${n} दिन`,
+    search: 'स्कूल खोजें...',
+    filters: { all: 'सभी', stuck: 'अटके', setting_up: 'तैयारी में', live: 'चालू' },
+    openedFrom: 'खुला (से)',
+    openedTo: 'खुला (तक)',
+    noneMatch: 'इन फ़िल्टर से कोई स्कूल मेल नहीं खाता।',
+    demo: 'डेमो',
+    opened: (when, days) => `${when} को खुला · ${days} दिन पहले`,
+    stepsDone: (done, total) => `${total} में से ${done} चरण`,
+    steps: {
+      profile: 'प्रोफ़ाइल',
+      classes: 'कक्षाएँ',
+      students: 'विद्यार्थी',
+      staff: 'स्टाफ़',
+      fees: 'शुल्क',
+      parents_linked: 'अभिभावक जुड़े',
+      parents_active: 'अभिभावकों ने साइन इन किया',
+    },
+    isLive: 'चालू: हर चरण पूरा है।',
+    stuckAt: (step, days) => `${step} पर ${days} दिन से अटका।`,
+    nextUp: (step, days) => `अगला: ${step}, ${days} दिन से प्रतीक्षा।`,
+    emptyTitle: 'अभी कोई स्कूल नहीं',
+    emptyBody: 'फिर जाँचें',
+    failed: 'ऑनबोर्डिंग पढ़ी नहीं जा सकी।',
+    offline: 'आप ऑफ़लाइन हैं। वापस आने पर लोड होगा।',
     module: 'platform tenants',
   },
   planModules: {

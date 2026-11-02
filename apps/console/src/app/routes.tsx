@@ -98,6 +98,7 @@ import { SystemScreen, apiSystemSource } from '../platform/SystemScreen.js';
 import { BillingScreen, apiBillingSource } from '../platform/BillingScreen.js';
 import { FlagsScreen, apiFlagsSource } from '../platform/FlagsScreen.js';
 import { AppVersionsScreen, apiAppVersionsSource } from '../platform/AppVersionsScreen.js';
+import { OnboardingScreen, apiOnboardingSource } from '../platform/OnboardingScreen.js';
 import { DataRequestsScreen, apiPlatformRequestsSource, apiSchoolRequestsSource } from '../platform/DataRequestsScreen.js';
 import { authedFetch } from '../auth/session.js';
 import { SchoolSupportScreen } from '../support/SchoolSupportScreen.js';
@@ -1150,6 +1151,18 @@ const appVersionsRoute = createRoute({
   ),
 });
 
+// New schools' setup checklist (S4-PLT-26).
+const onboardingSource = apiOnboardingSource(api);
+const onboardingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/onboarding',
+  component: () => (
+    <Gated path="/platform/onboarding">
+      <OnboardingScreen source={onboardingSource} />
+    </Gated>
+  ),
+});
+
 // Parents' DPDP data requests (S4-PLT-20): the platform watches, the school answers.
 const platformRequestsSource = apiPlatformRequestsSource(api);
 const schoolRequestsSource = apiSchoolRequestsSource(api);
@@ -1460,6 +1473,7 @@ export const routeTree = rootRoute.addChildren([
   billingRoute,
   flagsRoute,
   platformRequestsRoute,
+  onboardingRoute,
   appVersionsRoute,
   schoolRequestsRoute,
   systemHealthRoute,

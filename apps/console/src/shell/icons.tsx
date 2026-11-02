@@ -493,6 +493,15 @@ const PATHS = {
     </>
   ),
 
+  /* A rocket leaving the ground: a school getting going. */
+  rocket: (
+    <>
+      <path d="M12 3.2c3.4 2.2 5 5.6 4.6 10.2l-2.2 2.2H9.6l-2.2-2.2C7 8.8 8.6 5.4 12 3.2Z" />
+      <circle cx="12" cy="9.6" r="1.6" />
+      <path d="M9.6 15.6 8 20l3-1.6M14.4 15.6 16 20l-3-1.6" />
+    </>
+  ),
+
   /* A shield with a keyhole: a person's data, asked about under the law. */
   privacy: (
     <>

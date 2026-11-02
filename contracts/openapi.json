@@ -23643,6 +23643,185 @@
         ],
         "type": "object"
       },
+      "OnboardingBoard": {
+        "properties": {
+          "items": {
+            "description": "Stuck first, longest waiting first; then setting up; then live.",
+            "items": {
+              "$ref": "#/components/schemas/OnboardingSchool"
+            },
+            "type": "array"
+          },
+          "stuckAfterDays": {
+            "type": "number"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/OnboardingSummary"
+          }
+        },
+        "required": [
+          "summary",
+          "items",
+          "stuckAfterDays"
+        ],
+        "type": "object"
+      },
+      "OnboardingSchool": {
+        "properties": {
+          "daysSinceOpened": {
+            "type": "number"
+          },
+          "daysWaiting": {
+            "type": "number"
+          },
+          "done": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "live": {
+            "description": "Every step done.",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nextStep": {
+            "enum": [
+              "profile",
+              "classes",
+              "students",
+              "staff",
+              "fees",
+              "parents_linked",
+              "parents_active"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "openedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sandbox": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/OnboardingStep"
+            },
+            "type": "array"
+          },
+          "stuck": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "number"
+          },
+          "waitingSince": {
+            "description": "When the last step moved, or the school opened.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "openedAt",
+          "sandbox",
+          "steps",
+          "done",
+          "total",
+          "live",
+          "nextStep",
+          "waitingSince",
+          "daysWaiting",
+          "stuck",
+          "daysSinceOpened"
+        ],
+        "type": "object"
+      },
+      "OnboardingStep": {
+        "properties": {
+          "at": {
+            "description": "When the first evidence for it appeared.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "detail": {
+            "description": "The evidence, in words.",
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "key": {
+            "enum": [
+              "profile",
+              "classes",
+              "students",
+              "staff",
+              "fees",
+              "parents_linked",
+              "parents_active"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "progress": {
+            "description": "0 to 1, for the steps measured as a share.",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "done",
+          "at",
+          "progress",
+          "detail"
+        ],
+        "type": "object"
+      },
+      "OnboardingSummary": {
+        "properties": {
+          "live": {
+            "type": "number"
+          },
+          "medianDaysToLive": {
+            "description": "Median days from opening to the last step, over live schools.",
+            "nullable": true,
+            "type": "number"
+          },
+          "schools": {
+            "type": "number"
+          },
+          "settingUp": {
+            "type": "number"
+          },
+          "stuck": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "schools",
+          "live",
+          "settingUp",
+          "stuck",
+          "medianDaysToLive"
+        ],
+        "type": "object"
+      },
       "OpenChatDirect": {
         "properties": {
           "contactUserId": {
@@ -61282,6 +61461,37 @@
           }
         ],
         "summary": "Turn a course down for the network, saying why",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/onboarding": {
+      "get": {
+        "description": "A step is done by evidence and dated by its first row; stuck means the next step has waited more than 7 days.",
+        "operationId": "getOnboardingBoard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingBoard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Each school's setup checklist, from its own data, and who is stuck at which step",
         "tags": [
           "platform"
         ]

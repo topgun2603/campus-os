@@ -5668,6 +5668,17 @@
       "notes": "Owner, 2026-11-02: 'build all 9' of the platform-admin list. The floor API existed (/v1/platform/app-builds) with no screen. Adds app_platform_app_builds() - devices per app and build across schools, active in 7 days, platform-only counts - and a screen to read the spread and raise the floor with the number of devices it will stop, before it is set."
     },
     {
+      "id": "S4-PLT-26",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "Onboarding tracker: each new school's setup checklist and progress, and who is stuck at which step",
+      "deps": [
+        "S4-PLT-10"
+      ],
+      "notes": "Owner, 2026-11-02 ('build all 9'). Steps, from the school's own data: profile (board and city), classes and sections, students, staff, a published fee structure, parents linked to children, parents signed in. A step is done by evidence and dated by its first row; a school is stuck when its next step has waited more than 7 days since the last one moved. app_platform_onboarding(), counts only, platform only."
+    },
+    {
       "id": "S4-MOB-23",
       "slice": 4,
       "area": "MOB",
