@@ -3,6 +3,7 @@ import type { OnApplicationBootstrap, BeforeApplicationShutdown } from '@nestjs/
 import { DatabaseService } from '../../database/database.service';
 import { UnauditedMutationError } from '../../database/audit';
 import { FileStore } from '../../storage/storage.service';
+import { registerJob, runJob } from '../../common/job-runs';
 
 /** D17: an upload never sent is deleted after seven days. */
 export const UNSENT_RETENTION_DAYS = 7;
@@ -50,7 +51,8 @@ export class ChatFileRetention implements OnApplicationBootstrap, BeforeApplicat
     // (a scheduled task calling sweepUnsent() instead).
     const every = Number(process.env['CHAT_FILE_SWEEP_MS'] ?? 3_600_000);
     if (!process.env['DATABASE_URL'] || !(every > 0)) return;
-    this.timer = setInterval(() => void this.sweepUnsent().catch(() => undefined), every);
+    registerJob('chat_files', 'Chat file retention', every);
+    this.timer = setInterval(() => void runJob('chat_files', () => this.sweepUnsent()), every);
     this.timer.unref();
   }
 

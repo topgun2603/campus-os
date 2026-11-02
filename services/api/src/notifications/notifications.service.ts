@@ -38,6 +38,7 @@ import type {
   SetWhatsAppTemplate,
   WhatsAppTemplateView,
 } from './notifications.dto';
+import { registerJob, runJob } from '../common/job-runs';
 
 /** Tries before a message is given up on: the first plus four retries. */
 export const MAX_ATTEMPTS = 5;
@@ -137,7 +138,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     const fallback = process.env['NODE_ENV'] === 'test' ? 0 : 15_000;
     const every = Number(process.env['NOTIFICATIONS_SWEEP_MS'] ?? fallback);
     if (!(every > 0)) return;
-    this.timer = setInterval(() => void this.sweep(), every);
+    registerJob('notifications', 'Notifications', every);
+    this.timer = setInterval(() => void runJob('notifications', () => this.sweep()), every);
     this.timer.unref();
   }
 

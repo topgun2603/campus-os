@@ -211,3 +211,113 @@ test('Hindi has every key', () => {
   for (const key of Object.keys(en)) assert.ok(key in hi, `hi lacks ${key}`);
   assert.notEqual(hi.pause, en.pause);
 });
+
+// ------------------------------------------------------------- health (S4-PLT-24)
+
+const minute = (i, requests, errors) => ({ at: new Date(Date.UTC(2026, 10, 2, 2, i)).toISOString(), requests, errors, p95Ms: requests ? 120 : null });
+const healthStatus = () => ({
+  ...status(),
+  health: [
+    { key: 'database', name: 'Database', state: 'down', detail: 'PostgreSQL did not answer.', ms: 2500 },
+    { key: 'jobs', name: 'Background jobs', state: 'warn', detail: 'Chat releases failed its last run: timeout.', ms: null },
+  ],
+  alerts: [{ key: 'database', name: 'Database', since: '2026-11-02T02:00:00.000Z', detail: 'PostgreSQL did not answer.' }],
+  vitals: {
+    windowMinutes: 15,
+    requests: 120,
+    errors: 9,
+    errorRate: 0.075,
+    p50Ms: 40,
+    p95Ms: 310,
+    perMinute: Array.from({ length: 15 }, (_, i) => minute(i, i === 14 ? 30 : 6, i === 14 ? 9 : 0)),
+  },
+  database: { sizeBytes: 41_943_040, connections: 90, maxConnections: 100, migration: '0222' },
+  jobs: [
+    { key: 'notifications', name: 'Notifications', state: 'ok', everyMs: 15_000, lastRunAt: '2026-11-02T07:59:50.000Z', lastOk: true, lastError: null, runs: 40, failures: 0 },
+    { key: 'chat_releases', name: 'Chat releases', state: 'warn', everyMs: 30_000, lastRunAt: '2026-11-02T07:59:40.000Z', lastOk: false, lastError: 'timeout', runs: 20, failures: 1 },
+  ],
+  work: [
+    { key: 'notifications', name: 'Notifications', rule: 'Waiting more than 10 minutes past their retry time.', stuck: 12, failed: 2, schools: [{ id: 's-1', name: 'Greenwood', stuck: 12, failed: 2 }] },
+    { key: 'sms', name: 'Text messages', rule: 'Queued more than 10 minutes and not sent.', stuck: 0, failed: 0, schools: [] },
+  ],
+});
+const history = (over = {}) => ({
+  from: '2026-11-01T08:00:00.000Z',
+  to: '2026-11-02T08:00:00.000Z',
+  checks: [
+    {
+      key: 'database',
+      name: 'Database',
+      uptimePct: 97.5,
+      outages: 1,
+      segments: [
+        { state: 'ok', from: '2026-11-01T08:00:00.000Z', to: '2026-11-02T07:24:00.000Z', detail: 'fine' },
+        { state: 'down', from: '2026-11-02T07:24:00.000Z', to: '2026-11-02T08:00:00.000Z', detail: 'gone' },
+      ],
+    },
+    { key: 'ai', name: 'Claude service', uptimePct: null, outages: 0, segments: [] },
+  ],
+  ...over,
+});
+
+test('health: the alert, the API minutes, the database, a failing job and stuck work at a named school', async () => {
+  const asked = [];
+  const source = { status: async () => healthStatus(), history: async (from, to) => (asked.push([from, to]), history()) };
+  const m = await mount(h(SystemScreen, { source, section: 'health' }));
+  assert.match(m.q('[data-part="alerts"]').textContent, /1 check has been down for 5 minutes or more.*Database/);
+  assert.match(m.q('[data-part="vitals"]').textContent, /120/);
+  assert.match(m.q('[data-part="vitals"]').textContent, /9 · 7\.5%/);
+  assert.equal(m.container.querySelectorAll('[data-minute]').length, 15);
+  assert.match(m.q('[data-part="connections"]').textContent, /90 of 100 connections/);
+  assert.match(m.q('[data-job="chat_releases"] [data-part="job-state"]').textContent, /Last run failed/);
+  assert.match(m.q('[data-job="chat_releases"] [data-part="job-error"]').textContent, /timeout/);
+  assert.equal(m.q('[data-job="notifications"] [data-part="job-error"]'), null);
+  assert.equal(m.q('[data-queue="notifications"] [data-part="stuck"]').textContent, '12');
+  assert.equal(m.q('[data-queue="notifications"] a').getAttribute('href'), '/platform/tenants/s-1');
+  assert.match(m.q('[data-queue="sms"]').textContent, /Nothing stuck/);
+  await settle();
+  assert.equal(asked.length, 1, 'the last 24 hours, once');
+  assert.match(m.q('[data-history="database"] [data-part="uptime"]').textContent, /97\.50% up/);
+  assert.deepEqual([...m.container.querySelectorAll('[data-history="database"] [data-state]')].map((e) => e.getAttribute('data-state')), ['ok', 'down']);
+  assert.match(m.q('[data-history="ai"] [data-part="uptime"]').textContent, /No data/);
+  await m.unmount();
+});
+
+test('history: a period reloads it; custom waits for both dates; a failure is said', async () => {
+  const asked = [];
+  let fail = false;
+  const source = {
+    status: async () => healthStatus(),
+    history: async (from, to) => {
+      asked.push([from, to]);
+      if (fail) throw new Error('x');
+      return history();
+    },
+  };
+  const m = await mount(h(SystemScreen, { source, section: 'health' }));
+  await settle();
+  await click(m.q('[data-period="week"]'));
+  await settle();
+  assert.equal(asked.length, 2);
+  const [from, to] = asked[1];
+  assert.equal(Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000), 7);
+  await click(m.q('[data-period="custom"]'));
+  await settle();
+  assert.ok(m.q('[data-part="custom-range"]'), 'From and To are offered');
+  assert.match(asked.at(-1)[0], /^\d{4}-\d{2}-\d{2}$/, 'custom starts from the range on screen, as days');
+  fail = true;
+  await click(m.q('[data-period="month"]'));
+  await settle();
+  assert.match(m.q('[data-part="history-failed"]').textContent, /could not be read/);
+  await m.unmount();
+});
+
+test('history: nothing recorded yet is said, not drawn as empty strips', async () => {
+  const source = { status: async () => ({ ...healthStatus(), alerts: [] }), history: async () => history({ checks: [{ key: 'ai', name: 'Claude service', uptimePct: null, outages: 0, segments: [] }] }) };
+  const m = await mount(h(SystemScreen, { source, section: 'health' }));
+  await settle();
+  assert.equal(m.q('[data-part="alerts"]'), null, 'no alert, no banner');
+  assert.match(m.q('[data-part="history-empty"]').textContent, /Nothing recorded/);
+  await m.unmount();
+});
+

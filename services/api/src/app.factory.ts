@@ -8,6 +8,7 @@ import { ErrorReportingFilter } from './observability/error.filter';
 import { createLogger } from './observability/logger';
 import { requestIdMiddleware } from './observability/request-id.middleware';
 import { hopsAreValid, TRUST_PROXY_HOPS } from './observability/trust-proxy';
+import { recordRequest } from './common/request-vitals';
 
 /**
  * Builds the application without listening.
@@ -84,6 +85,14 @@ export async function createApp(
    * correlation started is the one nobody can chase.
    */
   app.use(requestIdMiddleware(logger));
+
+  // The API's vital signs for system health (S4-PLT-24): every response, its
+  // status and how long it took, kept in this process for fifteen minutes.
+  app.use((_req: unknown, res: { statusCode: number; on: (event: 'finish', fn: () => void) => void }, next: () => void) => {
+    const started = process.hrtime.bigint();
+    res.on('finish', () => recordRequest(res.statusCode, Number(process.hrtime.bigint() - started) / 1e6));
+    next();
+  });
 
   app.use(helmet());
 

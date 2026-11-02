@@ -16,6 +16,7 @@ import { messageRecord } from './chat.records';
 import type { MessageRow } from './chat.records';
 import { ChatService } from './chat.service';
 import { holdExpression, quietHours } from './quiet-hours';
+import { registerJob, runJob } from '../common/job-runs';
 
 /** Where the socket listens. Versioned beside the REST routes it complements. */
 export const CHAT_SOCKET_PATH = '/v1/chat/socket';
@@ -143,7 +144,8 @@ export class ChatGateway implements OnApplicationBootstrap, BeforeApplicationShu
     }
 
     const every = Number(process.env['CHAT_RELEASE_SWEEP_MS'] ?? 30_000);
-    this.sweeper = setInterval(() => void this.releaseHeld(), every > 0 ? every : 30_000);
+    registerJob('chat_releases', 'Chat releases', every > 0 ? every : 30_000);
+    this.sweeper = setInterval(() => void runJob('chat_releases', () => this.releaseHeld()), every > 0 ? every : 30_000);
     this.sweeper.unref();
   }
 

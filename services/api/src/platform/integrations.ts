@@ -24,6 +24,7 @@ import { currentContext } from '../database/tenant-context';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
 import { TENANTS_MODULE } from './plans.service';
 import { IntegrationStatus, integrations } from './integrations-env';
+import { registerJob, runJob } from '../common/job-runs';
 
 /**
  * What the platform may change about an integration from the console, and the
@@ -148,7 +149,8 @@ export class IntegrationsService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     void this.refreshPauses();
-    this.timer = setInterval(() => void this.refreshPauses(), REFRESH_MS);
+    registerJob('integration_pauses', 'Integration pauses', REFRESH_MS);
+    this.timer = setInterval(() => void runJob('integration_pauses', () => this.refreshPauses()), REFRESH_MS);
     this.timer.unref();
   }
 

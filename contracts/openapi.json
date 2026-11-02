@@ -1665,6 +1665,48 @@
         ],
         "type": "object"
       },
+      "ApiVitals": {
+        "properties": {
+          "errorRate": {
+            "description": "0 to 1.",
+            "type": "number"
+          },
+          "errors": {
+            "description": "Responses with a 5xx status.",
+            "type": "number"
+          },
+          "p50Ms": {
+            "nullable": true,
+            "type": "number"
+          },
+          "p95Ms": {
+            "nullable": true,
+            "type": "number"
+          },
+          "perMinute": {
+            "items": {
+              "$ref": "#/components/schemas/VitalsMinute"
+            },
+            "type": "array"
+          },
+          "requests": {
+            "type": "number"
+          },
+          "windowMinutes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "windowMinutes",
+          "requests",
+          "errors",
+          "errorRate",
+          "p50Ms",
+          "p95Ms",
+          "perMinute"
+        ],
+        "type": "object"
+      },
       "AppBuildFloor": {
         "properties": {
           "effectiveMinimumBuild": {
@@ -6382,6 +6424,39 @@
           "channelId",
           "messages",
           "withheldFields"
+        ],
+        "type": "object"
+      },
+      "CheckHistory": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "outages": {
+            "description": "How many times it went down in the range.",
+            "type": "number"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/HealthSegment"
+            },
+            "type": "array"
+          },
+          "uptimePct": {
+            "description": "Share of the recorded time it was not down, 0 to 100.",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "uptimePct",
+          "outages",
+          "segments"
         ],
         "type": "object"
       },
@@ -14043,6 +14118,31 @@
         ],
         "type": "object"
       },
+      "DatabaseFacts": {
+        "properties": {
+          "connections": {
+            "type": "number"
+          },
+          "maxConnections": {
+            "type": "number"
+          },
+          "migration": {
+            "description": "The newest migration applied.",
+            "nullable": true,
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sizeBytes",
+          "connections",
+          "maxConnections",
+          "migration"
+        ],
+        "type": "object"
+      },
       "DayRegister": {
         "properties": {
           "calendar": {
@@ -17581,6 +17681,49 @@
         ],
         "type": "object"
       },
+      "HealthAlert": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "since": {
+            "description": "Down since.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "since",
+          "detail"
+        ],
+        "type": "object"
+      },
+      "HealthAlerts": {
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HealthAlert"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "items"
+        ],
+        "type": "object"
+      },
       "HealthCheck": {
         "properties": {
           "detail": {
@@ -17616,6 +17759,30 @@
         ],
         "type": "object"
       },
+      "HealthHistory": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckHistory"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "to": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "checks"
+        ],
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -17641,6 +17808,37 @@
           "status",
           "version",
           "uptimeSeconds"
+        ],
+        "type": "object"
+      },
+      "HealthSegment": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "warn",
+              "down",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "from",
+          "to",
+          "detail"
         ],
         "type": "object"
       },
@@ -19013,6 +19211,59 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "JobStatus": {
+        "properties": {
+          "everyMs": {
+            "description": "How often it runs.",
+            "type": "number"
+          },
+          "failures": {
+            "type": "number"
+          },
+          "key": {
+            "type": "string"
+          },
+          "lastError": {
+            "nullable": true,
+            "type": "string"
+          },
+          "lastOk": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "lastRunAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "warn",
+              "down"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "state",
+          "everyMs",
+          "lastRunAt",
+          "lastOk",
+          "lastError",
+          "runs",
+          "failures"
+        ],
         "type": "object"
       },
       "Kpi": {
@@ -34040,9 +34291,25 @@
       },
       "SystemStatus": {
         "properties": {
+          "alerts": {
+            "description": "Checks down for five minutes or more.",
+            "items": {
+              "$ref": "#/components/schemas/HealthAlert"
+            },
+            "type": "array"
+          },
           "checkedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "database": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DatabaseFacts"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
           },
           "environment": {
             "type": "string"
@@ -34059,8 +34326,25 @@
             },
             "type": "array"
           },
+          "jobs": {
+            "description": "Each background job in this process: when it last ran, and how.",
+            "items": {
+              "$ref": "#/components/schemas/JobStatus"
+            },
+            "type": "array"
+          },
           "version": {
             "type": "string"
+          },
+          "vitals": {
+            "$ref": "#/components/schemas/ApiVitals"
+          },
+          "work": {
+            "description": "Work stuck or failing, per queue, with the schools it is at.",
+            "items": {
+              "$ref": "#/components/schemas/WorkQueue"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -34068,7 +34352,12 @@
           "environment",
           "version",
           "integrations",
-          "health"
+          "health",
+          "jobs",
+          "work",
+          "vitals",
+          "database",
+          "alerts"
         ],
         "type": "object"
       },
@@ -37064,6 +37353,31 @@
         ],
         "type": "object"
       },
+      "VitalsMinute": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "errors": {
+            "type": "number"
+          },
+          "p95Ms": {
+            "nullable": true,
+            "type": "number"
+          },
+          "requests": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "requests",
+          "errors",
+          "p95Ms"
+        ],
+        "type": "object"
+      },
       "VoidInvoice": {
         "properties": {
           "reason": {
@@ -37239,6 +37553,74 @@
         },
         "required": [
           "reason"
+        ],
+        "type": "object"
+      },
+      "WorkQueue": {
+        "properties": {
+          "failed": {
+            "description": "Failed in the last 24 hours.",
+            "type": "number"
+          },
+          "key": {
+            "enum": [
+              "notifications",
+              "sms",
+              "payments",
+              "videos",
+              "proposals"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rule": {
+            "description": "What counts as stuck here, in words.",
+            "type": "string"
+          },
+          "schools": {
+            "description": "The schools it is stuck at, most first.",
+            "items": {
+              "$ref": "#/components/schemas/WorkSchool"
+            },
+            "type": "array"
+          },
+          "stuck": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "rule",
+          "stuck",
+          "failed",
+          "schools"
+        ],
+        "type": "object"
+      },
+      "WorkSchool": {
+        "properties": {
+          "failed": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stuck": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "stuck",
+          "failed"
         ],
         "type": "object"
       },
@@ -61752,6 +62134,82 @@
           }
         ],
         "summary": "What this deployment is connected to, and live health: database, Claude service, API, jobs, backups",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/system/alerts": {
+      "get": {
+        "description": "Read from what the sampler last recorded, so it is cheap: no check is run.",
+        "operationId": "getSystemAlerts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthAlerts"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Checks down for five minutes or more - the number on the platform bell",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/system/history": {
+      "get": {
+        "description": "from and to are days (2026-11-02, in India) or timestamps; the last 24 hours when left out; at most 92 days.",
+        "operationId": "getSystemHistory",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthHistory"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A date that is not one, a range the wrong way round, or one over 92 days."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Each check over a range: when it changed state, its uptime, and how often it went down",
         "tags": [
           "platform"
         ]

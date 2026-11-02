@@ -2242,6 +2242,45 @@ export interface Strings {
     mayNotChange: string;
     changeFailed: string;
     changeOffline: string;
+    alertsTitle: (n: number) => string;
+    downSince: (when: string) => string;
+    vitalsTitle: string;
+    vitalsLead: (minutes: number) => string;
+    requests: string;
+    failed5xx: string;
+    p50: string;
+    p95: string;
+    perMinuteTip: (when: string, requests: number, errors: number, p95: string) => string;
+    noTraffic: string;
+    databaseTitle: string;
+    size: string;
+    connections: (used: number, max: number) => string;
+    migration: string;
+    jobsTitle: string;
+    jobsLead: string;
+    every: (text: string) => string;
+    lastRun: (ago: string) => string;
+    neverRan: string;
+    runsFailures: (runs: number, failures: number) => string;
+    jobState: Record<'ok' | 'warn' | 'down', string>;
+    noJobs: string;
+    workTitle: string;
+    workLead: string;
+    stuck: string;
+    failedToday: string;
+    nothingStuck: string;
+    atSchools: string;
+    historyTitle: string;
+    historyLead: string;
+    periods: Record<'day' | 'week' | 'month' | 'custom', string>;
+    customFrom: string;
+    customTo: string;
+    uptime: (pct: string) => string;
+    noData: string;
+    outages: (n: number) => string;
+    segmentTip: (state: string, from: string, to: string, detail: string) => string;
+    historyFailed: string;
+    historyEmpty: string;
     failed: string;
     offline: string;
     module: string;
@@ -6778,6 +6817,45 @@ const en: Strings = {
     mayNotChange: 'You may read integrations but not change them.',
     changeFailed: 'That did not go through. Nothing was changed.',
     changeOffline: 'You are offline. Nothing was sent.',
+    alertsTitle: (n) => (n === 1 ? '1 check has been down for 5 minutes or more' : `${n} checks have been down for 5 minutes or more`),
+    downSince: (when) => `Down since ${when}`,
+    vitalsTitle: 'API, last 15 minutes',
+    vitalsLead: (minutes) => `Every request this server answered in the last ${minutes} minutes. Failed means a 5xx: our fault, not the caller's.`,
+    requests: 'Requests',
+    failed5xx: 'Failed (5xx)',
+    p50: 'Typical (p50)',
+    p95: 'Slowest 5% (p95)',
+    perMinuteTip: (when, requests, errors, p95) => `${when}: ${requests} requests, ${errors} failed, p95 ${p95}`,
+    noTraffic: 'No requests yet in this window.',
+    databaseTitle: 'Database',
+    size: 'Size',
+    connections: (used, max) => `${used} of ${max} connections in use`,
+    migration: 'Migration',
+    jobsTitle: 'Background jobs',
+    jobsLead: 'Each job in this server: when it last ran and how. Late by three intervals is down.',
+    every: (text) => `Every ${text}`,
+    lastRun: (ago) => `Last ran ${ago} ago`,
+    neverRan: 'Has not run yet',
+    runsFailures: (runs, failures) => `${runs} runs, ${failures} failed`,
+    jobState: { ok: 'On time', warn: 'Last run failed', down: 'Late' },
+    noJobs: 'No background job runs in this server.',
+    workTitle: 'Stuck work',
+    workLead: 'What hurts schools when it piles up, counted across every school.',
+    stuck: 'Stuck',
+    failedToday: 'Failed today',
+    nothingStuck: 'Nothing stuck',
+    atSchools: 'Where',
+    historyTitle: 'History',
+    historyLead: 'Each check over time, from every change the platform recorded. It looks once a minute.',
+    periods: { day: '24 hours', week: '7 days', month: '30 days', custom: 'Custom' },
+    customFrom: 'From',
+    customTo: 'To',
+    uptime: (pct) => `${pct}% up`,
+    noData: 'No data',
+    outages: (n) => (n === 1 ? '1 outage' : `${n} outages`),
+    segmentTip: (state, from, to, detail) => `${state}, ${from} to ${to}. ${detail}`,
+    historyFailed: 'The history could not be read.',
+    historyEmpty: 'Nothing recorded in this range yet.',
     failed: 'The status could not be read.',
     offline: 'You are offline. The status will load when you are back.',
     module: 'platform tenants',
@@ -11551,6 +11629,45 @@ const hi: Strings = {
     mayNotChange: 'आप इंटीग्रेशन पढ़ सकते हैं, बदल नहीं सकते।',
     changeFailed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
     changeOffline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    alertsTitle: (n) => `${n} जाँच 5 मिनट या उससे अधिक से बंद है`,
+    downSince: (when) => `${when} से बंद`,
+    vitalsTitle: 'API, पिछले 15 मिनट',
+    vitalsLead: (minutes) => `पिछले ${minutes} मिनट में इस सर्वर ने जिन अनुरोधों का उत्तर दिया। विफल का अर्थ 5xx है: हमारी गलती।`,
+    requests: 'अनुरोध',
+    failed5xx: 'विफल (5xx)',
+    p50: 'सामान्य (p50)',
+    p95: 'सबसे धीमे 5% (p95)',
+    perMinuteTip: (when, requests, errors, p95) => `${when}: ${requests} अनुरोध, ${errors} विफल, p95 ${p95}`,
+    noTraffic: 'इस अवधि में अभी कोई अनुरोध नहीं।',
+    databaseTitle: 'डेटाबेस',
+    size: 'आकार',
+    connections: (used, max) => `${max} में से ${used} कनेक्शन उपयोग में`,
+    migration: 'माइग्रेशन',
+    jobsTitle: 'पृष्ठभूमि कार्य',
+    jobsLead: 'इस सर्वर का हर कार्य: वह आखिरी बार कब और कैसे चला। तीन अंतराल की देरी बंद मानी जाती है।',
+    every: (text) => `हर ${text}`,
+    lastRun: (ago) => `${ago} पहले चला`,
+    neverRan: 'अभी तक नहीं चला',
+    runsFailures: (runs, failures) => `${runs} बार चला, ${failures} विफल`,
+    jobState: { ok: 'समय पर', warn: 'पिछली बार विफल', down: 'देर से' },
+    noJobs: 'इस सर्वर में कोई पृष्ठभूमि कार्य नहीं चलता।',
+    workTitle: 'अटका हुआ काम',
+    workLead: 'जो जमा होने पर स्कूलों को नुकसान देता है, सभी स्कूलों में गिना गया।',
+    stuck: 'अटका',
+    failedToday: 'आज विफल',
+    nothingStuck: 'कुछ नहीं अटका',
+    atSchools: 'कहाँ',
+    historyTitle: 'इतिहास',
+    historyLead: 'हर जाँच समय के साथ, प्लेटफ़ॉर्म के दर्ज हर बदलाव से। यह हर मिनट देखता है।',
+    periods: { day: '24 घंटे', week: '7 दिन', month: '30 दिन', custom: 'कस्टम' },
+    customFrom: 'से',
+    customTo: 'तक',
+    uptime: (pct) => `${pct}% चालू`,
+    noData: 'कोई डेटा नहीं',
+    outages: (n) => `${n} बार बंद`,
+    segmentTip: (state, from, to, detail) => `${state}, ${from} से ${to} तक। ${detail}`,
+    historyFailed: 'इतिहास पढ़ा नहीं जा सका।',
+    historyEmpty: 'इस अवधि में अभी कुछ दर्ज नहीं।',
     failed: 'स्थिति पढ़ी नहीं जा सकी।',
     offline: 'आप ऑफ़लाइन हैं। वापस आने पर स्थिति लोड होगी।',
     module: 'platform tenants',

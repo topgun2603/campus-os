@@ -1,7 +1,7 @@
-import { Controller, Get, Injectable, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { DatabaseService } from '../database/database.service';
+import { Controller, Get, Injectable, Query, UseGuards } from '@nestjs/common';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiProperty, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
+import { ApiVitals, DatabaseFacts, HealthAlert, HealthAlerts, HealthCheck, HealthHistory, HealthService, JobStatus, WorkQueue } from './health';
 import { IntegrationStatus } from './integrations-env';
 import { IntegrationsService } from './integrations';
 import { TENANTS_MODULE } from './plans.service';
@@ -11,150 +11,44 @@ export type { IntegrationStatus } from './integrations-env';
 
 /**
  * What the deployment is connected to, and how it is doing (owner,
- * 2026-11-01: "integrations status" S4-PLT-16, "system health" S4-PLT-18).
+ * 2026-11-01: "integrations status" S4-PLT-16, "system health" S4-PLT-18;
+ * 2026-11-02: health that tells the truth, S4-PLT-24, in ./health).
  *
- * Read from the process's own configuration and a few live checks. Never a
- * secret: a key is "set" or "not set", a Razorpay key says only whether it is
- * a test or a live one, and the Firebase project id - which every browser
- * already holds - is the one value shown.
+ * Never a secret: a key is "set" or "not set", a Razorpay key says only
+ * whether it is a test or a live one.
  */
-export class HealthCheck {
-  @ApiProperty() key!: string;
-  @ApiProperty() name!: string;
-  @ApiProperty({ enum: ['ok', 'warn', 'down', 'unknown'] }) state!: 'ok' | 'warn' | 'down' | 'unknown';
-  @ApiProperty() detail!: string;
-  @ApiProperty({ nullable: true, type: Number, description: 'How long the check took, where it is a round trip.' }) ms!: number | null;
-}
-
+export { HealthCheck } from './health';
 export class SystemStatus {
   @ApiProperty({ format: 'date-time' }) checkedAt!: string;
   @ApiProperty() environment!: string;
   @ApiProperty() version!: string;
   @ApiProperty({ type: [IntegrationStatus] }) integrations!: IntegrationStatus[];
   @ApiProperty({ type: [HealthCheck] }) health!: HealthCheck[];
+  @ApiProperty({ type: [JobStatus], description: 'Each background job in this process: when it last ran, and how.' }) jobs!: JobStatus[];
+  @ApiProperty({ type: [WorkQueue], description: 'Work stuck or failing, per queue, with the schools it is at.' }) work!: WorkQueue[];
+  @ApiProperty({ type: ApiVitals }) vitals!: ApiVitals;
+  @ApiProperty({ type: DatabaseFacts, nullable: true }) database!: DatabaseFacts | null;
+  @ApiProperty({ type: [HealthAlert], description: 'Checks down for five minutes or more.' }) alerts!: HealthAlert[];
 }
-
-const set = (name: string): boolean => Boolean(process.env[name]?.trim());
 
 @Injectable()
 export class SystemService {
   constructor(
-    private readonly db: DatabaseService,
+    private readonly health: HealthService,
     private readonly settings: IntegrationsService,
   ) {}
 
   async status(): Promise<SystemStatus> {
+    const [snapshot, integrations, alerts] = await Promise.all([this.health.snapshot(), this.settings.list(), this.health.alerts()]);
     return {
       checkedAt: new Date().toISOString(),
       environment: process.env['NODE_ENV'] ?? 'development',
       version: process.env['APP_VERSION'] ?? 'local',
-      integrations: await this.settings.list(),
-      health: await this.health(),
+      integrations,
+      ...snapshot,
+      alerts: alerts.items,
     };
   }
-
-  private async health(): Promise<HealthCheck[]> {
-    const out: HealthCheck[] = [];
-
-    const started = Date.now();
-    try {
-      const facts = await this.db.withCurrentTenant(async (client) => {
-        const { rows } = await client.query<{ bytes: string; now: Date }>(
-          'SELECT pg_database_size(current_database())::text AS bytes, now() AS now',
-        );
-        return rows[0]!;
-      });
-      const ms = Date.now() - started;
-      out.push({
-        key: 'database',
-        name: 'Database',
-        state: ms > 500 ? 'warn' : 'ok',
-        detail: `PostgreSQL answered; the database holds ${(Number(facts.bytes) / 1_048_576).toFixed(0)} MB.`,
-        ms,
-      });
-    } catch {
-      out.push({ key: 'database', name: 'Database', state: 'down', detail: 'PostgreSQL did not answer.', ms: Date.now() - started });
-    }
-
-    const ai = process.env['AI_SERVICE_URL'];
-    if (ai) {
-      const at = Date.now();
-      try {
-        const response = await fetch(`${ai.replace(/\/$/, '')}/health`, { signal: AbortSignal.timeout(2500) });
-        out.push({
-          key: 'ai',
-          name: 'Claude service',
-          state: response.ok ? 'ok' : 'warn',
-          detail: response.ok ? 'The AI gateway answered.' : `The AI gateway answered ${response.status}.`,
-          ms: Date.now() - at,
-        });
-      } catch {
-        out.push({ key: 'ai', name: 'Claude service', state: 'down', detail: 'The AI gateway did not answer within 2.5 seconds.', ms: Date.now() - at });
-      }
-    } else {
-      out.push({ key: 'ai', name: 'Claude service', state: 'unknown', detail: 'AI_SERVICE_URL is not set on this deployment.', ms: null });
-    }
-
-    const memory = process.memoryUsage();
-    const rss = memory.rss / 1_048_576;
-    out.push({
-      key: 'api',
-      name: 'API',
-      state: rss > 1024 ? 'warn' : 'ok',
-      detail: `Up ${uptime(process.uptime())}, using ${rss.toFixed(0)} MB, on Node ${process.versions.node}.`,
-      ms: null,
-    });
-
-    out.push({
-      key: 'cache',
-      name: 'Cache and live updates',
-      state: set('REDIS_URL') ? 'ok' : 'warn',
-      detail: set('REDIS_URL')
-        ? 'Redis is configured for live bus tracking and chat across servers.'
-        : 'No REDIS_URL: live updates work on one server only.',
-      ms: null,
-    });
-
-    const sweeps = [
-      ['NOTIFICATIONS_SWEEP_MS', 'notifications'],
-      ['CHAT_RELEASE_SWEEP_MS', 'chat releases'],
-      ['ANSWER_SHEET_SWEEP_MS', 'answer sheets'],
-    ].filter(([env]) => process.env[env!] !== '0');
-    out.push({
-      key: 'jobs',
-      name: 'Background jobs',
-      state: 'ok',
-      detail: `Running in this process: ${sweeps.map(([, name]) => name).join(', ')}.`,
-      ms: null,
-    });
-
-    out.push({
-      key: 'backups',
-      name: 'Backups',
-      state: process.env['NODE_ENV'] === 'production' ? 'unknown' : 'warn',
-      detail:
-        process.env['NODE_ENV'] === 'production'
-          ? 'Taken by the database host (RDS snapshots); not visible from here.'
-          : 'This deployment is not backed up. The database is a local container.',
-      ms: null,
-    });
-
-    out.push({
-      key: 'errors',
-      name: 'Error reporting',
-      state: set('SENTRY_DSN') ? 'ok' : 'warn',
-      detail: set('SENTRY_DSN') ? 'Errors are sent to Sentry.' : 'Errors go to the log only: no SENTRY_DSN.',
-      ms: null,
-    });
-    return out;
-  }
-}
-
-function uptime(seconds: number): string {
-  const d = Math.floor(seconds / 86_400);
-  const h = Math.floor((seconds % 86_400) / 3_600);
-  const m = Math.floor((seconds % 3_600) / 60);
-  return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
 @ApiTags('platform')
@@ -162,7 +56,10 @@ function uptime(seconds: number): string {
 @Controller({ path: 'platform/system', version: '1' })
 @UseGuards(PlatformPermissionGuard)
 export class SystemController {
-  constructor(private readonly system: SystemService) {}
+  constructor(
+    private readonly system: SystemService,
+    private readonly health: HealthService,
+  ) {}
 
   @Get()
   @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
@@ -175,5 +72,32 @@ export class SystemController {
   @ApiForbiddenResponse({ description: 'Not a platform operator holding platform_tenants.' })
   status(): Promise<SystemStatus> {
     return this.system.status();
+  }
+
+  @Get('history')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
+  @ApiOperation({
+    operationId: 'getSystemHistory',
+    summary: 'Each check over a range: when it changed state, its uptime, and how often it went down',
+    description: 'from and to are days (2026-11-02, in India) or timestamps; the last 24 hours when left out; at most 92 days.',
+  })
+  @ApiQuery({ name: 'from', required: false, type: String })
+  @ApiQuery({ name: 'to', required: false, type: String })
+  @ApiOkResponse({ type: HealthHistory })
+  @ApiBadRequestResponse({ description: 'A date that is not one, a range the wrong way round, or one over 92 days.' })
+  history(@Query('from') from?: string, @Query('to') to?: string): Promise<HealthHistory> {
+    return this.health.history(from, to);
+  }
+
+  @Get('alerts')
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'R' })
+  @ApiOperation({
+    operationId: 'getSystemAlerts',
+    summary: 'Checks down for five minutes or more - the number on the platform bell',
+    description: 'Read from what the sampler last recorded, so it is cheap: no check is run.',
+  })
+  @ApiOkResponse({ type: HealthAlerts })
+  alerts(): Promise<HealthAlerts> {
+    return this.health.alerts();
   }
 }

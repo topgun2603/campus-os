@@ -16,6 +16,44 @@ import type { ApprovalSource } from '../approvals/approvals.source.js';
  * never a zero: "nothing waiting" and "could not check" are different things
  * to tell a principal.
  */
+/**
+ * How many health checks have been down for five minutes or more - the
+ * platform bell (S4-PLT-24). Read when the shell mounts, on focus, and every
+ * minute, because an outage does not wait for somebody to switch tabs. Off
+ * (null, no request) for anybody who is not a platform operator.
+ */
+export function useHealthAlerts(read: (() => Promise<number>) | null): number | null {
+  const [count, setCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!read) {
+      setCount(null);
+      return;
+    }
+    let live = true;
+    const look = () => {
+      read().then(
+        (n) => {
+          if (live) setCount(n);
+        },
+        () => {
+          if (live) setCount(null);
+        },
+      );
+    };
+    look();
+    const timer = setInterval(look, 60_000);
+    globalThis.addEventListener?.('focus', look);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      globalThis.removeEventListener?.('focus', look);
+    };
+  }, [read]);
+
+  return count;
+}
+
 export function useWaitingOnMe(source: ApprovalSource): number | null {
   const [count, setCount] = useState<number | null>(null);
 

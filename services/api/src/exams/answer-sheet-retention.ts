@@ -3,6 +3,7 @@ import type { BeforeApplicationShutdown, OnApplicationBootstrap } from '@nestjs/
 import { DatabaseService } from '../database/database.service';
 import { UnauditedMutationError } from '../database/audit';
 import { FileStore, tenantOf } from '../storage/storage.service';
+import { registerJob, runJob } from '../common/job-runs';
 
 /**
  * How long a scanned answer sheet is kept after its reads are settled, in days.
@@ -109,7 +110,8 @@ export class AnswerSheetRetention implements OnApplicationBootstrap, BeforeAppli
     // (a scheduled task calling sweep() instead).
     const every = Number(process.env['ANSWER_SHEET_SWEEP_MS'] ?? 3_600_000);
     if (!process.env['DATABASE_URL'] || !(every > 0)) return;
-    this.timer = setInterval(() => void this.sweep().catch(() => undefined), every);
+    registerJob('answer_sheets', 'Answer sheet retention', every);
+    this.timer = setInterval(() => void runJob('answer_sheets', () => this.sweep()), every);
     this.timer.unref();
   }
 

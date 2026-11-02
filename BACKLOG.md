@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 194 items, 461 engineer-days
+Weeks 15-22 - 195 items, 463 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -549,4 +549,5 @@ Weeks 15-22 - 194 items, 461 engineer-days
 | `S4-WEB-45` | WEB | 1 | Every date, date-and-time, time and month field on shadcn, typable in the Indian order | S4-WEB-27 |
 | `S4-PLT-22` | PLT | 1 | A school's campuses: add, rename, close and reopen, from the school's Settings and the platform's school page | S4-PLT-10 |
 | `S4-PLT-23` | PLT | 1 | Integrations: see which key is live, test the connection, pause sending - keys stay on the server | S4-PLT-16 |
+| `S4-PLT-24` | PLT | 2 | System health that tells the truth: real job and Redis checks, stuck work per school, API vitals, history and alerts | S4-PLT-18 |
 | `S4-MOB-23` | MOB | 1 | The Learn app's pages stop at the floating bar: nothing scrolls behind it | S4-MOB-22 |

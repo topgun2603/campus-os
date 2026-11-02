@@ -276,3 +276,59 @@ test('an integration row cannot be filed in a school, nor carry a half-recorded 
     /platform_integration_test_whole/,
   );
 });
+
+// ------------------------------------------------------- system health (S4-PLT-24)
+
+const asTenant = async (tenantId, sql, params = []) => {
+  await app.query('BEGIN');
+  await app.query('SELECT set_config($1, $2, true)', ['app.tenant_id', tenantId]);
+  try {
+    return (await app.query(sql, params)).rows;
+  } finally {
+    await app.query('ROLLBACK');
+  }
+};
+
+test('stuck work: counted per school for the platform, and nothing at all for a school', async () => {
+  const platform = await platformWithBranch();
+  const slow = await school('Slow Deciders');
+  const prompt = await school('Prompt Deciders');
+  const propose = (tenantId, daysOld) =>
+    db.query(
+      `INSERT INTO ai_proposal (tenant_id, kind, entity_type, entity_id, payload, evidence, model, created_at)
+       VALUES ($1, 'risk', 'student', $2, '{}', '[{"source":"test"}]', 'test', now() - ($3 || ' days')::interval)`,
+      [tenantId, randomUUID(), String(daysOld)],
+    );
+  await propose(slow, 9);
+  await propose(slow, 8);
+  await propose(prompt, 1);
+
+  const rows = await asTenant(platform.id, "SELECT tenant_name, queue, stuck::int, failed::int FROM app_platform_stuck_work() WHERE queue = 'proposals'");
+  const slowRow = rows.find((r) => r.tenant_name === 'Slow Deciders');
+  assert.deepEqual(slowRow, { tenant_name: 'Slow Deciders', queue: 'proposals', stuck: 2, failed: 0 });
+  assert.ok(!rows.some((r) => r.tenant_name === 'Prompt Deciders'), 'a day-old proposal is not stuck');
+
+  assert.deepEqual(await asTenant(slow, 'SELECT * FROM app_platform_stuck_work()'), [], 'a school learns nothing');
+});
+
+test('health history is the platform’s, appended to and never edited', async () => {
+  const platform = await platformWithBranch();
+  await db.query(
+    "INSERT INTO platform_health_event (tenant_id, branch_id, check_key, state, detail) VALUES ($1, $2, 'database', 'down', 'gone')",
+    [platform.id, platform.branch],
+  );
+  assert.ok((await asTenant(platform.id, 'SELECT check_key FROM platform_health_event')).length >= 1);
+  assert.deepEqual(await asTenant(await school('Nosy'), 'SELECT * FROM platform_health_event'), []);
+  await assert.rejects(asTenant(platform.id, "UPDATE platform_health_event SET state = 'ok'"), /permission denied/);
+  await assert.rejects(asTenant(platform.id, 'DELETE FROM platform_health_event'), /permission denied/);
+  await assert.rejects(
+    db.query("INSERT INTO platform_health_event (tenant_id, branch_id, check_key, state) VALUES ($1, $2, 'database', 'sideways')", [platform.id, platform.branch]),
+    /platform_health_event_state_known/,
+  );
+});
+
+test('the schema version is one number, readable without the migration ledger', async () => {
+  const [{ v }] = await asTenant(randomUUID(), 'SELECT app_schema_version() AS v');
+  assert.match(v, /^\d{4}$/);
+  await assert.rejects(asTenant(randomUUID(), 'SELECT * FROM schema_migration'), /permission denied/);
+});

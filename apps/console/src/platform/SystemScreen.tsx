@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { ApiClient, components } from '@ai-school/api-client';
 import { Screen, type ScreenStatus } from '../components/index.js';
@@ -9,6 +9,7 @@ import { Icon } from '../shell/icons.js';
 import type { IconName } from '../shell/icons.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { cn } from '../lib/cn.js';
+import { AlertsBanner, DatabasePanel, HistoryPanel, JobsPanel, VitalsPanel, WorkPanel, type HealthHistory } from './HealthPanels.js';
 
 /**
  * Integrations (S4-PLT-16) and system health (S4-PLT-18), one read, two
@@ -34,6 +35,10 @@ export class IntegrationError extends Error {
 
 export interface SystemSource {
   status(): Promise<SystemStatus>;
+  /** The history of every check over a range (S4-PLT-24). */
+  history?(from: string, to: string): Promise<HealthHistory>;
+  /** Checks down for five minutes or more: the platform bell. */
+  alerts?(): Promise<number>;
   test?(key: string): Promise<Integration>;
   change?(key: string, body: IntegrationChange): Promise<Integration>;
 }
@@ -63,6 +68,21 @@ export function apiSystemSource(client: ApiClient): SystemSource {
       }
       if (!result.response.ok || !result.data) throw Object.assign(new Error('refused'), { status: result.response.status });
       return result.data;
+    },
+    async history(from, to) {
+      let result;
+      try {
+        result = await client.GET('/v1/platform/system/history', { params: { query: { from, to } } });
+      } catch {
+        throw Object.assign(new Error('offline'), { status: 0 });
+      }
+      if (!result.response.ok || !result.data) throw Object.assign(new Error('refused'), { status: result.response.status });
+      return result.data;
+    },
+    async alerts() {
+      const result = await client.GET('/v1/platform/system/alerts');
+      if (!result.response.ok || !result.data) throw Object.assign(new Error('refused'), { status: result.response.status });
+      return result.data.count;
     },
     test: (key) => integrationCall(() => client.POST('/v1/platform/integrations/{key}/test', { params: { path: { key } } })),
     change: (key, body) => integrationCall(() => client.PUT('/v1/platform/integrations/{key}', { params: { path: { key } }, body })),
@@ -136,6 +156,7 @@ export function SystemScreen({ source, section }: { source: SystemSource; sectio
 
   const integrations = section === 'integrations';
   const items = data ? (integrations ? data.integrations : data.health) : [];
+  const history = useMemo(() => (source.history ? (from: string, to: string) => source.history!(from, to) : null), [source]);
   const replace = (next: Integration) =>
     setData((d) => (d ? { ...d, integrations: d.integrations.map((i) => (i.key === next.key ? next : i)) } : d));
   const good = data
@@ -169,6 +190,7 @@ export function SystemScreen({ source, section }: { source: SystemSource; sectio
       >
         {data ? (
           <motion.div className="flex flex-col gap-4" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
+            {integrations ? null : <AlertsBanner alerts={data.alerts} locale={locale} />}
             <section
               className="relative flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-[20px] bg-gradient-to-br from-[#0B1E4A] via-[#0D2A6B] to-[#1D4ED8] p-6 text-white"
               data-part="system-band"
@@ -209,6 +231,19 @@ export function SystemScreen({ source, section }: { source: SystemSource; sectio
                     );
                   })}
             </div>
+            {integrations ? null : (
+              <>
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                  <div className="xl:col-span-2">
+                    <VitalsPanel vitals={data.vitals} locale={locale} />
+                  </div>
+                  <DatabasePanel database={data.database} />
+                </div>
+                <WorkPanel work={data.work} />
+                <JobsPanel jobs={data.jobs} now={Date.parse(data.checkedAt)} />
+                {history ? <HistoryPanel load={history} locale={locale} /> : null}
+              </>
+            )}
             {integrations ? (
               <p className="m-0 flex items-start gap-2 rounded-2xl bg-muted/60 p-4 text-meta text-muted-foreground" data-part="secrets-note">
                 <span aria-hidden="true" className="mt-0.5 [&_svg]:size-4">

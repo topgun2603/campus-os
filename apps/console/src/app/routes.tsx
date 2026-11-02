@@ -124,7 +124,7 @@ import { api, baseUrl, ensureSession, enterSupport } from '../auth/session.js';
 import { NoPermissionState } from '../ui/index.js';
 import { useModules } from '../shell/modules-context.js';
 import { useTenant } from '../shell/tenant-context.js';
-import { useWaitingOnMe } from '../shell/alerts.js';
+import { useHealthAlerts, useWaitingOnMe } from '../shell/alerts.js';
 import { apiApprovalSource } from '../approvals/approvals.source.js';
 
 /**
@@ -234,8 +234,13 @@ function Shell() {
    * count, approvals waiting on this person, is the bell's.
    */
   const waiting = useWaitingOnMe(shellApprovals);
+  // A platform operator's bell also counts checks down for five minutes (S4-PLT-24).
+  const modules = useModules();
+  const operator = modules?.modules.some((m) => m.key === 'platform_tenants') ?? false;
+  const down = useHealthAlerts(operator ? shellHealthAlerts : null);
+  const count = down === null ? waiting : (waiting ?? 0) + down;
   return (
-    <AppShell alerts={{ count: waiting, to: '/' }}>
+    <AppShell alerts={{ count, to: down ? '/platform/system' : '/' }}>
       <Outlet />
     </AppShell>
   );
@@ -263,6 +268,8 @@ const inlineLibrarySource = apiLibrarySource(api);
 
 /** The bell's source: the same endpoint the dashboard's approval queue reads. */
 const shellApprovals = apiApprovalSource(api);
+const shellHealth = apiSystemSource(api);
+const shellHealthAlerts = (): Promise<number> => shellHealth.alerts!();
 
 /**
  * A screen that has not been built.
