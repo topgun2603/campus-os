@@ -65,3 +65,8 @@ test('the board: stuck first, longest waiting first; then setting up; then live;
   assert.deepEqual(b.items.map((s) => s.id), ['long', 'short', 'new', 'live']);
   assert.deepEqual(b.summary, { schools: 4, live: 1, settingUp: 1, stuck: 2, medianDaysToLive: 8 });
 });
+
+test('opened last night is a day ago, in India', () => {
+  const s = onboardingFor(row({ opened_at: new Date('2026-11-01T15:00:00Z') }), new Date('2026-11-02T03:00:00Z'));
+  assert.equal(s.daysSinceOpened, 1);
+});

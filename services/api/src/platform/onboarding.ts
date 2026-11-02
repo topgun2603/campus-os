@@ -95,6 +95,7 @@ export interface OnboardingRow {
 }
 
 const DAY = 86_400_000;
+const istDay = (d: Date) => Math.floor((d.getTime() + 5.5 * 3_600_000) / DAY);
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 /** One school's checklist, from its evidence. Pure, so the rules are tested without a database. */
@@ -157,7 +158,8 @@ export function onboardingFor(row: OnboardingRow, now: Date = new Date()): Onboa
     waitingSince: new Date(moved).toISOString(),
     daysWaiting,
     stuck: !live && daysWaiting > STUCK_AFTER_DAYS,
-    daysSinceOpened: Math.max(0, Math.floor((now.getTime() - row.opened_at.getTime()) / DAY)),
+    // Calendar days in India: opened last night is "yesterday", not "today".
+    daysSinceOpened: Math.max(0, istDay(now) - istDay(row.opened_at)),
   };
 }
 
