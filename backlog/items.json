@@ -5033,6 +5033,17 @@
       "notes": "Owner's LMS list, item 7 (2026-10-29); LMS phase per META-79. Built: a \"...\" menu over each paid course tile (beside its link, never inside it) with Request a refund; a dialog with the amount paid and the share watched that says before anything is sent which way it goes - inside the promise (the window and the watch limit), refunded at once to how they paid and the course stops playing; outside it, the reason it is outside and that AI School decides, not the teacher - and asks why (3 to 1000 characters; only AI School reads it). The tile then shows Refund on its way / Refund requested / Refund declined. One request per purchase. The BFF passes refundable, refundableUntil, refundRefusal, refundRequestStatus and totalPaise through, and maps 409 already, 422 never paid, 502/503 the payment provider (nothing charged). The API was already there (S3-API-51) and the Learn app already had it."
     },
     {
+      "id": "S4-PUB-26",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "LMS portal sign-in and sign-up with Google and email beside the phone code, for learners, parents and teachers",
+      "deps": [
+        "S4-PUB-24"
+      ],
+      "notes": "Owner, 2026-11-02: 'complete the LMS - use Google sign-in, email and OTP; it should be a complete, ready product, not half-baked'. On the LMS portal (apps/learn, :3200) every sign-in and sign-up offers three ways in: Continue with Google, email (a Firebase email link - Firebase sends it, so no email sender of our own is needed), and the phone code that exists today. Through Firebase ID tokens verified by the API (ADR-0030, the console's own Google sign-in), for both the open learner/parent account and the teacher (creator) account, matching an existing account by verified email or phone and creating one on sign-up. A parent-only rule holds (children never sign up, META-73). Every state drawn: sending, wrong or expired code, account not found, offline, Google popup closed."
+    },
+    {
       "id": "S4-PUB-24",
       "slice": 4,
       "area": "PUB",
@@ -5832,6 +5843,28 @@
         "S4-MOB-22"
       ],
       "notes": "Owner 2026-11-01: \"in the explore page the scroll is appearing behind the bottom navigation bar ... the content going behind the navigation bar should not be shown\". S4-MOB-22 drew the tabs under the floating bar (extendBody); the page now ends where the bar's band begins, on the page's own colour, on every tab."
+    },
+    {
+      "id": "S4-MOB-24",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2,
+      "title": "Learn app sign-in with Google and email beside the phone code",
+      "deps": [
+        "S4-PUB-26"
+      ],
+      "notes": "Owner, 2026-11-02, with S4-PUB-26: the Learn app (apps/learn_app) offers the same three ways in as the portal - Google, email link, phone code - against the same API endpoints, for learners, parents and teachers."
+    },
+    {
+      "id": "S4-MOB-25",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Learn app doubt-thread golden tests match the shared top bar again",
+      "deps": [
+        "S4-MOB-10"
+      ],
+      "notes": "The Learn doubt-thread goldens have failed since #288 shrank the shared top bar by 8px (noted 2026-10-31). Regenerate them after checking the new bar is the intended one, and make the suite green."
     },
     {
       "id": "S4-PLT-36",
