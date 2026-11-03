@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 236 items, 536.75 engineer-days
+Weeks 15-22 - 241 items, 551.25 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -592,3 +592,8 @@ Weeks 15-22 - 236 items, 536.75 engineer-days
 | `S4-API-50` | API | 1 | Who can teach what, and each teacher's caps: periods a week, a day and in a row, set by the school | S3-API-01 |
 | `S4-API-52` | API | 0.5 | Periods a week per class and subject, set from the timetable creator | S4-API-50 |
 | `S4-WEB-50` | WEB | 2 | Careers in the console: a school posts jobs and moves applicants through its pipeline | S4-API-49 |
+| `S4-PUB-30` | PUB | 5 | The marketplace storefront: apps/market on its own host - schools buy for themselves, parents buy from their school's store | - |
+| `S4-MKT-05` | MKT | 3 | Products worth buying: images, description, specifications, variants, stock and bulk price tiers on a seller's SKU | S4-MKT-02 |
+| `S4-PUB-31` | PUB | 1.5 | The vendor portal's catalogue edits images, specifications, variants, stock and bulk tiers | S4-MKT-05, S4-PUB-27 |
+| `S4-MKT-06` | MKT | 4 | A school buys for itself: cart, quote request, a GST invoice to the school and delivery to a campus, held in escrow until shipped | S4-MKT-05 |
+| `S4-MOB-27` | MOB | 1 | The parent app opens the school store on the marketplace | S4-PUB-30, S4-MKT-03 |

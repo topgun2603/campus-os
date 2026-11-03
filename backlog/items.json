@@ -6098,6 +6098,61 @@
         "S4-API-49"
       ],
       "notes": "META-90. On the careers cell: postings as a DataTable (search, status filter, Custom From/To), the posting form, and each posting's applicants as a pipeline board (applied, shortlisted, interview, offer, hired, rejected) with the candidate's profile and resume. Five states, en/hi, shadcn, the colourful card look, screenshots."
+    },
+    {
+      "id": "S4-PUB-30",
+      "slice": 4,
+      "area": "PUB",
+      "days": 5,
+      "title": "The marketplace storefront: apps/market on its own host - schools buy for themselves, parents buy from their school's store",
+      "deps": [],
+      "notes": "META-91, owner 2026-11-03: 'create the marketplace where the schools buy from these sellers... a stunning marketplace with absolute near perfect materials'. Owner's answers: both buyers in one marketplace (a school buying for itself, and parents in the school store, ADR-0022); its own site like the LMS and reached from the apps; products with images, stock and specs. A new Next.js app (port 3500, MARKET_ORIGIN), Tailwind + shadcn/ui on a brand.market palette in packages/tokens, light always, Framer Motion. Home with categories (lab and science, sports, furniture, stationery, uniforms, books, tech, housekeeping), search with facets, a product page (gallery, variants, specs, bulk price tiers, stock, seller, delivery), a seller page, cart, and checkout in two modes: a school (signed in with its console account; PO number, GSTIN, delivery to a campus, request a quote over a quantity) and a parent (the school's store, for a child's campus). Web first: until S4-MKT-05 and S4-MKT-06 land the data layer reads a typed fixture behind MARKET_DEMO=1 with a 'Demo data' badge. Five states, 360px, SEO with Product structured data, Dockerfile. Screenshots at 1440 and 375."
+    },
+    {
+      "id": "S4-MKT-05",
+      "slice": 4,
+      "area": "MKT",
+      "days": 3,
+      "title": "Products worth buying: images, description, specifications, variants, stock and bulk price tiers on a seller's SKU",
+      "deps": [
+        "S4-MKT-02"
+      ],
+      "notes": "META-91. A SKU today has a name and a price; the owner wants products shown properly. Migration: sku_image (several per SKU, ordered, alt text, stored like the creator photo), description, specifications (key/value), category, variants (size, colour) each with its own stock and optional price, and bulk price tiers (from a quantity, a unit price). Vendor routes on /v1/vendor/skus to write them, audited; the open catalogue read the storefront uses (only approved vendors, active SKUs). Stock never goes below zero; a tier never prices above the base. OpenAPI regenerated. Tests: another vendor's SKU is 404, cross-tenant zero rows."
+    },
+    {
+      "id": "S4-PUB-31",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1.5,
+      "title": "The vendor portal's catalogue edits images, specifications, variants, stock and bulk tiers",
+      "deps": [
+        "S4-MKT-05",
+        "S4-PUB-27"
+      ],
+      "notes": "META-91. apps/vendor's catalogue on S4-MKT-05: drag-to-order image upload with a cover, description, specifications, variants with stock each, bulk price tiers, and a live preview of how the product card and page look on the marketplace. Five states, screenshots."
+    },
+    {
+      "id": "S4-MKT-06",
+      "slice": 4,
+      "area": "MKT",
+      "days": 4,
+      "title": "A school buys for itself: cart, quote request, a GST invoice to the school and delivery to a campus, held in escrow until shipped",
+      "deps": [
+        "S4-MKT-05"
+      ],
+      "notes": "META-91. The second buyer beside the parent: a school (marketplace_purchase cell, a purchase officer or admin) places an order for itself - a PO number, the school's GSTIN and place of supply, delivery to one of its campuses. Over a seller's quote threshold it is a quote request the seller answers with a price and validity, accepted by the school. Paid through Razorpay with ADR-0022's two legs unchanged (vendor leg held until shipped, platform commission leg); the vendor's tax invoice is to the school. An ADR-0022 addendum records the school as a buyer. The order rows are the school's; the vendor sees the C6 minimum. audit_event on every mutation; cross-tenant zero rows."
+    },
+    {
+      "id": "S4-MOB-27",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "The parent app opens the school store on the marketplace",
+      "deps": [
+        "S4-PUB-30",
+        "S4-MKT-03"
+      ],
+      "notes": "META-91. A Store entry in the parent app, shown only when the school holds the marketplace product, opening the marketplace's school-store mode for the child's campus with the parent already signed in."
     }
   ]
 }
