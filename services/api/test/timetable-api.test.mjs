@@ -746,6 +746,7 @@ test('a principal sets what a teacher may take and their caps, audited; any read
   const seen = await loadsOf('teacher');
   const kapoor = seen.items.find((t) => t.staffId === s.kapoor);
   assert.equal(kapoor.maxPerDay, 6);
+  assert.equal(kapoor.category, 'teaching', 'the creator offers teaching staff first');
   assert.deepEqual(seen.subjects.map((x) => x.code).sort(), ['ENG', 'MATH', 'SCI']);
   assert.ok(!seen.items.some((t) => t.name === 'Old Hand'), 'a teacher who left is not offered');
 

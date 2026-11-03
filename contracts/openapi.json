@@ -39708,6 +39708,11 @@
       },
       "TeacherLoad": {
         "properties": {
+          "category": {
+            "description": "The staff category: teaching, administration, support and so on.",
+            "nullable": true,
+            "type": "string"
+          },
           "designation": {
             "nullable": true,
             "type": "string"
@@ -39749,6 +39754,7 @@
           "staffId",
           "name",
           "designation",
+          "category",
           "subjectIds",
           "maxPerWeek",
           "maxPerDay",
