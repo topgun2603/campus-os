@@ -8,6 +8,7 @@ import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { SupportError } from './support.source.js';
+import { ModuleUsagePanel } from './ModuleUsagePanel.js';
 import type { AdoptionComponent, AdoptionOverview, AdoptionSource, SchoolAdoption } from './support.source.js';
 
 /**
@@ -17,6 +18,9 @@ import type { AdoptionComponent, AdoptionOverview, AdoptionSource, SchoolAdoptio
  * component with nothing to measure says so rather than showing a zero. The
  * reset is offered only on a school the API says is a sandbox, and asks for
  * its slug to be typed; the API refuses anything else regardless.
+ *
+ * Under the scores, module usage per school (S4-PLT-40): which plug-in modules
+ * each school uses, and which it holds but has not touched in 30 days.
  */
 export interface AdoptionScreenProps {
   source: AdoptionSource;
@@ -62,6 +66,8 @@ export function componentFigure(t: Strings, c: AdoptionComponent): string {
 
 export function AdoptionScreen({ source }: AdoptionScreenProps) {
   const t = useStrings();
+  // Module usage per school (S4-PLT-40): its own states, under the scores.
+  const usage = useMemo(() => (source.moduleUsage ? () => source.moduleUsage!() : null), [source]);
   const { user } = useTenant();
   const [data, setData] = useState<AdoptionOverview | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
@@ -326,6 +332,7 @@ export function AdoptionScreen({ source }: AdoptionScreenProps) {
           </motion.div>
         ) : null}
       </Screen>
+      {usage ? <ModuleUsagePanel load={usage} /> : null}
 
       <ConfirmDelete
         open={resetting !== null}

@@ -23417,6 +23417,112 @@
         ],
         "type": "object"
       },
+      "ModuleUsage": {
+        "properties": {
+          "actions": {
+            "description": "Audited actions in the module, last 30 days.",
+            "type": "number"
+          },
+          "activeDays": {
+            "description": "Days with any action, of the last 30.",
+            "type": "number"
+          },
+          "flag": {
+            "description": "unused: held, and no action in 30 days (an upsell or churn sign). daily: active on 20 or more of them.",
+            "enum": [
+              "unused",
+              "daily"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "held": {
+            "description": "The school can reach it now: its products or plan, and its own switches.",
+            "type": "boolean"
+          },
+          "key": {
+            "enum": [
+              "administrative",
+              "academics",
+              "examinations",
+              "accounts",
+              "library",
+              "inventory",
+              "hostel",
+              "events",
+              "sports",
+              "communication",
+              "learning",
+              "transport",
+              "store",
+              "careers"
+            ],
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "users": {
+            "description": "People who did something in it in the last 30 days.",
+            "type": "number"
+          },
+          "weeklyUsers": {
+            "description": "People who did something in it in the last 7 days.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "held",
+          "actions",
+          "weeklyUsers",
+          "users",
+          "activeDays",
+          "lastUsedAt",
+          "flag"
+        ],
+        "type": "object"
+      },
+      "ModuleUsageOverview": {
+        "properties": {
+          "asOf": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "daily": {
+            "description": "Held modules used daily, across schools.",
+            "type": "number"
+          },
+          "items": {
+            "description": "Most unused modules first.",
+            "items": {
+              "$ref": "#/components/schemas/SchoolModuleUsage"
+            },
+            "type": "array"
+          },
+          "unused": {
+            "description": "Held modules unused for the whole window, across schools.",
+            "type": "number"
+          },
+          "windowDays": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "windowDays",
+          "asOf",
+          "basis",
+          "unused",
+          "daily",
+          "items"
+        ],
+        "type": "object"
+      },
       "Money": {
         "properties": {
           "display": {
@@ -33847,6 +33953,40 @@
           "perStudentMonthPaise",
           "needs",
           "neededBy"
+        ],
+        "type": "object"
+      },
+      "SchoolModuleUsage": {
+        "properties": {
+          "accounts": {
+            "description": "Active accounts.",
+            "type": "number"
+          },
+          "modules": {
+            "description": "Every plug-in module that has permission keys today.",
+            "items": {
+              "$ref": "#/components/schemas/ModuleUsage"
+            },
+            "type": "array"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "signedIn": {
+            "description": "Active accounts that signed in, last 30 days.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolName",
+          "signedIn",
+          "accounts",
+          "modules"
         ],
         "type": "object"
       },
@@ -62567,6 +62707,37 @@
           }
         ],
         "summary": "Every school’s adoption health: one score, and the four components it is made of",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/adoption/modules": {
+      "get": {
+        "description": "Counted from each school’s own audit trail and sign-ins (S4-PLT-40). A module held with no action in 30 days is flagged unused; one active on 20 or more of the days, daily.",
+        "operationId": "getModuleUsage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleUsageOverview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Per school and plug-in module: actions, people and active days over 30 days; unused and daily flagged",
         "tags": [
           "platform"
         ]
