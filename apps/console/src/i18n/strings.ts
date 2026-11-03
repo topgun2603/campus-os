@@ -516,7 +516,6 @@ export interface Strings {
     remember: string;
     forgot: string;
     ssoGoogle: string;
-    ssoMicrosoft: string;
     school: string;
     schoolHint: string;
     email: string;
@@ -545,9 +544,6 @@ export interface Strings {
     codeLate: string;
     verify: string;
     ssoTitle: string;
-    ssoNotReady: string;
-    /** Google works (ADR-0030); Microsoft is still to come. */
-    microsoftNotReady: string;
     googleFailed: string;
     /** A Google account whose email is not one of this school's people. */
     googleNotHere: string;
@@ -5281,7 +5277,6 @@ const en: Strings = {
     remember: 'Remember me',
     forgot: 'Forgot your password?',
     ssoGoogle: 'Continue with Google',
-    ssoMicrosoft: 'Continue with Microsoft',
     points: {
       one: {
         lead: 'One place.',
@@ -5315,8 +5310,6 @@ const en: Strings = {
     codeLate: 'Nothing after a minute? Check the school name and the number, then ask again.',
     verify: 'Continue',
     ssoTitle: 'Or use your school account',
-    ssoNotReady: 'Google and Microsoft sign-in are not connected yet (S2-API-06).',
-    microsoftNotReady: 'Microsoft sign-in is not connected yet.',
     googleFailed: 'Google sign-in could not start. Try again, or use your password.',
     googleNotHere: 'That Google account is not on this school’s records. Ask your school office to add your email.',
     languageLabel: 'Language',
@@ -11014,7 +11007,6 @@ const hi: Strings = {
     remember: 'मुझे याद रखें',
     forgot: 'पासवर्ड भूल गए?',
     ssoGoogle: 'Google से जारी रखें',
-    ssoMicrosoft: 'Microsoft से जारी रखें',
     points: {
       one: {
         lead: 'सब एक जगह।',
@@ -11048,8 +11040,6 @@ const hi: Strings = {
     codeLate: 'एक मिनट में कुछ न आए? स्कूल का नाम और नंबर जाँचें, फिर दोबारा माँगें।',
     verify: 'आगे बढ़ें',
     ssoTitle: 'या अपने स्कूल खाते से',
-    ssoNotReady: 'Google और Microsoft साइन-इन अभी जुड़े नहीं हैं (S2-API-06)।',
-    microsoftNotReady: 'Microsoft साइन-इन अभी जुड़ा नहीं है।',
     googleFailed: 'Google साइन-इन शुरू नहीं हो सका। फिर कोशिश करें, या पासवर्ड से साइन इन करें।',
     googleNotHere: 'यह Google खाता स्कूल के रिकॉर्ड में नहीं है। स्कूल ऑफ़िस से अपना ईमेल जुड़वाएँ।',
     languageLabel: 'भाषा',

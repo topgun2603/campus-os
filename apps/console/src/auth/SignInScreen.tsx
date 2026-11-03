@@ -8,7 +8,6 @@ import {
   EyeOff,
   Globe,
   GraduationCap,
-  Info,
   Lock,
   LogIn,
   Mail,
@@ -602,27 +601,16 @@ export function SignInScreen({
             <h2 className="m-0 flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.08em] text-[#1E3A8A] before:h-px before:flex-1 before:bg-[#E2E8F0] after:h-px after:flex-1 after:bg-[#E2E8F0]">
               {t.signIn.ssoTitle}
             </h2>
-            <div className="grid grid-cols-2 gap-2">
-              {/* Present and disabled, not hidden: a school promised Google sign-in should see we know it is missing. */}
-              <Button
-                variant="secondary"
-                disabled={busy}
-                data-action="google"
-                onClick={() => void signInWithGoogle()}
-                className="min-h-11 rounded-full border border-[#E2E8F0] bg-white text-[13px] text-[#0B1B3B] hover:bg-[#F5F9FF]"
-              >
-                <GoogleMark />
-                {t.signIn.ssoGoogle}
-              </Button>
-              <Button variant="secondary" disabled className="min-h-11 rounded-full border border-[#E2E8F0] bg-white text-[13px] text-[#0B1B3B] disabled:opacity-100">
-                <MicrosoftMark />
-                {t.signIn.ssoMicrosoft}
-              </Button>
-            </div>
-            <p className="m-0 flex items-center gap-2 rounded-full bg-[#F5F9FF] px-4 py-2 text-[12px] text-[#0B1B3B]">
-              <Info className="size-4 flex-none" aria-hidden="true" />
-              {t.signIn.microsoftNotReady}
-            </p>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              data-action="google"
+              onClick={() => void signInWithGoogle()}
+              className="min-h-11 rounded-full border border-[#E2E8F0] bg-white text-[13px] text-[#0B1B3B] hover:bg-[#F5F9FF]"
+            >
+              <GoogleMark />
+              {t.signIn.ssoGoogle}
+            </Button>
           </section>
         </motion.main>
       </div>
@@ -661,17 +649,6 @@ function GoogleMark() {
       <path fill="#FBBC05" d="M2.3 12c0 1.6.4 3.1 1.1 4.5l3.3-2.6c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9L3.4 7.5C2.7 8.9 2.3 10.4 2.3 12Z" />
       <path fill="#4285F4" d="M21.1 10.6H12v3.5h5.5c-.3 1.4-1.1 2.5-2.3 3.2l3.2 2.5c1.9-1.8 3-4.4 3-7.6 0-.6-.1-1.1-.3-1.6Z" />
       <path fill="#34A853" d="M12 21.7c2.6 0 4.8-.9 6.4-2.4l-3.2-2.5c-.9.6-2 1-3.2 1-2.5 0-4.6-1.7-5.4-4l-3.3 2.6c1.6 3.1 4.9 5.3 8.7 5.3Z" />
-    </svg>
-  );
-}
-
-function MicrosoftMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
-      <rect x="2" y="2" width="9.5" height="9.5" fill="#F25022" />
-      <rect x="12.5" y="2" width="9.5" height="9.5" fill="#7FBA00" />
-      <rect x="2" y="12.5" width="9.5" height="9.5" fill="#00A4EF" />
-      <rect x="12.5" y="12.5" width="9.5" height="9.5" fill="#FFB900" />
     </svg>
   );
 }

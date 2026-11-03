@@ -312,16 +312,13 @@ test('nothing claims the device is offline when nothing says it is', async () =>
   assert.ok(!render().includes('This device has no connection'));
 });
 
-test('the SSO buttons are present and disabled rather than hidden', async () => {
-  // A school that was promised Google sign-in should see that we know it is
-  // missing, not wonder whether they were sold something else.
+test('Google is the only single sign-on offered, and it is live', async () => {
+  // Google works through Firebase (ADR-0030). Microsoft was removed by the
+  // owner rather than left as a disabled button promising something unbuilt.
   const html = render();
-  assert.match(html, /Google/);
-  assert.match(html, /Microsoft/);
-  // Google is live through Firebase (ADR-0030); Microsoft is still disabled.
   assert.match(html, /data-action="google"/);
-  assert.match(html, /Microsoft sign-in is not connected yet/);
-  assert.equal((html.match(/disabled=""/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /Microsoft/);
+  assert.equal((html.match(/disabled=""/g) ?? []).length, 0);
 });
 
 test('the language switch no longer apologises for the console behind it', async () => {
