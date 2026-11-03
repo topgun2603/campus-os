@@ -3662,6 +3662,38 @@
         ],
         "type": "object"
       },
+      "BellPeriod": {
+        "properties": {
+          "endsAt": {
+            "example": "09:20",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "teaching",
+              "break",
+              "assembly",
+              "activity"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "example": "Period 1",
+            "type": "string"
+          },
+          "startsAt": {
+            "example": "08:40",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "startsAt",
+          "endsAt",
+          "kind"
+        ],
+        "type": "object"
+      },
       "BenchmarkFigure": {
         "properties": {
           "percent": {
@@ -34996,6 +35028,31 @@
         },
         "required": [
           "note"
+        ],
+        "type": "object"
+      },
+      "SetBellSchedule": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "periods": {
+            "description": "The day in order. Numbered 1, 2, 3 in this order.",
+            "items": {
+              "$ref": "#/components/schemas/BellPeriod"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "branchId",
+          "academicYear",
+          "periods"
         ],
         "type": "object"
       },
@@ -76467,6 +76524,50 @@
           }
         ],
         "summary": "The week: every period of the day and every lesson in it",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/v1/timetable/bell-schedule": {
+      "put": {
+        "description": "Teaching periods keep their lessons in order (the 3rd stays the 3rd). A period with lessons the new day has no place for refuses the whole change.",
+        "operationId": "setBellSchedule",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetBellSchedule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Periods out of order, overlapping, or no teaching period."
+          },
+          "409": {
+            "description": "A period with lessons would go."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Replace a campus’s whole day for a year in one go: periods, breaks and times. Audited.",
         "tags": [
           "timetable"
         ]
