@@ -30,6 +30,8 @@ import type {
 } from './marketplace.dto';
 import { ESCROW_STATES } from './marketplace.dto';
 import { linesOf, shipTo, withGst } from './orders.shared';
+import { cleanSpecifications, skuDetails, specificationsOf, totalStock } from './sku-detail.shared';
+import type { SkuDetail } from './sku-detail.shared';
 import { schoolNames } from './vendors.service';
 
 /** The vendor's own people's cell (0155, W since 0185). */
@@ -252,7 +254,7 @@ export class VendorPortalService {
         `SELECT ${SKU_COLUMNS} FROM vendor_sku WHERE vendor_id = $1 ORDER BY state, name, sku_code LIMIT 1000`,
         [vendorId],
       );
-      return rows.map(toSku);
+      return withDetail(client, rows);
     });
   }
 
@@ -263,8 +265,9 @@ export class VendorPortalService {
       const { rows } = await client
         .query<{ id: string }>(
           `INSERT INTO vendor_sku
-             (tenant_id, branch_id, vendor_id, sku_code, name, category, variant, hsn, gst_rate_bp, unit_price_paise)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9)
+             (tenant_id, branch_id, vendor_id, sku_code, name, category, variant, hsn, gst_rate_bp, unit_price_paise,
+              description, specifications, stock)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)
            RETURNING id`,
           [
             branchId,
@@ -276,6 +279,9 @@ export class VendorPortalService {
             body.hsn,
             body.gstRateBp,
             body.unitPricePaise,
+            body.description?.trim() || null,
+            JSON.stringify(cleanSpecifications(body.specifications ?? [])),
+            body.stock ?? 0,
           ],
         )
         .catch(skuRefusal);
@@ -307,6 +313,9 @@ export class VendorPortalService {
       ['gstRateBp', 'gst_rate_bp'],
       ['unitPricePaise', 'unit_price_paise'],
       ['state', 'state'],
+      ['description', 'description'],
+      ['specifications', 'specifications'],
+      ['stock', 'stock'],
     ];
     const sets: string[] = [];
     const params: unknown[] = [id, me.vendorId];
@@ -314,6 +323,13 @@ export class VendorPortalService {
     for (const [key, column] of columns) {
       const value = body[key];
       if (value === undefined) continue;
+      if (key === 'specifications') {
+        const list = cleanSpecifications(body.specifications ?? []);
+        params.push(JSON.stringify(list));
+        sets.push(`${column} = $${params.length}::jsonb`);
+        after[key] = list;
+        continue;
+      }
       const next = typeof value === 'string' ? value.trim() || null : value;
       params.push(next);
       sets.push(`${column} = $${params.length}`);
@@ -329,6 +345,19 @@ export class VendorPortalService {
       );
       const old = before[0];
       if (!old) throw new NotFoundException('No such SKU.');
+      if (body.unitPricePaise !== undefined) {
+        // Said here in words; the database (0243) refuses it all the same.
+        const { rows: tier } = await client.query<{ highest: string | null }>(
+          'SELECT max(unit_price_paise) AS highest FROM vendor_sku_price_tier WHERE sku_id = $1',
+          [id],
+        );
+        const highest = tier[0]?.highest == null ? null : Number(tier[0].highest);
+        if (highest !== null && highest > body.unitPricePaise) {
+          throw new UnprocessableEntityException(
+            `A bulk tier sells at ${highest} paise a unit, above the new price. Lower the tiers first.`,
+          );
+        }
+      }
       await client
         .query(`UPDATE vendor_sku SET ${sets.join(', ')} WHERE id = $1 AND vendor_id = $2`, params)
         .catch(skuRefusal);
@@ -338,7 +367,7 @@ export class VendorPortalService {
         entityId: id,
         branchId: old.branch_id,
         summary: `${me.vendorName} changed ${Object.keys(after).join(', ')} of ${old.sku_code}`,
-        before: Object.fromEntries(Object.keys(after).map((k) => [k, toSku(old)[k as keyof VendorSku]])),
+        before: Object.fromEntries(Object.keys(after).map((k) => [k, plainSku(old)[k as keyof VendorSku]])),
         after,
       });
     });
@@ -431,7 +460,7 @@ export class VendorPortalService {
    * The caller's vendor, its state, and every school it was ever approved
    * for (orders outlive a revocation).
    */
-  private async reach(): Promise<
+  async reach(): Promise<
     Actor & { vendorId: string; vendorName: string; kycState: KycState; schools: Map<string, string | null> }
   > {
     const context = currentContext();
@@ -490,14 +519,16 @@ export class VendorPortalService {
     return vendor.branch_id;
   }
 
-  private async sku(vendorId: string, id: string): Promise<VendorSku> {
+  /** One of the vendor's SKUs, with its photographs, variants and tiers. Another vendor's is not found. */
+  async sku(vendorId: string, id: string): Promise<VendorSku> {
     return this.db.withCurrentTenant(async (client) => {
       const { rows } = await client.query<SkuRow>(
         `SELECT ${SKU_COLUMNS} FROM vendor_sku WHERE id = $1 AND vendor_id = $2`,
         [id, vendorId],
       );
       if (!rows[0]) throw new NotFoundException('No such SKU.');
-      return toSku(rows[0]);
+      const [sku] = await withDetail(client, rows);
+      return sku as VendorSku;
     });
   }
 
@@ -630,7 +661,8 @@ async function readKyc(client: PoolClient, vendorId: string): Promise<VendorKyc>
   };
 }
 
-const SKU_COLUMNS = `id, sku_code, name, category, variant, hsn, gst_rate_bp, unit_price_paise, state, updated_at`;
+const SKU_COLUMNS = `id, sku_code, name, category, variant, hsn, gst_rate_bp, unit_price_paise, state, updated_at,
+  description, specifications, stock`;
 
 interface SkuRow {
   id: string;
@@ -643,9 +675,31 @@ interface SkuRow {
   unit_price_paise: string;
   state: 'active' | 'retired';
   updated_at: Date;
+  description: string | null;
+  specifications: unknown;
+  stock: number;
 }
 
-function toSku(row: SkuRow): VendorSku {
+/** The vendor's path to one of its own photographs. */
+export function vendorImagePath(skuId: string, imageId: string): string {
+  return `/v1/vendor/skus/${skuId}/images/${imageId}`;
+}
+
+async function withDetail(client: PoolClient, rows: SkuRow[]): Promise<VendorSku[]> {
+  const details = await skuDetails(
+    client,
+    new Map(rows.map((r) => [r.id, { unitPricePaise: Number(r.unit_price_paise), gstRateBp: r.gst_rate_bp }])),
+    vendorImagePath,
+  );
+  return rows.map((r) => toSku(r, details.get(r.id) ?? { images: [], variants: [], tiers: [] }));
+}
+
+/** The SKU's own columns, for an audit's before: no detail read. */
+function plainSku(row: SkuRow): VendorSku {
+  return toSku(row, { images: [], variants: [], tiers: [] });
+}
+
+function toSku(row: SkuRow, detail: SkuDetail): VendorSku {
   const price = Number(row.unit_price_paise);
   return {
     id: row.id,
@@ -658,6 +712,13 @@ function toSku(row: SkuRow): VendorSku {
     unitPricePaise: price,
     unitTotalPaise: withGst(price, row.gst_rate_bp),
     state: row.state,
+    description: row.description,
+    specifications: specificationsOf(row.specifications),
+    stock: row.stock,
+    totalStock: totalStock(row.stock, detail),
+    images: detail.images,
+    variants: detail.variants,
+    tiers: detail.tiers,
     updatedAt: row.updated_at.toISOString(),
   };
 }

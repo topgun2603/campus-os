@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { PlatformPermissionGuard } from '../platform/platform-permission';
 import { BankChangesService } from './bank-changes.service';
+import { SHOP_LIMIT, SHOP_WINDOW_MS, ShopController } from './shop.controller';
+import { ShopService } from './shop.service';
+import { SkuDetailService } from './sku-detail.service';
 import { StoreController } from './store.controller';
 import { StoreService } from './store.service';
 import { VendorPortalController } from './vendor-portal.controller';
@@ -11,11 +15,30 @@ import { VendorsService } from './vendors.service';
 /**
  * The vendor marketplace (S4-MKT-01, ADR-0022): the platform's vendors and
  * their KYC, a school's store, and the vendor portal - its KYC, SKUs, orders,
- * payouts and bank changes (S4-MKT-02). Checkout and the Route split are
- * S4-MKT-03.
+ * payouts and bank changes (S4-MKT-02). A SKU's photographs, variants, stock
+ * and bulk tiers, and the open storefront's catalogue (S4-MKT-05). Checkout
+ * and the Route split are S4-MKT-03.
+ *
+ * The throttler is configured here, as in the LMS catalogue's module, for the
+ * storefront's open routes; nothing else here uses it.
  */
 @Module({
-  controllers: [VendorsController, VendorBankChangesController, StoreController, VendorPortalController],
-  providers: [VendorsService, BankChangesService, StoreService, VendorPortalService, PlatformPermissionGuard],
+  imports: [ThrottlerModule.forRoot([{ ttl: SHOP_WINDOW_MS, limit: SHOP_LIMIT }])],
+  controllers: [
+    VendorsController,
+    VendorBankChangesController,
+    StoreController,
+    VendorPortalController,
+    ShopController,
+  ],
+  providers: [
+    VendorsService,
+    BankChangesService,
+    StoreService,
+    VendorPortalService,
+    SkuDetailService,
+    ShopService,
+    PlatformPermissionGuard,
+  ],
 })
 export class MarketplaceModule {}

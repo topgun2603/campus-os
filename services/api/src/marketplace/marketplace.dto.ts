@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsIn,
@@ -13,12 +15,24 @@ import {
   MaxLength,
   Min,
   MinLength,
+  NotEquals,
+  ValidateNested,
 } from 'class-validator';
 
 export const KYC_STATES = ['draft', 'submitted', 'under_review', 'approved', 'rejected', 'suspended'] as const;
 export type KycState = (typeof KYC_STATES)[number];
 
-export const CATEGORIES = ['uniforms', 'books', 'stationery'] as const;
+/** What the marketplace sells (0243, META-91): to parents, and to schools for themselves. */
+export const CATEGORIES = [
+  'lab_science',
+  'sports',
+  'furniture',
+  'stationery',
+  'uniforms',
+  'books',
+  'tech',
+  'housekeeping',
+] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export const ORDER_STATUSES = [
@@ -51,7 +65,7 @@ export class VendorDetails {
   @ApiPropertyOptional({ enum: CATEGORIES, isArray: true, description: 'KYC. What the vendor may list.' })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(3)
+  @ArrayMaxSize(CATEGORIES.length)
   @IsIn(CATEGORIES, { each: true })
   categories?: Category[];
 
@@ -393,7 +407,7 @@ export class VendorKycInput {
   @ApiPropertyOptional({ enum: CATEGORIES, isArray: true })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(3)
+  @ArrayMaxSize(CATEGORIES.length)
   @IsIn(CATEGORIES, { each: true })
   categories?: Category[];
 
@@ -459,6 +473,21 @@ export class VendorKyc {
   @ApiProperty({ type: [KycEvent] }) history!: KycEvent[];
 }
 
+/** One line of a SKU's specifications: "Material" - "65% polyester, 35% cotton". */
+export class SkuSpecification {
+  @ApiProperty({ maxLength: 60, example: 'Material' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  name!: string;
+
+  @ApiProperty({ maxLength: 300, example: '65% polyester, 35% cotton' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(300)
+  value!: string;
+}
+
 export class SkuInput {
   @ApiProperty({ example: 'TA-UNI-0612', description: 'The vendor’s own code; unique per vendor.' })
   @IsString()
@@ -495,6 +524,35 @@ export class SkuInput {
   @Min(1)
   @Max(10000000)
   unitPricePaise!: number;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 5000, description: 'Plain text, shown on the product page.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  description?: string | null;
+
+  @ApiPropertyOptional({
+    type: [SkuSpecification],
+    maxItems: 40,
+    description: 'Ordered name/value pairs. Sending the list replaces the whole list.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => SkuSpecification)
+  specifications?: SkuSpecification[];
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 1000000,
+    description: 'Units in stock, for a SKU sold without variants. Never below zero.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000000)
+  stock?: number;
 }
 
 export class SkuPatch {
@@ -529,6 +587,35 @@ export class SkuPatch {
   @Max(10000000)
   unitPricePaise?: number;
 
+  @ApiPropertyOptional({ nullable: true, maxLength: 5000, description: 'Plain text, shown on the product page.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  description?: string | null;
+
+  @ApiPropertyOptional({
+    type: [SkuSpecification],
+    maxItems: 40,
+    description: 'Ordered name/value pairs. Sending the list replaces the whole list.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => SkuSpecification)
+  specifications?: SkuSpecification[];
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 1000000,
+    description: 'Units in stock, for a SKU sold without variants. Never below zero.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000000)
+  stock?: number;
+
   @ApiPropertyOptional({
     enum: ['active', 'retired'],
     description: 'retired: leaves every catalogue; orders that name it keep it.',
@@ -549,6 +636,14 @@ export class VendorSku {
   @ApiProperty() unitPricePaise!: number;
   @ApiProperty({ description: 'One unit with GST, as a parent pays it.' }) unitTotalPaise!: number;
   @ApiProperty({ enum: ['active', 'retired'] }) state!: 'active' | 'retired';
+  @ApiProperty({ nullable: true }) description!: string | null;
+  @ApiProperty({ type: [SkuSpecification] }) specifications!: SkuSpecification[];
+  @ApiProperty({ description: 'The SKU’s own stock, for a SKU sold without variants.' }) stock!: number;
+  @ApiProperty({ description: 'What can be sold: the variants’ stock when it has variants, else the SKU’s.' })
+  totalStock!: number;
+  @ApiProperty({ type: () => [SkuImage] }) images!: SkuImage[];
+  @ApiProperty({ type: () => [SkuVariant] }) variants!: SkuVariant[];
+  @ApiProperty({ type: () => [SkuPriceTier], description: 'By quantity, lowest first.' }) tiers!: SkuPriceTier[];
   @ApiProperty({ format: 'date-time' }) updatedAt!: string;
 }
 
@@ -655,4 +750,335 @@ export class VendorPayouts {
   @ApiProperty({ type: () => BankChange, nullable: true }) pendingBankChange!: BankChange | null;
   @ApiProperty({ type: [PayoutBucket], description: 'Across every school.' }) totals!: PayoutBucket[];
   @ApiProperty({ type: [PayoutSchool] }) schools!: PayoutSchool[];
+}
+
+// ------------------------------------------- product detail on a SKU (S4-MKT-05)
+
+/** What a seller's product photograph may be, and how large. */
+export const SKU_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const MAX_SKU_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_SKU_IMAGES = 8;
+export const MAX_SKU_VARIANTS = 60;
+export const MAX_SKU_TIERS = 6;
+
+export class SkuImageUpload {
+  @ApiProperty({ maxLength: 200, example: 'Navy blazer, front, on a hanger' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  altText!: string;
+}
+
+export class SkuImagePatch {
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  altText?: string;
+
+  @ApiPropertyOptional({ enum: [true], description: 'true makes this image the cover; the old cover stops being one.' })
+  @IsOptional()
+  @IsIn([true])
+  cover?: true;
+}
+
+export class SkuImageOrder {
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    description: 'Every image of the SKU, each once, in the order to show them.',
+  })
+  @IsArray()
+  @ArrayMaxSize(MAX_SKU_IMAGES)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  imageIds!: string[];
+}
+
+export class SkuImage {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ description: 'From 0, in the order shown.' }) position!: number;
+  @ApiProperty() cover!: boolean;
+  @ApiProperty() altText!: string;
+  @ApiProperty({ enum: SKU_IMAGE_TYPES }) contentType!: string;
+  @ApiProperty() width!: number;
+  @ApiProperty() height!: number;
+  @ApiProperty({
+    description: 'Where to fetch the bytes, relative to the API origin. A new image is a new address.',
+    example: '/v1/vendor/skus/0190.../images/0190...',
+  })
+  path!: string;
+}
+
+export class SkuVariantInput {
+  @ApiPropertyOptional({ nullable: true, maxLength: 40, example: '32' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  size?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 40, example: 'Navy' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  colour?: string | null;
+
+  @ApiProperty({ minimum: 0, maximum: 1000000, description: 'Never below zero.' })
+  @IsInt()
+  @Min(0)
+  @Max(1000000)
+  stock!: number;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    minimum: 1,
+    maximum: 10000000,
+    description: 'Taxable price of one unit of this variant; null sells it at the SKU’s price.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10000000)
+  unitPricePaise?: number | null;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 99 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(99)
+  position?: number;
+}
+
+export class SkuVariantPatch {
+  @ApiPropertyOptional({ nullable: true, maxLength: 40 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  size?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 40 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  colour?: string | null;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 1000000 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000000)
+  stock?: number;
+
+  @ApiPropertyOptional({ nullable: true, minimum: 1, maximum: 10000000 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10000000)
+  unitPricePaise?: number | null;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 99 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(99)
+  position?: number;
+}
+
+export class SkuVariant {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ nullable: true }) size!: string | null;
+  @ApiProperty({ nullable: true }) colour!: string | null;
+  @ApiProperty() stock!: number;
+  @ApiProperty({ nullable: true, description: 'The variant’s own price, or null for the SKU’s.' })
+  unitPricePaise!: number | null;
+  @ApiProperty({ description: 'Taxable value of one unit, as sold.' }) effectiveUnitPricePaise!: number;
+  @ApiProperty({ description: 'One unit with GST.' }) unitTotalPaise!: number;
+  @ApiProperty() position!: number;
+}
+
+export class SkuPriceTierInput {
+  @ApiProperty({ minimum: 2, maximum: 100000, example: 25, description: 'From this many units on one order.' })
+  @IsInt()
+  @Min(2)
+  @Max(100000)
+  minQuantity!: number;
+
+  @ApiProperty({ minimum: 1, maximum: 10000000, description: 'Taxable price of one unit. Never above the base.' })
+  @IsInt()
+  @Min(1)
+  @Max(10000000)
+  unitPricePaise!: number;
+}
+
+export class SkuPriceTiers {
+  @ApiProperty({
+    type: [SkuPriceTierInput],
+    maxItems: MAX_SKU_TIERS,
+    description:
+      'The whole set; an empty list removes every tier. Each at or below the base price, and a larger ' +
+      'quantity never dearer than a smaller one.',
+  })
+  @IsArray()
+  @ArrayMaxSize(MAX_SKU_TIERS)
+  @ValidateNested({ each: true })
+  @Type(() => SkuPriceTierInput)
+  tiers!: SkuPriceTierInput[];
+}
+
+export class SkuPriceTier {
+  @ApiProperty() minQuantity!: number;
+  @ApiProperty({ description: 'Taxable value of one unit at this quantity.' }) unitPricePaise!: number;
+  @ApiProperty({ description: 'One unit with GST at this quantity.' }) unitTotalPaise!: number;
+}
+
+export class SkuStockChange {
+  @ApiPropertyOptional({ format: 'uuid', description: 'The variant whose stock changes; omitted for the SKU’s own.' })
+  @IsOptional()
+  @IsUUID()
+  variantId?: string;
+
+  @ApiProperty({
+    minimum: -1000000,
+    maximum: 1000000,
+    example: -3,
+    description: 'Units received (positive) or gone (negative). Refused if the stock would fall below zero.',
+  })
+  @IsInt()
+  @NotEquals(0)
+  @Min(-1000000)
+  @Max(1000000)
+  change!: number;
+}
+
+// --------------------------------------------- the open storefront (S4-MKT-05)
+
+export const SHOP_SORTS = ['newest', 'price_asc', 'price_desc', 'name'] as const;
+export type ShopSort = (typeof SHOP_SORTS)[number];
+
+export class ShopProductsQuery {
+  @ApiPropertyOptional({ maxLength: 80, description: 'Words in the name, description or seller.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  q?: string;
+
+  @ApiPropertyOptional({ enum: CATEGORIES })
+  @IsOptional()
+  @IsIn(CATEGORIES)
+  category?: Category;
+
+  @ApiPropertyOptional({ minimum: 0, description: 'Lowest unit price with GST, in paise.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  minPricePaise?: number;
+
+  @ApiPropertyOptional({ minimum: 0, description: 'Highest unit price with GST, in paise.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  maxPricePaise?: number;
+
+  @ApiPropertyOptional({ enum: SHOP_SORTS, default: 'newest' })
+  @IsOptional()
+  @IsIn(SHOP_SORTS)
+  sort?: ShopSort;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 500, default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  page?: number;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 48, default: 24 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(48)
+  pageSize?: number;
+}
+
+/** A photograph as a shopper is given it: no storage key, no size in bytes. */
+export class ShopImage {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() altText!: string;
+  @ApiProperty() width!: number;
+  @ApiProperty() height!: number;
+  @ApiProperty({ example: '/v1/shop/products/0190.../images/0190...' }) path!: string;
+}
+
+export class ShopVariant {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ nullable: true }) size!: string | null;
+  @ApiProperty({ nullable: true }) colour!: string | null;
+  @ApiProperty({ description: 'Taxable value of one unit.' }) unitPricePaise!: number;
+  @ApiProperty({ description: 'One unit with GST.' }) unitTotalPaise!: number;
+  @ApiProperty({ description: 'Whether any is in stock. The count is the seller’s business.' }) inStock!: boolean;
+}
+
+/** One product as the storefront lists it. Nothing of the seller but its shop name. */
+export class ShopProductSummary {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() skuCode!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ enum: CATEGORIES }) category!: Category;
+  @ApiProperty({ format: 'uuid' }) sellerId!: string;
+  @ApiProperty() sellerName!: string;
+  @ApiProperty() gstRateBp!: number;
+  @ApiProperty({ description: 'Taxable value of one unit at the base price.' }) unitPricePaise!: number;
+  @ApiProperty({ description: 'One unit with GST at the base price.' }) unitTotalPaise!: number;
+  @ApiProperty({ description: 'The lowest unit price with GST across variants and bulk tiers: “from”.' })
+  fromUnitTotalPaise!: number;
+  @ApiProperty({ type: ShopImage, nullable: true }) cover!: ShopImage | null;
+  @ApiProperty() inStock!: boolean;
+  @ApiProperty() variantCount!: number;
+  @ApiProperty({ description: 'Whether buying more lowers the unit price.' }) hasBulkPricing!: boolean;
+}
+
+export class ShopProduct extends ShopProductSummary {
+  @ApiProperty({ nullable: true }) description!: string | null;
+  @ApiProperty({ type: [SkuSpecification] }) specifications!: SkuSpecification[];
+  @ApiProperty({ type: [ShopImage] }) images!: ShopImage[];
+  @ApiProperty({ type: [ShopVariant] }) variants!: ShopVariant[];
+  @ApiProperty({ type: [SkuPriceTier] }) tiers!: SkuPriceTier[];
+}
+
+export class ShopCategoryFacet {
+  @ApiProperty({ enum: CATEGORIES }) category!: Category;
+  @ApiProperty({ description: 'Products matching every other filter.' }) count!: number;
+}
+
+export class ShopPriceBand {
+  @ApiProperty({ description: 'From this unit price with GST, in paise, inclusive.' }) minPaise!: number;
+  @ApiProperty({ nullable: true, description: 'Below this, exclusive; null is no ceiling.' }) maxPaise!: number | null;
+  @ApiProperty() count!: number;
+}
+
+export class ShopPriceFacet {
+  @ApiProperty({ nullable: true }) minPaise!: number | null;
+  @ApiProperty({ nullable: true }) maxPaise!: number | null;
+  @ApiProperty({ type: [ShopPriceBand] }) bands!: ShopPriceBand[];
+}
+
+export class ShopFacets {
+  @ApiProperty({ type: [ShopCategoryFacet], description: 'Every category, counted under the other filters.' })
+  categories!: ShopCategoryFacet[];
+  @ApiProperty({ type: ShopPriceFacet, description: 'Unit prices with GST, counted under the other filters.' })
+  price!: ShopPriceFacet;
+}
+
+export class ShopProductPage {
+  @ApiProperty({ type: [ShopProductSummary] }) items!: ShopProductSummary[];
+  @ApiProperty() total!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() pageSize!: number;
+  @ApiProperty({ type: ShopFacets }) facets!: ShopFacets;
 }

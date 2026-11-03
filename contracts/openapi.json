@@ -4909,9 +4909,14 @@
           },
           "category": {
             "enum": [
+              "lab_science",
+              "sports",
+              "furniture",
+              "stationery",
               "uniforms",
               "books",
-              "stationery"
+              "tech",
+              "housekeeping"
             ],
             "type": "string"
           },
@@ -12807,13 +12812,17 @@
             "description": "KYC. What the vendor may list.",
             "items": {
               "enum": [
+                "lab_science",
+                "sports",
+                "furniture",
+                "stationery",
                 "uniforms",
                 "books",
-                "stationery"
+                "tech",
+                "housekeeping"
               ],
               "type": "string"
             },
-            "maxItems": 3,
             "type": "array"
           },
           "commissionGstRateBp": {
@@ -25559,9 +25568,14 @@
         "properties": {
           "category": {
             "enum": [
+              "lab_science",
+              "sports",
+              "furniture",
+              "stationery",
               "uniforms",
               "books",
-              "stationery"
+              "tech",
+              "housekeeping"
             ],
             "type": "string"
           },
@@ -36091,6 +36105,401 @@
         ],
         "type": "object"
       },
+      "ShopCategoryFacet": {
+        "properties": {
+          "category": {
+            "enum": [
+              "lab_science",
+              "sports",
+              "furniture",
+              "stationery",
+              "uniforms",
+              "books",
+              "tech",
+              "housekeeping"
+            ],
+            "type": "string"
+          },
+          "count": {
+            "description": "Products matching every other filter.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "category",
+          "count"
+        ],
+        "type": "object"
+      },
+      "ShopFacets": {
+        "properties": {
+          "categories": {
+            "description": "Every category, counted under the other filters.",
+            "items": {
+              "$ref": "#/components/schemas/ShopCategoryFacet"
+            },
+            "type": "array"
+          },
+          "price": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShopPriceFacet"
+              }
+            ],
+            "description": "Unit prices with GST, counted under the other filters."
+          }
+        },
+        "required": [
+          "categories",
+          "price"
+        ],
+        "type": "object"
+      },
+      "ShopImage": {
+        "properties": {
+          "altText": {
+            "type": "string"
+          },
+          "height": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "path": {
+            "example": "/v1/shop/products/0190.../images/0190...",
+            "type": "string"
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "altText",
+          "width",
+          "height",
+          "path"
+        ],
+        "type": "object"
+      },
+      "ShopPriceBand": {
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "maxPaise": {
+            "description": "Below this, exclusive; null is no ceiling.",
+            "nullable": true,
+            "type": "number"
+          },
+          "minPaise": {
+            "description": "From this unit price with GST, in paise, inclusive.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "minPaise",
+          "maxPaise",
+          "count"
+        ],
+        "type": "object"
+      },
+      "ShopPriceFacet": {
+        "properties": {
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/ShopPriceBand"
+            },
+            "type": "array"
+          },
+          "maxPaise": {
+            "nullable": true,
+            "type": "number"
+          },
+          "minPaise": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "minPaise",
+          "maxPaise",
+          "bands"
+        ],
+        "type": "object"
+      },
+      "ShopProduct": {
+        "properties": {
+          "category": {
+            "enum": [
+              "lab_science",
+              "sports",
+              "furniture",
+              "stationery",
+              "uniforms",
+              "books",
+              "tech",
+              "housekeeping"
+            ],
+            "type": "string"
+          },
+          "cover": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShopImage"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fromUnitTotalPaise": {
+            "description": "The lowest unit price with GST across variants and bulk tiers: “from”.",
+            "type": "number"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "hasBulkPricing": {
+            "description": "Whether buying more lowers the unit price.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ShopImage"
+            },
+            "type": "array"
+          },
+          "inStock": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sellerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "skuCode": {
+            "type": "string"
+          },
+          "specifications": {
+            "items": {
+              "$ref": "#/components/schemas/SkuSpecification"
+            },
+            "type": "array"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/SkuPriceTier"
+            },
+            "type": "array"
+          },
+          "unitPricePaise": {
+            "description": "Taxable value of one unit at the base price.",
+            "type": "number"
+          },
+          "unitTotalPaise": {
+            "description": "One unit with GST at the base price.",
+            "type": "number"
+          },
+          "variantCount": {
+            "type": "number"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/ShopVariant"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "skuCode",
+          "name",
+          "category",
+          "sellerId",
+          "sellerName",
+          "gstRateBp",
+          "unitPricePaise",
+          "unitTotalPaise",
+          "fromUnitTotalPaise",
+          "cover",
+          "inStock",
+          "variantCount",
+          "hasBulkPricing",
+          "description",
+          "specifications",
+          "images",
+          "variants",
+          "tiers"
+        ],
+        "type": "object"
+      },
+      "ShopProductPage": {
+        "properties": {
+          "facets": {
+            "$ref": "#/components/schemas/ShopFacets"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShopProductSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "facets"
+        ],
+        "type": "object"
+      },
+      "ShopProductSummary": {
+        "properties": {
+          "category": {
+            "enum": [
+              "lab_science",
+              "sports",
+              "furniture",
+              "stationery",
+              "uniforms",
+              "books",
+              "tech",
+              "housekeeping"
+            ],
+            "type": "string"
+          },
+          "cover": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShopImage"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "fromUnitTotalPaise": {
+            "description": "The lowest unit price with GST across variants and bulk tiers: “from”.",
+            "type": "number"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "hasBulkPricing": {
+            "description": "Whether buying more lowers the unit price.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "inStock": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sellerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "skuCode": {
+            "type": "string"
+          },
+          "unitPricePaise": {
+            "description": "Taxable value of one unit at the base price.",
+            "type": "number"
+          },
+          "unitTotalPaise": {
+            "description": "One unit with GST at the base price.",
+            "type": "number"
+          },
+          "variantCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "skuCode",
+          "name",
+          "category",
+          "sellerId",
+          "sellerName",
+          "gstRateBp",
+          "unitPricePaise",
+          "unitTotalPaise",
+          "fromUnitTotalPaise",
+          "cover",
+          "inStock",
+          "variantCount",
+          "hasBulkPricing"
+        ],
+        "type": "object"
+      },
+      "ShopVariant": {
+        "properties": {
+          "colour": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "inStock": {
+            "description": "Whether any is in stock. The count is the seller’s business.",
+            "type": "boolean"
+          },
+          "size": {
+            "nullable": true,
+            "type": "string"
+          },
+          "unitPricePaise": {
+            "description": "Taxable value of one unit.",
+            "type": "number"
+          },
+          "unitTotalPaise": {
+            "description": "One unit with GST.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "size",
+          "colour",
+          "unitPricePaise",
+          "unitTotalPaise",
+          "inStock"
+        ],
+        "type": "object"
+      },
       "ShortDecisionDto": {
         "properties": {
           "reason": {
@@ -36256,14 +36665,107 @@
         ],
         "type": "object"
       },
+      "SkuImage": {
+        "properties": {
+          "altText": {
+            "type": "string"
+          },
+          "contentType": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "type": "string"
+          },
+          "cover": {
+            "type": "boolean"
+          },
+          "height": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "path": {
+            "description": "Where to fetch the bytes, relative to the API origin. A new image is a new address.",
+            "example": "/v1/vendor/skus/0190.../images/0190...",
+            "type": "string"
+          },
+          "position": {
+            "description": "From 0, in the order shown.",
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "cover",
+          "altText",
+          "contentType",
+          "width",
+          "height",
+          "path"
+        ],
+        "type": "object"
+      },
+      "SkuImageOrder": {
+        "properties": {
+          "imageIds": {
+            "description": "Every image of the SKU, each once, in the order to show them.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "imageIds"
+        ],
+        "type": "object"
+      },
+      "SkuImagePatch": {
+        "properties": {
+          "altText": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "cover": {
+            "description": "true makes this image the cover; the old cover stops being one.",
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "SkuInput": {
         "properties": {
           "category": {
             "enum": [
+              "lab_science",
+              "sports",
+              "furniture",
+              "stationery",
               "uniforms",
               "books",
-              "stationery"
+              "tech",
+              "housekeeping"
             ],
+            "type": "string"
+          },
+          "description": {
+            "description": "Plain text, shown on the product page.",
+            "maxLength": 5000,
+            "nullable": true,
             "type": "string"
           },
           "gstRateBp": {
@@ -36294,6 +36796,20 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$",
             "type": "string"
           },
+          "specifications": {
+            "description": "Ordered name/value pairs. Sending the list replaces the whole list.",
+            "items": {
+              "$ref": "#/components/schemas/SkuSpecification"
+            },
+            "maxItems": 40,
+            "type": "array"
+          },
+          "stock": {
+            "description": "Units in stock, for a SKU sold without variants. Never below zero.",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
           "unitPricePaise": {
             "description": "Taxable value of one unit, before GST, in paise.",
             "maximum": 10000000,
@@ -36319,6 +36835,12 @@
       },
       "SkuPatch": {
         "properties": {
+          "description": {
+            "description": "Plain text, shown on the product page.",
+            "maxLength": 5000,
+            "nullable": true,
+            "type": "string"
+          },
           "gstRateBp": {
             "enum": [
               0,
@@ -36339,6 +36861,14 @@
             "minLength": 1,
             "type": "string"
           },
+          "specifications": {
+            "description": "Ordered name/value pairs. Sending the list replaces the whole list.",
+            "items": {
+              "$ref": "#/components/schemas/SkuSpecification"
+            },
+            "maxItems": 40,
+            "type": "array"
+          },
           "state": {
             "description": "retired: leaves every catalogue; orders that name it keep it.",
             "enum": [
@@ -36346,6 +36876,12 @@
               "retired"
             ],
             "type": "string"
+          },
+          "stock": {
+            "description": "Units in stock, for a SKU sold without variants. Never below zero.",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
           },
           "unitPricePaise": {
             "maximum": 10000000,
@@ -36356,6 +36892,221 @@
             "maxLength": 80,
             "nullable": true,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SkuPriceTier": {
+        "properties": {
+          "minQuantity": {
+            "type": "number"
+          },
+          "unitPricePaise": {
+            "description": "Taxable value of one unit at this quantity.",
+            "type": "number"
+          },
+          "unitTotalPaise": {
+            "description": "One unit with GST at this quantity.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "minQuantity",
+          "unitPricePaise",
+          "unitTotalPaise"
+        ],
+        "type": "object"
+      },
+      "SkuPriceTierInput": {
+        "properties": {
+          "minQuantity": {
+            "description": "From this many units on one order.",
+            "example": 25,
+            "maximum": 100000,
+            "minimum": 2,
+            "type": "number"
+          },
+          "unitPricePaise": {
+            "description": "Taxable price of one unit. Never above the base.",
+            "maximum": 10000000,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "minQuantity",
+          "unitPricePaise"
+        ],
+        "type": "object"
+      },
+      "SkuPriceTiers": {
+        "properties": {
+          "tiers": {
+            "description": "The whole set; an empty list removes every tier. Each at or below the base price, and a larger quantity never dearer than a smaller one.",
+            "items": {
+              "$ref": "#/components/schemas/SkuPriceTierInput"
+            },
+            "maxItems": 6,
+            "type": "array"
+          }
+        },
+        "required": [
+          "tiers"
+        ],
+        "type": "object"
+      },
+      "SkuSpecification": {
+        "properties": {
+          "name": {
+            "example": "Material",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {
+            "example": "65% polyester, 35% cotton",
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "SkuStockChange": {
+        "properties": {
+          "change": {
+            "description": "Units received (positive) or gone (negative). Refused if the stock would fall below zero.",
+            "example": -3,
+            "maximum": 1000000,
+            "minimum": -1000000,
+            "type": "number"
+          },
+          "variantId": {
+            "description": "The variant whose stock changes; omitted for the SKU’s own.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "change"
+        ],
+        "type": "object"
+      },
+      "SkuVariant": {
+        "properties": {
+          "colour": {
+            "nullable": true,
+            "type": "string"
+          },
+          "effectiveUnitPricePaise": {
+            "description": "Taxable value of one unit, as sold.",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "position": {
+            "type": "number"
+          },
+          "size": {
+            "nullable": true,
+            "type": "string"
+          },
+          "stock": {
+            "type": "number"
+          },
+          "unitPricePaise": {
+            "description": "The variant’s own price, or null for the SKU’s.",
+            "nullable": true,
+            "type": "number"
+          },
+          "unitTotalPaise": {
+            "description": "One unit with GST.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "size",
+          "colour",
+          "stock",
+          "unitPricePaise",
+          "effectiveUnitPricePaise",
+          "unitTotalPaise",
+          "position"
+        ],
+        "type": "object"
+      },
+      "SkuVariantInput": {
+        "properties": {
+          "colour": {
+            "example": "Navy",
+            "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
+          "position": {
+            "maximum": 99,
+            "minimum": 0,
+            "type": "number"
+          },
+          "size": {
+            "example": "32",
+            "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
+          "stock": {
+            "description": "Never below zero.",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "unitPricePaise": {
+            "description": "Taxable price of one unit of this variant; null sells it at the SKU’s price.",
+            "maximum": 10000000,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "stock"
+        ],
+        "type": "object"
+      },
+      "SkuVariantPatch": {
+        "properties": {
+          "colour": {
+            "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
+          "position": {
+            "maximum": 99,
+            "minimum": 0,
+            "type": "number"
+          },
+          "size": {
+            "maxLength": 40,
+            "nullable": true,
+            "type": "string"
+          },
+          "stock": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "unitPricePaise": {
+            "maximum": 10000000,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
           }
         },
         "type": "object"
@@ -40954,13 +41705,17 @@
             "description": "KYC. What the vendor may list.",
             "items": {
               "enum": [
+                "lab_science",
+                "sports",
+                "furniture",
+                "stationery",
                 "uniforms",
                 "books",
-                "stationery"
+                "tech",
+                "housekeeping"
               ],
               "type": "string"
             },
-            "maxItems": 3,
             "type": "array"
           },
           "commissionGstRateBp": {
@@ -41471,9 +42226,14 @@
           "categories": {
             "items": {
               "enum": [
+                "lab_science",
+                "sports",
+                "furniture",
+                "stationery",
                 "uniforms",
                 "books",
-                "stationery"
+                "tech",
+                "housekeeping"
               ],
               "type": "string"
             },
@@ -41611,9 +42371,14 @@
           "categories": {
             "items": {
               "enum": [
+                "lab_science",
+                "sports",
+                "furniture",
+                "stationery",
                 "uniforms",
                 "books",
-                "stationery"
+                "tech",
+                "housekeeping"
               ],
               "type": "string"
             },
@@ -41767,9 +42532,14 @@
           "categories": {
             "items": {
               "enum": [
+                "lab_science",
+                "sports",
+                "furniture",
+                "stationery",
                 "uniforms",
                 "books",
-                "stationery"
+                "tech",
+                "housekeeping"
               ],
               "type": "string"
             },
@@ -41877,13 +42647,17 @@
           "categories": {
             "items": {
               "enum": [
+                "lab_science",
+                "sports",
+                "furniture",
+                "stationery",
                 "uniforms",
                 "books",
-                "stationery"
+                "tech",
+                "housekeeping"
               ],
               "type": "string"
             },
-            "maxItems": 3,
             "type": "array"
           },
           "gstin": {
@@ -42117,10 +42891,19 @@
         "properties": {
           "category": {
             "enum": [
+              "lab_science",
+              "sports",
+              "furniture",
+              "stationery",
               "uniforms",
               "books",
-              "stationery"
+              "tech",
+              "housekeeping"
             ],
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
             "type": "string"
           },
           "gstRateBp": {
@@ -42133,11 +42916,23 @@
             "format": "uuid",
             "type": "string"
           },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/SkuImage"
+            },
+            "type": "array"
+          },
           "name": {
             "type": "string"
           },
           "skuCode": {
             "type": "string"
+          },
+          "specifications": {
+            "items": {
+              "$ref": "#/components/schemas/SkuSpecification"
+            },
+            "type": "array"
           },
           "state": {
             "enum": [
@@ -42145,6 +42940,21 @@
               "retired"
             ],
             "type": "string"
+          },
+          "stock": {
+            "description": "The SKU’s own stock, for a SKU sold without variants.",
+            "type": "number"
+          },
+          "tiers": {
+            "description": "By quantity, lowest first.",
+            "items": {
+              "$ref": "#/components/schemas/SkuPriceTier"
+            },
+            "type": "array"
+          },
+          "totalStock": {
+            "description": "What can be sold: the variants’ stock when it has variants, else the SKU’s.",
+            "type": "number"
           },
           "unitPricePaise": {
             "type": "number"
@@ -42160,6 +42970,12 @@
           "variant": {
             "nullable": true,
             "type": "string"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/SkuVariant"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -42173,6 +42989,13 @@
           "unitPricePaise",
           "unitTotalPaise",
           "state",
+          "description",
+          "specifications",
+          "stock",
+          "totalStock",
+          "images",
+          "variants",
+          "tiers",
           "updatedAt"
         ],
         "type": "object"
@@ -72089,6 +72912,193 @@
         ]
       }
     },
+    "/v1/shop/products": {
+      "get": {
+        "description": "No sign-in. Approved sellers’ active products only. Filter by words, category and unit price with GST; facets count every category under the other filters, and price bands under the category filter.",
+        "operationId": "listShopProducts",
+        "parameters": [
+          {
+            "description": "Words in the name, description or seller.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "enum": [
+                "lab_science",
+                "sports",
+                "furniture",
+                "stationery",
+                "uniforms",
+                "books",
+                "tech",
+                "housekeeping"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Lowest unit price with GST, in paise.",
+            "in": "query",
+            "name": "minPricePaise",
+            "required": false,
+            "schema": {
+              "maximum": 100000000,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Highest unit price with GST, in paise.",
+            "in": "query",
+            "name": "maxPricePaise",
+            "required": false,
+            "schema": {
+              "maximum": 100000000,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "price_asc",
+                "price_desc",
+                "name"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 500,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "maximum": 48,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProductPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A filter is not valid."
+          },
+          "429": {
+            "description": "Too many reads from this address."
+          }
+        },
+        "summary": "Browse the marketplace’s products",
+        "tags": [
+          "shop"
+        ]
+      }
+    },
+    "/v1/shop/products/{id}": {
+      "get": {
+        "operationId": "getShopProduct",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProduct"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such product, or it is not on sale."
+          }
+        },
+        "summary": "One product: description, specifications, photographs, variants and bulk prices",
+        "tags": [
+          "shop"
+        ]
+      }
+    },
+    "/v1/shop/products/{id}/images/{imageId}": {
+      "get": {
+        "description": "Public, for a product on sale. Cached for an hour; a new photograph is a new address.",
+        "operationId": "getShopProductImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bytes."
+          },
+          "404": {
+            "description": "No such photograph, or the product is not on sale."
+          }
+        },
+        "summary": "A product photograph",
+        "tags": [
+          "shop"
+        ]
+      }
+    },
     "/v1/sms/messages": {
       "get": {
         "description": "The body is the text as it went, snapshotted - a template edited since would otherwise answer the wrong question when somebody disputes what they were told.",
@@ -77772,8 +78782,48 @@
       }
     },
     "/v1/vendor/skus/{id}": {
+      "get": {
+        "operationId": "getVendorSku",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s SKU - another vendor’s is not found."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One of the caller’s vendor’s SKUs, with its photographs, variants and bulk tiers",
+        "tags": [
+          "vendor"
+        ]
+      },
       "patch": {
-        "description": "A new price applies to the next order; orders already placed keep theirs. There is no delete.",
+        "description": "A new price applies to the next order; orders already placed keep theirs. There is no delete. Description, specifications (the whole list) and the SKU’s own stock are edited here too. A price below a bulk tier is refused (422): lower the tiers first.",
         "operationId": "updateVendorSku",
         "parameters": [
           {
@@ -77819,6 +78869,562 @@
           }
         ],
         "summary": "Edit or retire a SKU",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/skus/{id}/images": {
+      "post": {
+        "description": "JPEG, PNG or WebP, up to 5 MB, at most 8 a product. The bytes decide the type, not the label; the picture is re-encoded, so its EXIF goes, and kept no larger than 2560 px a side. The first is the cover. Alt text is required. Audited.",
+        "operationId": "addVendorSkuImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "altText": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "image": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image",
+                  "altText"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s SKU - another vendor’s is not found."
+          },
+          "409": {
+            "description": "Already eight photographs."
+          },
+          "413": {
+            "description": "Over 5 MB."
+          },
+          "415": {
+            "description": "Not a JPEG, PNG or WebP picture."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a photograph to a SKU",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/skus/{id}/images/order": {
+      "put": {
+        "operationId": "orderVendorSkuImages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkuImageOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s SKU - another vendor’s is not found."
+          },
+          "422": {
+            "description": "Not every photograph of the SKU, each once."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put a SKU’s photographs in a new order",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/skus/{id}/images/{imageId}": {
+      "delete": {
+        "description": "The rest close up; if it was the cover, the first becomes the cover. Audited.",
+        "operationId": "removeVendorSkuImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s SKU - another vendor’s is not found."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a photograph",
+        "tags": [
+          "vendor"
+        ]
+      },
+      "get": {
+        "operationId": "getVendorSkuImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bytes."
+          },
+          "404": {
+            "description": "Not this vendor’s photograph."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One of the caller’s vendor’s product photographs",
+        "tags": [
+          "vendor"
+        ]
+      },
+      "patch": {
+        "operationId": "updateVendorSkuImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkuImagePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s SKU - another vendor’s is not found."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change a photograph’s alt text, or make it the cover",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/skus/{id}/stock": {
+      "post": {
+        "description": "Worked by the database in one statement. Stock never goes below zero: such a change is refused (409).",
+        "operationId": "changeVendorSkuStock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkuStockChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s SKU - another vendor’s is not found."
+          },
+          "409": {
+            "description": "Not enough stock."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record units received or gone, on the SKU or one variant",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/skus/{id}/tiers": {
+      "put": {
+        "description": "Replaces them all. From a quantity, a unit price - never above the base price, and never dearer for more units. The database refuses a tier above the base as well. Audited.",
+        "operationId": "setVendorSkuTiers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkuPriceTiers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s SKU - another vendor’s is not found."
+          },
+          "422": {
+            "description": "A tier above the base, two at one quantity, or dearer for more."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set a SKU’s bulk price tiers",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/skus/{id}/variants": {
+      "post": {
+        "operationId": "addVendorSkuVariant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkuVariantInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s SKU - another vendor’s is not found."
+          },
+          "409": {
+            "description": "That size and colour already, or sixty variants already."
+          },
+          "422": {
+            "description": "Neither a size nor a colour."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a size and/or colour, with its own stock and optional price",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/skus/{id}/variants/{variantId}": {
+      "delete": {
+        "operationId": "removeVendorSkuVariant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "variantId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s SKU - another vendor’s is not found."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a variant",
+        "tags": [
+          "vendor"
+        ]
+      },
+      "patch": {
+        "operationId": "updateVendorSkuVariant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "variantId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkuVariantPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s SKU - another vendor’s is not found."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Edit a variant: size, colour, stock or price",
         "tags": [
           "vendor"
         ]
