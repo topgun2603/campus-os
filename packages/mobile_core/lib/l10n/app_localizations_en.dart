@@ -5984,6 +5984,159 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnNoAccount => 'New here? Create an account';
 
   @override
+  String get proofGoogle => 'Continue with Google';
+
+  @override
+  String get proofEmail => 'Continue with email';
+
+  @override
+  String get proofOrPhone => 'or use your mobile number';
+
+  @override
+  String get proofOpeningGoogle => 'Opening Google';
+
+  @override
+  String get proofWaysOff =>
+      'Google and email sign-in are not switched on here yet. Your mobile number works as always.';
+
+  @override
+  String get proofGoogleClosed =>
+      'Google closed before you chose an account. Try again, or use another way.';
+
+  @override
+  String get proofUnavailable =>
+      'This way in is not switched on for the app yet. Use your mobile number.';
+
+  @override
+  String get proofOffline =>
+      'You are offline. Connect to the internet and try again.';
+
+  @override
+  String get proofBusy =>
+      'Too many tries from this phone. Wait a few minutes and try again.';
+
+  @override
+  String get proofFailed => 'Something went wrong. Please try again.';
+
+  @override
+  String get proofExpired =>
+      'We could not confirm that sign-in. Please start again.';
+
+  @override
+  String get proofDisabled =>
+      'This account is closed. Write to support if you think that is a mistake.';
+
+  @override
+  String get proofEmailTitle => 'Continue with email';
+
+  @override
+  String get proofEmailLead =>
+      'We will email you a link that signs you in. No password needed.';
+
+  @override
+  String get proofEmailLabel => 'Email address';
+
+  @override
+  String get proofEmailInvalid =>
+      'Enter an email address like name@example.com.';
+
+  @override
+  String get proofSendLink => 'Email me a sign-in link';
+
+  @override
+  String get proofSentTitle => 'Check your email';
+
+  @override
+  String proofSentLead(String email) {
+    return 'We sent a sign-in link to $email.';
+  }
+
+  @override
+  String get proofSentHow =>
+      'Tapping it signs you in on the Learn website. To sign in here in the app, copy the link from the email and paste it below.';
+
+  @override
+  String get proofPasteLabel => 'Paste the sign-in link';
+
+  @override
+  String get proofPasteAction => 'Sign in with this link';
+
+  @override
+  String get proofNotALink =>
+      'That is not a sign-in link. Copy the whole link from the email.';
+
+  @override
+  String get proofLinkExpired =>
+      'This link has expired or was already used. Ask for a new one.';
+
+  @override
+  String get proofWrongEmail =>
+      'This link was sent to a different email. Ask for a new one for this address.';
+
+  @override
+  String get proofResendLink => 'Send the link again';
+
+  @override
+  String proofResendIn(int seconds) {
+    return 'Send again in ${seconds}s';
+  }
+
+  @override
+  String get proofOtherEmail => 'Use a different email';
+
+  @override
+  String get proofSigningIn => 'Signing you in';
+
+  @override
+  String get proofNoAccountTitle => 'No account with this email yet';
+
+  @override
+  String proofNoAccountLead(String email) {
+    return '$email is not on a Learn account yet.';
+  }
+
+  @override
+  String get proofCreate => 'Create an account with this email';
+
+  @override
+  String get proofJoinedWithPhone => 'I joined with my mobile number';
+
+  @override
+  String get proofJoinedWithPhoneLead =>
+      'Sign in with a code once and we add this email, so it works next time.';
+
+  @override
+  String get proofFinishTitle => 'Almost done';
+
+  @override
+  String get proofFinishLead =>
+      'Your name and one confirmation, and your account is ready.';
+
+  @override
+  String proofContinuingAs(String email) {
+    return 'Continuing as $email';
+  }
+
+  @override
+  String get proofCreateAction => 'Create my account';
+
+  @override
+  String get proofLinkTitle => 'Sign in to add your email';
+
+  @override
+  String proofLinkLead(String email) {
+    return 'Sign in with your mobile number once. We will add $email to your account.';
+  }
+
+  @override
+  String proofLinkedNot(String email) {
+    return 'You are signed in, but $email could not be added: another account already uses it.';
+  }
+
+  @override
+  String get proofTryAnotherWay => 'Try another way';
+
+  @override
   String get learnMenu => 'Menu';
 
   @override

@@ -16,7 +16,10 @@ import '../learn_open_fakes.dart';
 import '../lesson_content_fakes.dart';
 import '../community_fakes.dart';
 import 'package:ai_school_mobile_core/learn/community/community.dart';
+import '../proof_fakes.dart';
 import '../support.dart';
+import 'package:ai_school_mobile_core/auth/firebase_gateway.dart';
+import 'package:ai_school_mobile_core/auth/firebase_prover.dart';
 
 /// The standalone learning app (S3-MOB-20) as a phone shows it, 360 x 780: its
 /// welcome, sign-up, home, explore and You tabs, in English and Hindi, and
@@ -129,6 +132,51 @@ void main() {
     await tap(tester, 'welcome-start');
     await tap(tester, 'adult-confirm');
   }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'ta')]);
+
+  // Google and the email link beside the phone code (S4-MOB-24), in a build
+  // with Firebase: the way-in buttons, a new email's finishing form, an
+  // email with no account, and the inbox step.
+  Future<void> withProof(
+    WidgetTester tester,
+    Locale locale, {
+    bool returning = false,
+  }) async {
+    await pumpApp(
+      tester,
+      Flavor.learn,
+      locale: locale,
+      overrides: [
+        firebaseProverProvider.overrideWithValue(FakeProver()),
+        firebaseSignInGatewayProvider.overrideWithValue(FakeFirebaseApi()),
+      ],
+    );
+    await tap(tester, 'onboarding-skip-0');
+    await tap(tester, returning ? 'welcome-sign-in' : 'welcome-start');
+  }
+
+  screen('sign-in-ways', (tester, locale) async {
+    await withProof(tester, locale, returning: true);
+  }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'hi')]);
+
+  screen('proof-finish', (tester, locale) async {
+    await withProof(tester, locale);
+    await tap(tester, 'proof-google');
+  }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'hi')]);
+
+  screen('proof-no-account', (tester, locale) async {
+    await withProof(tester, locale, returning: true);
+    await tap(tester, 'proof-google');
+  }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'hi')]);
+
+  screen('proof-sent', (tester, locale) async {
+    await withProof(tester, locale, returning: true);
+    await tap(tester, 'proof-email');
+    await tester.enterText(
+      find.byKey(const Key('proof-email-field')),
+      'priya@example.com',
+    );
+    await tap(tester, 'proof-send-link');
+  }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'hi')]);
 
   screen('home', (tester, locale) async {
     await pumpApp(

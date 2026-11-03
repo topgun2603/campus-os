@@ -48,6 +48,10 @@ dependencies:
   # Push (S3-MOB-10), behind lib/push/push_client.dart.
   firebase_core: ^4.0.0
   firebase_messaging: ^16.0.0
+  # Google and the email link in the Learn app (S4-MOB-24, ADR-0030): Firebase
+  # proves the email, the API decides the account. signInWithProvider opens
+  # Google in a secure browser tab, so no Google Sign-In SDK is needed.
+  firebase_auth: ^6.0.0
   # Text lessons and assignment briefs (S4-MOB-09).
   flutter_markdown_plus: ^1.0.12
   flutter_math_fork: ^0.7.4

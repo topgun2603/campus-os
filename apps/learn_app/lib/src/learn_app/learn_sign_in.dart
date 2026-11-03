@@ -15,6 +15,8 @@ import 'package:ai_school_mobile_core/theme/learn_style.dart';
 import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'language_menu.dart';
 import 'learn_arrival.dart';
+import 'learn_proof.dart';
+import 'learn_proof_views.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_kit.dart';
 import 'package:ai_school_mobile_core/learn_app/learn_motion.dart';
 import '../white_label.dart';
@@ -73,6 +75,8 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
 
     final look = LearnStyle.of(context).look;
     final code = shown == SignInStep.code;
+    final proof = ref.watch(learnProofProvider);
+    final proving = proof.step != ProofStep.idle;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: learnSystemBars(),
       child: Scaffold(
@@ -111,7 +115,9 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                         AisIconButton(
                           icon: Icons.arrow_back_rounded,
                           tooltip: l.learnBack,
-                          onPressed: () => !code
+                          onPressed: () => proving
+                              ? ref.read(learnProofProvider.notifier).back()
+                              : !code
                               ? context.go('/welcome')
                               : ref
                                     .read(signInControllerProvider.notifier)
@@ -164,6 +170,16 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                           ),
                     ),
                     const SizedBox(height: AisSpace.loose),
+                    // Google or the email link in progress (S4-MOB-24): its
+                    // own steps in place of the phone form.
+                    if (proving)
+                      Swap(
+                        child: KeyedSubtree(
+                          key: ValueKey(proof.step),
+                          child: const ProofPanel(),
+                        ),
+                      )
+                    else ...[
                     Semantics(
                       header: true,
                       child: Text(
@@ -194,6 +210,7 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                       _Switch(returning: widget.returning),
                     ],
                     const SizedBox(height: AisSpace.loose),
+                    if (!code) ProofWays(returning: widget.returning),
                     Swap(
                       child: KeyedSubtree(
                         key: ValueKey(shown),
@@ -207,6 +224,7 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                         message: signInErrorText(l, state.error!),
                         offline: state.error == SignInError.offline,
                       ),
+                    ],
                     ],
                   ],
                 ),

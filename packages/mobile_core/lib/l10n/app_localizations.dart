@@ -9310,6 +9310,258 @@ abstract class AppLocalizations {
   /// **'New here? Create an account'**
   String get learnNoAccount;
 
+  /// No description provided for @proofGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get proofGoogle;
+
+  /// No description provided for @proofEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with email'**
+  String get proofEmail;
+
+  /// No description provided for @proofOrPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'or use your mobile number'**
+  String get proofOrPhone;
+
+  /// No description provided for @proofOpeningGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening Google'**
+  String get proofOpeningGoogle;
+
+  /// No description provided for @proofWaysOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Google and email sign-in are not switched on here yet. Your mobile number works as always.'**
+  String get proofWaysOff;
+
+  /// No description provided for @proofGoogleClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google closed before you chose an account. Try again, or use another way.'**
+  String get proofGoogleClosed;
+
+  /// No description provided for @proofUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This way in is not switched on for the app yet. Use your mobile number.'**
+  String get proofUnavailable;
+
+  /// No description provided for @proofOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. Connect to the internet and try again.'**
+  String get proofOffline;
+
+  /// No description provided for @proofBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries from this phone. Wait a few minutes and try again.'**
+  String get proofBusy;
+
+  /// No description provided for @proofFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get proofFailed;
+
+  /// No description provided for @proofExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not confirm that sign-in. Please start again.'**
+  String get proofExpired;
+
+  /// No description provided for @proofDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is closed. Write to support if you think that is a mistake.'**
+  String get proofDisabled;
+
+  /// No description provided for @proofEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with email'**
+  String get proofEmailTitle;
+
+  /// No description provided for @proofEmailLead.
+  ///
+  /// In en, this message translates to:
+  /// **'We will email you a link that signs you in. No password needed.'**
+  String get proofEmailLead;
+
+  /// No description provided for @proofEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get proofEmailLabel;
+
+  /// No description provided for @proofEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an email address like name@example.com.'**
+  String get proofEmailInvalid;
+
+  /// No description provided for @proofSendLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Email me a sign-in link'**
+  String get proofSendLink;
+
+  /// No description provided for @proofSentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get proofSentTitle;
+
+  /// No description provided for @proofSentLead.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a sign-in link to {email}.'**
+  String proofSentLead(String email);
+
+  /// No description provided for @proofSentHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tapping it signs you in on the Learn website. To sign in here in the app, copy the link from the email and paste it below.'**
+  String get proofSentHow;
+
+  /// No description provided for @proofPasteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the sign-in link'**
+  String get proofPasteLabel;
+
+  /// No description provided for @proofPasteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with this link'**
+  String get proofPasteAction;
+
+  /// No description provided for @proofNotALink.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a sign-in link. Copy the whole link from the email.'**
+  String get proofNotALink;
+
+  /// No description provided for @proofLinkExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This link has expired or was already used. Ask for a new one.'**
+  String get proofLinkExpired;
+
+  /// No description provided for @proofWrongEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'This link was sent to a different email. Ask for a new one for this address.'**
+  String get proofWrongEmail;
+
+  /// No description provided for @proofResendLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the link again'**
+  String get proofResendLink;
+
+  /// No description provided for @proofResendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again in {seconds}s'**
+  String proofResendIn(int seconds);
+
+  /// No description provided for @proofOtherEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different email'**
+  String get proofOtherEmail;
+
+  /// No description provided for @proofSigningIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing you in'**
+  String get proofSigningIn;
+
+  /// No description provided for @proofNoAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No account with this email yet'**
+  String get proofNoAccountTitle;
+
+  /// No description provided for @proofNoAccountLead.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} is not on a Learn account yet.'**
+  String proofNoAccountLead(String email);
+
+  /// No description provided for @proofCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account with this email'**
+  String get proofCreate;
+
+  /// No description provided for @proofJoinedWithPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'I joined with my mobile number'**
+  String get proofJoinedWithPhone;
+
+  /// No description provided for @proofJoinedWithPhoneLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a code once and we add this email, so it works next time.'**
+  String get proofJoinedWithPhoneLead;
+
+  /// No description provided for @proofFinishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost done'**
+  String get proofFinishTitle;
+
+  /// No description provided for @proofFinishLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name and one confirmation, and your account is ready.'**
+  String get proofFinishLead;
+
+  /// No description provided for @proofContinuingAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuing as {email}'**
+  String proofContinuingAs(String email);
+
+  /// No description provided for @proofCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create my account'**
+  String get proofCreateAction;
+
+  /// No description provided for @proofLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to add your email'**
+  String get proofLinkTitle;
+
+  /// No description provided for @proofLinkLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your mobile number once. We will add {email} to your account.'**
+  String proofLinkLead(String email);
+
+  /// No description provided for @proofLinkedNot.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed in, but {email} could not be added: another account already uses it.'**
+  String proofLinkedNot(String email);
+
+  /// No description provided for @proofTryAnotherWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another way'**
+  String get proofTryAnotherWay;
+
   /// No description provided for @learnMenu.
   ///
   /// In en, this message translates to:

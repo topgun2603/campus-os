@@ -5943,6 +5943,157 @@ class AppLocalizationsHi extends AppLocalizations {
   String get learnNoAccount => 'नए हैं? खाता बनाएँ';
 
   @override
+  String get proofGoogle => 'Google से जारी रखें';
+
+  @override
+  String get proofEmail => 'ईमेल से जारी रखें';
+
+  @override
+  String get proofOrPhone => 'या अपना मोबाइल नंबर इस्तेमाल करें';
+
+  @override
+  String get proofOpeningGoogle => 'Google खुल रहा है';
+
+  @override
+  String get proofWaysOff =>
+      'Google और ईमेल से साइन इन यहाँ अभी चालू नहीं है। आपका मोबाइल नंबर हमेशा की तरह काम करता है।';
+
+  @override
+  String get proofGoogleClosed =>
+      'खाता चुनने से पहले Google बंद हो गया। फिर कोशिश करें, या कोई दूसरा तरीका अपनाएँ।';
+
+  @override
+  String get proofUnavailable =>
+      'ऐप के लिए यह तरीका अभी चालू नहीं है। अपना मोबाइल नंबर इस्तेमाल करें।';
+
+  @override
+  String get proofOffline =>
+      'आप ऑफ़लाइन हैं। इंटरनेट से जुड़कर फिर कोशिश करें।';
+
+  @override
+  String get proofBusy =>
+      'इस फ़ोन से बहुत बार कोशिश हुई है। कुछ मिनट रुककर फिर कोशिश करें।';
+
+  @override
+  String get proofFailed => 'कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।';
+
+  @override
+  String get proofExpired =>
+      'हम उस साइन इन की पुष्टि नहीं कर सके। कृपया फिर से शुरू करें।';
+
+  @override
+  String get proofDisabled =>
+      'यह खाता बंद है। अगर आपको लगता है कि यह गलती है, तो सहायता टीम को लिखें।';
+
+  @override
+  String get proofEmailTitle => 'ईमेल से जारी रखें';
+
+  @override
+  String get proofEmailLead =>
+      'हम आपको एक लिंक ईमेल करेंगे जिससे आप साइन इन हो जाएँगे। पासवर्ड की ज़रूरत नहीं।';
+
+  @override
+  String get proofEmailLabel => 'ईमेल पता';
+
+  @override
+  String get proofEmailInvalid => 'name@example.com जैसा ईमेल पता डालें।';
+
+  @override
+  String get proofSendLink => 'मुझे साइन-इन लिंक ईमेल करें';
+
+  @override
+  String get proofSentTitle => 'अपना ईमेल देखें';
+
+  @override
+  String proofSentLead(String email) {
+    return 'हमने $email पर साइन-इन लिंक भेजा है।';
+  }
+
+  @override
+  String get proofSentHow =>
+      'उस पर टैप करने से आप Learn वेबसाइट पर साइन इन हो जाते हैं। यहाँ ऐप में साइन इन करने के लिए ईमेल से लिंक कॉपी करके नीचे पेस्ट करें।';
+
+  @override
+  String get proofPasteLabel => 'साइन-इन लिंक पेस्ट करें';
+
+  @override
+  String get proofPasteAction => 'इस लिंक से साइन इन करें';
+
+  @override
+  String get proofNotALink =>
+      'यह साइन-इन लिंक नहीं है। ईमेल से पूरा लिंक कॉपी करें।';
+
+  @override
+  String get proofLinkExpired =>
+      'यह लिंक पुराना हो गया है या पहले ही इस्तेमाल हो चुका है। नया लिंक माँगें।';
+
+  @override
+  String get proofWrongEmail =>
+      'यह लिंक किसी दूसरे ईमेल पर भेजा गया था। इस पते के लिए नया लिंक माँगें।';
+
+  @override
+  String get proofResendLink => 'लिंक फिर से भेजें';
+
+  @override
+  String proofResendIn(int seconds) {
+    return '$seconds सेकंड में फिर भेजें';
+  }
+
+  @override
+  String get proofOtherEmail => 'दूसरा ईमेल इस्तेमाल करें';
+
+  @override
+  String get proofSigningIn => 'आपको साइन इन कर रहे हैं';
+
+  @override
+  String get proofNoAccountTitle => 'इस ईमेल से अभी कोई खाता नहीं है';
+
+  @override
+  String proofNoAccountLead(String email) {
+    return '$email अभी किसी Learn खाते से जुड़ा नहीं है।';
+  }
+
+  @override
+  String get proofCreate => 'इस ईमेल से खाता बनाएँ';
+
+  @override
+  String get proofJoinedWithPhone => 'मैं अपने मोबाइल नंबर से जुड़ा था/थी';
+
+  @override
+  String get proofJoinedWithPhoneLead =>
+      'एक बार कोड से साइन इन करें और हम यह ईमेल जोड़ देंगे, ताकि अगली बार यह काम करे।';
+
+  @override
+  String get proofFinishTitle => 'बस हो गया';
+
+  @override
+  String get proofFinishLead => 'आपका नाम और एक पुष्टि, और आपका खाता तैयार है।';
+
+  @override
+  String proofContinuingAs(String email) {
+    return '$email के रूप में जारी';
+  }
+
+  @override
+  String get proofCreateAction => 'मेरा खाता बनाएँ';
+
+  @override
+  String get proofLinkTitle => 'अपना ईमेल जोड़ने के लिए साइन इन करें';
+
+  @override
+  String proofLinkLead(String email) {
+    return 'एक बार अपने मोबाइल नंबर से साइन इन करें। हम $email आपके खाते में जोड़ देंगे।';
+  }
+
+  @override
+  String proofLinkedNot(String email) {
+    return 'आप साइन इन हैं, पर $email जोड़ा नहीं जा सका: कोई दूसरा खाता इसे इस्तेमाल करता है।';
+  }
+
+  @override
+  String get proofTryAnotherWay => 'कोई दूसरा तरीका आज़माएँ';
+
+  @override
   String get learnMenu => 'मेनू';
 
   @override
