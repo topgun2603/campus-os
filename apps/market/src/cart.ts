@@ -1,0 +1,259 @@
+/**
+ * The arithmetic of a basket: bulk tiers, GST per line, a delivery charge per
+ * seller, and the line at which a school's order becomes a quote request.
+ *
+ * Pure functions on whole paise, so the cart drawer, the checkout and the
+ * server that places the order (which never trusts the browser's numbers)
+ * compute the same totals, and the tests can prove them.
+ *
+ * GST follows ADR-0015 and ADR-0022: worked per line on the taxable value,
+ * rounded half up to the paisa. A tier price is the taxable unit price; what
+ * a buyer is shown is that plus GST.
+ */
+import type { PriceTier } from './market-api.ts';
+
+// ------------------------------------------------------------------ money
+
+const INR = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0, minimumFractionDigits: 0 });
+const INR2 = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 2 });
+
+/** ₹1,18,000 for whole rupees, ₹1,180.50 otherwise. */
+export function formatINR(paise: number): string {
+  if (!Number.isFinite(paise)) return '—';
+  const whole = paise % 100 === 0;
+  return (whole ? INR : INR2).format(paise / 100);
+}
+
+/** 1200 basis points as "12%". */
+export const gstLabel = (rateBp: number): string => `${(rateBp / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}%`;
+
+/** GST on a taxable value: half up to the paisa (ADR-0015). */
+export function gstOf(taxablePaise: number, rateBp: number): number {
+  if (taxablePaise <= 0 || rateBp <= 0) return 0;
+  return Math.floor((taxablePaise * rateBp + 5000) / 10000);
+}
+
+/** One unit as a buyer sees it: the taxable price plus its GST. */
+export const withGst = (taxablePaise: number, rateBp: number): number => taxablePaise + gstOf(taxablePaise, rateBp);
+
+// ------------------------------------------------------------------ tiers
+
+/** The tiers in order, smallest quantity first. A product always has a tier from 1. */
+export function sortedTiers(tiers: readonly PriceTier[]): PriceTier[] {
+  return [...tiers].sort((a, b) => a.minQty - b.minQty);
+}
+
+/** The tier a quantity falls in: the largest whose minimum it reaches. */
+export function tierFor(tiers: readonly PriceTier[], qty: number): PriceTier {
+  const sorted = sortedTiers(tiers);
+  const first = sorted[0];
+  if (!first) throw new Error('A product has no price tier.');
+  let hit = first;
+  for (const t of sorted) if (qty >= t.minQty) hit = t;
+  return hit;
+}
+
+/** The next tier up, and how many more units reach it. Null at the top tier. */
+export function nextTier(tiers: readonly PriceTier[], qty: number): { tier: PriceTier; more: number } | null {
+  const t = sortedTiers(tiers).find((x) => x.minQty > qty);
+  return t ? { tier: t, more: t.minQty - qty } : null;
+}
+
+/** "Save 12%" against the single-unit price. */
+export function tierSavingPct(tiers: readonly PriceTier[], tier: PriceTier): number {
+  const base = sortedTiers(tiers)[0]?.unitPricePaise ?? tier.unitPricePaise;
+  if (base <= 0 || tier.unitPricePaise >= base) return 0;
+  return Math.round(((base - tier.unitPricePaise) / base) * 100);
+}
+
+// ------------------------------------------------------------------ lines
+
+export interface Priced {
+  tiers: readonly PriceTier[];
+  gstRateBp: number;
+  /** Over this many units a school asks for a quote instead of buying. Null: never. */
+  quoteAboveQty: number | null;
+}
+
+export interface LineMoney {
+  qty: number;
+  unitPricePaise: number;
+  taxablePaise: number;
+  gstPaise: number;
+  totalPaise: number;
+  /** What the same units cost at the single-unit price, with GST, less the total. */
+  savedPaise: number;
+  tierMinQty: number;
+  needsQuote: boolean;
+}
+
+/**
+ * A taxable value and its GST carved out of a GST-inclusive total: the
+ * taxable part rounds half up to the paisa and GST is the rest, so the two
+ * always add up to exactly the total the buyer was shown.
+ */
+export function splitInclusive(totalPaise: number, rateBp: number): { taxablePaise: number; gstPaise: number } {
+  const taxablePaise = rateBp > 0 ? Math.floor((totalPaise * 10000 + (10000 + rateBp) / 2) / (10000 + rateBp)) : totalPaise;
+  return { taxablePaise, gstPaise: totalPaise - taxablePaise };
+}
+
+/**
+ * One line. The price a buyer is shown is the GST-inclusive unit price, so a
+ * line is that times the quantity, exactly: 12 at ₹13,900 is ₹1,66,800, never
+ * ₹1,66,799.99. Taxable value and GST are derived from the line total.
+ */
+export function lineMoney(item: Priced, qty: number): LineMoney {
+  if (!Number.isInteger(qty) || qty < 1) throw new RangeError('A quantity is a whole number of at least one.');
+  const tier = tierFor(item.tiers, qty);
+  const unitIncl = withGst(tier.unitPricePaise, item.gstRateBp);
+  const baseIncl = withGst(sortedTiers(item.tiers)[0]!.unitPricePaise, item.gstRateBp);
+  const totalPaise = unitIncl * qty;
+  const { taxablePaise, gstPaise } = splitInclusive(totalPaise, item.gstRateBp);
+  return {
+    qty,
+    unitPricePaise: tier.unitPricePaise,
+    taxablePaise,
+    gstPaise,
+    totalPaise,
+    savedPaise: Math.max(0, (baseIncl - unitIncl) * qty),
+    tierMinQty: tier.minQty,
+    needsQuote: item.quoteAboveQty !== null && qty > item.quoteAboveQty,
+  };
+}
+
+// ------------------------------------------------------------------- cart
+
+/** A line in the basket: enough of the product to draw it without a fetch. */
+export interface CartLine extends Priced {
+  key: string;
+  slug: string;
+  variantId: string;
+  variantLabel: string | null;
+  name: string;
+  image: { src: string; alt: string };
+  sellerSlug: string;
+  sellerName: string;
+  minOrderQty: number;
+  /** Stock when it was added. The server checks again when the order is placed. */
+  maxQty: number;
+  qty: number;
+}
+
+export const lineKey = (slug: string, variantId: string): string => `${slug}:${variantId}`;
+
+/** A quantity a line may hold: whole, at least the minimum order, at most what is in stock. */
+export function clampQty(qty: number, line: Pick<CartLine, 'minOrderQty' | 'maxQty'>): number {
+  const q = Number.isFinite(qty) ? Math.floor(qty) : line.minOrderQty;
+  return Math.min(Math.max(q, line.minOrderQty, 1), Math.max(line.maxQty, line.minOrderQty, 1));
+}
+
+/** Adds to a line already in the basket, or puts a new one at the top. */
+export function addLine(cart: readonly CartLine[], line: Omit<CartLine, 'qty' | 'key'>, qty: number): CartLine[] {
+  const key = lineKey(line.slug, line.variantId);
+  const have = cart.find((l) => l.key === key);
+  if (have) return cart.map((l) => (l.key === key ? { ...l, qty: clampQty(l.qty + qty, l) } : l));
+  return [{ ...line, key, qty: clampQty(qty, line) }, ...cart];
+}
+
+export function setQty(cart: readonly CartLine[], key: string, qty: number): CartLine[] {
+  return cart.map((l) => (l.key === key ? { ...l, qty: clampQty(qty, l) } : l));
+}
+
+export const removeLine = (cart: readonly CartLine[], key: string): CartLine[] => cart.filter((l) => l.key !== key);
+
+export const itemCount = (cart: readonly CartLine[]): number => cart.reduce((n, l) => n + l.qty, 0);
+
+/**
+ * Delivery: free from one seller once their share reaches the threshold,
+ * otherwise a flat charge, itself a taxable service at 18%. Per seller,
+ * because each seller ships their own parcel (ADR-0022: one order per vendor).
+ */
+export const DELIVERY = { freeFromPaise: 99_900, taxablePaise: 12_627, gstRateBp: 1800 } as const;
+
+export interface SellerShare {
+  sellerSlug: string;
+  sellerName: string;
+  lines: (CartLine & { money: LineMoney })[];
+  taxablePaise: number;
+  gstPaise: number;
+  deliveryPaise: number;
+  totalPaise: number;
+}
+
+export interface CartTotals {
+  shares: SellerShare[];
+  taxablePaise: number;
+  gstPaise: number;
+  deliveryPaise: number;
+  totalPaise: number;
+  savedPaise: number;
+  items: number;
+  /** Any line over its quote threshold: the whole basket goes as a quote request (schools only). */
+  needsQuote: boolean;
+}
+
+export function cartTotals(cart: readonly CartLine[]): CartTotals {
+  const bySeller = new Map<string, SellerShare>();
+  let savedPaise = 0;
+  let needsQuote = false;
+  for (const line of cart) {
+    const money = lineMoney(line, line.qty);
+    savedPaise += money.savedPaise;
+    needsQuote ||= money.needsQuote;
+    const share = bySeller.get(line.sellerSlug) ?? {
+      sellerSlug: line.sellerSlug,
+      sellerName: line.sellerName,
+      lines: [],
+      taxablePaise: 0,
+      gstPaise: 0,
+      deliveryPaise: 0,
+      totalPaise: 0,
+    };
+    share.lines.push({ ...line, money });
+    share.taxablePaise += money.taxablePaise;
+    share.gstPaise += money.gstPaise;
+    bySeller.set(line.sellerSlug, share);
+  }
+  const shares = [...bySeller.values()].map((s) => {
+    const goods = s.taxablePaise + s.gstPaise;
+    const deliveryPaise = goods >= DELIVERY.freeFromPaise ? 0 : withGst(DELIVERY.taxablePaise, DELIVERY.gstRateBp);
+    return { ...s, deliveryPaise, totalPaise: goods + deliveryPaise };
+  });
+  const sum = (f: (s: SellerShare) => number) => shares.reduce((n, s) => n + f(s), 0);
+  return {
+    shares,
+    taxablePaise: sum((s) => s.taxablePaise),
+    gstPaise: sum((s) => s.gstPaise),
+    deliveryPaise: sum((s) => s.deliveryPaise),
+    totalPaise: sum((s) => s.totalPaise),
+    savedPaise,
+    items: itemCount(cart),
+    needsQuote,
+  };
+}
+
+/** Whether a stored basket is one this site wrote: anything else is dropped, never trusted. */
+export function parseStoredCart(raw: string | null): CartLine[] {
+  if (!raw) return [];
+  try {
+    const data = JSON.parse(raw) as unknown;
+    if (!Array.isArray(data)) return [];
+    return data.filter(
+      (l): l is CartLine =>
+        typeof l === 'object' &&
+        l !== null &&
+        typeof l.key === 'string' &&
+        typeof l.slug === 'string' &&
+        typeof l.variantId === 'string' &&
+        typeof l.name === 'string' &&
+        Number.isInteger(l.qty) &&
+        l.qty > 0 &&
+        Array.isArray(l.tiers) &&
+        l.tiers.length > 0 &&
+        l.tiers.every((t: unknown) => typeof t === 'object' && t !== null && Number.isInteger((t as PriceTier).unitPricePaise) && Number.isInteger((t as PriceTier).minQty)) &&
+        Number.isInteger(l.gstRateBp),
+    );
+  } catch {
+    return [];
+  }
+}

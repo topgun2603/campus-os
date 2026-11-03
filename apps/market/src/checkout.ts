@@ -1,0 +1,138 @@
+/**
+ * What a checkout sends, checked before it leaves this site. The API checks
+ * again (S4-MKT-06); this is so a buyer sees "that GSTIN is not valid" under
+ * the field instead of a refused order.
+ *
+ * Prices never travel: a line is a product, a variant and a quantity. The
+ * server prices it from the catalogue, so a basket edited in the browser
+ * cannot change what anybody pays.
+ */
+import type { Buyer } from './market-api.ts';
+import { PIN_RE } from './delivery.ts';
+
+export const GSTIN_RE = /^[0-3][0-9][A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+export const PO_RE = /^[A-Za-z0-9][A-Za-z0-9/_.\- ]{2,39}$/;
+export const PHONE_RE = /^(?:\+91[ -]?)?[6-9][0-9]{4}[ -]?[0-9]{5}$/;
+const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
+
+export const SCHOOL_PAYMENTS = ['escrow-online', 'escrow-neft'] as const;
+export const PARENT_PAYMENTS = ['upi', 'card', 'netbanking'] as const;
+
+export interface CheckoutLine {
+  slug: string;
+  variantId: string;
+  qty: number;
+}
+
+export interface SchoolCheckout {
+  kind: 'school';
+  campusId: string;
+  contactName: string;
+  contactPhone: string;
+  poNumber: string;
+  gstin: string;
+  notes: string;
+  payment: (typeof SCHOOL_PAYMENTS)[number];
+  asQuote: boolean;
+  lines: CheckoutLine[];
+  idempotencyKey: string;
+}
+
+export interface ParentCheckout {
+  kind: 'parent';
+  childId: string;
+  deliverTo: 'school' | 'home';
+  contactName: string;
+  contactPhone: string;
+  address: string;
+  pincode: string;
+  payment: (typeof PARENT_PAYMENTS)[number];
+  lines: CheckoutLine[];
+  idempotencyKey: string;
+}
+
+export type CheckoutInput = SchoolCheckout | ParentCheckout;
+
+export type FieldErrors = Partial<Record<string, string>>;
+
+const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max + 1) : '');
+
+function linesOf(v: unknown, errors: FieldErrors): CheckoutLine[] {
+  if (!Array.isArray(v) || v.length === 0) {
+    errors['lines'] = 'Your basket is empty.';
+    return [];
+  }
+  if (v.length > 60) {
+    errors['lines'] = 'A single order can hold up to 60 lines.';
+    return [];
+  }
+  const out: CheckoutLine[] = [];
+  for (const raw of v) {
+    const l = raw as Partial<CheckoutLine> | null;
+    if (!l || typeof l.slug !== 'string' || !SLUG_RE.test(l.slug) || typeof l.variantId !== 'string' || !ID_RE.test(l.variantId) || !Number.isInteger(l.qty) || (l.qty as number) < 1 || (l.qty as number) > 10_000) {
+      errors['lines'] = 'One of the lines in your basket is not valid. Remove it and add it again.';
+      return [];
+    }
+    out.push({ slug: l.slug, variantId: l.variantId, qty: l.qty as number });
+  }
+  return out;
+}
+
+/** The checkout as the buyer filled it, or the fields to fix. */
+export function parseCheckout(body: unknown, buyer: Buyer): { ok: true; value: CheckoutInput } | { ok: false; errors: FieldErrors } {
+  const b = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+  const errors: FieldErrors = {};
+  const lines = linesOf(b['lines'], errors);
+  const idempotencyKey = str(b['idempotencyKey'], 80);
+  if (!ID_RE.test(idempotencyKey) || idempotencyKey.length < 16) errors['idempotencyKey'] = 'missing';
+  const contactName = str(b['contactName'], 80);
+  if (contactName.length < 2 || contactName.length > 80) errors['contactName'] = 'Enter the name of the person who will receive it.';
+  const contactPhone = str(b['contactPhone'], 20);
+  if (!PHONE_RE.test(contactPhone)) errors['contactPhone'] = 'Enter a ten-digit Indian mobile number.';
+
+  if (buyer.kind === 'school') {
+    const campusId = str(b['campusId'], 80);
+    if (!buyer.campuses.some((c) => c.id === campusId)) errors['campusId'] = 'Choose one of your campuses.';
+    const poNumber = str(b['poNumber'], 40);
+    if (!PO_RE.test(poNumber)) errors['poNumber'] = 'Enter your purchase order number (3 to 40 letters, digits, / or -).';
+    const gstin = str(b['gstin'], 15).toUpperCase();
+    if (!GSTIN_RE.test(gstin)) errors['gstin'] = 'That is not a valid GSTIN: 15 characters, like 29AABTG4821K1Z3.';
+    const notes = str(b['notes'], 500);
+    if (notes.length > 500) errors['notes'] = 'Keep delivery notes under 500 characters.';
+    const payment = str(b['payment'], 20);
+    if (!(SCHOOL_PAYMENTS as readonly string[]).includes(payment)) errors['payment'] = 'Choose how the school will pay.';
+    if (!buyer.canPurchase) errors['permission'] = 'Your role can browse the marketplace but not place orders. Ask your school admin for purchase access.';
+    if (Object.keys(errors).length > 0) return { ok: false, errors };
+    return {
+      ok: true,
+      value: { kind: 'school', campusId, contactName, contactPhone, poNumber, gstin, notes, payment: payment as SchoolCheckout['payment'], asQuote: b['asQuote'] === true, lines, idempotencyKey },
+    };
+  }
+
+  const childId = str(b['childId'], 80);
+  if (!buyer.children.some((c) => c.id === childId)) errors['childId'] = 'Choose which child this is for.';
+  const deliverTo = b['deliverTo'] === 'home' ? 'home' : b['deliverTo'] === 'school' ? 'school' : null;
+  if (!deliverTo) errors['deliverTo'] = 'Choose where to deliver.';
+  const address = str(b['address'], 200);
+  const pincode = str(b['pincode'], 6);
+  if (deliverTo === 'home') {
+    if (address.length < 10 || address.length > 200) errors['address'] = 'Enter the full delivery address.';
+    if (!PIN_RE.test(pincode)) errors['pincode'] = 'Enter a six-digit PIN code.';
+  }
+  const payment = str(b['payment'], 20);
+  if (!(PARENT_PAYMENTS as readonly string[]).includes(payment)) errors['payment'] = 'Choose how you will pay.';
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    value: { kind: 'parent', childId, deliverTo: deliverTo!, contactName, contactPhone, address, pincode, payment: payment as ParentCheckout['payment'], lines, idempotencyKey },
+  };
+}
+
+export const PAYMENT_LABEL: Record<SchoolCheckout['payment'] | ParentCheckout['payment'], string> = {
+  'escrow-online': 'Net banking, held in escrow',
+  'escrow-neft': 'NEFT / RTGS against invoice, held in escrow',
+  upi: 'UPI',
+  card: 'Debit or credit card',
+  netbanking: 'Net banking',
+};

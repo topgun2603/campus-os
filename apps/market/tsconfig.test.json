@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // `node --test` like the rest of the repository. Everything a visitor sees
+    // is decided in src (the route files only fetch and pass), so compiling src
+    // is enough to render every screen state with react-dom/server.
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
+    "outDir": "./dist-test",
+    "module": "NodeNext",
+    "moduleResolution": "nodenext",
+    "jsx": "react-jsx",
+    "incremental": false,
+    "plugins": [],
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", ".next"]
+}
