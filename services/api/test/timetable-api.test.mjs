@@ -716,6 +716,110 @@ test('a proposal can be declined, and stays on the record', async () => {
 
 // ------------------------------------------------------------------ school
 
+// ------------------------------------------- who can teach what, and how much (S4-API-50)
+
+const put = (who, path, json) => call(who, path, { method: 'PUT', body: JSON.stringify(json) });
+const loadsOf = async (who = 'principal', branchId = s.main) => {
+  const { status, body } = await get(who, `/teachers?branchId=${branchId}&academicYear=${YEAR}`);
+  assert.equal(status, 200, JSON.stringify(body));
+  return body;
+};
+
+test('a principal sets what a teacher may take and their caps, audited; any reader sees them', async () => {
+  const set = await put('principal', `/teachers/${s.kapoor}`, {
+    branchId: s.main,
+    academicYear: YEAR,
+    subjectIds: [s.sci, s.math, s.sci],
+    maxPerWeek: 24,
+    maxPerDay: 6,
+    maxConsecutive: 3,
+  });
+  assert.equal(set.status, 200, JSON.stringify(set.body));
+  assert.deepEqual([...set.body.subjectIds].sort(), [s.sci, s.math].sort(), 'a repeated subject counts once');
+  assert.deepEqual([set.body.maxPerWeek, set.body.maxPerDay, set.body.maxConsecutive], [24, 6, 3]);
+
+  const [event] = await audited('timetable.teacher_load_set', s.kapoor);
+  assert.equal(event.actor_label, 'Rekha Principal');
+  assert.equal(event.before.maxPerWeek, null);
+  assert.equal(event.after.maxPerWeek, 24);
+
+  const seen = await loadsOf('teacher');
+  const kapoor = seen.items.find((t) => t.staffId === s.kapoor);
+  assert.equal(kapoor.maxPerDay, 6);
+  assert.deepEqual(seen.subjects.map((x) => x.code).sort(), ['ENG', 'MATH', 'SCI']);
+  assert.ok(!seen.items.some((t) => t.name === 'Old Hand'), 'a teacher who left is not offered');
+
+  // The list is the whole list, and null takes every cap away.
+  const narrowed = await put('principal', `/teachers/${s.kapoor}`, {
+    branchId: s.main,
+    academicYear: YEAR,
+    subjectIds: [s.eng],
+    maxPerWeek: null,
+  });
+  assert.equal(narrowed.status, 200, JSON.stringify(narrowed.body));
+  assert.deepEqual(narrowed.body.subjectIds, [s.eng]);
+  assert.deepEqual([narrowed.body.maxPerWeek, narrowed.body.maxPerDay], [null, null]);
+});
+
+test('caps that contradict, a subject from elsewhere and a teacher not here are refused in words', async () => {
+  const body = (over) => ({ branchId: s.main, academicYear: YEAR, subjectIds: [s.sci], maxPerWeek: 20, ...over });
+
+  const dayOverWeek = await put('principal', `/teachers/${s.nair}`, body({ maxPerWeek: 4, maxPerDay: 6 }));
+  assert.equal(dayOverWeek.status, 400);
+  assert.match(dayOverWeek.body.message, /more periods than the week/);
+
+  const runOverDay = await put('principal', `/teachers/${s.nair}`, body({ maxPerDay: 3, maxConsecutive: 5 }));
+  assert.equal(runOverDay.status, 400);
+  assert.match(runOverDay.body.message, /in a row cannot exceed/);
+
+  const dayWithoutWeek = await put('principal', `/teachers/${s.nair}`, body({ maxPerWeek: null, maxPerDay: 4 }));
+  assert.equal(dayWithoutWeek.status, 400);
+
+  const foreign = await put('principal', `/teachers/${s.nair}`, body({ subjectIds: [randomUUID()] }));
+  assert.equal(foreign.status, 400);
+  assert.match(foreign.body.message, /this campus’s 2026-27 subjects/);
+
+  const stranger = await put('principal', `/teachers/${randomUUID()}`, body({}));
+  assert.equal(stranger.status, 404);
+
+  // Nothing above was half-written.
+  const nair = (await loadsOf()).items.find((t) => t.staffId === s.nair);
+  assert.deepEqual([nair.subjectIds, nair.maxPerWeek], [[], null]);
+});
+
+test('a reader cannot set caps, nor a head of another campus, nor another school', async () => {
+  const body = { branchId: s.main, academicYear: YEAR, subjectIds: [s.sci], maxPerWeek: 10 };
+  assert.equal((await put('teacher', `/teachers/${s.shah}`, body)).status, 403);
+  assert.equal((await put('northHead', `/teachers/${s.shah}`, body)).status, 403);
+  assert.equal((await put('rival', `/teachers/${s.shah}`, body)).status, 403);
+  assert.equal((await get('rival', `/teachers?branchId=${s.main}&academicYear=${YEAR}`)).status, 403);
+  assert.equal((await get('outsider', `/teachers?branchId=${s.main}&academicYear=${YEAR}`)).status, 403);
+});
+
+test('another school reads zero rows of who teaches what, whatever it asks', async () => {
+  await put('principal', `/teachers/${s.dutt}`, {
+    branchId: s.main,
+    academicYear: YEAR,
+    subjectIds: [s.math],
+    maxPerWeek: 18,
+  });
+  const rivalView = await loadsOf('rival', s.rivalBranch);
+  assert.ok(!rivalView.items.some((t) => t.staffId === s.dutt));
+
+  const app = new pg.Client({ connectionString: appUrl.toString() });
+  await app.connect();
+  try {
+    await app.query('BEGIN');
+    await app.query("SELECT set_config('app.tenant_id', $1, true)", [s.rivalTenant]);
+    const subjects = await app.query('SELECT count(*)::int AS n FROM teacher_subject');
+    const loads = await app.query('SELECT count(*)::int AS n FROM teacher_load');
+    assert.deepEqual([subjects.rows[0].n, loads.rows[0].n], [0, 0]);
+    await app.query('ROLLBACK');
+  } finally {
+    await app.end();
+  }
+});
+
 async function buildSchool() {
   const one = async (sql, params) => (await owner.query(sql, params)).rows[0].id;
 

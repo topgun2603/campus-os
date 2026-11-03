@@ -35671,6 +35671,50 @@
         ],
         "type": "object"
       },
+      "SetTeacherLoad": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxConsecutive": {
+            "maximum": 12,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "maxPerDay": {
+            "maximum": 12,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "maxPerWeek": {
+            "description": "null removes the caps.",
+            "maximum": 84,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "subjectIds": {
+            "description": "The whole list: subjects left out are taken away.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "branchId",
+          "academicYear",
+          "subjectIds"
+        ],
+        "type": "object"
+      },
       "SetTextLesson": {
         "properties": {
           "body": {
@@ -38737,6 +38781,79 @@
         ],
         "type": "object"
       },
+      "TeacherLoad": {
+        "properties": {
+          "designation": {
+            "nullable": true,
+            "type": "string"
+          },
+          "maxConsecutive": {
+            "description": "Periods in a row without a free one.",
+            "nullable": true,
+            "type": "number"
+          },
+          "maxPerDay": {
+            "nullable": true,
+            "type": "number"
+          },
+          "maxPerWeek": {
+            "description": "Periods a week at most; null is no cap but the week.",
+            "nullable": true,
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scheduledPerWeek": {
+            "description": "Periods the current grid gives this teacher in a week.",
+            "type": "number"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectIds": {
+            "description": "Subjects this teacher may take, this year at this campus.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "staffId",
+          "name",
+          "designation",
+          "subjectIds",
+          "maxPerWeek",
+          "maxPerDay",
+          "maxConsecutive",
+          "scheduledPerWeek"
+        ],
+        "type": "object"
+      },
+      "TeacherLoadList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherLoad"
+            },
+            "type": "array"
+          },
+          "subjects": {
+            "description": "The campus’s subjects this year, to choose from.",
+            "items": {
+              "$ref": "#/components/schemas/TimetableSubject"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "subjects"
+        ],
+        "type": "object"
+      },
       "TeacherOption": {
         "properties": {
           "branchId": {
@@ -39833,6 +39950,28 @@
           "timeout"
         ],
         "type": "string"
+      },
+      "TimetableSubject": {
+        "properties": {
+          "code": {
+            "example": "PHY",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Physics",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "type": "object"
       },
       "TitlePage": {
         "properties": {
@@ -75912,6 +76051,108 @@
           }
         ],
         "summary": "Who could take a cover, best first",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/v1/timetable/teachers": {
+      "get": {
+        "operationId": "listTeacherLoads",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academicYear",
+            "required": true,
+            "schema": {
+              "example": "2026-27",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherLoadList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access, or not at this campus."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every teacher at a campus: the subjects they may take, their caps, and what the grid gives them",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/v1/timetable/teachers/{staffId}": {
+      "put": {
+        "description": "The subject list is the whole list. maxPerWeek null removes every cap; a day or in-a-row cap needs a weekly one.",
+        "operationId": "setTeacherLoad",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "staffId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTeacherLoad"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherLoad"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A subject from another campus or year, or caps that contradict."
+          },
+          "404": {
+            "description": "No such teacher at this campus."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set the subjects a teacher may take this year and their caps. Audited.",
         "tags": [
           "timetable"
         ]
