@@ -10,6 +10,7 @@ import { useRail } from './rail-state.js';
 import { CampusMark } from '../auth/CampusMark.js';
 import { TopLoader } from './AppLoader.js';
 import { AnnouncementBanner } from './AnnouncementBanner.js';
+import { NpsPrompt } from '../platform/NpsScreen.js';
 import { Bell, CalendarDays, Check, ChevronDown, MapPin, Palette } from 'lucide-react';
 import { ACCENTS, DEFAULT_ACCENT, useAccent } from './accent.js';
 import { tintRail } from '../ui/tint.js';
@@ -106,6 +107,7 @@ export function AppShell({
         <SupportBand />
         <Header alerts={alerts} />
         <AnnouncementBanner />
+        <NpsPrompt />
         <div className={context ? 'shell-main shell-main--with-context' : 'shell-main'}>
           <main className="shell-content">{children}</main>
           {context ? <aside className="shell-context">{context}</aside> : null}

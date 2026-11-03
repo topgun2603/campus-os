@@ -21,6 +21,7 @@ import 'package:ai_school_mobile_core/learn/library/library_mirror.dart';
 import 'package:ai_school_mobile_core/learn_app/open_gateway.dart';
 import 'package:ai_school_mobile_core/parent/children.dart';
 import 'package:ai_school_mobile/src/parent/homework_due.dart';
+import 'package:ai_school_mobile/src/parent/nps_card.dart';
 import 'package:ai_school_mobile/src/parent/parent_gateway.dart';
 import 'package:ai_school_mobile/src/parent/parent_mirror.dart';
 import 'package:ai_school_mobile/src/parent/parent_models.dart';
@@ -215,6 +216,8 @@ Future<ProviderContainer> pumpApp(
   FakeAccessGateway? access,
   // The child's bus (S4-MOB-17): a child on no route unless a test says.
   FakeBusGateway? bus,
+  // The quarter's recommend-us question (S4-PLT-41): not asked unless a test says.
+  FakeNpsGateway? nps,
   // Learning (S3-MOB-17): faked unless a test brings its own, so a screen
   // that is not about it never reaches for the network or the disk.
   FakeLibraryGateway? library,
@@ -288,6 +291,7 @@ Future<ProviderContainer> pumpApp(
       // A home's tabs follow these (S4-MOB-13): each app's whole preset by
       // default, so every tab shows unless a test says what the school holds.
       busGatewayProvider.overrideWithValue(bus ?? FakeBusGateway()),
+      npsGatewayProvider.overrideWithValue(nps ?? FakeNpsGateway()),
       accessGatewayProvider.overrideWithValue(
         access ??
             FakeAccessGateway(switch (flavor) {

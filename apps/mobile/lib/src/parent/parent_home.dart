@@ -15,6 +15,7 @@ import 'child_day.dart';
 import 'child_switcher.dart';
 import 'package:ai_school_mobile_core/parent/children.dart';
 import 'homework_due.dart';
+import 'nps_card.dart';
 import 'package:ai_school_mobile_core/parent/parent_failure.dart';
 import 'parent_models.dart';
 import 'parent_parts.dart';
@@ -90,6 +91,9 @@ class ParentHomeTab extends ConsumerWidget {
               ParentCardModules.courses,
             ))
               const MyCoursesCard(flavor: Flavor.parent),
+            // The quarter's recommend-us question (S4-PLT-41); nothing at all
+            // unless the server says to ask.
+            const NpsCard(),
           ];
 
     return AisTabPage(

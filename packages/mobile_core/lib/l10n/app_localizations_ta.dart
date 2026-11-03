@@ -6413,4 +6413,34 @@ class AppLocalizationsTa extends AppLocalizations {
   String busDropTime(String time) {
     return 'இறக்கம் $time';
   }
+
+  @override
+  String get parentNpsQuestion =>
+      'இந்த செயலியை வேறொரு பெற்றோருக்குப் பரிந்துரைக்க எவ்வளவு வாய்ப்பு உள்ளது?';
+
+  @override
+  String get parentNpsNotNow => 'இப்போது வேண்டாம்';
+
+  @override
+  String get parentNpsUnlikely => 'வாய்ப்பே இல்லை';
+
+  @override
+  String get parentNpsLikely => 'மிக அதிக வாய்ப்பு';
+
+  @override
+  String get parentNpsComment =>
+      'நாங்கள் மேம்படுத்த வேண்டிய ஒரு விஷயம் என்ன? (விருப்பம்)';
+
+  @override
+  String get parentNpsMayCall => 'இது பற்றி என்னை அழைக்கலாம்';
+
+  @override
+  String get parentNpsSend => 'அனுப்பு';
+
+  @override
+  String get parentNpsThanks =>
+      'நன்றி - இது நேரடியாக செயலியை உருவாக்குபவர்களுக்குச் செல்லும்.';
+
+  @override
+  String get parentNpsFailed => 'அது நடக்கவில்லை. மீண்டும் முயலவும்.';
 }

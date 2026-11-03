@@ -6431,4 +6431,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String busDropTime(String time) {
     return 'Drop $time';
   }
+
+  @override
+  String get parentNpsQuestion =>
+      'How likely are you to recommend this app to another parent?';
+
+  @override
+  String get parentNpsNotNow => 'Not now';
+
+  @override
+  String get parentNpsUnlikely => 'Not at all likely';
+
+  @override
+  String get parentNpsLikely => 'Extremely likely';
+
+  @override
+  String get parentNpsComment =>
+      'What is the one thing we should do better? (optional)';
+
+  @override
+  String get parentNpsMayCall => 'You may call me about this';
+
+  @override
+  String get parentNpsSend => 'Send';
+
+  @override
+  String get parentNpsThanks =>
+      'Thank you - that goes straight to the people who build the app.';
+
+  @override
+  String get parentNpsFailed => 'That did not go through. Try again.';
 }

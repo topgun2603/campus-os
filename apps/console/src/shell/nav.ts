@@ -408,6 +408,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Quotes', to: '/platform/quotes', module: 'platform_tenants', icon: 'invoices', hue: 'green' },
       /* Per board classes, subjects and grading; per state holidays; applied to a school (S4-PLT-38). */
       { label: 'Board templates', to: '/platform/templates', module: 'platform_tenants', icon: 'layout', hue: 'teal' },
+      /* How likely principals and parents are to recommend us, by school and quarter (S4-PLT-41). */
+      { label: 'NPS', to: '/platform/nps', module: 'platform_tenants', icon: 'gauge', hue: 'purple' },
       /* Each new school's setup checklist, and who is stuck (S4-PLT-26). */
       { label: 'Onboarding', to: '/platform/onboarding', module: 'platform_tenants', icon: 'rocket', hue: 'blue' },
       /* Which builds phones are on, and the minimum that forces an update (S4-PLT-25). */

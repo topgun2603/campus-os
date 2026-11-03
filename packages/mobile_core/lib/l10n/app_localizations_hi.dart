@@ -6386,4 +6386,34 @@ class AppLocalizationsHi extends AppLocalizations {
   String busDropTime(String time) {
     return 'ड्रॉप $time';
   }
+
+  @override
+  String get parentNpsQuestion =>
+      'आप किसी दूसरे अभिभावक को इस ऐप की सिफ़ारिश करने की कितनी संभावना रखते हैं?';
+
+  @override
+  String get parentNpsNotNow => 'अभी नहीं';
+
+  @override
+  String get parentNpsUnlikely => 'बिल्कुल संभावना नहीं';
+
+  @override
+  String get parentNpsLikely => 'बहुत अधिक संभावना';
+
+  @override
+  String get parentNpsComment =>
+      'हमें कौन सी एक बात बेहतर करनी चाहिए? (वैकल्पिक)';
+
+  @override
+  String get parentNpsMayCall => 'इस बारे में आप मुझे फ़ोन कर सकते हैं';
+
+  @override
+  String get parentNpsSend => 'भेजें';
+
+  @override
+  String get parentNpsThanks =>
+      'धन्यवाद - यह सीधे ऐप बनाने वालों तक पहुँचता है।';
+
+  @override
+  String get parentNpsFailed => 'यह नहीं हो पाया। फिर से कोशिश करें।';
 }

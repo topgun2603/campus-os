@@ -2075,5 +2075,14 @@
   "busPickupTime": "Pickup {time}",
   "@busPickupTime": {"placeholders":{"time":{"type":"String"}}},
   "busDropTime": "Drop {time}",
-  "@busDropTime": {"placeholders":{"time":{"type":"String"}}}
+  "@busDropTime": {"placeholders":{"time":{"type":"String"}}},
+  "parentNpsQuestion": "How likely are you to recommend this app to another parent?",
+  "parentNpsNotNow": "Not now",
+  "parentNpsUnlikely": "Not at all likely",
+  "parentNpsLikely": "Extremely likely",
+  "parentNpsComment": "What is the one thing we should do better? (optional)",
+  "parentNpsMayCall": "You may call me about this",
+  "parentNpsSend": "Send",
+  "parentNpsThanks": "Thank you - that goes straight to the people who build the app.",
+  "parentNpsFailed": "That did not go through. Try again."
 }

@@ -1383,6 +1383,35 @@
         ],
         "type": "object"
       },
+      "AnswerNps": {
+        "properties": {
+          "app": {
+            "enum": [
+              "console",
+              "parent"
+            ],
+            "type": "string"
+          },
+          "comment": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "mayContact": {
+            "description": "May the platform call about this answer? Shares your name and phone with the platform.",
+            "type": "boolean"
+          },
+          "score": {
+            "description": "Left out: \"not now\", and not asked again this quarter.",
+            "maximum": 10,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "app"
+        ],
+        "type": "object"
+      },
       "AnswerSheetQuestion": {
         "properties": {
           "confidence": {
@@ -23974,6 +24003,23 @@
         ],
         "type": "object"
       },
+      "MyNps": {
+        "properties": {
+          "ask": {
+            "description": "Whether to ask now: eligible, and not yet answered or dismissed this quarter.",
+            "type": "boolean"
+          },
+          "quarter": {
+            "example": "2026-Q4",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ask",
+          "quarter"
+        ],
+        "type": "object"
+      },
       "MyReview": {
         "properties": {
           "courseTitle": {
@@ -25194,6 +25240,211 @@
           "quietHours",
           "hasPhone",
           "events"
+        ],
+        "type": "object"
+      },
+      "NpsAnswer": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "audience": {
+            "enum": [
+              "staff",
+              "parent"
+            ],
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "contactName": {
+            "description": "Only when they agreed to be contacted.",
+            "nullable": true,
+            "type": "string"
+          },
+          "contactPhone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "schoolName",
+          "audience",
+          "score",
+          "comment",
+          "contactName",
+          "contactPhone",
+          "at"
+        ],
+        "type": "object"
+      },
+      "NpsFigure": {
+        "properties": {
+          "detractors": {
+            "type": "number"
+          },
+          "nps": {
+            "description": "-100 to 100; null with no answers.",
+            "nullable": true,
+            "type": "number"
+          },
+          "passives": {
+            "type": "number"
+          },
+          "promoters": {
+            "type": "number"
+          },
+          "responses": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nps",
+          "responses",
+          "promoters",
+          "passives",
+          "detractors"
+        ],
+        "type": "object"
+      },
+      "NpsOverview": {
+        "properties": {
+          "all": {
+            "$ref": "#/components/schemas/NpsFigure"
+          },
+          "comments": {
+            "description": "Answers with a comment, newest first, at most 50.",
+            "items": {
+              "$ref": "#/components/schemas/NpsAnswer"
+            },
+            "type": "array"
+          },
+          "detractors": {
+            "description": "Scores 0 to 6, newest first: who to call.",
+            "items": {
+              "$ref": "#/components/schemas/NpsAnswer"
+            },
+            "type": "array"
+          },
+          "parents": {
+            "$ref": "#/components/schemas/NpsFigure"
+          },
+          "schools": {
+            "description": "Lowest NPS first.",
+            "items": {
+              "$ref": "#/components/schemas/NpsSchool"
+            },
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "staff": {
+            "$ref": "#/components/schemas/NpsFigure"
+          },
+          "trend": {
+            "description": "Oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/NpsQuarter"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "since",
+          "all",
+          "staff",
+          "parents",
+          "trend",
+          "schools",
+          "detractors",
+          "comments"
+        ],
+        "type": "object"
+      },
+      "NpsQuarter": {
+        "properties": {
+          "detractors": {
+            "type": "number"
+          },
+          "nps": {
+            "description": "-100 to 100; null with no answers.",
+            "nullable": true,
+            "type": "number"
+          },
+          "passives": {
+            "type": "number"
+          },
+          "promoters": {
+            "type": "number"
+          },
+          "quarter": {
+            "example": "2026-Q4",
+            "type": "string"
+          },
+          "responses": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nps",
+          "responses",
+          "promoters",
+          "passives",
+          "detractors",
+          "quarter"
+        ],
+        "type": "object"
+      },
+      "NpsSchool": {
+        "properties": {
+          "all": {
+            "$ref": "#/components/schemas/NpsFigure"
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "parents": {
+            "$ref": "#/components/schemas/NpsFigure"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "staff": {
+            "$ref": "#/components/schemas/NpsFigure"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolName",
+          "all",
+          "staff",
+          "parents",
+          "lastAt"
         ],
         "type": "object"
       },
@@ -60390,6 +60641,87 @@
         ]
       }
     },
+    "/v1/me/nps": {
+      "get": {
+        "operationId": "getMyNps",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "app",
+            "required": true,
+            "schema": {
+              "enum": [
+                "console",
+                "parent"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyNps"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Whether to ask this person the quarter’s recommend-us question in this app",
+        "tags": [
+          "me"
+        ]
+      },
+      "post": {
+        "operationId": "answerMyNps",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerNps"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyNps"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not someone this app asks, or inside a support session."
+          },
+          "409": {
+            "description": "Already answered or dismissed this quarter."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Answer 0 to 10 with an optional comment, or \"not now\" with no score. Once a quarter. Audited.",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/v1/me/student": {
       "get": {
         "description": "For the student app: which student this login is, so the phone can name the pupil in a progress packet and open their own course progress. A pupil’s login is linked to one student record; anybody else - a parent, a teacher - gets 404. Current pupils only, as for /v1/me/children.",
@@ -66144,6 +66476,46 @@
           }
         ],
         "summary": "Turn a course down for the network, saying why",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/nps": {
+      "get": {
+        "description": "A parent or principal is named only where they agreed to be contacted.",
+        "operationId": "getNpsOverview",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "months",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NpsOverview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "NPS across schools: overall, principals and parents, the trend by quarter, per school, detractors to call and comments",
         "tags": [
           "platform"
         ]

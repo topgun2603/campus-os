@@ -1677,5 +1677,14 @@
   "busOfflineBody": "आप ऑफ़लाइन हैं। फ़ोन जुड़ते ही बस यहाँ दिखेगी।",
   "busNoPermission": "स्कूल ने इस बच्चे की बस इस खाते के साथ साझा नहीं की है।",
   "busPickupTime": "पिकअप {time}",
-  "busDropTime": "ड्रॉप {time}"
+  "busDropTime": "ड्रॉप {time}",
+  "parentNpsQuestion": "आप किसी दूसरे अभिभावक को इस ऐप की सिफ़ारिश करने की कितनी संभावना रखते हैं?",
+  "parentNpsNotNow": "अभी नहीं",
+  "parentNpsUnlikely": "बिल्कुल संभावना नहीं",
+  "parentNpsLikely": "बहुत अधिक संभावना",
+  "parentNpsComment": "हमें कौन सी एक बात बेहतर करनी चाहिए? (वैकल्पिक)",
+  "parentNpsMayCall": "इस बारे में आप मुझे फ़ोन कर सकते हैं",
+  "parentNpsSend": "भेजें",
+  "parentNpsThanks": "धन्यवाद - यह सीधे ऐप बनाने वालों तक पहुँचता है।",
+  "parentNpsFailed": "यह नहीं हो पाया। फिर से कोशिश करें।"
 }

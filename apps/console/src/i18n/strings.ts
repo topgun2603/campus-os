@@ -2941,6 +2941,49 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** NPS: the quarter's question in a school's console, and the platform's view (S4-PLT-41). */
+  nps: {
+    question: string;
+    questionHint: string;
+    unlikely: string;
+    likely: string;
+    notNow: string;
+    commentPlaceholder: string;
+    mayContact: string;
+    send: string;
+    thanks: string;
+    title: string;
+    lead: string;
+    period: string;
+    months: (n: number) => string;
+    kpi: Record<'all' | 'staff' | 'parents' | 'detractors', string>;
+    answers: (n: number) => string;
+    split: (promoters: number, passives: number, detractors: number) => string;
+    noAnswers: string;
+    toCall: (n: number) => string;
+    trend: string;
+    splitTitle: string;
+    parts: Record<'promoters' | 'passives' | 'detractors', string>;
+    bySchool: string;
+    columns: Record<'all' | 'staff' | 'parents', string>;
+    none: string;
+    last: (when: string) => string;
+    detractorsTitle: string;
+    noDetractors: string;
+    commentsTitle: string;
+    noComments: string;
+    audiences: Record<'staff' | 'parent', string>;
+    callable: (name: string, phone: string) => string;
+    noPhone: string;
+    anonymous: string;
+    empty: string;
+    wider: string;
+    failedSave: string;
+    failed: string;
+    offline: string;
+    offlineRead: string;
+    module: string;
+  };
   /** Board templates and state holiday calendars (S4-PLT-38). */
   templates: {
     title: string;
@@ -8436,6 +8479,49 @@ const en: Strings = {
     failedSave: 'That did not go through. Nothing was changed.',
     failed: 'Renewals could not be read.',
     offline: 'You are offline. Nothing was sent.',
+    module: 'platform tenants',
+  },
+  nps: {
+    question: 'How likely are you to recommend Campus OS to another school?',
+    questionHint: 'Once a quarter, a few seconds. 0 is not at all, 10 is certainly.',
+    unlikely: 'Not at all likely',
+    likely: 'Extremely likely',
+    notNow: 'Not now',
+    commentPlaceholder: 'What is the one thing we should do better? (optional)',
+    mayContact: 'You may call me about this',
+    send: 'Send',
+    thanks: 'Thank you - that goes straight to the people who build it.',
+    title: 'NPS',
+    lead: 'How likely principals and parents are to recommend us, 0 to 10, asked once a quarter. Promoters score 9 or 10, detractors 0 to 6; NPS is promoters less detractors. A person is named only if they said we may call.',
+    period: 'Period',
+    months: (n) => `${n} months`,
+    kpi: { all: 'NPS', staff: 'Principals', parents: 'Parents', detractors: 'Detractors' },
+    answers: (n) => `${n} answer${n === 1 ? '' : 's'}`,
+    split: (p, m, d) =>
+      `${p} promoter${p === 1 ? '' : 's'}, ${m} passive${m === 1 ? '' : 's'}, ${d} detractor${d === 1 ? '' : 's'}`,
+    noAnswers: 'No answers yet',
+    toCall: (n) => `${n} agreed to a call`,
+    trend: 'By quarter',
+    splitTitle: 'Principals and parents',
+    parts: { promoters: 'Promoters (9-10)', passives: 'Passives (7-8)', detractors: 'Detractors (0-6)' },
+    bySchool: 'Each school, lowest first',
+    columns: { all: 'All', staff: 'Principals', parents: 'Parents' },
+    none: 'None yet',
+    last: (when) => `Last answer ${when}`,
+    detractorsTitle: 'Detractors to call',
+    noDetractors: 'No detractors in this period.',
+    commentsTitle: 'What they said',
+    noComments: 'No comments in this period.',
+    audiences: { staff: 'Principal', parent: 'Parent' },
+    callable: (name, phone) => `May call: ${name}, ${phone}`,
+    noPhone: 'no phone on file',
+    anonymous: 'Did not ask to be called',
+    empty: 'No answers in this period yet.',
+    wider: 'Show 24 months',
+    failedSave: 'That did not go through. Try again.',
+    failed: 'NPS could not be read.',
+    offline: 'You are offline. Nothing was sent.',
+    offlineRead: 'You are offline. NPS will load when you are back.',
     module: 'platform tenants',
   },
   templates: {
@@ -14203,6 +14289,48 @@ const hi: Strings = {
     failedSave: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
     failed: 'नवीनीकरण पढ़े नहीं जा सके।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    module: 'platform tenants',
+  },
+  nps: {
+    question: 'आप किसी दूसरे स्कूल को Campus OS की सिफ़ारिश करने की कितनी संभावना रखते हैं?',
+    questionHint: 'तिमाही में एक बार, कुछ सेकंड। 0 यानी बिल्कुल नहीं, 10 यानी निश्चित रूप से।',
+    unlikely: 'बिल्कुल संभावना नहीं',
+    likely: 'बहुत अधिक संभावना',
+    notNow: 'अभी नहीं',
+    commentPlaceholder: 'हमें कौन सी एक बात बेहतर करनी चाहिए? (वैकल्पिक)',
+    mayContact: 'इस बारे में आप मुझे फ़ोन कर सकते हैं',
+    send: 'भेजें',
+    thanks: 'धन्यवाद - यह सीधे इसे बनाने वालों तक पहुँचता है।',
+    title: 'NPS',
+    lead: 'प्रधानाचार्य और अभिभावक हमारी सिफ़ारिश करने की कितनी संभावना रखते हैं, 0 से 10, तिमाही में एक बार। 9-10 प्रमोटर, 0-6 डिट्रैक्टर; NPS प्रमोटर घटा डिट्रैक्टर है। नाम तभी दिखता है जब व्यक्ति ने फ़ोन की अनुमति दी हो।',
+    period: 'अवधि',
+    months: (n) => `${n} महीने`,
+    kpi: { all: 'NPS', staff: 'प्रधानाचार्य', parents: 'अभिभावक', detractors: 'डिट्रैक्टर' },
+    answers: (n) => `${n} उत्तर`,
+    split: (p, m, d) => `${p} प्रमोटर, ${m} तटस्थ, ${d} डिट्रैक्टर`,
+    noAnswers: 'अभी कोई उत्तर नहीं',
+    toCall: (n) => `${n} ने फ़ोन की अनुमति दी`,
+    trend: 'तिमाही अनुसार',
+    splitTitle: 'प्रधानाचार्य और अभिभावक',
+    parts: { promoters: 'प्रमोटर (9-10)', passives: 'तटस्थ (7-8)', detractors: 'डिट्रैक्टर (0-6)' },
+    bySchool: 'हर स्कूल, सबसे कम पहले',
+    columns: { all: 'सभी', staff: 'प्रधानाचार्य', parents: 'अभिभावक' },
+    none: 'अभी नहीं',
+    last: (when) => `अंतिम उत्तर ${when}`,
+    detractorsTitle: 'जिन्हें फ़ोन करना है',
+    noDetractors: 'इस अवधि में कोई डिट्रैक्टर नहीं।',
+    commentsTitle: 'उन्होंने क्या कहा',
+    noComments: 'इस अवधि में कोई टिप्पणी नहीं।',
+    audiences: { staff: 'प्रधानाचार्य', parent: 'अभिभावक' },
+    callable: (name, phone) => `फ़ोन कर सकते हैं: ${name}, ${phone}`,
+    noPhone: 'फ़ोन नंबर नहीं',
+    anonymous: 'फ़ोन की अनुमति नहीं दी',
+    empty: 'इस अवधि में अभी कोई उत्तर नहीं।',
+    wider: '24 महीने दिखाएँ',
+    failedSave: 'यह नहीं हो पाया। फिर से कोशिश करें।',
+    failed: 'NPS नहीं पढ़ा जा सका।',
+    offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+    offlineRead: 'आप ऑफ़लाइन हैं। वापस ऑनलाइन होने पर NPS खुलेगा।',
     module: 'platform tenants',
   },
   templates: {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:ai_school_mobile_core/learn/learn_models.dart' show Checkout;
 import 'package:ai_school_mobile/src/parent/attendance_math.dart';
 import 'package:ai_school_mobile_core/parent/parent_failure.dart';
+import 'package:ai_school_mobile/src/parent/nps_card.dart';
 import 'package:ai_school_mobile/src/parent/parent_gateway.dart';
 import 'package:ai_school_mobile/src/parent/parent_models.dart';
 import 'package:ai_school_mobile/src/parent/parent_providers.dart';
@@ -394,3 +395,23 @@ FakeParentGateway fullParent({bool withBills = false}) => FakeParentGateway(
 
 FakeAttendanceSource kavyaRegister() =>
     FakeAttendanceSource({'child-kavya': kavyaOctober()});
+
+/// The recommend-us question (S4-PLT-41): asks when [asking], and records
+/// what was sent. [failWith] makes the answer fail with that status.
+class FakeNpsGateway implements NpsGateway {
+  FakeNpsGateway({this.asking = false, this.failWith});
+
+  bool asking;
+  final int? failWith;
+  final sent = <({int? score, String comment, bool mayContact})>[];
+
+  @override
+  Future<bool> ask() async => asking;
+
+  @override
+  Future<void> answer({int? score, String comment = '', bool mayContact = false}) async {
+    if (failWith != null) throw Exception('nps $failWith');
+    sent.add((score: score, comment: comment, mayContact: mayContact));
+    asking = false;
+  }
+}

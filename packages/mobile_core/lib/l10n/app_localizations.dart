@@ -9999,6 +9999,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drop {time}'**
   String busDropTime(String time);
+
+  /// No description provided for @parentNpsQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How likely are you to recommend this app to another parent?'**
+  String get parentNpsQuestion;
+
+  /// No description provided for @parentNpsNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get parentNpsNotNow;
+
+  /// No description provided for @parentNpsUnlikely.
+  ///
+  /// In en, this message translates to:
+  /// **'Not at all likely'**
+  String get parentNpsUnlikely;
+
+  /// No description provided for @parentNpsLikely.
+  ///
+  /// In en, this message translates to:
+  /// **'Extremely likely'**
+  String get parentNpsLikely;
+
+  /// No description provided for @parentNpsComment.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the one thing we should do better? (optional)'**
+  String get parentNpsComment;
+
+  /// No description provided for @parentNpsMayCall.
+  ///
+  /// In en, this message translates to:
+  /// **'You may call me about this'**
+  String get parentNpsMayCall;
+
+  /// No description provided for @parentNpsSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get parentNpsSend;
+
+  /// No description provided for @parentNpsThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you - that goes straight to the people who build the app.'**
+  String get parentNpsThanks;
+
+  /// No description provided for @parentNpsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not go through. Try again.'**
+  String get parentNpsFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -107,6 +107,7 @@ import { SalesPipelineScreen, apiLeadsSource } from '../platform/LeadsScreen.js'
 import { QuoteBuilderScreen } from '../platform/QuoteBuilderScreen.js';
 import { apiQuotesSource } from '../platform/quotes.source.js';
 import { TemplatesScreen, apiTemplatesSource } from '../platform/TemplatesScreen.js';
+import { NpsScreen, apiMyNpsSource, apiNpsSource, setNpsPromptSource } from '../platform/NpsScreen.js';
 import { RolloverScreen, apiRolloverSource } from '../platform/RolloverScreen.js';
 import { ImportCentreScreen, apiImportSource } from '../platform/ImportCentreScreen.js';
 import { MessagesScreen, apiMessagesSource } from '../platform/MessagesScreen.js';
@@ -1246,6 +1247,20 @@ const templatesRoute = createRoute({
   ),
 });
 
+// NPS (S4-PLT-41): the platform's view, and the quarter's question in every
+// school console, which the API asks only of whoever holds support W.
+setNpsPromptSource(apiMyNpsSource(api));
+const npsSource = apiNpsSource(api);
+const npsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/nps',
+  component: () => (
+    <Gated path="/platform/nps">
+      <NpsScreen source={npsSource} />
+    </Gated>
+  ),
+});
+
 // Every school moving to the next academic year (S4-PLT-28).
 const rolloverSource = apiRolloverSource(api);
 const rolloverRoute = createRoute({
@@ -1638,6 +1653,7 @@ export const routeTree = rootRoute.addChildren([
   leadsRoute,
   quotesRoute,
   templatesRoute,
+  npsRoute,
   onboardingRoute,
   appVersionsRoute,
   schoolRequestsRoute,

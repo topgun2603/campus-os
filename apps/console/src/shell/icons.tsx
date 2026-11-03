@@ -502,6 +502,15 @@ const PATHS = {
     </>
   ),
 
+  /* A gauge with its needle up: how likely they are to recommend us. */
+  gauge: (
+    <>
+      <path d="M3.6 16.4a8.4 8.4 0 1 1 16.8 0" />
+      <path d="m12 16.4 3.6-5.2" />
+      <circle cx="12" cy="16.4" r="1.2" />
+    </>
+  ),
+
   /* A page laid out in blocks: a school's starting shape. */
   layout: (
     <>
