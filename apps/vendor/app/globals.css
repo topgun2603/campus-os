@@ -1,0 +1,267 @@
+/*
+ * The vendor portal: Tailwind CSS and shadcn/ui, on the vendor brand
+ * (ADR-0023, META-90).
+ *
+ * Every colour below comes from `brand.vendor` in packages/tokens - electric
+ * violet, a night-plum band, one mint call to action, lavender paper and six
+ * category covers. The shadcn names (--background, --primary, --ring...) are
+ * this site's aliases for those tokens; nothing here holds a hex value. Where
+ * a shade the tokens do not name is needed (muted text, a hairline), it is
+ * mixed from the brand ink, so it still moves when tokens.json does.
+ *
+ * LIGHT, ALWAYS. The site renders light whatever the visitor's operating
+ * system prefers. <html data-theme="light"> (app/layout.tsx) keeps tokens.css's
+ * own prefers-color-scheme blocks off, and the `dark:` variant is bound to the
+ * attribute, never to the media query.
+ *
+ * Mint is a fill and never text (white on it is 1.6:1): the call to action
+ * always carries --cta-foreground.
+ *
+ * Motion is Framer Motion's job (src/ui/motion.tsx). CSS here only fades
+ * colours and shadows; nothing moves through a CSS transition.
+ */
+@import 'tailwindcss';
+@import '@ai-school/tokens/tokens.css';
+
+/* Covers are picked by index (`cover-${i}`), which a source scan cannot see. */
+@source inline('cover-{0,1,2,3,4,5}');
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root,
+[data-theme='light'] {
+  --background: var(--ais-brand-vendor-paper);
+  --foreground: var(--ais-brand-vendor-ink);
+  --card: var(--ais-brand-vendor-card);
+  --card-foreground: var(--ais-brand-vendor-ink);
+  --popover: var(--ais-brand-vendor-card);
+  --popover-foreground: var(--ais-brand-vendor-ink);
+  --primary: var(--ais-brand-vendor-base);
+  --primary-foreground: var(--ais-brand-vendor-card);
+  --deep: var(--ais-brand-vendor-deep);
+  --secondary: var(--ais-brand-vendor-look-mint);
+  --secondary-foreground: var(--ais-brand-vendor-look-mint-ink);
+  --muted: color-mix(in oklab, var(--ais-brand-vendor-paper) 70%, var(--ais-brand-vendor-selected-bg));
+  --muted-foreground: color-mix(in oklab, var(--ais-brand-vendor-ink) 68%, var(--ais-brand-vendor-card));
+  --accent: var(--ais-brand-vendor-selected-bg);
+  --accent-foreground: var(--ais-brand-vendor-selected-ink);
+  --cta: var(--ais-brand-vendor-look-cta);
+  --cta-foreground: var(--ais-brand-vendor-look-on-cta);
+  --highlight: var(--ais-brand-vendor-look-highlight);
+  --highlight-foreground: var(--ais-brand-vendor-look-highlight-ink);
+  --ink: var(--ais-brand-vendor-ink);
+  --hero-from: var(--ais-brand-vendor-look-hero-from);
+  --hero-to: var(--ais-brand-vendor-look-hero-to);
+  --on-hero: var(--ais-brand-vendor-look-on-hero);
+  --border: color-mix(in oklab, var(--ais-brand-vendor-ink) 10%, var(--ais-brand-vendor-card));
+  --input: color-mix(in oklab, var(--ais-brand-vendor-ink) 18%, var(--ais-brand-vendor-card));
+  --ring: var(--ais-brand-vendor-base);
+  --destructive: var(--ais-color-semantic-danger);
+  --success: var(--ais-color-semantic-success);
+  --warning: var(--ais-color-semantic-warning);
+  --shadow-tint: color-mix(in srgb, var(--ais-brand-vendor-look-hero-from) calc(var(--ais-brand-vendor-shape-shadow-alpha) * 100%), transparent);
+
+  --cover0-from: var(--ais-brand-vendor-look-cover0-from);
+  --cover0-to: var(--ais-brand-vendor-look-cover0-to);
+  --cover1-from: var(--ais-brand-vendor-look-cover1-from);
+  --cover1-to: var(--ais-brand-vendor-look-cover1-to);
+  --cover2-from: var(--ais-brand-vendor-look-cover2-from);
+  --cover2-to: var(--ais-brand-vendor-look-cover2-to);
+  --cover3-from: var(--ais-brand-vendor-look-cover3-from);
+  --cover3-to: var(--ais-brand-vendor-look-cover3-to);
+  --cover4-from: var(--ais-brand-vendor-look-cover4-from);
+  --cover4-to: var(--ais-brand-vendor-look-cover4-to);
+  --cover5-from: var(--ais-brand-vendor-look-cover5-from);
+  --cover5-to: var(--ais-brand-vendor-look-cover5-to);
+
+  color-scheme: light;
+}
+
+/* Kept for a future explicit toggle. Only the attribute switches it on. */
+[data-theme='dark'] {
+  --background: var(--ais-brand-vendor-dark-paper);
+  --foreground: color-mix(in oklab, var(--ais-brand-vendor-dark-deep) 30%, var(--ais-brand-vendor-card));
+  --card: var(--ais-brand-vendor-dark-card);
+  --card-foreground: color-mix(in oklab, var(--ais-brand-vendor-dark-deep) 30%, var(--ais-brand-vendor-card));
+  --popover: var(--ais-brand-vendor-dark-card);
+  --popover-foreground: color-mix(in oklab, var(--ais-brand-vendor-dark-deep) 30%, var(--ais-brand-vendor-card));
+  --primary: var(--ais-brand-vendor-dark-base);
+  --primary-foreground: var(--ais-brand-vendor-look-dark-on-cta);
+  --deep: var(--ais-brand-vendor-dark-deep);
+  --secondary: var(--ais-brand-vendor-look-dark-mint);
+  --secondary-foreground: var(--ais-brand-vendor-look-dark-mint-ink);
+  --muted: var(--ais-brand-vendor-dark-card);
+  --muted-foreground: color-mix(in oklab, var(--ais-brand-vendor-dark-deep) 70%, var(--ais-brand-vendor-dark-paper));
+  --accent: var(--ais-brand-vendor-dark-selected-bg);
+  --accent-foreground: var(--ais-brand-vendor-dark-selected-ink);
+  --cta: var(--ais-brand-vendor-look-dark-cta);
+  --cta-foreground: var(--ais-brand-vendor-look-dark-on-cta);
+  --highlight: var(--ais-brand-vendor-look-dark-highlight);
+  --highlight-foreground: var(--ais-brand-vendor-look-dark-highlight-ink);
+  --ink: var(--ais-brand-vendor-dark-ink);
+  --hero-from: var(--ais-brand-vendor-look-dark-hero-from);
+  --hero-to: var(--ais-brand-vendor-look-dark-hero-to);
+  --on-hero: var(--ais-brand-vendor-look-dark-on-hero);
+  --border: color-mix(in oklab, var(--ais-brand-vendor-dark-base) 18%, var(--ais-brand-vendor-dark-paper));
+  --input: color-mix(in oklab, var(--ais-brand-vendor-dark-base) 28%, var(--ais-brand-vendor-dark-paper));
+  --ring: var(--ais-brand-vendor-dark-base);
+  --shadow-tint: rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+}
+
+/*
+ * `inline`, so each utility refers to the custom property rather than baking
+ * in its value: the [data-theme] blocks above then switch every utility.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-deep: var(--deep);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-ink: var(--ink);
+  --color-hero-from: var(--hero-from);
+  --color-hero-to: var(--hero-to);
+  --color-on-hero: var(--on-hero);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-cover0: var(--cover0-from);
+  --color-cover1: var(--cover1-from);
+  --color-cover2: var(--cover2-from);
+  --color-cover3: var(--cover3-from);
+  --color-cover4: var(--cover4-from);
+  --color-cover5: var(--cover5-from);
+
+  --radius-card: var(--ais-brand-vendor-shape-card);
+  --radius-sheet: var(--ais-brand-vendor-shape-sheet);
+  --radius-control: var(--ais-brand-vendor-shape-control);
+  --radius-cover: var(--ais-brand-vendor-shape-cover);
+  --radius-button: var(--ais-brand-vendor-shape-button);
+  --radius-nav: var(--ais-brand-vendor-shape-nav);
+
+  /* Layered: a hairline lift, then the wide tinted drop. */
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--shadow-tint) 40%, transparent),
+    0 var(--ais-brand-vendor-shape-shadow-drop) var(--ais-brand-vendor-shape-shadow-blur) -8px var(--shadow-tint);
+  --shadow-soft: 0 1px 2px color-mix(in srgb, var(--shadow-tint) 35%, transparent), 0 6px 18px -10px var(--shadow-tint);
+  --shadow-glow: 0 18px 50px -18px color-mix(in srgb, var(--ais-brand-vendor-base) 55%, transparent);
+
+  --font-sans: 'Inter', var(--ais-font-sans);
+  --font-display: 'Inter', var(--ais-font-sans);
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+}
+
+/* The page column: one width and one gutter for every section. */
+@utility page-wrap {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* A category's face: one of the six cover palettes. */
+@utility cover-0 { background-image: linear-gradient(135deg, var(--cover0-from), var(--cover0-to)); }
+@utility cover-1 { background-image: linear-gradient(135deg, var(--cover1-from), var(--cover1-to)); }
+@utility cover-2 { background-image: linear-gradient(135deg, var(--cover2-from), var(--cover2-to)); }
+@utility cover-3 { background-image: linear-gradient(135deg, var(--cover3-from), var(--cover3-to)); }
+@utility cover-4 { background-image: linear-gradient(135deg, var(--cover4-from), var(--cover4-to)); }
+@utility cover-5 { background-image: linear-gradient(135deg, var(--cover5-from), var(--cover5-to)); }
+
+/* The night band: plum to violet, with two soft lights in it. */
+@utility band {
+  background-color: var(--hero-from);
+  background-image:
+    radial-gradient(60% 80% at 85% 0%, color-mix(in srgb, var(--hero-to) 75%, transparent), transparent 70%),
+    radial-gradient(40% 60% at 0% 100%, color-mix(in srgb, var(--cta) 18%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--hero-from), color-mix(in oklab, var(--hero-from) 70%, var(--hero-to)));
+}
+
+/* A faint dot grid for empty space on the band and the landing. */
+@utility dots {
+  background-image: radial-gradient(color-mix(in srgb, currentColor 22%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Words painted with the brand's gradient: headlines only, never body text. */
+@utility text-gradient {
+  background-image: linear-gradient(100deg, var(--ais-brand-vendor-base), color-mix(in oklab, var(--ais-brand-vendor-base) 55%, var(--cover3-from)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1, 'cv11' 1;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11' 1, 'ss01' 1, 'ss03' 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--color-ring) 55%, transparent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+  }
+}
+
+/*
+ * The CSS half of reduced motion. Framer's MotionConfig is the other half;
+ * this one only has colour and shadow fades to stop.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
