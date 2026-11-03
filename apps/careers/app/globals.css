@@ -1,0 +1,225 @@
+/*
+ * The careers portal: Tailwind CSS and shadcn/ui on the careers brand
+ * (ADR-0023, S4-PUB-29).
+ *
+ * Every colour below comes from `brand.careers` in packages/tokens - an inky
+ * midnight-plum band, a violet for links and fills, one ember coral to press,
+ * a lavender-white paper. The shadcn names (--background, --primary...) are
+ * this site's aliases for those tokens; nothing here holds a hex value. A
+ * shade the tokens do not name (muted text, a hairline) is mixed from the
+ * brand ink, so it moves when tokens.json does.
+ *
+ * LIGHT, ALWAYS. The site renders light whatever the visitor's operating
+ * system prefers; the dramatic dark is a *section* (the band every page opens
+ * with), not a theme. <html data-theme="light"> keeps tokens.css's own
+ * prefers-color-scheme blocks off.
+ *
+ * Coral is a fill and never text (white on it is 2.56:1): the call to action
+ * always carries --cta-foreground.
+ *
+ * Motion is Framer Motion's job (src/ui/motion.tsx). CSS here only fades
+ * colours and shadows; nothing moves through a CSS transition.
+ */
+@import 'tailwindcss';
+@import '@ai-school/tokens/tokens.css';
+
+/* Crests are picked by index (`crest-${i}`), which a source scan cannot see. */
+@source inline('crest-{0,1,2,3,4,5}');
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root,
+[data-theme='light'] {
+  --background: var(--ais-brand-careers-paper);
+  --foreground: var(--ais-brand-careers-ink);
+  --card: var(--ais-brand-careers-card);
+  --card-foreground: var(--ais-brand-careers-ink);
+  --popover: var(--ais-brand-careers-card);
+  --popover-foreground: var(--ais-brand-careers-ink);
+  --primary: var(--ais-brand-careers-base);
+  --primary-foreground: var(--ais-brand-careers-card);
+  --deep: var(--ais-brand-careers-deep);
+  --secondary: var(--ais-brand-careers-look-mint);
+  --secondary-foreground: var(--ais-brand-careers-look-mint-ink);
+  --muted: color-mix(in oklab, var(--ais-brand-careers-base) 6%, var(--ais-brand-careers-card));
+  --muted-foreground: color-mix(in oklab, var(--ais-brand-careers-ink) 70%, var(--ais-brand-careers-card));
+  --accent: var(--ais-brand-careers-selected-bg);
+  --accent-foreground: var(--ais-brand-careers-selected-ink);
+  --cta: var(--ais-brand-careers-look-cta);
+  --cta-foreground: var(--ais-brand-careers-look-on-cta);
+  --highlight: var(--ais-brand-careers-look-highlight);
+  --highlight-foreground: var(--ais-brand-careers-look-highlight-ink);
+  --ink: var(--ais-brand-careers-ink);
+  --hero-from: var(--ais-brand-careers-look-hero-from);
+  --hero-to: var(--ais-brand-careers-look-hero-to);
+  --on-hero: var(--ais-brand-careers-look-on-hero);
+  --border: color-mix(in oklab, var(--ais-brand-careers-ink) 10%, var(--ais-brand-careers-card));
+  --input: color-mix(in oklab, var(--ais-brand-careers-ink) 18%, var(--ais-brand-careers-card));
+  --ring: var(--ais-brand-careers-base);
+  --destructive: var(--ais-color-semantic-danger);
+  --success: var(--ais-color-semantic-success);
+  --shadow-tint: color-mix(in srgb, var(--ais-brand-careers-look-hero-from) calc(var(--ais-brand-careers-shape-shadow-alpha) * 100%), transparent);
+
+  --crest0-from: var(--ais-brand-careers-look-cover0-from);
+  --crest0-to: var(--ais-brand-careers-look-cover0-to);
+  --crest1-from: var(--ais-brand-careers-look-cover1-from);
+  --crest1-to: var(--ais-brand-careers-look-cover1-to);
+  --crest2-from: var(--ais-brand-careers-look-cover2-from);
+  --crest2-to: var(--ais-brand-careers-look-cover2-to);
+  --crest3-from: var(--ais-brand-careers-look-cover3-from);
+  --crest3-to: var(--ais-brand-careers-look-cover3-to);
+  --crest4-from: var(--ais-brand-careers-look-cover4-from);
+  --crest4-to: var(--ais-brand-careers-look-cover4-to);
+  --crest5-from: var(--ais-brand-careers-look-cover5-from);
+  --crest5-to: var(--ais-brand-careers-look-cover5-to);
+
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-deep: var(--deep);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-ink: var(--ink);
+  --color-hero-from: var(--hero-from);
+  --color-hero-to: var(--hero-to);
+  --color-on-hero: var(--on-hero);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+
+  --radius-card: var(--ais-brand-careers-shape-card);
+  --radius-sheet: var(--ais-brand-careers-shape-sheet);
+  --radius-control: var(--ais-brand-careers-shape-control);
+  --radius-cover: var(--ais-brand-careers-shape-cover);
+  --radius-button: var(--ais-brand-careers-shape-button);
+
+  --shadow-card: 0 var(--ais-brand-careers-shape-shadow-drop) var(--ais-brand-careers-shape-shadow-blur) var(--shadow-tint);
+  --shadow-soft: 0 1px 2px color-mix(in srgb, var(--shadow-tint) 60%, transparent), 0 6px 18px -8px var(--shadow-tint);
+  --shadow-glow: 0 18px 50px -12px color-mix(in srgb, var(--cta) 55%, transparent);
+
+  --font-sans: 'Plus Jakarta Sans', var(--ais-font-sans);
+  --font-display: 'Fraunces', 'Noto Serif Devanagari', Georgia, 'Times New Roman', serif;
+}
+
+/* The page column: one width and one gutter for every section. */
+@utility page-wrap {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* A school's crest: one of six palettes. */
+@utility crest-0 { background-image: linear-gradient(140deg, var(--crest0-from), var(--crest0-to)); }
+@utility crest-1 { background-image: linear-gradient(140deg, var(--crest1-from), var(--crest1-to)); }
+@utility crest-2 { background-image: linear-gradient(140deg, var(--crest2-from), var(--crest2-to)); }
+@utility crest-3 { background-image: linear-gradient(140deg, var(--crest3-from), var(--crest3-to)); }
+@utility crest-4 { background-image: linear-gradient(140deg, var(--crest4-from), var(--crest4-to)); }
+@utility crest-5 { background-image: linear-gradient(140deg, var(--crest5-from), var(--crest5-to)); }
+
+/*
+ * The band every page opens with: the midnight-plum gradient, a coral ember
+ * low on the right and a violet bloom high on the left. Pure paint; the
+ * moving light on the home hero is Framer's, layered above it.
+ */
+@utility band {
+  background-color: var(--hero-from);
+  background-image:
+    radial-gradient(60rem 30rem at 85% 120%, color-mix(in srgb, var(--cta) 26%, transparent), transparent 60%),
+    radial-gradient(50rem 28rem at 5% -10%, color-mix(in srgb, var(--primary) 55%, transparent), transparent 65%),
+    linear-gradient(160deg, var(--hero-from) 0%, var(--hero-to) 100%);
+  color: var(--on-hero);
+}
+
+/* A fine survey grid that fades out at the edges, for the band. */
+@utility grid-lines {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, black 30%, transparent 100%);
+}
+
+/* Editorial display type: Fraunces at its soft, high-contrast optical size. */
+@utility display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-variation-settings: 'SOFT' 50, 'WONK' 0;
+  letter-spacing: 0;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  .band :focus-visible {
+    outline-color: var(--color-cta);
+  }
+
+  ::selection {
+    background: var(--color-highlight);
+    color: var(--color-highlight-foreground);
+  }
+}
+
+/*
+ * The CSS half of reduced motion. Framer's MotionConfig is the other half;
+ * this one only has colour and shadow fades to stop.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
