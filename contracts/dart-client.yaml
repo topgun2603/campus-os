@@ -24,3 +24,10 @@ inlineSchemaOptions:
 # identifier moves.
 enumNameMappings:
   name: byName
+
+# The same collision for a property: built_value's builder already has
+# `build()`, so a model with a `build` field (the platform's app versions,
+# AppBuildCount) declares it twice and the client fails to compile. The wire
+# field stays "build"; the Dart getter is buildNumber.
+nameMappings:
+  build: buildNumber

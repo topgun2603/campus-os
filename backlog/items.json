@@ -5867,6 +5867,17 @@
       "notes": "The Learn doubt-thread goldens have failed since #288 shrank the shared top bar by 8px (noted 2026-10-31). Regenerate them after checking the new bar is the intended one, and make the suite green."
     },
     {
+      "id": "S4-MOB-26",
+      "slice": 4,
+      "area": "MOB",
+      "days": 0.25,
+      "title": "The Dart client compiles again: a model field called build no longer collides with built_value's build()",
+      "deps": [
+        "S3-MOB-01"
+      ],
+      "notes": "Found 2026-11-03 building the Learn app for a phone: the platform's app versions (AppBuildCount, ad0a1bcc) has a `build` field, and dart-dio with built_value then declares build/_build twice, so every Flutter app failed to compile. contracts/dart-client.yaml maps the property to buildNumber; the wire name stays build. Same shape as the enumNameMappings entry for `name`."
+    },
+    {
       "id": "S4-PLT-36",
       "slice": 4,
       "area": "PLT",

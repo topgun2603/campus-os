@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 228 items, 521.5 engineer-days
+Weeks 15-22 - 229 items, 521.75 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -569,6 +569,7 @@ Weeks 15-22 - 228 items, 521.5 engineer-days
 | `S4-MOB-23` | MOB | 1 | The Learn app's pages stop at the floating bar: nothing scrolls behind it | S4-MOB-22 |
 | `S4-MOB-24` | MOB | 2 | Learn app sign-in with Google and email beside the phone code | S4-PUB-26 |
 | `S4-MOB-25` | MOB | 1 | Learn app doubt-thread golden tests match the shared top bar again | S4-MOB-10 |
+| `S4-MOB-26` | MOB | 0.25 | The Dart client compiles again: a model field called build no longer collides with built_value's build() | S3-MOB-01 |
 | `S4-PLT-36` | PLT | 2 | Quote builder: pick products, optional modules and a student count, get the monthly and yearly price and a PDF quote for the principal | S4-API-41 |
 | `S4-PLT-37` | PLT | 2 | Sales pipeline: leads from enquiry to demo to trial to paid, with the next step and who owns it | - |
 | `S4-PLT-38` | PLT | 3 | Board templates: CBSE, ICSE and state-board presets for classes, subjects, grading scales and state holiday calendars, applied when a school is added | - |
