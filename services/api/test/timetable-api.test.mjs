@@ -881,6 +881,96 @@ test('the curriculum refuses what is not here, and those who may not', async () 
   assert.equal(sci, 4, 'nothing above changed a number');
 });
 
+// ------------------------------------------- the whole day at once (S4-API-53)
+
+const dayOf = async () => (await get('principal', `/periods?branchId=${s.main}&academicYear=${YEAR}`)).body.items;
+const lessonsPerPeriod = async () =>
+  Object.fromEntries(
+    (
+      await owner.query(
+        'SELECT period_id, count(*)::int AS n FROM timetable_entry WHERE branch_id = $1 GROUP BY period_id',
+        [s.main],
+      )
+    ).rows.map((r) => [r.period_id, r.n]),
+  );
+
+test('a principal redraws the day in one go: lessons stay on their period, audited', async () => {
+  const before = await dayOf();
+  const teachingBefore = before.filter((p) => p.kind === 'teaching').sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const lessons = await lessonsPerPeriod();
+
+  const day = [
+    { name: 'Period 1', startsAt: '08:00', endsAt: '08:45', kind: 'teaching' },
+    { name: 'Period 2', startsAt: '08:45', endsAt: '09:30', kind: 'teaching' },
+    { name: 'Short break', startsAt: '09:30', endsAt: '09:45', kind: 'break' },
+    { name: 'Period 3', startsAt: '09:45', endsAt: '10:30', kind: 'teaching' },
+    { name: 'Lunch', startsAt: '10:30', endsAt: '11:00', kind: 'break' },
+    ...teachingBefore.slice(3).map((_, i) => ({
+      name: `Period ${4 + i}`,
+      startsAt: `${11 + i}:00`,
+      endsAt: `${11 + i}:45`,
+      kind: 'teaching',
+    })),
+  ];
+  const set = await put('principal', '/bell-schedule', { branchId: s.main, academicYear: YEAR, periods: day });
+  assert.equal(set.status, 200, JSON.stringify(set.body));
+  assert.deepEqual(
+    set.body.items.map((p) => [p.ordinal, p.name, p.startsAt, p.kind]),
+    day.map((p, i) => [i + 1, p.name, p.startsAt, p.kind]),
+  );
+
+  // The k-th teaching period is the same row, so its lessons did not move.
+  const teachingAfter = set.body.items.filter((p) => p.kind === 'teaching');
+  assert.deepEqual(
+    teachingAfter.map((p) => p.id),
+    teachingBefore.map((p) => p.id),
+  );
+  assert.deepEqual(await lessonsPerPeriod(), lessons);
+
+  const [event] = await audited('timetable.bell_schedule_set', s.main);
+  assert.equal(event.actor_label, 'Rekha Principal');
+  assert.equal(event.after.length, day.length);
+});
+
+test('a day that drops a period with lessons, overlaps or teaches nothing is refused, and nothing moves', async () => {
+  const before = await dayOf();
+  const busy = Object.keys(await lessonsPerPeriod());
+  assert.ok(busy.length > 0, 'the grid tests left lessons to protect');
+
+  const short = await put('principal', '/bell-schedule', {
+    branchId: s.main,
+    academicYear: YEAR,
+    periods: [{ name: 'Only period', startsAt: '08:00', endsAt: '08:45', kind: 'teaching' }],
+  });
+  assert.equal(short.status, 409, JSON.stringify(short.body));
+  assert.match(short.body.message, /lessons? in it, and a day of 1 teaching period has no place for it/);
+
+  const overlap = await put('principal', '/bell-schedule', {
+    branchId: s.main,
+    academicYear: YEAR,
+    periods: [
+      { name: 'Period 1', startsAt: '08:00', endsAt: '09:00', kind: 'teaching' },
+      { name: 'Period 2', startsAt: '08:50', endsAt: '09:40', kind: 'teaching' },
+    ],
+  });
+  assert.equal(overlap.status, 400);
+  assert.match(overlap.body.message, /Period 2 starts at 08:50, before Period 1 ends at 09:00/);
+
+  const idle = await put('principal', '/bell-schedule', {
+    branchId: s.main,
+    academicYear: YEAR,
+    periods: [{ name: 'Assembly', startsAt: '08:00', endsAt: '08:30', kind: 'assembly' }],
+  });
+  assert.equal(idle.status, 400);
+
+  const one = [{ name: 'P', startsAt: '08:00', endsAt: '08:45', kind: 'teaching' }];
+  assert.equal((await put('teacher', '/bell-schedule', { branchId: s.main, academicYear: YEAR, periods: one })).status, 403);
+  assert.equal((await put('northHead', '/bell-schedule', { branchId: s.main, academicYear: YEAR, periods: one })).status, 403);
+  assert.equal((await put('rival', '/bell-schedule', { branchId: s.main, academicYear: YEAR, periods: one })).status, 403);
+
+  assert.deepEqual(await dayOf(), before, 'every refusal left the day as it was');
+});
+
 async function buildSchool() {
   const one = async (sql, params) => (await owner.query(sql, params)).rows[0].id;
 

@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 241 items, 551.25 engineer-days
+Weeks 15-22 - 242 items, 551.75 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -591,6 +591,7 @@ Weeks 15-22 - 241 items, 551.25 engineer-days
 | `S4-API-49` | API | 4 | The careers network: schema and API for postings, candidate profiles and applications | S4-API-37 |
 | `S4-API-50` | API | 1 | Who can teach what, and each teacher's caps: periods a week, a day and in a row, set by the school | S3-API-01 |
 | `S4-API-52` | API | 0.5 | Periods a week per class and subject, set from the timetable creator | S4-API-50 |
+| `S4-API-53` | API | 0.5 | The whole day at once: a campus's bell schedule replaced in one audited transaction | S3-API-01 |
 | `S4-WEB-50` | WEB | 2 | Careers in the console: a school posts jobs and moves applicants through its pipeline | S4-API-49 |
 | `S4-PUB-30` | PUB | 5 | The marketplace storefront: apps/market on its own host - schools buy for themselves, parents buy from their school's store | - |
 | `S4-MKT-05` | MKT | 3 | Products worth buying: images, description, specifications, variants, stock and bulk price tiers on a seller's SKU | S4-MKT-02 |

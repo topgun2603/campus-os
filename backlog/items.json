@@ -6089,6 +6089,17 @@
       "notes": "Found building S4-WEB-51 (2026-11-03): class_subject.periods_per_week existed since 0029 with nothing to set it. GET /v1/timetable/curriculum (student_records:R) returns every class at a campus, its section count, the subjects and the periods a week; PUT /v1/timetable/curriculum/{classId} (roles_audit:W, campus checked) sets the subjects named, audited - a number for a subject the class does not take starts it, null keeps it with no count. AcademicService.setSubjectClasses becomes a diff, so re-ticking a subject's classes keeps their counts."
     },
     {
+      "id": "S4-API-53",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "The whole day at once: a campus's bell schedule replaced in one audited transaction",
+      "deps": [
+        "S3-API-01"
+      ],
+      "notes": "Found building S4-WEB-51 (2026-11-03), for the owner's \"the no of periods, no of breaks everything should be dynamic and the time also dynamic\". PUT /v1/timetable/bell-schedule (roles_audit:W, campus checked) takes the day in order and replaces the year's periods in one transaction: the k-th teaching period of the new day is the same row as the k-th of the old (so lessons stay put), breaks likewise; a period with lessons the new day has no place for refuses the whole change in words. Reused rows are parked late at night first, because the schema refuses overlapping or same-numbered periods even mid-update. One audit event, before and after."
+    },
+    {
       "id": "S4-WEB-50",
       "slice": 4,
       "area": "WEB",
