@@ -81,6 +81,8 @@ import { AlumniScreen } from '../alumni/AlumniScreen.js';
 import { apiAlumniSource } from '../alumni/alumni.source.js';
 import { TimetableScreen } from '../timetable/TimetableScreen.js';
 import { apiTimetableSource } from '../timetable/timetable.source.js';
+import { CreatorScreen } from '../timetable/CreatorScreen.js';
+import { apiCreatorSource } from '../timetable/creator.source.js';
 import { GstScreen } from '../settings/GstScreen.js';
 import { apiGstSource } from '../settings/gst.source.js';
 import { AddonScreen } from '../settings/AddonScreen.js';
@@ -689,11 +691,32 @@ const alumniRoute = createRoute({
 const timetableRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/timetable',
-  component: () => (
-    <Gated path="/timetable">
-      <TimetableScreen source={apiTimetableSource(api)} />
-    </Gated>
-  ),
+  component: function TimetableRoute() {
+    const navigate = useNavigate();
+    return (
+      <Gated path="/timetable">
+        <TimetableScreen source={apiTimetableSource(api)} onCreate={() => void navigate({ to: '/timetable/create' })} />
+      </Gated>
+    );
+  },
+});
+
+/** The timetable creator (S4-WEB-51): the same two cells as the grid, behind the same gate. */
+const timetableCreateRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/timetable/create',
+  component: function TimetableCreateRoute() {
+    const navigate = useNavigate();
+    return (
+      <Gated path="/timetable">
+        <CreatorScreen
+          source={apiCreatorSource(api)}
+          onBack={() => void navigate({ to: '/timetable' })}
+          onPublished={() => void navigate({ to: '/timetable' })}
+        />
+      </Gated>
+    );
+  },
 });
 
 /** The school's Claude add-on (S4-WEB-12): `claude_addon`; off (not bought) is drawn as ask-the-platform. */
@@ -1693,6 +1716,7 @@ export const routeTree = rootRoute.addChildren([
   appraisalRoute,
   alumniRoute,
   timetableRoute,
+  timetableCreateRoute,
   examsRoute,
   answerSheetsRoute,
   examStudioRoute,

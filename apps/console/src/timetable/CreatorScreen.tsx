@@ -1,0 +1,1079 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  Coffee,
+  Gauge,
+  Layers,
+  Plus,
+  Sparkles,
+  Trash2,
+  UserX,
+  Users,
+} from 'lucide-react';
+import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Field, Input, StatCard, StatRow } from '../ui/index.js';
+import { cn } from '../lib/cn.js';
+import { useTenant } from '../shell/tenant-context.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
+import type { Strings } from '../i18n/strings.js';
+import { dayName } from './timetable.js';
+import { TimetableError, type Period, type TimetableProposal } from './timetable.source.js';
+import { atLeast, isOffline, useLevel } from './TimetableScreen.js';
+import { ease, failureText, selectClass } from './shared.js';
+import {
+  buildDay,
+  colourOf,
+  dayEnds,
+  plan,
+  specOf,
+  subjectBalance,
+  type DayRow,
+  type DaySpec,
+  type PlanCell,
+  type PlanSection,
+} from './creator.js';
+import type { CreatorSource, Curriculum, TeacherCaps, TeacherLoadList } from './creator.source.js';
+
+/**
+ * /timetable/create: the timetable creator (owner, 2026-11-03, S4-WEB-51).
+ *
+ * "The no of periods, no of breaks everything should be dynamic and the time
+ * also dynamic, teacher also assigned dynamically with capped amount of hrs
+ * that also be changed, then free time also allowed."
+ *
+ * Five steps over the API's own rules: the day (S4-API-53), periods a week per
+ * class (S4-API-52), who teaches what and how much (S4-API-50), a proposal
+ * from the solver (S3-API-01), and a human who publishes it. Reading needs
+ * student_records R; every save and the publish need roles_audit W, and the
+ * API stays the boundary.
+ */
+type Step = 'day' | 'curriculum' | 'teachers' | 'generate' | 'review';
+const STEPS: readonly Step[] = ['day', 'curriculum', 'teachers', 'generate', 'review'];
+const STEP_ICON = { day: Clock, curriculum: BookOpen, teachers: Users, generate: Sparkles, review: CheckCircle2 } as const;
+
+const FALLBACK_DAY: DaySpec = {
+  start: '08:30',
+  periods: 8,
+  periodMinutes: 40,
+  breaks: [
+    { after: 2, minutes: 15, name: 'Short break' },
+    { after: 5, minutes: 30, name: 'Lunch' },
+  ],
+};
+
+interface Loaded {
+  day: Period[];
+  curriculum: Curriculum;
+  sections: PlanSection[];
+  teachers: TeacherLoadList;
+  offDays: number[] | null;
+}
+
+export function CreatorScreen({
+  source,
+  onBack,
+  onPublished,
+}: {
+  source: CreatorSource;
+  onBack: () => void;
+  onPublished: () => void;
+}) {
+  const t = useStrings();
+  const c = t.timetableCreator;
+  const locale = useLanguage()?.locale ?? 'en';
+  const tenant = useTenant();
+  const mayWrite = atLeast(useLevel('roles_audit'), 'W');
+  const branchId = tenant.branch?.id ?? tenant.branches[0]?.id ?? '';
+  const academicYear = tenant.term?.academicYear ?? '';
+  const scope = useMemo(() => ({ branchId, academicYear }), [branchId, academicYear]);
+
+  const [data, setData] = useState<Loaded | null>(null);
+  const [failure, setFailure] = useState<number | null>(null);
+  const [offline, setOffline] = useState(isOffline);
+  const [step, setStep] = useState<Step>('day');
+  const [proposal, setProposal] = useState<TimetableProposal | null>(null);
+
+  const load = useCallback(() => {
+    if (!branchId || !academicYear) return;
+    setFailure(null);
+    void Promise.all([
+      source.day(scope),
+      source.curriculum(scope),
+      source.sections(scope),
+      source.teachers(scope),
+      source.offDays(branchId),
+    ])
+      .then(([day, curriculum, sections, teachers, offDays]) => setData({ day, curriculum, sections, teachers, offDays }))
+      .catch((error: unknown) => {
+        setFailure(error instanceof TimetableError ? error.status : 0);
+        setOffline(isOffline());
+      });
+  }, [source, scope, branchId, academicYear]);
+  useEffect(load, [load]);
+
+  const status: ScreenStatus =
+    failure === 403
+      ? { kind: 'noPermission', module: c.module, roles: [...tenant.user.roles], onRefused: () => undefined }
+      : failure !== null
+        ? { kind: 'error', what: offline || failure === 0 ? c.offline : c.failed, wrote: 'nothing', traceId: `web_${Date.now().toString(36)}`, onRetry: load }
+        : !branchId || !academicYear
+          ? { kind: 'empty', what: c.noClasses, action: c.back, onAction: onBack }
+          : data === null
+            ? { kind: 'loading' }
+            : { kind: 'ready' };
+
+  const days = useMemo(() => [1, 2, 3, 4, 5, 6, 7].filter((d) => !(data?.offDays ?? [7]).includes(d)), [data?.offDays]);
+  const teachingPerDay = data?.day.filter((p) => p.kind === 'teaching').length ?? 0;
+  const weekSlots = teachingPerDay * days.length;
+  const write = mayWrite && !offline;
+  const index = STEPS.indexOf(step);
+
+  return (
+    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="timetable-creator">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <button type="button" className="mb-1 inline-flex items-center gap-1 text-meta font-semibold text-primary" onClick={onBack} data-action="back">
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            {c.back}
+          </button>
+          <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{c.title}</h1>
+          <p className="m-0 mt-1 max-w-[78ch] text-body text-muted-foreground">{c.lead}</p>
+        </div>
+      </header>
+
+      <Screen status={status} skeleton={<CreatorSkeleton />}>
+        {data ? (
+          <div className="flex flex-col gap-[var(--ais-space-base)]">
+            {!mayWrite ? (
+              <p className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground" data-part="read-only">
+                {c.readOnly}
+              </p>
+            ) : null}
+            <Stepper step={step} onStep={setStep} t={t} hasProposal={proposal !== null} />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={step}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease }}
+              >
+                {step === 'day' ? (
+                  <DayStep
+                    t={t}
+                    periods={data.day}
+                    days={days}
+                    locale={locale}
+                    write={write}
+                    onSave={async (rows) => {
+                      const day = await source.setDay(scope, rows);
+                      setData((d) => (d ? { ...d, day } : d));
+                    }}
+                  />
+                ) : step === 'curriculum' ? (
+                  <CurriculumStep
+                    t={t}
+                    curriculum={data.curriculum}
+                    weekSlots={weekSlots}
+                    write={write}
+                    onSave={async (classId, cells) => {
+                      const curriculum = await source.setClass(scope, classId, cells);
+                      setData((d) => (d ? { ...d, curriculum } : d));
+                    }}
+                  />
+                ) : step === 'teachers' ? (
+                  <TeachersStep
+                    t={t}
+                    data={data}
+                    weekSlots={weekSlots}
+                    write={write}
+                    onSave={async (staffId, caps) => {
+                      const saved = await source.setTeacher(scope, staffId, caps);
+                      setData((d) =>
+                        d ? { ...d, teachers: { ...d.teachers, items: d.teachers.items.map((x) => (x.staffId === staffId ? saved : x)) } } : d,
+                      );
+                    }}
+                  />
+                ) : step === 'generate' ? (
+                  <GenerateStep
+                    t={t}
+                    data={data}
+                    weekSlots={weekSlots}
+                    write={write}
+                    onSolve={async (lessons) => {
+                      const made = await source.solve(scope, days, lessons);
+                      setProposal(made);
+                      setStep('review');
+                    }}
+                  />
+                ) : (
+                  <ReviewStep
+                    t={t}
+                    data={data}
+                    days={days}
+                    locale={locale}
+                    proposal={proposal}
+                    write={write}
+                    onPublish={async () => {
+                      if (!proposal) return;
+                      await source.commit(proposal.id);
+                      onPublished();
+                    }}
+                    onDiscard={async () => {
+                      if (!proposal) return;
+                      await source.discard(proposal.id);
+                      setProposal(null);
+                      setStep('generate');
+                    }}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+            <nav className="flex items-center justify-between gap-3" data-part="step-nav">
+              <Button variant="secondary" disabled={index === 0} onClick={() => setStep(STEPS[index - 1] ?? 'day')} data-action="previous">
+                <ArrowLeft aria-hidden="true" />
+                {c.previous}
+              </Button>
+              <span className="text-meta text-muted-foreground">{c.stepOf(index + 1, STEPS.length)}</span>
+              {index < STEPS.indexOf('generate') ? (
+                <Button onClick={() => setStep(STEPS[index + 1] ?? 'review')} data-action="next">
+                  {c.next}
+                  <ArrowRight aria-hidden="true" />
+                </Button>
+              ) : (
+                <span className="w-[88px]" />
+              )}
+            </nav>
+          </div>
+        ) : null}
+      </Screen>
+    </div>
+  );
+}
+
+function Stepper({ step, onStep, t, hasProposal }: { step: Step; onStep: (s: Step) => void; t: Strings; hasProposal: boolean }) {
+  const at = STEPS.indexOf(step);
+  return (
+    <ol className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-5" data-part="stepper">
+      {STEPS.map((s, i) => {
+        const Icon = STEP_ICON[s];
+        const locked = s === 'review' && !hasProposal;
+        return (
+          <li key={s}>
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => onStep(s)}
+              data-step={s}
+              aria-current={s === step ? 'step' : undefined}
+              className={cn(
+                'flex w-full items-center gap-2.5 rounded-card border px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                s === step
+                  ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                  : i < at
+                    ? 'border-[var(--ais-pill-paid-ink)]/30 bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]'
+                    : 'border-border bg-card text-foreground hover:border-primary/50',
+              )}
+            >
+              <span
+                className={cn(
+                  'grid size-8 flex-none place-items-center rounded-full',
+                  s === step ? 'bg-white/20' : i < at ? 'bg-white/70' : 'bg-muted',
+                )}
+              >
+                {i < at ? <CheckCircle2 className="size-4" aria-hidden="true" /> : <Icon className="size-4" aria-hidden="true" />}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[11px] font-semibold uppercase tracking-wide opacity-80">{i + 1}</span>
+                <span className="block truncate text-meta font-semibold">{t.timetableCreator.steps[s]}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** A save button's life: idle, saving, saved, or the API's own sentence. */
+function useSave(t: Strings) {
+  const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [error, setError] = useState('');
+  const run = async (work: () => Promise<void>) => {
+    setState('saving');
+    setError('');
+    try {
+      await work();
+      setState('saved');
+    } catch (e) {
+      setError(failureText(t, e, t.timetableCreator.failed));
+      setState('idle');
+    }
+  };
+  return { state, error, run, reset: () => setState('idle') };
+}
+
+// ------------------------------------------------------------ step 1: the day
+
+function DayStep({
+  t,
+  periods,
+  days,
+  locale,
+  write,
+  onSave,
+}: {
+  t: Strings;
+  periods: Period[];
+  days: number[];
+  locale: string;
+  write: boolean;
+  onSave: (rows: DayRow[]) => Promise<void>;
+}) {
+  const c = t.timetableCreator;
+  const [spec, setSpec] = useState<DaySpec>(() => specOf(periods, FALLBACK_DAY));
+  const rows = buildDay(spec, c.periodName);
+  const save = useSave(t);
+  const change = (next: Partial<DaySpec>) => {
+    setSpec((s) => ({ ...s, ...next }));
+    save.reset();
+  };
+  const breaks = rows.filter((r) => r.kind !== 'teaching').length;
+
+  return (
+    <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <Card pad="default" className="flex flex-col gap-4" data-panel="day-form">
+        <div>
+          <CardTitle>{c.dayTitle}</CardTitle>
+          <CardDescription>{c.dayLead}</CardDescription>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Field label={c.startsAt}>
+            <Input type="time" value={spec.start} onChange={(e) => change({ start: e.target.value || spec.start })} data-field="start" />
+          </Field>
+          <Field label={c.periods}>
+            <Input type="number" min={1} max={14} value={spec.periods} onChange={(e) => change({ periods: clamp(e.target.value, 1, 14) })} data-field="periods" />
+          </Field>
+          <Field label={c.periodMinutes}>
+            <Input type="number" min={10} max={120} step={5} value={spec.periodMinutes} onChange={(e) => change({ periodMinutes: clamp(e.target.value, 10, 120) })} data-field="period-minutes" />
+          </Field>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-row-title font-semibold">{c.breaksTitle}</span>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => change({ breaks: [...spec.breaks, { after: Math.min(spec.periods - 1, 3), minutes: 15, name: c.breakDefault }] })}
+              data-action="add-break"
+            >
+              <Plus aria-hidden="true" />
+              {c.addBreak}
+            </Button>
+          </div>
+          {spec.breaks.map((b, i) => (
+            <div key={i} className="grid grid-cols-[1fr_88px_88px_auto] items-end gap-2 rounded-inner border border-[#F59E0B]/30 bg-[#FFFBEB] p-2.5" data-break={i}>
+              <Field label={c.breakName}>
+                <Input value={b.name} onChange={(e) => change({ breaks: spec.breaks.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
+              </Field>
+              <Field label={c.breakAfter}>
+                <Input type="number" min={1} max={Math.max(1, spec.periods - 1)} value={b.after} onChange={(e) => change({ breaks: spec.breaks.map((x, j) => (j === i ? { ...x, after: clamp(e.target.value, 1, spec.periods - 1) } : x)) })} />
+              </Field>
+              <Field label={c.breakMinutes}>
+                <Input type="number" min={5} max={120} step={5} value={b.minutes} onChange={(e) => change({ breaks: spec.breaks.map((x, j) => (j === i ? { ...x, minutes: clamp(e.target.value, 5, 120) } : x)) })} />
+              </Field>
+              <Button size="icon" variant="ghost" aria-label={c.removeBreak} onClick={() => change({ breaks: spec.breaks.filter((_, j) => j !== i) })}>
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </div>
+          ))}
+        </div>
+
+        <p className="m-0 text-meta text-muted-foreground" data-part="working-days">
+          {c.workingDays(days.map((d) => dayName(d, locale)).join(', '))}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button disabled={!write || save.state === 'saving'} onClick={() => void save.run(() => onSave(rows))} data-action="apply-day">
+            {save.state === 'saving' ? c.saving : c.applyDay}
+          </Button>
+          {save.state === 'saved' ? <Badge tone="paid">{c.dayApplied}</Badge> : null}
+          {save.error ? <span className="text-meta text-destructive" data-part="day-error">{save.error}</span> : null}
+        </div>
+      </Card>
+
+      <div className="flex flex-col gap-[var(--ais-space-base)]">
+        <StatRow>
+          <StatCard label={c.dayStats.teaching} value={String(spec.periods)} icon={<BookOpen />} tint="blue" />
+          <StatCard label={c.dayStats.breaks} value={String(breaks)} icon={<Coffee />} tint="amber" />
+          <StatCard label={c.dayStats.ends} value={dayEnds(rows)} icon={<CalendarClock />} tint="purple" />
+          <StatCard label={c.dayStats.week} value={String(spec.periods * days.length)} note={c.weekSlots(spec.periods, days.length)} icon={<Layers />} tint="green" />
+        </StatRow>
+        <Card pad="default" className="flex flex-col gap-2" data-panel="day-preview">
+          <CardTitle>{c.preview}</CardTitle>
+          <ol className="m-0 flex list-none flex-col gap-1 p-0">
+            {rows.map((r, i) => (
+              <motion.li
+                key={`${r.name}-${i}`}
+                layout
+                className={cn(
+                  'flex items-center gap-3 rounded-inner px-3',
+                  r.kind === 'teaching' ? 'bg-[#E0EDFF] text-[#1D4ED8]' : 'bg-[#FEF3C7] text-[#B45309]',
+                )}
+                style={{ minHeight: `${Math.min(64, Math.max(30, minutesOf(r)))}px` }}
+                data-row={r.kind}
+              >
+                <span className="w-[92px] flex-none font-mono text-meta tabular-nums">
+                  {r.startsAt}–{r.endsAt}
+                </span>
+                <span className="flex items-center gap-1.5 text-meta font-semibold">
+                  {r.kind === 'teaching' ? <BookOpen className="size-3.5" aria-hidden="true" /> : <Coffee className="size-3.5" aria-hidden="true" />}
+                  {r.name}
+                </span>
+                <span className="ml-auto text-meta opacity-80">{minutesOf(r)}′</span>
+              </motion.li>
+            ))}
+          </ol>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+const minutesOf = (r: DayRow) =>
+  Number(r.endsAt.slice(0, 2)) * 60 + Number(r.endsAt.slice(3)) - (Number(r.startsAt.slice(0, 2)) * 60 + Number(r.startsAt.slice(3)));
+const clamp = (raw: string, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(Number(raw) || lo)));
+
+// ------------------------------------------------------ step 2: the curriculum
+
+function CurriculumStep({
+  t,
+  curriculum,
+  weekSlots,
+  write,
+  onSave,
+}: {
+  t: Strings;
+  curriculum: Curriculum;
+  weekSlots: number;
+  write: boolean;
+  onSave: (classId: string, cells: { subjectId: string; periodsPerWeek: number | null }[]) => Promise<void>;
+}) {
+  const c = t.timetableCreator;
+  const key = (classId: string, subjectId: string) => `${classId}:${subjectId}`;
+  const saved = useMemo(
+    () => new Map(curriculum.cells.map((x) => [key(x.classId, x.subjectId), x.periodsPerWeek])),
+    [curriculum],
+  );
+  const [draft, setDraft] = useState<Map<string, number | null>>(() => new Map(saved));
+  useEffect(() => setDraft(new Map(saved)), [saved]);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const subjectIds = curriculum.subjects.map((s) => s.id);
+
+  if (curriculum.classes.length === 0) {
+    return (
+      <Card pad="default" data-panel="curriculum">
+        <p className="m-0 text-body text-muted-foreground">{c.noClasses}</p>
+      </Card>
+    );
+  }
+
+  return (
+    <Card pad="default" className="flex flex-col gap-3" data-panel="curriculum">
+      <div>
+        <CardTitle>{c.curriculumTitle}</CardTitle>
+        <CardDescription>{c.curriculumLead}</CardDescription>
+      </div>
+      {error ? <p className="m-0 text-meta text-destructive" data-part="curriculum-error">{error}</p> : null}
+      <div className="overflow-x-auto rounded-inner border border-border">
+        <table className="w-full min-w-[720px] border-collapse text-body" data-part="curriculum-grid">
+          <thead>
+            <tr className="bg-muted/60">
+              <th className="sticky left-0 bg-muted p-2.5 text-left text-meta font-semibold">{c.classCol}</th>
+              {curriculum.subjects.map((s) => {
+                const col = colourOf(subjectIds, s.id);
+                return (
+                  <th key={s.id} className="p-2 text-center text-meta font-semibold" title={s.name}>
+                    <span className="inline-block rounded-chip px-2 py-0.5" style={{ background: col.bg, color: col.ink }}>
+                      {s.code}
+                    </span>
+                  </th>
+                );
+              })}
+              <th className="p-2 text-left text-meta font-semibold">{c.total}</th>
+              <th className="p-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {curriculum.classes.map((k) => {
+              const total = curriculum.subjects.reduce((n, s) => n + (draft.get(key(k.id, s.id)) ?? 0), 0);
+              const over = weekSlots > 0 && total > weekSlots;
+              const dirty = curriculum.subjects.some((s) => (draft.get(key(k.id, s.id)) ?? null) !== (saved.get(key(k.id, s.id)) ?? null));
+              const pct = weekSlots ? Math.min(100, Math.round((total / weekSlots) * 100)) : 0;
+              return (
+                <tr key={k.id} className={cn('border-t border-border', over && 'bg-[#FFF1F2]')} data-class={k.id}>
+                  <th scope="row" className="sticky left-0 bg-card p-2.5 text-left">
+                    <span className="block text-row-title font-semibold">{k.name}</span>
+                    <span className="block text-meta text-muted-foreground">{c.sectionsOf(k.sections)}</span>
+                  </th>
+                  {curriculum.subjects.map((s) => (
+                    <td key={s.id} className="p-1.5 text-center">
+                      <input
+                        type="number"
+                        min={0}
+                        max={60}
+                        disabled={!write}
+                        aria-label={`${k.name} ${s.name}`}
+                        className="h-9 w-14 rounded-inner border border-border-strong bg-card text-center tabular-nums focus:border-primary focus:outline-none disabled:opacity-60"
+                        value={draft.get(key(k.id, s.id)) ?? ''}
+                        onChange={(e) => {
+                          const n = Math.round(Number(e.target.value));
+                          setDraft((d) => new Map(d).set(key(k.id, s.id), e.target.value === '' || n <= 0 ? null : Math.min(n, 60)));
+                        }}
+                        data-cell={key(k.id, s.id)}
+                      />
+                    </td>
+                  ))}
+                  <td className="min-w-[150px] p-2">
+                    <span className={cn('block text-meta font-semibold tabular-nums', over ? 'text-destructive' : 'text-foreground')} data-part="class-total">
+                      {weekSlots ? (over ? c.over(total, weekSlots) : c.fits(total, weekSlots)) : total}
+                    </span>
+                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
+                      <motion.span
+                        className={cn('block h-full rounded-full', over ? 'bg-destructive' : 'bg-[#22C55E]')}
+                        animate={{ width: `${pct}%` }}
+                        transition={{ duration: 0.3, ease }}
+                      />
+                    </span>
+                  </td>
+                  <td className="p-2 text-right">
+                    <Button
+                      size="sm"
+                      variant={dirty ? 'default' : 'secondary'}
+                      disabled={!write || !dirty || busy !== ''}
+                      onClick={async () => {
+                        setBusy(k.id);
+                        setError('');
+                        try {
+                          await onSave(
+                            k.id,
+                            curriculum.subjects
+                              .filter((s) => (draft.get(key(k.id, s.id)) ?? null) !== (saved.get(key(k.id, s.id)) ?? null))
+                              .map((s) => ({ subjectId: s.id, periodsPerWeek: draft.get(key(k.id, s.id)) ?? null })),
+                          );
+                        } catch (e) {
+                          setError(failureText(t, e, c.failed));
+                        } finally {
+                          setBusy('');
+                        }
+                      }}
+                      data-action="save-class"
+                    >
+                      {busy === k.id ? c.saving : c.saveClass}
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+// -------------------------------------------------------- step 3: the teachers
+
+function planInputs(data: Loaded) {
+  const cells: PlanCell[] = data.curriculum.cells;
+  const teachers = data.teachers.items.map((x) => ({ staffId: x.staffId, name: x.name, subjectIds: x.subjectIds, maxPerWeek: x.maxPerWeek }));
+  return { cells, teachers };
+}
+
+function TeachersStep({
+  t,
+  data,
+  weekSlots,
+  write,
+  onSave,
+}: {
+  t: Strings;
+  data: Loaded;
+  weekSlots: number;
+  write: boolean;
+  onSave: (staffId: string, caps: TeacherCaps) => Promise<void>;
+}) {
+  const c = t.timetableCreator;
+  const { cells, teachers } = planInputs(data);
+  const planned = plan(data.sections, cells, teachers, weekSlots);
+  const subjects = data.teachers.subjects;
+  const subjectIds = subjects.map((s) => s.id);
+  const [everyone, setEveryone] = useState(false);
+  // Teaching staff, and anyone already given a subject (a principal who takes a class).
+  const teaching = data.teachers.items.filter((x) => x.category === 'teaching' || x.subjectIds.length > 0);
+  const others = data.teachers.items.length - teaching.length;
+  const shown = everyone ? data.teachers.items : teaching;
+
+  if (data.teachers.items.length === 0) {
+    return (
+      <Card pad="default" data-panel="teachers">
+        <p className="m-0 text-body text-muted-foreground">{c.noTeachers}</p>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-[var(--ais-space-base)]">
+      <Card pad="default" className="flex flex-col gap-3" data-panel="balance">
+        <div>
+          <CardTitle>{c.balanceTitle}</CardTitle>
+          <CardDescription>{c.balanceLead}</CardDescription>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {subjects.map((s) => {
+            const { need, supply } = subjectBalance(data.sections, cells, teachers, s.id, weekSlots);
+            if (need === 0) return null;
+            const col = colourOf(subjectIds, s.id);
+            const short = supply < need;
+            return (
+              <div key={s.id} className="flex flex-col gap-1.5 rounded-inner border p-3" style={{ borderColor: `${col.bar}55`, background: col.bg }} data-balance={s.id}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-meta font-bold" style={{ color: col.ink }}>{s.name}</span>
+                  <Badge tone={short ? 'highRisk' : 'paid'}>{short ? c.short : c.enough}</Badge>
+                </div>
+                <span className="text-meta" style={{ color: col.ink }}>{c.balance(need, supply)}</span>
+                <span className="block h-1.5 overflow-hidden rounded-full bg-white/70">
+                  <span className="block h-full rounded-full" style={{ width: `${Math.min(100, supply ? (need / supply) * 100 : 100)}%`, background: short ? '#E11D48' : col.bar }} />
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      <Card pad="default" className="flex flex-col gap-3" data-panel="teachers">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle>{c.teachersTitle}</CardTitle>
+            <CardDescription>{c.teachersLead}</CardDescription>
+          </div>
+          {others > 0 ? (
+            <Button size="sm" variant="secondary" onClick={() => setEveryone((x) => !x)} data-action="toggle-staff">
+              {everyone ? c.hideStaff : c.showStaff(others)}
+            </Button>
+          ) : null}
+        </div>
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+          {shown.map((teacher) => (
+            <TeacherCard
+              key={teacher.staffId}
+              t={t}
+              teacher={teacher}
+              subjects={subjects}
+              subjectIds={subjectIds}
+              planned={planned.load.get(teacher.staffId) ?? 0}
+              write={write}
+              onSave={(caps) => onSave(teacher.staffId, caps)}
+            />
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function TeacherCard({
+  t,
+  teacher,
+  subjects,
+  subjectIds,
+  planned,
+  write,
+  onSave,
+}: {
+  t: Strings;
+  teacher: TeacherLoadList['items'][number];
+  subjects: TeacherLoadList['subjects'];
+  subjectIds: string[];
+  planned: number;
+  write: boolean;
+  onSave: (caps: TeacherCaps) => Promise<void>;
+}) {
+  const c = t.timetableCreator;
+  const [chosen, setChosen] = useState<string[]>(teacher.subjectIds);
+  const [week, setWeek] = useState(teacher.maxPerWeek?.toString() ?? '');
+  const [day, setDay] = useState(teacher.maxPerDay?.toString() ?? '');
+  const [run, setRun] = useState(teacher.maxConsecutive?.toString() ?? '');
+  const save = useSave(t);
+  const num = (s: string) => (s.trim() === '' ? null : Math.max(0, Math.round(Number(s))));
+  const cap = num(week);
+  const pct = cap ? Math.min(100, Math.round((planned / cap) * 100)) : 0;
+  const over = cap !== null && planned > cap;
+  const initials = teacher.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
+  return (
+    <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3.5 shadow-sm" data-teacher={teacher.staffId}>
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 flex-none place-items-center rounded-full bg-[#EDE9FE] text-meta font-bold text-[#6D28D9]">{initials}</span>
+        <div className="min-w-0 flex-1">
+          <span className="block truncate text-row-title font-semibold">{teacher.name}</span>
+          <span className="block text-meta text-muted-foreground">{teacher.designation ?? ''}</span>
+        </div>
+        <span className={cn('text-meta font-semibold tabular-nums', over ? 'text-destructive' : 'text-muted-foreground')} data-part="load">
+          {c.load(planned, cap)}
+        </span>
+      </div>
+      <span className="block h-2 overflow-hidden rounded-full bg-muted">
+        <motion.span className={cn('block h-full rounded-full', over ? 'bg-destructive' : 'bg-[#8B5CF6]')} animate={{ width: `${cap ? pct : 0}%` }} transition={{ duration: 0.3, ease }} />
+      </span>
+      <div>
+        <span className="mb-1.5 block text-meta font-medium text-[var(--ais-color-text-secondary)]">{c.subjects}</span>
+        <div className="flex flex-wrap gap-1.5">
+          {subjects.map((s) => {
+            const on = chosen.includes(s.id);
+            const col = colourOf(subjectIds, s.id);
+            return (
+              <button
+                key={s.id}
+                type="button"
+                disabled={!write}
+                aria-pressed={on}
+                onClick={() => {
+                  setChosen((x) => (on ? x.filter((y) => y !== s.id) : [...x, s.id]));
+                  save.reset();
+                }}
+                className="rounded-chip border px-2.5 py-1 text-meta font-semibold transition-colors disabled:opacity-60"
+                style={on ? { background: col.bg, color: col.ink, borderColor: col.bar } : { background: 'transparent', color: '#64748B', borderColor: '#E2E8F0' }}
+                data-subject={s.id}
+              >
+                {s.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <Field label={c.perWeek}>
+          <Input type="number" min={0} max={84} placeholder={c.noCap} value={week} disabled={!write} onChange={(e) => { setWeek(e.target.value); save.reset(); }} data-field="per-week" />
+        </Field>
+        <Field label={c.perDay}>
+          <Input type="number" min={1} max={12} placeholder={c.noCap} value={day} disabled={!write} onChange={(e) => { setDay(e.target.value); save.reset(); }} data-field="per-day" />
+        </Field>
+        <Field label={c.inARow}>
+          <Input type="number" min={1} max={12} placeholder={c.noCap} value={run} disabled={!write} onChange={(e) => { setRun(e.target.value); save.reset(); }} data-field="in-a-row" />
+        </Field>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          disabled={!write || save.state === 'saving'}
+          onClick={() => void save.run(() => onSave({ subjectIds: chosen, maxPerWeek: num(week), maxPerDay: num(day), maxConsecutive: num(run) }))}
+          data-action="save-teacher"
+        >
+          {save.state === 'saving' ? c.saving : c.saveTeacher}
+        </Button>
+        {save.state === 'saved' ? <Badge tone="paid">{c.saved}</Badge> : null}
+        {save.error ? <span className="text-meta text-destructive">{save.error}</span> : null}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------- step 4: generate
+
+function GenerateStep({
+  t,
+  data,
+  weekSlots,
+  write,
+  onSolve,
+}: {
+  t: Strings;
+  data: Loaded;
+  weekSlots: number;
+  write: boolean;
+  onSolve: (lessons: ReturnType<typeof plan>['lessons']) => Promise<void>;
+}) {
+  const c = t.timetableCreator;
+  const { cells, teachers } = planInputs(data);
+  const planned = plan(data.sections, cells, teachers, weekSlots);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const subjectName = (id: string) => data.curriculum.subjects.find((s) => s.id === id)?.name ?? '';
+  const sectionLabel = (id: string) => data.sections.find((s) => s.id === id)?.label ?? '';
+  const periods = planned.lessons.reduce((n, l) => n + l.periodsPerWeek, 0);
+  const used = [...planned.load.values()].filter((n) => n > 0).length;
+
+  return (
+    <div className="flex flex-col gap-[var(--ais-space-base)]">
+      <StatRow>
+        <StatCard label={c.planStats.lessons} value={String(planned.lessons.length)} icon={<BookOpen />} tint="blue" />
+        <StatCard label={c.planStats.periods} value={String(periods)} icon={<Layers />} tint="teal" />
+        <StatCard label={c.planStats.teachers} value={String(used)} icon={<Users />} tint="purple" />
+        <StatCard label={c.planStats.unstaffed} value={String(planned.unstaffed.length)} icon={<UserX />} tint={planned.unstaffed.length ? 'rose' : 'green'} />
+      </StatRow>
+      <Card pad="default" className="flex flex-col gap-3" data-panel="generate">
+        <div>
+          <CardTitle>{c.generateTitle}</CardTitle>
+          <CardDescription>{c.generateLead}</CardDescription>
+        </div>
+        {planned.unstaffed.length ? (
+          <div className="flex flex-col gap-1.5 rounded-inner border border-[#F43F5E]/30 bg-[#FFF1F2] p-3" data-part="unstaffed">
+            <span className="text-meta font-bold text-[#BE123C]">{c.unstaffedTitle}</span>
+            <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+              {planned.unstaffed.slice(0, 24).map((l) => (
+                <li key={`${l.sectionId}:${l.subjectId}`}>
+                  <Badge tone="highRisk">{c.unstaffedRow(sectionLabel(l.sectionId), subjectName(l.subjectId), l.periodsPerWeek)}</Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {planned.lessons.length === 0 ? <p className="m-0 text-body text-muted-foreground">{c.nothingToPlan}</p> : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            size="lg"
+            disabled={!write || busy || planned.lessons.length === 0}
+            onClick={async () => {
+              setBusy(true);
+              setError('');
+              try {
+                await onSolve(planned.lessons);
+              } catch (e) {
+                const outcome = e instanceof TimetableError ? e.outcome : null;
+                setError(outcome === 'infeasible' ? `${c.infeasible} ${failureText(t, e, '')}`.trim() : outcome === 'timeout' ? c.timeout : failureText(t, e, c.failed));
+              } finally {
+                setBusy(false);
+              }
+            }}
+            data-action="generate"
+          >
+            <Sparkles aria-hidden="true" />
+            {busy ? c.generating : c.generate}
+          </Button>
+          {busy ? (
+            <span className="flex items-center gap-2 text-meta text-muted-foreground">
+              <motion.span className="block size-3 rounded-full bg-primary" animate={{ scale: [1, 1.5, 1], opacity: [1, 0.4, 1] }} transition={{ duration: 0.9, repeat: Infinity }} />
+              {c.generating}
+            </span>
+          ) : null}
+        </div>
+        {error ? <p className="m-0 rounded-inner bg-[#FFF1F2] px-3 py-2 text-meta text-destructive" data-part="solve-error">{error}</p> : null}
+      </Card>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------ step 5: review
+
+function ReviewStep({
+  t,
+  data,
+  days,
+  locale,
+  proposal,
+  write,
+  onPublish,
+  onDiscard,
+}: {
+  t: Strings;
+  data: Loaded;
+  days: number[];
+  locale: string;
+  proposal: TimetableProposal | null;
+  write: boolean;
+  onPublish: () => Promise<void>;
+  onDiscard: () => Promise<void>;
+}) {
+  const c = t.timetableCreator;
+  const [view, setView] = useState<'class' | 'teacher'>('class');
+  const sectionsWith = useMemo(() => data.sections.filter((s) => proposal?.entries.some((e) => e.sectionId === s.id)), [data.sections, proposal]);
+  const teachersWith = useMemo(() => data.teachers.items.filter((x) => proposal?.entries.some((e) => e.teacherStaffId === x.staffId)), [data.teachers, proposal]);
+  const [sectionId, setSectionId] = useState(() => sectionsWith[0]?.id ?? '');
+  const [teacherId, setTeacherId] = useState(() => teachersWith[0]?.staffId ?? '');
+  const save = useSave(t);
+  if (!proposal) return null;
+
+  const subjectIds = data.curriculum.subjects.map((s) => s.id);
+  const subjectName = (id: string | null) => data.curriculum.subjects.find((s) => s.id === id)?.name ?? '';
+  const teacherName = (id: string | null) => data.teachers.items.find((x) => x.staffId === id)?.name ?? '';
+  const sectionLabel = (id: string) => data.sections.find((s) => s.id === id)?.label ?? '';
+  const shown = proposal.entries.filter((e) => (view === 'class' ? e.sectionId === sectionId : e.teacherStaffId === teacherId));
+  const at = new Map(shown.map((e) => [`${e.dayOfWeek}:${e.periodId}`, e]));
+  const usedSubjects = data.curriculum.subjects.filter((s) => proposal.entries.some((e) => e.subjectId === s.id));
+  const outcome = proposal.outcome === 'optimal' ? c.outcome.optimal : c.outcome.feasible;
+
+  return (
+    <div className="flex flex-col gap-[var(--ais-space-base)]">
+      <Card pad="default" className="flex flex-col gap-3" data-panel="review">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle>{c.reviewTitle}</CardTitle>
+            <CardDescription>{c.reviewLead}</CardDescription>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={proposal.outcome === 'optimal' ? 'paid' : 'pending'}>
+              <Gauge className="mr-1 inline size-3.5" aria-hidden="true" />
+              {outcome}
+            </Badge>
+            <span className="text-meta text-muted-foreground">{c.solvedIn(proposal.solveMs)}</span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="inline-flex rounded-pill bg-muted p-1" role="tablist">
+            {(['class', 'teacher'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={cn('rounded-pill px-4 py-1.5 text-meta font-semibold', view === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+                data-view={v}
+              >
+                {v === 'class' ? c.byClass : c.byTeacher}
+              </button>
+            ))}
+          </div>
+          {view === 'class' ? (
+            <Field label={c.pickSection} className="min-w-[180px]">
+              <select className={selectClass} value={sectionId} onChange={(e) => setSectionId(e.target.value)} data-field="section">
+                {sectionsWith.map((s) => (
+                  <option key={s.id} value={s.id}>{s.label}</option>
+                ))}
+              </select>
+            </Field>
+          ) : (
+            <Field label={c.pickTeacher} className="min-w-[200px]">
+              <select className={selectClass} value={teacherId} onChange={(e) => setTeacherId(e.target.value)} data-field="teacher">
+                {teachersWith.map((x) => (
+                  <option key={x.staffId} value={x.staffId}>{x.name}</option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </div>
+
+        <div className="overflow-x-auto" data-part="week-scroll">
+          <table className="w-full min-w-[720px] border-separate border-spacing-1.5 text-body" data-part="week">
+            <thead>
+              <tr>
+                <th className="w-[110px]" />
+                {days.map((d) => (
+                  <th key={d} className="rounded-inner bg-muted/70 py-2 text-center text-meta font-bold" data-day={d}>
+                    {dayName(d, locale)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.day.map((p) => (
+                <tr key={p.id} data-period={p.id}>
+                  <th scope="row" className="text-left align-middle">
+                    <span className="block text-meta font-semibold">{p.name}</span>
+                    <span className="block font-mono text-[11px] text-muted-foreground">{p.startsAt}–{p.endsAt}</span>
+                  </th>
+                  {p.kind !== 'teaching' ? (
+                    <td colSpan={days.length} className="rounded-inner bg-[#FEF3C7] py-1.5 text-center text-meta font-semibold text-[#B45309]" data-part="band">
+                      <Coffee className="mr-1 inline size-3.5" aria-hidden="true" />
+                      {p.name || c.breakBand}
+                    </td>
+                  ) : (
+                    days.map((d) => {
+                      const e = at.get(`${d}:${p.id}`);
+                      if (!e) {
+                        return (
+                          <td key={d} className="rounded-inner border border-dashed border-border text-center text-[11px] text-muted-foreground" data-cell={`${d}:${p.id}`}>
+                            {c.free}
+                          </td>
+                        );
+                      }
+                      const col = colourOf(subjectIds, e.subjectId ?? null);
+                      return (
+                        <td key={d} className="p-0" data-cell={`${d}:${p.id}`}>
+                          <motion.div
+                            initial={{ opacity: 0, scale: 0.96 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.18, ease }}
+                            className="flex h-full min-h-[52px] flex-col justify-center rounded-inner border-l-4 px-2 py-1.5"
+                            style={{ background: col.bg, borderLeftColor: col.bar }}
+                            data-entry={e.subjectId ?? ''}
+                          >
+                            <span className="block truncate text-meta font-bold" style={{ color: col.ink }}>
+                              {subjectName(e.subjectId ?? null)}
+                            </span>
+                            <span className="block truncate text-[11px] text-[#334155]">
+                              {view === 'class' ? (e.teacherStaffId ? teacherName(e.teacherStaffId) : c.gap) : sectionLabel(e.sectionId)}
+                            </span>
+                          </motion.div>
+                        </td>
+                      );
+                    })
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5" data-part="legend">
+          <span className="mr-1 text-meta font-semibold text-muted-foreground">{c.legend}</span>
+          {usedSubjects.map((s) => {
+            const col = colourOf(subjectIds, s.id);
+            return (
+              <span key={s.id} className="inline-flex items-center gap-1.5 rounded-chip px-2 py-0.5 text-[11px] font-semibold" style={{ background: col.bg, color: col.ink }}>
+                <span className="size-2 rounded-full" style={{ background: col.bar }} />
+                {s.name}
+              </span>
+            );
+          })}
+        </div>
+      </Card>
+
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {save.error ? <span className="text-meta text-destructive">{save.error}</span> : null}
+        <Button variant="secondary" disabled={!write || save.state === 'saving'} onClick={() => void save.run(onDiscard)} data-action="discard">
+          {c.discard}
+        </Button>
+        <Button size="lg" disabled={!write || save.state === 'saving'} onClick={() => void save.run(onPublish)} data-action="publish">
+          <CheckCircle2 aria-hidden="true" />
+          {save.state === 'saving' ? c.publishing : c.publish}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The stepper and two cards in grey, so nothing moves when the data lands. */
+function CreatorSkeleton() {
+  return (
+    <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} height={56} />
+        ))}
+      </div>
+      <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-2">
+        <Card pad="default" className="flex flex-col gap-3">
+          <Skeleton width="40%" height={18} />
+          <Skeleton height={40} />
+          <Skeleton height={40} />
+          <Skeleton height={64} />
+        </Card>
+        <Card pad="default" className="flex flex-col gap-2">
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+            <Skeleton key={i} height={34} />
+          ))}
+        </Card>
+      </div>
+    </div>
+  );
+}

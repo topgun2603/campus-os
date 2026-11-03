@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { Sparkles } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Card, CardDescription, CardTitle, Label } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Label } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
@@ -85,7 +86,7 @@ export function timetableStatus({
   return { kind: 'ready' };
 }
 
-export function TimetableScreen({ source }: { source: TimetableSource }) {
+export function TimetableScreen({ source, onCreate }: { source: TimetableSource; onCreate?: () => void }) {
   const t = useStrings();
   const locale = useLanguage()?.locale ?? 'en';
   const tenant = useTenant();
@@ -166,9 +167,17 @@ export function TimetableScreen({ source }: { source: TimetableSource }) {
 
   return (
     <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="timetable">
-      <header className="min-w-0">
-        <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.timetable.title}</h1>
-        <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.timetable.lead}</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.timetable.title}</h1>
+          <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.timetable.lead}</p>
+        </div>
+        {onCreate && mayWrite ? (
+          <Button size="lg" onClick={onCreate} data-action="create-timetable">
+            <Sparkles aria-hidden="true" />
+            {t.timetableCreator.open}
+          </Button>
+        ) : null}
       </header>
 
       <Screen

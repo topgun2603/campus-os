@@ -4829,6 +4829,94 @@ export interface Strings {
     emptyLead: string;
     refresh: string;
   };
+  /** The timetable creator: the day, the curriculum, the teachers, generate and review (S4-WEB-51). */
+  timetableCreator: {
+    title: string;
+    lead: string;
+    open: string;
+    back: string;
+    steps: { day: string; curriculum: string; teachers: string; generate: string; review: string };
+    stepOf: (n: number, of: number) => string;
+    next: string;
+    previous: string;
+    saving: string;
+    saved: string;
+    failed: string;
+    offline: string;
+    readOnly: string;
+    module: string;
+    dayTitle: string;
+    dayLead: string;
+    startsAt: string;
+    periods: string;
+    periodMinutes: string;
+    periodName: (n: number) => string;
+    breaksTitle: string;
+    addBreak: string;
+    breakAfter: string;
+    breakMinutes: string;
+    breakName: string;
+    breakDefault: string;
+    removeBreak: string;
+    preview: string;
+    applyDay: string;
+    dayApplied: string;
+    dayStats: { teaching: string; breaks: string; ends: string; week: string };
+    weekSlots: (perDay: number, days: number) => string;
+    workingDays: (days: string) => string;
+    curriculumTitle: string;
+    curriculumLead: string;
+    classCol: string;
+    sectionsOf: (n: number) => string;
+    total: string;
+    fits: (n: number, cap: number) => string;
+    over: (n: number, cap: number) => string;
+    saveClass: string;
+    noClasses: string;
+    teachersTitle: string;
+    teachersLead: string;
+    subjects: string;
+    perWeek: string;
+    perDay: string;
+    inARow: string;
+    noCap: string;
+    load: (planned: number, cap: number | null) => string;
+    saveTeacher: string;
+    noTeachers: string;
+    showStaff: (n: number) => string;
+    hideStaff: string;
+    balanceTitle: string;
+    balanceLead: string;
+    balance: (need: number, supply: number) => string;
+    short: string;
+    enough: string;
+    generateTitle: string;
+    generateLead: string;
+    planStats: { lessons: string; periods: string; teachers: string; unstaffed: string };
+    unstaffedTitle: string;
+    unstaffedRow: (section: string, subject: string, periods: number) => string;
+    generate: string;
+    generating: string;
+    nothingToPlan: string;
+    infeasible: string;
+    timeout: string;
+    reviewTitle: string;
+    reviewLead: string;
+    outcome: { optimal: string; feasible: string };
+    solvedIn: (ms: number) => string;
+    byClass: string;
+    byTeacher: string;
+    pickSection: string;
+    pickTeacher: string;
+    free: string;
+    gap: string;
+    breakBand: string;
+    publish: string;
+    publishing: string;
+    discard: string;
+    published: string;
+    legend: string;
+  };
   /** Course authoring: sections, lessons, price and review (S3-WEB-06). */
   authoring: {
     title: string;
@@ -10591,6 +10679,93 @@ const en: Strings = {
     empty: 'No lessons are on this campus’s timetable yet.',
     emptyLead: 'Lessons are added by a person with write access, or by committing a solved week.',
     refresh: 'Refresh',
+  },
+  timetableCreator: {
+    title: 'Create a timetable',
+    lead: 'Five steps: draw the school day, say how often each class takes each subject, say who can teach what and how much, then let the solver build the week. Nothing changes until you publish.',
+    open: 'Create timetable',
+    back: 'Back to the timetable',
+    steps: { day: 'School day', curriculum: 'Subjects per class', teachers: 'Teachers', generate: 'Generate', review: 'Review and publish' },
+    stepOf: (n, of) => `Step ${n} of ${of}`,
+    next: 'Next',
+    previous: 'Back',
+    saving: 'Saving…',
+    saved: 'Saved',
+    failed: 'That did not save. Nothing was changed.',
+    offline: 'You are offline. The creator needs the server to save and to solve.',
+    readOnly: 'You can look, but changing the timetable needs write access to administration.',
+    module: 'timetable',
+    dayTitle: 'The school day',
+    dayLead: 'When the day starts, how many periods and how long, and where the breaks fall. Every bell time follows; you can see the day before you apply it.',
+    startsAt: 'Day starts at',
+    periods: 'Teaching periods',
+    periodMinutes: 'Minutes a period',
+    periodName: (n) => `Period ${n}`,
+    breaksTitle: 'Breaks',
+    addBreak: 'Add a break',
+    breakAfter: 'After period',
+    breakMinutes: 'Minutes',
+    breakName: 'Name',
+    breakDefault: 'Break',
+    removeBreak: 'Remove',
+    preview: 'The day',
+    applyDay: 'Apply this day',
+    dayApplied: 'The day is saved. Lessons stay on their period.',
+    dayStats: { teaching: 'Teaching periods', breaks: 'Breaks', ends: 'Day ends', week: 'Periods a week' },
+    weekSlots: (perDay, days) => `${perDay} a day × ${days} days`,
+    workingDays: (days) => `Working days from the school calendar: ${days}`,
+    curriculumTitle: 'Subjects per class',
+    curriculumLead: 'How many periods a week each class takes of each subject. Every section of a class takes the same. A class turns red when it asks for more than its week holds.',
+    classCol: 'Class',
+    sectionsOf: (n) => `${n} section${n === 1 ? '' : 's'}`,
+    total: 'Total',
+    fits: (n, cap) => `${n} of ${cap}`,
+    over: (n, cap) => `${n} of ${cap}: too many`,
+    saveClass: 'Save class',
+    noClasses: 'This campus has no classes this year. Add them in Academic settings first.',
+    teachersTitle: 'Teachers',
+    teachersLead: 'The subjects each teacher can take, and the most periods they may be given: a week, a day, and in a row without a free one. Leave a cap empty for none.',
+    subjects: 'Can teach',
+    perWeek: 'A week',
+    perDay: 'A day',
+    inARow: 'In a row',
+    noCap: 'No cap',
+    load: (planned, cap) => (cap === null ? `${planned} planned` : `${planned} of ${cap} planned`),
+    saveTeacher: 'Save',
+    noTeachers: 'No teachers at this campus yet. Add staff first.',
+    showStaff: (n) => `Show ${n} other staff`,
+    hideStaff: 'Teaching staff only',
+    balanceTitle: 'Can the week be staffed?',
+    balanceLead: 'Periods each subject needs across every section, against the most its teachers can give under their caps.',
+    balance: (need, supply) => `needs ${need} · teachers can give ${supply}`,
+    short: 'Short',
+    enough: 'Enough',
+    generateTitle: 'Generate the week',
+    generateLead: 'Each section’s subjects get a teacher: the hardest to staff first, each to the able teacher with the most room under their cap. The solver then places every lesson so no class, teacher or room is in two places at once.',
+    planStats: { lessons: 'Lessons', periods: 'Periods a week', teachers: 'Teachers used', unstaffed: 'Without a teacher' },
+    unstaffedTitle: 'Nobody can take these yet',
+    unstaffedRow: (section, subject, periods) => `${section} · ${subject} · ${periods} a week`,
+    generate: 'Generate',
+    generating: 'Solving…',
+    nothingToPlan: 'Nothing to plan yet: give the classes periods a week first.',
+    infeasible: 'No week fits all of these rules at once.',
+    timeout: 'The solver ran out of time before finding a week. Try fewer constraints, or generate again.',
+    reviewTitle: 'Review the week',
+    reviewLead: 'Each subject has its colour. Look through a class or a teacher, then publish. Publishing replaces the current week.',
+    outcome: { optimal: 'Best possible balance', feasible: 'Valid week, balance not proven best' },
+    solvedIn: (ms) => `solved in ${(ms / 1000).toFixed(1)} s`,
+    byClass: 'By class',
+    byTeacher: 'By teacher',
+    pickSection: 'Section',
+    pickTeacher: 'Teacher',
+    free: 'Free',
+    gap: 'No teacher',
+    breakBand: 'Break',
+    publish: 'Publish this week',
+    publishing: 'Publishing…',
+    discard: 'Discard',
+    published: 'Published. This is now the school’s timetable.',
+    legend: 'Subjects',
   },
   authoring: {
     title: 'Author a course',
@@ -16399,6 +16574,93 @@ const hi: Strings = {
     empty: 'इस परिसर की समय-सारणी में अभी कोई कक्षा नहीं है।',
     emptyLead: 'कक्षाएँ लिखने की अनुमति वाला व्यक्ति जोड़ता है, या हल किया हुआ सप्ताह लागू करने से आती हैं।',
     refresh: 'ताज़ा करें',
+  },
+  timetableCreator: {
+    title: 'समय-सारणी बनाएँ',
+    lead: 'पाँच चरण: स्कूल का दिन बनाइए, बताइए कि हर कक्षा कौन-सा विषय कितनी बार पढ़ती है, कौन क्या और कितना पढ़ा सकता है, फिर सॉल्वर सप्ताह बनाता है। प्रकाशित करने तक कुछ नहीं बदलता।',
+    open: 'समय-सारणी बनाएँ',
+    back: 'समय-सारणी पर लौटें',
+    steps: { day: 'स्कूल का दिन', curriculum: 'कक्षा के विषय', teachers: 'शिक्षक', generate: 'बनाएँ', review: 'देखें और प्रकाशित करें' },
+    stepOf: (n, of) => `चरण ${n} / ${of}`,
+    next: 'आगे',
+    previous: 'पीछे',
+    saving: 'सहेजा जा रहा है…',
+    saved: 'सहेजा गया',
+    failed: 'यह सहेजा नहीं गया। कुछ नहीं बदला।',
+    offline: 'आप ऑफ़लाइन हैं। सहेजने और हल करने के लिए सर्वर चाहिए।',
+    readOnly: 'आप देख सकते हैं, पर समय-सारणी बदलने के लिए प्रशासन में लिखने की अनुमति चाहिए।',
+    module: 'समय-सारणी',
+    dayTitle: 'स्कूल का दिन',
+    dayLead: 'दिन कब शुरू होता है, कितने पीरियड और कितने लंबे, और ब्रेक कहाँ आते हैं। हर घंटी का समय अपने आप बनता है; लागू करने से पहले पूरा दिन दिखता है।',
+    startsAt: 'दिन शुरू',
+    periods: 'पढ़ाई के पीरियड',
+    periodMinutes: 'एक पीरियड के मिनट',
+    periodName: (n) => `पीरियड ${n}`,
+    breaksTitle: 'ब्रेक',
+    addBreak: 'ब्रेक जोड़ें',
+    breakAfter: 'इस पीरियड के बाद',
+    breakMinutes: 'मिनट',
+    breakName: 'नाम',
+    breakDefault: 'ब्रेक',
+    removeBreak: 'हटाएँ',
+    preview: 'दिन',
+    applyDay: 'यह दिन लागू करें',
+    dayApplied: 'दिन सहेजा गया। कक्षाएँ अपने पीरियड पर रहती हैं।',
+    dayStats: { teaching: 'पढ़ाई के पीरियड', breaks: 'ब्रेक', ends: 'दिन समाप्त', week: 'सप्ताह में पीरियड' },
+    weekSlots: (perDay, days) => `${perDay} प्रतिदिन × ${days} दिन`,
+    workingDays: (days) => `स्कूल कैलेंडर से कार्यदिवस: ${days}`,
+    curriculumTitle: 'कक्षा के विषय',
+    curriculumLead: 'हर कक्षा हर विषय के सप्ताह में कितने पीरियड लेती है। कक्षा के सभी सेक्शन एक जैसे। सप्ताह से ज़्यादा माँगने पर कक्षा लाल हो जाती है।',
+    classCol: 'कक्षा',
+    sectionsOf: (n) => `${n} सेक्शन`,
+    total: 'कुल',
+    fits: (n, cap) => `${cap} में से ${n}`,
+    over: (n, cap) => `${cap} में से ${n}: बहुत ज़्यादा`,
+    saveClass: 'कक्षा सहेजें',
+    noClasses: 'इस साल इस परिसर में कोई कक्षा नहीं है। पहले शैक्षणिक सेटिंग्स में जोड़ें।',
+    teachersTitle: 'शिक्षक',
+    teachersLead: 'हर शिक्षक कौन-से विषय ले सकता है, और अधिकतम कितने पीरियड: सप्ताह में, दिन में, और बिना खाली पीरियड के लगातार। खाली छोड़ें तो कोई सीमा नहीं।',
+    subjects: 'पढ़ा सकते हैं',
+    perWeek: 'सप्ताह में',
+    perDay: 'दिन में',
+    inARow: 'लगातार',
+    noCap: 'कोई सीमा नहीं',
+    load: (planned, cap) => (cap === null ? `${planned} योजना में` : `${cap} में से ${planned} योजना में`),
+    saveTeacher: 'सहेजें',
+    noTeachers: 'इस परिसर में अभी कोई शिक्षक नहीं। पहले स्टाफ़ जोड़ें।',
+    showStaff: (n) => `${n} अन्य स्टाफ़ दिखाएँ`,
+    hideStaff: 'केवल शिक्षण स्टाफ़',
+    balanceTitle: 'क्या सप्ताह के लिए शिक्षक पूरे हैं?',
+    balanceLead: 'हर विषय को सभी सेक्शन में कितने पीरियड चाहिए, और उसके शिक्षक अपनी सीमा में अधिकतम कितने दे सकते हैं।',
+    balance: (need, supply) => `चाहिए ${need} · शिक्षक दे सकते हैं ${supply}`,
+    short: 'कम',
+    enough: 'पर्याप्त',
+    generateTitle: 'सप्ताह बनाएँ',
+    generateLead: 'हर सेक्शन के विषय को शिक्षक मिलता है: सबसे कठिन पहले, सीमा में सबसे ज़्यादा जगह वाले योग्य शिक्षक को। फिर सॉल्वर हर कक्षा ऐसे रखता है कि कोई कक्षा, शिक्षक या कमरा एक समय दो जगह न हो।',
+    planStats: { lessons: 'कक्षाएँ', periods: 'सप्ताह में पीरियड', teachers: 'शिक्षक लगे', unstaffed: 'बिना शिक्षक' },
+    unstaffedTitle: 'इन्हें अभी कोई नहीं ले सकता',
+    unstaffedRow: (section, subject, periods) => `${section} · ${subject} · सप्ताह में ${periods}`,
+    generate: 'बनाएँ',
+    generating: 'हल हो रहा है…',
+    nothingToPlan: 'अभी योजना के लिए कुछ नहीं: पहले कक्षाओं को सप्ताह के पीरियड दें।',
+    infeasible: 'कोई सप्ताह इन सभी नियमों पर एक साथ नहीं बैठता।',
+    timeout: 'सप्ताह मिलने से पहले सॉल्वर का समय खत्म हो गया। कम नियमों के साथ या फिर से बनाएँ।',
+    reviewTitle: 'सप्ताह देखें',
+    reviewLead: 'हर विषय का अपना रंग है। किसी कक्षा या शिक्षक के रूप में देखें, फिर प्रकाशित करें। प्रकाशित करने से मौजूदा सप्ताह बदल जाता है।',
+    outcome: { optimal: 'सबसे अच्छा संतुलन', feasible: 'सही सप्ताह, संतुलन सबसे अच्छा सिद्ध नहीं' },
+    solvedIn: (ms) => `${(ms / 1000).toFixed(1)} सेकंड में हल`,
+    byClass: 'कक्षा अनुसार',
+    byTeacher: 'शिक्षक अनुसार',
+    pickSection: 'सेक्शन',
+    pickTeacher: 'शिक्षक',
+    free: 'खाली',
+    gap: 'शिक्षक नहीं',
+    breakBand: 'ब्रेक',
+    publish: 'यह सप्ताह प्रकाशित करें',
+    publishing: 'प्रकाशित हो रहा है…',
+    discard: 'रद्द करें',
+    published: 'प्रकाशित। अब यही स्कूल की समय-सारणी है।',
+    legend: 'विषय',
   },
   authoring: {
     title: 'पाठ्यक्रम बनाएँ',

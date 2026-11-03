@@ -6111,6 +6111,19 @@
       "notes": "META-90. On the careers cell: postings as a DataTable (search, status filter, Custom From/To), the posting form, and each posting's applicants as a pipeline board (applied, shortlisted, interview, offer, hired, rejected) with the candidate's profile and resume. Five states, en/hi, shadcn, the colourful card look, screenshots."
     },
     {
+      "id": "S4-WEB-51",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "The timetable creator: draw the day, periods a week per class, who teaches what under caps, generate, review in colour and publish",
+      "deps": [
+        "S4-API-50",
+        "S4-API-52",
+        "S4-API-53"
+      ],
+      "notes": "Owner, 2026-11-03: \"build a proper scientifically graphically good time table creator\" - \"the no of periods, no of breaks everything should be dynamic and the time also dynamic, teacher also assigned dynamically with capped amount of hrs that also be changed, then free time also allowed\"; wizard and visual grid first. /timetable/create, opened by Create timetable on /timetable (roles_audit W). Five steps: the day from a start, periods, minutes and breaks with a live preview (PUT bell-schedule); a class x subject grid with each class's total against its week; teachers with subject chips, week/day/in-a-row caps, a load bar and a can-the-week-be-staffed check per subject; generate (the creator assigns teachers hardest-first inside caps until S4-API-51 moves that into the solver, then CP-SAT places the week); review by class or teacher, each subject its colour, free periods shown, publish or discard. Five screen states, English and Hindi. Quality report and drag-and-drop editing are S4-WEB-52 and S4-WEB-53."
+    },
+    {
       "id": "S4-PUB-30",
       "slice": 4,
       "area": "PUB",
