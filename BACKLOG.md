@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 231 items, 523.25 engineer-days
+Weeks 15-22 - 236 items, 536.75 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -375,11 +375,11 @@ Weeks 15-22 - 231 items, 523.25 engineer-days
 | `S4-MKT-01` | MKT | 3 | Vendor, SKU and order schema with KYC state machine | S2-DAT-02 |
 | `S4-MKT-02` | MKT | 5 | Vendor portal: catalog, orders, payouts and KYC | S4-MKT-01, S2-PAY-03 |
 | `S4-MKT-03` | MKT | 4 | School store and parent-facing bundles on the fee statement | S4-MKT-01, S2-PAY-03 |
-| `S4-MKT-04` | MKT | 3 | Vendor portal and vendor KYC review screens in the console | S4-MKT-02 |
+| `S4-MKT-04` | MKT | 2 | Vendor KYC and bank-change review queues in the platform console | S4-MKT-02 |
 | `S4-PLT-01` | PLT | 4 | Platform console: tenants, plans, MRR, module gating | S1-DAT-01, S4-API-07 |
 | `S4-PLT-02` | PLT | 4 | Support desk, adoption health scores, sandbox reset | S4-PLT-01, S4-API-22 |
 | `S4-PLT-03` | PLT | 3 | Impersonation: time-boxed, logged, visible in the school's own audit | S4-PLT-01, S1-API-07 |
-| `S4-PLT-04` | PLT | 5 | Careers network and candidate portal across tenants | S4-PLT-01 |
+| `S4-PLT-04` | PLT | 1.5 | Careers network oversight in the platform console: postings across schools, take one down, candidate reports | S4-PLT-01, S4-API-49 |
 | `S4-PLT-05` | PLT | 1 | The platform area has its own navigation: tenants, reviews, commission and disputes in the rail for operators | S4-PLT-01, S3-WEB-14, S2-PAY-16 |
 | `S4-GRP-01` | GRP | 4 | Group benchmarking across branches by metric | S1-API-03, S4-API-12 |
 | `S4-GRP-02` | GRP | 4 | Consolidated finance and group P&L | S2-API-01, S4-GRP-01 |
@@ -524,8 +524,6 @@ Weeks 15-22 - 231 items, 523.25 engineer-days
 | `S4-WEB-35` | WEB | 3 | Sports in the console: teams, the practice week, fixtures and results, achievements | S4-API-45 |
 | `S4-API-46` | API | 3 | Inventory: stock items, purchases received, issue and return to staff or rooms, stock levels, reorder alerts, suppliers, write-offs | S4-API-41 |
 | `S4-API-47` | API | 2 | Sign in through Firebase: Google on the console now, phone codes and email links next | - |
-| `S4-API-50` | API | 1 | Who can teach what, and each teacher's caps: periods a week, a day and in a row, set by the school | S3-API-01 |
-| `S4-API-52` | API | 0.5 | Periods a week per class and subject, set from the timetable creator | S4-API-50 |
 | `S4-WEB-36` | WEB | 3 | Inventory in the console: stock, receive, issue and return, reorder alerts, suppliers | S4-API-46 |
 | `S4-WEB-37` | WEB | 3 | The Learn website in the app's new design: the owner's palette, mark and illustrations, one look with the phone | S4-MOB-22 |
 | `S4-WEB-31` | WEB | 2 | Errors drawn, and a session that renews itself: the E2 error state, thirty-minute access tokens refreshed before they lapse, and a sign-in that says the session ended | S4-WEB-28 |
@@ -587,3 +585,10 @@ Weeks 15-22 - 231 items, 523.25 engineer-days
 | `S4-PLT-48` | PLT | 2 | Payments reconciliation: Razorpay settlements matched to school invoices and fee payments, with mismatches listed | - |
 | `S4-PLT-49` | PLT | 1 | AI oversight: how often each school accepts the AI's proposals, and a spend cap per school | - |
 | `S4-PLT-50` | PLT | 1 | Products, the rest: the Schools ARR counts a product school at its products, a dry-run preview before adding or ending one, and the school page's products with history | S4-PLT-07 |
+| `S4-API-48` | API | 2 | A seller signs up for the vendor portal: Google, email or phone code, and a vendor in KYC draft | S4-MKT-02, S4-PUB-26 |
+| `S4-PUB-27` | PUB | 6 | The vendor portal site: apps/vendor on its own host - landing, sign-in and sign-up, KYC onboarding, the seller dashboard, catalogue, orders and payouts | S4-MKT-02 |
+| `S4-PUB-29` | PUB | 4 | The careers portal site: apps/careers on its own host - the job board, job and school pages, candidate sign-in, profile, apply and my applications | - |
+| `S4-API-49` | API | 4 | The careers network: schema and API for postings, candidate profiles and applications | S4-API-37 |
+| `S4-API-50` | API | 1 | Who can teach what, and each teacher's caps: periods a week, a day and in a row, set by the school | S3-API-01 |
+| `S4-API-52` | API | 0.5 | Periods a week per class and subject, set from the timetable creator | S4-API-50 |
+| `S4-WEB-50` | WEB | 2 | Careers in the console: a school posts jobs and moves applicants through its pipeline | S4-API-49 |

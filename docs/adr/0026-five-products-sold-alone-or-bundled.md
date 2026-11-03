@@ -91,5 +91,15 @@ Vendors (ADR-0022) and the careers network live in the platform's tenants. A sch
 - Plans keep working: a school on a plan with no products behaves as today until the platform moves it.
 - The school apps' shells change once, in all three apps.
 - **White-label app builds are a store listing per customer.** Each is its own release: Play Console and App Store accounts, or the customer's own developer accounts.
-- **The careers network (S4-PLT-04) moves to the end of the plan.**
+- ~~**The careers network (S4-PLT-04) moves to the end of the plan.**~~ Reversed by the amendment below.
 - **Subscription billing waits on the owner's Razorpay keys,** like everything else that charges a card.
+
+## Amendment (META-90, owner 2026-11-03)
+
+> "Can we do the vendor and career portals like the LMS we did... first we do the web." "Design like a beast... like an award winning portal." "Career portal should be dramatic and neat."
+
+- **The vendor portal and the careers portal are standalone sites, as the LMS is:** `apps/vendor` and `apps/careers`, Next.js on their own hosts, Tailwind + shadcn/ui, light always (ADR-0023). Each sells on its own, as this ADR already intended.
+  - The handoff drew the vendor portal as one more role in the console's shell. That is superseded. Only our side, the KYC and bank-change review queues, stays in the console (S4-MKT-04).
+- **Vendors sign themselves up** (S4-API-48) and pass KYC review before they sell. They are no longer created only by an operator.
+- **Careers is no longer last.** Candidates are teachers and school staff. Only schools holding the Careers product post jobs. Students and graduates are out of scope, which keeps minors' data out of the network.
+- The rejected alternative, keeping both in the console, was faster to build. It was rejected because a portal sold on its own needs a front door of its own.
