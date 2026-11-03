@@ -820,6 +820,67 @@ test('another school reads zero rows of who teaches what, whatever it asks', asy
   }
 });
 
+// ------------------------------------------- periods a week per class and subject (S4-API-52)
+
+const gradeEight = async () =>
+  (await owner.query('SELECT class_id FROM section WHERE id = $1', [s.eightA])).rows[0].class_id;
+
+test('the curriculum is read whole, and a principal sets one class’s periods, audited', async () => {
+  const eight = await gradeEight();
+  const read = await get('teacher', `/curriculum?branchId=${s.main}&academicYear=${YEAR}`);
+  assert.equal(read.status, 200, JSON.stringify(read.body));
+  const cell = (body, subjectId) => body.cells.find((c) => c.classId === eight && c.subjectId === subjectId);
+  assert.equal(cell(read.body, s.sci).periodsPerWeek, 4);
+  assert.equal(cell(read.body, s.math).periodsPerWeek, null);
+  assert.equal(read.body.classes.find((c) => c.id === eight).sections, 2);
+
+  const set = await put('principal', `/curriculum/${eight}`, {
+    branchId: s.main,
+    academicYear: YEAR,
+    cells: [
+      { subjectId: s.math, periodsPerWeek: 6 },
+      { subjectId: s.eng, periodsPerWeek: null },
+    ],
+  });
+  assert.equal(set.status, 200, JSON.stringify(set.body));
+  assert.equal(cell(set.body, s.math).periodsPerWeek, 6);
+  assert.equal(cell(set.body, s.eng).periodsPerWeek, null, 'null keeps the subject and clears the count');
+  assert.equal(cell(set.body, s.sci).periodsPerWeek, 4, 'a subject not named is left alone');
+
+  const [event] = await audited('timetable.curriculum_set', eight);
+  assert.equal(event.actor_label, 'Rekha Principal');
+  assert.deepEqual(event.after, { [s.math]: 6, [s.eng]: null });
+
+  // Put back what the grid's own tests were written against.
+  await put('principal', `/curriculum/${eight}`, {
+    branchId: s.main,
+    academicYear: YEAR,
+    cells: [
+      { subjectId: s.math, periodsPerWeek: null },
+      { subjectId: s.eng, periodsPerWeek: 5 },
+    ],
+  });
+});
+
+test('the curriculum refuses what is not here, and those who may not', async () => {
+  const eight = await gradeEight();
+  const body = (cells) => ({ branchId: s.main, academicYear: YEAR, cells });
+  const foreign = await put('principal', `/curriculum/${eight}`, body([{ subjectId: randomUUID(), periodsPerWeek: 2 }]));
+  assert.equal(foreign.status, 400);
+  const twice = await put('principal', `/curriculum/${eight}`, body([{ subjectId: s.sci, periodsPerWeek: 2 }, { subjectId: s.sci, periodsPerWeek: 3 }]));
+  assert.equal(twice.status, 400);
+  const zero = await put('principal', `/curriculum/${eight}`, body([{ subjectId: s.sci, periodsPerWeek: 0 }]));
+  assert.equal(zero.status, 400);
+  assert.equal((await put('principal', `/curriculum/${randomUUID()}`, body([]))).status, 404);
+  assert.equal((await put('teacher', `/curriculum/${eight}`, body([]))).status, 403);
+  assert.equal((await put('northHead', `/curriculum/${eight}`, body([]))).status, 403);
+  assert.equal((await get('rival', `/curriculum?branchId=${s.main}&academicYear=${YEAR}`)).status, 403);
+
+  const sci = (await owner.query('SELECT periods_per_week FROM class_subject WHERE class_id = $1 AND subject_id = $2', [eight, s.sci]))
+    .rows[0].periods_per_week;
+  assert.equal(sci, 4, 'nothing above changed a number');
+});
+
 async function buildSchool() {
   const one = async (sql, params) => (await owner.query(sql, params)).rows[0].id;
 

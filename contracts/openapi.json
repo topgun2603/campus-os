@@ -14255,6 +14255,79 @@
         ],
         "type": "object"
       },
+      "Curriculum": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/CurriculumCell"
+            },
+            "type": "array"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/CurriculumClass"
+            },
+            "type": "array"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/TimetableSubject"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "classes",
+          "subjects",
+          "cells"
+        ],
+        "type": "object"
+      },
+      "CurriculumCell": {
+        "properties": {
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "periodsPerWeek": {
+            "description": "Null: taken, but no weekly count yet.",
+            "nullable": true,
+            "type": "number"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "classId",
+          "subjectId",
+          "periodsPerWeek"
+        ],
+        "type": "object"
+      },
+      "CurriculumClass": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Grade 8",
+            "type": "string"
+          },
+          "sections": {
+            "description": "Sections in it: each one takes the whole curriculum.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sections"
+        ],
+        "type": "object"
+      },
       "CycleDetail": {
         "properties": {
           "acknowledged": {
@@ -34912,6 +34985,31 @@
         ],
         "type": "object"
       },
+      "SetClassCurriculum": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "cells": {
+            "description": "Only the subjects named change.",
+            "items": {
+              "$ref": "#/components/schemas/SetCurriculumCell"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "branchId",
+          "academicYear",
+          "cells"
+        ],
+        "type": "object"
+      },
       "SetContactConsent": {
         "properties": {
           "email": {
@@ -35074,6 +35172,25 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "SetCurriculumCell": {
+        "properties": {
+          "periodsPerWeek": {
+            "maximum": 60,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectId",
+          "periodsPerWeek"
+        ],
         "type": "object"
       },
       "SetDunningPolicy": {
@@ -75340,6 +75457,108 @@
           }
         ],
         "summary": "The week: every period of the day and every lesson in it",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/v1/timetable/curriculum": {
+      "get": {
+        "operationId": "getCurriculum",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academicYear",
+            "required": true,
+            "schema": {
+              "example": "2026-27",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Curriculum"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access, or not at this campus."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every class at a campus and the periods a week it takes of each subject",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/v1/timetable/curriculum/{classId}": {
+      "put": {
+        "description": "A subject the class does not take yet starts being taken; null keeps the subject and clears the count.",
+        "operationId": "setClassCurriculum",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetClassCurriculum"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Curriculum"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A subject from another campus or year, or one named twice."
+          },
+          "404": {
+            "description": "No such class at this campus in that year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set the periods a week one class takes of the subjects named. Audited.",
         "tags": [
           "timetable"
         ]

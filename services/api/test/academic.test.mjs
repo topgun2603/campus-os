@@ -401,9 +401,17 @@ test('a subject is taught to the classes the school ticks', async () => {
   assert.equal(set.status, 200);
   assert.deepEqual(subjectCoded(set.body, 'MATH').classIds.sort(), [eight.id, eleven.id].sort());
 
+  // The timetable creator's weekly count (S4-API-52) survives a re-tick.
+  await owner.query('UPDATE class_subject SET periods_per_week = 6 WHERE class_id = $1 AND subject_id = $2', [eight.id, math.id]);
+
   // Sent whole, so an untick is a shorter list rather than a second verb.
   const fewer = await put('principal', `/subjects/${math.id}/classes`, { classIds: [eight.id] });
   assert.deepEqual(subjectCoded(fewer.body, 'MATH').classIds, [eight.id]);
+  const kept = await owner.query('SELECT periods_per_week FROM class_subject WHERE class_id = $1 AND subject_id = $2', [
+    eight.id,
+    math.id,
+  ]);
+  assert.equal(kept.rows[0].periods_per_week, 6, 'a class that keeps the subject keeps its periods a week');
 });
 
 test('a class from another year cannot take this year’s subject', async () => {

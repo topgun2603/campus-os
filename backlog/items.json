@@ -5382,6 +5382,17 @@
       "notes": "Owner, 2026-11-03, for the timetable creator: \"teacher also assigned dynamically with capped amount of hrs that also be changed\". Migration 0242: teacher_subject (a teacher may take a campus's subject in a year) and teacher_load (max periods a week, optionally a day and in a row), both tenant and branch scoped under forced RLS. GET /v1/timetable/teachers (student_records:R) lists every teacher at a campus with subjects, caps and the periods the grid gives them now; PUT /v1/timetable/teachers/{staffId} (roles_audit:W, the campus checked) replaces the subject list and caps, audited. The solver reading these to choose teachers is S4-API-51; the screens are S4-WEB-51."
     },
     {
+      "id": "S4-API-52",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Periods a week per class and subject, set from the timetable creator",
+      "deps": [
+        "S4-API-50"
+      ],
+      "notes": "Found building S4-WEB-51 (2026-11-03): class_subject.periods_per_week existed since 0029 with nothing to set it. GET /v1/timetable/curriculum (student_records:R) returns every class at a campus, its section count, the subjects and the periods a week; PUT /v1/timetable/curriculum/{classId} (roles_audit:W, campus checked) sets the subjects named, audited - a number for a subject the class does not take starts it, null keeps it with no count. AcademicService.setSubjectClasses becomes a diff, so re-ticking a subject's classes keeps their counts."
+    },
+    {
       "id": "S4-WEB-36",
       "slice": 4,
       "area": "WEB",

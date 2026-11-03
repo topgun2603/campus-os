@@ -735,11 +735,9 @@ export class AcademicService {
   /**
    * Which classes take a subject, replaced whole.
    *
-   * Delete-then-insert rather than a diff, inside one transaction. The set is a
-   * dozen rows and the diff would be more code to read for no measurable gain;
-   * `periods_per_week` is the only thing a rewrite would lose, and nothing sets
-   * it yet - when the timetable does, this becomes a diff and the comment
-   * should go with it.
+   * A diff rather than delete-then-insert: a class that keeps the subject keeps
+   * the periods a week the timetable creator gave it (S4-API-52); only classes
+   * that stop taking it lose their row, and new ones arrive with no count.
    */
   async setSubjectClasses(
     tenantId: string,
@@ -781,11 +779,15 @@ export class AcademicService {
         [id],
       );
 
-      await client.query('DELETE FROM class_subject WHERE subject_id = $1', [id]);
+      await client.query('DELETE FROM class_subject WHERE subject_id = $1 AND NOT (class_id = ANY($2::uuid[]))', [
+        id,
+        wanted,
+      ]);
       if (wanted.length) {
         await client.query(
           `INSERT INTO class_subject (tenant_id, class_id, subject_id)
-           SELECT app_current_tenant_id(), c, $1 FROM unnest($2::uuid[]) AS c`,
+           SELECT app_current_tenant_id(), c, $1 FROM unnest($2::uuid[]) AS c
+           ON CONFLICT (class_id, subject_id) DO NOTHING`,
           [id, wanted],
         );
       }
