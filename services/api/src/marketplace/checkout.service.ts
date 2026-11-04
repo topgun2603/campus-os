@@ -537,9 +537,10 @@ export class CheckoutService {
       // A double tap may have made two; only the first written is ever shown.
       if (row.provider_order_id) {
         audit({ action: 'store_checkout.payment_reopened', entityType: 'store_checkout', entityId: id, summary: 'Payment already open', after: { unusedOrderId: order.id } });
+        await client.query('UPDATE store_checkout SET payment_opened_at = now() WHERE id = $1', [id]);
         return row.provider_order_id;
       }
-      await client.query('UPDATE store_checkout SET provider_order_id = $2 WHERE id = $1', [id, order.id]);
+      await client.query('UPDATE store_checkout SET provider_order_id = $2, payment_opened_at = now() WHERE id = $1', [id, order.id]);
       audit({ action: 'store_checkout.payment_opened', entityType: 'store_checkout', entityId: id, summary: 'Payment opened', after: { orderId: order.id, transfers: transfers.map((t) => ({ to: t.account, amount: t.amount, onHold: t.on_hold })) } });
       return order.id;
     });
@@ -567,25 +568,7 @@ export class CheckoutService {
         const { rows: moved } = await client.query("SELECT 1 FROM store_order WHERE checkout_id = $1 AND status <> 'placed' LIMIT 1", [id]);
         if (moved.length) throw new ConflictException('A seller has already taken this order on, so ask them to call it off.');
       }
-      await client.query("UPDATE store_checkout SET status = 'cancelled', status_reason = $2 WHERE id = $1", [id, why]);
-      await client.query("UPDATE store_order SET status = 'cancelled', status_reason = $2 WHERE checkout_id = $1", [id, why]);
-      // Called off: nobody will print it, so the file goes at the next sweep.
-      await client.query('UPDATE print_file SET delete_after = now() WHERE order_id IN (SELECT id FROM store_order WHERE checkout_id = $1)', [id]);
-      const { rows: soldParts } = await client.query<{ vendor_id: string; taxable_paise: string; created_at: Date }>('SELECT vendor_id, taxable_paise, created_at FROM store_order WHERE checkout_id = $1', [id]);
-      const { rows: lines } = await client.query<{ sku_id: string; variant_id: string | null; quantity: number }>(
-        'SELECT l.sku_id, l.variant_id, l.quantity FROM store_order_line l JOIN store_order o ON o.id = l.order_id WHERE o.checkout_id = $1 AND l.sku_id IS NOT NULL ORDER BY l.sku_id',
-        [id],
-      );
-      await writeAuditEvents(client, { tenantId: me.tenantId, userId: me.userId, actorLabel: me.label, requestId: currentRequestId() }, [
-        { action: 'store_checkout.cancelled', entityType: 'store_checkout', entityId: id, branchId: row.branch_id, summary: why },
-      ]);
-
-      await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', platformId]);
-      const events: AuditEvent[] = [];
-      await returnStock(client, lines, events);
-      for (const sold of soldParts) await returnSales(client, sold.vendor_id, sold.created_at, Number(sold.taxable_paise));
-      await writeAuditEvents(client, { tenantId: platformId, userId: me.userId, actorLabel: me.label, requestId: currentRequestId() }, events);
-      await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', me.tenantId]);
+      await letGoOfCheckout(client, { id, why, action: 'store_checkout.cancelled', branchId: row.branch_id, platformId, tenantId: me.tenantId, userId: me.userId, actorLabel: me.label, requestId: currentRequestId() });
     });
     return this.order(id);
   }
@@ -664,7 +647,7 @@ export class CheckoutService {
     if (!c) throw new NotFoundException('No such order.');
     const { rows: parts } = await client.query<PartRow>(
       `SELECT id, vendor_id, status, escrow_state, supplier_legal_name, supplier_gstin, supply_type, taxable_paise, gst_paise, total_paise,
-              ship_to_name, ship_to_phone, ship_to_address, ship_to_pincode, fulfilment, cash, pickup_code, pickup_place
+              ship_to_name, ship_to_phone, ship_to_address, ship_to_pincode, fulfilment, cash, pickup_code, pickup_place, status_reason
          FROM store_order WHERE checkout_id = $1 ORDER BY id`,
       [id],
     );
@@ -734,8 +717,9 @@ export class CheckoutService {
         ...partFee(Number(p.taxable_paise) + Number(p.gst_paise), { rateBp: c.fee_rate_bp, gstRateBp: c.fee_gst_rate_bp }),
         expectedBy: null,
         fulfilment: p.fulfilment,
-        // The buyer's, to show at the counter. No vendor route returns it.
-        pickup: p.pickup_code && p.pickup_place ? { code: p.pickup_code, ...p.pickup_place } : null,
+        // The buyer's, to show at the counter. No vendor route returns it, and a called-off order has nothing to collect.
+        pickup: p.pickup_code && p.pickup_place && p.status !== 'cancelled' ? { code: p.pickup_code, ...p.pickup_place } : null,
+        statusReason: p.status === 'cancelled' ? p.status_reason : null,
         cash: p.cash,
       })),
       taxablePaise: Number(c.taxable_paise),
@@ -791,6 +775,7 @@ interface PartRow {
   cash: boolean;
   pickup_code: string | null;
   pickup_place: PickupPlace | null;
+  status_reason: string | null;
 }
 
 interface PickupPlace {
@@ -842,6 +827,59 @@ function planOf(supplier: SkuRow, checked: ReturnType<typeof checkInput>, partTo
       readyMinutes: supplier.ready_minutes,
     },
   };
+}
+
+/**
+ * An unpaid checkout let go, by its buyer or by the clock: every part cancelled, its files
+ * marked to go, its stock and its place in the month's sales given back. Begins and ends
+ * in the buyer's tenant.
+ */
+export async function letGoOfCheckout(client: PoolClient, c: { id: string; why: string; action: string; branchId: string; platformId: string; tenantId: string; userId?: string; actorLabel: string; requestId?: string | undefined }): Promise<void> {
+  const { id, why, platformId } = c;
+  const who = { tenantId: c.tenantId, ...(c.userId ? { userId: c.userId } : {}), actorLabel: c.actorLabel, ...(c.requestId ? { requestId: c.requestId } : {}) };
+  await client.query("UPDATE store_checkout SET status = 'cancelled', status_reason = $2 WHERE id = $1", [id, why]);
+  await client.query("UPDATE store_order SET status = 'cancelled', status_reason = $2 WHERE checkout_id = $1", [id, why]);
+  // Called off: nobody will print it, so the file goes at the next sweep.
+  await client.query('UPDATE print_file SET delete_after = now() WHERE order_id IN (SELECT id FROM store_order WHERE checkout_id = $1)', [id]);
+  const { rows: soldParts } = await client.query<{ vendor_id: string; taxable_paise: string; created_at: Date }>('SELECT vendor_id, taxable_paise, created_at FROM store_order WHERE checkout_id = $1', [id]);
+  const { rows: lines } = await client.query<{ sku_id: string; variant_id: string | null; quantity: number }>(
+    'SELECT l.sku_id, l.variant_id, l.quantity FROM store_order_line l JOIN store_order o ON o.id = l.order_id WHERE o.checkout_id = $1 AND l.sku_id IS NOT NULL ORDER BY l.sku_id',
+    [id],
+  );
+  await writeAuditEvents(client, who, [
+    { action: c.action, entityType: 'store_checkout', entityId: id, branchId: c.branchId, summary: why },
+  ]);
+
+  await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', platformId]);
+  const events: AuditEvent[] = [];
+  await returnStock(client, lines, events);
+  for (const sold of soldParts) await returnSales(client, sold.vendor_id, sold.created_at, Number(sold.taxable_paise));
+  await writeAuditEvents(client, { ...who, tenantId: platformId }, events);
+  await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', c.tenantId]);
+}
+
+/**
+ * A cash part called off, by the shop or by the clock: nothing is owed, its stock goes back,
+ * and a checkout with every part called off is cancelled too. Begins and ends in the buyer's tenant.
+ */
+export async function returnCashPart(
+  client: PoolClient,
+  o: { platformId: string; schoolId: string; vendorId: string; orderId: string; row: { checkout_id: string | null; taxable_paise: string; created_at: Date }; userId?: string; actor: string },
+): Promise<void> {
+  const events: AuditEvent[] = [];
+  const { rows: lines } = await client.query<{ sku_id: string; variant_id: string | null; quantity: number }>('SELECT sku_id, variant_id, quantity FROM store_order_line WHERE order_id = $1 AND sku_id IS NOT NULL ORDER BY sku_id', [o.orderId]);
+  if (o.row.checkout_id) {
+    await client.query(
+      `UPDATE store_checkout SET status = 'cancelled', status_reason = 'Every seller called it off'
+        WHERE id = $1 AND status = 'cash' AND NOT EXISTS (SELECT 1 FROM store_order WHERE checkout_id = $1 AND status <> 'cancelled')`,
+      [o.row.checkout_id],
+    );
+  }
+  await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', o.platformId]);
+  await returnStock(client, lines, events);
+  await returnSales(client, o.vendorId, o.row.created_at, Number(o.row.taxable_paise));
+  await writeAuditEvents(client, { tenantId: o.platformId, ...(o.userId ? { userId: o.userId } : {}), actorLabel: o.actor, requestId: currentRequestId() }, events);
+  await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', o.schoolId]);
 }
 
 /** A called-off order leaves the month's running total. In the platform tenant, like the stock. */

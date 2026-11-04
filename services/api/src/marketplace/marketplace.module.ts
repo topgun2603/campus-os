@@ -8,6 +8,7 @@ import { PaymentsModule } from '../payments/payments.module';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
 import { UploadScanner, createScanner } from '../chat/files/scanner';
+import { OrderExpiryService } from './order-expiry.service';
 import { PrintFilesService } from './print-files.service';
 import { MarketFeeController, PlatformMarketFeeController } from './market-fee.controller';
 import { MarketFeeService } from './market-fee.service';
@@ -59,6 +60,7 @@ import { VendorsService } from './vendors.service';
     StoreService,
     VendorPortalService,
     PrintFilesService,
+    OrderExpiryService,
     { provide: UploadScanner, useFactory: () => createScanner() },
     SkuDetailService,
     ShopService,

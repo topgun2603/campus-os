@@ -243,10 +243,16 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[12px] font-medium">
-                    {p.cash ? <Banknote className="size-3.5 text-primary" aria-hidden="true" /> : <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />} {ESCROW_LABEL[p.escrowState as keyof typeof ESCROW_LABEL]}
+                    {p.cash ? <Banknote className="size-3.5 text-primary" aria-hidden="true" /> : <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />} {p.status === 'cancelled' ? 'Cancelled' : ESCROW_LABEL[p.escrowState as keyof typeof ESCROW_LABEL]}
                   </span>
                 </header>
-                <Track part={p} />
+                {p.status === 'cancelled' ? (
+                  <p className="mt-4 rounded-xl bg-muted px-3.5 py-2.5 text-[14px] leading-snug" data-part="cancelled-why">
+                    {p.statusReason ?? 'This order was called off.'}
+                  </p>
+                ) : (
+                  <Track part={p} />
+                )}
                 <PickupCard part={p} />
                 <ul className="mt-5 divide-y border-t">
                   {p.lines.map((l, i) => (
@@ -265,7 +271,7 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
                           {l.quantity} × {formatINR(l.totalPaise / l.quantity)} incl. {gstLabel(l.gstRateBp)} GST
                         </p>
                         {l.slug === 'print' ? (
-                          <p className="mt-1 text-[12.5px] text-muted-foreground">{p.escrowState === 'awaiting_payment' ? 'The shop can open your file once you have paid.' : `Paid, so ${p.seller.name} can now open your file. Nobody else can.`}</p>
+                          <p className="mt-1 text-[12.5px] text-muted-foreground">{p.status === 'cancelled' ? 'The shop cannot open your file, and it is being deleted.' : p.escrowState === 'awaiting_payment' ? 'The shop can open your file once you have paid.' : `Paid, so ${p.seller.name} can now open your file. Nobody else can.`}</p>
                         ) : null}
                       </div>
                       <p className="text-[14.5px] font-semibold tabular-nums">{formatINR(l.totalPaise)}</p>

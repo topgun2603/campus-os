@@ -347,6 +347,8 @@ export interface OrderPart {
   expectedBy: string | null;
   fulfilment: FulfilmentMethod;
   pickup: PickupDetails | null;
+  /** Why it was called off: by the shop, the buyer, or the clock. */
+  statusReason?: string | null | undefined;
   cash: boolean;
 }
 

@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg';
+import type { DatabaseService } from '../database/database.service';
 import type { OrderLine, ShipTo } from './marketplace.dto';
 
 export interface LineRow {
@@ -68,4 +69,15 @@ export function shipTo(row: {
 /** A GST-inclusive unit price, rounded half up on the line as the order line does. */
 export function withGst(paise: number, rateBp: number): number {
   return paise + Math.floor((paise * rateBp + 5000) / 10000);
+}
+
+/** Every tenant that can hold marketplace orders: the open tenant and any school. */
+export async function buyerTenants(db: DatabaseService, open: { tenantId: string }): Promise<string[]> {
+  const platformId = await db.platformTenantId();
+  if (!platformId) return [open.tenantId];
+  const schools = await db.withTenant(platformId, async (client) => {
+    const { rows } = await client.query<{ id: string }>('SELECT id FROM app_platform_school_roster()');
+    return rows.map((r) => r.id);
+  });
+  return [open.tenantId, ...schools.filter((id) => id !== open.tenantId)];
 }

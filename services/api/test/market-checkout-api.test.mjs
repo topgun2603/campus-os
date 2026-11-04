@@ -1468,3 +1468,99 @@ test('a picture, at a size, from its bytes; and a shop that cannot do it is refu
   assert.match((await printOrder('shopA', [printLine(stopped, docJob())])).body.message, /not taking print jobs/);
   assert.equal((await call('seller', 'PUT', 'vendor/shop/print-rates', { rates: RATES })).status, 200);
 });
+
+// ------------------------------------------- orders let go of stock (S4-MKT-17, ADR-0031)
+
+test('an unpaid order lets go after its time, counted from when its payment last opened', async () => {
+  const { OrderExpiryService } = await import('../dist/marketplace/order-expiry.service.js');
+  const sweep = () => app.get(OrderExpiryService).sweep();
+  const stock = await stockOf(id.book);
+  const late = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  const paying = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  const fresh = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  for (const placed of [late, paying, fresh]) assert.equal(placed.status, 201, placed.text);
+  assert.equal(await stockOf(id.book), stock - 3);
+  await owner.query("UPDATE store_checkout SET created_at = now() - interval '31 minutes' WHERE id = ANY($1)", [[late.body.id, paying.body.id]]);
+  await owner.query('UPDATE store_checkout SET payment_opened_at = now() WHERE id = $1', [paying.body.id]);
+
+  const first = await sweep();
+  assert.ok(first.unpaid >= 1);
+  assert.equal(first.failedTenants, 0);
+  const statusOf = async (o) => (await owner.query('SELECT status FROM store_checkout WHERE id = $1', [o.body.id])).rows[0].status;
+  assert.equal(await statusOf(late), 'cancelled');
+  assert.equal(await statusOf(paying), 'pending_payment', 'the payment page is in front of them');
+  assert.equal(await statusOf(fresh), 'pending_payment');
+  assert.equal(await stockOf(id.book), stock - 2, 'its stock is back, once');
+  await sweep();
+  assert.equal(await stockOf(id.book), stock - 2, 'a second sweep gives nothing back twice');
+  const parts = await owner.query('SELECT status, status_reason FROM store_order WHERE checkout_id = $1', [late.body.id]);
+  assert.equal(parts.rows[0].status, 'cancelled');
+  assert.match(parts.rows[0].status_reason, /Not paid within 30 minutes/);
+  const seen = await call('principal', 'GET', `market/orders/${late.body.id}`);
+  assert.match(seen.body.parts[0].statusReason, /Not paid within 30 minutes/, 'the buyer is told why');
+  const audit = await owner.query("SELECT actor_kind, actor_label FROM audit_event WHERE action = 'store_checkout.expired' AND entity_id = $1", [late.body.id]);
+  assert.equal(audit.rows.length, 1);
+  assert.equal(audit.rows[0].actor_kind, 'system');
+  assert.equal((await call('principal', 'POST', `market/orders/${late.body.id}/pay`, {})).status, 409, 'it cannot be paid now');
+
+  process.env.MARKET_UNPAID_MINUTES = '1';
+  await owner.query("UPDATE store_checkout SET created_at = now() - interval '2 minutes' WHERE id = $1", [fresh.body.id]);
+  await sweep();
+  assert.equal(await statusOf(fresh), 'cancelled', 'the time is a setting');
+  delete process.env.MARKET_UNPAID_MINUTES;
+  await call('principal', 'POST', `market/orders/${paying.body.id}/cancel`, {});
+});
+
+test('cash no shop took on, and a pick-up nobody came for, let go; what was handed over and paid online stays', async () => {
+  const { OrderExpiryService } = await import('../dist/marketplace/order-expiry.service.js');
+  const sweep = () => app.get(OrderExpiryService).sweep();
+  process.env.MARKET_CASH_ENABLED = '1';
+  const stock = await stockOf(id.blazer);
+  const placeCash = async () => {
+    const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod', methods: { [threadlineSlug()]: 'pickup' } }));
+    assert.equal(placed.status, 201, placed.text);
+    return placed.body;
+  };
+  const unaccepted = await placeCash();
+  const uncollected = await placeCash();
+  const waiting = await placeCash();
+  const collected = await placeCash();
+  for (const o of [uncollected, waiting, collected]) {
+    await move(o.parts[0].id, { to: 'accepted' });
+    await move(o.parts[0].id, { to: 'ready_for_pickup' });
+  }
+  assert.equal((await move(collected.parts[0].id, { to: 'collected', code: collected.parts[0].pickup.code })).status, 200);
+  await owner.query("UPDATE store_order SET created_at = now() - interval '49 hours' WHERE id = $1", [unaccepted.parts[0].id]);
+  await owner.query("UPDATE store_order SET ready_at = now() - interval '4 days' WHERE id = ANY($1)", [[uncollected.parts[0].id, collected.parts[0].id]]);
+  assert.equal(await stockOf(id.blazer), stock - 4);
+
+  const swept = await sweep();
+  assert.equal(swept.failedTenants, 0);
+  const partOf = async (o) => (await owner.query('SELECT status, status_reason FROM store_order WHERE id = $1', [o.parts[0].id])).rows[0];
+  assert.match((await partOf(unaccepted)).status_reason, /No shop took this on within 48 hours/);
+  assert.equal((await partOf(unaccepted)).status, 'cancelled');
+  assert.match((await partOf(uncollected)).status_reason, /Not collected within 3 days/);
+  assert.equal((await partOf(uncollected)).status, 'cancelled');
+  const buyerSees = await call('principal', 'GET', `market/orders/${uncollected.id}`);
+  assert.equal(buyerSees.body.parts[0].pickup, null, 'no code to show for an order called off');
+  assert.equal((await partOf(waiting)).status, 'ready_for_pickup', 'still inside its days');
+  assert.equal((await partOf(collected)).status, 'collected', 'handed over stays handed over');
+  assert.equal(await stockOf(id.blazer), stock - 2, 'the two let go are back on sale');
+  const checkout = await owner.query('SELECT status FROM store_checkout WHERE id = $1', [unaccepted.id]);
+  assert.equal(checkout.rows[0].status, 'cancelled');
+  assert.equal(await count('SELECT count(*) FROM vendor_payable WHERE store_order_id = ANY($1)', [[unaccepted.parts[0].id, uncollected.parts[0].id]]), 0, 'nothing is owed on them');
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'store_order.expired_uncollected' AND entity_id = $1", [uncollected.parts[0].id]), 1);
+  await move(waiting.parts[0].id, { to: 'cancelled', reason: 'Tidying up' });
+  delete process.env.MARKET_CASH_ENABLED;
+
+  const online = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { methods: { [threadlineSlug()]: 'pickup' } }));
+  assert.equal(online.status, 201, online.text);
+  await owner.query("UPDATE store_checkout SET status = 'paid', provider_order_id = 'order_expiry', provider_payment_id = 'pay_expiry' WHERE id = $1", [online.body.id]);
+  await owner.query("UPDATE store_order SET status = 'paid', escrow_state = 'held' WHERE checkout_id = $1", [online.body.id]);
+  const part = online.body.parts[0];
+  await move(part.id, { to: 'accepted' });
+  assert.equal((await move(part.id, { to: 'ready_for_pickup' })).status, 200);
+  await owner.query("UPDATE store_order SET ready_at = now() - interval '30 days' WHERE id = $1", [part.id]);
+  await sweep();
+  assert.equal((await owner.query('SELECT status FROM store_order WHERE id = $1', [part.id])).rows[0].status, 'ready_for_pickup', 'money was taken: a refund is a person’s to make');
+});

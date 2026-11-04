@@ -10,6 +10,7 @@ import { OpenTenant } from '../open/open-tenant';
 import { cleanFileName, sniffUpload } from '../storage/clean-upload';
 import { FileStore, objectKey } from '../storage/storage.service';
 import { PURCHASE_MODULE } from './checkout.service';
+import { buyerTenants } from './orders.shared';
 
 /** What a shop's counter copes with, and the same figure the database holds. */
 export const MAX_PRINT_BYTES = 50 * 1024 * 1024;
@@ -170,23 +171,11 @@ export class PrintFilesService implements OnApplicationBootstrap, BeforeApplicat
     return { object, fileName: row.file_name, contentType: row.content_type };
   }
 
-  /** Every tenant that can hold print files: the open tenant and any school that has bought. */
-  private async tenants(): Promise<string[]> {
-    const platformId = await this.db.platformTenantId();
-    const { tenantId: openId } = await this.open.ids();
-    if (!platformId) return [openId];
-    const schools = await this.db.withTenant(platformId, async (client) => {
-      const { rows } = await client.query<{ id: string }>('SELECT id FROM app_platform_school_roster()');
-      return rows.map((r) => r.id);
-    });
-    return [openId, ...schools];
-  }
-
   /** Deletes what is past its date, bytes and row together. A failed removal rolls back and is tried again. */
   async sweep(): Promise<{ deleted: number; failedTenants: number }> {
     let deleted = 0;
     let failedTenants = 0;
-    for (const tenantId of await this.tenants()) {
+    for (const tenantId of await buyerTenants(this.db, await this.open.ids())) {
       try {
         for (;;) {
           const n = await this.sweepBatch(tenantId);

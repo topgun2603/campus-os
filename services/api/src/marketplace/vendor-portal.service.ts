@@ -37,7 +37,7 @@ import { linesOf, shipTo, withGst } from './orders.shared';
 import { cleanSpecifications, skuDetails, specificationsOf, totalStock } from './sku-detail.shared';
 import type { SkuDetail } from './sku-detail.shared';
 import { schoolNames } from './vendors.service';
-import { CheckoutService, returnSales, returnStock } from './checkout.service';
+import { CheckoutService, returnCashPart } from './checkout.service';
 import { feeOf } from './market-fee.service';
 import { PrintFilesService } from './print-files.service';
 import type { PrintRates } from './print-job';
@@ -240,39 +240,25 @@ export class VendorPortalService {
       actor: string;
     },
   ): Promise<void> {
+    if (o.to === 'cancelled') return returnCashPart(client, o);
     const events: AuditEvent[] = [];
-    let lines: { sku_id: string; variant_id: string | null; quantity: number }[] = [];
     let owed: { fee: number; feeGst: number } = { fee: 0, feeGst: 0 };
-    if (o.to === 'cancelled') {
-      ({ rows: lines } = await client.query('SELECT sku_id, variant_id, quantity FROM store_order_line WHERE order_id = $1 ORDER BY sku_id', [o.orderId]));
-      if (o.row.checkout_id) {
-        await client.query(
-          `UPDATE store_checkout SET status = 'cancelled', status_reason = 'Every seller called it off'
-            WHERE id = $1 AND status = 'cash' AND NOT EXISTS (SELECT 1 FROM store_order WHERE checkout_id = $1 AND status <> 'cancelled')`,
-          [o.row.checkout_id],
-        );
-      }
-    } else if (o.row.checkout_id) {
+    if (o.row.checkout_id) {
       const { rows } = await client.query<{ fee_rate_bp: number; fee_gst_rate_bp: number }>('SELECT fee_rate_bp, fee_gst_rate_bp FROM store_checkout WHERE id = $1', [o.row.checkout_id]);
       const terms = rows[0];
       if (terms) owed = feeOf(Number(o.row.taxable_paise) + Number(o.row.gst_paise), { rateBp: terms.fee_rate_bp, gstRateBp: terms.fee_gst_rate_bp });
     }
 
     await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', o.platformId]);
-    if (o.to === 'cancelled') {
-      await returnStock(client, lines, events);
-      await returnSales(client, o.vendorId, o.row.created_at, Number(o.row.taxable_paise));
-    } else {
-      const commission = Number(o.row.commission_paise);
-      const commissionGst = Number(o.row.commission_gst_paise);
-      const total = commission + commissionGst + owed.fee + owed.feeGst;
-      const { rows } = await client.query<{ id: string }>(
-        `INSERT INTO vendor_payable (tenant_id, vendor_id, school_id, store_order_id, commission_paise, commission_gst_paise, fee_paise, fee_gst_paise, total_paise)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-        [o.platformId, o.vendorId, o.schoolId, o.orderId, commission, commissionGst, owed.fee, owed.feeGst, total],
-      );
-      events.push({ action: 'vendor_payable.recorded', entityType: 'vendor_payable', entityId: (rows[0] as { id: string }).id, summary: 'A cash order was handed over: commission and the buyer\u2019s fee are owed to the platform.', after: { totalPaise: total, feePaise: owed.fee, commissionPaise: commission } });
-    }
+    const commission = Number(o.row.commission_paise);
+    const commissionGst = Number(o.row.commission_gst_paise);
+    const total = commission + commissionGst + owed.fee + owed.feeGst;
+    const { rows } = await client.query<{ id: string }>(
+      `INSERT INTO vendor_payable (tenant_id, vendor_id, school_id, store_order_id, commission_paise, commission_gst_paise, fee_paise, fee_gst_paise, total_paise)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      [o.platformId, o.vendorId, o.schoolId, o.orderId, commission, commissionGst, owed.fee, owed.feeGst, total],
+    );
+    events.push({ action: 'vendor_payable.recorded', entityType: 'vendor_payable', entityId: (rows[0] as { id: string }).id, summary: 'A cash order was handed over: commission and the buyer\u2019s fee are owed to the platform.', after: { totalPaise: total, feePaise: owed.fee, commissionPaise: commission } });
     await writeAuditEvents(client, { tenantId: o.platformId, userId: o.userId, actorLabel: o.actor, requestId: currentRequestId() }, events);
     await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', o.schoolId]);
   }

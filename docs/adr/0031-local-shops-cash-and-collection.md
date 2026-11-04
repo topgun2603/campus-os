@@ -88,9 +88,12 @@ to no vendor. The map is Leaflet on OpenStreetMap, with no key.
 - **Map tiles:** OpenStreetMap's public tile server is for light use, and its policy
   bars heavy production traffic. Before launch, choose a paid tile host. Leaflet does
   not change.
-- **Unpaid cash orders:** a buyer who never collects, or refuses at the door, costs
-  the seller. `S4-MKT-07` decides the auto-cancel time for pick-ups, and any limit on
-  a phone with repeated refusals.
+- **Orders that never finish (`S4-MKT-17`).** An unpaid checkout goes after 30 minutes,
+  counted from when its payment last opened. A cash order no shop takes on goes after 48
+  hours, and a cash pick-up nobody collects goes 3 days after it is ready. Each is a
+  setting, is audited, and puts the stock back. An order paid online is never let go by
+  the clock, because money was taken and undoing it is a refund, which is a person's to
+  make. A limit on a phone with repeated refusals is `S4-MKT-20`, for when cash opens.
 - **The full PIN list:** the storefront ships about forty localities. `S4-MKT-07`
   loads India Post's directory.
 
