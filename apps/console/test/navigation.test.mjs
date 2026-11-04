@@ -62,6 +62,8 @@ test('no screen links to another screen with a bare anchor', () => {
   const offenders = [];
   for (const path of walk(SRC)) {
     const file = relative(SRC, path).split(sep).join('/');
+    // The error screen sits below the router and must draw where there is none.
+    if (file === 'ui/screen.tsx') continue;
     readFileSync(path, 'utf8')
       .split('\n')
       .forEach((line, i) => {

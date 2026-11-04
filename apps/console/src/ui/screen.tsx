@@ -329,7 +329,7 @@ export function ErrorState({
       <div className="flex flex-col items-center gap-[var(--ais-space-loose)] text-center @[560px]:flex-row @[560px]:gap-[var(--ais-space-section)] @[560px]:text-left">
         <ErrorArt />
         <div className="flex max-w-[400px] flex-col items-center gap-[var(--ais-space-base)] @[560px]:items-start">
-          <h2 className="m-0 font-display text-[22px] leading-tight font-semibold text-balance">
+          <h2 className="m-0 font-display text-page-title leading-tight font-semibold text-balance">
             {what}
           </h2>
           <StateLine>{wrote_}</StateLine>

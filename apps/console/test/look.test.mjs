@@ -82,10 +82,11 @@ test('every nav section has its own icon, and a colour from the tint set', () =>
   }
   // The only icons two sections share are the add-on's spark (the school's
   // add-on and the platform's switch for it), the lifebuoy (support and the
-  // support desk), and the privacy shield (a school's data requests and the
-  // platform's queue of them) - the same thing seen from two sides.
+  // support desk), the privacy shield (a school's data requests and the
+  // platform's queue of them), and the commission mark (the network's rate and
+  // the seller's) - the same thing seen from two sides.
   const shared = [...icons].filter(([, labels]) => labels.length > 1).map(([icon]) => icon).sort();
-  assert.deepEqual(shared, ['privacy', 'sparkle', 'support']);
+  assert.deepEqual(shared, ['commission', 'privacy', 'sparkle', 'support']);
 });
 
 test('the rail paints each glyph with its section colour, by token', async () => {

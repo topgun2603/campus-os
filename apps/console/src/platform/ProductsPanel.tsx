@@ -273,7 +273,7 @@ function ProductCard({
       className={cn(
         'flex min-w-0 flex-col gap-3 rounded-[18px] border p-4 transition-shadow',
         tintCard({ tint: look.tint }),
-        active && 'ring-2 ring-[var(--ais-color-focus-ring,#0A66FF)]',
+        active && 'ring-2 ring-ring',
         !held && 'opacity-95',
       )}
       data-product={product.key}

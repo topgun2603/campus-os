@@ -385,7 +385,7 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Feature flags', to: '/platform/flags', module: 'platform_tenants', icon: 'flag', hue: 'purple' },
       /* Every school's DPDP data requests, overdue first (S4-PLT-20). */
       { label: 'Data requests', to: '/platform/data-requests', module: 'platform_tenants', icon: 'privacy', hue: 'rose' },
-      { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'plug', hue: 'teal' },
+      { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'connections', hue: 'teal' },
       { label: 'System health', to: '/platform/system', module: 'platform_tenants', icon: 'pulse', hue: 'green' },
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
       /* First reply and resolution against targets, and satisfaction (S4-PLT-33). */
@@ -405,7 +405,7 @@ export const NAV: readonly NavGroup[] = [
       /* Leads from enquiry to demo, trial and won, with the next step and its owner (S4-PLT-37). */
       { label: 'Sales pipeline', to: '/platform/sales', module: 'platform_tenants', icon: 'funnel', hue: 'purple' },
       /* Products, modules and students priced for a principal, numbered and printed (S4-PLT-36). */
-      { label: 'Quotes', to: '/platform/quotes', module: 'platform_tenants', icon: 'invoices', hue: 'green' },
+      { label: 'Quotes', to: '/platform/quotes', module: 'platform_tenants', icon: 'quote', hue: 'green' },
       /* Per board classes, subjects and grading; per state holidays; applied to a school (S4-PLT-38). */
       { label: 'Board templates', to: '/platform/templates', module: 'platform_tenants', icon: 'layout', hue: 'teal' },
       /* How likely principals and parents are to recommend us, by school and quarter (S4-PLT-41). */

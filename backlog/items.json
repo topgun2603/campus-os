@@ -6426,6 +6426,15 @@
         "S4-MKT-10"
       ],
       "notes": "Found building S4-MKT-09, which raises the charge and its statement but no invoice document. A seller, and a school buying for itself, need a tax invoice from the platform to claim the GST on it. Numbered from the platform's series, on its GSTIN, with the CA's answer on invoicing the fee collected in cash (ADR-0032). Refunds of the fee and a credit note come with whoever builds marketplace refunds."
+    },
+    {
+      "id": "S4-WEB-53",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The console's design checks pass again",
+      "deps": [],
+      "notes": "Five checks had been failing on main while screens landed without the whole suite run: a font size off the type scale on the error screen, a bare anchor on the sales pipeline, a token nobody declares on the products panel, two rail entries borrowing another section's icon, and a rail count not moved on. Each is fixed where it is, and the one anchor that has to stay, the error screen's, sits below the router and is named in the check."
     }
   ]
 }

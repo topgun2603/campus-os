@@ -69,7 +69,8 @@ test('every link in the nav rail resolves to a route', async () => {
   // Home, Billing, Audit trail, Platform team, Announcements, Feature flags, Data
   // requests (and the school's own), Integrations and System health.
   // Fifty-eight since Campuses joined Governance (owner, 2026-11-02).
-  assert.equal(NAV_PATHS.length, 72, 'every destination in the rail');
+  // Seventy-three since Sellers and pricing joined the Platform (S4-PLT-51).
+  assert.equal(NAV_PATHS.length, 73, 'every destination in the rail');
   for (const path of NAV_PATHS) {
     const html = await at(path);
     assert.ok(!html.includes('No such page'), `${path} has no route`);

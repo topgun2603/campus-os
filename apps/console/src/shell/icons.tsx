@@ -601,6 +601,21 @@ const PATHS = {
     </>
   ),
 
+  /* Two linked rings: the outside services the platform talks to. */
+  connections: (
+    <>
+      <path d="M10 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <path d="M14 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  /* A page with a rupee on it: a price offered, not yet a bill. */
+  quote: (
+    <>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M15 3v4h4" />
+      <path d="M9.5 11h5M9.5 13.5h5M11 11c2.5 0 2.5 2.5 0 2.5l3 3.5" />
+    </>
+  ),
   /* A plug: what the deployment is connected to. */
   plug: (
     <>

@@ -1,3 +1,4 @@
+import { GoLink } from '../lib/go.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { AlarmClock, Hourglass, Trophy, UsersRound } from 'lucide-react';
@@ -717,9 +718,9 @@ function LeadPanel({
           <span className="text-meta text-muted-foreground">{s.days(lead.daysInStage)}</span>
           {lead.stale ? <Badge tone="highRisk">{s.staleBadge}</Badge> : null}
           {lead.schoolId ? (
-            <a className="text-meta font-semibold text-primary" href={`/platform/schools/${lead.schoolId}`} data-part="trial-school">
+            <GoLink className="text-meta font-semibold text-primary" to={`/platform/schools/${lead.schoolId}`} data-part="trial-school">
               {s.trialSchool}
-            </a>
+            </GoLink>
           ) : null}
         </span>
       </header>
