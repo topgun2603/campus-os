@@ -73,8 +73,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   <p className="flex min-w-0 items-center gap-2 text-white/80">
                     <Banknote className="size-3.5 flex-none text-cta" aria-hidden="true" />
                     <span className="truncate">
-                      <span className="text-white">Cash on delivery from every seller</span>
-                      <span className="max-sm:hidden"> – or collect it from a shop near you, free.</span>
+                      <span className="text-white">{demo ? 'Cash on delivery from every seller' : 'Verified sellers. A GST invoice from the seller with every order.'}</span>
+                      {demo ? <span className="max-sm:hidden"> – or collect it from a shop near you, free.</span> : null}
                     </span>
                   </p>
                   {demo ? <DemoBadge /> : null}

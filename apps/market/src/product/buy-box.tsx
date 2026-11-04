@@ -299,13 +299,14 @@ export function BuyBox({ product, buyerKind, defaultPin, now, location, initialS
       {/* How it reaches you */}
       <fieldset className="mt-5">
         <legend className="mb-2 text-[14px] font-bold">How you get it</legend>
-        <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
+        <div role="radiogroup" className={cn('grid gap-2', offer.seller.services.pickup && 'sm:grid-cols-2')}>
           <button type="button" role="radio" aria-checked={method === 'delivery'} onClick={() => setMethod('delivery')} className={cn('rounded-xl border bg-card p-3 text-left', method === 'delivery' ? 'border-primary shadow-[0_0_0_1px_var(--primary)]' : 'hover:border-foreground/30')}>
             <span className="flex items-center gap-2 text-[14px] font-semibold">
               <Truck className="size-4" aria-hidden="true" /> Home delivery
             </span>
-            <span className="mt-0.5 block text-[12.5px] leading-snug text-muted-foreground">{est && est.kind === 'ok' ? `Arrives ${estimateText(est)}` : 'Free over ₹999'}</span>
+            <span className="mt-0.5 block text-[12.5px] leading-snug text-muted-foreground">{fromPin ? est && est.kind === 'ok' ? `Arrives ${estimateText(est)}` : 'Free over ₹999' : 'The seller confirms the delivery date'}</span>
           </button>
+          {offer.seller.services.pickup ? (
           <button type="button" role="radio" aria-checked={method === 'pickup'} onClick={() => setMethod('pickup')} className={cn('rounded-xl border bg-card p-3 text-left', method === 'pickup' ? 'border-primary shadow-[0_0_0_1px_var(--primary)]' : 'hover:border-foreground/30')}>
             <span className="flex items-center gap-2 text-[14px] font-semibold">
               <Store className="size-4" aria-hidden="true" /> Collect from the shop
@@ -314,6 +315,7 @@ export function BuyBox({ product, buyerKind, defaultPin, now, location, initialS
               Free{offer.km !== null ? ` · ${formatKm(offer.km)} away` : ''} · {fromShop ? 'ready today' : `ready in ${product.dispatchDays + 1} days`}
             </span>
           </button>
+          ) : null}
         </div>
         {method === 'pickup' ? (
           <div className="mt-2 flex items-start gap-3 rounded-xl bg-muted p-3 text-[13px]">
@@ -327,7 +329,7 @@ export function BuyBox({ product, buyerKind, defaultPin, now, location, initialS
               <Navigation className="size-3.5" aria-hidden="true" /> Directions
             </a>
           </div>
-        ) : (
+        ) : fromPin ? (
           <div className="mt-2 flex items-center gap-3 rounded-xl bg-muted p-3">
             <label htmlFor="pin" className="flex flex-none items-center gap-1.5 text-[13px] font-semibold">
               <MapPin className="size-4" aria-hidden="true" /> Deliver to
@@ -347,20 +349,24 @@ export function BuyBox({ product, buyerKind, defaultPin, now, location, initialS
               {est && est.kind === 'ok' ? <span className="font-semibold">{estimateText(est)}</span> : <span className="text-muted-foreground">Enter a PIN for a delivery date.</span>}
             </p>
           </div>
-        )}
+        ) : null}
       </fieldset>
 
       <ul className="mt-4 space-y-2 text-[13px] text-foreground/80">
+        {offer.seller.services.cod ? (
         <li className="flex gap-2.5">
           <Banknote className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" />
           {cashOk ? (method === 'pickup' ? 'Pay at the shop in cash, or online now.' : 'Cash on delivery available, or pay online now.') : `Cash is available up to ${formatINR(COD_LIMIT_PAISE)}. Pay online for this amount.`}
         </li>
+        ) : null}
         <li className="flex gap-2.5">
           <ShieldCheck className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" /> Pay online and your money is held until {offer.seller.name} ships it.
         </li>
+        {product.returns ? (
         <li className="flex gap-2.5">
           <RotateCcw className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" /> {product.returns}.
         </li>
+        ) : null}
         <li className="flex gap-2.5">
           <FileText className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" /> GST invoice from the seller, HSN {product.hsn}{buyerKind === 'school' ? ', in your school’s GSTIN' : ''}.
         </li>

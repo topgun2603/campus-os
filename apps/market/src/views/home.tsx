@@ -18,6 +18,7 @@ import { ProductCard } from '../ui/product-card.tsx';
 import { Rail } from '../ui/rail.tsx';
 import { SetLocationButton } from '../shops/set-location.tsx';
 import { ShopTile } from '../shops/shop-tile.tsx';
+import { cn } from '../lib/cn.ts';
 
 /** Every aisle on one row, photographs first: a thumb finds a picture faster than a word. */
 function Aisles({ counts }: { counts: Record<Category, number> }) {
@@ -61,7 +62,7 @@ function Offers({ feed, kind, schoolName }: { feed: HomeFeed; kind: BuyerKind | 
           <span className="relative max-w-xl p-5 sm:p-9">
             <span className="inline-block rounded-md bg-cta px-2 py-1 text-[12px] font-bold text-cta-foreground">{parent && schoolName ? `${schoolName} store` : 'School season'}</span>
             <span className="mt-3 block text-[30px] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:text-[46px]">{top > 0 ? `Up to ${top}% off` : 'Everything for school'} uniforms, books and bags</span>
-            <span className="mt-2 block text-[15px] text-white/85">Pay online or in cash. Delivered home, or ready at a shop near you.</span>
+            <span className="mt-2 block text-[15px] text-white/85">{feed.printFromPaise ? 'Pay online or in cash. Delivered home, or ready at a shop near you.' : 'From verified sellers, delivered to you, with a GST invoice from the seller.'}</span>
             <span className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-[14px] font-bold text-foreground">
               Shop the offers <ArrowRight className="size-4" aria-hidden="true" />
             </span>
@@ -72,14 +73,14 @@ function Offers({ feed, kind, schoolName }: { feed: HomeFeed; kind: BuyerKind | 
             <Image src="/demo/xerox-stand.jpg" alt="" fill sizes="(min-width: 1024px) 30vw, 50vw" quality={70} className="object-cover" />
             <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" aria-hidden="true" />
             <span className="relative p-3.5 sm:p-5">
-              <span className="block text-[19px] font-extrabold leading-tight text-white sm:text-[24px]">Xerox from {formatINR(feed.printFromPaise)} a page</span>
-              <span className="mt-1 block text-[12.5px] text-white/85 sm:text-[14px]">Upload it, collect it from the nearest shop</span>
+              <span className="block text-[19px] font-extrabold leading-tight text-white sm:text-[24px]">{feed.printFromPaise ? <>Xerox from {formatINR(feed.printFromPaise)} a page</> : 'Xerox and print'}</span>
+              <span className="mt-1 block text-[12.5px] text-white/85 sm:text-[14px]">{feed.printFromPaise ? 'Upload it, collect it from the nearest shop' : 'Coming as local shops join'}</span>
             </span>
           </a>
           <a href="/nearby" className="flex min-h-[165px] flex-col justify-end rounded-2xl bg-primary p-3.5 text-primary-foreground sm:p-5">
             <MapPin className="mb-auto size-7" aria-hidden="true" />
-            <span className="block text-[19px] font-extrabold leading-tight sm:text-[24px]">Shops near you, in km</span>
-            <span className="mt-1 block text-[12.5px] text-white/85 sm:text-[14px]">Order now, collect on your way home</span>
+            <span className="block text-[19px] font-extrabold leading-tight sm:text-[24px]">{feed.printFromPaise ? 'Shops near you, in km' : 'Our sellers'}</span>
+            <span className="mt-1 block text-[12.5px] text-white/85 sm:text-[14px]">{feed.printFromPaise ? 'Order now, collect on your way home' : 'Every one checked before they can sell'}</span>
           </a>
         </div>
       </PageWrap>
@@ -87,16 +88,21 @@ function Offers({ feed, kind, schoolName }: { feed: HomeFeed; kind: BuyerKind | 
   );
 }
 
-function Promises() {
-  const items = [
-    { icon: Banknote, title: 'Cash on delivery', body: 'From every seller' },
-    { icon: Store, title: 'Collect from the shop', body: 'No delivery charge' },
-    { icon: BadgeCheck, title: 'Verified sellers', body: 'GST and bank checked' },
-    { icon: RotateCcw, title: 'Easy returns', body: 'Most items, 10 days' },
-  ];
+function Promises({ shops }: { shops: boolean }) {
+  const items = shops
+    ? [
+        { icon: Banknote, title: 'Cash on delivery', body: 'From every seller' },
+        { icon: Store, title: 'Collect from the shop', body: 'No delivery charge' },
+        { icon: BadgeCheck, title: 'Verified sellers', body: 'GST and bank checked' },
+        { icon: RotateCcw, title: 'Easy returns', body: 'Most items, 10 days' },
+      ]
+    : [
+        { icon: BadgeCheck, title: 'Verified sellers', body: 'GST and bank checked' },
+        { icon: Store, title: 'Direct from the seller', body: 'A GST invoice with every order' },
+      ];
   return (
     <PageWrap className="pt-3 sm:pt-4">
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
+      <ul className={cn('grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border', shops && 'lg:grid-cols-4')}>
         {items.map((i) => (
           <li key={i.title} className="flex items-center gap-2.5 bg-card p-3 sm:px-4">
             <i.icon className="size-6 flex-none text-primary" aria-hidden="true" strokeWidth={1.7} />
@@ -209,7 +215,7 @@ export function HomeView({ feed, kind, schoolName, location, now }: { feed: Home
     <>
       <Aisles counts={feed.categoryCounts} />
       <Offers feed={feed} kind={kind} schoolName={schoolName} />
-      <Promises />
+      <Promises shops={feed.printFromPaise > 0} />
       <NearYou shops={feed.nearbyShops} location={location} now={now} />
       <Shelf id="deals" title="Today's biggest savings" items={feed.deals} href="/search?sort=discount" linkText="See all offers" />
       <Shelf id="budget" title="Everyday things under ₹500" items={feed.underBudget} href="/search?price=under-500" linkText="See all" />

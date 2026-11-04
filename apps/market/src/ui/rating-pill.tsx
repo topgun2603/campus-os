@@ -2,6 +2,8 @@
 import { Star } from 'lucide-react';
 
 export function RatingPill({ rating, count }: { rating: number; count?: number }) {
+  // Nobody has rated it: say nothing rather than a zero.
+  if (!rating) return null;
   return (
     <span className="inline-flex items-center gap-1.5 text-[12px]">
       <span className="inline-flex items-center gap-0.5 rounded bg-success px-1.5 py-0.5 font-semibold tabular-nums text-white">

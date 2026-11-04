@@ -3,6 +3,8 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from '../auth/auth.module';
 import { PlatformPermissionGuard } from '../platform/platform-permission';
 import { BankChangesService } from './bank-changes.service';
+import { MarketShopController } from './market-shop.controller';
+import { MarketShopService } from './market-shop.service';
 import { SHOP_LIMIT, SHOP_WINDOW_MS, ShopController } from './shop.controller';
 import { ShopService } from './shop.service';
 import { SkuDetailService } from './sku-detail.service';
@@ -34,6 +36,7 @@ import { VendorsService } from './vendors.service';
     VendorPortalController,
     ShopController,
     VendorSignUpController,
+    MarketShopController,
   ],
   providers: [
     VendorsService,
@@ -43,6 +46,7 @@ import { VendorsService } from './vendors.service';
     SkuDetailService,
     ShopService,
     VendorSignUpService,
+    MarketShopService,
     PlatformPermissionGuard,
   ],
 })

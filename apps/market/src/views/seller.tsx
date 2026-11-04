@@ -19,11 +19,14 @@ import { OpenBadge, ServiceChips } from '../shops/shop-tile.tsx';
 export function SellerView({ seller: s, location, now }: { seller: Seller; location: BuyerLocation | null; now: number }) {
   const km = location ? haversineKm(location, s) : null;
   const facts = [
-    [s.ordersServed.toLocaleString('en-IN'), 'orders served'],
-    [`${s.onTimePct}%`, 'ready on time'],
-    [`${s.responseHours} h`, 'typical reply'],
-    [String(s.since), 'in business since'],
-  ] as const;
+    [s.ordersServed, s.ordersServed.toLocaleString('en-IN'), 'orders served'],
+    [s.onTimePct, `${s.onTimePct}%`, 'ready on time'],
+    [s.responseHours, `${s.responseHours} h`, 'typical reply'],
+    [s.since, String(s.since), 'in business since'],
+  ]
+    // 0 is "not known yet": a new seller's page says nothing rather than a zero.
+    .filter(([known]) => known)
+    .map(([, value, label]) => [value, label] as const);
   return (
     <>
       <section className="border-b bg-card">
@@ -40,13 +43,17 @@ export function SellerView({ seller: s, location, now }: { seller: Seller; locat
                 <MapPin className="mt-0.5 size-4 flex-none" aria-hidden="true" />
                 <span>
                   {km !== null ? <span className="font-semibold text-foreground">{formatKm(km)} away · </span> : null}
-                  {s.address}, {s.pin}
+                  {s.pin ? `${s.address}, ${s.pin}` : s.state || 'India'}
                 </span>
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <RatingPill rating={s.rating} count={s.reviews} />
-                <OpenBadge shop={s} now={now} />
-                <span className="text-[12.5px] text-muted-foreground">{hoursRange(s.hours)}</span>
+                {s.pin ? (
+                  <>
+                    <OpenBadge shop={s} now={now} />
+                    <span className="text-[12.5px] text-muted-foreground">{hoursRange(s.hours)}</span>
+                  </>
+                ) : null}
                 <Verified />
               </div>
               <ServiceChips shop={s} className="mt-2.5" />

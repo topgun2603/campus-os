@@ -30,23 +30,27 @@ function SellerCard({ product, seller }: { product: Product; seller: { ordersSer
         <ArrowRight className="size-5 text-muted-foreground" aria-hidden="true" />
       </div>
       <dl className="mt-5 grid grid-cols-3 gap-3 border-t pt-4 text-[12.5px]">
-        <div>
-          <dt className="flex items-center gap-1 text-muted-foreground">
-            <Star className="size-3" aria-hidden="true" /> Rating
-          </dt>
-          <dd className="mt-0.5 font-semibold tabular-nums">{s.rating.toFixed(1)} / 5</dd>
-        </div>
-        <div>
-          <dt className="flex items-center gap-1 text-muted-foreground">
-            <PackageCheck className="size-3" aria-hidden="true" /> On time
-          </dt>
-          <dd className="mt-0.5 font-semibold tabular-nums">{seller.onTimePct ?? '–'}%</dd>
-        </div>
+        {s.rating ? (
+          <div>
+            <dt className="flex items-center gap-1 text-muted-foreground">
+              <Star className="size-3" aria-hidden="true" /> Rating
+            </dt>
+            <dd className="mt-0.5 font-semibold tabular-nums">{s.rating.toFixed(1)} / 5</dd>
+          </div>
+        ) : null}
+        {seller.onTimePct ? (
+          <div>
+            <dt className="flex items-center gap-1 text-muted-foreground">
+              <PackageCheck className="size-3" aria-hidden="true" /> On time
+            </dt>
+            <dd className="mt-0.5 font-semibold tabular-nums">{seller.onTimePct}%</dd>
+          </div>
+        ) : null}
         <div>
           <dt className="flex items-center gap-1 text-muted-foreground">
             <MapPin className="size-3" aria-hidden="true" /> Ships from
           </dt>
-          <dd className="mt-0.5 truncate font-semibold">{s.city}</dd>
+          <dd className="mt-0.5 truncate font-semibold">{s.city || s.state || 'India'}</dd>
         </div>
       </dl>
       {seller.responseHours ? (
@@ -117,10 +121,10 @@ export function ProductView({
               ))}
           </div>
           <h1 className="mt-1.5 text-[22px] font-bold leading-[1.2] tracking-[-0.015em] sm:text-[26px]">{p.name}</h1>
-          <p className="mt-1 text-[14px] leading-snug text-muted-foreground">{p.tagline}</p>
+          {p.tagline ? <p className="mt-1 text-[14px] leading-snug text-muted-foreground">{p.tagline}</p> : null}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             <RatingPill rating={p.rating} count={p.reviewCount} />
-            <span className="text-[12.5px] text-muted-foreground">{p.sold.toLocaleString('en-IN')} bought</span>
+            {p.sold > 0 ? <span className="text-[12.5px] text-muted-foreground">{p.sold.toLocaleString('en-IN')} bought</span> : null}
           </div>
           <div className="mt-4 rounded-2xl border bg-card p-4 sm:p-5">
             <BuyBox product={p} buyerKind={buyerKind} defaultPin={defaultPin} now={now} location={location} initialSeller={initialSeller} />

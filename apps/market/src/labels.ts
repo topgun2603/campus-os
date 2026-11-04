@@ -25,7 +25,7 @@ export const SELLER_KIND: Record<SellerKind, { label: string; plural: string }> 
 };
 
 export const SORT_LABEL: Record<Sort, string> = {
-  featured: 'Most popular',
+  featured: 'Featured',
   nearest: 'Nearest first',
   discount: 'Biggest discount',
   'price-asc': 'Price: low to high',

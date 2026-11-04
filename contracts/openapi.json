@@ -61356,6 +61356,235 @@
         ]
       }
     },
+    "/v1/market/home": {
+      "get": {
+        "operationId": "getMarketHome",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          }
+        },
+        "summary": "The storefront’s home page, from the live catalogue",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/products": {
+      "get": {
+        "operationId": "listMarketProducts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {}
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {}
+          },
+          {
+            "in": "query",
+            "name": "bulk",
+            "required": false,
+            "schema": {}
+          },
+          {
+            "in": "query",
+            "name": "stock",
+            "required": false,
+            "schema": {}
+          },
+          {
+            "in": "query",
+            "name": "price",
+            "required": false,
+            "schema": {}
+          },
+          {
+            "in": "query",
+            "name": "seller",
+            "required": false,
+            "schema": {}
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {}
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          }
+        },
+        "summary": "The storefront catalogue: approved sellers’ products, searched, filtered and sorted",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/products/{slug}": {
+      "get": {
+        "operationId": "getMarketProduct",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          },
+          "404": {
+            "description": "No such product, or it is not on sale."
+          }
+        },
+        "summary": "One product on the storefront",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/sellers": {
+      "get": {
+        "operationId": "listMarketSellers",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "open",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "within",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          }
+        },
+        "summary": "Approved sellers on the storefront",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/sellers/{slug}": {
+      "get": {
+        "operationId": "getMarketSeller",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          },
+          "404": {
+            "description": "No such seller, or not approved."
+          }
+        },
+        "summary": "One approved seller and their products",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
     "/v1/market/shorts": {
       "get": {
         "operationId": "listMarketShorts",

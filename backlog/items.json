@@ -6281,6 +6281,18 @@
         "S4-MKT-10"
       ],
       "notes": "META-95. Owner 2026-11-04 named a 'vendor super admin panel'. The API has platform/vendors, for KYC, schools and bank changes, but no console screen was found for it. Here: the seller list as a paginated, filterable DataTable; KYC decisions and bank changes with their second approver; the dated settings (subscription, Rs 10,000 threshold, default commission, buyer's platform fee) with who changed what; per-seller concessions; sellers with an unpaid charge. Permission rows, not role checks. Audit on every mutation; cross-tenant zero rows; five states; screenshots."
+    },
+    {
+      "id": "S4-MKT-11",
+      "slice": 4,
+      "area": "MKT",
+      "days": 2,
+      "title": "The storefront reads the real catalogue: what a seller lists is what the marketplace shows, and nothing is invented",
+      "deps": [
+        "S4-MKT-05",
+        "S4-PUB-32"
+      ],
+      "notes": "Owner, 2026-11-04: 'wire the vendor and market with real functionalities, no static pages'. /v1/market/products, products/:slug, sellers, sellers/:slug and home, in the shapes apps/market already draws, from approved sellers' active SKUs. Found building S4-MKT-06: the storefront read only its fixture, and no route it asks for existed. A rating, sale count, on-time figure or discount with no data behind it is 0 or null and the page draws nothing; cash, shop collection, returns and shop-near-you claims depend on the seller's own services, so they stay off until S4-MKT-07 gives sellers a place. Photographs come through a rewrite under the site's own name, so next/image trusts no remote host. /v1/market/me and the order routes are S4-MKT-06."
     }
   ]
 }

@@ -28,12 +28,18 @@ const nextConfig = {
     // catalogue API serves seller uploads). No remote host is trusted, so
     // next/image can never be turned into an open image proxy.
     remotePatterns: [],
-    localPatterns: [{ pathname: '/demo/**' }],
+    localPatterns: [{ pathname: '/demo/**' }, { pathname: '/p/**' }],
     // WebP only: AVIF saves little on photographs this size and encodes slowly on first view.
     formats: ['image/webp'],
     deviceSizes: [360, 480, 640, 768, 1024, 1280, 1600],
     imageSizes: [64, 96, 128, 200, 256, 320],
     qualities: [70, 75, 80],
+  },
+  // A seller's photograph, from the API, under this site's own name: next/image
+  // reads it as a local file, so no remote host has to be trusted.
+  async rewrites() {
+    const api = process.env.API_URL ?? 'http://127.0.0.1:3000';
+    return [{ source: '/p/:sku/:image', destination: `${api}/v1/shop/products/:sku/images/:image` }];
   },
   async headers() {
     return [

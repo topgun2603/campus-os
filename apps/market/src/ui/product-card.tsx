@@ -78,7 +78,7 @@ export function ProductCard({ product, priority = false, className, showSeller =
   const price = withGst(product.pricePaise, product.gstRateBp);
   const mrp = product.mrpPaise ? withGst(product.mrpPaise, product.gstRateBp) : null;
   const near = product.nearest;
-  const cash = price <= COD_LIMIT_PAISE;
+  const cash = product.seller.services.cod && price <= COD_LIMIT_PAISE;
   return (
     <article className={cn('group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card hover:shadow-card', className)}>
       <div className="relative aspect-square overflow-hidden bg-mat">
@@ -118,7 +118,7 @@ export function ProductCard({ product, priority = false, className, showSeller =
           ) : (
             <li className="flex items-center gap-1.5">
               <Truck className="size-3.5 flex-none" aria-hidden="true" />
-              <span className="truncate">{showSeller ? `Delivery from ${product.seller.city}` : 'Home delivery'}</span>
+              <span className="truncate">{showSeller && product.seller.city ? `Delivery from ${product.seller.city}` : 'Home delivery'}</span>
             </li>
           )}
           {cash ? (
