@@ -68,9 +68,10 @@ payment, so a notebook in the same order as a print job is paid online too.
   file leaving the device. `S4-MKT-08` still has to check the count on the server: the
   browser's count is a convenience, not evidence.
 
-**7. The buyer pays a 1.5% platform fee; the seller does not.** Owner, 2026-11-04: "1.5%
-platform fee is applicable for the buyers, not the vendors. These should be dynamic and
-can be modified from the vendor super admin panel." Like the numbers in rule 3, it is a
+**7. The buyer pays a platform fee, about 5% to start; the seller does not.** Owner,
+2026-11-04: "platform fee is applicable for the buyers, not the vendors. These should be
+dynamic and can be modified from the vendor super admin panel", and then, correcting a
+first figure of 1.5%: "it's about 5%, we can change it accordingly." Like the numbers in rule 3, it is a
 dated setting, changed there by an operator. It is shown before the buyer pays, and
 it is the platform's money, on the platform's leg.
 

@@ -6264,7 +6264,7 @@
       "slice": 4,
       "area": "MKT",
       "days": 2,
-      "title": "The buyer pays a platform fee: 1.5% to start, a dated setting, shown before paying and on the platform's leg",
+      "title": "The buyer pays a platform fee: about 5% to start, a dated setting, shown before paying and on the platform's leg",
       "deps": [
         "S4-MKT-06"
       ],
