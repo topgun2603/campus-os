@@ -6446,6 +6446,17 @@
         "S4-TRA-07"
       ],
       "notes": "Found building S4-TRA-07, which gave the mark to the parent's app alone: a parent with no signal or no app rings the school. The same mark by the same rules, on transport W at a grant reaching the campus whole, so a crew member's own_route grant marks nothing. The trail says who took the call, and the parent sees it in the app. The owner was asleep and had said not to ask."
+    },
+    {
+      "id": "S4-MKT-20",
+      "slice": 4,
+      "area": "MKT",
+      "days": 1,
+      "title": "A phone that keeps refusing cash orders stops being offered cash",
+      "deps": [
+        "S4-MKT-17"
+      ],
+      "notes": "ADR-0031's other half of S4-MKT-17, which lets go of stock but counts nobody. A buyer who refuses at the door or never collects costs the seller, repeatedly. Count let-go and refused cash orders per phone, and refuse cash at checkout past a limit the owner sets, saying why and that paying online still works. Needs the owner's limit and how a phone gets back. Matters only once cash opens (MARKET_CASH_ENABLED, after the CA answers), so it waits for that."
     }
   ]
 }
