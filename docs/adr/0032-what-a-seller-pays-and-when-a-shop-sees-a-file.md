@@ -1,6 +1,6 @@
 # 32. What a seller pays, and when a shop sees a buyer's file
 
-Date: 2026-11-04 · Status: accepted; the platform fee is open · amends
+Date: 2026-11-04 · Status: accepted; how the platform fee applies is partly open · amends
 [ADR-0022](0022-marketplace-vendor-legs.md) and
 [ADR-0031](0031-local-shops-cash-and-collection.md)
 
@@ -28,7 +28,7 @@ take cash for anything, and says only that a file is private until collected.
 
 | Taxable sales in the month | The seller pays |
 | --- | --- |
-| Up to and including ₹10,000 | ₹499 subscription, including a month with no sales |
+| Up to and including ₹10,000 | ₹499 subscription plus 18% GST, including a month with no sales |
 | Above ₹10,000 | 5% commission on all of the month's sales, and no subscription |
 
 The two meet: 5% of ₹10,000 is ₹500, so crossing the line costs about a rupee. No
@@ -48,8 +48,8 @@ seller and goes through review as ADR-0022 says, defaulting to 500 basis points.
 rate, or the subscription waived for some months: a row with a reason, audited. Rate
 changes keep ADR-0022's second reviewer.
 
-**5. A shop opens a buyer's file only once the job is paid.** So a print job is paid
-online: the server refuses cash for an order holding one, and the page says why first.
+**5. A shop opens a buyer's file only once the buyer has paid for the job** (the owner
+confirmed that this is whose payment is meant). So a print job is paid online: the server refuses cash for an order holding one, and the page says why first.
 This narrows ADR-0031's "every seller offers cash": cash remains for goods, whose
 seller risks nothing by waiting, but a shop cannot print from a file it cannot open,
 and printing unpaid is the shop's loss if the buyer never comes. One order has one
@@ -67,6 +67,19 @@ payment, so a notebook in the same order as a print job is paid online too.
 - The browser reads a PDF with `pdfjs-dist`, so pages are counted and shown without the
   file leaving the device. `S4-MKT-08` still has to check the count on the server: the
   browser's count is a convenience, not evidence.
+
+**7. The buyer pays a 1.5% platform fee; the seller does not.** Owner, 2026-11-04: "1.5%
+platform fee is applicable for the buyers, not the vendors. These should be dynamic and
+can be modified from the vendor super admin panel." Like the numbers in rule 3, it is a
+dated setting, changed there by an operator. It is shown before the buyer pays, and
+it is the platform's money, on the platform's leg.
+
+**8. A seller who has not paid is hidden, not cut off.** Owner, 2026-11-04: "Hidden from
+the search, and only the already created will be shown to the customers and vendor as
+well. They should notice in their panel, ask to pay." While a charge is unpaid the
+shop is out of search and takes no new orders. Orders already placed stay visible to the
+buyer and the seller and are still fulfilled, and the seller's portal says what is owed
+and asks them to pay.
 
 ## How the money moves: the proposal for `S4-MKT-09`
 
@@ -92,19 +105,14 @@ changes both:
 
 ## Open, and not settled by this record
 
-- **The platform fee.** The owner said "we can take platform fee" without an amount or
-  a payer. Read here as a charge on a print job on top of rule 1, so nothing charges it
-  yet. It needs the amount, who pays it, and whether it replaces commission on that job.
-- **Whether "after paying" means the buyer.** Read here as the buyer paying for the job.
-  It could also mean a shop whose own subscription is unpaid cannot open files, which
-  would be a further check, not a replacement.
-- **GST on the ₹499.** Taken as ₹499 plus 18%, as commission carries GST under ADR-0022.
-  To confirm.
+- **How the platform fee applies.** Whether it is on every order or only print jobs;
+  what it is a percentage of; whether 18% GST is on top; whether a refund returns it; and
+  cash orders, where the platform has no payment to take it from and charging the seller
+  would break rule 7. Proposed: every order paid online, on the goods' total including
+  GST and before delivery, GST on top, returned with a full refund, nothing on cash.
 - **CA, with ADR-0031's questions:** whether a small shop with no GST registration can
   sell through the marketplace, and what the platform must then collect. It decides
   which shops can join.
-- **An unpaid subscription.** What happens to the shop's listing is `S4-MKT-09`'s to
-  propose, and the owner's to decide.
 - **Cashfree.** Razorpay stays for now, so ADR-0007 stands. Nothing here depends on which.
 
 ## Rejected

@@ -6223,7 +6223,7 @@
         "S4-MKT-07",
         "S4-MKT-08"
       ],
-      "notes": "META-92. The owner connects local shops as sellers. apps/vendor: choosing a kind of shop at sign-up, a pin on a map, opening hours, switching services, adding existing catalogue products with its own price and stock, the print rate card and job queue, and a counter screen where the shop enters the buyer's code to hand over and records cash received. Simple enough for a shop owner on a phone: 360px first. Five states, screenshots. ADR-0032: the rate card includes picture sizes, whether it has colour and photo paper; the job queue opens a file only once the job is paid and shows the pages, sides, colour and size to print."
+      "notes": "META-92. The owner connects local shops as sellers. apps/vendor: choosing a kind of shop at sign-up, a pin on a map, opening hours, switching services, adding existing catalogue products with its own price and stock, the print rate card and job queue, and a counter screen where the shop enters the buyer's code to hand over and records cash received. Simple enough for a shop owner on a phone: 360px first. Five states, screenshots. ADR-0032: the rate card includes picture sizes, whether it has colour and photo paper; the job queue opens a file only once the job is paid and shows the pages, sides, colour and size to print. ADR-0032 rule 8: while a charge is unpaid the portal shows what is owed and asks the seller to pay, and that the shop is hidden from search."
     },
     {
       "id": "S4-PUB-34",
@@ -6246,7 +6246,7 @@
       "deps": [
         "S4-MKT-07"
       ],
-      "notes": "META-93, ADR-0032. Owner 2026-11-04: option B, 499, 5%, concessions if needed. Threshold, subscription and default rate are dated settings; commission_rate_bp stays per seller with ADR-0022's second reviewer, defaulting to 500. Taxable value only; refunds out; cash orders in. Order legs carry 5% on the part above the month's Rs 10,000, under a lock; a month-end charge covers what no leg took (Rs 499, or 5% of the first Rs 10,000), plus commission on cash and refund corrections, from the next settlement or invoiced, on ADR-0031's ledger. Migration: store_order_commission_arithmetic (0154) requires commission to be rate times the whole order's taxable value, so it must change and the order must record the base; vendor.commission_rate_bp defaults to 0 and must become 500 for new sellers, with existing sellers decided by the owner. Concessions: per seller, a reason and an end date, audited. Operators' screen, the seller's statement and GST invoice. Failure paths: two orders crossing the line together, a refund across the line, a month with no sales, an unpaid charge. Open with the owner: the platform fee, and what happens to a shop that does not pay."
+      "notes": "META-93, ADR-0032. Owner 2026-11-04: option B, 499, 5%, concessions if needed. Threshold, subscription and default rate are dated settings; commission_rate_bp stays per seller with ADR-0022's second reviewer, defaulting to 500. Taxable value only; refunds out; cash orders in. Order legs carry 5% on the part above the month's Rs 10,000, under a lock; a month-end charge covers what no leg took (Rs 499, or 5% of the first Rs 10,000), plus commission on cash and refund corrections, from the next settlement or invoiced, on ADR-0031's ledger. Migration: store_order_commission_arithmetic (0154) requires commission to be rate times the whole order's taxable value, so it must change and the order must record the base; vendor.commission_rate_bp defaults to 0 and must become 500 for new sellers, with existing sellers decided by the owner. Concessions: per seller, a reason and an end date, audited. Operators' screen, the seller's statement and GST invoice. Failure paths: two orders crossing the line together, a refund across the line, a month with no sales, an unpaid charge. An unpaid charge (ADR-0032 rule 8): the shop leaves search and takes no new orders; orders already placed stay visible to buyer and seller and are fulfilled. Rs 499 is plus 18% GST."
     },
     {
       "id": "S4-PUB-35",
@@ -6258,6 +6258,29 @@
         "S4-PUB-32"
       ],
       "notes": "Owner 2026-11-04: 'manage correctly for xerox shop: one sided printing, colour printing, upload PDFs, specify pages, upload images and specify the size', and 'allow the shops to see the content after paying'. apps/market on the fixture behind MARKET_DEMO=1: several files in one job, PDF pages read with pdfjs-dist in the browser with thumbnails and a pages box, picture sizes with a preview and a blur warning, shops that cannot do a job shown as such, and print jobs paid online only, refused by the server. ADR-0032. The file reaching the shop is S4-MKT-08."
+    },
+    {
+      "id": "S4-MKT-10",
+      "slice": 4,
+      "area": "MKT",
+      "days": 2,
+      "title": "The buyer pays a platform fee: 1.5% to start, a dated setting, shown before paying and on the platform's leg",
+      "deps": [
+        "S4-MKT-06"
+      ],
+      "notes": "META-95, ADR-0032 rule 7. Owner 2026-11-04: the buyer pays it, not the vendor, and it can be changed from the vendor super admin panel. The order snapshots the rate and amount. It goes to the platform's linked account; the seller's leg is unaffected. On the cart, checkout, invoice and order pages, and in the storefront's fixture until the API is wired. Open with the owner and gating the build: every order or only print, the base, GST on top, refunds, and cash orders (proposed in the ADR). Failure paths: a rate changed between cart and payment, a refund, rounding on a small order."
+    },
+    {
+      "id": "S4-PLT-51",
+      "slice": 4,
+      "area": "PLT",
+      "days": 3,
+      "title": "The vendor super admin panel in the platform console: sellers, KYC, the pricing settings, concessions and who has not paid",
+      "deps": [
+        "S4-MKT-09",
+        "S4-MKT-10"
+      ],
+      "notes": "META-95. Owner 2026-11-04 named a 'vendor super admin panel'. The API has platform/vendors, for KYC, schools and bank changes, but no console screen was found for it. Here: the seller list as a paginated, filterable DataTable; KYC decisions and bank changes with their second approver; the dated settings (subscription, Rs 10,000 threshold, default commission, buyer's platform fee) with who changed what; per-seller concessions; sellers with an unpaid charge. Permission rows, not role checks. Audit on every mutation; cross-tenant zero rows; five states; screenshots."
     }
   ]
 }

@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 250 items, 576.25 engineer-days
+Weeks 15-22 - 252 items, 581.25 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -606,3 +606,5 @@ Weeks 15-22 - 250 items, 576.25 engineer-days
 | `S4-PUB-34` | PUB | 3 | The marketing site: apps/www on its own host, a home page and one page each for the ERP, Learn, Transport, Vendor and Careers | S4-PUB-27, S4-PUB-29 |
 | `S4-MKT-09` | MKT | 3.5 | What a seller pays: Rs 499 a month up to Rs 10,000 of sales, 5% on all of it above, with concessions | S4-MKT-07 |
 | `S4-PUB-35` | PUB | 1.5 | A print job says exactly what to print: the pages of a PDF, one side or both, colour, and a picture's size | S4-PUB-32 |
+| `S4-MKT-10` | MKT | 2 | The buyer pays a platform fee: 1.5% to start, a dated setting, shown before paying and on the platform's leg | S4-MKT-06 |
+| `S4-PLT-51` | PLT | 3 | The vendor super admin panel in the platform console: sellers, KYC, the pricing settings, concessions and who has not paid | S4-MKT-09, S4-MKT-10 |
