@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { withGst } from './orders.shared';
+import { cashOpen, haversineKm, isOpenNow, type LatLng } from './shop-place';
 import { skuDetails, type SkuDetail } from './sku-detail.shared';
 
 /**
@@ -15,9 +16,8 @@ import { skuDetails, type SkuDetail } from './sku-detail.shared';
  * Nothing here is made up to fill a page. A product nobody has rated has a
  * rating of 0 and no reviews, a seller has no on-time figure until orders can
  * give it one, and "best sellers" is empty until something has sold. The pages
- * read 0 as "not known" and draw nothing. A seller's place, hours and shop
- * services arrive with S4-MKT-07, so until then every seller delivers, and no
- * seller appears on a map or as open.
+ * read 0 as "not known" and draw nothing. A seller with no place set is on no
+ * map, shows no distance and cannot be collected from (S4-MKT-07).
  *
  * Facets and sorting are done here over the whole live list, capped at
  * LIVE_LIMIT. That is right for a catalogue this size and is the first thing
@@ -79,18 +79,43 @@ interface Row {
   categories: string[];
   state_name: string | null;
   vendor_created_at: Date;
+  shop_kind: string | null;
+  shop_address: string | null;
+  shop_area: string | null;
+  shop_city: string | null;
+  shop_pin: string | null;
+  shop_lat: string | null;
+  shop_lng: string | null;
+  opens_min: number;
+  closes_min: number;
+  closed_on: number | null;
+  offers_delivery: boolean;
+  offers_pickup: boolean;
+  offers_cod: boolean;
 }
+
+const PLACE_COLUMNS = `v.shop_kind, v.shop_address, v.shop_area, v.shop_city, v.shop_pin, v.shop_lat, v.shop_lng,
+         v.opens_min, v.closes_min, v.closed_on, v.offers_delivery, v.offers_pickup, v.offers_cod`;
 
 const LIVE_SQL = `
   SELECT s.id, s.sku_code, s.name, s.category, s.hsn, s.gst_rate_bp, s.unit_price_paise, s.description,
          s.specifications, s.stock, s.created_at, s.vendor_id,
          v.display_name, v.legal_name, v.gstin, v.categories, v.created_at AS vendor_created_at,
-         gst_state_name(v.state_code) AS state_name
+         gst_state_name(v.state_code) AS state_name, ${PLACE_COLUMNS}
     FROM vendor_sku s
     JOIN vendor v ON v.id = s.vendor_id
    WHERE v.kyc_state = 'approved' AND s.state = 'active'`;
 
-type SellerRow = Pick<Row, 'vendor_id' | 'display_name' | 'legal_name' | 'gstin' | 'categories' | 'state_name' | 'vendor_created_at'>;
+type PlaceKey = 'shop_kind' | 'shop_address' | 'shop_area' | 'shop_city' | 'shop_pin' | 'shop_lat' | 'shop_lng' | 'opens_min' | 'closes_min' | 'closed_on' | 'offers_delivery' | 'offers_pickup' | 'offers_cod';
+type SellerRow = Pick<Row, 'vendor_id' | 'display_name' | 'legal_name' | 'gstin' | 'categories' | 'state_name' | 'vendor_created_at' | PlaceKey>;
+
+const placeOf = (v: SellerRow): LatLng | null => (v.shop_lat === null || v.shop_lng === null ? null : { lat: Number(v.shop_lat), lng: Number(v.shop_lng) });
+const hoursOf = (v: SellerRow) => ({ opens: v.opens_min, closes: v.closes_min, closedOn: v.closed_on });
+/** One decimal of a kilometre: straight-line distance is no finer than that. */
+const kmFrom = (near: LatLng | null, v: SellerRow): number | null => {
+  const place = placeOf(v);
+  return near && place ? Math.round(haversineKm(near, place) * 10) / 10 : null;
+};
 
 function sellerKind(categories: string[]): string {
   const only = categories.length === 1 ? SELLER_KINDS[categories[0] as string] : undefined;
@@ -106,19 +131,20 @@ function initialsOf(name: string): string {
 const paletteOf = (id: string): number => parseInt(id.slice(-2), 16) % 6;
 
 function sellerRef(v: SellerRow) {
+  const place = placeOf(v);
   return {
     slug: slugOf(v.display_name, v.vendor_id),
     name: v.display_name,
-    kind: sellerKind(v.categories),
-    area: '',
-    city: '',
+    kind: v.shop_kind ?? sellerKind(v.categories),
+    area: v.shop_area ?? '',
+    city: v.shop_city ?? '',
     state: v.state_name ?? '',
-    pin: '',
-    address: '',
-    lat: 0,
-    lng: 0,
-    hours: { opens: 0, closes: 1440, closedOn: null },
-    services: { delivery: true, pickup: false, cod: false },
+    pin: v.shop_pin ?? '',
+    address: v.shop_address ?? '',
+    lat: place?.lat ?? 0,
+    lng: place?.lng ?? 0,
+    hours: hoursOf(v),
+    services: { delivery: v.offers_delivery, pickup: v.offers_pickup && place !== null, cod: v.offers_cod && cashOpen() },
     print: null,
     rating: 0,
     verified: true,
@@ -234,7 +260,15 @@ function sellerOf(v: SellerRow) {
   };
 }
 
+/** The buyer's nearest place to get this: its own seller, until shops can offer one product (S4-MKT-14). */
+function withNearest<T extends { nearest: unknown }>(summary: T, row: Row, near: LatLng | null): T {
+  const km = kmFrom(near, row);
+  if (km === null) return summary;
+  return { ...summary, nearest: { sellerSlug: slugOf(row.display_name, row.vendor_id), sellerName: row.display_name, area: row.shop_area ?? '', km, pricePaise: Number(row.unit_price_paise) } };
+}
+
 export interface MarketProductQuery {
+  within?: string | undefined;
   q?: string | undefined;
   category?: string | undefined;
   seller?: string | undefined;
@@ -266,7 +300,7 @@ export class MarketShopService {
     return skuDetails(client, pricing, (skuId, imageId) => `/p/${skuId}/${imageId}`);
   }
 
-  async products(query: MarketProductQuery) {
+  async products(query: MarketProductQuery, near: LatLng | null = null) {
     const emptyFacets = { category: [], seller: [], price: { min: 0, max: 0 } };
     return this.inPlatform(async (client) => {
       const all = await this.live(client);
@@ -281,9 +315,12 @@ export class MarketShopService {
       const inCategory = text.filter((r) => !category || r.category === category);
       const band = query.price ? BANDS[query.price] : undefined;
       const sellerId = query.seller ? idOfSlug(query.seller) : null;
+      const within = Number.parseFloat(query.within ?? '');
       const filtered = inCategory.filter((r) => {
         const rupees = withTotal(r) / 100;
+        const km = kmFrom(near, r);
         return (
+          (!(within > 0) || (km !== null && km <= within)) &&
           (!query.seller || r.vendor_id === sellerId) &&
           (!band || (rupees >= band[0] && rupees < band[1])) &&
           (query.stock !== '1' || totalStock(r, detail(r)) > 0) &&
@@ -293,6 +330,7 @@ export class MarketShopService {
       const sorted = [...filtered];
       if (query.sort === 'price-asc') sorted.sort((a, b) => Number(a.unit_price_paise) - Number(b.unit_price_paise));
       else if (query.sort === 'price-desc') sorted.sort((a, b) => Number(b.unit_price_paise) - Number(a.unit_price_paise));
+      else if (query.sort === 'nearest') sorted.sort((a, b) => (kmFrom(near, a) ?? Infinity) - (kmFrom(near, b) ?? Infinity));
       // Everything else is newest first: nothing here has sales, ratings or a list price to sort by yet.
 
       const pages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
@@ -306,7 +344,7 @@ export class MarketShopService {
       const sellerNames = new Map(inCategory.map((r) => [slugOf(r.display_name, r.vendor_id), r.display_name]));
       const totals = inCategory.map((r) => withTotal(r) / 100);
       return {
-        items: sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((r) => summaryOf(r, detail(r))),
+        items: sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((r) => withNearest(summaryOf(r, detail(r)), r, near)),
         total: sorted.length,
         page,
         pages,
@@ -354,27 +392,40 @@ export class MarketShopService {
   }
 
   /** Sellers as the shops page draws them. None has a place until S4-MKT-07, so the map has no pins. */
-  async sellers(query: { q?: string | undefined; kind?: string | undefined; open?: string | undefined; within?: string | undefined; page?: string | undefined }) {
+  async sellers(near: LatLng | null, query: { q?: string | undefined; kind?: string | undefined; open?: string | undefined; within?: string | undefined; page?: string | undefined }) {
     const PAGE = 12;
     return this.inPlatform(async (client) => {
       const { rows } = await client.query<SellerRow & { count: number }>(
         `SELECT v.id AS vendor_id, v.display_name, v.legal_name, v.gstin, v.categories, v.created_at AS vendor_created_at,
-                gst_state_name(v.state_code) AS state_name,
+                gst_state_name(v.state_code) AS state_name, ${PLACE_COLUMNS},
                 (SELECT count(*)::int FROM vendor_sku s WHERE s.vendor_id = v.id AND s.state = 'active') AS count
            FROM vendor v WHERE v.kyc_state = 'approved' ORDER BY v.display_name, v.id`,
       );
       const words = (query.q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-      // No seller is known to be within a distance, or open, until it has a place and hours.
-      const inScope = query.open === '1' || query.within ? [] : rows.filter((r) => words.every((w) => r.display_name.toLowerCase().includes(w)));
-      const filtered = inScope.filter((r) => !query.kind || sellerKind(r.categories) === query.kind);
+      const within = Number.parseFloat(query.within ?? '');
+      const now = Date.now();
+      // A seller with no place is not known to be within any distance, or open.
+      const inScope = rows
+        .filter((r) => words.every((w) => `${r.display_name} ${r.shop_area ?? ''} ${r.shop_city ?? ''} ${r.shop_pin ?? ''}`.toLowerCase().includes(w)))
+        .filter((r) => query.open !== '1' || (placeOf(r) !== null && isOpenNow(hoursOf(r), now)))
+        .filter((r) => {
+          if (!(within > 0)) return true;
+          const km = kmFrom(near, r);
+          return km !== null && km <= within;
+        });
+      const kindOf = (r: SellerRow): string => r.shop_kind ?? sellerKind(r.categories);
+      // Nearest first when there is a place to measure from; a seller with no place comes after.
+      const ordered = near ? [...inScope].sort((a, b) => (kmFrom(near, a) ?? Infinity) - (kmFrom(near, b) ?? Infinity)) : inScope;
+      const filtered = ordered.filter((r) => !query.kind || kindOf(r) === query.kind);
+      const card = (r: SellerRow & { count: number }) => ({ ...sellerOf(r), km: kmFrom(near, r), open: placeOf(r) !== null && isOpenNow(hoursOf(r), now), count: r.count });
       const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
       const asked = Number.parseInt(query.page ?? '1', 10);
       const page = Math.min(Number.isInteger(asked) && asked > 0 ? asked : 1, pages);
       const kinds = new Map<string, number>();
-      for (const r of inScope) kinds.set(sellerKind(r.categories), (kinds.get(sellerKind(r.categories)) ?? 0) + 1);
+      for (const r of inScope) kinds.set(kindOf(r), (kinds.get(kindOf(r)) ?? 0) + 1);
       return {
-        items: filtered.slice((page - 1) * PAGE, page * PAGE).map((r) => ({ ...sellerOf(r), km: null, open: false, count: r.count })),
-        pins: [],
+        items: filtered.slice((page - 1) * PAGE, page * PAGE).map(card),
+        pins: filtered.filter((r) => placeOf(r) !== null).map(card),
         total: filtered.length,
         page,
         pages,

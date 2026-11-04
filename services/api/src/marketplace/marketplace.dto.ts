@@ -11,6 +11,7 @@ import {
   IsDateString,
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -41,15 +42,18 @@ export type Category = (typeof CATEGORIES)[number];
 
 export const ORDER_STATUSES = [
   'pending_payment',
+  'placed',
   'paid',
   'accepted',
   'shipped',
   'delivered',
+  'ready_for_pickup',
+  'collected',
   'cancelled',
   'refunded',
 ] as const;
 
-export const ESCROW_STATES = ['awaiting_payment', 'held', 'released', 'settled', 'reversed'] as const;
+export const ESCROW_STATES = ['awaiting_payment', 'held', 'released', 'settled', 'reversed', 'cash'] as const;
 
 export const BANK_CHANGE_STATES = ['pending', 'approved', 'rejected', 'withdrawn', 'replaced', 'expired'] as const;
 export type BankChangeState = (typeof BANK_CHANGE_STATES)[number];
@@ -213,6 +217,7 @@ export class MarketFeeTerms {
   @ApiProperty({ description: 'Basis points of the goods with their GST, before delivery.' }) rateBp!: number;
   @ApiProperty({ description: 'GST on the fee, basis points.' }) gstRateBp!: number;
   @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'Null while the starting figure applies.' }) since!: string | null;
+  @ApiProperty({ description: 'Whether this deployment takes cash orders at all (ADR-0031).' }) cashOpen!: boolean;
 }
 
 export class MarketFeeChange {
@@ -419,6 +424,10 @@ export class VendorOrder {
   @ApiProperty({ format: 'uuid' }) schoolId!: string;
   @ApiProperty({ nullable: true }) schoolName!: string | null;
   @ApiProperty({ enum: ORDER_STATUSES }) status!: string;
+  @ApiProperty({ enum: ['delivery', 'pickup'] }) fulfilment!: string;
+  @ApiProperty({ description: 'Paid to the seller in hand: nothing is held for anyone.' }) cash!: boolean;
+  @ApiProperty({ nullable: true, format: 'date-time' }) readyAt!: string | null;
+  @ApiProperty({ nullable: true, format: 'date-time' }) collectedAt!: string | null;
   @ApiProperty({ type: ShipTo }) shipTo!: ShipTo;
   @ApiProperty({ enum: ['intra_state', 'inter_state'] }) supplyType!: string;
   @ApiProperty() placeOfSupplyStateCode!: string;
@@ -696,11 +705,112 @@ export class VendorSku {
 
 export class OrderMove {
   @ApiProperty({
-    enum: ['accepted', 'shipped', 'delivered'],
-    description: 'paid→accepted, accepted→shipped (dispatch), shipped→delivered. Anything else is refused.',
+    enum: ['accepted', 'shipped', 'delivered', 'ready_for_pickup', 'collected', 'cancelled'],
+    description: 'paid or placed→accepted, accepted→shipped→delivered, accepted→ready_for_pickup→collected. A cash order can be cancelled until it is handed over. Anything else is refused.',
   })
-  @IsIn(['accepted', 'shipped', 'delivered'])
-  to!: 'accepted' | 'shipped' | 'delivered';
+  @IsIn(['accepted', 'shipped', 'delivered', 'ready_for_pickup', 'collected', 'cancelled'])
+  to!: 'accepted' | 'shipped' | 'delivered' | 'ready_for_pickup' | 'collected' | 'cancelled';
+
+  @ApiPropertyOptional({ description: 'What the buyer shows at the counter. Needed to mark an order collected.', maxLength: 6 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  code?: string;
+
+  @ApiPropertyOptional({ description: 'Why a cash order is called off.', maxLength: 300 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  reason?: string;
+}
+
+const SHOP_KINDS = ['maker', 'xerox', 'stationery', 'uniforms', 'books', 'sports'] as const;
+
+/** A seller's place, hours and services, as it reads them (S4-MKT-07). Null until it has set a place. */
+export class VendorShop {
+  @ApiProperty({ type: String, nullable: true, enum: SHOP_KINDS }) kind!: string | null;
+  @ApiProperty({ type: String, nullable: true }) address!: string | null;
+  @ApiProperty({ type: String, nullable: true }) area!: string | null;
+  @ApiProperty({ type: String, nullable: true }) city!: string | null;
+  @ApiProperty({ type: String, nullable: true }) pin!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) lat!: number | null;
+  @ApiProperty({ type: Number, nullable: true }) lng!: number | null;
+  @ApiProperty({ description: 'Minutes after midnight, IST.' }) opensMin!: number;
+  @ApiProperty({ description: 'Minutes after midnight, IST.' }) closesMin!: number;
+  @ApiProperty({ type: Number, nullable: true, description: 'A day of the week, Sunday 0.' }) closedOn!: number | null;
+  @ApiProperty() readyMinutes!: number;
+  @ApiProperty() offersDelivery!: boolean;
+  @ApiProperty() offersPickup!: boolean;
+  @ApiProperty() offersCod!: boolean;
+}
+
+export class VendorShopInput {
+  @ApiProperty({ enum: SHOP_KINDS })
+  @IsIn(SHOP_KINDS)
+  kind!: string;
+
+  @ApiProperty({ maxLength: 200 })
+  @IsString()
+  @MinLength(5)
+  @MaxLength(200)
+  address!: string;
+
+  @ApiProperty({ maxLength: 80 })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  area!: string;
+
+  @ApiProperty({ maxLength: 80 })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  city!: string;
+
+  @ApiProperty({ example: '560066' })
+  @Matches(/^[1-9][0-9]{5}$/)
+  pin!: string;
+
+  @ApiProperty({ minimum: 6, maximum: 38 })
+  @IsNumber()
+  @Min(6)
+  @Max(38)
+  lat!: number;
+
+  @ApiProperty({ minimum: 68, maximum: 98 })
+  @IsNumber()
+  @Min(68)
+  @Max(98)
+  lng!: number;
+
+  @ApiProperty({ minimum: 0, maximum: 1439 })
+  @IsInt()
+  @Min(0)
+  @Max(1439)
+  opensMin!: number;
+
+  @ApiProperty({ minimum: 1, maximum: 1440 })
+  @IsInt()
+  @Min(1)
+  @Max(1440)
+  closesMin!: number;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: 6 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(6)
+  closedOn?: number | null;
+
+  @ApiProperty({ minimum: 5, maximum: 10080 })
+  @IsInt()
+  @Min(5)
+  @Max(10080)
+  readyMinutes!: number;
+
+  @ApiProperty() @IsBoolean() offersDelivery!: boolean;
+  @ApiProperty() @IsBoolean() offersPickup!: boolean;
+  @ApiProperty() @IsBoolean() offersCod!: boolean;
 }
 
 export class ProposeBankChange {

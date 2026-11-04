@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import type { MarketFeeChange, MarketFeeTerms, SetMarketFee } from './marketplace.dto';
+import { cashOpen } from './shop-place';
 
 /**
  * The buyer's platform fee (S4-MKT-10, ADR-0032 rule 7). The buyer pays it, not
@@ -45,7 +46,7 @@ export class MarketFeeService {
     const platformId = await this.db.platformTenantId();
     if (!platformId) throw new ServiceUnavailableException('The marketplace is not set up.');
     const terms = await this.db.withTenant(platformId, feeInForce);
-    return { rateBp: terms.rateBp, gstRateBp: terms.gstRateBp, since: terms.since?.toISOString() ?? null };
+    return { rateBp: terms.rateBp, gstRateBp: terms.gstRateBp, since: terms.since?.toISOString() ?? null, cashOpen: cashOpen() };
   }
 
   /** Every change, newest first, with who made it and why. */

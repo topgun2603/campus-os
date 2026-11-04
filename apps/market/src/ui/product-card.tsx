@@ -49,6 +49,7 @@ function AddButton({ product, href, fromShop }: { product: ProductSummary; href:
             name: product.name,
             image: product.images[0] ?? { src: '', alt: '' },
             sellerSlug: product.seller.slug,
+            canCollect: product.seller.services.pickup,
             sellerName: product.seller.name,
             tiers: quick.tiers,
             gstRateBp: product.gstRateBp,

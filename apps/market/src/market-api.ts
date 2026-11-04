@@ -418,7 +418,7 @@ export async function getFeeTerms(opts: ApiOptions = {}): Promise<FeeTerms | nul
     const r = await fetch(`${apiBase()}/v1/market/fee`, { next: { revalidate: 60 } } as RequestInit);
     if (!r.ok) return null;
     const body = (await r.json()) as Partial<FeeTerms>;
-    return Number.isInteger(body.rateBp) && Number.isInteger(body.gstRateBp) ? { rateBp: body.rateBp as number, gstRateBp: body.gstRateBp as number } : null;
+    return Number.isInteger(body.rateBp) && Number.isInteger(body.gstRateBp) ? { rateBp: body.rateBp as number, gstRateBp: body.gstRateBp as number, cashOpen: body.cashOpen === true } : null;
   } catch {
     return null;
   }
@@ -440,10 +440,12 @@ export async function read<T>(path: string, opts: ApiOptions = {}, bearer?: stri
   try {
     const headers: Record<string, string> = { accept: 'application/json' };
     if (bearer) headers['authorization'] = `Bearer ${bearer}`;
+    // A header, so that where a buyer is goes into no URL and no log (ADR-0031), and never cached across buyers.
+    if (opts.near) headers['x-buyer-near'] = `${opts.near.lat},${opts.near.lng}`;
     response = await doFetch(`${opts.baseUrl ?? apiBase()}${path}`, {
       headers,
       signal: AbortSignal.timeout(opts.timeoutMs ?? 6000),
-      ...(bearer ? { cache: 'no-store' as const } : { next: { revalidate: opts.revalidate ?? 60 } }),
+      ...(bearer || opts.near ? { cache: 'no-store' as const } : { next: { revalidate: opts.revalidate ?? 60 } }),
     });
   } catch {
     return { kind: 'error', reason: 'unreachable' };

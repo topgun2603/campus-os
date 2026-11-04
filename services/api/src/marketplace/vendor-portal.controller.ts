@@ -56,6 +56,8 @@ import {
   VendorKycMove,
   VendorOrder,
   VendorPayouts,
+  VendorShop,
+  VendorShopInput,
   VendorSku,
 } from './marketplace.dto';
 import { SkuDetailService } from './sku-detail.service';
@@ -108,9 +110,9 @@ export class VendorPortalController {
   @RequirePlatformPermission({ module: VENDOR_PORTAL_MODULE, level: 'W' })
   @ApiOperation({
     operationId: 'moveVendorOrder',
-    summary: 'Accept, dispatch or deliver one of the caller’s vendor’s orders',
+    summary: 'Accept, dispatch, deliver, hand over or call off one of the caller’s vendor’s orders',
     description:
-      'paid→accepted, accepted→shipped, shipped→delivered. A suspended vendor accepts nothing new. ' +
+      'paid or placed→accepted, accepted→shipped→delivered, accepted→ready_for_pickup→collected (with the code the buyer shows). A cash order can be cancelled with a reason until it is handed over. A suspended vendor accepts nothing new. ' +
       'The vendor’s leg stays on hold until the order ships (ADR-0022). Audited in the school’s own trail.',
   })
   @ApiOkResponse({ type: VendorOrder })
@@ -119,6 +121,25 @@ export class VendorPortalController {
   @ApiConflictResponse({ description: 'Not the next move from where the order is, or a suspended vendor accepting.' })
   moveOrder(@Param('id', ParseUUIDPipe) id: string, @Body() body: OrderMove): Promise<VendorOrder> {
     return this.portal.moveOrder(id, body);
+  }
+
+  @Get('shop')
+  @RequirePlatformPermission({ module: VENDOR_PORTAL_MODULE, level: 'R' })
+  @ApiOperation({ operationId: 'getVendorShop', summary: 'This seller’s place, hours and services' })
+  @ApiOkResponse({ type: VendorShop })
+  @ApiForbiddenResponse({ description: NOT_A_VENDOR })
+  shop(): Promise<VendorShop> {
+    return this.portal.shop();
+  }
+
+  @Put('shop')
+  @RequirePlatformPermission({ module: VENDOR_PORTAL_MODULE, level: 'W' })
+  @ApiOperation({ operationId: 'setVendorShop', summary: 'Set this seller’s place, hours and services', description: 'Orders already placed keep the place they named.' })
+  @ApiOkResponse({ type: VendorShop })
+  @ApiForbiddenResponse({ description: NOT_A_VENDOR })
+  @ApiUnprocessableEntityResponse({ description: 'Hours that do not make sense.' })
+  setShop(@Body() body: VendorShopInput): Promise<VendorShop> {
+    return this.portal.setShop(body);
   }
 
   // ------------------------------------------------------------------- KYC

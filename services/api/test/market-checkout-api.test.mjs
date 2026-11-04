@@ -330,7 +330,7 @@ test('what is refused names its field', async () => {
     [{ lines: [] }, 'lines'],
     [{ payment: 'cod' }, 'payment'],
     [{ payment: 'escrow-neft' }, 'payment'],
-    [{ methods: { someone: 'pickup' } }, 'lines'],
+    [{ methods: { someone: 'teleport' } }, 'lines'],
     [{ lines: [{ ...line(id.book, 1), print: { pages: 3 } }] }, 'lines'],
     [{ lines: [line(id.book, 0)] }, 'lines'],
     [{ lines: [line(id.book, 1), line(id.book, 1)] }, 'lines'],
@@ -646,4 +646,252 @@ test('the database refuses a fee that does not add up, and a placed fee cannot c
   } finally {
     await owner.query('ROLLBACK');
   }
+});
+
+// --------------------------------------- shops, collecting and cash (S4-MKT-07, ADR-0031)
+
+const SHOP = { kind: 'uniforms', address: '12, ITPL Main Road', area: 'Whitefield', city: 'Bengaluru', pin: '560066', lat: 12.9698, lng: 77.75, opensMin: 0, closesMin: 1440, closedOn: null, readyMinutes: 45, offersDelivery: true, offersPickup: true, offersCod: true };
+const NEAR = { 'x-buyer-near': '12.978,77.64' }; // Indiranagar, about 12 km.
+const openRead = async (path, headers = {}) => (await fetch(`${base}/v1/${path}`, { headers })).json();
+const threadlineSlug = () => `threadline-${id.threadline}`;
+const sarvodayaSlug = () => `sarvodaya-${id.sarvodaya}`;
+const move = (orderId, body) => call('seller', 'POST', `vendor/orders/${orderId}/status`, body);
+
+test('a seller sets its own place, hours and services; nobody else can, and silly ones are refused', async () => {
+  assert.equal((await call('principal', 'PUT', 'vendor/shop', SHOP)).status, 403);
+  assert.equal((await call(null, 'PUT', 'vendor/shop', SHOP)).status, 401);
+  const before = await call('seller', 'GET', 'vendor/shop');
+  assert.equal(before.status, 200, before.text);
+  assert.equal(before.body.lat, null);
+  assert.equal((await openRead('market/sellers')).pins.length, 0, 'no place, no pin');
+
+  assert.equal((await call('seller', 'PUT', 'vendor/shop', { ...SHOP, lat: 51.5 })).status, 400, 'not in India');
+  assert.equal((await call('seller', 'PUT', 'vendor/shop', { ...SHOP, pin: '012345' })).status, 400);
+  assert.equal((await call('seller', 'PUT', 'vendor/shop', { ...SHOP, kind: 'casino' })).status, 400);
+  const backwards = await call('seller', 'PUT', 'vendor/shop', { ...SHOP, opensMin: 600, closesMin: 500 });
+  assert.equal(backwards.status, 422);
+  assert.equal(backwards.body.field, 'closesMin');
+
+  const set = await call('seller', 'PUT', 'vendor/shop', SHOP);
+  assert.equal(set.status, 200, set.text);
+  assert.equal(set.body.lat, 12.9698);
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'vendor.shop_changed' AND entity_id = $1", [id.threadline]), 1);
+});
+
+test('nearby: km only from a place sent in a header, nearest first; no place means no distance', async () => {
+  const blind = await openRead('market/sellers');
+  const shop = blind.items.find((s) => s.slug.endsWith(id.threadline));
+  assert.equal(shop.km, null);
+  assert.equal(shop.kind, 'uniforms');
+  assert.equal(shop.services.pickup, true);
+  assert.equal(shop.services.cod, false, 'cash is off until a deployment turns it on');
+  assert.equal(blind.items.find((s) => s.slug.endsWith(id.sarvodaya)).services.pickup, false, 'nowhere to collect from');
+  assert.equal(blind.pins.length, 1);
+
+  const near = await openRead('market/sellers', NEAR);
+  assert.equal(near.items[0].slug.endsWith(id.threadline), true);
+  assert.ok(near.items[0].km > 10 && near.items[0].km < 14, `km ${near.items[0].km}`);
+  assert.equal(near.items[1].km, null, 'a seller with no place comes after');
+  assert.equal(near.items[0].open, true);
+
+  assert.equal((await openRead('market/sellers?within=5', NEAR)).total, 0);
+  assert.equal((await openRead('market/sellers?within=25', NEAR)).total, 1);
+  assert.equal((await openRead('market/sellers?within=25')).total, 0, 'a radius with no place finds nothing rather than guessing');
+  assert.equal((await openRead('market/sellers?within=25', { 'x-buyer-near': 'nonsense' })).total, 0);
+  assert.equal((await openRead('market/sellers?within=25', { 'x-buyer-near': '51.5,-0.1' })).total, 0, 'not in India is no place');
+  assert.equal((await openRead('market/sellers?open=1')).total, 1, 'a seller with no hours set is not called open');
+
+  const products = await openRead('market/products?within=25', NEAR);
+  assert.ok(products.items.length > 0);
+  assert.ok(products.items.every((p) => p.nearest && p.nearest.km <= 25 && p.seller.slug.endsWith(id.threadline)));
+  assert.equal((await openRead('market/products?within=25')).items.length, 0);
+});
+
+test('collecting: a code for the buyer that no vendor route returns, and only the right code hands it over', async () => {
+  const refused = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)], { methods: { [sarvodayaSlug()]: 'pickup' } }));
+  assert.equal(refused.status, 422);
+  assert.equal(refused.body.field, 'lines');
+  assert.match(refused.body.message, /does not offer collection/);
+
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { methods: { [threadlineSlug()]: 'pickup' } }));
+  assert.equal(placed.status, 201, placed.text);
+  const part = placed.body.parts[0];
+  assert.equal(part.fulfilment, 'pickup');
+  assert.match(part.pickup.code, /^[0-9]{6}$/);
+  assert.equal(part.pickup.city, 'Bengaluru');
+  assert.equal(part.pickup.readyMinutes, 45);
+  const code = part.pickup.code;
+
+  const pay = await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {});
+  assert.equal(await signed(captured(pay.body.orderId, placed.body.totalPaise)), 200);
+
+  const seen = await call('seller', 'GET', `vendor/orders/${part.id}`);
+  assert.equal(seen.status, 200, seen.text);
+  assert.equal(seen.body.fulfilment, 'pickup');
+  assert.equal(seen.text.includes(code), false, 'the shop must ask the buyer for it');
+
+  assert.equal((await move(part.id, { to: 'ready_for_pickup' })).status, 409, 'not before it is accepted');
+  assert.equal((await move(part.id, { to: 'accepted' })).status, 200);
+  assert.equal((await move(part.id, { to: 'shipped' })).status, 409, 'an order to be collected is not shipped');
+  assert.equal((await move(part.id, { to: 'cancelled', reason: 'No' })).status, 409, 'an order paid online is refunded, not cancelled');
+  assert.equal((await move(part.id, { to: 'ready_for_pickup' })).status, 200);
+
+  const wrong = code === '000000' ? '111111' : '000000';
+  const holds = gateway.patches.length;
+  assert.equal((await move(part.id, { to: 'collected' })).status, 422, 'no code at all');
+  const miss = await move(part.id, { to: 'collected', code: wrong });
+  assert.equal(miss.status, 422);
+  assert.equal(miss.body.field, 'code');
+  assert.equal(gateway.patches.length, holds, 'a wrong code releases nothing');
+  for (let i = 0; i < 3; i += 1) await move(part.id, { to: 'collected', code: wrong });
+  const locked = await move(part.id, { to: 'collected', code });
+  assert.equal(locked.status, 409, 'locked, even for the right code');
+  assert.match(locked.body.message, /Too many wrong codes/);
+  const logged = await owner.query("SELECT to_jsonb(a) AS row FROM audit_event a WHERE entity_id = $1 AND action LIKE 'store_order.pickup%'", [part.id]);
+  assert.ok(logged.rows.length >= 5);
+  assert.equal(JSON.stringify(logged.rows).includes(code), false, 'no code in the audit');
+
+  await owner.query('UPDATE store_order SET pickup_locked_until = NULL WHERE id = $1', [part.id]);
+  const handed = await move(part.id, { to: 'collected', code });
+  assert.equal(handed.status, 200, handed.text);
+  assert.equal(handed.body.status, 'collected');
+  assert.equal(handed.body.escrowState, 'released', 'collecting releases the hold, as shipping does');
+  assert.equal(gateway.patches.length, holds + 1);
+  assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.parts[0].status, 'collected');
+  assert.equal((await move(part.id, { to: 'collected', code })).status, 409, 'once');
+});
+
+test('an order keeps the place it named when the shop moves, and a seller can switch collection off', async () => {
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { methods: { [threadlineSlug()]: 'pickup' } }));
+  assert.equal((await call('seller', 'PUT', 'vendor/shop', { ...SHOP, city: 'Mysuru', offersPickup: false })).status, 200);
+  assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.parts[0].pickup.city, 'Bengaluru');
+  const off = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { methods: { [threadlineSlug()]: 'pickup' } }));
+  assert.equal(off.status, 422);
+  assert.equal((await openRead('market/sellers')).items.find((s) => s.slug.endsWith(id.threadline)).services.pickup, false);
+  assert.equal((await call('seller', 'PUT', 'vendor/shop', { ...SHOP, offersDelivery: false })).status, 200);
+  const noDelivery = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)]));
+  assert.equal(noDelivery.status, 422);
+  assert.match(noDelivery.body.message, /does not deliver/);
+  assert.equal((await call('seller', 'PUT', 'vendor/shop', SHOP)).status, 200);
+});
+
+test('cash is refused until a deployment opens it', async () => {
+  delete process.env.MARKET_CASH_ENABLED;
+  const stock = await stockOf(id.blazer);
+  const r = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod' }));
+  assert.equal(r.status, 422);
+  assert.equal(r.body.field, 'payment');
+  assert.equal(await stockOf(id.blazer), stock);
+  assert.equal((await openRead('market/fee')).cashOpen, false);
+});
+
+test('cash: nothing goes to the gateway, and what the platform is owed appears when it is handed over', async () => {
+  process.env.MARKET_CASH_ENABLED = '1';
+  assert.equal((await openRead('market/fee')).cashOpen, true);
+  const orders = gateway.orders.length;
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod' }));
+  assert.equal(placed.status, 201, placed.text);
+  const part = placed.body.parts[0];
+  assert.equal(placed.body.status, 'placed');
+  assert.equal(part.status, 'placed');
+  assert.equal(part.cash, true);
+  assert.equal(part.escrowState, 'cash', 'no page may say the money is held');
+  assert.equal(part.feePaise, 5250);
+  assert.equal((await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {})).status, 409, 'nothing to pay online');
+  assert.equal(gateway.orders.length, orders);
+
+  const owed = () => owner.query('SELECT commission_paise, commission_gst_paise, fee_paise, fee_gst_paise, total_paise FROM vendor_payable WHERE store_order_id = $1', [part.id]);
+  assert.equal((await move(part.id, { to: 'accepted' })).status, 200);
+  assert.equal((await move(part.id, { to: 'shipped' })).status, 200);
+  assert.equal((await owed()).rows.length, 0, 'nothing is owed until it is handed over');
+  const done = await move(part.id, { to: 'delivered' });
+  assert.equal(done.status, 200, done.text);
+  assert.equal(done.body.escrowState, 'cash');
+  const row = (await owed()).rows[0];
+  assert.equal(Number(row.commission_paise), 7000);
+  assert.equal(Number(row.commission_gst_paise), 1260);
+  assert.equal(Number(row.fee_paise), 5250);
+  assert.equal(Number(row.fee_gst_paise), 945);
+  assert.equal(Number(row.total_paise), 14455);
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'vendor_payable.recorded'"), 1);
+  assert.equal(gateway.patches.filter((p) => p.url.includes(part.id)).length, 0, 'no hold to lift');
+  assert.equal((await move(part.id, { to: 'cancelled', reason: 'Too late' })).status, 409);
+});
+
+test('cash and collected: the same code, and the same record of what is owed', async () => {
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod', methods: { [threadlineSlug()]: 'pickup' } }));
+  assert.equal(placed.status, 201, placed.text);
+  const part = placed.body.parts[0];
+  await move(part.id, { to: 'accepted' });
+  await move(part.id, { to: 'ready_for_pickup' });
+  assert.equal((await move(part.id, { to: 'collected', code: part.pickup.code })).status, 200);
+  assert.equal(await count('SELECT count(*) FROM vendor_payable WHERE store_order_id = $1', [part.id]), 1);
+});
+
+test('refused at the door: a reason, the stock back, nothing owed, and the checkout closes with its last part', async () => {
+  const stock = await stockOf(id.blazer);
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 2)], { payment: 'cod' }));
+  const part = placed.body.parts[0];
+  assert.equal(await stockOf(id.blazer), stock - 2);
+  await move(part.id, { to: 'accepted' });
+  assert.equal((await call('principal', 'POST', `market/orders/${placed.body.id}/cancel`, {})).status, 409, 'once a seller has taken it on, ask the seller');
+  await move(part.id, { to: 'shipped' });
+  const noReason = await move(part.id, { to: 'cancelled' });
+  assert.equal(noReason.status, 422);
+  assert.equal(noReason.body.field, 'reason');
+  assert.equal(await stockOf(id.blazer), stock - 2);
+  const off = await move(part.id, { to: 'cancelled', reason: 'Refused at the door' });
+  assert.equal(off.status, 200, off.text);
+  assert.equal(await stockOf(id.blazer), stock);
+  assert.equal(await count('SELECT count(*) FROM vendor_payable WHERE store_order_id = $1', [part.id]), 0);
+  assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.status, 'cancelled');
+});
+
+test('a buyer can call off a cash order until a seller takes it on', async () => {
+  const stock = await stockOf(id.book);
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)], { payment: 'cod' }));
+  const r = await call('principal', 'POST', `market/orders/${placed.body.id}/cancel`, {});
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.body.status, 'cancelled');
+  assert.equal(await stockOf(id.book), stock);
+});
+
+test('cash stops at the ceiling with the fee in it, and a seller can stop taking it', async () => {
+  id.big = await sku(id.sarvodaya, 'BIG', 'Big thing', 4760000, 10);
+  // ₹49,980 of goods is under ₹50,000. With the fee, it is not.
+  const over = await call('principal', 'POST', 'market/orders', order([line(id.big, 1)], { payment: 'cod' }));
+  assert.equal(over.status, 422);
+  assert.equal(over.body.field, 'payment');
+  assert.match(over.body.message, /including the platform fee/);
+  assert.equal(await stockOf(id.big), 10);
+  assert.equal((await call('principal', 'POST', 'market/orders', order([line(id.big, 1)]))).status, 201, 'paid online is fine');
+  assert.equal((await call('seller', 'PUT', 'vendor/shop', { ...SHOP, offersCod: false })).status, 200);
+  const off = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod' }));
+  assert.equal(off.status, 422);
+  assert.match(off.body.message, /does not take cash/);
+  assert.equal((await call('seller', 'PUT', 'vendor/shop', SHOP)).status, 200);
+});
+
+test('another school reads none of it, and another seller cannot move it', async () => {
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod', methods: { [threadlineSlug()]: 'pickup' } }));
+  const r = await call('other', 'GET', `market/orders/${placed.body.id}`);
+  assert.equal(r.status, 404);
+  assert.equal(r.text.includes(placed.body.parts[0].pickup.code), false);
+  assert.equal((await call('principal', 'POST', `vendor/orders/${placed.body.parts[0].id}/status`, { to: 'accepted' })).status, 403);
+  const book = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  assert.equal((await move(book.body.parts[0].id, { to: 'accepted' })).status, 404, 'another vendor’s order is not found');
+});
+
+test('pure place arithmetic', async () => {
+  const { haversineKm, parseNear, isOpenNow } = await import('../dist/marketplace/shop-place.js');
+  assert.ok(Math.abs(haversineKm({ lat: 12.9698, lng: 77.75 }, { lat: 13.0827, lng: 80.2707 }) - 273) < 5, 'Bengaluru to Chennai');
+  assert.equal(haversineKm({ lat: 12, lng: 77 }, { lat: 12, lng: 77 }), 0);
+  assert.deepEqual(parseNear('12.97123,77.75456'), { lat: 12.971, lng: 77.755 }, 'about 100 metres');
+  for (const bad of [undefined, '', 'x', '12.9', '91,200', '12.9;77.7', '1e1,77']) assert.equal(parseNear(bad), null, String(bad));
+  const hours = { opens: 540, closes: 1200, closedOn: 0 };
+  const at = (iso) => Date.parse(iso);
+  assert.equal(isOpenNow(hours, at('2026-11-04T04:00:00Z')), true, 'Wednesday 9:30 in India');
+  assert.equal(isOpenNow(hours, at('2026-11-04T03:00:00Z')), false, 'before it opens');
+  assert.equal(isOpenNow(hours, at('2026-11-04T14:30:00Z')), false, 'exactly at closing');
+  assert.equal(isOpenNow(hours, at('2026-11-08T06:00:00Z')), false, 'closed Sundays');
 });

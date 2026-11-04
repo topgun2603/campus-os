@@ -148,6 +148,8 @@ export interface CartLine extends Priced {
   sellerName: string;
   /** Sold by a shop rather than the maker: the same notebook from two shops is two lines. */
   fromShop?: boolean | undefined;
+  /** False for a seller with no shop to collect from, or one that has switched collection off. */
+  canCollect?: boolean | undefined;
   /** "Whitefield, 1.2 km", when the shop is near the buyer. */
   sellerNote?: string | undefined;
   /** A print job's options and its file's name. */
@@ -201,10 +203,12 @@ export const DELIVERY = { freeFromPaise: 99_900, taxablePaise: 12_627, gstRateBp
 export interface FeeTerms {
   rateBp: number;
   gstRateBp: number;
+  /** Whether cash orders are taken at all: off until the CA has answered (ADR-0031). */
+  cashOpen?: boolean | undefined;
 }
 
 /** The sample site's fee, the owner's starting figure. */
-export const DEMO_FEE: FeeTerms = { rateBp: 500, gstRateBp: 1800 };
+export const DEMO_FEE: FeeTerms = { rateBp: 500, gstRateBp: 1800, cashOpen: true };
 
 /** On a seller's goods with their GST, before delivery: the fee floored, its GST half up, as the API and database do. */
 export function feeOf(goodsPaise: number, terms: FeeTerms | null): { feePaise: number; feeGstPaise: number } {

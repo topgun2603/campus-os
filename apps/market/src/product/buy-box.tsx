@@ -65,6 +65,7 @@ export function BuyBox({ product, buyerKind, defaultPin, now, location, initialS
         name: product.name,
         image: product.images[0] ?? { src: '', alt: '' },
         sellerSlug: offer.seller.slug,
+        canCollect: offer.seller.services.pickup,
         sellerName: offer.seller.name,
         fromShop,
         sellerNote: offer.km !== null ? `${offer.seller.area}, ${formatKm(offer.km)}` : offer.seller.area,
