@@ -80,7 +80,7 @@ export function PayoutsView({ data }: { data: PayoutsData }) {
         </div>
       ),
     },
-    { id: 'school', header: 'School', cell: ({ row }) => <span className="text-ink">{row.original.schoolName ?? 'A school'}</span> },
+    { id: 'school', header: 'School', cell: ({ row }) => <span className="text-ink">{row.original.schoolName ?? 'A local buyer'}</span> },
     { id: 'total', header: 'Order total', className: 'text-right', cell: ({ row }) => <span className="tabular text-muted-foreground">{rupees(row.original.totalPaise)}</span> },
     { id: 'fee', header: 'Commission + GST', className: 'text-right', cell: ({ row }) => <span className="tabular text-muted-foreground">- {rupees(row.original.platformLegPaise)}</span> },
     { id: 'share', header: 'Your share', className: 'text-right', enableHiding: false, cell: ({ row }) => <span className="font-semibold tabular text-ink">{rupees(row.original.vendorLegPaise)}</span> },
@@ -139,7 +139,7 @@ export function PayoutsView({ data }: { data: PayoutsData }) {
                 return (
                   <div key={s.schoolId} className="rounded-[16px] border p-4" data-school={s.schoolId}>
                     <div className="flex items-center justify-between gap-3">
-                      <p className="truncate font-semibold text-ink">{s.schoolName ?? 'A school'}</p>
+                      <p className="truncate font-semibold text-ink">{s.schoolName ?? 'A local buyer'}</p>
                       <p className="font-semibold text-ink tabular">{rupees(sum)}</p>
                     </div>
                     <div className="mt-3 flex h-2 gap-[2px] overflow-hidden rounded-full bg-muted">
@@ -181,7 +181,7 @@ export function PayoutsView({ data }: { data: PayoutsData }) {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-semibold text-ink">{orderRef(o.id)}</p>
-                <p className="truncate text-[13px] text-muted-foreground">{o.schoolName ?? 'A school'}</p>
+                <p className="truncate text-[13px] text-muted-foreground">{o.schoolName ?? 'A local buyer'}</p>
               </div>
               <div className="text-right">
                 <p className="font-semibold tabular text-ink">{rupees(o.vendorLegPaise)}</p>

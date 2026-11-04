@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Buyer, ParentBuyer, SchoolBuyer, ShopperBuyer } from '../market-api.ts';
 import { useCart } from '../cart-store.tsx';
 import { COD_LIMIT_PAISE, PRINT_ONLINE_ONLY, cashAllowed, feeLabel, formatINR, type CartTotals, type FeeTerms, LIVE_ORDERS } from '../cart.ts';
-import { GSTIN_RE, PHONE_RE, PO_RE, type FieldErrors } from '../checkout.ts';
+import { GST_STATES, GSTIN_RE, PHONE_RE, PO_RE, type FieldErrors } from '../checkout.ts';
 import { PIN_RE } from '../delivery.ts';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
@@ -221,6 +221,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
     address: '',
     pincode: '',
     parentPayment: 'cod' as 'upi' | 'card' | 'netbanking' | 'cod',
+    state: '',
   }));
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -283,7 +284,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
     const body = school
       ? { campusId: form.campusId, contactName: form.contactName, contactPhone: form.contactPhone, poNumber: form.poNumber, gstin: form.gstin.toUpperCase(), notes: form.notes, payment: schoolPay, asQuote: quote, methods, lines, idempotencyKey: key }
       : shopper
-        ? { contactName: form.contactName, contactPhone: form.contactPhone, address: form.address, pincode: form.pincode, payment: parentPay, methods, lines, idempotencyKey: key }
+        ? { contactName: form.contactName, contactPhone: form.contactPhone, address: form.address, pincode: form.pincode, state: form.state, payment: parentPay, methods, lines, idempotencyKey: key }
         : { childId: form.childId, deliverTo: form.deliverTo, contactName: form.contactName, contactPhone: form.contactPhone, address: form.address, pincode: form.pincode, payment: parentPay, methods, lines, idempotencyKey: key };
     let status = 0;
     let data: Record<string, unknown> = {};
@@ -306,7 +307,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
     else if (status === 422 && data['fields']) {
       const f = data['fields'] as FieldErrors;
       setErrors(f);
-      setStep(f['contactName'] || f['contactPhone'] || f['campusId'] || f['address'] || f['pincode'] || f['childId'] ? 0 : f['poNumber'] || f['gstin'] || f['payment'] ? 1 : 2);
+      setStep(f['contactName'] || f['contactPhone'] || f['campusId'] || f['address'] || f['pincode'] || f['state'] || f['childId'] ? 0 : f['poNumber'] || f['gstin'] || f['payment'] ? 1 : 2);
       setProblem(f['fee'] ?? f['lines'] ?? 'Some details need another look.');
     } else if (status === 409) setProblem('One item has sold out since you added it. Lower the quantity or remove it, and try again.');
     else if (status === 409 && typeof data['message'] === 'string') setProblem(data['message']);
@@ -372,9 +373,19 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
           {step === 0 && shopper ? (
             <div className="space-y-6">
               <Appear show={homeDelivery} id="shopper-home">
-                <div className="grid gap-4 pb-1 sm:grid-cols-[1fr_160px]">
+                <div className="grid gap-4 pb-1 sm:grid-cols-[1fr_200px_140px]">
                   <Field id="address" label="Delivery address" error={errors['address']}>
                     <input id="address" className={input} value={form.address} onChange={(e) => set('address', e.target.value)} aria-invalid={Boolean(errors['address'])} autoComplete="street-address" placeholder="Flat, building, street, area, city" />
+                  </Field>
+                  <Field id="deliveryState" label="State" error={errors['state']}>
+                    <select id="deliveryState" className={input} value={form.state} onChange={(e) => set('state', e.target.value)} aria-invalid={Boolean(errors['state'])}>
+                      <option value="">Choose</option>
+                      {GST_STATES.map(([code, name]) => (
+                        <option key={code} value={code}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
                   </Field>
                   <Field id="pincode" label="PIN code" error={errors['pincode']}>
                     <input id="pincode" className={input} value={form.pincode} onChange={(e) => set('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))} aria-invalid={Boolean(errors['pincode'])} inputMode="numeric" autoComplete="postal-code" />
@@ -473,7 +484,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
                     <Choice on={payingCash} onClick={() => set('schoolPayment', 'cod')} disabled={!canCash} icon={Banknote} title="Cash on delivery, or at the shop" sub={canCash ? 'Pay the seller in cash when it reaches you. Take a receipt for your books.' : noCashWhy} />
                   )}
                   {LIVE_ORDERS ? null : <Choice on={schoolPay === 'escrow-neft'} onClick={() => set('schoolPayment', 'escrow-neft')} icon={Landmark} title="NEFT / RTGS against the invoice" sub="We send a proforma with the escrow account’s details. Accounts pays within 7 days; sellers dispatch once it lands." />}
-                  <Choice on={schoolPay === 'escrow-online'} onClick={() => set('schoolPayment', 'escrow-online')} icon={CreditCard} title="Net banking now" sub={LIVE_ORDERS ? "Net banking, UPI or card. Held until each seller ships." : "From the school’s current account. Sellers dispatch today."} />
+                  <Choice on={schoolPay === 'escrow-online'} onClick={() => set('schoolPayment', 'escrow-online')} icon={CreditCard} title="Net banking now" sub={LIVE_ORDERS ? "Net banking, UPI or card. Held until each seller ships or you collect." : "From the school’s current account. Sellers dispatch today."} />
                 </div>
               </fieldset>
             </div>

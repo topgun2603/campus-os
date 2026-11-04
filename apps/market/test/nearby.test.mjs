@@ -415,3 +415,24 @@ test('a parent still shops only their school’s store, and a shopper token only
   assert.equal(session.demoKindOf('demo.admin.aaaaaaaaaaaaaaaaaaaaaaaa'), null);
   assert.deepEqual(session.decodeWho(session.encodeWho({ name: 'P', kind: 'shopper' })), { name: 'P', kind: 'shopper' });
 });
+
+test('a shopper signs in with a real phone, a code, a name and their word that they are an adult', async () => {
+  const called = [];
+  const fetch = async (url, init) => { called.push([String(url), JSON.parse(init.body)]); return new Response(JSON.stringify({ accessToken: 'a', refreshToken: 'r', expiresIn: 900 }), { status: 200 }); };
+  const opts = { fetch, baseUrl: 'http://api.test' };
+  assert.equal((await bff.requestShopperCode({ phone: '12345' }, opts)).status, 422);
+  assert.equal(called.length, 0, 'a bad number never reaches the API');
+  const sent = await bff.requestShopperCode({ phone: '98450 12345' }, opts);
+  assert.equal(sent.status, 200);
+  assert.equal(sent.body.phone, '+919845012345');
+  const good = { phone: '+919845012345', code: '123456', name: 'Priya Nair', adult: true };
+  called.length = 0;
+  const child = await bff.verifyShopperCode({ ...good, adult: false }, opts);
+  assert.equal(child.status, 422);
+  assert.equal(child.body.error, 'adult');
+  for (const bad of [{ code: '12' }, { name: 'P' }, { phone: 'x' }]) assert.equal((await bff.verifyShopperCode({ ...good, ...bad }, opts)).status, 422);
+  assert.equal(called.length, 0, 'nothing is spent on a refusal');
+  const r = await bff.verifyShopperCode(good, opts);
+  assert.equal(r.status, 200);
+  assert.deepEqual(called[0][1], { phone: '+919845012345', code: '123456', fullName: 'Priya Nair', adultConfirmed: true });
+});

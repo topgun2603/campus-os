@@ -113,10 +113,17 @@ function PickupCard({ part }: { part: OrderPart }) {
   return (
     <div className="mt-5 grid gap-3 rounded-2xl bg-accent p-4 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-5">
       <div>
-        <p className="text-[12px] font-semibold text-accent-foreground">Show this code at the counter</p>
-        <p className="text-[30px] font-extrabold tabular-nums leading-tight tracking-[0.08em]" data-pickup-code>
-          {p.code}
-        </p>
+        {part.status === 'pending_payment' ? (
+          // A code to hand over an order nobody has paid for would only mislead: the shop cannot take it yet.
+          <p className="text-[13.5px] font-semibold text-accent-foreground">Your collection code appears once you have paid.</p>
+        ) : (
+          <>
+            <p className="text-[12px] font-semibold text-accent-foreground">Show this code at the counter</p>
+            <p className="text-[30px] font-extrabold tabular-nums leading-tight tracking-[0.08em]" data-pickup-code>
+              {p.code}
+            </p>
+          </>
+        )}
       </div>
       <div className="min-w-0 text-[13.5px]">
         <p className="flex items-start gap-1.5 font-medium">
@@ -156,16 +163,18 @@ function Placed({ order }: { order: Order }) {
               </>
             ) : (
               <>
-                Order <span className="text-cta">{order.status === 'pending_payment' ? 'raised.' : 'placed.'}</span>
+                Order <span className="text-cta">{order.status === 'cancelled' ? 'cancelled.' : order.status === 'pending_payment' ? 'raised.' : 'placed.'}</span>
               </>
             )}
           </h1>
         </FadeIn>
         <FadeIn delay={0.55}>
           <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-white/75">
-            {cash
+            {order.status === 'cancelled'
+              ? 'Nothing is owed on this order, and its stock has gone back on sale.'
+              : cash
               ? `Nothing to pay now. ${collecting === order.parts.length ? `Show your code at the shop and pay ${formatINR(order.totalPaise)} there.` : `Keep ${formatINR(order.totalPaise)} ready for when it reaches you.`}`
-              : collecting === order.parts.length && !order.isQuote
+              : collecting === order.parts.length && !order.isQuote && order.status !== 'pending_payment'
               ? 'Paid. Show your code at the shop to collect it.'
               : order.status === 'pending_payment' && order.paymentMethod === 'online'
               ? `Your order is saved and its stock is held for you. The ${order.parts.length === 1 ? 'seller sees' : `${order.parts.length} sellers see`} it once you have paid ${formatINR(order.totalPaise)} into escrow.`

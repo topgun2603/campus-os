@@ -111,7 +111,7 @@ function MoveButton({ order, onMoved, size = 'xs' }: { order: VendorOrder; onMov
         open={open}
         onOpenChange={setOpen}
         title={w.title}
-        description={`${orderRef(order.id)} · ${order.schoolName ?? 'A school'} · ${rupees(order.totalPaise)}`}
+        description={`${orderRef(order.id)} · ${order.schoolName ?? 'A local buyer'} · ${rupees(order.totalPaise)}`}
         closeLabel="Close"
         footer={
           <>
@@ -148,7 +148,7 @@ function OrderDetail({ order, open, onOpenChange, onMoved }: { order: VendorOrde
       onOpenChange={onOpenChange}
       className="sm:max-w-2xl"
       title={`Order ${orderRef(order.id)}`}
-      description={`${order.schoolName ?? 'A school'} · ${order.cash ? 'placed' : 'paid'} ${dateTime(soldAt(order))}`}
+      description={`${order.schoolName ?? 'A local buyer'} · ${order.cash ? 'placed' : 'paid'} ${dateTime(soldAt(order))}`}
       closeLabel="Close"
       footer={
         <>
@@ -258,7 +258,7 @@ export function OrdersApp() {
   const [toast, setToast] = useState<string | null>(null);
   const moved = (o: VendorOrder, done: string) => {
     setOpen((x) => (x && x.id === o.id ? o : x));
-    setToast(`${done}: ${orderRef(o.id)}, ${o.schoolName ?? 'a school'}.`);
+    setToast(`${done}: ${orderRef(o.id)}, ${o.schoolName ?? 'a local buyer'}.`);
     void client.invalidateQueries();
   };
 
@@ -277,7 +277,7 @@ export function OrdersApp() {
     {
       id: 'school',
       header: 'School',
-      cell: ({ row }) => <span className="block max-w-[10rem] truncate font-medium text-ink" title={row.original.schoolName ?? ''}>{row.original.schoolName ?? 'A school'}</span>,
+      cell: ({ row }) => <span className="block max-w-[10rem] truncate font-medium text-ink" title={row.original.schoolName ?? ''}>{row.original.schoolName ?? 'A local buyer'}</span>,
     },
     {
       id: 'shipTo',
@@ -357,7 +357,7 @@ export function OrdersApp() {
                 <p className="font-semibold text-ink">
                   {orderRef(o.id)} <span className="font-normal text-muted-foreground">· {dateOnly(soldAt(o))}</span>
                 </p>
-                <p className="truncate text-[14px] text-muted-foreground">{o.schoolName ?? 'A school'}</p>
+                <p className="truncate text-[14px] text-muted-foreground">{o.schoolName ?? 'A local buyer'}</p>
               </div>
               <OrderPill status={o.status} />
             </div>

@@ -11,16 +11,17 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import { RequirePermission } from '../authz/permission.decorator';
-import { CheckoutService, PURCHASE_MODULE, type SchoolOrderInput } from './checkout.service';
+import { CheckoutService, type SchoolOrderInput } from './checkout.service';
 
 const SHAPED = { description: 'In the shape apps/market/src/market-api.ts declares.', schema: { type: 'object', additionalProperties: true } };
 
 /**
- * A school buying for itself (S4-MKT-06). The order rows are the school's, so
- * every read and write here runs under the caller's tenant and its policy.
- * Permissions are the marketplace_purchase cell, unscoped: a money module, so a
- * grant narrowed to a class or to one's own children reaches none of it.
+ * A school buying for itself (S4-MKT-06), or anyone with a verified phone buying
+ * for themselves (S4-MKT-13). The rows are the buyer's tenant's, so every read and
+ * write here runs under that tenant and its policy. Who may is the service's to
+ * decide, because it differs by buyer: a school's people need the marketplace_purchase
+ * cell, unscoped (a money module, so a grant narrowed to a class or to one's own
+ * children reaches none of it); a shopper reaches only their own orders.
  */
 @ApiTags('marketplace')
 @Controller({ path: 'market', version: '1' })
@@ -35,7 +36,6 @@ export class CheckoutController {
   }
 
   @Get('me/orders')
-  @RequirePermission({ module: PURCHASE_MODULE, level: 'R', unscoped: true })
   @ApiOperation({ operationId: 'listMarketOrders', summary: 'This school’s own marketplace orders' })
   @ApiOkResponse(SHAPED)
   @ApiForbiddenResponse({ description: 'No marketplace_purchase access.' })
@@ -44,7 +44,6 @@ export class CheckoutController {
   }
 
   @Post('orders')
-  @RequirePermission({ module: PURCHASE_MODULE, level: 'W', unscoped: true })
   @ApiOperation({
     operationId: 'placeMarketOrder',
     summary: 'Place an order for the school',
@@ -60,7 +59,6 @@ export class CheckoutController {
   }
 
   @Get('orders/:id')
-  @RequirePermission({ module: PURCHASE_MODULE, level: 'R', unscoped: true })
   @ApiOperation({ operationId: 'getMarketOrder', summary: 'One of this school’s marketplace orders' })
   @ApiOkResponse(SHAPED)
   @ApiNotFoundResponse({ description: 'Not this school’s.' })
@@ -70,7 +68,6 @@ export class CheckoutController {
 
   @Post('orders/:id/pay')
   @HttpCode(HttpStatus.OK)
-  @RequirePermission({ module: PURCHASE_MODULE, level: 'W', unscoped: true })
   @ApiOperation({ operationId: 'payMarketOrder', summary: 'Open the payment for an unpaid order: a held transfer to each seller' })
   @ApiOkResponse(SHAPED)
   @ApiConflictResponse({ description: 'Already paid or cancelled.' })
@@ -82,7 +79,6 @@ export class CheckoutController {
 
   @Post('orders/:id/cancel')
   @HttpCode(HttpStatus.OK)
-  @RequirePermission({ module: PURCHASE_MODULE, level: 'W', unscoped: true })
   @ApiOperation({ operationId: 'cancelMarketOrder', summary: 'Cancel an unpaid order; its stock goes back' })
   @ApiOkResponse(SHAPED)
   @ApiConflictResponse({ description: 'Already paid or cancelled.' })

@@ -69,11 +69,18 @@ export interface ShopperCheckout {
   contactPhone: string;
   address: string;
   pincode: string;
+  /** The GST state code of a delivery. The API requires it; a collected order is taxed where the shop is. */
+  state: string;
   payment: (typeof PARENT_PAYMENTS)[number];
   methods: CheckoutMethods;
   lines: CheckoutLine[];
   idempotencyKey: string;
 }
+
+/** The states and territories, by GST code, for a delivery's tax. */
+export const GST_STATES: readonly (readonly [string, string])[] = [
+  ['35', 'Andaman and Nicobar Islands'], ['37', 'Andhra Pradesh'], ['12', 'Arunachal Pradesh'], ['18', 'Assam'], ['10', 'Bihar'], ['04', 'Chandigarh'], ['22', 'Chhattisgarh'], ['26', 'Dadra and Nagar Haveli and Daman and Diu'], ['07', 'Delhi'], ['30', 'Goa'], ['24', 'Gujarat'], ['06', 'Haryana'], ['02', 'Himachal Pradesh'], ['01', 'Jammu and Kashmir'], ['20', 'Jharkhand'], ['29', 'Karnataka'], ['32', 'Kerala'], ['38', 'Ladakh'], ['31', 'Lakshadweep'], ['23', 'Madhya Pradesh'], ['27', 'Maharashtra'], ['14', 'Manipur'], ['17', 'Meghalaya'], ['15', 'Mizoram'], ['13', 'Nagaland'], ['21', 'Odisha'], ['34', 'Puducherry'], ['03', 'Punjab'], ['08', 'Rajasthan'], ['11', 'Sikkim'], ['33', 'Tamil Nadu'], ['36', 'Telangana'], ['16', 'Tripura'], ['09', 'Uttar Pradesh'], ['05', 'Uttarakhand'], ['19', 'West Bengal'],
+];
 
 export type CheckoutInput = SchoolCheckout | ParentCheckout | ShopperCheckout;
 
@@ -139,7 +146,8 @@ export function parseCheckout(body: unknown, buyer: Buyer): { ok: true; value: C
     const payment = str(b['payment'], 20);
     if (!(PARENT_PAYMENTS as readonly string[]).includes(payment)) errors['payment'] = 'Choose how you will pay.';
     if (Object.keys(errors).length > 0) return { ok: false, errors };
-    return { ok: true, value: { kind: 'shopper', contactName, contactPhone, address, pincode, payment: payment as ShopperCheckout['payment'], methods, lines, idempotencyKey } };
+    const state = str(b['state'], 2);
+    return { ok: true, value: { kind: 'shopper', contactName, contactPhone, address, pincode, state, payment: payment as ShopperCheckout['payment'], methods, lines, idempotencyKey } };
   }
 
   if (buyer.kind === 'school') {

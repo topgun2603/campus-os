@@ -334,7 +334,7 @@ function QueueRow({ order, now }: { order: VendorOrder; now: Date }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className="truncate text-[14px] font-semibold text-ink">{order.schoolName ?? 'A school'}</p>
+            <p className="truncate text-[14px] font-semibold text-ink">{order.schoolName ?? 'A local buyer'}</p>
             <span className="hidden text-[12px] text-muted-foreground sm:inline">{orderRef(order.id)}</span>
           </div>
           <p className="truncate text-[13px] text-muted-foreground">

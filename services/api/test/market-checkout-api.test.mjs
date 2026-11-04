@@ -909,3 +909,132 @@ test('a seller reads what to collect in cash, the fee in it, and never the code'
   assert.equal(await signed(captured(pay.body.orderId, online.body.totalPaise)), 200);
   assert.equal((await call('seller', 'GET', `vendor/orders/${online.body.parts[0].id}`)).body.collectPaise, 0, 'nothing to take in hand');
 });
+
+// ------------------------------------------- anyone with a phone (S4-MKT-13, ADR-0031 rule 4)
+
+async function shopperToken(key, email) {
+  if (token[key]) return;
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const auth = new AuthService(new DatabaseService(), new TokensService(), { send: () => Promise.resolve() });
+  id.open = (await owner.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
+  const { rows } = await owner.query("INSERT INTO app_user (tenant_id, full_name, email, phone, status) VALUES ($1, $2, $3, $4, 'active') RETURNING id", [id.open, `Shopper ${key}`, email, `+9198${String(10000000 + Object.keys(token).length)}`]);
+  id[key] = rows[0].id;
+  await auth.setPassword(id.open, rows[0].id, PASSWORD);
+  const r = await fetch(`${base}/v1/auth/password`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tenantSlug: 'open-learning', email, password: PASSWORD }) });
+  const text = await r.text();
+  assert.equal(r.status, 200, text);
+  token[key] = JSON.parse(text).accessToken;
+}
+const asShopper = (over = {}) => ({ contactName: 'Priya Nair', contactPhone: '9886045678', idempotencyKey: `key-${randomUUID()}`, ...over });
+
+test('a shopper collects with no school, no PO and no GSTIN, and pays the fee', async () => {
+  await shopperToken('shopA', 'a@shop.example');
+  const me = await call('shopA', 'GET', 'market/me');
+  assert.equal(me.status, 200, me.text);
+  assert.equal(me.body.kind, 'shopper');
+  assert.deepEqual(me.body.campuses, [], 'the storefront reads these on every shopper, as it does a school’s');
+  const placed = await call('shopA', 'POST', 'market/orders', asShopper({ lines: [line(id.blazer, 1)], methods: { [threadlineSlug()]: 'pickup' }, payment: 'upi' }));
+  assert.equal(placed.status, 201, placed.text);
+  assert.equal(placed.body.buyerKind, 'shopper');
+  assert.equal(placed.body.poNumber, null);
+  assert.equal(placed.body.shipTo.campusName, null);
+  assert.equal(placed.body.parts[0].fulfilment, 'pickup');
+  assert.equal(placed.body.parts[0].supplyType, 'intra_state', 'collected, it is taxed where the shop is');
+  assert.equal(placed.body.totalPaise, 105000 + 5250 + 945);
+  const pay = await call('shopA', 'POST', `market/orders/${placed.body.id}/pay`, {});
+  assert.equal(pay.status, 200, pay.text);
+  assert.equal(await signed(captured(pay.body.orderId, placed.body.totalPaise)), 200);
+  assert.equal((await call('shopA', 'GET', `market/orders/${placed.body.id}`)).body.status, 'paid');
+
+  const seen = await call('seller', 'GET', `vendor/orders/${placed.body.parts[0].id}`);
+  assert.equal(seen.status, 200, 'the seller finds it through the open tenant');
+  assert.equal(seen.body.schoolName, null);
+  assert.equal(seen.text.includes(placed.body.parts[0].pickup.code), false);
+  assert.equal((await move(placed.body.parts[0].id, { to: 'accepted' })).status, 200);
+  assert.equal((await move(placed.body.parts[0].id, { to: 'ready_for_pickup' })).status, 200);
+  const handed = await move(placed.body.parts[0].id, { to: 'collected', code: placed.body.parts[0].pickup.code });
+  assert.equal(handed.status, 200, handed.text);
+  assert.equal(handed.body.escrowState, 'released');
+});
+
+test('delivery needs an address, a PIN and a state, and the tax follows the state', async () => {
+  const body = (over) => asShopper({ lines: [line(id.book, 1)], payment: 'card', ...over });
+  const lacking = [[{}, 'address'], [{ address: '4, Bazaar Street, Madurai' }, 'pincode'], [{ address: '4, Bazaar Street, Madurai', pincode: '625001' }, 'state'], [{ address: '4, Bazaar Street, Madurai', pincode: '625001', state: '99' }, 'state'], [{ address: '4, Bazaar Street, Madurai', pincode: '625001', state: 'TN' }, 'state']];
+  const stock = await stockOf(id.book);
+  for (const [over, name] of lacking) {
+    const r = await call('shopA', 'POST', 'market/orders', body(over));
+    assert.equal(r.status, 422, JSON.stringify(over) + r.text);
+    assert.equal(r.body.field, name);
+  }
+  assert.equal(await stockOf(id.book), stock, 'nothing is taken by a refusal');
+  const placed = await call('shopA', 'POST', 'market/orders', body({ address: '4, Bazaar Street, Madurai', pincode: '625001', state: '33' }));
+  assert.equal(placed.status, 201, placed.text);
+  assert.equal(placed.body.parts[0].supplyType, 'inter_state', 'Tamil Nadu from a seller in Maharashtra');
+  assert.equal(placed.body.shipTo.pincode, '625001');
+  const home = await call('shopA', 'POST', 'market/orders', body({ address: '4, Andheri West, Mumbai', pincode: '400058', state: '27' }));
+  assert.equal(home.body.parts[0].supplyType, 'intra_state');
+});
+
+test('one shopper cannot read, pay or cancel another’s order, though they share a tenant', async () => {
+  await shopperToken('shopB', 'b@shop.example');
+  const mine = await call('shopA', 'POST', 'market/orders', asShopper({ lines: [line(id.book, 1)], methods: { [sarvodayaSlug()]: 'delivery' }, address: '4, Bazaar Street, Madurai', pincode: '625001', state: '33', payment: 'upi' }));
+  assert.equal(mine.status, 201, mine.text);
+  const stock = await stockOf(id.book);
+  assert.equal((await call('shopB', 'GET', `market/orders/${mine.body.id}`)).status, 404);
+  assert.equal((await call('shopB', 'POST', `market/orders/${mine.body.id}/pay`, {})).status, 404);
+  assert.equal((await call('shopB', 'POST', `market/orders/${mine.body.id}/cancel`, {})).status, 404);
+  assert.equal(await stockOf(id.book), stock);
+  const list = await call('shopB', 'GET', 'market/me/orders');
+  assert.equal(list.status, 200, list.text);
+  assert.equal(list.body.items.length, 0);
+  const own = await call('shopA', 'GET', 'market/me/orders');
+  assert.ok(own.body.items.some((o) => o.id === mine.body.id));
+  assert.equal((await call('shopA', 'POST', `market/orders/${mine.body.id}/cancel`, {})).status, 200);
+});
+
+test('a school and a shopper read none of each other’s, and a school’s rules did not loosen', async () => {
+  const schoolOrder = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  assert.equal((await call('shopA', 'GET', `market/orders/${schoolOrder.body.id}`)).status, 404);
+  const theirs = await call('shopA', 'POST', 'market/orders', asShopper({ lines: [line(id.blazer, 1)], methods: { [threadlineSlug()]: 'pickup' }, payment: 'upi' }));
+  assert.equal((await call('principal', 'GET', `market/orders/${theirs.body.id}`)).status, 404);
+  assert.equal((await call('teacher', 'POST', 'market/orders', order([line(id.book, 1)]))).status, 403, 'still a cell');
+  assert.equal((await call('parent', 'GET', 'market/me/orders')).status, 403);
+  const noPo = await call('principal', 'POST', 'market/orders', { ...asShopper({ lines: [line(id.book, 1)] }), campusId: id.oneBranch, gstin: GSTIN });
+  assert.equal(noPo.status, 422);
+  assert.equal(noPo.body.field, 'poNumber', 'a school still needs one');
+  assert.equal((await call('principal', 'POST', 'market/orders', order([line(id.book, 1)], { payment: 'upi' }))).status, 422, 'a school pays as before');
+  assert.equal((await call(null, 'POST', 'market/orders', asShopper({ lines: [line(id.book, 1)] }))).status, 401);
+});
+
+test('a shopper pays cash like anyone, and the shop’s record shows it', async () => {
+  process.env.MARKET_CASH_ENABLED = '1';
+  const placed = await call('shopA', 'POST', 'market/orders', asShopper({ lines: [line(id.blazer, 1)], methods: { [threadlineSlug()]: 'pickup' }, payment: 'cod' }));
+  assert.equal(placed.status, 201, placed.text);
+  assert.equal(placed.body.parts[0].cash, true);
+  const part = placed.body.parts[0];
+  await move(part.id, { to: 'accepted' });
+  await move(part.id, { to: 'ready_for_pickup' });
+  assert.equal((await move(part.id, { to: 'collected', code: part.pickup.code })).status, 200);
+  const row = await owner.query('SELECT school_id, total_paise FROM vendor_payable WHERE store_order_id = $1', [part.id]);
+  assert.equal(row.rows[0].school_id, id.open);
+  assert.equal(Number(row.rows[0].total_paise), 7000 + 1260 + 5250 + 945);
+});
+
+test('the service holds the line the route decorators held: reading is not paying or cancelling', async () => {
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  const stock = await stockOf(id.book);
+  assert.equal((await call('accounts', 'GET', `market/orders/${placed.body.id}`)).status, 200, 'R reads');
+  assert.equal((await call('accounts', 'POST', `market/orders/${placed.body.id}/pay`, {})).status, 403, 'R does not pay');
+  assert.equal((await call('accounts', 'POST', `market/orders/${placed.body.id}/cancel`, {})).status, 403, 'R does not cancel');
+  for (const who of ['teacher', 'parent']) {
+    assert.equal((await call(who, 'GET', `market/orders/${placed.body.id}`)).status, 403, who);
+    assert.equal((await call(who, 'POST', `market/orders/${placed.body.id}/pay`, {})).status, 403, who);
+    assert.equal((await call(who, 'POST', `market/orders/${placed.body.id}/cancel`, {})).status, 403, who);
+  }
+  assert.equal((await call('other', 'POST', `market/orders/${placed.body.id}/pay`, {})).status, 404, 'another school');
+  assert.equal((await call('other', 'POST', `market/orders/${placed.body.id}/cancel`, {})).status, 404, 'another school');
+  assert.equal((await call('seller', 'POST', `market/orders/${placed.body.id}/cancel`, {})).status, 403, 'a platform account');
+  assert.equal(await stockOf(id.book), stock);
+  assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.status, 'pending_payment');
+});

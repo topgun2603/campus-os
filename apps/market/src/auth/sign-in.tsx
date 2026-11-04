@@ -20,6 +20,7 @@ const MESSAGES: Record<string, string> = {
   unreachable: 'We could not reach the school’s system. Check your connection and try again.',
   busy: 'Too many tries. Wait a minute and try again.',
   invalid: 'Check the details and try again.',
+  adult: 'Only adults can buy here. Tick the box to say you are 18 or older, or ask a parent to buy for you.',
   csrf: 'This page has been open a long time. Reload it and try again.',
 };
 
@@ -32,11 +33,12 @@ async function postJson(path: string, body: unknown): Promise<{ status: number; 
   }
 }
 
-export function SignIn({ next, demo, initial }: { next: string; demo: boolean; initial: 'school' | 'parent' }) {
+export function SignIn({ next, demo, initial }: { next: string; demo: boolean; initial: 'shopper' | 'school' | 'parent' }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const [phoneSent, setPhoneSent] = useState<string | null>(null);
+  const [shopperPhone, setShopperPhone] = useState<string | null>(null);
 
   const fail = (code: unknown) => {
     setError(MESSAGES[String(code)] ?? 'Something went wrong. Try again in a moment.');
@@ -60,6 +62,26 @@ export function SignIn({ next, demo, initial }: { next: string; demo: boolean; i
     setBusy('school-form');
     setError(null);
     const r = await postJson('/api/auth/school', { school: f.get('school'), email: f.get('email'), password: f.get('password') });
+    if (r.status === 200) window.location.href = next;
+    else {
+      setBusy(null);
+      fail(r.data['error']);
+    }
+  };
+
+  const shopper = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy('shopper-form');
+    setError(null);
+    if (!shopperPhone) {
+      const r = await postJson('/api/auth/shopper/code', { phone: f.get('phone') });
+      setBusy(null);
+      if (r.status === 200) setShopperPhone(String(r.data['phone']));
+      else fail(r.data['error']);
+      return;
+    }
+    const r = await postJson('/api/auth/shopper/verify', { phone: shopperPhone, code: f.get('code'), name: f.get('name'), adult: f.get('adult') === 'on' });
     if (r.status === 200) window.location.href = next;
     else {
       setBusy(null);
@@ -92,7 +114,7 @@ export function SignIn({ next, demo, initial }: { next: string; demo: boolean; i
       <h1 className="display text-[28px] leading-tight sm:text-[34px]">
         Welcome <span>back.</span>
       </h1>
-      <p className="mt-3 text-[15px] text-muted-foreground">Sign in to order, track and collect. Schools use their console account.</p>
+      <p className="mt-3 text-[15px] text-muted-foreground">Sign in with your phone to order, track and collect. Schools use their console account.</p>
 
       {demo ? (
         <div className="mt-8 space-y-3">
@@ -136,10 +158,38 @@ export function SignIn({ next, demo, initial }: { next: string; demo: boolean; i
       </Shake>
 
       <Tabs defaultValue={initial} className="mt-6">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="shopper">For yourself</TabsTrigger>
           <TabsTrigger value="school">School</TabsTrigger>
           <TabsTrigger value="parent">Parent</TabsTrigger>
         </TabsList>
+        <TabsContent value="shopper">
+          <form onSubmit={shopper} className="mt-5 space-y-3" noValidate data-form="shopper">
+            <label className="block">
+              <span className="mb-1.5 block text-[13px] font-medium">Mobile number</span>
+              <input name="phone" type="tel" required inputMode="tel" autoComplete="tel-national" placeholder="98450 12345" className={field} readOnly={shopperPhone !== null} />
+            </label>
+            {shopperPhone ? (
+              <>
+                <label className="block">
+                  <span className="mb-1.5 block text-[13px] font-medium">The 6-digit code we sent to {shopperPhone}</span>
+                  <input name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} className={field} />
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-[13px] font-medium">Your name</span>
+                  <input name="name" required autoComplete="name" maxLength={80} className={field} />
+                </label>
+                <label className="flex items-start gap-2.5 text-[13.5px]">
+                  <input name="adult" type="checkbox" className="mt-0.5 size-[18px] flex-none accent-[var(--primary)]" />
+                  <span>I am 18 or older. A parent buys for a child from their own account.</span>
+                </label>
+              </>
+            ) : null}
+            <Button type="submit" variant="ink" size="lg" className="mt-2 w-full" disabled={busy !== null}>
+              {busy === 'shopper-form' ? <Spinner className="size-5" /> : <Smartphone aria-hidden="true" />} {shopperPhone ? 'Continue' : 'Send me a code'}
+            </Button>
+          </form>
+        </TabsContent>
         <TabsContent value="school">
           <form onSubmit={school} className="mt-5 space-y-3" noValidate>
             <label className="block">

@@ -56,7 +56,9 @@ collected.
 **4. Anyone with a verified phone can buy.** A third buyer, `shopper`, beside the
 school and the parent, with no school and no child. A school's parent still sees
 only their school's store. Children do not sign up here, as on the LMS. A vendor
-sees the same C6 minimum of a shopper as of a parent.
+sees the same C6 minimum of a shopper as of a parent. A shopper is an account in the open
+tenant, on its sign-up. Shoppers share that tenant, so row level security does not keep
+them apart: the API checks whose order it is on every read and write.
 
 **5. A product can have several offers.** The maker's, and each shop's own price and
 stock. The same notebook from two shops is two lines, two parcels, two invoices. The

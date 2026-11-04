@@ -131,6 +131,45 @@ export async function verifyParentCode(body: unknown, opts: BffOptions = {}): Pr
   return result(200, { ok: true }, sessionCookies(tokens, { name: '', kind: 'parent' }));
 }
 
+const PHONE_E164 = (raw: unknown): string | null => {
+  const phone = typeof raw === 'string' ? raw.replace(/[\s-]/g, '') : '';
+  return /^[6-9][0-9]{9}$/.test(phone) ? `+91${phone}` : /^\+91[6-9][0-9]{9}$/.test(phone) ? phone : null;
+};
+
+/** Anyone: a code to their phone (POST /v1/open/signup/otp, the open tenant's own sign-up). */
+export async function requestShopperCode(body: unknown, opts: BffOptions = {}): Promise<BffResult> {
+  const phone = PHONE_E164((body as { phone?: unknown } | null)?.phone);
+  if (!phone) return result(422, { error: 'invalid' });
+  const response = await call('/v1/open/signup/otp', { method: 'POST', body: { phone } }, opts);
+  if (!response || !response.ok) return refusal(response);
+  return result(200, { ok: true, phone });
+}
+
+/**
+ * The code, their name, and their word that they are an adult: children do not
+ * sign up here (ADR-0031). A second time with the same phone signs in to the account
+ * it already has, the one the Learn app uses too.
+ */
+export async function verifyShopperCode(body: unknown, opts: BffOptions = {}): Promise<BffResult> {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const phone = PHONE_E164(b['phone']);
+  const code = typeof b['code'] === 'string' ? b['code'].trim() : '';
+  const fullName = typeof b['name'] === 'string' ? b['name'].trim() : '';
+  if (!phone || !/^[0-9]{6}$/.test(code) || fullName.length < 2 || fullName.length > 80) return result(422, { error: 'invalid' });
+  if (b['adult'] !== true) return result(422, { error: 'adult' });
+  const response = await call('/v1/open/signup', { method: 'POST', body: { phone, code, fullName, adultConfirmed: true } }, opts);
+  if (!response || !response.ok) {
+    if (response?.status === 401) return result(401, { error: 'wrong-code' });
+    return refusal(response);
+  }
+  const tokens = await tokensFrom(response);
+  if (!tokens) return result(502, { error: 'server' });
+  // A phone that already has an account signs in to it: the name is the account's, not what was typed.
+  const me = await call('/v1/market/me', { method: 'GET', bearer: tokens.accessToken }, opts);
+  const known = me?.ok ? ((await me.json().catch(() => ({}))) as { name?: unknown }).name : null;
+  return result(200, { ok: true }, sessionCookies(tokens, { name: typeof known === 'string' && known ? known : fullName, kind: 'shopper' }));
+}
+
 /** A sample buyer's session (MARKET_DEMO=1 only; a 404 otherwise). */
 export function demoSignIn(body: unknown, opts: BffOptions = {}): BffResult {
   if (!isDemo(opts)) return result(404, { error: 'not-found' });

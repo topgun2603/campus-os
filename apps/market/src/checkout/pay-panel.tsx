@@ -134,7 +134,7 @@ export function PayPanel({ orderId, totalPaise, buyerName }: { orderId: string; 
         <div>
           <p className="text-[13px] text-muted-foreground">To pay</p>
           <p className="text-[24px] font-extrabold tracking-[-0.02em] tabular-nums">{formatINR(totalPaise)}</p>
-          <p className="text-[13px] text-muted-foreground">Held in escrow until each seller ships.</p>
+          <p className="text-[13px] text-muted-foreground">Held in escrow until each seller ships or you collect.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button

@@ -36,7 +36,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
             </Button>
           </div>
         ) : (
-          <SignIn next={next} demo={isDemo()} initial={params['as'] === 'parent' ? 'parent' : 'school'} />
+          <SignIn next={next} demo={isDemo()} initial={params['as'] === 'parent' ? 'parent' : params['as'] === 'school' ? 'school' : 'shopper'} />
         )}
       </div>
     </PageWrap>

@@ -17,6 +17,7 @@ import { writeAuditEvents, type AuditEvent } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
+import { OpenTenant } from '../open/open-tenant';
 import { Razorpay, type RouteTransfer } from '../payments/razorpay';
 import { feeInForce, feeOf } from './market-fee.service';
 import { idOfSlug } from './market-shop.service';
@@ -48,6 +49,10 @@ const MAX_LINES = 60;
 const COMMISSION_GST_ROUNDING = 5000;
 
 export interface SchoolOrderInput {
+  /** A shopper's delivery: an address, a PIN and the GST state code. Not needed if everything is collected. */
+  address?: string;
+  pincode?: string;
+  state?: string;
   campusId?: string;
   contactName?: string;
   contactPhone?: string;
@@ -87,6 +92,7 @@ interface SkuRow {
   commission_rate_bp: number;
   commission_gst_rate_bp: number;
   shop_address: string | null;
+  shop_pin: string | null;
   shop_area: string | null;
   shop_city: string | null;
   shop_lat: string | null;
@@ -130,7 +136,32 @@ export class CheckoutService {
     private readonly db: DatabaseService,
     private readonly permissions: PermissionService,
     private readonly razorpay: Razorpay,
+    private readonly open: OpenTenant,
   ) {}
+
+  /**
+   * Whether this caller buys for a school, under its permission cell, or for
+   * themselves, in the open tenant (S4-MKT-13). That tenant has no modules, so a
+   * cell would refuse everyone there; what stands in its place is `ownerOf`.
+   */
+  private async isShopper(me: Caller): Promise<boolean> {
+    return (await this.open.ids()).tenantId === me.tenantId;
+  }
+
+  private async mayBuy(me: Caller, level: 'R' | 'W'): Promise<void> {
+    if (await this.isShopper(me)) return;
+    const allowed = await this.permissions.isAllowed({ tenantId: me.tenantId, userId: me.userId, module: PURCHASE_MODULE, level, unscoped: true });
+    if (!allowed) throw new ForbiddenException('Your role does not allow this.');
+  }
+
+  /**
+   * Shoppers share a tenant, so row level security does not keep them apart: this
+   * does. Null reads everything the tenant holds, as a school's buyers may. A
+   * school's rows are all its own, and another shopper's order is simply not found.
+   */
+  private async ownerOf(me: Caller): Promise<string | null> {
+    return (await this.isShopper(me)) ? me.userId : null;
+  }
 
   // -------------------------------------------------------------------- buyer
 
@@ -139,6 +170,14 @@ export class CheckoutService {
     const me = caller();
     const platformId = await this.db.platformTenantId();
     if (me.tenantId === platformId) throw new ForbiddenException('This account does not buy here.');
+    if (await this.isShopper(me)) {
+      return this.db.withTenant(me.tenantId, async (client) => {
+        const { rows } = await client.query<{ full_name: string; phone: string | null }>('SELECT full_name, phone FROM app_user WHERE id = $1', [me.userId]);
+        const person = rows[0];
+        if (!person) throw new UnauthorizedException();
+        return { kind: 'shopper' as const, name: person.full_name, phone: person.phone ?? '', campuses: [] };
+      });
+    }
     const canPurchase = await this.permissions.isAllowed({ tenantId: me.tenantId, userId: me.userId, module: PURCHASE_MODULE, level: 'W', unscoped: true });
     const canRead = await this.permissions.isAllowed({ tenantId: me.tenantId, userId: me.userId, module: PURCHASE_MODULE, level: 'R', unscoped: true });
     return this.db.withTenant(me.tenantId, async (client) => {
@@ -200,27 +239,44 @@ export class CheckoutService {
 
   async place(input: SchoolOrderInput) {
     const me = caller();
-    const checked = checkInput(input);
+    await this.mayBuy(me, 'W');
+    const shopper = await this.isShopper(me);
+    const checked = checkInput(input, shopper);
     const platformId = await this.db.platformTenantId();
     if (!platformId) throw new ServiceUnavailableException('The marketplace is not set up.');
+    const openBranch = shopper ? (await this.open.ids()).branchId : null;
 
     const id = await this.db.withTenant(me.tenantId, async (client) => {
       // A retry after a dropped connection is the first order, never a second.
       const seen = await client.query<{ id: string }>('SELECT id FROM store_checkout WHERE buyer_user_id = $1 AND idempotency_key = $2', [me.userId, checked.idempotencyKey]);
       if (seen.rows[0]) return seen.rows[0].id;
 
-      const { rows: campus } = await client.query<{ id: string; name: string; address: string | null; state_code: string | null }>(
-        "SELECT id, name, address, state_code FROM branch WHERE id = $1 AND status = 'active'",
-        [checked.campusId],
-      );
-      const place = campus[0];
-      if (!place) throw field('campusId', 'Choose one of your campuses.');
-      const pincode = pinIn(place.address);
-      if (!place.address || !pincode) throw field('campusId', `${place.name} has no full address with a PIN code. Add it in campus settings first.`);
-      if (!place.state_code) throw field('campusId', `${place.name} has no state on record, so the tax on this order cannot be worked out. Add it in campus settings first.`);
-      const { rows: tenants } = await client.query<{ name: string; gstin_ok: boolean }>('SELECT name, gstin_is_valid($1) AS gstin_ok FROM tenant', [checked.gstin]);
-      const school = tenants[0];
-      if (!school?.gstin_ok) throw field('gstin', 'That is not a valid GSTIN.');
+      // Where it goes, and who it is invoiced to: a school's campus and GSTIN, or a person.
+      let destination: { branchId: string; address: string; pincode: string; stateCode: string };
+      let buyerName: string;
+      if (shopper) {
+        destination = { branchId: openBranch as string, address: checked.address, pincode: checked.pincode, stateCode: checked.stateCode };
+        buyerName = checked.contactName;
+        if (checked.stateCode) {
+          const { rows: known } = await client.query<{ name: string | null }>('SELECT gst_state_name($1) AS name', [checked.stateCode]);
+          if (!known[0]?.name) throw field('state', 'Choose your state.');
+        }
+      } else {
+        const { rows: campus } = await client.query<{ id: string; name: string; address: string | null; state_code: string | null }>(
+          "SELECT id, name, address, state_code FROM branch WHERE id = $1 AND status = 'active'",
+          [checked.campusId],
+        );
+        const place = campus[0];
+        if (!place) throw field('campusId', 'Choose one of your campuses.');
+        const pincode = pinIn(place.address);
+        if (!place.address || !pincode) throw field('campusId', `${place.name} has no full address with a PIN code. Add it in campus settings first.`);
+        if (!place.state_code) throw field('campusId', `${place.name} has no state on record, so the tax on this order cannot be worked out. Add it in campus settings first.`);
+        const { rows: tenants } = await client.query<{ name: string; gstin_ok: boolean }>('SELECT name, gstin_is_valid($1) AS gstin_ok FROM tenant', [checked.gstin]);
+        const school = tenants[0];
+        if (!school?.gstin_ok) throw field('gstin', 'That is not a valid GSTIN.');
+        destination = { branchId: place.id, address: place.address.replace(/[\s,]*[1-9][0-9]{5}\s*$/, ''), pincode, stateCode: place.state_code };
+        buyerName = school.name;
+      }
 
       // ---- the platform's side: the live price, and the stock taken.
       await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', platformId]);
@@ -237,7 +293,7 @@ export class CheckoutService {
           [platformId, vendorId, me.tenantId],
         );
       }
-      await writeAuditEvents(client, { tenantId: platformId, userId: me.userId, actorLabel: `${me.label} (${school.name})`, requestId: currentRequestId() }, platformEvents);
+      await writeAuditEvents(client, { tenantId: platformId, userId: me.userId, actorLabel: `${me.label} (${buyerName})`, requestId: currentRequestId() }, platformEvents);
 
       // ---- back in the school's.
       await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', me.tenantId]);
@@ -255,15 +311,24 @@ export class CheckoutService {
       const total = taxable + gst + fee + feeGst;
       const { rows: made } = await client.query<{ id: string }>(
         `INSERT INTO store_checkout (tenant_id, branch_id, buyer_user_id, po_number, buyer_legal_name, buyer_gstin, notes, taxable_paise, gst_paise, total_paise, idempotency_key,
-                                     fee_rate_bp, fee_gst_rate_bp, fee_paise, fee_gst_paise, fee_account_ref, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING id`,
-        [me.tenantId, place.id, me.userId, checked.poNumber, school.name, checked.gstin, checked.notes, taxable, gst, total, checked.idempotencyKey,
-         terms.rateBp, terms.gstRateBp, fee, feeGst, fee + feeGst > 0 ? account : null, checked.cash ? 'cash' : 'pending_payment'],
+                                     fee_rate_bp, fee_gst_rate_bp, fee_paise, fee_gst_paise, fee_account_ref, status, buyer_kind)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) RETURNING id`,
+        [me.tenantId, destination.branchId, me.userId, shopper ? null : checked.poNumber, shopper ? null : buyerName, shopper ? null : checked.gstin, checked.notes, taxable, gst, total, checked.idempotencyKey,
+         terms.rateBp, terms.gstRateBp, fee, feeGst, fee + feeGst > 0 ? account : null, checked.cash ? 'cash' : 'pending_payment', shopper ? 'shopper' : 'school'],
       );
       const checkoutId = (made[0] as { id: string }).id;
       const events: AuditEvent[] = [];
       for (const [index, part] of parts.entries()) {
         const plan = plans[index] as PartPlan;
+        // Collected, it is supplied at the shop, and the tax follows; delivered, it follows the delivery.
+        const ship = shopper && plan.fulfilment === 'pickup'
+          ? { address: 'Collected from the shop', pincode: part.supplier.shop_pin ?? '', stateCode: part.supplier.state_code }
+          : destination;
+        if (shopper && plan.fulfilment === 'delivery') {
+          if (ship.address.length < 10) throw field('address', 'Enter the full delivery address.');
+          if (!/^[1-9][0-9]{5}$/.test(ship.pincode)) throw field('pincode', 'Enter a six-digit PIN code.');
+          if (!ship.stateCode) throw field('state', 'Choose your state, so the tax on this order is right.');
+        }
         const legs = legsOf(part.taxable, part.gst, part.supplier.commission_rate_bp, part.supplier.commission_gst_rate_bp);
         if (legs.commission + legs.commissionGst > 0 && !account) {
           throw new ServiceUnavailableException(`${part.supplier.display_name} cannot be sold from yet: the platform's commission account is not set up.`);
@@ -278,8 +343,8 @@ export class CheckoutService {
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
            RETURNING id`,
           [
-            me.tenantId, place.id, me.userId, part.supplier.vendor_id, checkoutId, part.supplier.legal_name, part.supplier.gstin, part.supplier.state_code,
-            place.state_code, checked.contactName, checked.contactPhone, place.address.replace(/[\s,]*[1-9][0-9]{5}\s*$/, ''), pincode,
+            me.tenantId, destination.branchId, me.userId, part.supplier.vendor_id, checkoutId, part.supplier.legal_name, part.supplier.gstin, part.supplier.state_code,
+            ship.stateCode, checked.contactName, checked.contactPhone, ship.address, ship.pincode,
             part.taxable, part.gst, part.taxable + part.gst, part.supplier.commission_rate_bp, part.supplier.commission_gst_rate_bp, legs.commission, legs.commissionGst,
             part.supplier.route_account_id, legs.commission + legs.commissionGst > 0 ? account : null, legs.vendorLeg, `${checkoutId}:${part.supplier.vendor_id}`,
             plan.fulfilment, checked.cash, checked.cash ? 'placed' : 'pending_payment', checked.cash ? 'cash' : 'awaiting_payment', plan.pickupCode, plan.pickupPlace ? JSON.stringify(plan.pickupPlace) : null,
@@ -293,9 +358,9 @@ export class CheckoutService {
             [me.tenantId, orderId, part.supplier.vendor_id, line.skuId, line.variantId, line.variantLabel, line.skuCode, line.description, line.hsn, line.qty, line.unit, line.taxable, line.gstRateBp, line.gst, line.taxable + line.gst],
           );
         }
-        events.push({ action: 'store_order.placed', entityType: 'store_order', entityId: orderId, branchId: place.id, summary: `Order to ${part.supplier.display_name}, PO ${checked.poNumber}`, after: { totalPaise: part.taxable + part.gst, fulfilment: plan.fulfilment, cash: checked.cash } });
+        events.push({ action: 'store_order.placed', entityType: 'store_order', entityId: orderId, branchId: destination.branchId, summary: `Order to ${part.supplier.display_name}${shopper ? '' : `, PO ${checked.poNumber}`}`, after: { totalPaise: part.taxable + part.gst, fulfilment: plan.fulfilment, cash: checked.cash } });
       }
-      events.push({ action: 'store_checkout.placed', entityType: 'store_checkout', entityId: checkoutId, branchId: place.id, summary: `PO ${checked.poNumber} placed with ${parts.length} seller${parts.length === 1 ? '' : 's'}`, after: { totalPaise: total, feeRateBp: terms.rateBp, feePaise: fee, feeGstPaise: feeGst, cash: checked.cash } });
+      events.push({ action: 'store_checkout.placed', entityType: 'store_checkout', entityId: checkoutId, branchId: destination.branchId, summary: `${shopper ? 'Order' : `PO ${checked.poNumber}`} placed with ${parts.length} seller${parts.length === 1 ? '' : 's'}`, after: { totalPaise: total, feeRateBp: terms.rateBp, feePaise: fee, feeGstPaise: feeGst, cash: checked.cash } });
       await writeAuditEvents(client, { tenantId: me.tenantId, userId: me.userId, actorLabel: me.label, requestId: currentRequestId() }, events);
       return checkoutId;
     });
@@ -312,7 +377,7 @@ export class CheckoutService {
     const { rows } = await client.query<SkuRow>(
       `SELECT s.id, s.sku_code, s.name, s.hsn, s.gst_rate_bp, s.unit_price_paise, s.stock, s.vendor_id,
               v.display_name, v.legal_name, v.gstin, v.state_code, v.route_account_id, v.commission_rate_bp, v.commission_gst_rate_bp,
-              v.shop_address, v.shop_area, v.shop_city, v.shop_lat, v.shop_lng, v.opens_min, v.closes_min, v.closed_on, v.ready_minutes,
+              v.shop_address, v.shop_pin, v.shop_area, v.shop_city, v.shop_lat, v.shop_lng, v.opens_min, v.closes_min, v.closed_on, v.ready_minutes,
               v.offers_delivery, v.offers_pickup, v.offers_cod
          FROM vendor_sku s JOIN vendor v ON v.id = s.vendor_id
         WHERE s.id = ANY($1::uuid[]) AND s.state = 'active' AND v.kyc_state = 'approved'
@@ -374,11 +439,13 @@ export class CheckoutService {
    */
   async pay(id: string) {
     const me = caller();
+    await this.mayBuy(me, 'W');
     if (!UUID.test(id)) throw new NotFoundException('No such order.');
+    const owner = await this.ownerOf(me);
     const opened = await this.db.withTenant(me.tenantId, async (client) => {
       const { rows } = await client.query<{ status: string; total_paise: string; provider_order_id: string | null; po_number: string | null; fee_paise: string; fee_gst_paise: string; fee_account_ref: string | null }>(
-        'SELECT status, total_paise, provider_order_id, po_number, fee_paise, fee_gst_paise, fee_account_ref FROM store_checkout WHERE id = $1',
-        [id],
+        'SELECT status, total_paise, provider_order_id, po_number, fee_paise, fee_gst_paise, fee_account_ref FROM store_checkout WHERE id = $1 AND ($2::uuid IS NULL OR buyer_user_id = $2)',
+        [id, owner],
       );
       const row = rows[0];
       if (!row) throw new NotFoundException('No such order.');
@@ -423,12 +490,14 @@ export class CheckoutService {
   /** An unpaid checkout, called off by the buyer. The stock goes back in the same transaction. */
   async cancel(id: string, reason: string | undefined) {
     const me = caller();
+    await this.mayBuy(me, 'W');
     if (!UUID.test(id)) throw new NotFoundException('No such order.');
     const platformId = await this.db.platformTenantId();
     if (!platformId) throw new ServiceUnavailableException('The marketplace is not set up.');
     const why = reason?.trim().slice(0, 300) || 'Cancelled by the buyer before paying';
+    const owner = await this.ownerOf(me);
     await this.db.withTenant(me.tenantId, async (client) => {
-      const { rows } = await client.query<{ status: string; branch_id: string }>('SELECT status, branch_id FROM store_checkout WHERE id = $1 FOR UPDATE', [id]);
+      const { rows } = await client.query<{ status: string; branch_id: string }>('SELECT status, branch_id FROM store_checkout WHERE id = $1 AND ($2::uuid IS NULL OR buyer_user_id = $2) FOR UPDATE', [id, owner]);
       const row = rows[0];
       if (!row) throw new NotFoundException('No such order.');
       if (row.status !== 'pending_payment' && row.status !== 'cash') throw new ConflictException(`This order is ${row.status}, so it cannot be cancelled here.`);
@@ -501,26 +570,30 @@ export class CheckoutService {
 
   async orders() {
     const me = caller();
+    await this.mayBuy(me, 'R');
+    const owner = await this.ownerOf(me);
     return this.db.withTenant(me.tenantId, async (client) => {
-      const { rows } = await client.query<{ id: string }>('SELECT id FROM store_checkout WHERE TRUE ORDER BY created_at DESC, id LIMIT 200');
+      const { rows } = await client.query<{ id: string }>('SELECT id FROM store_checkout WHERE ($1::uuid IS NULL OR buyer_user_id = $1) ORDER BY created_at DESC, id LIMIT 200', [owner]);
       const items = [];
-      for (const r of rows) items.push(await this.readOne(client, r.id));
+      for (const r of rows) items.push(await this.readOne(client, r.id, owner));
       return { items };
     });
   }
 
   async order(id: string) {
     const me = caller();
+    await this.mayBuy(me, 'R');
     if (!UUID.test(id)) throw new NotFoundException('No such order.');
-    return this.db.withTenant(me.tenantId, (client) => this.readOne(client, id));
+    const owner = await this.ownerOf(me);
+    return this.db.withTenant(me.tenantId, (client) => this.readOne(client, id, owner));
   }
 
-  private async readOne(client: PoolClient, id: string) {
+  private async readOne(client: PoolClient, id: string, owner: string | null) {
     const { rows } = await client.query<CheckoutRow>(
       `SELECT c.id, c.status, c.po_number, c.buyer_gstin, c.taxable_paise, c.gst_paise, c.total_paise, c.created_at, b.name AS campus_name,
-              c.fee_rate_bp, c.fee_gst_rate_bp, c.fee_paise, c.fee_gst_paise
-         FROM store_checkout c JOIN branch b ON b.id = c.branch_id WHERE c.id = $1`,
-      [id],
+              c.fee_rate_bp, c.fee_gst_rate_bp, c.fee_paise, c.fee_gst_paise, c.buyer_kind
+         FROM store_checkout c JOIN branch b ON b.id = c.branch_id WHERE c.id = $1 AND ($2::uuid IS NULL OR c.buyer_user_id = $2)`,
+      [id, owner],
     );
     const c = rows[0];
     if (!c) throw new NotFoundException('No such order.');
@@ -539,14 +612,14 @@ export class CheckoutService {
     return {
       id: c.id,
       number: `MK-${c.id.slice(-8).toUpperCase()}`,
-      buyerKind: 'school',
+      buyerKind: c.buyer_kind,
       placedAt: c.created_at.toISOString(),
       status: c.status === 'cash' ? 'placed' : c.status,
       isQuote: false,
       poNumber: c.po_number,
       buyerGstin: c.buyer_gstin,
       forChild: null,
-      shipTo: { name: first?.ship_to_name ?? '', phone: first?.ship_to_phone ?? '', address: first?.ship_to_address ?? '', pincode: first?.ship_to_pincode ?? '', campusName: c.campus_name },
+      shipTo: { name: first?.ship_to_name ?? '', phone: first?.ship_to_phone ?? '', address: first?.ship_to_address ?? '', pincode: first?.ship_to_pincode ?? '', campusName: c.buyer_kind === 'school' ? c.campus_name : null },
       parts: parts.map((p) => ({
         id: p.id,
         // The supplier as the order recorded it: an order does not change with the seller's profile.
@@ -626,6 +699,7 @@ interface CheckoutRow {
   fee_gst_rate_bp: number;
   fee_paise: string;
   fee_gst_paise: string;
+  buyer_kind: string;
 }
 
 function partFee(goodsPaise: number, terms: { rateBp: number; gstRateBp: number }) {
@@ -755,21 +829,23 @@ export function pinIn(address: string | null): string {
   return /\b([1-9][0-9]{5})\s*$/.exec(address ?? '')?.[1] ?? '';
 }
 
-function checkInput(input: SchoolOrderInput) {
+function checkInput(input: SchoolOrderInput, shopper: boolean) {
   const idempotencyKey = (input.idempotencyKey ?? '').trim();
   if (idempotencyKey.length < 16 || idempotencyKey.length > 80) throw new BadRequestException('An order needs an idempotency key.');
   const campusId = input.campusId ?? '';
-  if (!UUID.test(campusId)) throw field('campusId', 'Choose one of your campuses.');
+  if (!shopper && !UUID.test(campusId)) throw field('campusId', 'Choose one of your campuses.');
   const contactName = (input.contactName ?? '').trim();
   if (contactName.length < 2 || contactName.length > 80) throw field('contactName', 'Enter the name of the person receiving it.');
   const rawPhone = (input.contactPhone ?? '').replace(/[\s-]/g, '');
   if (!PHONE.test(rawPhone)) throw field('contactPhone', 'Enter a ten-digit Indian mobile number.');
   const contactPhone = rawPhone.startsWith('+') ? rawPhone : `+91${rawPhone}`;
   const poNumber = (input.poNumber ?? '').trim();
-  if (!PO.test(poNumber)) throw field('poNumber', 'Enter your purchase order number.');
+  if (!shopper && !PO.test(poNumber)) throw field('poNumber', 'Enter your purchase order number.');
   const gstin = (input.gstin ?? '').trim().toUpperCase();
   const notes = (input.notes ?? '').trim().slice(0, 500) || null;
-  if (input.payment !== undefined && input.payment !== 'escrow-online' && input.payment !== 'cod') throw field('payment', 'Pay online, or in cash where a seller takes it.');
+  // A person picks a way to pay online; to this service they are all paying online.
+  const online = shopper ? ['escrow-online', 'upi', 'card', 'netbanking'] : ['escrow-online'];
+  if (input.payment !== undefined && !online.includes(input.payment) && input.payment !== 'cod') throw field('payment', 'Pay online, or in cash where a seller takes it.');
   const methods = input.methods ?? {};
   if (Object.values(methods).some((m) => m !== 'delivery' && m !== 'pickup')) throw field('lines', 'Choose delivery or collecting from the shop.');
   const raw = input.lines ?? [];
@@ -790,7 +866,11 @@ function checkInput(input: SchoolOrderInput) {
   });
   const expectedFeeBp = input.expectedFeeBp === undefined ? null : input.expectedFeeBp;
   if (expectedFeeBp !== null && !Number.isInteger(expectedFeeBp)) throw field('fee', 'The platform fee shown was not valid. Reload the page.');
-  return { campusId, contactName, contactPhone, poNumber, gstin, notes, idempotencyKey, expectedFeeBp, lines, methods, cash: input.payment === 'cod' };
+  const address = (input.address ?? '').trim().slice(0, 200);
+  const pincode = (input.pincode ?? '').trim();
+  const stateCode = (input.state ?? '').trim();
+  if (stateCode && !/^[0-9]{2}$/.test(stateCode)) throw field('state', 'Choose your state.');
+  return { campusId, contactName, contactPhone, poNumber, gstin, notes, idempotencyKey, expectedFeeBp, lines, methods, cash: input.payment === 'cod', address, pincode, stateCode };
 }
 
 function transfersFor(

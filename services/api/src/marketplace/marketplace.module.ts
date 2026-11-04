@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from '../auth/auth.module';
+import { OpenLearningModule } from '../open/open.module';
 import { PlatformPermissionGuard } from '../platform/platform-permission';
 import { BankChangesService } from './bank-changes.service';
 import { PaymentsModule } from '../payments/payments.module';
@@ -33,7 +34,7 @@ import { VendorsService } from './vendors.service';
  * storefront's open routes; nothing else here uses it.
  */
 @Module({
-  imports: [AuthModule, PaymentsModule, ThrottlerModule.forRoot([{ ttl: SHOP_WINDOW_MS, limit: SHOP_LIMIT }])],
+  imports: [AuthModule, OpenLearningModule, PaymentsModule, ThrottlerModule.forRoot([{ ttl: SHOP_WINDOW_MS, limit: SHOP_LIMIT }])],
   controllers: [
     VendorsController,
     VendorBankChangesController,
