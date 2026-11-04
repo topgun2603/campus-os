@@ -197,6 +197,25 @@ export const LIVE_ORDERS = process.env['NEXT_PUBLIC_MARKET_LIVE'] === '1';
 
 export const DELIVERY = { freeFromPaise: 99_900, taxablePaise: 12_627, gstRateBp: 1800 } as const;
 
+/** The buyer's platform fee (ADR-0032 rule 7). The server's figure is the one charged; this draws it first. */
+export interface FeeTerms {
+  rateBp: number;
+  gstRateBp: number;
+}
+
+/** The sample site's fee, the owner's starting figure. */
+export const DEMO_FEE: FeeTerms = { rateBp: 500, gstRateBp: 1800 };
+
+/** On a seller's goods with their GST, before delivery: the fee floored, its GST half up, as the API and database do. */
+export function feeOf(goodsPaise: number, terms: FeeTerms | null): { feePaise: number; feeGstPaise: number } {
+  if (!terms) return { feePaise: 0, feeGstPaise: 0 };
+  const feePaise = Math.floor((goodsPaise * terms.rateBp) / 10000);
+  return { feePaise, feeGstPaise: Math.floor((feePaise * terms.gstRateBp + 5000) / 10000) };
+}
+
+/** "5%", "2.5%". */
+export const feeLabel = (terms: Pick<FeeTerms, 'rateBp'>): string => `${terms.rateBp / 100}%`;
+
 export interface SellerShare {
   sellerSlug: string;
   sellerName: string;
@@ -212,6 +231,9 @@ export interface CartTotals {
   taxablePaise: number;
   gstPaise: number;
   deliveryPaise: number;
+  /** The platform fee and the GST on it, summed over the sellers. In the total. */
+  feePaise: number;
+  feeGstPaise: number;
   totalPaise: number;
   savedPaise: number;
   items: number;
@@ -231,10 +253,14 @@ export const COD_LIMIT_PAISE = 50_000_00;
  */
 export const PRINT_ONLINE_ONLY = 'Print jobs are paid online, because the shop opens your file only after you pay.';
 
-/** Every seller's share is small enough to pay in cash. */
-export const cashAllowed = (totals: Pick<CartTotals, 'shares'>): boolean => totals.shares.every((s) => s.totalPaise <= COD_LIMIT_PAISE);
+/** Every seller's share, with the fee the shop collects on it, is small enough to pay in cash. */
+export const cashAllowed = (totals: Pick<CartTotals, 'shares'>, fee: FeeTerms | null = null): boolean =>
+  totals.shares.every((s) => {
+    const { feePaise, feeGstPaise } = feeOf(fee ? s.taxablePaise + s.gstPaise : 0, fee);
+    return s.totalPaise + feePaise + feeGstPaise <= COD_LIMIT_PAISE;
+  });
 
-export function cartTotals(cart: readonly CartLine[], methods: Methods = {}): CartTotals {
+export function cartTotals(cart: readonly CartLine[], methods: Methods = {}, fee: FeeTerms | null = null): CartTotals {
   const bySeller = new Map<string, SellerShare>();
   let savedPaise = 0;
   let needsQuote = false;
@@ -262,12 +288,16 @@ export function cartTotals(cart: readonly CartLine[], methods: Methods = {}): Ca
     return { ...s, deliveryPaise, totalPaise: goods + deliveryPaise };
   });
   const sum = (f: (s: SellerShare) => number) => shares.reduce((n, s) => n + f(s), 0);
+  const feePaise = sum((s) => feeOf(s.taxablePaise + s.gstPaise, fee).feePaise);
+  const feeGstPaise = sum((s) => feeOf(s.taxablePaise + s.gstPaise, fee).feeGstPaise);
   return {
     shares,
     taxablePaise: sum((s) => s.taxablePaise),
     gstPaise: sum((s) => s.gstPaise),
     deliveryPaise: sum((s) => s.deliveryPaise),
-    totalPaise: sum((s) => s.totalPaise),
+    feePaise,
+    feeGstPaise,
+    totalPaise: sum((s) => s.totalPaise) + feePaise + feeGstPaise,
     savedPaise,
     items: itemCount(cart),
     needsQuote,

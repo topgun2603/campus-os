@@ -4,7 +4,7 @@
  * page every time, so screenshots and tests agree.
  */
 import type { Buyer, Category, FulfilmentMethod, Offer, Order, OrderLine, OrderPart, PriceTier, Product, ProductBadge, ProductSummary, Seller, SellerRef, StockState, Variant } from '../market-api.ts';
-import { DELIVERY, lineMoney, splitInclusive, taxableFor, withGst } from '../cart.ts';
+import { DEMO_FEE, DELIVERY, feeOf, lineMoney, splitInclusive, taxableFor, withGst } from '../cart.ts';
 import { haversineKm, type GeoPoint, type ShopHours } from '../geo.ts';
 import { PRINT_GST_BP, PRINT_SAC, printLabel, quoteJob, safeFileName, validPrintOptions, type PrintOptions } from '../print.ts';
 import { EDITORIAL, PHOTOS } from './photos.ts';
@@ -407,6 +407,7 @@ export function buildOrder(input: {
       gstPaise,
       deliveryPaise,
       totalPaise: goods + deliveryPaise,
+      ...feeOf(goods, DEMO_FEE),
       expectedBy: input.isQuote || pickup ? null : new Date(Date.parse(input.placedAt) + (local ? 1 : e.seller.pin[0] === input.shipTo.pincode[0] ? 4 : 7) * DAY).toISOString(),
       fulfilment: pickup ? 'pickup' : 'delivery',
       pickup: pickup
@@ -440,7 +441,10 @@ export function buildOrder(input: {
     taxablePaise: sum((p) => p.taxablePaise),
     gstPaise: sum((p) => p.gstPaise),
     deliveryPaise: sum((p) => p.deliveryPaise),
-    totalPaise: sum((p) => p.totalPaise),
+    feeRateBp: DEMO_FEE.rateBp,
+    feePaise: sum((p) => p.feePaise),
+    feeGstPaise: sum((p) => p.feeGstPaise),
+    totalPaise: sum((p) => p.totalPaise + p.feePaise + p.feeGstPaise),
     paymentMethod: input.paymentMethod,
   };
 }

@@ -8,6 +8,7 @@ import {
   Equals,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsIn,
   IsInt,
   IsOptional,
@@ -204,6 +205,49 @@ export class RevokeForSchool {
   @IsString()
   @MinLength(1)
   @MaxLength(500)
+  reason!: string;
+}
+
+/** The buyer's platform fee in force (S4-MKT-10). */
+export class MarketFeeTerms {
+  @ApiProperty({ description: 'Basis points of the goods with their GST, before delivery.' }) rateBp!: number;
+  @ApiProperty({ description: 'GST on the fee, basis points.' }) gstRateBp!: number;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'Null while the starting figure applies.' }) since!: string | null;
+}
+
+export class MarketFeeChange {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() rateBp!: number;
+  @ApiProperty() gstRateBp!: number;
+  @ApiProperty({ format: 'date-time' }) effectiveFrom!: string;
+  @ApiProperty() reason!: string;
+  @ApiProperty() setBy!: string;
+  @ApiProperty({ format: 'date-time' }) setAt!: string;
+}
+
+export class SetMarketFee {
+  @ApiProperty({ minimum: 0, maximum: 5000, description: 'Basis points: 500 is 5%.' })
+  @IsInt()
+  @Min(0)
+  @Max(5000)
+  rateBp!: number;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 2800, description: 'GST on the fee, basis points. Default 18%.' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2800)
+  gstRateBp?: number;
+
+  @ApiPropertyOptional({ format: 'date-time', description: 'From when. Default now; never the past.' })
+  @IsOptional()
+  @IsDateString()
+  effectiveFrom?: string;
+
+  @ApiProperty({ minLength: 3, maxLength: 300, description: 'Why it is changing. Kept with the change.' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(300)
   reason!: string;
 }
 

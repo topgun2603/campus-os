@@ -105,6 +105,12 @@ export function CartDrawer({ buyerKind }: { buyerKind: BuyerKind | null }) {
                 <dt className="text-muted-foreground">Delivery</dt>
                 <dd className="tabular-nums">{totals.deliveryPaise ? formatINR(totals.deliveryPaise) : 'Free'}</dd>
               </div>
+              {totals.feePaise > 0 ? (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Platform fee, incl. GST</dt>
+                  <dd className="tabular-nums">{formatINR(totals.feePaise + totals.feeGstPaise)}</dd>
+                </div>
+              ) : null}
               {totals.savedPaise > 0 ? (
                 <div className="flex justify-between text-secondary-foreground">
                   <dt>You save</dt>
@@ -115,7 +121,7 @@ export function CartDrawer({ buyerKind }: { buyerKind: BuyerKind | null }) {
                 <dt className="font-semibold">Total</dt>
                 <dd className="text-[22px] font-semibold tabular-nums tracking-tight">{formatINR(totals.totalPaise)}</dd>
               </div>
-              <p className="text-[12px] text-muted-foreground">Includes {formatINR(totals.gstPaise)} GST.</p>
+              <p className="text-[12px] text-muted-foreground">Includes {formatINR(totals.gstPaise + totals.feeGstPaise)} GST.</p>
             </dl>
             {quote ? <p className="mt-3 rounded-xl bg-highlight px-3 py-2 text-[12.5px] text-highlight-foreground">Some lines are over the seller&rsquo;s quote limit, so this goes as a quote request. Sellers reply within two working days.</p> : null}
             <Button asChild size="lg" className="mt-4 w-full">

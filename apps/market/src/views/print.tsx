@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, ty
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { ShopCard } from '../market-api.ts';
 import { useCart } from '../cart-store.tsx';
-import { formatINR, taxableFor } from '../cart.ts';
+import { feeLabel, formatINR, taxableFor } from '../cart.ts';
 import { formatKm, type BuyerLocation } from '../geo.ts';
 import {
   ALLOWED_PRINT_FILE,
@@ -477,6 +477,7 @@ export function PrintStudio({ shops, location, now }: { shops: ShopCard[]; locat
               <div className="min-w-0 flex-1">
                 <p className="text-[12.5px] text-muted-foreground">Total, incl. 18% GST</p>
                 <p className="text-[22px] font-extrabold tabular-nums tracking-[-0.02em]">{formatINR(total)}</p>
+                {cart.fee && cart.fee.rateBp > 0 ? <p className="text-[11.5px] text-muted-foreground">{feeLabel(cart.fee)} platform fee added in the cart</p> : null}
               </div>
               <Button size="lg" onClick={add} disabled={!ready || !shop}>
                 {items.length === 0 ? 'Choose a file first' : unfinished ? 'Finish the settings' : 'Add to cart'}

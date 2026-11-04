@@ -15,7 +15,7 @@ import { parseCheckout, PAYMENT_LABEL, type FieldErrors } from './checkout.ts';
 import { buildOrder, fixtureBuyer } from './fixtures/index.ts';
 import { demoStore } from './demo-store.ts';
 import { PIN_RE } from './delivery.ts';
-import { COD_LIMIT_PAISE, PRINT_ONLINE_ONLY, formatINR } from './cart.ts';
+import { COD_LIMIT_PAISE, DEMO_FEE, PRINT_ONLINE_ONLY, feeLabel, formatINR } from './cart.ts';
 import { LOCATION_COOKIE, LOCATION_MAX_AGE, encodeLocation, inIndia, type BuyerLocation } from './geo.ts';
 import { nearestPlace, placeLabel, searchPlaces } from './places.ts';
 
@@ -215,11 +215,14 @@ export async function placeOrder(body: unknown, session: Session, opts: BffOptio
     return result(422, { error: 'invalid', fields: parsed.errors });
   }
   const input = parsed.value;
+  // The fee the buyer was shown: if it has moved, they are asked again rather than charged more (ADR-0032).
+  const shown = (body as { expectedFeeBp?: unknown } | null)?.expectedFeeBp;
+  const expectedFeeBp = Number.isInteger(shown) ? (shown as number) : undefined;
 
   if (!isDemo(opts)) {
     const path = input.kind === 'school' && input.asQuote ? WRITE_PATHS.quotes : WRITE_PATHS.orders;
     // Reaches S4-MKT-07's checks: cash limit, stock per seller, a pick-up code.
-    const response = await call(path, { method: 'POST', body: input, bearer: session.access }, opts);
+    const response = await call(path, { method: 'POST', body: { ...input, expectedFeeBp }, bearer: session.access }, opts);
     if (response && (response.status === 422 || response.status === 409 || response.status === 503)) {
       // The API's own words, on the field they are about: stock gone, a campus with no address.
       const said = (await response.clone().json().catch(() => ({}))) as { message?: unknown; field?: unknown };
@@ -263,6 +266,9 @@ export async function placeOrder(body: unknown, session: Session, opts: BffOptio
   } else {
     return result(403, { error: 'forbidden' });
   }
+  if (expectedFeeBp !== undefined && expectedFeeBp !== DEMO_FEE.rateBp) {
+    return result(422, { error: 'invalid', fields: { fee: `The platform fee is now ${feeLabel(DEMO_FEE)}. Check the new total and place the order again.` } });
+  }
   const cash = input.payment === 'cod' && !(input.kind === 'school' && input.asQuote);
   // The shop opens a buyer's file only once the job is paid (ADR-0032). The page says so first; the server decides.
   if (cash && input.lines.some((l) => l.print)) {
@@ -293,7 +299,7 @@ export async function placeOrder(body: unknown, session: Session, opts: BffOptio
     return result(422, { error: 'invalid', fields: { lines: 'One of the lines in your basket is no longer available.' } });
   }
   // Cash has no escrow behind it, so it has a ceiling; the page says so first, the server decides.
-  if (cash && order.parts.some((p) => p.totalPaise > COD_LIMIT_PAISE)) {
+  if (cash && order.parts.some((p) => p.totalPaise + p.feePaise + p.feeGstPaise > COD_LIMIT_PAISE)) {
     return result(422, { error: 'invalid', fields: { payment: `Cash is available up to ${formatINR(COD_LIMIT_PAISE)} per seller. Choose an online payment for this order.` } });
   }
   store.add(token, input.idempotencyKey, order);

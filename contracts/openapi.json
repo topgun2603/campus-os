@@ -22840,6 +22840,68 @@
         ],
         "type": "object"
       },
+      "MarketFeeChange": {
+        "properties": {
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "rateBp": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "setAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "setBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rateBp",
+          "gstRateBp",
+          "effectiveFrom",
+          "reason",
+          "setBy",
+          "setAt"
+        ],
+        "type": "object"
+      },
+      "MarketFeeTerms": {
+        "properties": {
+          "gstRateBp": {
+            "description": "GST on the fee, basis points.",
+            "type": "number"
+          },
+          "rateBp": {
+            "description": "Basis points of the goods with their GST, before delivery.",
+            "type": "number"
+          },
+          "since": {
+            "description": "Null while the starting figure applies.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "rateBp",
+          "gstRateBp",
+          "since"
+        ],
+        "type": "object"
+      },
       "MarketFirebaseSignInDto": {
         "properties": {
           "idToken": {
@@ -35535,6 +35597,38 @@
         },
         "required": [
           "lines"
+        ],
+        "type": "object"
+      },
+      "SetMarketFee": {
+        "properties": {
+          "effectiveFrom": {
+            "description": "From when. Default now; never the past.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "gstRateBp": {
+            "description": "GST on the fee, basis points. Default 18%.",
+            "maximum": 2800,
+            "minimum": 0,
+            "type": "number"
+          },
+          "rateBp": {
+            "description": "Basis points: 500 is 5%.",
+            "maximum": 5000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "reason": {
+            "description": "Why it is changing. Kept with the change.",
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "rateBp",
+          "reason"
         ],
         "type": "object"
       },
@@ -61356,6 +61450,28 @@
         ]
       }
     },
+    "/v1/market/fee": {
+      "get": {
+        "operationId": "getMarketFee",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketFeeTerms"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The buyer’s platform fee in force now",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
     "/v1/market/home": {
       "get": {
         "operationId": "getMarketHome",
@@ -66059,6 +66175,81 @@
           }
         ],
         "summary": "Move a lead to another stage. Trial names the school opened for it; lost needs a reason. Audited.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market-fee": {
+      "get": {
+        "operationId": "listMarketFeeChanges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MarketFeeChange"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding marketplace_vendors."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every change to the buyer’s platform fee, newest first",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "description": "Orders already placed keep what they were charged.",
+        "operationId": "setMarketFee",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMarketFee"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketFeeChange"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding A on marketplace_vendors."
+          },
+          "422": {
+            "description": "A date in the past, or one a fee already starts at."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set the buyer’s platform fee from now or a later date",
         "tags": [
           "platform"
         ]

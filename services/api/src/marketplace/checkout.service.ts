@@ -17,6 +17,7 @@ import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { Razorpay, type RouteTransfer } from '../payments/razorpay';
+import { feeInForce, feeOf } from './market-fee.service';
 import { idOfSlug } from './market-shop.service';
 import { withGst } from './orders.shared';
 
@@ -35,7 +36,7 @@ import { withGst } from './orders.shared';
  * it happened.
  *
  * Paying: a Razorpay order with a held transfer to each seller and the
- * commission to the platform. Nothing here decides money has arrived; only a
+ * commission and the buyer's fee (ADR-0032) to the platform. Nothing here decides money has arrived; only a
  * signed webhook with the right amount does (store-capture.ts). Shipping lifts
  * that seller's hold (`releaseHold`).
  */
@@ -52,6 +53,8 @@ export interface SchoolOrderInput {
   gstin?: string;
   notes?: string;
   idempotencyKey?: string;
+  /** The fee the buyer was shown. If it has changed since, they are asked again, not charged more. */
+  expectedFeeBp?: number;
   /** What a shop's collection, cash and NEFT are refused on: they are not here yet (S4-MKT-07). */
   payment?: string;
   methods?: Record<string, string>;
@@ -207,6 +210,10 @@ export class CheckoutService {
       // ---- the platform's side: the live price, and the stock taken.
       await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', platformId]);
       const platformEvents: AuditEvent[] = [];
+      const terms = await feeInForce(client);
+      if (checked.expectedFeeBp !== null && checked.expectedFeeBp !== terms.rateBp) {
+        throw new ConflictException({ statusCode: 409, message: `The platform fee is now ${terms.rateBp / 100}%, not the ${checked.expectedFeeBp / 100}% you were shown. Check the new total and place the order again.`, field: 'fee' });
+      }
       const priced = await this.takeStock(client, checked.lines, platformEvents);
       for (const vendorId of priced.keys()) {
         await client.query(
@@ -222,14 +229,23 @@ export class CheckoutService {
       const parts = [...priced.values()];
       const taxable = parts.reduce((sum, p) => sum + p.taxable, 0);
       const gst = parts.reduce((sum, p) => sum + p.gst, 0);
+      const fees = parts.map((p) => feeOf(p.taxable + p.gst, terms));
+      const fee = fees.reduce((sum, f) => sum + f.fee, 0);
+      const feeGst = fees.reduce((sum, f) => sum + f.feeGst, 0);
+      const account = platformAccount();
+      if (fee + feeGst > 0 && !account) {
+        throw new ServiceUnavailableException('Orders cannot be placed yet: the platform\u2019s account for its fee is not set up.');
+      }
+      const total = taxable + gst + fee + feeGst;
       const { rows: made } = await client.query<{ id: string }>(
-        `INSERT INTO store_checkout (tenant_id, branch_id, buyer_user_id, po_number, buyer_legal_name, buyer_gstin, notes, taxable_paise, gst_paise, total_paise, idempotency_key)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
-        [me.tenantId, place.id, me.userId, checked.poNumber, school.name, checked.gstin, checked.notes, taxable, gst, taxable + gst, checked.idempotencyKey],
+        `INSERT INTO store_checkout (tenant_id, branch_id, buyer_user_id, po_number, buyer_legal_name, buyer_gstin, notes, taxable_paise, gst_paise, total_paise, idempotency_key,
+                                     fee_rate_bp, fee_gst_rate_bp, fee_paise, fee_gst_paise, fee_account_ref)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING id`,
+        [me.tenantId, place.id, me.userId, checked.poNumber, school.name, checked.gstin, checked.notes, taxable, gst, total, checked.idempotencyKey,
+         terms.rateBp, terms.gstRateBp, fee, feeGst, fee + feeGst > 0 ? account : null],
       );
       const checkoutId = (made[0] as { id: string }).id;
       const events: AuditEvent[] = [];
-      const account = platformAccount();
       for (const part of parts) {
         const legs = legsOf(part.taxable, part.gst, part.supplier.commission_rate_bp, part.supplier.commission_gst_rate_bp);
         if (legs.commission + legs.commissionGst > 0 && !account) {
@@ -260,7 +276,7 @@ export class CheckoutService {
         }
         events.push({ action: 'store_order.placed', entityType: 'store_order', entityId: orderId, branchId: place.id, summary: `Order to ${part.supplier.display_name}, PO ${checked.poNumber}`, after: { totalPaise: part.taxable + part.gst } });
       }
-      events.push({ action: 'store_checkout.placed', entityType: 'store_checkout', entityId: checkoutId, branchId: place.id, summary: `PO ${checked.poNumber} placed with ${parts.length} seller${parts.length === 1 ? '' : 's'}`, after: { totalPaise: taxable + gst } });
+      events.push({ action: 'store_checkout.placed', entityType: 'store_checkout', entityId: checkoutId, branchId: place.id, summary: `PO ${checked.poNumber} placed with ${parts.length} seller${parts.length === 1 ? '' : 's'}`, after: { totalPaise: total, feeRateBp: terms.rateBp, feePaise: fee, feeGstPaise: feeGst } });
       await writeAuditEvents(client, { tenantId: me.tenantId, userId: me.userId, actorLabel: me.label, requestId: currentRequestId() }, events);
       return checkoutId;
     });
@@ -339,8 +355,8 @@ export class CheckoutService {
     const me = caller();
     if (!UUID.test(id)) throw new NotFoundException('No such order.');
     const opened = await this.db.withTenant(me.tenantId, async (client) => {
-      const { rows } = await client.query<{ status: string; total_paise: string; provider_order_id: string | null; po_number: string | null }>(
-        'SELECT status, total_paise, provider_order_id, po_number FROM store_checkout WHERE id = $1',
+      const { rows } = await client.query<{ status: string; total_paise: string; provider_order_id: string | null; po_number: string | null; fee_paise: string; fee_gst_paise: string; fee_account_ref: string | null }>(
+        'SELECT status, total_paise, provider_order_id, po_number, fee_paise, fee_gst_paise, fee_account_ref FROM store_checkout WHERE id = $1',
         [id],
       );
       const row = rows[0];
@@ -356,7 +372,7 @@ export class CheckoutService {
     const keyId = this.razorpay.config()?.keyId;
     if (opened.row.provider_order_id && keyId) return { orderId: opened.row.provider_order_id, amountPaise: total, currency: 'INR', keyId };
 
-    const transfers = transfersFor(opened.parts);
+    const transfers = transfersFor(opened.parts, opened.row.fee_account_ref, Number(opened.row.fee_paise) + Number(opened.row.fee_gst_paise));
     let order: { id: string };
     try {
       order = await this.razorpay.createMarketOrder({ amountPaise: total, receipt: id, transfers, notes: { store_checkout_id: id } });
@@ -479,7 +495,8 @@ export class CheckoutService {
 
   private async readOne(client: PoolClient, id: string) {
     const { rows } = await client.query<CheckoutRow>(
-      `SELECT c.id, c.status, c.po_number, c.buyer_gstin, c.taxable_paise, c.gst_paise, c.total_paise, c.created_at, b.name AS campus_name
+      `SELECT c.id, c.status, c.po_number, c.buyer_gstin, c.taxable_paise, c.gst_paise, c.total_paise, c.created_at, b.name AS campus_name,
+              c.fee_rate_bp, c.fee_gst_rate_bp, c.fee_paise, c.fee_gst_paise
          FROM store_checkout c JOIN branch b ON b.id = c.branch_id WHERE c.id = $1`,
       [id],
     );
@@ -554,6 +571,7 @@ export class CheckoutService {
         gstPaise: Number(p.gst_paise),
         deliveryPaise: 0,
         totalPaise: Number(p.total_paise),
+        ...partFee(Number(p.taxable_paise) + Number(p.gst_paise), { rateBp: c.fee_rate_bp, gstRateBp: c.fee_gst_rate_bp }),
         expectedBy: null,
         fulfilment: 'delivery',
         pickup: null,
@@ -562,6 +580,9 @@ export class CheckoutService {
       taxablePaise: Number(c.taxable_paise),
       gstPaise: Number(c.gst_paise),
       deliveryPaise: 0,
+      feeRateBp: c.fee_rate_bp,
+      feePaise: Number(c.fee_paise),
+      feeGstPaise: Number(c.fee_gst_paise),
       totalPaise: Number(c.total_paise),
       paymentMethod: 'online',
     };
@@ -578,6 +599,15 @@ interface CheckoutRow {
   total_paise: string;
   created_at: Date;
   campus_name: string;
+  fee_rate_bp: number;
+  fee_gst_rate_bp: number;
+  fee_paise: string;
+  fee_gst_paise: string;
+}
+
+function partFee(goodsPaise: number, terms: { rateBp: number; gstRateBp: number }) {
+  const { fee, feeGst } = feeOf(goodsPaise, terms);
+  return { feePaise: fee, feeGstPaise: feeGst };
 }
 
 interface PartRow {
@@ -670,11 +700,15 @@ function checkInput(input: SchoolOrderInput) {
     seen.add(variantId);
     return { slug: line.slug as string, skuId, variantId, qty: qty as number };
   });
-  return { campusId, contactName, contactPhone, poNumber, gstin, notes, idempotencyKey, lines };
+  const expectedFeeBp = input.expectedFeeBp === undefined ? null : input.expectedFeeBp;
+  if (expectedFeeBp !== null && !Number.isInteger(expectedFeeBp)) throw field('fee', 'The platform fee shown was not valid. Reload the page.');
+  return { campusId, contactName, contactPhone, poNumber, gstin, notes, idempotencyKey, expectedFeeBp, lines };
 }
 
 function transfersFor(
   parts: { id: string; vendor_account_ref: string; vendor_leg_paise: string; platform_account_ref: string | null; commission_paise: string; commission_gst_paise: string }[],
+  feeAccount: string | null,
+  feeLegPaise: number,
 ): RouteTransfer[] {
   const out: RouteTransfer[] = parts.map((p) => ({
     account: p.vendor_account_ref,
@@ -689,6 +723,8 @@ function transfersFor(
     const leg = Number(p.commission_paise) + Number(p.commission_gst_paise);
     if (leg > 0 && p.platform_account_ref) platform.set(p.platform_account_ref, (platform.get(p.platform_account_ref) ?? 0) + leg);
   }
+  // The buyer's fee is the platform's own money, on the platform's leg (ADR-0032). No seller's leg changes.
+  if (feeLegPaise > 0 && feeAccount) platform.set(feeAccount, (platform.get(feeAccount) ?? 0) + feeLegPaise);
   for (const [account, amount] of platform) out.push({ account, amount, currency: 'INR', on_hold: false, notes: { leg: 'platform' } });
   return out;
 }

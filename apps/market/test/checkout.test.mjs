@@ -95,7 +95,8 @@ test('a demo order is priced on the server, whatever the browser claims', async 
   const r = await bff.placeOrder({ ...schoolBody(), lines: [{ slug: 'microscope', variantId: 'microscope-1', qty: 2, unitPricePaise: 1 }], totalPaise: 1 }, s, { demo: true, now: NOW });
   assert.equal(r.status, 201);
   const order = demoStore().get(s.refresh, r.body.id);
-  assert.equal(order.totalPaise, 2 * 14_900_00);
+  // Goods, plus the buyer's 5% and 18% GST on that (ADR-0032).
+  assert.equal(order.totalPaise, 2 * 14_900_00 + 149000 + 26820);
   assert.equal(order.poNumber, 'GPS/PO/26-27/0142');
   assert.equal(order.parts[0].escrowState, 'held');
   assert.equal(order.parts[0].supplyType, 'inter_state', 'Haryana to Karnataka is IGST');

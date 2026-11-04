@@ -166,6 +166,14 @@ test.before(async () => {
   id.parent = await person(id.one, 'Parent', 'parent@mk-one.example');
   await grant(id.one, id.parent, await roleId(id.one, 'parent'), id.oneBranch, { own_children: true });
 
+  id.operator = await person(id.platform, 'Ops', 'ops@platform.example');
+  await grant(id.platform, id.operator, await roleId(id.platform, 'platform_operator'));
+  // Off for the tests that are about goods and legs, so their sums stay about those; the fee's own are at the end.
+  await owner.query(
+    `INSERT INTO market_fee (tenant_id, rate_bp, gst_rate_bp, effective_from, reason, created_by, created_by_label)
+     VALUES ($1, 0, 1800, now() - interval '1 day', 'Off for these tests', $2, 'Ops')`,
+    [id.platform, id.operator],
+  );
   id.threadline = await vendor('Threadline', 1, 700);
   id.sarvodaya = await vendor('Sarvodaya', 2, 0);
   id.sellerUser = await person(id.platform, 'Threadline sales', 'sales@threadline.example');
@@ -190,6 +198,7 @@ test.before(async () => {
     ['teacher', 'mk-one', 'teacher@mk-one.example'],
     ['parent', 'mk-one', 'parent@mk-one.example'],
     ['seller', 'platform', 'sales@threadline.example'],
+    ['operator', 'platform', 'ops@platform.example'],
   ]) {
     const r = await fetch(`${base}/v1/auth/password`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tenantSlug: slug, email, password: PASSWORD }) });
     const text = await r.text();
@@ -517,5 +526,124 @@ test('a seller with a commission cannot be sold from until the platform account 
     assert.equal(await stockOf(id.blazer), stock);
   } finally {
     process.env.MARKET_PLATFORM_ACCOUNT = saved;
+  }
+});
+
+// ------------------------------------------------- the buyer's fee (S4-MKT-10, ADR-0032 rule 7)
+
+test('only an operator sets the fee, never in the past, and every change is audited', async () => {
+  const body = { rateBp: 500, reason: 'The starting figure' };
+  assert.equal((await call('principal', 'POST', 'platform/market-fee', body)).status, 403);
+  assert.equal((await call('seller', 'POST', 'platform/market-fee', body)).status, 403);
+  assert.equal((await call(null, 'POST', 'platform/market-fee', body)).status, 401);
+  assert.equal((await call('principal', 'GET', 'platform/market-fee')).status, 403);
+  assert.equal((await call('operator', 'POST', 'platform/market-fee', { ...body, rateBp: 5001 })).status, 400);
+  assert.equal((await call('operator', 'POST', 'platform/market-fee', { ...body, reason: '' })).status, 400);
+  const past = await call('operator', 'POST', 'platform/market-fee', { ...body, effectiveFrom: '2020-01-01T00:00:00Z' });
+  assert.equal(past.status, 422);
+  assert.equal(past.body.field, 'effectiveFrom');
+
+  const later = await call('operator', 'POST', 'platform/market-fee', { rateBp: 900, reason: 'Next year', effectiveFrom: '2099-01-01T00:00:00Z' });
+  assert.equal(later.status, 201, later.text);
+  assert.equal((await call(null, 'GET', 'market/fee')).body.rateBp, 0, 'a later date changes nothing today');
+
+  const set = await call('operator', 'POST', 'platform/market-fee', body);
+  assert.equal(set.status, 201, set.text);
+  const open = await call(null, 'GET', 'market/fee');
+  assert.equal(open.status, 200, 'readable before signing in');
+  assert.equal(open.body.rateBp, 500);
+  assert.equal(open.body.gstRateBp, 1800);
+  const history = await call('operator', 'GET', 'platform/market-fee');
+  assert.equal(history.body[0].rateBp, 900);
+  assert.equal(history.body[1].reason, 'The starting figure');
+  assert.equal(history.body[1].setBy.length > 0, true);
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'market_fee.set' AND entity_id = $1", [set.body.id]), 1);
+});
+
+test('the buyer pays the fee: per seller, on the goods with GST, and the seller’s leg does not change', async () => {
+  // The stand-in gateway from the paying test is still answering.
+  // ₹1,000 + 5% GST from one seller, ₹200 + 5% from another.
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1), line(id.book, 1)]));
+  assert.equal(placed.status, 201, placed.text);
+  assert.equal(placed.body.feeRateBp, 500);
+  assert.equal(placed.body.feePaise, 5250 + 1050);
+  assert.equal(placed.body.feeGstPaise, 945 + 189);
+  assert.equal(placed.body.totalPaise, 105000 + 21000 + 6300 + 1134);
+  const blazerPart = placed.body.parts.find((p) => p.totalPaise === 105000);
+  assert.equal(blazerPart.feePaise, 5250, 'a seller’s total is still goods and GST');
+
+  const pay = await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {});
+  assert.equal(pay.status, 200, pay.text);
+  assert.equal(pay.body.amountPaise, placed.body.totalPaise);
+  const sent = gateway.orders.find((o) => o.id === pay.body.orderId);
+  const legs = Object.fromEntries(sent.transfers.map((t) => [t.account, t]));
+  assert.equal(legs['acc_Vendor1001'].amount, 105000 - 8260, 'the seller’s leg is what it was with no fee');
+  assert.equal(legs['acc_Vendor1002'].amount, 21000);
+  assert.equal(legs[PLATFORM_ACCOUNT].amount, 8260 + 6300 + 1134, 'commission and the fee, to the platform');
+  assert.equal(legs[PLATFORM_ACCOUNT].on_hold, false);
+  assert.equal(sent.transfers.reduce((sum, t) => sum + t.amount, 0), sent.amount, 'every rupee is named to somebody');
+
+  // Only the whole amount counts as paid.
+  assert.equal(await signed(captured(pay.body.orderId, 126000)), 200);
+  assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.status, 'pending_payment', 'goods without the fee is the wrong amount');
+  assert.equal(await signed(captured(pay.body.orderId, placed.body.totalPaise)), 200);
+  assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.status, 'paid');
+
+  const other = await call('other', 'GET', `market/orders/${placed.body.id}`);
+  assert.equal(other.status, 404, 'another school reads none of it');
+});
+
+test('a fee that changed since the buyer saw it asks again, and takes nothing', async () => {
+  const stock = await stockOf(id.book);
+  const stale = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)], { expectedFeeBp: 150 }));
+  assert.equal(stale.status, 409, stale.text);
+  assert.equal(stale.body.field, 'fee');
+  assert.match(stale.body.message, /now 5%, not the 1.5%/);
+  assert.equal(await stockOf(id.book), stock);
+  assert.equal((await call('principal', 'POST', 'market/orders', order([line(id.book, 1)], { expectedFeeBp: 500 }))).status, 201);
+  assert.equal((await call('principal', 'POST', 'market/orders', order([line(id.book, 1)], { expectedFeeBp: 'x' }))).status, 422);
+});
+
+test('an order keeps the fee it was placed under', async () => {
+  const before = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  assert.equal(before.body.feePaise, 1050);
+  const zero = await call('operator', 'POST', 'platform/market-fee', { rateBp: 0, reason: 'A concession month' });
+  assert.equal(zero.status, 201, zero.text);
+  assert.equal((await call('principal', 'GET', `market/orders/${before.body.id}`)).body.feePaise, 1050);
+  const after = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  assert.equal(after.body.feePaise, 0);
+  assert.equal(after.body.totalPaise, 21000);
+  assert.equal((await call('operator', 'POST', 'platform/market-fee', { rateBp: 500, reason: 'Back to the figure' })).status, 201);
+});
+
+test('with a fee to take and no platform account, nothing is placed and nothing is taken', async () => {
+  const saved = process.env.MARKET_PLATFORM_ACCOUNT;
+  delete process.env.MARKET_PLATFORM_ACCOUNT;
+  try {
+    const stock = await stockOf(id.book);
+    const r = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+    assert.equal(r.status, 503, r.text);
+    assert.equal(await stockOf(id.book), stock);
+  } finally {
+    process.env.MARKET_PLATFORM_ACCOUNT = saved;
+  }
+});
+
+test('the database refuses a fee that does not add up, and a placed fee cannot change', async () => {
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  await assert.rejects(owner.query('UPDATE store_checkout SET fee_paise = 0, total_paise = total_paise - 1050 WHERE id = $1', [placed.body.id]), /do not change once it is placed/);
+  await owner.query('BEGIN');
+  try {
+    await owner.query(`SET CONSTRAINTS ALL IMMEDIATE`);
+    await assert.rejects(
+      owner.query(
+        `INSERT INTO store_checkout (tenant_id, branch_id, buyer_user_id, po_number, buyer_legal_name, buyer_gstin, taxable_paise, gst_paise, total_paise, idempotency_key, fee_rate_bp, fee_gst_rate_bp, fee_paise, fee_gst_paise)
+         VALUES ($1, $2, $3, 'PO-X', 'X', $4, 100, 0, 100, 'a-key-for-this-test', 500, 1800, 5, 1)`,
+        [id.one, id.oneBranch, id.onePrincipal, GSTIN],
+      ),
+      /store_checkout_money/,
+    );
+  } finally {
+    await owner.query('ROLLBACK');
   }
 });

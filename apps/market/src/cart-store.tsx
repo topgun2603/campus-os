@@ -9,7 +9,7 @@
  * for the visit and nothing breaks.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { addLine, cartTotals, lineKey, parseStoredCart, removeLine, setQty, type CartLine, type CartTotals, type Methods } from './cart.ts';
+import { addLine, cartTotals, lineKey, parseStoredCart, removeLine, setQty, type CartLine, type CartTotals, type FeeTerms, type Methods } from './cart.ts';
 
 const KEY = 'market_cart_v2';
 const METHODS_KEY = 'market_methods_v1';
@@ -27,6 +27,8 @@ function parseMethods(raw: string | null): Methods {
 interface CartApi {
   lines: CartLine[];
   totals: CartTotals;
+  /** The buyer's platform fee in force. Null if it could not be read: the order page still shows what was charged. */
+  fee: FeeTerms | null;
   ready: boolean;
   open: boolean;
   setOpen: (open: boolean) => void;
@@ -43,7 +45,7 @@ interface CartApi {
 
 const Ctx = createContext<CartApi | null>(null);
 
-export function CartProvider({ children }: { children: ReactNode }) {
+export function CartProvider({ children, fee = null }: { children: ReactNode; fee?: FeeTerms | null }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
@@ -84,7 +86,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const api = useMemo<CartApi>(
     () => ({
       lines,
-      totals: cartTotals(lines, methods),
+      totals: cartTotals(lines, methods, fee),
+      fee,
       methods,
       setMethod: (sellerSlug, method) => setMethods((m) => ({ ...m, [sellerSlug]: method })),
       ready,
@@ -99,7 +102,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       clear: () => setLines([]),
       justAdded,
     }),
-    [lines, ready, open, add, justAdded, methods],
+    [lines, ready, open, add, justAdded, methods, fee],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

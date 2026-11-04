@@ -79,7 +79,9 @@ The owner settled how it applies:
 
 - **On every order**, whatever is being bought and however it is paid.
 - **On the goods' total including GST, before delivery**, with 18% GST on the fee on
-  top. ₹1,000 of goods costs the buyer ₹1,059. A full refund returns it.
+  top, worked per seller and summed. ₹1,000 of goods costs the buyer ₹1,059. A full
+  refund returns it. It sits on the checkout and not on any seller's order, so no
+  seller's leg or statement changes.
 - **On a cash order the shop collects it and pays it to the platform.** The buyer pays
   the whole amount at the door or counter, the screens show it as one total with the fee
   on its own line, and the fee goes on the seller's payable on ADR-0031's ledger, taken

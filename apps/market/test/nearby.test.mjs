@@ -198,6 +198,32 @@ test('the same product from two shops is two lines; collecting drops the deliver
   assert.equal(cart.cartTotals(c, { s1: 'pickup' }).shares.find((s) => s.sellerSlug === 's2').deliveryPaise > 0, true, 'one seller’s choice is not another’s');
 });
 
+test('the buyer’s fee: floored, on goods with GST and before delivery, GST on top', () => {
+  const terms = { rateBp: 500, gstRateBp: 1800 };
+  assert.deepEqual(cart.feeOf(100000, terms), { feePaise: 5000, feeGstPaise: 900 }, '₹1,000 of goods costs ₹1,059');
+  assert.deepEqual(cart.feeOf(1999, terms), { feePaise: 99, feeGstPaise: 18 }, 'floored, then half up');
+  assert.deepEqual(cart.feeOf(100000, null), { feePaise: 0, feeGstPaise: 0 });
+  assert.equal(cart.feeLabel({ rateBp: 250 }), '2.5%');
+});
+
+test('the cart adds the fee per seller, leaves delivery out of it, and counts it towards the cash limit', () => {
+  const terms = { rateBp: 500, gstRateBp: 1800 };
+  const line = (seller, unit, qty = 1) => ({ key: `${seller}-${unit}`, slug: 'a', variantId: `${seller}-${unit}`, name: 'A', image: { src: '', alt: '' }, sellerSlug: seller, sellerName: seller, tiers: [{ minQty: 1, unitPricePaise: unit }], gstRateBp: 0, quoteAboveQty: null, minOrderQty: 1, maxQty: 99, qty });
+  const free = cart.cartTotals([line('s1', 1999), line('s2', 1999)], { s1: 'pickup', s2: 'pickup' });
+  const fee = cart.cartTotals([line('s1', 1999), line('s2', 1999)], { s1: 'pickup', s2: 'pickup' }, terms);
+  assert.equal(fee.feePaise, 99 * 2, 'each seller’s part floored on its own');
+  assert.equal(fee.feeGstPaise, 18 * 2);
+  assert.equal(fee.totalPaise, free.totalPaise + 234);
+  const delivered = cart.cartTotals([line('s1', 1999)], {}, terms);
+  assert.ok(delivered.deliveryPaise > 0 || cart.LIVE_ORDERS);
+  assert.equal(delivered.feePaise, 99, 'delivery is not in the base');
+  const limit = cart.COD_LIMIT_PAISE;
+  const share = (goods) => ({ shares: [{ taxablePaise: goods, gstPaise: 0, totalPaise: goods }] });
+  assert.equal(cart.cashAllowed(share(limit), null), true);
+  assert.equal(cart.cashAllowed(share(limit), terms), false, 'at the limit before the fee is over it with the fee');
+  assert.equal(cart.cashAllowed(share(limit - 300000), terms), true);
+});
+
 test('cash has a ceiling per seller, at the limit and just over it', () => {
   assert.ok(cart.COD_LIMIT_PAISE < 2_00_000_00, 'always under the ₹2 lakh the law bars');
   assert.equal(cart.cashAllowed({ shares: [{ totalPaise: cart.COD_LIMIT_PAISE }] }), true);
@@ -362,6 +388,26 @@ test('a colour job or glossy print is refused by a shop that cannot do it, whate
   assert.equal((await place(noColour, { ...DOC, colour: 'colour' })).status, 403);
   assert.equal((await place(noColour, DOC)).status, 201, 'the same job in black and white is fine');
   assert.equal((await place(noGloss, { ...IMG, colour: 'bw', finish: 'glossy' })).status, 403);
+});
+
+test('an order carries the fee, a cash order says what each shop collects, and a changed fee asks again', async () => {
+  const s = await shopper();
+  const shop = (await api.listProducts({ ...api.EMPTY_QUERY, category: 'stationery', within: 25 }, { ...demo, near: WHITEFIELD })).data.items.find((p) => p.quick && p.nearest);
+  const lines = [{ slug: shop.slug, variantId: shop.quick.variantId, qty: 1, sellerSlug: shop.nearest.sellerSlug }];
+  const methods = { [shop.nearest.sellerSlug]: 'pickup' };
+  const r = await bff.placeOrder({ ...base(), methods, lines }, s, demo);
+  assert.equal(r.status, 201);
+  const o = await orderOf(r, s);
+  const part = o.parts[0];
+  assert.equal(part.cash, true);
+  assert.equal(o.feeRateBp, 500);
+  assert.deepEqual({ feePaise: part.feePaise, feeGstPaise: part.feeGstPaise }, cart.feeOf(part.taxablePaise + part.gstPaise, cart.DEMO_FEE));
+  assert.equal(o.totalPaise, part.totalPaise + part.feePaise + part.feeGstPaise);
+
+  const stale = await bff.placeOrder({ ...base(), expectedFeeBp: 150, methods, lines }, s, demo);
+  assert.equal(stale.status, 422);
+  assert.match(stale.body.fields.fee, /platform fee is now 5%/);
+  assert.equal((await bff.placeOrder({ ...base(), expectedFeeBp: 500, methods, lines }, s, demo)).status, 201);
 });
 
 test('a parent still shops only their school’s store, and a shopper token only reads as a shopper', () => {

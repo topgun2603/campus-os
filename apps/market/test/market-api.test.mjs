@@ -179,7 +179,7 @@ test('demo orders are priced by the same arithmetic as the basket', () => {
     const orders = fixtureOrders(kind, NOW);
     assert.equal(orders.length, 2);
     for (const o of orders) {
-      assert.equal(o.totalPaise, o.parts.reduce((n, p) => n + p.totalPaise, 0));
+      assert.equal(o.totalPaise, o.parts.reduce((n, p) => n + p.totalPaise, 0) + o.feePaise + o.feeGstPaise);
       for (const part of o.parts) assert.equal(part.totalPaise, part.taxablePaise + part.gstPaise + part.deliveryPaise);
     }
   }

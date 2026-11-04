@@ -6,6 +6,8 @@ import { BankChangesService } from './bank-changes.service';
 import { PaymentsModule } from '../payments/payments.module';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
+import { MarketFeeController, PlatformMarketFeeController } from './market-fee.controller';
+import { MarketFeeService } from './market-fee.service';
 import { MarketShopController } from './market-shop.controller';
 import { MarketShopService } from './market-shop.service';
 import { SHOP_LIMIT, SHOP_WINDOW_MS, ShopController } from './shop.controller';
@@ -40,6 +42,8 @@ import { VendorsService } from './vendors.service';
     ShopController,
     VendorSignUpController,
     MarketShopController,
+    MarketFeeController,
+    PlatformMarketFeeController,
     CheckoutController,
   ],
   providers: [
@@ -52,6 +56,7 @@ import { VendorsService } from './vendors.service';
     VendorSignUpService,
     MarketShopService,
     CheckoutService,
+    MarketFeeService,
     PlatformPermissionGuard,
   ],
 })

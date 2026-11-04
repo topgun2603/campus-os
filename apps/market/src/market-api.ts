@@ -21,6 +21,7 @@ import { fixtureBuyer, fixtureOrders, fixtureProducts, fixtureSellers, shopProdu
 import { EDITORIAL } from './fixtures/photos.ts';
 import { haversineKm, isOpen, type BuyerLocation, type GeoPoint, type ShopHours } from './geo.ts';
 import type { PrintRates } from './print.ts';
+import { DEMO_FEE, type FeeTerms } from './cart.ts';
 import { discountPct } from './cart.ts';
 
 // ------------------------------------------------------------------ types
@@ -338,6 +339,9 @@ export interface OrderPart {
   gstPaise: number;
   deliveryPaise: number;
   totalPaise: number;
+  /** This seller's part of the buyer's platform fee. Not in totalPaise, and not the seller's money; a shop collects it on a cash order. */
+  feePaise: number;
+  feeGstPaise: number;
   expectedBy: string | null;
   fulfilment: FulfilmentMethod;
   pickup: PickupDetails | null;
@@ -367,6 +371,9 @@ export interface Order {
   taxablePaise: number;
   gstPaise: number;
   deliveryPaise: number;
+  feeRateBp: number;
+  feePaise: number;
+  feeGstPaise: number;
   totalPaise: number;
   paymentMethod: string;
 }
@@ -403,6 +410,19 @@ export const apiBase = (): string => process.env['API_URL'] ?? 'http://127.0.0.1
 
 /** Whether this server answers from the demo fixture instead of the API. */
 export const isDemo = (opts: ApiOptions = {}): boolean => opts.demo ?? process.env['MARKET_DEMO'] === '1';
+
+/** The buyer's platform fee in force. Null if it cannot be read: nothing here guesses it. */
+export async function getFeeTerms(opts: ApiOptions = {}): Promise<FeeTerms | null> {
+  if (isDemo(opts)) return DEMO_FEE;
+  try {
+    const r = await fetch(`${apiBase()}/v1/market/fee`, { next: { revalidate: 60 } } as RequestInit);
+    if (!r.ok) return null;
+    const body = (await r.json()) as Partial<FeeTerms>;
+    return Number.isInteger(body.rateBp) && Number.isInteger(body.gstRateBp) ? { rateBp: body.rateBp as number, gstRateBp: body.gstRateBp as number } : null;
+  } catch {
+    return null;
+  }
+}
 
 /** An HTTP status as the screen state it draws. */
 export function stateOf<T>(status: number): Loaded<T> | null {

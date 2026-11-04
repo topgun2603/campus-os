@@ -6,7 +6,7 @@ import { ArrowRight, Banknote, Building2, FileText, MapPin, Navigation, Package,
 import Image from 'next/image';
 import type { Buyer, Order, OrderPart, OrderStatus } from '../market-api.ts';
 import { ESCROW_LABEL, STATUS_LABEL } from '../labels.ts';
-import { formatINR, gstLabel } from '../cart.ts';
+import { formatINR, gstLabel, feeLabel } from '../cart.ts';
 import { directionsUrl, hoursRange } from '../geo.ts';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
@@ -124,7 +124,7 @@ function PickupCard({ part }: { part: OrderPart }) {
         </p>
         <p className="mt-0.5 text-muted-foreground">
           Open {hoursRange(p.hours)} · ready in about {p.readyMinutes >= 120 ? `${Math.round(p.readyMinutes / 60)} hours` : `${p.readyMinutes} minutes`}
-          {part.cash ? ` · pay ${formatINR(part.totalPaise)} at the shop` : ''}
+          {part.cash ? ` · pay ${formatINR(part.totalPaise + part.feePaise + part.feeGstPaise)} at the shop, including the platform fee` : ''}
         </p>
         <a href={directionsUrl(p)} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-input bg-card px-2.5 py-1.5 text-[12.5px] font-semibold hover:border-foreground/40">
           <Navigation className="size-3.5" aria-hidden="true" /> Directions
@@ -315,6 +315,18 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
                 <dt className="text-muted-foreground">Delivery</dt>
                 <dd className="tabular-nums">{order.deliveryPaise ? formatINR(order.deliveryPaise) : 'Free'}</dd>
               </div>
+              {order.feePaise > 0 ? (
+                <>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Platform fee ({feeLabel({ rateBp: order.feeRateBp })})</dt>
+                    <dd className="tabular-nums">{formatINR(order.feePaise)}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">GST on the fee</dt>
+                    <dd className="tabular-nums">{formatINR(order.feeGstPaise)}</dd>
+                  </div>
+                </>
+              ) : null}
               <div className="flex items-baseline justify-between border-t pt-3">
                 <dt className="font-semibold">{order.isQuote ? 'Estimate' : 'Total'}</dt>
                 <dd className="text-[22px] font-semibold tabular-nums">{formatINR(order.totalPaise)}</dd>

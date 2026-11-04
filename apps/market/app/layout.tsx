@@ -13,6 +13,7 @@ import { LocationProvider } from '../src/shell/location';
 import { MotionProvider, OfflineBanner } from '../src/ui/motion';
 import { DemoBadge, Logo } from '../src/ui/parts';
 import { fixtureBuyer } from '../src/fixtures/index';
+import { getFeeTerms } from '../src/market-api';
 import { currentVisitor } from './session';
 import './globals.css';
 
@@ -46,6 +47,7 @@ const footerLink = 'hover:text-white';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { who, near } = await currentVisitor();
+  const fee = await getFeeTerms();
   const name = siteName();
   const demo = isDemo();
   const buyer = who?.kind === 'parent' && demo ? fixtureBuyer('parent') : null;
@@ -63,7 +65,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="min-h-dvh">
         <QueryProvider>
           <MotionProvider>
-            <CartProvider>
+            <CartProvider fee={fee}>
               <LocationProvider location={near}>
               <a className="absolute -top-16 left-3 z-[60] rounded-button bg-ink px-4 py-2.5 font-semibold text-white focus:top-3" href="#main">
                 Skip to content

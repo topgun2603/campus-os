@@ -18,7 +18,7 @@ import Image from 'next/image';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Buyer, ParentBuyer, SchoolBuyer, ShopperBuyer } from '../market-api.ts';
 import { useCart } from '../cart-store.tsx';
-import { COD_LIMIT_PAISE, PRINT_ONLINE_ONLY, cashAllowed, formatINR, type CartTotals, LIVE_ORDERS } from '../cart.ts';
+import { COD_LIMIT_PAISE, PRINT_ONLINE_ONLY, cashAllowed, feeLabel, formatINR, type CartTotals, type FeeTerms, LIVE_ORDERS } from '../cart.ts';
 import { GSTIN_RE, PHONE_RE, PO_RE, type FieldErrors } from '../checkout.ts';
 import { PIN_RE } from '../delivery.ts';
 import { cn } from '../lib/cn.ts';
@@ -97,7 +97,7 @@ function Stepper({ steps, at, onJump }: { steps: string[]; at: number; onJump: (
   );
 }
 
-function Summary({ totals, quote, parent, cash }: { totals: CartTotals; quote: boolean; parent: boolean; cash: boolean }) {
+function Summary({ totals, fee, quote, parent, cash }: { totals: CartTotals; fee: FeeTerms | null; quote: boolean; parent: boolean; cash: boolean }) {
   return (
     <div className="rounded-[24px] border bg-card p-5 shadow-soft sm:p-6">
       <h2 className="flex items-baseline justify-between text-[15px] font-semibold">
@@ -133,6 +133,18 @@ function Summary({ totals, quote, parent, cash }: { totals: CartTotals; quote: b
           <dt className="text-muted-foreground">Delivery</dt>
           <dd className="tabular-nums">{quote ? 'In the quote' : totals.deliveryPaise ? formatINR(totals.deliveryPaise) : 'Free'}</dd>
         </div>
+        {totals.feePaise > 0 && fee ? (
+          <>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Platform fee ({feeLabel(fee)})</dt>
+              <dd className="tabular-nums">{formatINR(totals.feePaise)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">GST on the fee</dt>
+              <dd className="tabular-nums">{formatINR(totals.feeGstPaise)}</dd>
+            </div>
+          </>
+        ) : null}
         {totals.savedPaise > 0 ? (
           <div className="flex justify-between text-secondary-foreground">
             <dt>{parent ? 'You save' : 'Bulk savings'}</dt>
@@ -146,7 +158,7 @@ function Summary({ totals, quote, parent, cash }: { totals: CartTotals; quote: b
       </dl>
       <p className="mt-4 flex gap-2 rounded-xl bg-muted px-3 py-2.5 text-[12.5px] leading-snug text-foreground/75">
         {cash ? <Banknote className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" /> : <ShieldCheck className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" />}
-        {quote ? 'Nothing is charged for a quote. Accept it and you pay into escrow like any order.' : cash ? 'You pay each seller in cash when you receive or collect your order.' : 'Your payment is held. Each seller is paid only once your goods are on their way.'}
+        {quote ? 'Nothing is charged for a quote. Accept it and you pay into escrow like any order.' : cash ? 'You pay each seller in cash when you receive or collect your order, with the platform fee on their part.' : 'Your payment is held. Each seller is paid only once your goods are on their way.'}
       </p>
     </div>
   );
@@ -220,7 +232,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
   const anyDelivery = cart.totals.shares.some((s) => cart.methods[s.sellerSlug] !== 'pickup');
   const anyPickup = cart.totals.shares.some((s) => cart.methods[s.sellerSlug] === 'pickup');
   const hasPrint = cart.lines.some((l) => l.print);
-  const canCash = cashAllowed(cart.totals) && !hasPrint;
+  const canCash = cashAllowed(cart.totals, cart.fee) && !hasPrint;
   const noCashWhy = hasPrint ? PRINT_ONLINE_ONLY : `Cash is available up to ${formatINR(COD_LIMIT_PAISE)} per seller.`;
   // The cash choice stops counting if the cart outgrows it, rather than failing at the last step.
   const payingCash = !quote && canCash && (school ? form.schoolPayment === 'cod' : form.parentPayment === 'cod');
@@ -266,6 +278,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
     setSubmitting(true);
     const lines = cart.lines.map((l) => ({ slug: l.slug, variantId: l.variantId, qty: l.qty, sellerSlug: l.sellerSlug, ...(l.print ? { print: l.print, fileName: l.fileName } : {}) }));
     const methods = cart.methods;
+    const expectedFeeBp = cart.fee?.rateBp;
     const body = school
       ? { campusId: form.campusId, contactName: form.contactName, contactPhone: form.contactPhone, poNumber: form.poNumber, gstin: form.gstin.toUpperCase(), notes: form.notes, payment: schoolPay, asQuote: quote, methods, lines, idempotencyKey: key }
       : shopper
@@ -274,7 +287,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
     let status = 0;
     let data: Record<string, unknown> = {};
     try {
-      const r = await fetch('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, expectedFeeBp }) });
       status = r.status;
       data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
     } catch {
@@ -293,7 +306,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
       const f = data['fields'] as FieldErrors;
       setErrors(f);
       setStep(f['contactName'] || f['contactPhone'] || f['campusId'] || f['address'] || f['pincode'] || f['childId'] ? 0 : f['poNumber'] || f['gstin'] || f['payment'] ? 1 : 2);
-      setProblem(f['lines'] ?? 'Some details need another look.');
+      setProblem(f['fee'] ?? f['lines'] ?? 'Some details need another look.');
     } else if (status === 409) setProblem('One item has sold out since you added it. Lower the quantity or remove it, and try again.');
     else if (status === 409 && typeof data['message'] === 'string') setProblem(data['message']);
     else if (status === 403) setProblem(typeof data['message'] === 'string' ? data['message'] : 'Your account cannot place this order.');
@@ -575,7 +588,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
         {!online ? <p className="mt-3 text-right text-[13px] text-highlight-foreground">You are offline.</p> : null}
       </div>
       <aside className="lg:sticky lg:top-[132px] lg:self-start" aria-label="Order summary">
-        <Summary totals={cart.totals} quote={quote} parent={!school} cash={payingCash} />
+        <Summary totals={cart.totals} fee={cart.fee} quote={quote} parent={!school} cash={payingCash} />
       </aside>
     </div>
   );
