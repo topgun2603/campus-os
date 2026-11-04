@@ -506,6 +506,8 @@ export interface ModuleUsageStrings {
   emptyAction: string;
 }
 
+import { vendorReviewEn, vendorReviewHi, type VendorReviewStrings } from './vendor-review.strings.js';
+
 export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -517,6 +519,7 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 };
 
 export interface Strings {
+  vendorReview: VendorReviewStrings;
   signIn: {
     title: string;
     lead: string;
@@ -5591,6 +5594,7 @@ export interface Strings {
 }
 
 const en: Strings = {
+  vendorReview: vendorReviewEn,
   signIn: {
     title: 'Sign in',
     lead: 'Your campus, connected. Use your account to access Campus OS.',
@@ -11658,6 +11662,7 @@ const en: Strings = {
 };
 
 const hi: Strings = {
+  vendorReview: vendorReviewHi,
   signIn: {
     title: 'साइन इन करें',
     lead: 'आपका कैंपस, जुड़ा हुआ। Campus OS खोलने के लिए अपने खाते का इस्तेमाल करें।',

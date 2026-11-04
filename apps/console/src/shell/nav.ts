@@ -419,7 +419,11 @@ export const NAV: readonly NavGroup[] = [
   {
     /* The marketplace's sellers and what they and buyers pay (S4-PLT-51, ADR-0032). */
     pillar: 'Marketplace',
-    items: [{ label: 'Sellers and pricing', to: '/platform/sellers', module: 'marketplace_vendors', icon: 'commission', hue: 'teal' }],
+    items: [
+      { label: 'Sellers and pricing', to: '/platform/sellers', module: 'marketplace_vendors', icon: 'commission', hue: 'teal' },
+      /* KYC and bank changes waiting for a person (S4-MKT-04). */
+      { label: 'Seller reviews', to: '/platform/vendors', module: 'marketplace_vendors', icon: 'sellerReview', hue: 'amber' },
+    ],
   },
   {
     /*

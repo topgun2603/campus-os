@@ -592,6 +592,16 @@ const PATHS = {
     </>
   ),
 
+  /* A shopfront with a tick: a seller checked before they can sell. */
+  sellerReview: (
+    <>
+      <path d="M4.5 9.5 6 4.5h12l1.5 5" />
+      <path d="M4.5 9.5c0 1.5 1.2 2.5 2.5 2.5s2.5-1 2.5-2.5c0 1.5 1.2 2.5 2.5 2.5s2.5-1 2.5-2.5c0 1.5 1.2 2.5 2.5 2.5s2.5-1 2.5-2.5" />
+      <path d="M6 12v7.5h12V12" />
+      <path d="m9.4 15.7 1.8 1.8 3.4-3.6" />
+    </>
+  ),
+
   /* A shield with a keyhole: a person's data, asked about under the law. */
   privacy: (
     <>

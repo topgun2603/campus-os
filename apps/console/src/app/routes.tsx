@@ -36,6 +36,7 @@ import { apiPayoutsSource } from '../platform/payouts.source.js';
 import { BrandsScreen } from '../platform/BrandsScreen.js';
 import { apiBrandsSource } from '../platform/brands.source.js';
 import { MarketplaceScreen } from '../platform/MarketplaceScreen.js';
+import { VendorReviewScreen, apiVendorReviewSource } from '../platform/VendorReviewScreen.js';
 import { apiMarketplaceSource } from '../platform/marketplace.source.js';
 import { apiPreviewPlayerSource } from '../platform/preview.source.js';
 import { useStrings } from '../i18n/context.js';
@@ -936,6 +937,14 @@ const sellersRoute = createRoute({
   component: () => <SellersScreen source={sellersSource} />,
 });
 
+/** The KYC and bank-change queues (S4-MKT-04), on the marketplace_vendors cell. */
+const vendorReviewSource = apiVendorReviewSource(api);
+const vendorReviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/vendors',
+  component: () => <VendorReviewScreen source={vendorReviewSource} />,
+});
+
 /** White-label brands (S4-PLT-08), on the white_label cell. */
 const brandsSource = apiBrandsSource(api);
 const brandsRoute = createRoute({
@@ -1667,6 +1676,7 @@ export const routeTree = rootRoute.addChildren([
   payoutsRoute,
   brandsRoute,
   sellersRoute,
+  vendorReviewRoute,
   marketplaceRoute,
   disputesRoute,
   creatorsRoute,
