@@ -106,7 +106,7 @@ function Fan({ x, y, drop = 22, spin = true }: { x: number; y: number; drop?: nu
     <g>
       <rect x={x - 1.2} y={y} width="2.4" height={drop} fill={v('steel-dark')} />
       <ellipse cx={x} cy={y + drop + 2} rx="6" ry="3.2" fill={v('steel-dark')} />
-      <motion.g style={{ transformBox: 'fill-box', transformOrigin: 'center' }} animate={spin ? { scaleX: [1, 0.35, -1, -0.35, 1] } : undefined} transition={{ duration: 0.9, ease: 'linear', repeat: Infinity }}>
+      <motion.g style={{ transformBox: 'fill-box', transformOrigin: 'center' }} animate={spin ? { scaleX: [1, 0.88, 1] } : undefined} transition={{ duration: 4, ease: 'easeInOut', repeat: Infinity }}>
         <path d={`M${x - 34} ${y + drop + 1}Q${x} ${y + drop - 1} ${x + 34} ${y + drop + 1}L${x + 34} ${y + drop + 5}Q${x} ${y + drop + 8} ${x - 34} ${y + drop + 5}Z`} fill={v('steel')} stroke={v('steel-dark')} strokeWidth=".6" />
       </motion.g>
     </g>
@@ -589,7 +589,7 @@ function Bell({ x, y }: { x: number; y: number }) {
     <g>
       <path d={`M${x - 26} ${y + 96}V${y}H${x + 26}V${y + 96}`} fill="none" stroke={v('wood-dark')} strokeWidth="5" />
       <path d={`M${x - 34} ${y}H${x + 34}`} stroke={v('wood-dark')} strokeWidth="6" strokeLinecap="round" />
-      <motion.g style={{ transformOrigin: `${x}px ${y}px` }} animate={{ rotate: [-9, 9] }} transition={{ duration: 1.1, ease: 'easeInOut', repeat: Infinity, repeatType: 'mirror' }}>
+      <motion.g style={{ transformOrigin: `${x}px ${y}px` }} animate={{ rotate: [-4, 4] }} transition={{ duration: 3, ease: 'easeInOut', repeat: Infinity, repeatType: 'mirror' }}>
         <rect x={x - 1} y={y} width="2" height="7" fill={v('hair')} />
         <path d={`M${x} ${y + 6}c10 0 12 8 12 16 0 8 3 11 6 14h-36c3-3 6-6 6-14 0-8 2-16 12-16Z`} fill={v('brass')} stroke={v('wood-dark')} strokeWidth="1" />
         <circle cx={x} cy={y + 38} r="3.5" fill={v('wood-dark')} />
