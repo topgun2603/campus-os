@@ -79,7 +79,7 @@ to no vendor. The map is Leaflet on OpenStreetMap, with no key.
 
 - **CA, with A12:** whether TCS under CGST s.52 and TDS under s.194-O apply to cash
   a seller collects directly, and how commission on cash is invoiced. No real cash
-  order until answered.
+  order until answered: the API refuses cash until `MARKET_CASH_ENABLED=1`.
 - **Map tiles:** OpenStreetMap's public tile server is for light use, and its policy
   bars heavy production traffic. Before launch, choose a paid tile host. Leaflet does
   not change.

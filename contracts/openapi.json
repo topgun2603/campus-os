@@ -22880,6 +22880,10 @@
       },
       "MarketFeeTerms": {
         "properties": {
+          "cashOpen": {
+            "description": "Whether this deployment takes cash orders at all (ADR-0031).",
+            "type": "boolean"
+          },
           "gstRateBp": {
             "description": "GST on the fee, basis points.",
             "type": "number"
@@ -22898,7 +22902,8 @@
         "required": [
           "rateBp",
           "gstRateBp",
-          "since"
+          "since",
+          "cashOpen"
         ],
         "type": "object"
       },
@@ -26213,12 +26218,25 @@
       },
       "OrderMove": {
         "properties": {
+          "code": {
+            "description": "What the buyer shows at the counter. Needed to mark an order collected.",
+            "maxLength": 6,
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why a cash order is called off.",
+            "maxLength": 300,
+            "type": "string"
+          },
           "to": {
-            "description": "paid→accepted, accepted→shipped (dispatch), shipped→delivered. Anything else is refused.",
+            "description": "paid or placed→accepted, accepted→shipped→delivered, accepted→ready_for_pickup→collected. A cash order can be cancelled until it is handed over. Anything else is refused.",
             "enum": [
               "accepted",
               "shipped",
-              "delivered"
+              "delivered",
+              "ready_for_pickup",
+              "collected",
+              "cancelled"
             ],
             "type": "string"
           }
@@ -27361,7 +27379,8 @@
               "held",
               "released",
               "settled",
-              "reversed"
+              "reversed",
+              "cash"
             ],
             "type": "string"
           },
@@ -38083,10 +38102,13 @@
           "status": {
             "enum": [
               "pending_payment",
+              "placed",
               "paid",
               "accepted",
               "shipped",
               "delivered",
+              "ready_for_pickup",
+              "collected",
               "cancelled",
               "refunded"
             ],
@@ -42862,6 +42884,15 @@
             "nullable": true,
             "type": "string"
           },
+          "cash": {
+            "description": "Paid to the seller in hand: nothing is held for anyone.",
+            "type": "boolean"
+          },
+          "collectedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "deliveredAt": {
             "format": "date-time",
             "nullable": true,
@@ -42873,7 +42904,15 @@
               "held",
               "released",
               "settled",
-              "reversed"
+              "reversed",
+              "cash"
+            ],
+            "type": "string"
+          },
+          "fulfilment": {
+            "enum": [
+              "delivery",
+              "pickup"
             ],
             "type": "string"
           },
@@ -42902,6 +42941,11 @@
             "description": "The platform’s commission and its GST.",
             "type": "number"
           },
+          "readyAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "schoolId": {
             "format": "uuid",
             "type": "string"
@@ -42921,10 +42965,13 @@
           "status": {
             "enum": [
               "pending_payment",
+              "placed",
               "paid",
               "accepted",
               "shipped",
               "delivered",
+              "ready_for_pickup",
+              "collected",
               "cancelled",
               "refunded"
             ],
@@ -42953,6 +43000,10 @@
           "schoolId",
           "schoolName",
           "status",
+          "fulfilment",
+          "cash",
+          "readyAt",
+          "collectedAt",
           "shipTo",
           "supplyType",
           "placeOfSupplyStateCode",
@@ -43041,6 +43092,179 @@
           "reason",
           "decidedByLabel",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "VendorShop": {
+        "properties": {
+          "address": {
+            "nullable": true,
+            "type": "string"
+          },
+          "area": {
+            "nullable": true,
+            "type": "string"
+          },
+          "city": {
+            "nullable": true,
+            "type": "string"
+          },
+          "closedOn": {
+            "description": "A day of the week, Sunday 0.",
+            "nullable": true,
+            "type": "number"
+          },
+          "closesMin": {
+            "description": "Minutes after midnight, IST.",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "maker",
+              "xerox",
+              "stationery",
+              "uniforms",
+              "books",
+              "sports"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "lat": {
+            "nullable": true,
+            "type": "number"
+          },
+          "lng": {
+            "nullable": true,
+            "type": "number"
+          },
+          "offersCod": {
+            "type": "boolean"
+          },
+          "offersDelivery": {
+            "type": "boolean"
+          },
+          "offersPickup": {
+            "type": "boolean"
+          },
+          "opensMin": {
+            "description": "Minutes after midnight, IST.",
+            "type": "number"
+          },
+          "pin": {
+            "nullable": true,
+            "type": "string"
+          },
+          "readyMinutes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "address",
+          "area",
+          "city",
+          "pin",
+          "lat",
+          "lng",
+          "opensMin",
+          "closesMin",
+          "closedOn",
+          "readyMinutes",
+          "offersDelivery",
+          "offersPickup",
+          "offersCod"
+        ],
+        "type": "object"
+      },
+      "VendorShopInput": {
+        "properties": {
+          "address": {
+            "maxLength": 200,
+            "minLength": 5,
+            "type": "string"
+          },
+          "area": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": "string"
+          },
+          "city": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": "string"
+          },
+          "closedOn": {
+            "maximum": 6,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "closesMin": {
+            "maximum": 1440,
+            "minimum": 1,
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "maker",
+              "xerox",
+              "stationery",
+              "uniforms",
+              "books",
+              "sports"
+            ],
+            "type": "string"
+          },
+          "lat": {
+            "maximum": 38,
+            "minimum": 6,
+            "type": "number"
+          },
+          "lng": {
+            "maximum": 98,
+            "minimum": 68,
+            "type": "number"
+          },
+          "offersCod": {
+            "type": "boolean"
+          },
+          "offersDelivery": {
+            "type": "boolean"
+          },
+          "offersPickup": {
+            "type": "boolean"
+          },
+          "opensMin": {
+            "maximum": 1439,
+            "minimum": 0,
+            "type": "number"
+          },
+          "pin": {
+            "example": "560066",
+            "pattern": "^[1-9][0-9]{5}$",
+            "type": "string"
+          },
+          "readyMinutes": {
+            "maximum": 10080,
+            "minimum": 5,
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "address",
+          "area",
+          "city",
+          "pin",
+          "lat",
+          "lng",
+          "opensMin",
+          "closesMin",
+          "readyMinutes",
+          "offersDelivery",
+          "offersPickup",
+          "offersCod"
         ],
         "type": "object"
       },
@@ -61693,8 +61917,24 @@
         "operationId": "listMarketProducts",
         "parameters": [
           {
+            "description": "lat,lng of the buyer. A header so that it is never written to a log; not stored.",
+            "in": "header",
+            "name": "x-buyer-near",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "page",
+            "required": false,
+            "schema": {}
+          },
+          {
+            "description": "Kilometres from the place in x-buyer-near.",
+            "in": "query",
+            "name": "within",
             "required": false,
             "schema": {}
           },
@@ -61824,6 +62064,7 @@
             }
           },
           {
+            "description": "Kilometres from the place in x-buyer-near.",
             "in": "query",
             "name": "within",
             "required": false,
@@ -61834,6 +62075,15 @@
           {
             "in": "query",
             "name": "page",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "lat,lng of the buyer. A header so that it is never written to a log; not stored.",
+            "in": "header",
+            "name": "x-buyer-near",
             "required": false,
             "schema": {
               "type": "string"
@@ -79440,7 +79690,7 @@
     },
     "/v1/vendor/orders/{id}/status": {
       "post": {
-        "description": "paid→accepted, accepted→shipped, shipped→delivered. A suspended vendor accepts nothing new. The vendor’s leg stays on hold until the order ships (ADR-0022). Audited in the school’s own trail.",
+        "description": "paid or placed→accepted, accepted→shipped→delivered, accepted→ready_for_pickup→collected (with the code the buyer shows). A cash order can be cancelled with a reason until it is handed over. A suspended vendor accepts nothing new. The vendor’s leg stays on hold until the order ships (ADR-0022). Audited in the school’s own trail.",
         "operationId": "moveVendorOrder",
         "parameters": [
           {
@@ -79488,7 +79738,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Accept, dispatch or deliver one of the caller’s vendor’s orders",
+        "summary": "Accept, dispatch, deliver, hand over or call off one of the caller’s vendor’s orders",
         "tags": [
           "vendor"
         ]
@@ -79519,6 +79769,78 @@
           }
         ],
         "summary": "What the caller’s vendor is owed and paid, by escrow state and school. Read-only.",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/shop": {
+      "get": {
+        "operationId": "getVendorShop",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorShop"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "This seller’s place, hours and services",
+        "tags": [
+          "vendor"
+        ]
+      },
+      "put": {
+        "description": "Orders already placed keep the place they named.",
+        "operationId": "setVendorShop",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendorShopInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorShop"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "422": {
+            "description": "Hours that do not make sense."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set this seller’s place, hours and services",
         "tags": [
           "vendor"
         ]
