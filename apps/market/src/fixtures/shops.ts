@@ -110,6 +110,11 @@ const printRates = (seed: number, stationer: boolean): PrintRates => {
     spiralPaise: 3000 + step * 500,
     softPaise: 6000 + step * 1000,
     readyMinutes: stationer ? 60 : 20 + step * 10,
+    // A stationer's counter copier is often black and white only.
+    noColour: stationer && seed % 2 === 0,
+    imagePaise: { passport: 1000 + step * 200, r4x6: 2000 + step * 500, r5x7: 3500 + step * 500, a5: 4000 + step * 500, a4: 6000 + step * 1000, a3: 12000 + step * 2000 },
+    imageBwPct: 50,
+    glossyExtraPct: stationer ? null : 50,
   };
 };
 

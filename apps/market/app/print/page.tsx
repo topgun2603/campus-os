@@ -6,7 +6,7 @@ import { currentVisitor } from '../session';
 
 export const metadata: Metadata = {
   title: 'Xerox and print near you',
-  description: 'Send your notes, assignments and projects to a xerox shop near you. Black and white or colour, spiral or soft binding. Collect from the shop and pay in cash or online.',
+  description: 'Send PDFs and photos to a xerox shop near you. Choose the pages, black and white or colour, one side or both, and the size of a photo. Pay online and collect from the shop.',
   alternates: { canonical: '/print' },
 };
 export const dynamic = 'force-dynamic';

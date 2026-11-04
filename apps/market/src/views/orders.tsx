@@ -247,6 +247,9 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
                         <p className="mt-1 text-[12.5px] tabular-nums text-muted-foreground">
                           {l.quantity} × {formatINR(l.totalPaise / l.quantity)} incl. {gstLabel(l.gstRateBp)} GST
                         </p>
+                        {l.slug === 'print' ? (
+                          <p className="mt-1 text-[12.5px] text-muted-foreground">{p.escrowState === 'awaiting_payment' ? 'The shop can open your file once you have paid.' : `Paid, so ${p.seller.name} can now open your file. Nobody else can.`}</p>
+                        ) : null}
                       </div>
                       <p className="text-[14.5px] font-semibold tabular-nums">{formatINR(l.totalPaise)}</p>
                     </li>

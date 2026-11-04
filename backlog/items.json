@@ -6247,6 +6247,17 @@
         "S4-MKT-07"
       ],
       "notes": "META-93, ADR-0032. Owner 2026-11-04: option B, 499, 5%, concessions if needed. Threshold, subscription and default rate are dated settings; commission_rate_bp stays per seller with ADR-0022's second reviewer, defaulting to 500. Taxable value only; refunds out; cash orders in. Order legs carry 5% on the part above the month's Rs 10,000, under a lock; a month-end charge covers what no leg took (Rs 499, or 5% of the first Rs 10,000), plus commission on cash and refund corrections, from the next settlement or invoiced, on ADR-0031's ledger. Check nothing assumes commission is rate times the whole order's taxable value: orders snapshot the amount. Concessions: per seller, a reason and an end date, audited. Operators' screen, the seller's statement and GST invoice. Failure paths: two orders crossing the line together, a refund across the line, a month with no sales, an unpaid charge. Open with the owner: the platform fee, and what happens to a shop that does not pay."
+    },
+    {
+      "id": "S4-PUB-35",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1.5,
+      "title": "A print job says exactly what to print: the pages of a PDF, one side or both, colour, and a picture's size",
+      "deps": [
+        "S4-PUB-32"
+      ],
+      "notes": "Owner 2026-11-04: 'manage correctly for xerox shop: one sided printing, colour printing, upload PDFs, specify pages, upload images and specify the size', and 'allow the shops to see the content after paying'. apps/market on the fixture behind MARKET_DEMO=1: several files in one job, PDF pages read with pdfjs-dist in the browser with thumbnails and a pages box, picture sizes with a preview and a blur warning, shops that cannot do a job shown as such, and print jobs paid online only, refused by the server. ADR-0032. The file reaching the shop is S4-MKT-08."
     }
   ]
 }

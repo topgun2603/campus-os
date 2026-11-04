@@ -93,6 +93,76 @@ test('a print job is priced from the shop’s rates, per copy, in whole rupees',
   assert.equal(print.printQuote({ ...JOB, pages: 3, sides: 'double' }, RATES).sheets, 2);
 });
 
+const DOC = { kind: 'document', pages: 10, colour: 'bw', sides: 'single', paper: 'a4', binding: 'none' };
+const IMG = { kind: 'image', size: 'passport', widthMm: 35, heightMm: 45, colour: 'colour', finish: 'plain', fit: 'fill' };
+const IMAGE_RATES = { ...RATES, imagePaise: { passport: 1000, r4x6: 2000, r5x7: 3500, a5: 4000, a4: 6000, a3: 12000 }, imageBwPct: 50, glossyExtraPct: 50 };
+
+test('a list of pages is read as a person writes it, and written back the same way', () => {
+  assert.deepEqual(print.parsePageRange('1-3, 8,11 - 12', 24), { ok: true, pages: [1, 2, 3, 8, 11, 12] });
+  assert.deepEqual(print.parsePageRange('5, 3, 3, 1–2').pages, [1, 2, 3, 5], 'sorted, once each, and an en dash counts');
+  assert.equal(print.formatPageRange([8, 1, 2, 3, 3, 11, 12]), '1-3, 8, 11-12');
+  assert.equal(print.formatPageRange([]), '');
+  for (const bad of ['', ' , ', 'abc', '0', '5-2', '1-', '-3', '1-2-3', '1.5']) assert.equal(print.parsePageRange(bad, 24).ok, false, bad);
+  assert.match(print.parsePageRange('20-30', 24).reason, /24 pages, so 30 is past the end/);
+  assert.equal(print.parsePageRange('1-99999').ok, false, 'never expands past the most a job can hold');
+  assert.equal(print.parsePageRange('1,'.repeat(300)).ok, false);
+});
+
+test('a job’s page count must be the count of the pages it names', () => {
+  const six = { ...DOC, pages: 6, pageRange: '1-5, 8', totalPages: 24 };
+  assert.equal(print.validPrintOptions(six), true);
+  assert.equal(print.validPrintOptions({ ...six, pages: 1 }), false);
+  assert.equal(print.validPrintOptions({ ...six, pageRange: 'abc' }), false);
+  assert.equal(print.validPrintOptions({ ...six, pageRange: 8 }), false);
+  assert.equal(print.validPrintOptions({ ...six, totalPages: 7 }), false, 'page 8 of a 7 page file');
+  assert.equal(print.validPrintOptions({ ...DOC, pages: 3, totalPages: 24 }), false, 'all of a 24 page file is not 3 pages');
+  assert.equal(print.validPrintOptions({ ...DOC, pages: 24, totalPages: 24 }), true);
+  assert.equal(print.validPrintOptions({ ...DOC, kind: 'parcel' }), false);
+  assert.equal(print.printLabel(six), 'Pages 1-5, 8 · 6 pages · Black & white · One side · A4');
+});
+
+test('one side and colour are priced per side, at the shop’s own rates', () => {
+  assert.equal(print.printQuote({ ...DOC, sides: 'single' }, RATES).perCopyPaise, 1000);
+  assert.equal(print.printQuote({ ...DOC, sides: 'single' }, RATES).sheets, 10);
+  assert.equal(print.printQuote({ ...DOC, colour: 'colour' }, RATES).perCopyPaise, 8000);
+  assert.equal(print.quoteJob({ ...DOC, colour: 'colour' }, { ...RATES, noColour: true }), null, 'never quietly printed in black');
+  assert.equal(print.cannotPrint({ ...DOC, colour: 'colour' }, { ...RATES, noColour: true }), 'No colour printing');
+  assert.equal(print.quoteJob(DOC, { ...RATES, noColour: true }).perCopyPaise, 1000);
+});
+
+test('a picture is priced by its size, in whole rupees, and its own size by the next size up', () => {
+  assert.equal(print.quoteJob(IMG, IMAGE_RATES).perCopyPaise, 1000);
+  assert.equal(print.quoteJob({ ...IMG, colour: 'bw' }, IMAGE_RATES).perCopyPaise, 500);
+  assert.equal(print.quoteJob({ ...IMG, finish: 'glossy' }, IMAGE_RATES).perCopyPaise, 1500);
+  assert.equal(print.quoteJob({ ...IMG, finish: 'glossy' }, { ...IMAGE_RATES, imagePaise: { ...IMAGE_RATES.imagePaise, passport: 1050 } }).perCopyPaise, 1600, '₹15.75 rounds up');
+  assert.equal(print.imageBand(35, 45), 'passport');
+  assert.equal(print.imageBand(45, 35), 'passport', 'either way round');
+  assert.equal(print.imageBand(36, 45), 'r4x6', 'a millimetre over goes to the next size');
+  assert.equal(print.imageBand(297, 420), 'a3');
+  assert.equal(print.imageBand(298, 420), null);
+  const own = { ...IMG, size: null, widthMm: 120, heightMm: 170 };
+  assert.equal(print.validPrintOptions(own), true);
+  assert.equal(print.quoteJob(own, IMAGE_RATES).perCopyPaise, 3500);
+  assert.equal(print.quoteJob({ ...IMG, finish: 'glossy' }, { ...IMAGE_RATES, glossyExtraPct: null }), null);
+  assert.equal(print.quoteJob(IMG, RATES), null, 'a shop with no picture rates');
+  assert.equal(print.printLabel(IMG), 'Passport · 3.5 × 4.5 cm · Colour · Plain paper · Fill');
+});
+
+test('a picture’s size is checked: a name means that size, and a print fits on A3', () => {
+  assert.equal(print.validPrintOptions({ ...IMG, widthMm: 45, heightMm: 35 }), true, 'turned sideways');
+  assert.equal(print.validPrintOptions({ ...IMG, widthMm: 297, heightMm: 420 }), false, 'A3 priced as a passport photo');
+  assert.equal(print.validPrintOptions({ ...IMG, size: 'poster' }), false);
+  for (const [w, h] of [[19, 50], [300, 300], [297, 421], [0, 100], [50.5, 100], ['50', 100]]) assert.equal(print.validPrintOptions({ ...IMG, size: null, widthMm: w, heightMm: h }), false, `${w} x ${h}`);
+  assert.equal(print.validPrintOptions({ ...IMG, finish: 'canvas' }), false);
+  assert.equal(print.validPrintOptions({ ...IMG, fit: 'stretch' }), false);
+});
+
+test('how sharp a picture prints, whichever way round', () => {
+  assert.equal(print.imageDpi(1200, 1800, 102, 152), 299);
+  assert.equal(print.imageDpi(1800, 1200, 102, 152), 299);
+  assert.ok(print.imageDpi(600, 800, 210, 297) < print.SOFT_DPI);
+});
+
 test('print options and file names are checked, and a PDF’s pages are counted without trusting them', () => {
   assert.equal(print.validPrintOptions(JOB), true);
   for (const bad of [null, {}, { ...JOB, pages: 0 }, { ...JOB, pages: 1.5 }, { ...JOB, pages: 2001 }, { ...JOB, colour: 'gold' }, { ...JOB, binding: '' }]) assert.equal(print.validPrintOptions(bad), false);
@@ -245,7 +315,7 @@ test('a print job’s price comes from the server’s rates, not the cart, and n
   const s = await shopper();
   const shop = fixtures.fixtureSellers().find((x) => x.kind === 'xerox');
   const line2 = { slug: 'print', variantId: 'job-1', qty: 2, sellerSlug: shop.slug, print: JOB, fileName: '../notes<b>.pdf', unitPricePaise: 1 };
-  const r = await bff.placeOrder({ ...base(), methods: { [shop.slug]: 'pickup' }, lines: [line2] }, s, demo);
+  const r = await bff.placeOrder({ ...base(), payment: 'upi', methods: { [shop.slug]: 'pickup' }, lines: [line2] }, s, demo);
   assert.equal(r.status, 201);
   const o = await orderOf(r, s);
   assert.equal(o.parts[0].lines[0].totalPaise, print.printQuote(JOB, shop.print).perCopyPaise * 2);
@@ -253,10 +323,45 @@ test('a print job’s price comes from the server’s rates, not the cart, and n
   assert.equal(o.parts[0].lines[0].taxablePaise + o.parts[0].lines[0].gstPaise, o.parts[0].lines[0].totalPaise);
 
   const uniforms = fixtures.fixtureSellers().find((x) => x.kind === 'uniforms');
-  const refused = await bff.placeOrder({ ...base(), methods: { [uniforms.slug]: 'pickup' }, lines: [{ ...line2, sellerSlug: uniforms.slug }] }, s, demo);
+  const refused = await bff.placeOrder({ ...base(), payment: 'upi', methods: { [uniforms.slug]: 'pickup' }, lines: [{ ...line2, sellerSlug: uniforms.slug }] }, s, demo);
   assert.equal(refused.status, 403);
-  const bad = await bff.placeOrder({ ...base(), methods: { [shop.slug]: 'pickup' }, lines: [{ ...line2, print: { ...JOB, pages: 0 } }] }, s, demo);
+  const bad = await bff.placeOrder({ ...base(), payment: 'upi', methods: { [shop.slug]: 'pickup' }, lines: [{ ...line2, print: { ...JOB, pages: 0 } }] }, s, demo);
   assert.equal(bad.status, 422);
+});
+
+test('a print job cannot be paid in cash, because the shop opens the file only once it is paid', async () => {
+  const s = await shopper();
+  const shop = fixtures.fixtureSellers().find((x) => x.kind === 'xerox');
+  const line = { slug: 'print', variantId: 'job-cash', qty: 1, sellerSlug: shop.slug, print: JOB, fileName: 'notes.pdf' };
+  const r = await bff.placeOrder({ ...base(), methods: { [shop.slug]: 'pickup' }, lines: [line] }, s, demo);
+  assert.equal(r.status, 422);
+  assert.match(r.body.fields.payment, /paid online/);
+  assert.equal(demoStore().byKey(s.refresh, 'none'), null);
+});
+
+test('the server prices the pages named, and refuses a count that does not match them', async () => {
+  const s = await shopper();
+  const shop = fixtures.fixtureSellers().find((x) => x.kind === 'xerox');
+  const place = (job) => bff.placeOrder({ ...base(), payment: 'upi', methods: { [shop.slug]: 'pickup' }, lines: [{ slug: 'print', variantId: `job-${key()}`, qty: 1, sellerSlug: shop.slug, print: job, fileName: 'notes.pdf' }] }, s, demo);
+  const six = { ...DOC, pages: 6, pageRange: '1-5, 8', totalPages: 24 };
+  const ok = await place(six);
+  assert.equal(ok.status, 201);
+  const o = await orderOf(ok, s);
+  assert.equal(o.parts[0].lines[0].totalPaise, print.printQuote(six, shop.print).perCopyPaise);
+  assert.match(o.parts[0].lines[0].variantLabel, /Pages 1-5, 8/);
+  assert.equal((await place({ ...six, pages: 1 })).status, 422, 'one page charged, six printed');
+  assert.equal((await place({ ...six, pageRange: '1-30', pages: 30 })).status, 422, 'past the end of the file');
+});
+
+test('a colour job or glossy print is refused by a shop that cannot do it, whatever the page sent', async () => {
+  const s = await shopper();
+  const noColour = fixtures.fixtureSellers().find((x) => x.print?.noColour);
+  const noGloss = fixtures.fixtureSellers().find((x) => x.print && x.print.glossyExtraPct === null);
+  assert.ok(noColour && noGloss, 'the sample shops include both');
+  const place = (shop, job) => bff.placeOrder({ ...base(), payment: 'upi', methods: { [shop.slug]: 'pickup' }, lines: [{ slug: 'print', variantId: `job-${key()}`, qty: 1, sellerSlug: shop.slug, print: job, fileName: 'x' }] }, s, demo);
+  assert.equal((await place(noColour, { ...DOC, colour: 'colour' })).status, 403);
+  assert.equal((await place(noColour, DOC)).status, 201, 'the same job in black and white is fine');
+  assert.equal((await place(noGloss, { ...IMG, colour: 'bw', finish: 'glossy' })).status, 403);
 });
 
 test('a parent still shops only their school’s store, and a shopper token only reads as a shopper', () => {

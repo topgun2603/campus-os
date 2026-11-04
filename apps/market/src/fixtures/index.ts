@@ -6,7 +6,7 @@
 import type { Buyer, Category, FulfilmentMethod, Offer, Order, OrderLine, OrderPart, PriceTier, Product, ProductBadge, ProductSummary, Seller, SellerRef, StockState, Variant } from '../market-api.ts';
 import { DELIVERY, lineMoney, splitInclusive, taxableFor, withGst } from '../cart.ts';
 import { haversineKm, type GeoPoint, type ShopHours } from '../geo.ts';
-import { PRINT_GST_BP, PRINT_SAC, printLabel, printQuote, safeFileName, validPrintOptions, type PrintOptions } from '../print.ts';
+import { PRINT_GST_BP, PRINT_SAC, printLabel, quoteJob, safeFileName, validPrintOptions, type PrintOptions } from '../print.ts';
 import { EDITORIAL, PHOTOS } from './photos.ts';
 import { PRODUCTS, type ProductSeed } from './products.ts';
 import { SELLERS } from './sellers.ts';
@@ -326,7 +326,9 @@ export function buildOrder(input: {
       if (!shop?.print) return { error: `not-offered:${l.slug}` };
       if (!validPrintOptions(l.print) || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > MAX_COPIES) return { error: `quantity:${l.slug}` };
       // The server's own price, from the shop's rates: nothing in the basket is believed.
-      const totalPaise = printQuote(l.print, shop.print).perCopyPaise * l.qty;
+      const quote = quoteJob(l.print, shop.print);
+      if (!quote) return { error: `not-offered:${l.slug}` };
+      const totalPaise = quote.perCopyPaise * l.qty;
       const { taxablePaise, gstPaise } = splitInclusive(totalPaise, PRINT_GST_BP);
       const entry = bySeller.get(shop.slug) ?? { seller: shop, lines: [] };
       entry.lines.push({

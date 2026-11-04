@@ -18,7 +18,7 @@ import Image from 'next/image';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Buyer, ParentBuyer, SchoolBuyer, ShopperBuyer } from '../market-api.ts';
 import { useCart } from '../cart-store.tsx';
-import { COD_LIMIT_PAISE, cashAllowed, formatINR, type CartTotals } from '../cart.ts';
+import { COD_LIMIT_PAISE, PRINT_ONLINE_ONLY, cashAllowed, formatINR, type CartTotals } from '../cart.ts';
 import { GSTIN_RE, PHONE_RE, PO_RE, type FieldErrors } from '../checkout.ts';
 import { PIN_RE } from '../delivery.ts';
 import { cn } from '../lib/cn.ts';
@@ -219,7 +219,9 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
   const steps = school ? ['Delivery', 'Purchase order', 'Review'] : ['Delivery', 'Payment', 'Review'];
   const anyDelivery = cart.totals.shares.some((s) => cart.methods[s.sellerSlug] !== 'pickup');
   const anyPickup = cart.totals.shares.some((s) => cart.methods[s.sellerSlug] === 'pickup');
-  const canCash = cashAllowed(cart.totals);
+  const hasPrint = cart.lines.some((l) => l.print);
+  const canCash = cashAllowed(cart.totals) && !hasPrint;
+  const noCashWhy = hasPrint ? PRINT_ONLINE_ONLY : `Cash is available up to ${formatINR(COD_LIMIT_PAISE)} per seller.`;
   // The cash choice stops counting if the cart outgrows it, rather than failing at the last step.
   const payingCash = !quote && canCash && (school ? form.schoolPayment === 'cod' : form.parentPayment === 'cod');
   // What will actually be sent, and so what must show as chosen: never a blank choice that pays some other way.
@@ -453,7 +455,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
                 <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em]">How the school pays</legend>
                 <div role="radiogroup" className="grid gap-3">
                   {quote ? null : (
-                    <Choice on={payingCash} onClick={() => set('schoolPayment', 'cod')} disabled={!canCash} icon={Banknote} title="Cash on delivery, or at the shop" sub={canCash ? 'Pay the seller in cash when it reaches you. Take a receipt for your books.' : `Cash is available up to ${formatINR(COD_LIMIT_PAISE)} per seller.`} />
+                    <Choice on={payingCash} onClick={() => set('schoolPayment', 'cod')} disabled={!canCash} icon={Banknote} title="Cash on delivery, or at the shop" sub={canCash ? 'Pay the seller in cash when it reaches you. Take a receipt for your books.' : noCashWhy} />
                   )}
                   <Choice on={schoolPay === 'escrow-neft'} onClick={() => set('schoolPayment', 'escrow-neft')} icon={Landmark} title="NEFT / RTGS against the invoice" sub="We send a proforma with the escrow account’s details. Accounts pays within 7 days; sellers dispatch once it lands." />
                   <Choice on={schoolPay === 'escrow-online'} onClick={() => set('schoolPayment', 'escrow-online')} icon={CreditCard} title="Net banking now" sub="From the school’s current account. Sellers dispatch today." />
@@ -466,7 +468,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
             <fieldset>
               <legend className="mb-3 text-[15px] font-bold">How do you want to pay?</legend>
               <div role="radiogroup" className="grid gap-3">
-                <Choice on={payingCash} onClick={() => set('parentPayment', 'cod')} disabled={!canCash} icon={Banknote} title={anyPickup && !anyDelivery ? 'Pay at the shop' : anyPickup ? 'Cash on delivery, or at the shop' : 'Cash on delivery'} sub={canCash ? 'Pay in cash or UPI to the seller when you get it. No advance.' : `Cash is available up to ${formatINR(COD_LIMIT_PAISE)} per seller. Pay online for this order.`} />
+                <Choice on={payingCash} onClick={() => set('parentPayment', 'cod')} disabled={!canCash} icon={Banknote} title={anyPickup && !anyDelivery ? 'Pay at the shop' : anyPickup ? 'Cash on delivery, or at the shop' : 'Cash on delivery'} sub={canCash ? 'Pay in cash or UPI to the seller when you get it. No advance.' : hasPrint ? noCashWhy : `${noCashWhy} Pay online for this order.`} />
                 <Choice on={parentPay === 'upi'} onClick={() => set('parentPayment', 'upi')} icon={Smartphone} title="UPI" sub="Google Pay, PhonePe, Paytm or any UPI app" />
                 <Choice on={parentPay === 'card'} onClick={() => set('parentPayment', 'card')} icon={CreditCard} title="Debit or credit card" sub="Visa, Mastercard, RuPay" />
                 <Choice on={parentPay === 'netbanking'} onClick={() => set('parentPayment', 'netbanking')} icon={Landmark} title="Net banking" sub="All major Indian banks" />

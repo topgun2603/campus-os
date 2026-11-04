@@ -218,6 +218,12 @@ export type Methods = Readonly<Record<string, 'delivery' | 'pickup'>>;
 /** Cash stops here per seller: cash in hand has no escrow behind it, and the law bars ₹2 lakh and over (ADR-0031). */
 export const COD_LIMIT_PAISE = 50_000_00;
 
+/**
+ * Why a print job is paid online: the shop opens a buyer's file only once the
+ * job is paid (ADR-0032), and cash at the counter comes after the printing.
+ */
+export const PRINT_ONLINE_ONLY = 'Print jobs are paid online, because the shop opens your file only after you pay.';
+
 /** Every seller's share is small enough to pay in cash. */
 export const cashAllowed = (totals: Pick<CartTotals, 'shares'>): boolean => totals.shares.every((s) => s.totalPaise <= COD_LIMIT_PAISE);
 
