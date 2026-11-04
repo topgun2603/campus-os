@@ -7744,6 +7744,12 @@ abstract class AppLocalizations {
   /// **'Child sign-ins'**
   String get notifEventPupilLogin;
 
+  /// No description provided for @notifEventPreTripFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed bus checks'**
+  String get notifEventPreTripFailed;
+
   /// No description provided for @pushOpen.
   ///
   /// In en, this message translates to:
@@ -7821,6 +7827,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your child signed in'**
   String get pushBannerPupilLogin;
+
+  /// No description provided for @pushBannerPreTripFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'A bus failed its pre-trip check'**
+  String get pushBannerPreTripFailed;
 
   /// No description provided for @buyUnavailable.
   ///

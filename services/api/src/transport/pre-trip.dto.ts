@@ -18,8 +18,8 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { TRIP_DIRECTION_SCHEMA, TRIP_DIRECTIONS, type TripDirection } from './transport.dto';
 
-const DIRECTIONS = ['to_school', 'from_school'] as const;
 const KEY = /^[a-z0-9_]{1,40}$/;
 
 export class PreTripItem {
@@ -67,7 +67,7 @@ export class PreTripCheckInput {
   idempotencyKey!: string;
 
   @ApiProperty({ format: 'uuid' }) @IsUUID() routeId!: string;
-  @ApiProperty({ enum: DIRECTIONS }) @IsIn(DIRECTIONS) direction!: (typeof DIRECTIONS)[number];
+  @ApiProperty(TRIP_DIRECTION_SCHEMA) @IsIn(TRIP_DIRECTIONS) direction!: TripDirection;
   @ApiProperty({ description: 'When the crew made the check, which may be well before it reaches us.' }) @IsDateString() checkedAt!: string;
 
   @ApiProperty({ type: [PreTripResult], description: 'What the crew was asked and answered, kept as it was.' })
@@ -84,7 +84,7 @@ export class PreTripCheckView {
   @ApiProperty({ format: 'uuid' }) routeId!: string;
   @ApiProperty() routeCode!: string;
   @ApiProperty({ nullable: true, type: String }) vehicle!: string | null;
-  @ApiProperty({ enum: DIRECTIONS }) direction!: (typeof DIRECTIONS)[number];
+  @ApiProperty(TRIP_DIRECTION_SCHEMA) direction!: TripDirection;
   @ApiProperty({ example: '2026-11-04' }) serviceDate!: string;
   @ApiProperty({ format: 'date-time' }) checkedAt!: string;
   @ApiProperty({ type: [PreTripResult] }) results!: PreTripResult[];

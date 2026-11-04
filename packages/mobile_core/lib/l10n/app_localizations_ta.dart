@@ -5033,6 +5033,9 @@ class AppLocalizationsTa extends AppLocalizations {
   String get notifEventPupilLogin => 'Child sign-ins';
 
   @override
+  String get notifEventPreTripFailed => 'Failed bus checks';
+
+  @override
   String get pushOpen => 'Open';
 
   @override
@@ -5072,6 +5075,9 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get pushBannerPupilLogin => 'Your child signed in';
+
+  @override
+  String get pushBannerPreTripFailed => 'A bus failed its pre-trip check';
 
   @override
   String get buyUnavailable =>

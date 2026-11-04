@@ -5030,6 +5030,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get notifEventPupilLogin => 'बच्चे का साइन-इन';
 
   @override
+  String get notifEventPreTripFailed => 'बस की जाँच में कमी';
+
+  @override
   String get pushOpen => 'खोलें';
 
   @override
@@ -5069,6 +5072,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get pushBannerPupilLogin => 'आपके बच्चे ने साइन इन किया';
+
+  @override
+  String get pushBannerPreTripFailed => 'एक बस प्री-ट्रिप जाँच में विफल रही';
 
   @override
   String get buyUnavailable =>

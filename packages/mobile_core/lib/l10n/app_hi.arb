@@ -1298,6 +1298,7 @@
   "notifEventPaymentReceipt": "भुगतान की रसीद",
   "notifEventAbsenceAlert": "अनुपस्थिति की सूचना",
   "notifEventPupilLogin": "बच्चे का साइन-इन",
+  "notifEventPreTripFailed": "बस की जाँच में कमी",
   "pushOpen": "खोलें",
   "pushAllow": "अनुमति दें",
   "pushNotNow": "अभी नहीं",
@@ -1311,6 +1312,7 @@
   "pushBannerPaymentReceipt": "भुगतान मिल गया",
   "pushBannerAbsenceAlert": "अनुपस्थिति की सूचना",
   "pushBannerPupilLogin": "आपके बच्चे ने साइन इन किया",
+  "pushBannerPreTripFailed": "एक बस प्री-ट्रिप जाँच में विफल रही",
 
   "buyUnavailable": "भुगतान सेवा ने जवाब नहीं दिया। कोई पैसा नहीं कटा - फिर से कोशिश करें।",
   "learnAddChild": "बच्चा जोड़ें",

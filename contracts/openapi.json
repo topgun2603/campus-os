@@ -15841,7 +15841,8 @@
               "fee_due",
               "payment_receipt",
               "absence_alert",
-              "pupil_login"
+              "pupil_login",
+              "pre_trip_failed"
             ],
             "type": "string"
           },
@@ -29885,11 +29886,11 @@
             "type": "string"
           },
           "direction": {
-            "enum": [
-              "to_school",
-              "from_school"
-            ],
-            "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripDirection"
+              }
+            ]
           },
           "idempotencyKey": {
             "description": "The phone’s key. Sending it again records nothing new.",
@@ -29965,11 +29966,11 @@
             "type": "string"
           },
           "direction": {
-            "enum": [
-              "to_school",
-              "from_school"
-            ],
-            "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripDirection"
+              }
+            ]
           },
           "failedCount": {
             "type": "number"
@@ -32226,11 +32227,11 @@
             "type": "string"
           },
           "direction": {
-            "enum": [
-              "to_school",
-              "from_school"
-            ],
-            "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripDirection"
+              }
+            ]
           },
           "failedCount": {
             "type": "number"
@@ -38171,11 +38172,11 @@
       "StartTrip": {
         "properties": {
           "direction": {
-            "enum": [
-              "to_school",
-              "from_school"
-            ],
-            "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripDirection"
+              }
+            ]
           },
           "idempotencyKey": {
             "description": "The device’s key for this Start press. Sending it again starts nothing new and answers the first trip.",
@@ -38205,11 +38206,11 @@
       "StartedTrip": {
         "properties": {
           "direction": {
-            "enum": [
-              "to_school",
-              "from_school"
-            ],
-            "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripDirection"
+              }
+            ]
           },
           "endedAt": {
             "nullable": true,
@@ -41579,14 +41580,21 @@
         ],
         "type": "object"
       },
+      "TripDirection": {
+        "enum": [
+          "to_school",
+          "from_school"
+        ],
+        "type": "string"
+      },
       "TripView": {
         "properties": {
           "direction": {
-            "enum": [
-              "to_school",
-              "from_school"
-            ],
-            "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripDirection"
+              }
+            ]
           },
           "endedAt": {
             "nullable": true,

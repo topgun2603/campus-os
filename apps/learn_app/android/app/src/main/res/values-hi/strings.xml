@@ -14,4 +14,6 @@
     <string name="push_body_absence_alert">आपका बच्चा आज अनुपस्थित दर्ज हुआ है। विवरण के लिए ऐप खोलें।</string>
     <string name="push_title_pupil_login">आपके बच्चे ने साइन इन किया</string>
     <string name="push_body_pupil_login">विवरण के लिए ऐप खोलें।</string>
+    <string name="push_title_pre_trip_failed">बस की जाँच में कमी</string>
+    <string name="push_body_pre_trip_failed">एक बस प्री-ट्रिप जाँच में विफल रही। ट्रांसपोर्ट डेस्क पर देखें।</string>
 </resources>

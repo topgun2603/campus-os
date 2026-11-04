@@ -1628,6 +1628,7 @@
   "notifEventPaymentReceipt": "Payment receipts",
   "notifEventAbsenceAlert": "Absence alerts",
   "notifEventPupilLogin": "Child sign-ins",
+  "notifEventPreTripFailed": "Failed bus checks",
   "pushOpen": "Open",
   "pushAllow": "Allow",
   "pushNotNow": "Not now",
@@ -1641,6 +1642,7 @@
   "pushBannerPaymentReceipt": "Payment received",
   "pushBannerAbsenceAlert": "Absence alert",
   "pushBannerPupilLogin": "Your child signed in",
+  "pushBannerPreTripFailed": "A bus failed its pre-trip check",
 
   "buyUnavailable": "The payment service did not answer. Nothing was charged - try again.",
   "learnAddChild": "Add a child",

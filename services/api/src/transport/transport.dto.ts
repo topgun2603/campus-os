@@ -375,6 +375,13 @@ export class RecordBoarding {
 export const TRIP_DIRECTIONS = ['to_school', 'from_school'] as const;
 export type TripDirection = (typeof TRIP_DIRECTIONS)[number];
 
+/**
+ * Named, because the Dart generator merges identical inline enums and calls the
+ * result after whichever schema it met first: adding a schema renamed the type
+ * the crew's phone starts a trip with.
+ */
+export const TRIP_DIRECTION_SCHEMA = { enum: TRIP_DIRECTIONS, enumName: 'TripDirection' } as const;
+
 /** The most fixes one post may carry: a few minutes offline at one every few seconds. */
 export const MAX_FIXES_PER_POST = 500;
 
@@ -393,7 +400,7 @@ export class StartTrip {
   idempotencyKey!: string;
 
   @ApiProperty({ format: 'uuid' }) @IsUUID() routeId!: string;
-  @ApiProperty({ enum: TRIP_DIRECTIONS }) @IsIn(TRIP_DIRECTIONS) direction!: TripDirection;
+  @ApiProperty(TRIP_DIRECTION_SCHEMA) @IsIn(TRIP_DIRECTIONS) direction!: TripDirection;
 
   @ApiProperty({ example: '2026-10-31T01:50:00.000Z', description: 'When the crew pressed Start, by the phone’s clock.' })
   @IsDateString()
@@ -410,7 +417,7 @@ export class TripView {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) routeId!: string;
   @ApiProperty({ example: 'R-7' }) routeCode!: string;
-  @ApiProperty({ enum: TRIP_DIRECTIONS }) direction!: TripDirection;
+  @ApiProperty(TRIP_DIRECTION_SCHEMA) direction!: TripDirection;
   @ApiProperty({ example: '2026-10-31' }) serviceDate!: string;
   @ApiProperty() startedAt!: string;
   @ApiProperty({ nullable: true, type: String }) endedAt!: string | null;

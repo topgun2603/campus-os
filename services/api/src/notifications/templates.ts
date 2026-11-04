@@ -80,6 +80,12 @@ export const NOTIFY_TEMPLATES: Readonly<Record<EventKind, NotifyTemplate>> = Obj
     'Hello {#var#}, {#var#} has given your child an app login. If you did not expect this, please contact the school.',
     'नमस्ते {#var#}, {#var#} ने आपके बच्चे को ऐप लॉगिन दिया है। यदि आपको इसकी अपेक्षा नहीं थी, तो कृपया स्कूल से संपर्क करें।',
   ),
+  T(
+    'pre_trip_failed',
+    'Bus check failed',
+    'Hello {#var#}, a bus at {#var#} failed its pre-trip check. Open the transport desk to see it.',
+    'नमस्ते {#var#}, {#var#} की एक बस प्री-ट्रिप जाँच में विफल रही। देखने के लिए ट्रांसपोर्ट डेस्क खोलें।',
+  ),
 ]) as Record<EventKind, NotifyTemplate>;
 
 if (EVENT_KINDS.some((kind) => !NOTIFY_TEMPLATES[kind])) {

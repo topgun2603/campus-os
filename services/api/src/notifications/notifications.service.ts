@@ -46,6 +46,17 @@ const LEASE = "interval '2 minutes'";
 const ACTOR = 'System: notifications';
 const LANGUAGES = ['en', 'hi'] as const;
 
+/**
+ * The live grants that put a person on the transport desk: transport at write,
+ * and not a crew member's grant, which reaches only their own route.
+ */
+const TRANSPORT_DESK_GRANTS = `role_grant g
+  JOIN role_permission p ON p.role_id = g.role_id AND p.tenant_id = g.tenant_id
+ WHERE g.valid_from <= now() AND (g.valid_until IS NULL OR g.valid_until > now())
+   AND (g.scope -> 'own_route')::boolean IS NOT TRUE
+   AND p.module = 'transport' AND p.level IN ('W', 'A')
+   AND app_tenant_has_module(g.tenant_id, 'transport')`;
+
 interface Recipient {
   readonly userId: string;
   /** Set where the person is known not to want this one (a muted chat). */
@@ -225,7 +236,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async readPreferences(client: PoolClient, userId: string): Promise<NotificationPreferences> {
-    const [user, prefs, setting] = await Promise.all([
+    const [user, prefs, setting, desk] = await Promise.all([
       client.query<{ phone: string | null }>('SELECT phone FROM app_user WHERE id = $1', [userId]),
       client.query<{ event_kind: EventKind; push: boolean; whatsapp: boolean; sms: boolean }>(
         'SELECT event_kind, push, whatsapp, sms FROM notification_preference WHERE user_id = $1',
@@ -235,12 +246,15 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         'SELECT quiet_hours FROM notification_setting WHERE user_id = $1',
         [userId],
       ),
+      client.query(`SELECT 1 FROM ${TRANSPORT_DESK_GRANTS} AND g.user_id = $1 LIMIT 1`, [userId]),
     ]);
     const chosen = new Map(prefs.rows.map((row) => [row.event_kind, row]));
+    // Only the desk is told about a bus, so only the desk has a choice to make.
+    const kinds = desk.rowCount ? EVENT_KINDS : EVENT_KINDS.filter((kind) => kind !== 'pre_trip_failed');
     return {
       quietHours: setting.rows[0]?.quiet_hours ?? true,
       hasPhone: Boolean(user.rows[0]?.phone),
-      events: EVENT_KINDS.map((kind) => {
+      events: kinds.map((kind) => {
         const row = chosen.get(kind);
         return {
           kind,
@@ -1027,6 +1041,31 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       ref: { eventId },
       dedupe: `event:${eventId}:${what}`,
       recipients: [...new Set(found.map((r) => r.user_id))].map((userId) => ({ userId })),
+    });
+  }
+
+  /**
+   * A bus failed its pre-trip check (S4-TRA-09): the desk at that bus's campus and
+   * the school-wide desk, but not whoever recorded it. Once per check.
+   */
+  preTripFailed(tenantId: string, check: { id: string; routeId: string; branchId: string; recordedBy: string }): Promise<void> {
+    return this.fire(tenantId, 'a failed pre-trip check', async () => {
+      const desk = await this.db.withTenant(tenantId, async (client) => {
+        const { rows } = await client.query<{ user_id: string }>(
+          `SELECT DISTINCT g.user_id FROM ${TRANSPORT_DESK_GRANTS}
+              AND (g.branch_id IS NULL OR g.branch_id = $1) AND g.user_id <> $2`,
+          [check.branchId, check.recordedBy],
+        );
+        return rows;
+      });
+      await this.enqueue({
+        tenantId,
+        kind: 'pre_trip_failed',
+        branchId: check.branchId,
+        ref: { checkId: check.id, routeId: check.routeId },
+        dedupe: `pre_trip:${check.id}`,
+        recipients: desk.map((r) => ({ userId: r.user_id })),
+      });
     });
   }
 

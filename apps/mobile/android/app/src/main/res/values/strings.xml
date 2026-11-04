@@ -17,4 +17,6 @@
     <string name="push_body_absence_alert">Your child was marked absent today. Open the app for details.</string>
     <string name="push_title_pupil_login">Your child signed in</string>
     <string name="push_body_pupil_login">Open the app for details.</string>
+    <string name="push_title_pre_trip_failed">Bus check failed</string>
+    <string name="push_body_pre_trip_failed">A bus failed its pre-trip check. See the transport desk.</string>
 </resources>

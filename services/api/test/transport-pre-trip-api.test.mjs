@@ -27,6 +27,7 @@ const PASSWORD = 'a perfectly ordinary passphrase';
 let owner;
 let app;
 let base;
+let fcm;
 const id = {};
 const token = {};
 
@@ -107,6 +108,8 @@ test.before(async () => {
 
   const { createApp } = await import('../dist/app.factory.js');
   app = await createApp();
+  const senders = await import('../dist/notifications/senders.js');
+  fcm = app.get(senders.FCM_SENDER);
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
@@ -262,4 +265,123 @@ test('the school edits its list; a dropped item is retired and old checks still 
   assert.equal((await call('desk', 'PUT', 'items', { items: [{ key: 'a', label: 'A' }, { key: 'a', label: 'B' }] })).status, 409);
   // Another school's list is its own.
   assert.equal((await call('deskTwo', 'GET', 'items')).body.isPreset, true);
+});
+
+const phone = (tenantId, userId, name) =>
+  owner.query(
+    "INSERT INTO device_token (tenant_id, user_id, installation_id, token, platform) VALUES ($1, $2, $3, $4, 'android')",
+    [tenantId, userId, `install-${name}`, `token-${name}`],
+  );
+const outbox = (checkId) =>
+  owner.query("SELECT user_id, channel, status, skip_reason, payload FROM notification WHERE event_kind = 'pre_trip_failed' AND idempotency_key LIKE $1", [`pre_trip:${checkId}:%`]);
+const until = async (test, what) => {
+  for (let i = 0; i < 100; i++) {
+    if (await test()) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.fail(`timed out: ${what}`);
+};
+const failing = (over = {}) => check({ results: [{ key: 'first_aid', label: 'First-aid box', passed: false, note: 'Box is empty, and Ramesh told them' }], ...over });
+
+test('a failed check pushes to the desk, ids only, whatever the hour, and the same check twice is one push', async () => {
+  await phone(id.one, id.desk, 'desk');
+  await phone(id.one, id.driver, 'driver');
+  await phone(id.one, id.parent, 'parent');
+  await phone(id.two, id.deskTwo, 'desk-two');
+  fcm.sent.length = 0;
+
+  const body = failing();
+  const r = await call('driver', 'POST', 'checks', body);
+  assert.equal(r.status, 201, r.text);
+  await until(() => fcm.sent.length >= 1, 'the push');
+  await until(async () => (await outbox(r.body.id)).rows.every((row) => row.status !== 'queued'), 'the row to settle');
+
+  const [push] = fcm.sent;
+  assert.equal(fcm.sent.length, 1, 'the desk alone: not the crew, not a parent, not another school');
+  assert.equal(push.token, 'token-desk');
+  assert.deepEqual(push.data, { kind: 'pre_trip_failed', checkId: r.body.id, routeId: id.routeSeven });
+  assert.equal(push.titleLocKey, 'push_title_pre_trip_failed');
+  assert.doesNotMatch(JSON.stringify(push), /Box is empty|First-aid/, 'what failed stays behind the sign-in');
+
+  const rows = (await outbox(r.body.id)).rows;
+  assert.deepEqual(rows.map((row) => row.user_id), [id.desk]);
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'notification.queued' AND after ->> 'dedupe' = $1", [`pre_trip:${r.body.id}`]), 1);
+
+  const again = await call('driver', 'POST', 'checks', body);
+  assert.equal(again.body.replayed, true);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(fcm.sent.length, 1, 'a replay tells nobody again');
+});
+
+test('a passed check tells nobody', async () => {
+  fcm.sent.length = 0;
+  const r = await call('driver', 'POST', 'checks', check());
+  assert.equal(r.status, 201, r.text);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(fcm.sent.length, 0);
+  assert.equal((await outbox(r.body.id)).rowCount, 0);
+});
+
+test('the desk at another campus is not told; the school-wide desk is', async () => {
+  const roleId = (await owner.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'transport'", [id.one])).rows[0].id;
+  const add = async (name, branchId) => {
+    const userId = (await owner.query("INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, $2, $3, 'active') RETURNING id", [id.one, name, `${name}@pt-one.example`])).rows[0].id;
+    await owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id) VALUES ($1, $2, $3, $4)', [id.one, userId, roleId, branchId]);
+    await phone(id.one, userId, name);
+    return userId;
+  };
+  const elsewhere = (await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'NORTH', 'North') RETURNING id", [id.one])).rows[0].id;
+  const northDesk = await add('north-desk', elsewhere);
+  const wholeDesk = await add('whole-desk', null);
+  const r = await call('driver', 'POST', 'checks', failing());
+  await until(async () => {
+    const { rows } = await outbox(r.body.id);
+    return rows.length > 0 && rows.every((row) => row.status !== 'queued');
+  }, 'the rows');
+  const told = (await outbox(r.body.id)).rows.map((row) => row.user_id);
+  assert.ok(told.includes(id.desk));
+  assert.ok(told.includes(wholeDesk));
+  assert.ok(!told.includes(northDesk));
+  // A grant taken away is a person no longer told.
+  await owner.query('UPDATE role_grant SET valid_until = now() WHERE user_id = $1', [wholeDesk]);
+  const later = await call('driver', 'POST', 'checks', failing());
+  await until(async () => (await outbox(later.body.id)).rowCount > 0, 'the rows');
+  assert.ok(!(await outbox(later.body.id)).rows.some((row) => row.user_id === wholeDesk));
+});
+
+test('a desk person with the alert turned off is recorded, not pushed; the crew and a parent have no such choice', async () => {
+  const prefs = async (who) => {
+    const r = await fetch(`${base}/v1/me/notification-preferences`, { headers: { authorization: `Bearer ${token[who]}` } });
+    return (await r.json()).events.map((e) => e.kind);
+  };
+  assert.ok((await prefs('desk')).includes('pre_trip_failed'));
+  assert.ok(!(await prefs('driver')).includes('pre_trip_failed'));
+  assert.ok(!(await prefs('parent')).includes('pre_trip_failed'));
+
+  const off = await fetch(`${base}/v1/me/notification-preferences`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token.desk}` },
+    body: JSON.stringify({ events: [{ kind: 'pre_trip_failed', push: false, whatsapp: false, sms: false }] }),
+  });
+  assert.equal(off.status, 200, await off.text());
+  fcm.sent.length = 0;
+  const r = await call('driver', 'POST', 'checks', failing());
+  await until(async () => (await outbox(r.body.id)).rows.some((row) => row.user_id === id.desk), 'the row');
+  const mine = (await outbox(r.body.id)).rows.find((row) => row.user_id === id.desk);
+  assert.equal(mine.status, 'skipped');
+  assert.equal(mine.skip_reason, 'in_app_only');
+  assert.ok(!fcm.sent.some((m) => m.token === 'token-desk'));
+});
+
+test('a provider that is down does not lose the check', async () => {
+  await owner.query("DELETE FROM notification_preference WHERE event_kind = 'pre_trip_failed'");
+  const original = fcm.send.bind(fcm);
+  fcm.send = () => Promise.reject(new Error('provider down'));
+  try {
+    const r = await call('driver', 'POST', 'checks', failing());
+    assert.equal(r.status, 201, r.text);
+    assert.equal(await count('SELECT count(*) FROM transport_pre_trip_check WHERE id = $1', [r.body.id]), 1);
+  } finally {
+    fcm.send = original;
+  }
 });

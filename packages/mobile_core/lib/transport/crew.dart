@@ -313,8 +313,8 @@ Future<String> _started(
           ..idempotencyKey = key
           ..routeId = start['routeId'] as String
           ..direction = start['direction'] == 'from_school'
-              ? api.StartTripDirection.fromSchool
-              : api.StartTripDirection.toSchool
+              ? api.TripDirection.fromSchool
+              : api.TripDirection.toSchool
           ..startedAt = start['startedAt'] as String,
       ),
     );

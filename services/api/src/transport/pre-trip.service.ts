@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, Logger } from '@nes
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
+import { NotificationsService } from '../notifications/notifications.service';
 import type {
   PreTripCheckInput,
   PreTripCheckList,
@@ -73,6 +74,7 @@ export class PreTripService {
   constructor(
     private readonly db: DatabaseService,
     private readonly transport: TransportService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** The school's list, or the preset until it has saved one. */
@@ -151,7 +153,7 @@ export class PreTripService {
     const label = currentContext()?.actorLabel ?? 'The crew';
 
     try {
-      return await this.db.mutate(async (client, audit) => {
+      const recorded = await this.db.mutate(async (client, audit) => {
         const { rows: buses } = await client.query<{ id: string | null; label: string | null }>(
           `SELECT v.id, v.registration_no AS label
              FROM transport_route r LEFT JOIN transport_vehicle v ON v.id = r.vehicle_id
@@ -179,6 +181,10 @@ export class PreTripService {
         });
         return { ...view(await this.one(client, id)), replayed: false };
       });
+      if (failed.length) {
+        void this.notifications.preTripFailed(tenantId, { id: recorded.id, routeId: body.routeId, branchId: route.branch_id, recordedBy: userId });
+      }
+      return recorded;
     } catch (error) {
       if ((error as { code?: string; constraint?: string }).constraint === 'transport_pre_trip_check_key_once') {
         const raced = await this.replayOf(tenantId, key, body);
