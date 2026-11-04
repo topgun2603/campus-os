@@ -6313,7 +6313,7 @@
       "deps": [
         "S4-MKT-07"
       ],
-      "notes": "META-100, ADR-0031 rule 4. Split from S4-MKT-07. store_checkout's buyer_kind today knows only a school, and its row is the school's, so this settles which tenant a shopper's order belongs to (the open tenant is the candidate), buyer details without a PO or GSTIN, and a parent's order through the same path. The fee applies (ADR-0032). The real buyers of local shops, cash and xerox wait on this."
+      "notes": "META-100, ADR-0031 rule 4. Split from S4-MKT-07. store_checkout's buyer_kind today knows only a school, and its row is the school's, so this puts a shopper's order in the open tenant, with buyer details without a PO or GSTIN. META-102 moved a parent's order to S4-MKT-18. The fee applies (ADR-0032). The real buyers of local shops, cash and xerox wait on this."
     },
     {
       "id": "S4-MKT-14",
@@ -6381,6 +6381,17 @@
         "S4-TRA-06"
       ],
       "notes": "Left out of S4-TRA-06 (2026-11-04), which built the list, the crew's check, the desk and its counts. The photo needs the camera on the crew's phone, an upload that survives no signal through the outbox, and storage under the tenant's prefix. A failed item shows on the desk today when somebody opens it; a push to the desk's people is what makes it reach them at 6:40 in the morning."
+    },
+    {
+      "id": "S4-MKT-18",
+      "slice": 4,
+      "area": "MKT",
+      "days": 2,
+      "title": "A parent buys through the same checkout: their school's store, for a named child",
+      "deps": [
+        "S4-MKT-13"
+      ],
+      "notes": "META-102, split from S4-MKT-13. A parent buys in the school's tenant, under the school_store catalogue and vendor_school approval, naming a child, so it needs more than a shopper's path: the store's approved items and prices, for_student_id with the own-children reach proved, and delivery home or to the campus. A vendor still sees only the delivery minimum (ADR-0022), never the child. The storefront's parent form is on the fixture until this."
     }
   ]
 }
