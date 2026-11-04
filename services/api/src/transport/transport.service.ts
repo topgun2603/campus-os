@@ -833,12 +833,13 @@ export class TransportService {
       vehicle_id: string | null;
       driver_id: string | null;
       driver_name: string | null;
+      driver_licence: string | null;
       attendant_id: string | null;
       attendant_name: string | null;
       riders: number;
     }>(
       `SELECT r.id, r.branch_id, r.code, r.name, r.status, r.vehicle_id,
-              r.driver_id, ds.full_name AS driver_name, r.attendant_id, ats.full_name AS attendant_name,
+              r.driver_id, ds.full_name AS driver_name, to_char(dc.licence_expires_on, 'YYYY-MM-DD') AS driver_licence, r.attendant_id, ats.full_name AS attendant_name,
               (SELECT count(*)::int FROM transport_assignment a
                 WHERE a.tenant_id = r.tenant_id AND a.route_id = r.id AND a.ends_on IS NULL) AS riders
          FROM transport_route r
@@ -877,6 +878,10 @@ export class TransportService {
         vehicle: asRoute,
         driver: r.driver_id ? { id: r.driver_id, name: r.driver_name as string } : null,
         attendant: r.attendant_id ? { id: r.attendant_id, name: r.attendant_name as string } : null,
+        warnings: [
+          ...(asRoute?.flags.includes('fitness_expired') ? (['fitness_expired'] as const) : []),
+          ...(r.driver_licence && paperState(r.driver_licence, today) === 'expired' ? (['licence_expired'] as const) : []),
+        ],
         riders: r.riders,
         stops: stops.filter((s) => s.route_id === r.id).map(stopView),
       };

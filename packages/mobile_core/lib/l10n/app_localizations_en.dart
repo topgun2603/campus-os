@@ -6592,8 +6592,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifEventStopChangeDecided => 'Bus stop changes';
 
   @override
+  String get notifEventPaperDue => 'Transport papers due';
+
+  @override
   String get pushBannerStopChangeDecided =>
       'The school decided your stop change';
+
+  @override
+  String get pushBannerPaperDue => 'A bus or crew paper needs renewing';
 
   @override
   String busPickupTime(String time) {

@@ -159,6 +159,9 @@ export class RouteVehicle {
   @ApiProperty({ type: [String], example: [] }) flags!: string[];
 }
 
+export const ROUTE_WARNINGS = ['fitness_expired', 'licence_expired'] as const;
+export type RouteWarning = (typeof ROUTE_WARNINGS)[number];
+
 export class RouteCrew {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ example: 'Suresh Prasad' }) name!: string;
@@ -173,6 +176,13 @@ export class RouteView {
   @ApiProperty({ type: RouteVehicle, nullable: true }) vehicle!: RouteVehicle | null;
   @ApiProperty({ type: RouteCrew, nullable: true }) driver!: RouteCrew | null;
   @ApiProperty({ type: RouteCrew, nullable: true }) attendant!: RouteCrew | null;
+  @ApiProperty({
+    enum: ROUTE_WARNINGS,
+    enumName: 'RouteWarning',
+    isArray: true,
+    description: 'A warning, never a refusal: the school decides.',
+  })
+  warnings!: RouteWarning[];
   @ApiProperty({ example: 31, description: 'Pupils assigned to the route now. Names are in the manifest.' })
   riders!: number;
   @ApiProperty({ type: [StopView] }) stops!: StopView[];

@@ -4493,7 +4493,82 @@ export interface Strings {
     saving: string;
     campus: string;
     childSafety: string;
-    tabs: { routes: string; vehicles: string; crew: string; manifest: string; preTrip: string; requests: string };
+    tabs: { routes: string; vehicles: string; crew: string; manifest: string; preTrip: string; requests: string; papers: string; fleetLog: string };
+    papers: {
+      lead: string;
+      expired: string;
+      dueSoon: string;
+      missing: string;
+      showAll: string;
+      search: string;
+      everyone: string;
+      vehicles: string;
+      crew: string;
+      colWho: string;
+      colPaper: string;
+      colNumber: string;
+      colExpires: string;
+      colState: string;
+      colScan: string;
+      names: Record<'fitness' | 'insurance' | 'permit' | 'puc' | 'road_tax' | 'licence' | 'police_verification' | 'medical' | 'first_aid', string>;
+      states: { expired: string; due_soon: string; missing: string; ok: string };
+      open: string;
+      noScan: string;
+      update: string;
+      record: string;
+      editHeading: (paper: string, who: string) => string;
+      number: string;
+      expires: string;
+      scan: string;
+      scanHint: string;
+      save: string;
+      cancel: string;
+      saved: (paper: string, who: string) => string;
+      savedNoScan: string;
+      empty: string;
+      emptyLead: string;
+      noAccess: string;
+      failed: string;
+    };
+    fleetLog: {
+      lead: string;
+      vehicle: string;
+      noVehicles: string;
+      from: string;
+      to: string;
+      km: string;
+      fuel: string;
+      cost: string;
+      perKm: string;
+      noDistance: string;
+      lastReading: string;
+      nextService: string;
+      noService: string;
+      serviceDue: string;
+      add: string;
+      kind: string;
+      kinds: { odometer: string; fuel: string; service: string };
+      date: string;
+      odometer: string;
+      litres: string;
+      amount: string;
+      note: string;
+      nextOn: string;
+      nextKm: string;
+      added: string;
+      badNumber: string;
+      colDate: string;
+      colKind: string;
+      colOdometer: string;
+      colDetail: string;
+      colCost: string;
+      colBy: string;
+      kmValue: (km: number) => string;
+      litresValue: (litres: number) => string;
+      empty: string;
+      emptyLead: string;
+      failed: string;
+    };
     requests: {
       heading: string;
       lead: string;
@@ -4586,6 +4661,7 @@ export interface Strings {
       riders: (riders: number, capacity: number | null) => string;
       full: string;
       seatsLeft: (n: number) => string;
+      warnings: { fitness_expired: string; licence_expired: string };
       added: (code: string) => string;
       changed: string;
       stopsHeading: string;
@@ -10286,7 +10362,92 @@ const en: Strings = {
     saving: 'Saving…',
     campus: 'Campus',
     childSafety: 'Where a child boards is child-safety data. It is kept for 90 days.',
-    tabs: { routes: 'Routes', vehicles: 'Vehicles', crew: 'Crew', manifest: 'Today’s manifest', preTrip: 'Pre-trip checks', requests: 'Requests' },
+    tabs: { routes: 'Routes', vehicles: 'Vehicles', crew: 'Crew', manifest: 'Today’s manifest', preTrip: 'Pre-trip checks', requests: 'Requests', papers: 'Papers', fleetLog: 'Service & fuel' },
+    papers: {
+      lead: 'Every paper each bus and crew member should have, worst first. The desk is reminded at 30, 15 and 7 days and on the day.',
+      expired: 'Expired',
+      dueSoon: 'Due within 30 days',
+      missing: 'Not recorded',
+      showAll: 'Show all',
+      search: 'Search a bus or a name',
+      everyone: 'Everyone',
+      vehicles: 'Buses',
+      crew: 'Crew',
+      colWho: 'Bus or person',
+      colPaper: 'Paper',
+      colNumber: 'Number',
+      colExpires: 'Expires',
+      colState: 'State',
+      colScan: 'Scan',
+      names: {
+        fitness: 'Fitness certificate',
+        insurance: 'Insurance',
+        permit: 'Permit',
+        puc: 'PUC',
+        road_tax: 'Road tax',
+        licence: 'Driving licence',
+        police_verification: 'Police verification',
+        medical: 'Medical',
+        first_aid: 'First-aid training',
+      },
+      states: { expired: 'Expired', due_soon: 'Due soon', missing: 'Not recorded', ok: 'In date' },
+      open: 'Open',
+      noScan: 'None filed',
+      update: 'Renew',
+      record: 'Record',
+      editHeading: (paper, who) => `${paper}, ${who}`,
+      number: 'Number',
+      expires: 'Expires on',
+      scan: 'Scan',
+      scanHint: 'A photo or a PDF. Leave empty to keep what is filed.',
+      save: 'Save',
+      cancel: 'Cancel',
+      saved: (paper, who) => `${paper} saved for ${who}.`,
+      savedNoScan: 'The dates are saved, but the scan did not go through. Try the scan again.',
+      empty: 'Nothing matches',
+      emptyLead: 'Add a bus or a crew member and their papers appear here.',
+      noAccess: 'You do not have access to the register.',
+      failed: 'That could not be loaded. Try again.',
+    },
+    fleetLog: {
+      lead: 'Readings, fuel and services for one bus. Entries stay as written: a correction is a new entry.',
+      vehicle: 'Bus',
+      noVehicles: 'Add a bus first.',
+      from: 'From',
+      to: 'To',
+      km: 'Distance',
+      fuel: 'Fuel',
+      cost: 'Spent',
+      perKm: 'Cost per km',
+      noDistance: 'Needs two readings',
+      lastReading: 'Last reading',
+      nextService: 'Next service',
+      noService: 'Not set',
+      serviceDue: 'Service due',
+      add: 'Add entry',
+      kind: 'Kind',
+      kinds: { odometer: 'Reading', fuel: 'Fuel', service: 'Service' },
+      date: 'Date',
+      odometer: 'Odometer (km)',
+      litres: 'Litres',
+      amount: 'Amount (₹)',
+      note: 'Note',
+      nextOn: 'Next service on',
+      nextKm: 'Next service at (km)',
+      added: 'Entry added.',
+      badNumber: 'Check the numbers: the reading is whole kilometres, and fuel needs litres.',
+      colDate: 'Date',
+      colKind: 'Kind',
+      colOdometer: 'Odometer',
+      colDetail: 'Detail',
+      colCost: 'Amount',
+      colBy: 'By',
+      kmValue: (km) => `${km.toLocaleString('en-IN')} km`,
+      litresValue: (litres) => `${litres.toLocaleString('en-IN')} L`,
+      empty: 'No entries in these dates',
+      emptyLead: 'Add a reading to start: cost per km needs two.',
+      failed: 'That could not be loaded. Try again.',
+    },
     requests: {
       heading: 'Stop changes',
       lead: 'Parents ask here. Nothing moves until somebody at the desk says yes, and the parent hears either way.',
@@ -10379,6 +10540,7 @@ const en: Strings = {
       riders: (riders, capacity) => (capacity === null ? `${riders} riding` : `${riders} of ${capacity} seats`),
       full: 'Full',
       seatsLeft: (n) => `${n} ${n === 1 ? 'seat' : 'seats'} left`,
+      warnings: { fitness_expired: 'Fitness certificate has expired', licence_expired: 'Driver’s licence has expired' },
       added: (code) => `Route ${code} added.`,
       changed: 'Route updated.',
       stopsHeading: 'Stops, in order',
@@ -16261,7 +16423,92 @@ const hi: Strings = {
     saving: 'सहेज रहे हैं…',
     campus: 'परिसर',
     childSafety: 'बच्चा कहाँ चढ़ता है, यह बाल-सुरक्षा का डेटा है। इसे 90 दिन रखा जाता है।',
-    tabs: { routes: 'मार्ग', vehicles: 'वाहन', crew: 'चालक दल', manifest: 'आज की मैनिफ़ेस्ट', preTrip: 'यात्रा-पूर्व जाँच', requests: 'अनुरोध' },
+    tabs: { routes: 'मार्ग', vehicles: 'वाहन', crew: 'चालक दल', manifest: 'आज की मैनिफ़ेस्ट', preTrip: 'यात्रा-पूर्व जाँच', requests: 'अनुरोध', papers: 'दस्तावेज़', fleetLog: 'सर्विस और ईंधन' },
+    papers: {
+      lead: 'हर बस और चालक दल के सदस्य के सभी दस्तावेज़, सबसे ज़रूरी पहले। डेस्क को 30, 15 और 7 दिन पहले और उसी दिन याद दिलाया जाता है।',
+      expired: 'समाप्त',
+      dueSoon: '30 दिन में देय',
+      missing: 'दर्ज नहीं',
+      showAll: 'सभी दिखाएँ',
+      search: 'बस या नाम खोजें',
+      everyone: 'सभी',
+      vehicles: 'बसें',
+      crew: 'चालक दल',
+      colWho: 'बस या व्यक्ति',
+      colPaper: 'दस्तावेज़',
+      colNumber: 'संख्या',
+      colExpires: 'समाप्ति',
+      colState: 'स्थिति',
+      colScan: 'स्कैन',
+      names: {
+        fitness: 'फिटनेस प्रमाणपत्र',
+        insurance: 'बीमा',
+        permit: 'परमिट',
+        puc: 'पीयूसी',
+        road_tax: 'रोड टैक्स',
+        licence: 'ड्राइविंग लाइसेंस',
+        police_verification: 'पुलिस सत्यापन',
+        medical: 'मेडिकल',
+        first_aid: 'प्राथमिक चिकित्सा प्रशिक्षण',
+      },
+      states: { expired: 'समाप्त', due_soon: 'जल्द देय', missing: 'दर्ज नहीं', ok: 'वैध' },
+      open: 'खोलें',
+      noScan: 'दर्ज नहीं',
+      update: 'नवीनीकरण',
+      record: 'दर्ज करें',
+      editHeading: (paper, who) => `${paper}, ${who}`,
+      number: 'संख्या',
+      expires: 'समाप्ति तिथि',
+      scan: 'स्कैन',
+      scanHint: 'फ़ोटो या पीडीएफ़। जो दर्ज है उसे रखने के लिए खाली छोड़ें।',
+      save: 'सहेजें',
+      cancel: 'रद्द करें',
+      saved: (paper, who) => `${who} का ${paper} सहेजा गया।`,
+      savedNoScan: 'तारीखें सहेजी गईं, पर स्कैन नहीं गया। स्कैन फिर से भेजें।',
+      empty: 'कुछ नहीं मिला',
+      emptyLead: 'बस या चालक दल जोड़ें, उनके दस्तावेज़ यहाँ दिखेंगे।',
+      noAccess: 'आपको रजिस्टर की पहुँच नहीं है।',
+      failed: 'यह लोड नहीं हो सका। फिर कोशिश करें।',
+    },
+    fleetLog: {
+      lead: 'एक बस की रीडिंग, ईंधन और सर्विस। प्रविष्टियाँ बदली नहीं जातीं: सुधार नई प्रविष्टि है।',
+      vehicle: 'बस',
+      noVehicles: 'पहले बस जोड़ें।',
+      from: 'कब से',
+      to: 'कब तक',
+      km: 'दूरी',
+      fuel: 'ईंधन',
+      cost: 'खर्च',
+      perKm: 'प्रति किमी लागत',
+      noDistance: 'दो रीडिंग चाहिए',
+      lastReading: 'आखिरी रीडिंग',
+      nextService: 'अगली सर्विस',
+      noService: 'तय नहीं',
+      serviceDue: 'सर्विस देय',
+      add: 'प्रविष्टि जोड़ें',
+      kind: 'प्रकार',
+      kinds: { odometer: 'रीडिंग', fuel: 'ईंधन', service: 'सर्विस' },
+      date: 'तारीख',
+      odometer: 'ओडोमीटर (किमी)',
+      litres: 'लीटर',
+      amount: 'राशि (₹)',
+      note: 'टिप्पणी',
+      nextOn: 'अगली सर्विस की तारीख',
+      nextKm: 'अगली सर्विस (किमी)',
+      added: 'प्रविष्टि जोड़ी गई।',
+      badNumber: 'संख्याएँ जाँचें: रीडिंग पूरे किलोमीटर में हो, और ईंधन में लीटर चाहिए।',
+      colDate: 'तारीख',
+      colKind: 'प्रकार',
+      colOdometer: 'ओडोमीटर',
+      colDetail: 'विवरण',
+      colCost: 'राशि',
+      colBy: 'किसने',
+      kmValue: (km) => `${km.toLocaleString('en-IN')} किमी`,
+      litresValue: (litres) => `${litres.toLocaleString('en-IN')} ली`,
+      empty: 'इन तारीखों में कोई प्रविष्टि नहीं',
+      emptyLead: 'रीडिंग जोड़कर शुरू करें: प्रति किमी लागत के लिए दो चाहिए।',
+      failed: 'यह लोड नहीं हो सका। फिर कोशिश करें।',
+    },
     requests: {
       heading: 'स्टॉप बदलने के अनुरोध',
       lead: 'अभिभावक यहाँ अनुरोध करते हैं। डेस्क की हाँ तक कुछ नहीं बदलता, और अभिभावक को दोनों ही स्थितियों में बताया जाता है।',
@@ -16354,6 +16601,7 @@ const hi: Strings = {
       riders: (riders, capacity) => (capacity === null ? `${riders} सवार` : `${capacity} में से ${riders} सीटें`),
       full: 'भरा हुआ',
       seatsLeft: (n) => `${n} सीट बाकी`,
+      warnings: { fitness_expired: 'फिटनेस प्रमाणपत्र समाप्त', licence_expired: 'चालक का लाइसेंस समाप्त' },
       added: (code) => `मार्ग ${code} जुड़ा।`,
       changed: 'मार्ग बदल गया।',
       stopsHeading: 'स्टॉप, क्रम से',

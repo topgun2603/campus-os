@@ -92,6 +92,12 @@ export const NOTIFY_TEMPLATES: Readonly<Record<EventKind, NotifyTemplate>> = Obj
     'Hello {#var#}, {#var#} has decided on the bus stop change you asked for. Open the app to see it.',
     'नमस्ते {#var#}, {#var#} ने आपके बस स्टॉप बदलने के अनुरोध पर निर्णय ले लिया है। देखने के लिए ऐप खोलें।',
   ),
+  T(
+    'paper_due',
+    'Transport paper due',
+    'Hello {#var#}, a bus or crew paper at {#var#} is due for renewal. Open the transport desk to see it.',
+    'नमस्ते {#var#}, {#var#} में बस या चालक दल का एक दस्तावेज़ नवीनीकरण के लिए देय है। देखने के लिए ट्रांसपोर्ट डेस्क खोलें।',
+  ),
 ]) as Record<EventKind, NotifyTemplate>;
 
 if (EVENT_KINDS.some((kind) => !NOTIFY_TEMPLATES[kind])) {

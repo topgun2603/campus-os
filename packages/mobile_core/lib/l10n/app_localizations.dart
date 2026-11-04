@@ -10282,11 +10282,23 @@ abstract class AppLocalizations {
   /// **'Bus stop changes'**
   String get notifEventStopChangeDecided;
 
+  /// No description provided for @notifEventPaperDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport papers due'**
+  String get notifEventPaperDue;
+
   /// No description provided for @pushBannerStopChangeDecided.
   ///
   /// In en, this message translates to:
   /// **'The school decided your stop change'**
   String get pushBannerStopChangeDecided;
+
+  /// No description provided for @pushBannerPaperDue.
+  ///
+  /// In en, this message translates to:
+  /// **'A bus or crew paper needs renewing'**
+  String get pushBannerPaperDue;
 
   /// No description provided for @busPickupTime.
   ///

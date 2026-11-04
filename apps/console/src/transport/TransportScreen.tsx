@@ -39,6 +39,7 @@ import type {
 import { DateInput } from '../ui/index.js';
 import { PreTripTab } from './PreTripTab.js';
 import { RequestsTab } from './RequestsTab.js';
+import { PapersTab, VehicleLogTab } from './ComplianceTabs.js';
 
 /**
  * /transport: routes with ordered stops, the fleet and its papers, crew, and
@@ -57,8 +58,8 @@ const MODULE = 'transport';
 const SEARCH_DELAY_MS = 250;
 const ease = [0.22, 1, 0.36, 1] as const;
 
-type Tab = 'routes' | 'vehicles' | 'crew' | 'manifest' | 'preTrip' | 'requests';
-const TABS: readonly Tab[] = ['routes', 'vehicles', 'crew', 'manifest', 'preTrip', 'requests'];
+type Tab = 'routes' | 'vehicles' | 'crew' | 'manifest' | 'preTrip' | 'requests' | 'papers' | 'fleetLog';
+const TABS: readonly Tab[] = ['routes', 'vehicles', 'crew', 'manifest', 'preTrip', 'requests', 'papers', 'fleetLog'];
 
 const select = 'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground';
 
@@ -350,6 +351,10 @@ function TransportBody({ source, write }: { source: TransportSource; write: bool
                   <PreTripTab source={source} can={can} onChanged={changed} />
                 ) : tab === 'requests' ? (
                   <RequestsTab source={source} can={can} onChanged={changed} />
+                ) : tab === 'papers' ? (
+                  <PapersTab source={source} can={can} onChanged={changed} />
+                ) : tab === 'fleetLog' ? (
+                  <VehicleLogTab source={source} vehicles={data.vehicles} can={can} onChanged={changed} />
                 ) : (
                   <ManifestTab
                     source={source}
@@ -777,6 +782,15 @@ function RouteDetail({
 
       <section className="flex flex-col gap-3" data-part="crew-panel">
         <h3 className="m-0 text-body font-semibold">{t.transport.routes.crewHeading}</h3>
+        {route.warnings.length > 0 ? (
+          <div className="flex flex-wrap gap-2" data-part="route-warnings">
+            {route.warnings.map((warning) => (
+              <Badge key={warning} tone="highRisk" data-warning={warning}>
+                {t.transport.routes.warnings[warning]}
+              </Badge>
+            ))}
+          </div>
+        ) : null}
         <div className="grid gap-3 md:grid-cols-3">
           <Field id="rt-vehicle" label={t.transport.routes.vehicle}>
             <select

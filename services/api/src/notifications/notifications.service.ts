@@ -250,10 +250,12 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       client.query('SELECT 1 FROM student_guardian WHERE user_id = $1 LIMIT 1', [userId]),
     ]);
     const chosen = new Map(prefs.rows.map((row) => [row.event_kind, row]));
-    // Only the desk hears about a bus failing, and only a guardian about a stop
-    // change, so nobody else has a choice to make about them.
+    // Only the desk hears about a bus failing or a paper running out, and only a
+    // guardian about a stop change, so nobody else has a choice to make about them.
     const kinds = EVENT_KINDS.filter(
-      (kind) => (kind !== 'pre_trip_failed' || desk.rowCount) && (kind !== 'stop_change_decided' || guardian.rowCount),
+      (kind) =>
+        (!['pre_trip_failed', 'paper_due'].includes(kind) || desk.rowCount) &&
+        (kind !== 'stop_change_decided' || guardian.rowCount),
     );
     return {
       quietHours: setting.rows[0]?.quiet_hours ?? true,
@@ -892,6 +894,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       for (const school of await this.db.listSchools()) {
         try {
           if (dueForFees) await this.feeDue(school.id);
+          if (dueForFees) await this.transportPapersDue(school.id);
           await this.dispatchDue(school.id);
         } catch (error) {
           this.logger.warn(`Notification sweep failed for one school: ${(error as Error).message}`);
@@ -1157,6 +1160,46 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         kind: 'fee_due',
         ref: { invoiceId: bill.id, studentId: bill.student_id },
         dedupe: `fee_due:${bill.id}:${bill.due_on}`,
+      });
+    }
+  }
+
+  /**
+   * Bus and crew papers running out (S4-TRA-08): the desk at their campus, at 30, 15
+   * and 7 days and on the day. A paper first seen with 3 days left is told once, for
+   * 7. Renewing changes the date, so the next round starts over.
+   */
+  async transportPapersDue(tenantId: string): Promise<void> {
+    const papers = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ id: string; branch_id: string; dedupe: string; user_id: string }>(
+        `WITH due AS (
+           SELECT p.id, p.branch_id, to_char(p.expires_on, 'YYYY-MM-DD') AS expires_on,
+                  CASE WHEN left_days <= 0 THEN 0 WHEN left_days <= 7 THEN 7 WHEN left_days <= 15 THEN 15 ELSE 30 END AS mark
+             FROM transport_paper p
+             LEFT JOIN transport_vehicle v ON v.tenant_id = p.tenant_id AND v.id = p.vehicle_id
+             LEFT JOIN transport_crew c ON c.tenant_id = p.tenant_id AND c.id = p.crew_id
+            CROSS JOIN LATERAL (SELECT p.expires_on - (now() AT TIME ZONE 'Asia/Kolkata')::date AS left_days) d
+            WHERE d.left_days <= 30 AND coalesce(v.status, c.status) = 'active'
+         )
+         SELECT d.id, d.branch_id, 'paper:' || d.id || ':' || d.expires_on || ':' || d.mark AS dedupe, g.user_id
+           FROM due d
+           JOIN LATERAL (SELECT DISTINCT g.user_id FROM ${TRANSPORT_DESK_GRANTS}
+                          AND (g.branch_id IS NULL OR g.branch_id = d.branch_id)) g ON true
+          WHERE NOT EXISTS (SELECT 1 FROM notification n
+                             WHERE n.event_kind = 'paper_due'
+                               AND n.idempotency_key LIKE 'paper:' || d.id || ':' || d.expires_on || ':' || d.mark || ':%')`,
+      );
+      return rows;
+    });
+    for (const dedupe of new Set(papers.map((p) => p.dedupe))) {
+      const mine = papers.filter((p) => p.dedupe === dedupe);
+      await this.enqueue({
+        tenantId,
+        kind: 'paper_due',
+        branchId: mine[0]?.branch_id ?? null,
+        ref: { paperId: mine[0]?.id as string },
+        dedupe,
+        recipients: mine.map((p) => ({ userId: p.user_id })),
       });
     }
   }

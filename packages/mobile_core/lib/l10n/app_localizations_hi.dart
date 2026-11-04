@@ -6547,8 +6547,14 @@ class AppLocalizationsHi extends AppLocalizations {
   String get notifEventStopChangeDecided => 'बस स्टॉप के बदलाव';
 
   @override
+  String get notifEventPaperDue => 'देय परिवहन दस्तावेज़';
+
+  @override
   String get pushBannerStopChangeDecided =>
       'स्कूल ने स्टॉप बदलने पर निर्णय लिया';
+
+  @override
+  String get pushBannerPaperDue => 'बस या चालक दल का दस्तावेज़ देय है';
 
   @override
   String busPickupTime(String time) {

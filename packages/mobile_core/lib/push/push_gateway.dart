@@ -7,7 +7,7 @@ import '../parent/parent_failure.dart';
 
 /// The events a person can choose how to hear about, in the order the
 /// settings screen lists them. The names are the server's wire names. The
-/// transport desk is also offered `pre_trip_failed` and a guardian
+/// transport desk is also offered `pre_trip_failed` and `paper_due`, and a guardian
 /// `stop_change_decided`, by the server.
 const pushEventKinds = [
   'chat_message',
@@ -138,6 +138,7 @@ const _kinds = {
   'pupil_login': api.EventPreferenceKind.pupilLogin,
   'pre_trip_failed': api.EventPreferenceKind.preTripFailed,
   'stop_change_decided': api.EventPreferenceKind.stopChangeDecided,
+  'paper_due': api.EventPreferenceKind.paperDue,
 };
 
 class ApiPushGateway implements PushGateway {

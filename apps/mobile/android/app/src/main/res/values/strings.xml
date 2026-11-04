@@ -21,4 +21,6 @@
     <string name="push_body_pre_trip_failed">A bus failed its pre-trip check. See the transport desk.</string>
     <string name="push_title_stop_change_decided">Stop change decided</string>
     <string name="push_body_stop_change_decided">The school decided your bus stop change. Open the app to see it.</string>
+    <string name="push_title_paper_due">Transport paper due</string>
+    <string name="push_body_paper_due">A bus or crew paper needs renewing. See the transport desk.</string>
 </resources>

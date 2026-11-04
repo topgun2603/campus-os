@@ -5190,7 +5190,7 @@
         "S4-TRA-01",
         "S4-API-21"
       ],
-      "notes": "META-83. Vehicle: fitness certificate, insurance, PUC, permit, road tax, each with a scan and an expiry. Crew: driving licence (drivers), police verification, medical, first-aid training. Reminders to the transport desk at 30, 15 and 7 days and on the day; an expired fitness certificate or licence is flagged on route assignment (a warning, not a block - the school decides). Per vehicle: odometer, fuel and service entries, next service by km or date, cost per km. Scans under the tenant's storage prefix. Audited."
+      "notes": "META-83. Vehicle: fitness certificate, insurance, PUC, permit, road tax, each with a scan and an expiry. Crew: driving licence (drivers), police verification, medical, first-aid training. Reminders to the transport desk at 30, 15 and 7 days and on the day; an expired fitness certificate or licence is flagged on route assignment (a warning, not a block - the school decides). Per vehicle: odometer, fuel and service entries, next service by km or date, cost per km. Scans under the tenant's storage prefix. Audited. Built with: one transport_paper row per paper, the older vehicle and crew date columns kept true in the same transaction; a paper nobody recorded shown as missing; append-only log entries, so a correction is a new entry; route warnings as a field on the route. The crew's own phone does not show the register: this is the desk's."
     },
     {
       "id": "S4-MOB-16",

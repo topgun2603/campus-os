@@ -737,7 +737,7 @@ test('WhatsApp goes only from an approved template, in the person’s language, 
 
   const listed = await get('/v1/notifications/whatsapp-templates', 'principal');
   assert.equal(listed.status, 200);
-  assert.equal(listed.body.length, 18, 'nine events in two languages');
+  assert.equal(listed.body.length, 20, 'ten events in two languages');
   assert.ok(listed.body.every((t) => !t.usable));
   assert.match(listed.body.find((t) => t.key === 'notify_homework' && t.language === 'hi').body, /\{\{1\}\}/);
 

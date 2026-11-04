@@ -1,4 +1,5 @@
 import type { ApiClient, components } from '@ai-school/api-client';
+import { authedFetch } from '../auth/session.js';
 
 /**
  * Transport, from `/v1/transport` (S4-TRA-01; the screen is S4-WEB-13).
@@ -78,6 +79,28 @@ export interface TransportSnapshot {
 export type PreTripCheckView = components['schemas']['PreTripCheckView'];
 export type PreTripList = components['schemas']['PreTripCheckList'];
 export type PreTripItems = components['schemas']['PreTripItems'];
+export type PaperRow = components['schemas']['RegisterRow'];
+export type PaperList = components['schemas']['RegisterList'];
+export type PaperKind = components['schemas']['TransportPaperKind'];
+export type PaperState = components['schemas']['TransportPaperState'];
+export type PaperSubject = components['schemas']['TransportPaperSubject'];
+export type LogKind = components['schemas']['VehicleLogKind'];
+export type VehicleLog = components['schemas']['VehicleLog'];
+export type LogEntry = components['schemas']['LogEntry'];
+export type LogEntryDraft = components['schemas']['AddLogEntry'];
+export interface PaperFilter {
+  readonly subject: PaperSubject | null;
+  readonly state: PaperState | null;
+  readonly q: string;
+  readonly page: number;
+  readonly pageSize: number;
+}
+export interface LogFilter {
+  readonly from: string;
+  readonly to: string;
+  readonly page: number;
+  readonly pageSize: number;
+}
 export type DeskStopChange = components['schemas']['DeskStopChangeView'];
 export type StopChangeList = components['schemas']['StopChangeList'];
 export type StopChangeStatus = components['schemas']['StopChangeStatus'];
@@ -108,6 +131,13 @@ export interface TransportSource {
   preTripChecks(query: PreTripQuery): Promise<PreTripList>;
   preTripItems(): Promise<PreTripItems>;
   setPreTripItems(items: { key: string; label: string }[]): Promise<PreTripItems>;
+  papers(filter: PaperFilter): Promise<PaperList>;
+  setPaper(draft: { subject: PaperSubject; subjectId: string; paper: PaperKind; number?: string; expiresOn: string }): Promise<PaperRow>;
+  setPaperScan(paperId: string, file: File): Promise<void>;
+  /** Fetches the scan with the session and opens it. */
+  openPaperScan(paperId: string): Promise<void>;
+  vehicleLog(vehicleId: string, filter: LogFilter): Promise<VehicleLog>;
+  addLogEntry(vehicleId: string, draft: LogEntryDraft): Promise<LogEntry>;
   stopChanges(filter: StopChangeFilter): Promise<StopChangeList>;
   approveStopChange(id: string): Promise<DeskStopChange>;
   rejectStopChange(id: string, reason: string): Promise<DeskStopChange>;
@@ -155,6 +185,68 @@ async function reach<T>(call: () => Promise<T>): Promise<T> {
 
 export function apiTransportSource(client: ApiClient): TransportSource {
   return {
+    async papers(filter) {
+      const { data, error, response } = await reach(() =>
+        client.GET('/v1/transport/papers', {
+          params: {
+            query: {
+              ...(filter.subject ? { subject: filter.subject } : {}),
+              ...(filter.state ? { state: filter.state } : {}),
+              ...(filter.q.trim() ? { q: filter.q.trim() } : {}),
+              page: filter.page,
+              pageSize: filter.pageSize,
+            },
+          },
+        }),
+      );
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
+    async setPaper(draft) {
+      const { data, error, response } = await reach(() => client.PUT('/v1/transport/papers', { body: draft }));
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
+    async setPaperScan(paperId, file) {
+      const form = new FormData();
+      form.append('scan', file);
+      const response = await reach(() => authedFetch(`/v1/transport/papers/${paperId}/scan`, { method: 'POST', body: form }));
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { message?: string } | null;
+        throw new TransportError(response.status, body?.message);
+      }
+    },
+    async openPaperScan(paperId) {
+      const response = await reach(() => authedFetch(`/v1/transport/papers/${paperId}/scan`));
+      if (!response.ok) throw new TransportError(response.status);
+      const url = URL.createObjectURL(await response.blob());
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    },
+    async vehicleLog(vehicleId, filter) {
+      const { data, error, response } = await reach(() =>
+        client.GET('/v1/transport/vehicles/{vehicleId}/log', {
+          params: {
+            path: { vehicleId },
+            query: {
+              ...(filter.from ? { from: filter.from } : {}),
+              ...(filter.to ? { to: filter.to } : {}),
+              page: filter.page,
+              pageSize: filter.pageSize,
+            },
+          },
+        }),
+      );
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
+    async addLogEntry(vehicleId, draft) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/transport/vehicles/{vehicleId}/log', { params: { path: { vehicleId } }, body: draft }),
+      );
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
     async stopChanges(filter) {
       const { data, error, response } = await reach(() =>
         client.GET('/v1/transport/stop-changes', {

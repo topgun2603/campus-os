@@ -18,4 +18,6 @@
     <string name="push_body_pre_trip_failed">एक बस प्री-ट्रिप जाँच में विफल रही। ट्रांसपोर्ट डेस्क पर देखें।</string>
     <string name="push_title_stop_change_decided">स्टॉप बदलने पर निर्णय</string>
     <string name="push_body_stop_change_decided">स्कूल ने आपके बस स्टॉप बदलने के अनुरोध पर निर्णय लिया है। देखने के लिए ऐप खोलें।</string>
+    <string name="push_title_paper_due">परिवहन दस्तावेज़ देय</string>
+    <string name="push_body_paper_due">बस या चालक दल का एक दस्तावेज़ नवीनीकरण के लिए देय है। ट्रांसपोर्ट डेस्क पर देखें।</string>
 </resources>

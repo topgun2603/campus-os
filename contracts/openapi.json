@@ -431,6 +431,58 @@
         ],
         "type": "object"
       },
+      "AddLogEntry": {
+        "properties": {
+          "costPaise": {
+            "description": "In paise.",
+            "minimum": 0,
+            "type": "number"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogKind"
+              }
+            ]
+          },
+          "litres": {
+            "description": "Fuel only.",
+            "example": 42.5,
+            "minimum": 0.01,
+            "type": "number"
+          },
+          "nextServiceKm": {
+            "description": "Service only.",
+            "minimum": 0,
+            "type": "number"
+          },
+          "nextServiceOn": {
+            "description": "Service only.",
+            "example": "2027-02-01",
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          },
+          "odometerKm": {
+            "example": 48210,
+            "minimum": 0,
+            "type": "number"
+          },
+          "onDate": {
+            "example": "2026-11-04",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "onDate",
+          "odometerKm"
+        ],
+        "type": "object"
+      },
       "AddPaperItem": {
         "properties": {
           "answerKey": {
@@ -16012,7 +16064,8 @@
               "absence_alert",
               "pupil_login",
               "pre_trip_failed",
-              "stop_change_decided"
+              "stop_change_decided",
+              "paper_due"
             ],
             "type": "string"
           },
@@ -21921,6 +21974,113 @@
         },
         "required": [
           "locked"
+        ],
+        "type": "object"
+      },
+      "LogEntry": {
+        "properties": {
+          "costPaise": {
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VehicleLogKind"
+              }
+            ]
+          },
+          "litres": {
+            "nullable": true,
+            "type": "number"
+          },
+          "nextServiceKm": {
+            "nullable": true,
+            "type": "number"
+          },
+          "nextServiceOn": {
+            "nullable": true,
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "odometerKm": {
+            "type": "number"
+          },
+          "onDate": {
+            "example": "2026-11-04",
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "onDate",
+          "odometerKm",
+          "litres",
+          "costPaise",
+          "note",
+          "nextServiceOn",
+          "nextServiceKm",
+          "recordedBy"
+        ],
+        "type": "object"
+      },
+      "LogSummary": {
+        "properties": {
+          "costPaise": {
+            "description": "In paise, in the range.",
+            "type": "number"
+          },
+          "costPerKmPaise": {
+            "description": "Null with no distance to divide by.",
+            "nullable": true,
+            "type": "number"
+          },
+          "km": {
+            "description": "Between the first and last reading in the range.",
+            "type": "number"
+          },
+          "lastOdometerKm": {
+            "description": "The newest reading, whatever the range.",
+            "nullable": true,
+            "type": "number"
+          },
+          "litres": {
+            "type": "number"
+          },
+          "nextServiceKm": {
+            "nullable": true,
+            "type": "number"
+          },
+          "nextServiceOn": {
+            "description": "From the newest service entry.",
+            "nullable": true,
+            "type": "string"
+          },
+          "serviceDue": {
+            "description": "The date has come or the reading has passed the distance.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "km",
+          "litres",
+          "costPaise",
+          "costPerKmPaise",
+          "lastOdometerKm",
+          "nextServiceOn",
+          "nextServiceKm",
+          "serviceDue"
         ],
         "type": "object"
       },
@@ -32702,6 +32862,25 @@
         ],
         "type": "object"
       },
+      "RegisterCounts": {
+        "properties": {
+          "dueSoon": {
+            "type": "number"
+          },
+          "expired": {
+            "type": "number"
+          },
+          "missing": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "expired",
+          "dueSoon",
+          "missing"
+        ],
+        "type": "object"
+      },
       "RegisterDevice": {
         "properties": {
           "appFlavour": {
@@ -32748,6 +32927,41 @@
           "installationId",
           "token",
           "platform"
+        ],
+        "type": "object"
+      },
+      "RegisterList": {
+        "properties": {
+          "counts": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RegisterCounts"
+              }
+            ],
+            "description": "Across the whole register, whatever the filter."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegisterRow"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "counts"
         ],
         "type": "object"
       },
@@ -32802,6 +33016,69 @@
           "payerName",
           "payerPhone",
           "maxAmountPaise"
+        ],
+        "type": "object"
+      },
+      "RegisterRow": {
+        "properties": {
+          "expiresOn": {
+            "example": "2027-03-31",
+            "nullable": true,
+            "type": "string"
+          },
+          "hasScan": {
+            "type": "boolean"
+          },
+          "number": {
+            "nullable": true,
+            "type": "string"
+          },
+          "paper": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPaperKind"
+              }
+            ]
+          },
+          "paperId": {
+            "description": "Null until the paper has been recorded.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPaperState"
+              }
+            ]
+          },
+          "subject": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPaperSubject"
+              }
+            ]
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectName": {
+            "example": "TN07AB1111",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paperId",
+          "subject",
+          "subjectId",
+          "subjectName",
+          "paper",
+          "number",
+          "expiresOn",
+          "state",
+          "hasScan"
         ],
         "type": "object"
       },
@@ -34101,6 +34378,13 @@
             ],
             "nullable": true,
             "type": "object"
+          },
+          "warnings": {
+            "description": "A warning, never a refusal: the school decides.",
+            "items": {
+              "$ref": "#/components/schemas/RouteWarning"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -34112,10 +34396,19 @@
           "vehicle",
           "driver",
           "attendant",
+          "warnings",
           "riders",
           "stops"
         ],
         "type": "object"
+      },
+      "RouteWarning": {
+        "description": "A warning, never a refusal: the school decides.",
+        "enum": [
+          "fitness_expired",
+          "licence_expired"
+        ],
+        "type": "string"
       },
       "RunBilling": {
         "properties": {
@@ -36699,6 +36992,43 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "SetPaper": {
+        "properties": {
+          "expiresOn": {
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "number": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "paper": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPaperKind"
+              }
+            ]
+          },
+          "subject": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPaperSubject"
+              }
+            ]
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "subjectId",
+          "paper",
+          "expiresOn"
+        ],
         "type": "object"
       },
       "SetPayoutAccount": {
@@ -42443,6 +42773,36 @@
         ],
         "type": "object"
       },
+      "TransportPaperKind": {
+        "enum": [
+          "fitness",
+          "insurance",
+          "permit",
+          "puc",
+          "road_tax",
+          "licence",
+          "police_verification",
+          "medical",
+          "first_aid"
+        ],
+        "type": "string"
+      },
+      "TransportPaperState": {
+        "enum": [
+          "expired",
+          "due_soon",
+          "missing",
+          "ok"
+        ],
+        "type": "string"
+      },
+      "TransportPaperSubject": {
+        "enum": [
+          "vehicle",
+          "crew"
+        ],
+        "type": "string"
+      },
       "TripDirection": {
         "enum": [
           "to_school",
@@ -43497,6 +43857,44 @@
           "items"
         ],
         "type": "object"
+      },
+      "VehicleLog": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LogEntry"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LogSummary"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "VehicleLogKind": {
+        "enum": [
+          "odometer",
+          "fuel",
+          "service"
+        ],
+        "type": "string"
       },
       "VehicleView": {
         "properties": {
@@ -80261,6 +80659,173 @@
         ]
       }
     },
+    "/v1/transport/papers": {
+      "get": {
+        "operationId": "listTransportPapers",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "subject",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TransportPaperSubject"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TransportPaperState"
+            }
+          },
+          {
+            "description": "Matches a registration or a name, in any case.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "TN07",
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Every paper each bus and crew member should have, worst first",
+        "tags": [
+          "transport"
+        ]
+      },
+      "put": {
+        "description": "Audited, with what it said before.",
+        "operationId": "setTransportPaper",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPaper"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRow"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A paper that kind of subject does not carry."
+          },
+          "403": {
+            "description": "A grant scoped to one route changes nothing here."
+          },
+          "404": {
+            "description": "No such bus or crew member at a campus the caller reaches."
+          }
+        },
+        "summary": "Record or renew a paper",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/papers/{paperId}/scan": {
+      "get": {
+        "operationId": "getTransportPaperScan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file."
+          },
+          "404": {
+            "description": "No such paper, or no scan."
+          }
+        },
+        "summary": "A paper’s scan",
+        "tags": [
+          "transport"
+        ]
+      },
+      "post": {
+        "description": "Replaces any scan before it. Audited.",
+        "operationId": "setTransportPaperScan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Filed."
+          },
+          "400": {
+            "description": "No file sent, or a photo over the limit."
+          },
+          "404": {
+            "description": "No such paper at a campus the caller reaches."
+          }
+        },
+        "summary": "File a scan of a paper, a photo or a PDF",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
     "/v1/transport/pre-trip/checks": {
       "get": {
         "operationId": "listPreTripChecks",
@@ -81568,6 +82133,128 @@
           }
         ],
         "summary": "Add a vehicle",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/vehicles/{vehicleId}/log": {
+      "get": {
+        "operationId": "getVehicleLog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vehicleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLog"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such bus at a campus the caller reaches."
+          }
+        },
+        "summary": "A bus’s odometer, fuel and service entries, cost per km and next service",
+        "tags": [
+          "transport"
+        ]
+      },
+      "post": {
+        "description": "Added and never changed. Audited.",
+        "operationId": "addVehicleLogEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vehicleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddLogEntry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogEntry"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A date to come, or fields that kind of entry does not carry."
+          },
+          "404": {
+            "description": "No such bus at a campus the caller reaches."
+          },
+          "409": {
+            "description": "A reading that goes backwards against the entries around it."
+          }
+        },
+        "summary": "Add an odometer, fuel or service entry",
         "tags": [
           "transport"
         ]

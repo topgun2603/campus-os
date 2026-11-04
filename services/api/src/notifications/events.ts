@@ -27,6 +27,7 @@ export const EVENT_KINDS = [
   'pupil_login',
   'pre_trip_failed',
   'stop_change_decided',
+  'paper_due',
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
@@ -67,6 +68,7 @@ export const EVENTS: Readonly<Record<EventKind, EventSpec>> = {
   // Crews check at 6:40, before quiet hours end, and that is when the desk has to know.
   pre_trip_failed: { quiet: false, safety: true, ids: ['checkId', 'routeId'] },
   stop_change_decided: { quiet: true, ids: ['stopChangeId', 'studentId'] },
+  paper_due: { quiet: true, ids: ['paperId'] },
 };
 
 export type PushRef = Partial<Record<string, string>>;

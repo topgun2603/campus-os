@@ -98,7 +98,7 @@ const route = (over = {}) => ({
   code: 'R-04',
   name: 'Indiranagar loop',
   status: 'active',
-  riders: 2,
+  riders: 2, warnings: [],
   vehicle: { id: 'veh-1', registrationNo: 'KA01AB1234', capacity: 2, flags: [] },
   driver: { id: 'crew-d', name: 'Mani Kumar' },
   attendant: null,
@@ -137,6 +137,18 @@ const CREW = [
 ];
 
 /** A source that remembers what it was asked, and answers from a script. */
+const PAPER = {
+  paperId: 'pa-1',
+  subject: 'vehicle',
+  subjectId: 've-1',
+  subjectName: 'TN07AB1111',
+  paper: 'fitness',
+  number: 'FC-1',
+  expiresOn: '2026-11-01',
+  state: 'expired',
+  hasScan: false,
+};
+
 const ASKED = {
   id: 'sc-1',
   studentId: 'pu-1',
@@ -168,6 +180,31 @@ function fakeSource(over = {}) {
   calls.setItems = [];
   return {
     calls,
+    async papers(filter) {
+      calls.papers = [...(calls.papers ?? []), filter];
+      fail('papers');
+      return over.papers ?? { items: [], total: 0, page: 1, pageSize: 25, counts: { expired: 0, dueSoon: 0, missing: 0 } };
+    },
+    async setPaper(draft) {
+      calls.setPaper = [...(calls.setPaper ?? []), draft];
+      fail('setPaper');
+      return { ...PAPER, ...draft, paperId: 'pa-1', state: 'ok', hasScan: false };
+    },
+    async setPaperScan(paperId, file) {
+      calls.scans = [...(calls.scans ?? []), { paperId, file }];
+      fail('setPaperScan');
+    },
+    async openPaperScan() {},
+    async vehicleLog(vehicleId, filter) {
+      calls.vehicleLog = [...(calls.vehicleLog ?? []), { vehicleId, filter }];
+      fail('vehicleLog');
+      return over.vehicleLog ?? { items: [], total: 0, page: 1, pageSize: 25, summary: { km: 0, litres: 0, costPaise: 0, costPerKmPaise: null, lastOdometerKm: null, nextServiceOn: null, nextServiceKm: null, serviceDue: false } };
+    },
+    async addLogEntry(vehicleId, draft) {
+      calls.addLog = [...(calls.addLog ?? []), { vehicleId, draft }];
+      fail('addLogEntry');
+      return { id: 'lg-1', ...draft };
+    },
     async stopChanges(filter) {
       calls.stopChanges = [...(calls.stopChanges ?? []), filter];
       fail('stopChanges');
@@ -985,3 +1022,127 @@ test('requests: a refusal says the server’s words and keeps the request; empty
   assert.equal(reader.$('[data-action="approve"]'), null);
   await reader.unmount();
 });
+
+test('papers: worst first with the counts, and a paper never recorded offers to record it', async () => {
+  const source = fakeSource({
+    papers: {
+      items: [PAPER, { ...PAPER, paperId: null, paper: 'puc', number: null, expiresOn: null, state: 'missing' }],
+      total: 2,
+      page: 1,
+      pageSize: 25,
+      counts: { expired: 1, dueSoon: 0, missing: 1 },
+    },
+  });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'papers');
+  await settle();
+  const view = $('[data-view="papers"]');
+  assert.match(view.textContent, /Fitness certificate/);
+  assert.match(view.textContent, /Not recorded/);
+  assert.match($('[data-count="expired"]').textContent, /1/);
+  await click($('[data-count="expired"]'));
+  await settle();
+  assert.equal(source.calls.papers.at(-1).state, 'expired');
+  await unmount();
+});
+
+test('papers: renewing sends the dates, then the scan; a scan that fails says the dates are in', async () => {
+  const source = fakeSource({
+    papers: { items: [PAPER], total: 1, page: 1, pageSize: 25, counts: { expired: 1, dueSoon: 0, missing: 0 } },
+    setPaperScan: new TransportError(415, 'A scan must be a photo or a PDF.'),
+  });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'papers');
+  await settle();
+  await click($('[data-action="edit-paper"]'));
+  await settle();
+  const input = $('#paper-scan');
+  const file = new window.File(['nope'], 'x.txt');
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  await act(async () => {
+    input.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  await click($('[data-action="save-paper"]'));
+  await settle();
+  assert.equal(source.calls.setPaper[0].paper, 'fitness');
+  assert.equal(source.calls.setPaper[0].expiresOn, '2026-11-01');
+  assert.match($('[data-part="paper-editor"] [role="alert"]').textContent, /dates are saved/);
+  assert.match($('[data-part="paper-editor"] [role="alert"]').textContent, /photo or a PDF/);
+  await unmount();
+});
+
+test('papers: empty and no-access say so; a reader changes nothing', async () => {
+  const empty = await mount(fakeSource(), { modules: OFFICE });
+  await openTab(empty.$, 'papers');
+  await settle();
+  assert.ok(empty.$('[data-view="papers"] [data-state="empty"]'));
+  await empty.unmount();
+  const denied = await mount(fakeSource({ papers: new TransportError(403) }), { modules: OFFICE });
+  await openTab(denied.$, 'papers');
+  await settle();
+  assert.match(denied.$('[data-view="papers"] [role="alert"]').textContent, /do not have access/);
+  await denied.unmount();
+  const reader = await mount(fakeSource({ papers: { items: [PAPER], total: 1, page: 1, pageSize: 25, counts: { expired: 1, dueSoon: 0, missing: 0 } } }), { modules: [{ key: 'transport', level: 'R' }] });
+  await openTab(reader.$, 'papers');
+  await settle();
+  assert.equal(reader.$('[data-action="edit-paper"]'), null);
+  await reader.unmount();
+});
+
+test('the log: what it adds up to, bad numbers are caught, and an entry reaches the source in paise', async () => {
+  const source = fakeSource({
+    vehicleLog: {
+      items: [{ id: 'lg-1', kind: 'fuel', onDate: '2026-11-01', odometerKm: 1200, litres: 40, costPaise: 400000, note: null, nextServiceOn: null, nextServiceKm: null, recordedBy: 'Joseph' }],
+      total: 1,
+      page: 1,
+      pageSize: 25,
+      summary: { km: 500, litres: 40, costPaise: 750000, costPerKmPaise: 1500, lastOdometerKm: 1500, nextServiceOn: '2027-01-01', nextServiceKm: null, serviceDue: true },
+    },
+    addLogEntry: undefined,
+  });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'fleetLog');
+  await settle();
+  assert.ok(source.calls.vehicleLog[0].filter.from && source.calls.vehicleLog[0].filter.to, 'always a date range');
+  assert.match($('[data-part="cost-per-km"]').textContent, /15/);
+  assert.match($('[data-part="next-service"]').textContent, /Service due/);
+
+  await click($('[data-action="add-entry"]'));
+  await settle();
+  assert.match($('[data-part="log-form"] [role="alert"]').textContent, /Check the numbers/);
+  assert.equal(source.calls.addLog, undefined, 'nothing sent');
+
+  await type($('#log-kind'), 'fuel');
+  await settle();
+  await type($('#log-km'), '1600');
+  await type($('#log-litres'), '12.5');
+  await type($('#log-amount'), '1250.50');
+  await click($('[data-action="add-entry"]'));
+  await settle();
+
+  assert.equal(source.calls.addLog[0].draft.kind, 'fuel');
+  assert.equal(source.calls.addLog[0].draft.odometerKm, 1600);
+  assert.equal(source.calls.addLog[0].draft.litres, 12.5);
+  assert.equal(source.calls.addLog[0].draft.costPaise, 125050);
+  await unmount();
+});
+
+test('an expired fitness or licence warns on the route, and the route can still be changed', async () => {
+  const source = fakeSource();
+  const overview = await source.overview();
+  const warned = { ...overview, routes: overview.routes.map((r, i) => (i === 0 ? { ...r, warnings: ['fitness_expired', 'licence_expired'] } : r)) };
+  const warnedSource = { ...source, overview: async () => warned };
+  const { $, unmount } = await mount(warnedSource, { modules: OFFICE });
+  await settle();
+  const first = warned.routes[0];
+  const pick = $(`[data-route="${first.id}"]`);
+  if (pick) await click(pick);
+  await settle();
+  const part = $('[data-part="route-warnings"]');
+  assert.ok(part, 'the warning is on the route');
+  assert.match(part.textContent, /Fitness certificate has expired/);
+  assert.match(part.textContent, /licence has expired/);
+  assert.equal($('#rt-vehicle').disabled, false, 'a warning, not a block');
+  await unmount();
+});
+

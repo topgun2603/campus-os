@@ -158,5 +158,6 @@ String Function(AppLocalizations)? pushBannerText(String? kind) =>
       'pupil_login' => (l) => l.pushBannerPupilLogin,
       'pre_trip_failed' => (l) => l.pushBannerPreTripFailed,
       'stop_change_decided' => (l) => l.pushBannerStopChangeDecided,
+      'paper_due' => (l) => l.pushBannerPaperDue,
       _ => null,
     };
