@@ -22,7 +22,7 @@ import { tenant } from './fixture.mjs';
 const { AppShell } = await import('../dist-test/shell/AppShell.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
-const { NAV } = await import('../dist-test/shell/nav.js');
+const { NAV, reachableNav } = await import('../dist-test/shell/nav.js');
 const { makeRouter } = await import('../dist-test/app/router.js');
 
 const modulesFor = (keys) => ({
@@ -67,22 +67,44 @@ const at = async (path, modules, context = {}) => {
 
 const ALL = NAV.flatMap((g) => g.items.map((i) => i.module));
 
+/**
+ * Every link this person is offered, whichever pillar it is under. The shell
+ * draws one pillar's tabs at a time, so a string render cannot see them all; it
+ * draws what this gives it, and the rail tests below hold that half.
+ */
+const offered = ({ modules }) =>
+  reachableNav(new Set(modules.map((m) => m.key)))
+    .flatMap((g) => g.items.map((i) => `href="${i.to}"`))
+    .join(' ');
+const pillars = async (modules) => {
+  const html = await render(modules);
+  const rail = html.slice(html.indexOf('<nav class="rail"'), html.indexOf('</nav>'));
+  return [...rail.matchAll(/class="rail-item-label">([^<]+)</g)].map((m) => m[1]);
+};
+
 // ---------------------------------------------------------------- the rail
 
-test('a rail shows only the modules this person reaches', async () => {
-  const html = await render(modulesFor(['student_records', 'attendance']));
-  assert.match(html, /href="\/students"/);
-  assert.match(html, /href="\/attendance"/);
-  assert.ok(!html.includes('href="/fees"'), 'Fees was offered to somebody who cannot open it');
-  assert.ok(!html.includes('href="/invoices"'));
+test('a rail shows only the modules this person reaches', () => {
+  const links = offered(modulesFor(['student_records', 'attendance']));
+  assert.match(links, /href="\/students"/);
+  assert.match(links, /href="\/attendance"/);
+  assert.ok(!links.includes('href="/fees"'), 'Fees was offered to somebody who cannot open it');
+  assert.ok(!links.includes('href="/invoices"'));
 });
 
-test('a pillar with nothing left in it is not drawn as an empty heading', async () => {
-  // "Money" with no items under it is a heading that says the software is
-  // broken rather than that this person does not do money.
-  const html = await render(modulesFor(['student_records']));
-  assert.ok(!html.includes('Money'), 'an empty pillar was left in the rail');
-  assert.match(html, /People/);
+test('a pillar with nothing left in it is not drawn', async () => {
+  // "Money" with no items under it says the software is broken rather than that
+  // this person does not do money.
+  const shown = await pillars(modulesFor(['student_records']));
+  assert.ok(!shown.includes('Money'), 'an empty pillar was left in the rail');
+  assert.ok(shown.includes('People'));
+});
+
+test('a pillar opens the first section this person may open, not the first it has', async () => {
+  // People starts with Admissions, on student_records. Somebody holding only
+  // staff_hr_payroll pressing People must land on what they can open.
+  const html = await render(modulesFor(['staff_hr_payroll']));
+  assert.match(html, /href="\/staff"[^>]*aria-label="People"|aria-label="People"[^>]*href="\/staff"/);
 });
 
 test('the badge on a hidden section goes with it', async () => {
@@ -90,11 +112,11 @@ test('the badge on a hidden section goes with it', async () => {
   assert.ok(!html.includes('rail-badge'));
 });
 
-test('somebody who reaches everything sees the whole rail', async () => {
-  const html = await render(modulesFor(ALL));
+test('somebody who reaches everything is offered every section', () => {
+  const links = offered(modulesFor(ALL));
   for (const group of NAV) {
     for (const item of group.items) {
-      assert.ok(html.includes(`href="${item.to}"`), `missing ${item.to}`);
+      assert.ok(links.includes(`href="${item.to}"`), `missing ${item.to}`);
     }
   }
 });
@@ -102,9 +124,10 @@ test('somebody who reaches everything sees the whole rail', async () => {
 test('no answer at all shows everything, as the rail did before', async () => {
   // The absence of an answer is not the answer "nothing". Treating it as one
   // would empty the rail on the first request that failed.
+  assert.equal(reachableNav(null).length, NAV.length);
   const html = await render(null);
-  assert.match(html, /href="\/fees"/);
-  assert.match(html, /href="\/students"/);
+  assert.match(html, /aria-label="Money"/);
+  assert.match(html, /aria-label="People"/);
 });
 
 test('reaching nothing leaves a rail with only the product on it', async () => {
@@ -121,33 +144,32 @@ const PLATFORM = ['platform_tenants', 'network_review', 'network_commission', 'n
 const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission', '/platform/disputes', '/platform/claude-addon', '/platform/claude-usage', '/platform/support', '/platform/adoption', '/platform/creators'];
 
 test('an operator sees a platform entry for each cell they hold', async () => {
-  const html = await render(modulesFor(PLATFORM));
+  const html = offered(modulesFor(PLATFORM));
   for (const path of PLATFORM_PATHS) assert.match(html, new RegExp(`href="${path}"`));
-  assert.match(html, /Platform/);
   assert.ok(!html.includes('href="/fees"'), 'a school section was offered to an operator');
 });
 
 test('a school admin holding every school module sees no platform entry', async () => {
   const school = ALL.filter((m) => !PLATFORM.includes(m));
-  const html = await render(modulesFor(school));
+  const html = offered(modulesFor(school));
   for (const path of PLATFORM_PATHS) assert.ok(!html.includes(`href="${path}"`), `${path} shown to a school`);
-  assert.ok(!html.includes('rail-pillar ais-type-section-label">Platform'), 'the pillar heading was drawn');
+  assert.ok(!(await pillars(modulesFor(school))).includes('Platform'), 'the pillar was drawn');
   assert.match(html, /href="\/fees"/);
 });
 
 test('partial platform cells show partial entries', async () => {
-  const html = await render(modulesFor(['network_review']));
+  const html = offered(modulesFor(['network_review']));
   assert.match(html, /href="\/platform\/reviews"/);
   assert.ok(!html.includes('href="/platform/tenants"'));
   assert.ok(!html.includes('href="/platform/commission"'));
-  const two = await render(modulesFor(['platform_tenants', 'network_commission']));
+  const two = offered(modulesFor(['platform_tenants', 'network_commission']));
   assert.match(two, /href="\/platform\/tenants"/);
   assert.match(two, /href="\/platform\/commission"/);
   assert.ok(!two.includes('href="/platform/reviews"'));
 });
 
 test('network_disputes alone opens only the disputes entry', async () => {
-  const html = await render(modulesFor(['network_disputes']));
+  const html = offered(modulesFor(['network_disputes']));
   assert.match(html, /href="\/platform\/disputes"/);
   assert.ok(!html.includes('href="/platform/reviews"'));
   assert.ok(!html.includes('href="/platform/tenants"'));
@@ -155,10 +177,10 @@ test('network_disputes alone opens only the disputes entry', async () => {
 });
 
 test('creator_kyc opens the Creators entry, and without it the entry is gone', async () => {
-  const html = await render(modulesFor(['creator_kyc']));
+  const html = offered(modulesFor(['creator_kyc']));
   assert.match(html, /href="\/platform\/creators"/);
   assert.ok(!html.includes('href="/platform/reviews"'));
-  const without = await render(modulesFor(PLATFORM.filter((m) => m !== 'creator_kyc')));
+  const without = offered(modulesFor(PLATFORM.filter((m) => m !== 'creator_kyc')));
   assert.ok(!without.includes('href="/platform/creators"'), 'Creators shown without creator_kyc');
   assert.match(without, /href="\/platform\/reviews"/);
 });
@@ -175,23 +197,23 @@ const LMS_OPERATOR = ['network_review', 'network_disputes', 'network_commission'
 const SCHOOL_SUPPORT = ['platform_tenants', 'platform_ai_addon', 'marketplace_vendors', 'platform_impersonate', 'platform_support', 'platform_sandbox'];
 const LMS_PATHS = ['/platform/reviews', '/platform/shorts', '/platform/community', '/platform/reported', '/platform/creators', '/platform/payouts', '/platform/commission', '/platform/disputes', '/platform/marketplace', '/platform/brands'];
 const SUPPORT_PATHS = ['/platform/tenants', '/platform/plans', '/platform/claude-addon', '/platform/claude-usage', '/platform/support', '/platform/adoption'];
-// The pillar's name sits in a span inside its fold button (Campus OS rail).
-const pillarHeading = (name) => new RegExp(`rail-pillar[^>]*>(?:<span>)?${name}<`);
 
 test('the LMS operator sees the Learn marketplace section and nothing of school support', async () => {
-  const html = await render(modulesFor(LMS_OPERATOR));
+  const html = offered(modulesFor(LMS_OPERATOR));
   for (const path of LMS_PATHS) assert.match(html, new RegExp(`href="${path}"`), `${path} missing`);
   for (const path of SUPPORT_PATHS) assert.ok(!html.includes(`href="${path}"`), `${path} shown to the LMS operator`);
-  assert.match(html, pillarHeading('Learn marketplace'), 'no Learn marketplace heading');
-  assert.doesNotMatch(html, pillarHeading('Platform'), 'the school support pillar was drawn');
+  const shown = await pillars(modulesFor(LMS_OPERATOR));
+  assert.ok(shown.includes('Learn marketplace'), 'no Learn marketplace pillar');
+  assert.ok(!shown.includes('Platform'), 'the school support pillar was drawn');
 });
 
 test('school support sees the Platform section and no Learn marketplace entry', async () => {
-  const html = await render(modulesFor(SCHOOL_SUPPORT));
+  const html = offered(modulesFor(SCHOOL_SUPPORT));
   for (const path of SUPPORT_PATHS) assert.match(html, new RegExp(`href="${path}"`), `${path} missing`);
   for (const path of LMS_PATHS) assert.ok(!html.includes(`href="${path}"`), `${path} shown to school support`);
-  assert.match(html, pillarHeading('Platform'), 'no Platform heading');
-  assert.doesNotMatch(html, pillarHeading('Learn marketplace'), 'the Learn marketplace pillar was drawn');
+  const shown = await pillars(modulesFor(SCHOOL_SUPPORT));
+  assert.ok(shown.includes('Platform'), 'no Platform pillar');
+  assert.ok(!shown.includes('Learn marketplace'), 'the Learn marketplace pillar was drawn');
 });
 
 test('every Learn marketplace entry sits on one of the LMS operator cells', async () => {

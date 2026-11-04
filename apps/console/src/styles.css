@@ -111,13 +111,9 @@ body {
 .shell {
   display: grid;
   /*
-     `auto` rather than the 238px token, since S1-WEB-17.
-
-     The rail animates its own width between the expanded and collapsed
-     tokens, and an auto column is sized by whatever the rail currently is -
-     so there is one animated value and the content edge cannot lag the rail
-     edge by a frame. minmax(0, 1fr) rather than 1fr so a wide table inside
-     can scroll instead of pushing the rail off screen.
+     `auto`, so the column is whatever the rail's token says at this width.
+     minmax(0, 1fr) rather than 1fr so a wide table inside can scroll instead
+     of pushing the rail off screen.
   */
   grid-template-columns: auto minmax(0, 1fr);
   /*
@@ -182,91 +178,44 @@ body {
 
 /* -------------------------------------------------------------------- rail */
 
+/*
+ * Pillars and nothing else (owner, 2026-11-05, S4-WEB-55): "keep the side rail
+ * minimum". The sections of the current pillar are the tabs above the page, so
+ * the rail is a short column of icons with their names, always the one width.
+ */
 .rail {
-  /*
-   * The owner's reference rail (S4-WEB-20): the accent's ink, deepening
-   * towards the foot. Both stops are the token - the second is the same colour
-   * mixed toward black, not a second colour - so every accent and both themes
-   * get the same depth without a value written here.
-   */
   /* Campus OS (owner's reference, 2026-11-01): the navy night, a blue wave
      rising at the foot. */
   background:
-    radial-gradient(120% 30% at 0% 100%, rgb(10 102 255 / 0.55) 0%, transparent 60%),
-    radial-gradient(90% 18% at 100% 100%, rgb(0 212 255 / 0.35) 0%, transparent 70%),
+    radial-gradient(160% 30% at 0% 100%, rgb(10 102 255 / 0.55) 0%, transparent 60%),
+    radial-gradient(120% 18% at 100% 100%, rgb(0 212 255 / 0.35) 0%, transparent 70%),
     linear-gradient(180deg, #0b1b3b 0%, #0a1838 60%, #081233 100%);
   color: #fff;
   --ais-color-text-on-ink: #fff;
   --ais-color-text-on-ink-soft: rgb(255 255 255 / 0.86);
-  --ais-color-text-on-ink-muted: rgb(255 255 255 / 0.6);
   --ais-color-border-on-ink: rgb(255 255 255 / 0.1);
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-base);
-  padding: var(--ais-space-base) var(--ais-space-base) var(--ais-space-section);
-  /* No longer sticky: the shell no longer scrolls, so there is nothing for
-     the rail to stick to. It simply is the full height. */
-  height: 100dvh;
-  overflow-y: auto;
-  /*
-   * A thin, quiet scrollbar for the rail.
-   *
-   * Thirteen sections fit on a laptop and will not on a netbook, and the
-   * default scrollbar on a dark surface is a bright grey slab that reads as
-   * damage. This is the one place the rail may scroll and it should barely be
-   * visible when it does.
-   */
-  scrollbar-width: thin;
-  scrollbar-color: var(--ais-color-border-on-ink) transparent;
-  /* The width is animated by Framer between the two layout tokens. This is
-     the value before any script runs and the value a reduced-motion reader
-     stays at, so it is the expanded one. */
+  gap: var(--ais-space-tight);
   width: var(--ais-layout-nav-rail);
-  /* Nothing here may be squeezed by the grid: the rail is the fixed side. */
   flex: none;
-  /*
-   * The rail sits above the content, and says so.
-   *
-   * Cast to the right only - `4px 0` with no vertical offset - because the
-   * rail runs the full height and a shadow that spread upward and downward
-   * would bleed past the top and bottom edges of the viewport. The z-index is
-   * what lets it fall ON the content rather than under it; without it the
-   * content's own cards paint over the shadow and the edge goes flat again.
-   */
+  padding: var(--ais-space-base) 8px;
+  /* The shell does not scroll, so the rail is simply the full height. It scrolls
+     alone only on a screen too short for every pillar, and barely shows it. */
+  height: 100dvh;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  /* Cast to the right only, and above the content so its cards do not paint
+     over the shadow. */
   position: relative;
   z-index: 2;
   box-shadow: 4px 0 24px rgb(15 18 24 / 6%);
-  /* Labels are removed from the document rather than clipped, but during the
-     16ms they are leaving they must not push the rail wider than it is. */
-  overflow-x: hidden;
-}
-
-.rail--collapsed {
-  /* Narrower padding, so a 44px target still fits inside 68px. */
-  padding-left: var(--ais-space-tight);
-  padding-right: var(--ais-space-tight);
 }
 
 .rail-brand {
   display: flex;
-  align-items: center;
-  gap: var(--ais-space-tight);
-  padding: 4px 2px 2px;
-}
-
-/*
- * Collapsed, the row becomes a column.
- *
- * 68px has no room for a 22px mark and a 28px button side by side, so the
- * toggle drops underneath the mark - still the same element in the same
- * place in the document, so nothing has to be moved or duplicated to make
- * this happen.
- */
-.rail--collapsed .rail-brand {
-  flex-direction: column;
-  padding-left: 0;
-  padding-right: 0;
-  align-items: center;
+  justify-content: center;
+  padding-bottom: var(--ais-space-tight);
 }
 
 .rail-brand-mark {
@@ -275,240 +224,28 @@ body {
   flex: none;
 }
 
-.rail-brand-os {
-  color: #0a66ff;
-}
-
-/* The school, on a card of its own: a green check tile and its name. */
-.rail-school {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.1);
-}
-
-.rail-school-tile {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #22c55e, #15803d);
-  color: #fff;
-}
-
-.rail-school-tile svg {
-  width: 16px;
-  height: 16px;
-}
-
-.rail-school-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: var(--ais-weight-bold);
-  font-size: var(--ais-type-body-size);
-}
-
-/* Search menu, with the shortcut that reaches it. */
-.rail-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  min-height: 40px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  color: rgb(255 255 255 / 0.7);
-}
-
-.rail-search:focus-within {
-  border-color: #0a66ff;
-  box-shadow: 0 0 0 3px rgb(10 102 255 / 0.35);
-}
-
-.rail-search svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-
-.rail-search input {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: 0;
-  outline: none;
-  color: #fff;
-  font: inherit;
-  font-size: var(--ais-type-body-size);
-}
-
-.rail-search input::placeholder {
-  color: rgb(255 255 255 / 0.6);
-}
-
-.rail-search kbd {
-  flex: none;
-  font: inherit;
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgb(255 255 255 / 0.1);
-  color: rgb(255 255 255 / 0.75);
-}
-
-.rail-none {
-  margin: 0;
-  padding: 8px;
-  color: rgb(255 255 255 / 0.6);
-  font-size: var(--ais-type-meta-size);
-}
-
-.rail-brand-name {
-  font-family: var(--ais-font-display);
-  font-weight: var(--ais-weight-bold);
-  font-size: 23px;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  line-height: 1.3;
-  /* Takes the space between the mark and the toggle, so the toggle is on the
-     trailing edge without anything being positioned absolutely. */
-  flex: 1;
-  /* A school called "Sri Sathya Sai Vidya Vihar Senior Secondary" must not
-     push the rail wider than 238px. min-width:0 is what actually allows the
-     ellipsis: a flex item's default minimum is its content, so without it
-     the name refuses to shrink and pushes the toggle out of the rail. */
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/*
- * The toggle lives in the brand row, at the rail's trailing edge - the edge
- * that moves. A control that changes a boundary belongs on that boundary, so
- * pressing it and watching the edge travel is one gesture rather than two
- * unrelated events.
- *
- * It was a sibling of the brand row pulled up by `margin-top` of exactly one
- * rail gap, which put it on the hairline under the school name. Nothing here
- * is positioned by subtraction now: the button is a child of the row it
- * belongs to, and the row's own padding keeps it clear of its border.
- */
-.rail-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--ais-color-border-on-ink);
-  border-radius: var(--ais-radius-chip);
-  background: transparent;
-  color: var(--ais-color-text-on-ink-muted);
-  cursor: pointer;
-  flex: none;
-}
-
-.rail-toggle:hover {
-  background: var(--ais-color-border-on-ink);
-  color: var(--ais-color-text-on-ink);
-}
-
-.rail-toggle:focus-visible {
-  outline: 2px solid var(--ais-color-accent-lime);
-  outline-offset: 2px;
-}
-
-.rail-toggle svg {
-  width: 16px;
-  height: 16px;
-}
-
-.rail-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-/*
- * A pillar is a heading, not a link.
- *
- * It shared both its colour and its size with the items under it, so the rail
- * read as one flat list of eleven similar things - which is what was reported,
- * and it was right. Three things separate them now and they work together:
- * the pillar is upper-case mono at 10px (the type utility does that), it is
- * dimmer than the items rather than the same, and it is indented less, so the
- * items sit visibly underneath it.
- */
-.rail-pillar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  color: rgb(255 255 255 / 0.62);
-  padding: 8px var(--ais-space-tight) 4px 6px;
-  text-align: left;
-}
-
-.rail-pillar:hover {
-  color: #fff;
-}
-
-.rail-pillar-chevron {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.2s ease;
-}
-
-.rail-pillar-chevron[data-open='false'] {
-  transform: rotate(-90deg);
-}
-
 .rail-item {
   display: block;
-  /* 44px, the touch target from the tokens - the console is used on tablets in
-     corridors, not only on desks. */
-  min-height: 40px;
+  flex: none;
   border-radius: 12px;
-  /* Brighter than the pillar above it. The items are the thing being chosen
-     between; the pillar only says which kind of thing they are. */
   color: var(--ais-color-text-on-ink-soft);
   text-decoration: none;
-  font-size: var(--ais-type-body-size);
-  font-weight: var(--ais-weight-medium);
 }
 
 /*
- * The row itself is the inner span, not the anchor.
- *
- * Framer needs an element it owns to carry whileHover and whileTap, and the
- * anchor belongs to the router. A span filling the anchor gets the same
- * pointer events, so hovering anywhere on the row is still hovering the row.
+ * The row itself is the inner span, not the anchor: Framer needs an element it
+ * owns to carry whileHover and whileTap, and the anchor belongs to the router.
  */
 .rail-item-inner {
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: inherit;
-}
-
-.rail--collapsed .rail-item-inner {
   justify-content: center;
-  padding: 0;
+  gap: 4px;
+  min-height: 60px;
+  padding: 8px 2px;
+  border-radius: inherit;
 }
 
 .rail-item:hover .rail-item-inner {
@@ -520,20 +257,16 @@ body {
 }
 
 /*
- * The current section, drawn as one element that travels.
- *
- * The background lives on a marker shared by every item through layoutId
- * rather than on whichever item happens to be current, so moving between
- * sections slides the highlight instead of switching it off here and on
- * there. It sits behind the row's contents, which is what the z-index below
- * is for and the only reason this needs a stacking order at all.
+ * The current pillar, drawn as one element that travels: shared through
+ * layoutId, so moving between pillars slides the highlight. It sits behind the
+ * row's contents, which is what the z-index below is for.
  */
 .rail-item-marker {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  /* Campus OS: the current section is a bright blue pill that glows. */
-  background: linear-gradient(90deg, #0a66ff, #1e88ff 60%, #3ba7ff);
+  /* Campus OS: the current pillar is a bright blue pill that glows. */
+  background: linear-gradient(135deg, #0a66ff, #1e88ff 60%, #3ba7ff);
   box-shadow: 0 8px 22px -6px rgb(10 102 255 / 0.75);
   z-index: 0;
 }
@@ -543,18 +276,8 @@ body {
   z-index: 1;
 }
 
-/*
- * Text on the marker, not text on the rail.
- *
- * The marker is filled with accent.indigo, and that colour is not the same in
- * both themes: it has to lighten in dark so it stays legible as link text on
- * a dark ground, and once it has, white on top of it falls to 2.9:1. So the
- * text flips instead - white in light, near-navy in dark - which is the whole
- * reason text.onAccent exists as a token separate from text.onInk.
- */
 .rail-item--current {
   color: #fff;
-  font-weight: var(--ais-weight-semibold);
 }
 
 /* On the pill the glyph goes the pill's text colour: a blue icon on a blue
@@ -563,155 +286,367 @@ body {
   color: inherit;
 }
 
-/* The marker already says which one is current. A hover tint on top of it
-   makes the current item look pressed rather than chosen. */
 .rail-item--current:hover .rail-item-inner {
   background: transparent;
 }
 
 .rail-item:focus-visible {
   outline: 2px solid var(--ais-color-accent-lime);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 .rail-item-icon {
   display: flex;
   flex: none;
-  /*
-   * One colour per section (S4-WEB-20). `--rail-hue` is set on the link from
-   * the nav table's tint name, so the value is `tint.<hue>.onRail` in the
-   * tokens and nothing here is a colour. The fallback is the label's own
-   * colour, for a section somebody adds without a hue.
-   */
+  /* `--rail-hue` is `tint.<hue>.onRail`, set on the link from the nav table. */
   color: var(--rail-hue, currentColor);
-  /* The transform origin matters: the hover tilt is meant to look like the
-     glyph nodding, not like it orbiting the corner of its box. */
   transform-origin: center;
 }
 
 .rail-glyph {
-  width: 20px;
-  height: 20px;
-  /* Slightly lighter than the label's weight so an icon does not shout over
-     the word next to it, and the same across all nine so the rail does not
-     look like it was assembled from two sets. */
+  width: 22px;
+  height: 22px;
   stroke-width: 1.8;
 }
 
-/* Collapsed, the glyph is the whole control rather than a companion to a
-   word, so it carries a little more weight and size. */
-.rail--collapsed .rail-glyph {
-  width: 22px;
-  height: 22px;
-  stroke-width: 1.9;
-}
-
 .rail-item-label {
-  /* Takes the leftover width so the badge is pushed to the trailing edge,
-     which is what justify-content: space-between used to do before the row
-     had three children instead of two. */
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: var(--ais-weight-medium);
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
+/* Things needing a human, in the corner of the icon. */
 .rail-badge {
+  position: absolute !important;
+  top: 4px;
+  right: 8px;
+  min-width: 16px;
+  padding: 0 4px;
   background: var(--ais-color-accent-lime);
   color: var(--ais-color-surface-ink);
   border-radius: var(--ais-radius-pill);
   font-family: var(--ais-font-mono);
-  font-size: var(--ais-type-meta-size);
+  font-size: 10px;
   font-weight: var(--ais-weight-semibold);
-  padding: 1px 7px;
-  flex: none;
+  line-height: 16px;
+  text-align: center;
 }
 
-/*
- * Collapsed, the number has nowhere to go, so the badge becomes a dot in the
- * corner of the icon. It is still the same element with the same accessible
- * name - "12 awaiting you" - because the count is the information and the dot
- * is only the prompt to go and look at it.
- */
-.rail--collapsed .rail-badge {
-  position: absolute;
-  top: 6px;
-  right: 10px;
-  width: 8px;
-  height: 8px;
-  padding: 0;
-  /* Against the ink rail, so the dot reads as sitting on top of the icon
-     rather than as part of it. */
-  box-shadow: 0 0 0 2px var(--ais-color-surface-ink);
+/* A phone has no room for words on the rail. The link keeps its name. */
+@media (max-width: 640px) {
+  .rail {
+    width: var(--ais-layout-nav-rail-collapsed);
+    padding-inline: 6px;
+  }
+
+  .rail-item-label {
+    display: none;
+  }
+
+  .rail-item-inner {
+    min-height: 44px;
+  }
 }
 
-/* ----------------------------------------------------------- theme switch */
+/* ------------------------------------------------------ the bar at the top */
 
-/*
- * The same trick as the nav rail's current section: one thumb, shared through
- * layoutId, so choosing a theme slides the marker across rather than
- * switching it off under one icon and on under another. Two places in the
- * console now move the same way, which is what makes it read as a vocabulary
- * rather than as a flourish.
- */
-.theme-switch {
+/* The bar and the tabs travel together, and the page scrolls under both. */
+.shell-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--ais-color-surface-card);
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+  box-shadow: 0 2px 16px rgb(15 18 24 / 5%);
+}
+
+/* ---------------------------------------------------------- the menu search */
+
+.menu-search {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 120px;
+  max-width: 440px;
+}
+
+.menu-search-box {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 2px;
+  gap: 8px;
+  height: 38px;
+  padding: 0 10px 0 12px;
   border: 1px solid var(--ais-color-border-hairline);
   border-radius: var(--ais-radius-pill);
   background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-muted);
+}
+
+.menu-search-box:focus-within {
+  border-color: var(--ais-color-accent-indigo);
+  background: var(--ais-color-surface-card);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ais-color-accent-indigo) 15%, transparent);
+}
+
+.menu-search-box svg {
+  width: 16px;
+  height: 16px;
   flex: none;
 }
 
-.theme-switch-option {
-  position: relative;
+.menu-search-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ais-color-text-primary);
+  font-size: var(--ais-type-body-size);
+}
+
+.menu-search-box input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.menu-search-box kbd {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: 6px;
+  background: var(--ais-color-surface-card);
+  font-family: var(--ais-font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.menu-search-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max(100%, 300px);
+  max-height: min(60dvh, 420px);
+  margin: 0;
+  padding: var(--ais-space-tight);
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-card);
+  box-shadow: var(--ais-shadow-raised);
+  z-index: 40;
+}
+
+.menu-search-hit {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ais-radius-pill);
-  background: transparent;
-  color: var(--ais-color-text-muted);
+  gap: 10px;
+  min-height: var(--ais-layout-touch-target);
+  padding: 4px 8px;
+  border-radius: var(--ais-radius-chip);
   cursor: pointer;
-}
-
-.theme-switch-option:hover {
-  color: var(--ais-color-text-secondary);
-}
-
-.theme-switch-option:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
-  outline-offset: 1px;
-}
-
-.theme-switch-option--on {
   color: var(--ais-color-text-primary);
 }
 
-.theme-switch-thumb {
+.menu-search-hit[aria-selected='true'] {
+  background: var(--ais-color-surface-paper);
+}
+
+.menu-search-hit-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+}
+
+.menu-search-hit-icon .rail-glyph {
+  width: 17px;
+  height: 17px;
+}
+
+.menu-search-hit-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--ais-type-body-size);
+  font-weight: var(--ais-weight-medium);
+}
+
+.menu-search-hit-pillar {
+  flex: none;
+  font-size: var(--ais-type-meta-size);
+  color: var(--ais-color-text-muted);
+}
+
+.menu-search-none {
+  padding: 12px 8px;
+  font-size: var(--ais-type-body-size);
+  color: var(--ais-color-text-muted);
+}
+
+/* ---------------------------------------------------- the sections, as tabs */
+
+/*
+ * The sections of the current pillar. Wrapped rather than scrolled on anything
+ * wider than a phone, because a tab past the edge is a section nobody finds.
+ */
+.section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--ais-space-tight);
+  padding: 0 var(--ais-layout-content-gutter);
+}
+
+.section-tab {
+  flex: none;
+  color: var(--ais-color-text-secondary);
+  text-decoration: none;
+  border-radius: 10px 10px 0 0;
+}
+
+.section-tab-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 12px;
+  font-size: var(--ais-type-body-size);
+  font-weight: var(--ais-weight-medium);
+  white-space: nowrap;
+  border-radius: inherit;
+}
+
+.section-tab:hover .section-tab-inner {
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-primary);
+}
+
+.section-tab:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: -2px;
+}
+
+.section-tab-icon {
+  display: flex;
+  color: var(--page-hue-solid);
+}
+
+.section-tab-icon .rail-glyph {
+  width: 17px;
+  height: 17px;
+}
+
+.section-tab--current {
+  color: var(--page-hue-ink);
+  font-weight: var(--ais-weight-semibold);
+}
+
+.section-tab--current:hover .section-tab-inner {
+  background: transparent;
+  color: var(--page-hue-ink);
+}
+
+/* One element, shared through layoutId, so the chosen tab's mark slides. */
+.section-tab-marker {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--ais-color-surface-card);
-  box-shadow: var(--ais-shadow-card);
-  z-index: 0;
+  background: var(--page-hue-bg);
+  border-bottom: 3px solid var(--page-hue-solid);
 }
 
-.theme-switch-glyph {
+.section-tab-inner > *:not(.section-tab-marker) {
   position: relative;
-  z-index: 1;
+}
+
+.section-tab-badge {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--ais-radius-pill);
+  background: var(--page-hue-solid);
+  color: #fff;
+  font-size: 11px;
+  font-weight: var(--ais-weight-semibold);
+  line-height: 18px;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .section-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-inline: var(--ais-space-base);
+  }
+}
+
+/* ---------------------------------------------- the profile menu's settings */
+
+/* Theme and language, each a row of choices that keeps the menu open. */
+.profile-group {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px var(--ais-space-tight);
+}
+
+.profile-group-label {
+  color: var(--ais-color-text-muted);
+  font-size: var(--ais-type-meta-size);
+  font-weight: var(--ais-weight-semibold);
+}
+
+.profile-choices {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-paper);
+}
+
+.profile-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 6px;
+  border-radius: calc(var(--ais-radius-inner) - 2px);
+  color: var(--ais-color-text-secondary);
+  font-size: var(--ais-type-meta-size);
+  font-weight: var(--ais-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.profile-choice[data-highlighted] {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: -2px;
+}
+
+.profile-choice[data-state='checked'] {
+  background: var(--ais-color-surface-card);
+  box-shadow: var(--ais-shadow-card);
+  color: var(--ais-color-text-primary);
+  font-weight: var(--ais-weight-semibold);
 }
 
 .theme-glyph {
   width: 14px;
   height: 14px;
   stroke-width: 1.7;
+}
+
+.profile-sub-caret {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
 }
 
 /* ------------------------------------------------------------------ header */
@@ -730,20 +665,6 @@ body {
   gap: var(--ais-space-loose);
   padding: var(--ais-space-base) var(--ais-layout-content-gutter);
   background: var(--ais-color-surface-card);
-  border-bottom: 1px solid var(--ais-color-border-hairline);
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  /*
-   * The header floats over the content that scrolls under it.
-   *
-   * Downward only, for the same reason the rail's is rightward only: it spans
-   * the full width, so a shadow with spread on every side shows at the edges.
-   * Softer than the rail's, because this bar is 1px from the content and the
-   * rail is a different surface entirely - a heavy shadow here would read as a
-   * gap rather than as a layer.
-   */
-  box-shadow: 0 2px 16px rgb(15 18 24 / 5%);
 }
 
 .header-context {
@@ -870,7 +791,7 @@ body {
 }
 
 .profile-menu {
-  min-width: 220px;
+  min-width: 300px;
   padding: var(--ais-space-tight);
   border: 1px solid var(--ais-color-border-hairline);
   border-radius: var(--ais-radius-inner);

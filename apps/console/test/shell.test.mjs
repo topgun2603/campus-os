@@ -77,26 +77,30 @@ test('the context column is only there when a screen asks for one', async () => 
 const escaped = (text) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-test('every nav group and item from the pillar list is rendered', async () => {
-  const html = await render();
+test('the rail is the pillars, and the tabs are the current pillar\u2019s sections', async () => {
+  const html = await render({}, {}, '/students');
+  const rail = html.slice(html.indexOf('<nav class="rail"'), html.indexOf('</nav>'));
   for (const group of NAV) {
-    assert.ok(html.includes(group.pillar), `missing pillar ${group.pillar}`);
-    for (const item of group.items) {
-      assert.ok(html.includes(`href="${item.to}"`), `missing link ${item.to}`);
-      assert.ok(html.includes(escaped(item.label)), `missing label ${item.label}`);
-    }
+    assert.ok(rail.includes(`>${escaped(group.pillar)}<`), `missing pillar ${group.pillar}`);
+    assert.ok(rail.includes(`href="${group.items[0].to}"`), `${group.pillar} does not open its first section`);
   }
+  assert.equal(rail.split('class="rail-item-inner').length - 1, NAV.length, 'the rail holds more than the pillars');
+
+  const tabs = html.slice(html.indexOf('data-part="section-tabs"'));
+  for (const item of NAV.find((g) => g.pillar === 'People').items) {
+    assert.ok(tabs.includes(`href="${item.to}"`), `missing tab ${item.to}`);
+    assert.ok(tabs.includes(escaped(item.label)), `missing tab label ${item.label}`);
+  }
+  assert.ok(!tabs.includes('href="/fees"'), 'another pillar\u2019s section is a tab here');
 });
 
-test('a pillar is not styled like the sections under it', async () => {
-  // Reported on looking at it: the rail read as one flat list of eleven
-  // similar things. A heading and a link that share a colour and a size are
-  // not two levels, whatever the markup says.
-  const html = await render();
-  assert.match(html, /class="rail-pillar ais-type-section-label"/);
-  assert.match(html, /class="rail-item[ "]/);
-  // Different classes doing different work, rather than one class on both.
-  assert.ok(!/class="rail-item[^"]*ais-type-section-label/.test(html));
+test('a pillar with one section has nothing to choose between, so no tabs', async () => {
+  assert.equal(NAV.find((g) => g.pillar === 'Today').items.length, 1);
+  assert.ok(!(await render()).includes('data-part="section-tabs"'));
+});
+
+test('every section can be reached: no pillar holds more tabs than a bar can show', () => {
+  for (const group of NAV) assert.ok(group.items.length <= 10, `${group.pillar} has ${group.items.length} tabs`);
 });
 
 test('the rail carries the product, not the school (owner, 2026-11-01)', async () => {
@@ -226,15 +230,15 @@ test('and it is a disclosure, closed until pressed, with nothing behind it yet',
 test('the wide pickers and the folded control are switched by the bar, not the window', async () => {
   /*
    * Which one shows is a container query on the header, because the room the
-   * pickers have is the bar's width - and the bar is 238px or 68px narrower
-   * than the window depending on the rail. A string render cannot measure,
+   * pickers have is the bar's width - and the bar is narrower than the window by the
+   * rail. A string render cannot measure,
    * so what is pinned here is the wiring: the bar is the container, and the
    * two halves hide on opposite sides of the same breakpoint.
    */
   const html = await render();
   assert.match(html, /<header class="[^"]*@container/);
-  assert.match(html, /class="hidden @2xl:contents"/);
-  assert.match(html, /class="flex w-full @2xl:hidden"/);
+  assert.match(html, /class="hidden @3xl:contents"/);
+  assert.match(html, /class="flex w-full @3xl:hidden"/);
 });
 
 // ----------------------------------------------------------------- context

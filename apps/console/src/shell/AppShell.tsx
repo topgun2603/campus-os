@@ -1,42 +1,32 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { Link, useRouterState } from '@tanstack/react-router';
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
-import { NAV, isExactPath } from './nav.js';
-import type { NavItem } from './nav.js';
-import { Icon, ThemeIcon } from './icons.js';
-import { useRail } from './rail-state.js';
+import { NAV, isExactPath, reachableNav } from './nav.js';
+import type { NavGroup, NavItem } from './nav.js';
+import { Icon } from './icons.js';
 import { CampusMark } from '../auth/CampusMark.js';
 import { TopLoader } from './AppLoader.js';
 import { AnnouncementBanner } from './AnnouncementBanner.js';
 import { NpsPrompt } from '../platform/NpsScreen.js';
-import { Bell, CalendarDays, Check, ChevronDown, MapPin, Palette } from 'lucide-react';
-import { ACCENTS, DEFAULT_ACCENT, useAccent } from './accent.js';
+import { Bell, CalendarDays, ChevronDown, MapPin, Search } from 'lucide-react';
 import { tintRail } from '../ui/tint.js';
 import { Select } from '../ui/select.js';
 import type { Tint } from '../ui/tint.js';
 import { GoLink } from '../lib/go.js';
-import type { Accent } from './accent.js';
 import { cn } from '../lib/cn.js';
-import { THEMES, useTheme } from './theme.js';
-import type { Theme } from './theme.js';
 import { ProfileMenu } from './ProfileMenu.js';
 import { useTenant } from './tenant-context.js';
 import { endInsideSchool, leaveSupport } from '../auth/session.js';
 import { useModules } from './modules-context.js';
-import { useLanguage, useStrings } from '../i18n/context.js';
-import { LOCALES, LOCALE_NAMES } from '../i18n/strings.js';
-import type { Locale } from '../i18n/strings.js';
+import { useStrings } from '../i18n/context.js';
 
 /**
- * One spring, used by everything in the rail.
+ * One spring, used by everything in the rail and the tabs.
  *
- * The travelling marker, the width, the chevron and the badge all move at the
- * same rate, so the rail reads as one object changing shape rather than four
- * things animating near each other. A little under-damped, because the rail
- * is the part of the console a person touches most and a dead-flat ease is
- * the thing that makes software feel like a form.
+ * The travelling markers and the badge all move at the same rate. A little
+ * under-damped, because this is the part of the console a person touches most
+ * and a dead-flat ease is the thing that makes software feel like a form.
  */
 const SPRING = { type: 'spring', stiffness: 520, damping: 38, mass: 0.7 } as const;
 
@@ -64,7 +54,9 @@ const FADE = { duration: 0.16, ease: [0.2, 0, 0, 1] } as const;
  * From the design system's layout section, and the numbers are not
  * approximate:
  *
- *   Nav rail        238px fixed, ink
+ *   Nav rail        88px fixed, ink, pillars only (S4-WEB-55; the design system's
+ *                   238px rail listed every section)
+ *   Section tabs    the current pillar's sections, under the top bar
  *   Content         fluid, 24px gutter, minmax(0,1fr) - never a fixed width
  *   Context column  280-330px, drops below main under ~1100px
  *
@@ -105,7 +97,10 @@ export function AppShell({
       <NavRail awaiting={awaiting} />
       <div className="shell-body">
         <SupportBand />
-        <Header alerts={alerts} />
+        <div className="shell-top">
+          <Header alerts={alerts} />
+          <SectionTabs awaiting={awaiting} />
+        </div>
         <AnnouncementBanner />
         <NpsPrompt />
         <div className={context ? 'shell-main shell-main--with-context' : 'shell-main'}>
@@ -211,357 +206,275 @@ export function SupportBand() {
   );
 }
 
-function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
+/**
+ * The pillars and sections this person may open. A rail that offers Fees to
+ * somebody who will be refused is a rail that lies, and the person it lies to
+ * concludes the software is broken rather than that they lack a permission.
+ */
+function useNavGroups(): NavGroup[] {
   const modules = useModules();
+  return reachableNav(modules ? new Set(modules.modules.map((m) => m.key)) : null);
+}
+
+/** How many things in these sections are waiting on a human. */
+const waitingIn = (items: readonly NavItem[], awaiting: Readonly<Record<string, number>>) =>
+  items.reduce((n, item) => n + (item.canAwait ? (awaiting[item.label] ?? 0) : 0), 0);
+
+/**
+ * The rail: the pillars and nothing else (owner, 2026-11-05, S4-WEB-55). "Keep
+ * the side rail minimum, move the sub section to the right panel and implement
+ * as tabs." Pressing a pillar opens its first section this person may open.
+ */
+function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
   const t = useStrings();
-  const { collapsed, toggle } = useRail();
-
-  /*
-   * A rail that offers Fees to somebody who will be refused is a rail that
-   * lies, and the person it lies to concludes the software is broken rather
-   * than that they lack a permission.
-   *
-   * Null means nobody has said - a test rendering the shell alone, or a build
-   * before /v1/me/context existed - and then everything shows, which is what
-   * the rail did before this. The absence of an answer is not the same as the
-   * answer "nothing", and treating it as one would empty the rail on the first
-   * request that failed.
-   */
-  const reachable = modules ? new Set(modules.modules.map((m) => m.key)) : null;
-  const groups = NAV.map((group) => ({
-    ...group,
-    items: group.items.filter(
-      (item) => !reachable || reachable.has(item.module) || (item.alsoModule !== undefined && reachable.has(item.alsoModule)),
-    ),
-  })).filter((group) => group.items.length > 0);
-
-  // Search the menu (Campus OS rail): the sections whose name holds what
-  // was typed, every group open while searching. Ctrl+K jumps to the box.
-  const [query, setQuery] = useState('');
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
-  const search = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        if (collapsed) toggle();
-        search.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [collapsed, toggle]);
-  const q = query.trim().toLowerCase();
-  const shown = q
-    ? groups
-        .map((group) => ({
-          ...group,
-          items: group.items.filter((item) => (t.nav.items[item.label] ?? item.label).toLowerCase().includes(q)),
-        }))
-        .filter((group) => group.items.length > 0)
-    : groups;
+  const groups = useNavGroups();
+  const found = useCurrentSection();
 
   return (
-    <motion.nav
-      className={collapsed ? 'rail rail--collapsed' : 'rail'}
-      aria-label={t.shell.sections}
-      initial={false}
-      animate={{ width: collapsed ? 'var(--ais-layout-nav-rail-collapsed)' : 'var(--ais-layout-nav-rail)' }}
-      transition={SPRING}
-    >
-      {/* The product's mark and name (Campus OS, 2026-11-01), and the toggle
-          on the edge that moves. */}
+    <nav className="rail" aria-label={t.shell.sections}>
       <div className="rail-brand">
         <CampusMark onDark className="rail-brand-mark" />
-        <AnimatePresence initial={false}>
-          {collapsed ? null : (
-            <motion.span
-              className="rail-brand-name"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={FADE}
-            >
-              Campus <span className="rail-brand-os">OS</span>
-            </motion.span>
-          )}
-        </AnimatePresence>
-        <button
-          type="button"
-          className="rail-toggle"
-          onClick={toggle}
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? t.shell.expandRail : t.shell.collapseRail}
-          title={collapsed ? t.shell.expandRail : t.shell.collapseRail}
-        >
-          <motion.svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            focusable="false"
-            animate={{ rotate: collapsed ? 180 : 0 }}
-            transition={SPRING}
-          >
-            <path d="m14.5 6-6 6 6 6" />
-          </motion.svg>
-        </button>
+        <span className="sr-only">Campus OS</span>
       </div>
-
-      {collapsed ? null : (
-        <>
-          <label className="rail-search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <input
-              ref={search}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setQuery('');
-              }}
-              placeholder={t.shell.searchMenu}
-              aria-label={t.shell.searchMenu}
-            />
-            <kbd>Ctrl + K</kbd>
-          </label>
-        </>
-      )}
-
       <LayoutGroup id="rail">
-        {shown.map((group) => {
-          const name = t.nav.pillars[group.pillar] ?? group.pillar;
-          const open = q !== '' || collapsed || !folded.has(group.pillar);
-          return (
-            <div className="rail-group" key={group.pillar}>
-              <AnimatePresence initial={false}>
-                {collapsed ? null : (
-                  <motion.button
-                    type="button"
-                    className="rail-pillar ais-type-section-label"
-                    aria-expanded={open}
-                    aria-label={t.shell.toggleGroup(name)}
-                    onClick={() =>
-                      setFolded((was) => {
-                        const next = new Set(was);
-                        if (next.has(group.pillar)) next.delete(group.pillar);
-                        else next.add(group.pillar);
-                        return next;
-                      })
-                    }
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={FADE}
-                  >
-                    <span>{name}</span>
-                    <svg className="rail-pillar-chevron" data-open={open} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
-                  </motion.button>
-                )}
-              </AnimatePresence>
-              {open
-                ? group.items.map((item) => (
-                    <RailItem key={item.to} item={item} collapsed={collapsed} count={awaiting[item.label] ?? 0} />
-                  ))
-                : null}
-            </div>
-          );
-        })}
-        {shown.length === 0 ? <p className="rail-none">{t.shell.searchNone}</p> : null}
+        {groups.map((group) => (
+          <RailPillar key={group.pillar} group={group} current={found?.pillar === group.pillar} count={waitingIn(group.items, awaiting)} />
+        ))}
       </LayoutGroup>
-    </motion.nav>
+    </nav>
   );
 }
 
-function RailItem({
-  item,
-  collapsed,
-  count,
-}: {
-  item: NavItem;
-  collapsed: boolean;
-  count: number;
-}) {
+function RailPillar({ group, current, count }: { group: NavGroup; current: boolean; count: number }) {
   const t = useStrings();
-  const label = t.nav.items[item.label] ?? item.label;
-  const badge = item.canAwait && count > 0;
+  const name = t.nav.pillars[group.pillar] ?? group.pillar;
 
   return (
-    <Link
-      to={item.to}
-      // The section's own colour, by tint name (S4-WEB-20). CSS paints the
-      // glyph with it; the current section's glyph goes white on the pill.
-      className={`rail-item ${tintRail({ tint: item.hue })}`}
-      // The router decides what is current, not window.location read
-      // once at render: under client navigation the pathname never
-      // changed and the highlight stayed on whichever section the
-      // browser had last loaded from the server.
-      activeProps={{ className: 'rail-item--current', 'aria-current': 'page' }}
-      /*
-       * Prefix by default, so a sub-page keeps its section lit - a student
-       * profile still belongs to Students. Exact where another nav item lives
-       * underneath this one, which is what stops /settings claiming the reader
-       * who is standing on /settings/academic, and what has always been needed
-       * for "/" since every path starts with it. The rule is derived from the
-       * nav table; see isExactPath.
-       */
-      activeOptions={{ exact: isExactPath(item.to) }}
-      /*
-       * Collapsed, the label is not in the document, so the link would
-       * announce as its href. The title is the same string and is what
-       * produces the hover tooltip a 68px rail needs to be usable at all.
-       */
-      {...(collapsed ? { 'aria-label': label, title: label } : {})}
+    // GoLink, not the router's Link: a pillar is lit on every one of its sections,
+    // and the tab under the top bar is the one that says which page this is.
+    <GoLink
+      to={group.items[0]?.to ?? '/'}
+      // The pillar's own colour, by tint name (S4-WEB-20). CSS paints the glyph
+      // with it; the current pillar's glyph goes white on the pill.
+      className={cn('rail-item', tintRail({ tint: group.hue }), current && 'rail-item--current')}
+      aria-current={current ? (group.items.length > 1 ? 'true' : 'page') : undefined}
+      // The name is hidden on a phone, so it is on the link as well.
+      aria-label={name}
+      title={name}
     >
-      {({ isActive }) => (
-        <motion.span
-          className="rail-item-inner"
-          initial={false}
-          whileHover="lift"
-          whileTap="press"
-          transition={SPRING}
-          /*
-           * Explicitly not focusable.
-           *
-           * Framer adds tabIndex="0" to anything carrying whileTap, so that a
-           * div used as a button can be reached by keyboard. Here the element
-           * is already inside an anchor, so the default gave every nav item
-           * two tab stops - the link, and a span that does nothing when
-           * activated. Found by reading the rendered markup, which is not
-           * something any assertion in the suite would have caught.
-           */
-          tabIndex={-1}
-        >
-          {/*
-            The travelling marker.
-
-            One element shared by every item through layoutId, so navigating
-            from Students to Invoices moves the highlight down the rail
-            instead of switching it off in one place and on in another. It is
-            the single detail that makes the rail feel like an object rather
-            than a list of states, and it costs one span.
-          */}
-          {isActive ? (
-            <motion.span
-              layoutId="rail-current"
-              className="rail-item-marker"
-              transition={SPRING}
-              aria-hidden="true"
-            />
-          ) : null}
-
-          <motion.span
-            className="rail-item-icon"
-            variants={{ lift: { scale: 1.14, rotate: -5 }, press: { scale: 0.9 } }}
-          >
-            <Icon name={item.icon} />
-          </motion.span>
-
-          <AnimatePresence initial={false}>
-            {collapsed ? null : (
-              <motion.span
-                className="rail-item-label"
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -6 }}
-                transition={FADE}
-              >
-                {label}
-              </motion.span>
-            )}
-          </AnimatePresence>
-
-          {/* Only things needing a human, and only when there are any. */}
-          {badge ? (
-            <motion.span
-              className="rail-badge"
-              aria-label={t.shell.awaiting(count)}
-              initial={{ scale: 0.4, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={SPRING}
-            >
-              {/*
-                Collapsed there is no room for "12" beside an icon, so the
-                badge becomes a dot pinned to the corner. The count is still
-                the accessible name above, because "12 awaiting you" is the
-                information and the dot is only the prompt to look.
-              */}
-              {collapsed ? '' : count}
-            </motion.span>
-          ) : null}
+      <motion.span
+        className="rail-item-inner"
+        initial={false}
+        whileHover="lift"
+        whileTap="press"
+        transition={SPRING}
+        /* Framer adds tabIndex="0" to anything carrying whileTap, which inside an
+           anchor gives every entry a second tab stop that does nothing. */
+        tabIndex={-1}
+      >
+        {/* One element shared through layoutId, so the highlight travels. */}
+        {current ? <motion.span layoutId="rail-current" className="rail-item-marker" transition={SPRING} aria-hidden="true" /> : null}
+        <motion.span className="rail-item-icon" variants={{ lift: { scale: 1.14, rotate: -5 }, press: { scale: 0.9 } }}>
+          <Icon name={group.icon} />
         </motion.span>
-      )}
-    </Link>
+        <span className="rail-item-label">{name}</span>
+        {/* Only things needing a human, and only when there are any. */}
+        {count > 0 ? (
+          <motion.span
+            className="rail-badge"
+            aria-label={t.shell.awaiting(count)}
+            initial={{ scale: 0.4, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={SPRING}
+          >
+            {count}
+          </motion.span>
+        ) : null}
+      </motion.span>
+    </GoLink>
   );
 }
 
 /**
- * Three positions, not a switch.
+ * The current pillar's sections, as tabs under the top bar.
  *
- * A two-state toggle looks tidier right up until somebody's laptop goes dark
- * at sunset and the console does not, because they pressed the button once
- * and there is no longer a way back to "whatever the machine is doing".
- * "System" has to be a position, and it is the one that is selected before
- * anybody has chosen.
- *
- * Nothing is drawn without a provider. Unlike the tenant, a missing theme is
- * not a correctness problem - the stylesheet already renders one - so the
- * control simply is not offered rather than the screen failing.
+ * A pillar with one section the person may open has nothing to choose between,
+ * so it draws no strip. Off the rail (a profile page) there is no pillar either.
  */
-function ThemeSwitch() {
+function SectionTabs({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
   const t = useStrings();
-  const theme = useTheme();
-  if (!theme) return null;
+  const groups = useNavGroups();
+  const found = useCurrentSection();
+  const strip = useRef<HTMLElement>(null);
+  const path = found?.item.to;
+  // On a phone the strip scrolls, so the chosen tab is brought into it.
+  useEffect(() => {
+    strip.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  }, [path]);
 
-  const named: Record<Theme, string> = {
-    system: t.shell.themeSystem,
-    light: t.shell.themeLight,
-    dark: t.shell.themeDark,
+  const group = groups.find((g) => g.pillar === found?.pillar);
+  if (!group || group.items.length < 2) return null;
+
+  return (
+    <nav ref={strip} className="section-tabs" aria-label={t.nav.pillars[group.pillar] ?? group.pillar} data-part="section-tabs">
+      <LayoutGroup id="section-tabs">
+        {group.items.map((item) => {
+          const count = item.canAwait ? (awaiting[item.label] ?? 0) : 0;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="section-tab"
+              style={SECTION_HUES[item.hue]}
+              // The router decides what is current, not window.location read
+              // once at render.
+              activeProps={{ className: 'section-tab--current', 'aria-current': 'page' }}
+              /*
+               * Prefix by default, so a sub-page keeps its section lit - a student
+               * profile still belongs to Students. Exact where another section
+               * lives underneath this one; see isExactPath.
+               */
+              activeOptions={{ exact: isExactPath(item.to) }}
+            >
+              {({ isActive }) => (
+                <motion.span className="section-tab-inner" whileTap={{ scale: 0.97 }} transition={SPRING} tabIndex={-1}>
+                  {isActive ? <motion.span layoutId="section-tab" className="section-tab-marker" transition={SPRING} aria-hidden="true" /> : null}
+                  <span className="section-tab-icon">
+                    <Icon name={item.icon} />
+                  </span>
+                  <span>{t.nav.items[item.label] ?? item.label}</span>
+                  {count > 0 ? (
+                    <span className="section-tab-badge" aria-label={t.shell.awaiting(count)}>
+                      {count}
+                    </span>
+                  ) : null}
+                </motion.span>
+              )}
+            </Link>
+          );
+        })}
+      </LayoutGroup>
+    </nav>
+  );
+}
+
+/**
+ * Search the menu, in the top bar (S4-WEB-55): every section this person may
+ * open, whichever pillar it is under. Ctrl+K jumps to the box, the arrows walk
+ * the results, Enter opens one and Escape leaves.
+ */
+function MenuSearch() {
+  const t = useStrings();
+  const groups = useNavGroups();
+  const navigate = useNavigate();
+  const box = useRef<HTMLInputElement>(null);
+  const list = useId();
+  const [query, setQuery] = useState('');
+  const [at, setAt] = useState(0);
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        box.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const q = query.trim().toLowerCase();
+  const hits = q
+    ? groups.flatMap((group) => {
+        const pillar = t.nav.pillars[group.pillar] ?? group.pillar;
+        return group.items
+          .map((item) => ({ item, pillar, name: t.nav.items[item.label] ?? item.label }))
+          .filter((hit) => hit.name.toLowerCase().includes(q) || hit.pillar.toLowerCase().includes(q));
+      })
+    : [];
+  const open = focused && q !== '';
+  const leave = () => {
+    setQuery('');
+    setAt(0);
+    box.current?.blur();
+  };
+  const go = (to: string) => {
+    leave();
+    void navigate({ to });
   };
 
   return (
-    // radiogroup rather than three buttons: these are three values of one
-    // setting, and a screen reader should say "Theme, Dark, 3 of 3" rather
-    // than read three unrelated controls.
-    <div className="theme-switch" role="radiogroup" aria-label={t.shell.theme}>
-      {THEMES.map((option) => {
-        const chosen = theme.theme === option;
-        return (
-          <button
-            key={option}
-            type="button"
-            role="radio"
-            aria-checked={chosen}
-            className={chosen ? 'theme-switch-option theme-switch-option--on' : 'theme-switch-option'}
-            onClick={() => theme.setTheme(option)}
-            // The glyph is hidden, so this is the whole accessible name. The
-            // title is the same string, because a row of three small icons
-            // is not self-explanatory to anybody.
-            aria-label={named[option]}
-            title={named[option]}
+    <div className="menu-search" data-part="menu-search">
+      <label className="menu-search-box">
+        <Search aria-hidden="true" />
+        <input
+          ref={box}
+          type="search"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={list}
+          aria-activedescendant={open && hits[at] ? `${list}-${at}` : undefined}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setAt(0);
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') leave();
+            if (hits.length === 0) return;
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              setAt((was) => (was + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length);
+            }
+            const hit = hits[at];
+            if (e.key === 'Enter' && hit) go(hit.item.to);
+          }}
+          placeholder={t.shell.searchMenu}
+          aria-label={t.shell.searchMenu}
+        />
+        <kbd className="hidden @3xl:block">Ctrl + K</kbd>
+      </label>
+      <AnimatePresence>
+        {open ? (
+          <motion.ul
+            id={list}
+            role="listbox"
+            className="menu-search-panel"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={FADE}
           >
-            {chosen ? (
-              <motion.span
-                layoutId="theme-thumb"
-                className="theme-switch-thumb"
-                transition={SPRING}
-                aria-hidden="true"
-              />
-            ) : null}
-            <span className="theme-switch-glyph">
-              <ThemeIcon name={option} />
-            </span>
-          </button>
-        );
-      })}
+            {hits.map((hit, i) => (
+              <li
+                key={hit.item.to}
+                id={`${list}-${i}`}
+                role="option"
+                aria-selected={i === at}
+                className="menu-search-hit"
+                data-hit={hit.item.to}
+                // Before the box loses focus and the list goes with it.
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setAt(i)}
+                onClick={() => go(hit.item.to)}
+              >
+                <span
+                  className="menu-search-hit-icon"
+                  style={{ ...SECTION_HUES[hit.item.hue], background: 'var(--page-hue-bg)', color: 'var(--page-hue-ink)' }}
+                >
+                  <Icon name={hit.item.icon} />
+                </span>
+                <span className="menu-search-hit-name">{hit.name}</span>
+                <span className="menu-search-hit-pillar">{hit.pillar}</span>
+              </li>
+            ))}
+            {hits.length === 0 ? <li className="menu-search-none">{t.shell.searchNone}</li> : null}
+          </motion.ul>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -862,164 +775,47 @@ function AlertBell({ alerts }: { alerts: { count: number | null; to: string } })
   );
 }
 
-/**
- * This person's colour theme (S4-WEB-20).
- *
- * The school picks the console's colour in Settings; this is the override for
- * one login, and its first choice is always "the school's" so an override is
- * never a dead end. Each swatch carries its own data-accent, so it shows its
- * own rail and pill rather than the colours already in force.
- */
-function AccentMenu() {
-  const t = useStrings();
-  const accent = useAccent();
-  const [open, setOpen] = useState(false);
-  if (!accent) return null;
-
-  const schoolChoice: Accent = accent.school ?? DEFAULT_ACCENT;
-  const value = accent.user ?? 'school';
-
-  return (
-    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
-      <DropdownMenu.Trigger asChild>
-        <button
-          type="button"
-          className="header-icon-button"
-          aria-label={t.look.colourTheme}
-          title={t.look.colourTheme}
-          data-part="accent-menu"
-        >
-          <Palette aria-hidden="true" />
-        </button>
-      </DropdownMenu.Trigger>
-      <AnimatePresence>
-        {open ? (
-          <DropdownMenu.Portal forceMount>
-            <DropdownMenu.Content className="profile-menu accent-menu" align="end" sideOffset={8} asChild>
-              <motion.div
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={FADE}
-              >
-                <div className="profile-who">
-                  <span className="profile-who-name">{t.look.colourTheme}</span>
-                  <span className="profile-who-role ais-type-meta">{t.look.colourThemeLead}</span>
-                </div>
-                <DropdownMenu.Separator className="profile-rule" />
-                <DropdownMenu.RadioGroup
-                  value={value}
-                  onValueChange={(next) => accent.setUserAccent(next === 'school' ? null : (next as Accent))}
-                >
-                  <DropdownMenu.RadioItem value="school" className="profile-item accent-item">
-                    <AccentSwatch accent={schoolChoice} />
-                    <span className="flex-1">{t.look.followSchool(t.look.accents[schoolChoice])}</span>
-                    <DropdownMenu.ItemIndicator>
-                      <Check className="size-4" aria-hidden="true" />
-                    </DropdownMenu.ItemIndicator>
-                  </DropdownMenu.RadioItem>
-                  {ACCENTS.map((option) => (
-                    <DropdownMenu.RadioItem key={option} value={option} className="profile-item accent-item">
-                      <AccentSwatch accent={option} />
-                      <span className="flex-1">{t.look.accents[option]}</span>
-                      <DropdownMenu.ItemIndicator>
-                        <Check className="size-4" aria-hidden="true" />
-                      </DropdownMenu.ItemIndicator>
-                    </DropdownMenu.RadioItem>
-                  ))}
-                </DropdownMenu.RadioGroup>
-              </motion.div>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        ) : null}
-      </AnimatePresence>
-    </DropdownMenu.Root>
-  );
-}
-
-/** Two halves: the rail it paints and the pill it lights. Both read from the accent's own tokens. */
-export function AccentSwatch({ accent }: { accent: Accent }) {
-  return <span className="accent-swatch" data-accent={accent} aria-hidden="true" />;
-}
-
 function Header({ alerts }: { alerts?: { count: number | null; to: string } | undefined }) {
-  // The school, the person and the session left with S1-WEB-20 - ProfileMenu
-  // reads them itself now. What is left here is what qualifies the screen
-  // below: which campus, which term, which language.
-  const t = useStrings();
-  const language = useLanguage();
-
   return (
     /*
-     * A container, so the bar folds on its own width rather than the
-     * window's: the rail is 238px or 68px depending on the screen and on
-     * whether somebody collapsed it, and the room the pickers have is what
-     * is left of the bar, not of the viewport.
+     * A container, so the bar folds on its own width rather than the window's:
+     * the room the pickers have is what is left of the bar, not of the viewport.
      *
-     * flex-wrap so that, folded, the pickers take a row of their own under
-     * the theme, language and avatar. At full width everything fits on one
-     * line and nothing wraps, so the desktop bar is the bar it was.
+     * flex-wrap so that, folded, the pickers take a row of their own under the
+     * search and the avatar. At full width everything fits on one line.
      *
-     * The second row is made by `order`, not by moving the element, so the
-     * tab and reading order stay what they are on a desktop - campus and
-     * term first - at the cost of the folded control coming first in tab
-     * order while sitting on the lower row. Moving it in the document
-     * instead would change the desktop bar's focus order to buy a phone's.
+     * The second row is made by `order`, not by moving the element, so the tab
+     * and reading order stay what they are on a desktop.
      */
     <header className="header @container flex-wrap">
       <div className="hidden @5xl:flex">
         <HeaderTitle />
       </div>
-      <div className="header-context order-last basis-full @2xl:order-none @2xl:basis-auto">
+      <MenuSearch />
+      <div className="header-context order-last basis-full @3xl:order-none @3xl:basis-auto">
         {/*
           The branch and the term are in the header rather than inside each
           screen because they qualify everything below: a roster is a roster of
-          a section, at a campus, in a term. Putting them on the screens would
-          mean every screen deciding for itself, and two screens disagreeing.
+          a section, at a campus, in a term.
 
-          42rem is the full row - both pickers, the theme switch, the language
-          and the avatar - with a campus name of ordinary length. Below it, the
-          one folded control; above it, the two pickers as they always were.
+          Below 48rem, the one folded control; above it, the two pickers.
           `display: none` on whichever is not in use, so only one of them is
           ever in the accessibility tree.
         */}
-        <div className="hidden @2xl:contents">
+        <div className="hidden @3xl:contents">
           <ContextPickers />
         </div>
-        <div className="flex w-full @2xl:hidden">
+        <div className="flex w-full @3xl:hidden">
           <ContextSummary />
         </div>
       </div>
 
       {/*
-        Three controls on the right, where there were five things.
-
-        The person used to be spelled out here in full - name, roles and
-        school slug - beside a bare Sign out button. That is the widest thing
-        in the header and the one nobody needs to read twice, so it is an
-        avatar now and the detail moved into the menu behind it. Sign out went
-        with it, which S1-WEB-20 only allowed on the condition that it is one
-        press away and visible without scrolling: the reason it was ever in
-        the open is a shared staffroom machine.
-
-        The language switch stays in the open. Somebody handed a laptop
-        mid-morning should not have to find a menu to read the screen.
+        The bell and the person. Language and theme are in the person's menu
+        (owner, 2026-11-05, S4-WEB-55), with sign out.
       */}
       {/* ml-auto keeps it at the right edge when it has the first row to itself. */}
       <div className="header-who ml-auto">
-        <ThemeSwitch />
-        <AccentMenu />
-
-        {language ? (
-          <Select
-            className="w-auto"
-            label={t.shell.language}
-            value={language.locale}
-            onChange={(next) => language.setLocale(next as Locale)}
-            options={LOCALES.map((code) => ({ value: code, label: LOCALE_NAMES[code] }))}
-          />
-        ) : null}
-
         {alerts ? <AlertBell alerts={alerts} /> : null}
 
         <ProfileMenu />

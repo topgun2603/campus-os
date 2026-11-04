@@ -6446,6 +6446,15 @@
       "notes": "The owner entered a day and could not save it. Clearing a number box snapped it to its minimum at once, so typing 45 minutes gave 120 and typing 7 periods gave 14, the day ran past midnight, and the API's refusal named a Period 8 nobody had asked for. Boxes now leave typing alone and correct on leaving. A day past midnight is said on the form. Next and the step tabs used to throw away a day that had not been applied, and now save it, staying put if it is refused; a school's bells are not rewritten by walking past them untouched."
     },
     {
+      "id": "S4-WEB-55",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "A short rail of pillars, the sections as tabs, search in the top bar, language and theme in the profile menu",
+      "deps": [],
+      "notes": "The owner, 2026-11-05: redesign the school and platform panels so the rail is minimum. The rail is 88px and lists pillars only; the sections of the current pillar are tabs under the top bar. The menu search moved to the top bar. Language, theme and colour moved into the profile menu. The platform's one pillar of thirty sections became five. The rail no longer collapses or folds, because there is nothing left to fold."
+    },
+    {
       "id": "S4-TRA-11",
       "slice": 4,
       "area": "TRA",

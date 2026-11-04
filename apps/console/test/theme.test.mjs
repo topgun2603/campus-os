@@ -122,37 +122,13 @@ const render = async () => {
   return renderToStaticMarkup(h(RouterProvider, { router }));
 };
 
-test('the switch offers all three, as one setting rather than three buttons', async () => {
-  const html = await render();
+// The three positions are in the profile menu since S4-WEB-55, portalled, so a
+// string render cannot see them: test/shell-menus.test.mjs holds them.
 
-  // A radiogroup so a screen reader says "Theme, System, 1 of 3" instead of
-  // reading three unrelated controls that happen to sit together.
-  assert.match(html, /role="radiogroup"[^>]*aria-label="Theme"|aria-label="Theme"[^>]*role="radiogroup"/);
-  for (const label of ['System', 'Light', 'Dark']) {
-    assert.match(html, new RegExp(`aria-label="${label}"`));
-  }
-  assert.equal(html.split('role="radio"').length - 1, 3);
-});
-
-test('the position that is on is the one that is stored', async () => {
-  store['ais.theme'] = 'dark';
-  const html = await render();
-
-  const dark = html.slice(html.indexOf('aria-label="Dark"') - 220, html.indexOf('aria-label="Dark"'));
-  assert.match(dark, /aria-checked="true"/);
-  // And exactly one, because three positions of one setting is one answer.
-  assert.equal(html.split('aria-checked="true"').length - 1, 1);
-});
-
-test('the thumb is decoration; aria-checked is what says which is chosen', async () => {
-  const html = await render();
-  assert.match(html, /class="theme-switch-thumb"/);
-  assert.ok(!/class="theme-switch-thumb"(?![^>]*aria-hidden="true")/.test(html));
-});
-
-test('a screen with no theme provider drops the switch instead of failing', async () => {
+test('the shell renders with or without a theme provider', async () => {
   // Unlike the tenant, a missing theme is not a correctness problem - the
   // stylesheet already renders one - so the control is simply not offered.
+  assert.match(await render(), /the screen/);
   const rootRoute = createRootRoute({
     component: () =>
       h(
@@ -166,10 +142,7 @@ test('a screen with no theme provider drops the switch instead of failing', asyn
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   await router.load();
-
-  const html = renderToStaticMarkup(h(RouterProvider, { router }));
-  assert.ok(!html.includes('theme-switch'));
-  assert.match(html, /the screen/);
+  assert.match(renderToStaticMarkup(h(RouterProvider, { router })), /the screen/);
 });
 
 // --------------------------------------------------------- before it paints

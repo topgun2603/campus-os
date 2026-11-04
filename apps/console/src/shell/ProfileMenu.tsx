@@ -1,10 +1,17 @@
 import { useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight } from 'lucide-react';
 import { useTenant } from './tenant-context.js';
 import { useModules } from './modules-context.js';
-import { useStrings } from '../i18n/context.js';
+import { ThemeIcon } from './icons.js';
+import { THEMES, useTheme } from './theme.js';
+import type { Theme } from './theme.js';
+import { ACCENTS, DEFAULT_ACCENT, useAccent } from './accent.js';
+import type { Accent } from './accent.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
+import { LOCALES, LOCALE_NAMES } from '../i18n/strings.js';
+import type { Locale } from '../i18n/strings.js';
 
 /**
  * Who you are, and how you stop being them - in one control instead of four.
@@ -21,6 +28,11 @@ import { useStrings } from '../i18n/context.js';
  * scrolling the moment the menu opens, and the avatar is a real button with a
  * hover and a focus ring rather than a decorative circle. A menu that buries
  * the way out would be worse than the crowded header it replaces.
+ *
+ * Language and theme joined it (owner, 2026-11-05, S4-WEB-55), so the top bar is
+ * the search, the campus, the term, the bell and the person. Choosing either
+ * keeps the menu open, because the screen changes behind it and that is the
+ * answer to whether it was the right choice.
  */
 
 /**
@@ -51,6 +63,107 @@ export function roleLabel(role: string | undefined): string | null {
     .join(' ')
     .trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : null;
+}
+
+/** Two halves: the rail it paints and the pill it lights. Both read from the accent's own tokens. */
+function AccentSwatch({ accent }: { accent: Accent }) {
+  return <span className="accent-swatch" data-accent={accent} aria-hidden="true" />;
+}
+
+/*
+ * Three positions, not a switch: "System" has to be one, or somebody who pressed
+ * the button once has no way back to whatever the machine is doing.
+ */
+function ThemeChoices() {
+  const t = useStrings();
+  const theme = useTheme();
+  if (!theme) return null;
+  const named: Record<Theme, string> = { system: t.shell.themeSystem, light: t.shell.themeLight, dark: t.shell.themeDark };
+  return (
+    <div className="profile-group" data-part="theme-choices">
+      <span className="profile-group-label">{t.shell.theme}</span>
+      <DropdownMenu.RadioGroup className="profile-choices" value={theme.theme} onValueChange={(next) => theme.setTheme(next as Theme)}>
+        {THEMES.map((option) => (
+          <DropdownMenu.RadioItem key={option} value={option} className="profile-choice" onSelect={(e) => e.preventDefault()} data-theme-choice={option}>
+            <ThemeIcon name={option} />
+            {named[option]}
+          </DropdownMenu.RadioItem>
+        ))}
+      </DropdownMenu.RadioGroup>
+    </div>
+  );
+}
+
+function LanguageChoices() {
+  const t = useStrings();
+  const language = useLanguage();
+  if (!language) return null;
+  return (
+    <div className="profile-group" data-part="language-choices">
+      <span className="profile-group-label">{t.shell.language}</span>
+      <DropdownMenu.RadioGroup className="profile-choices" value={language.locale} onValueChange={(next) => language.setLocale(next as Locale)}>
+        {LOCALES.map((code) => (
+          <DropdownMenu.RadioItem key={code} value={code} className="profile-choice" onSelect={(e) => e.preventDefault()} data-language-choice={code}>
+            {LOCALE_NAMES[code]}
+          </DropdownMenu.RadioItem>
+        ))}
+      </DropdownMenu.RadioGroup>
+    </div>
+  );
+}
+
+/**
+ * This person's colour theme (S4-WEB-20).
+ *
+ * The school picks the console's colour in Settings; this is the override for
+ * one login, and its first choice is always "the school's" so an override is
+ * never a dead end. Each swatch carries its own data-accent, so it shows its
+ * own rail and pill rather than the colours already in force.
+ */
+function AccentChoices() {
+  const t = useStrings();
+  const accent = useAccent();
+  if (!accent) return null;
+  const schoolChoice: Accent = accent.school ?? DEFAULT_ACCENT;
+  return (
+    <DropdownMenu.Sub>
+      <DropdownMenu.SubTrigger className="profile-item accent-item" data-part="accent-menu">
+        <AccentSwatch accent={accent.user ?? schoolChoice} />
+        {t.look.colourTheme}
+        <ChevronRight className="profile-sub-caret" aria-hidden="true" />
+      </DropdownMenu.SubTrigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.SubContent className="profile-menu accent-menu" sideOffset={6}>
+          <div className="profile-who">
+            <span className="profile-who-name">{t.look.colourTheme}</span>
+            <span className="profile-who-role ais-type-meta">{t.look.colourThemeLead}</span>
+          </div>
+          <DropdownMenu.Separator className="profile-rule" />
+          <DropdownMenu.RadioGroup
+            value={accent.user ?? 'school'}
+            onValueChange={(next) => accent.setUserAccent(next === 'school' ? null : (next as Accent))}
+          >
+            <DropdownMenu.RadioItem value="school" className="profile-item accent-item" onSelect={(e) => e.preventDefault()}>
+              <AccentSwatch accent={schoolChoice} />
+              <span className="flex-1">{t.look.followSchool(t.look.accents[schoolChoice])}</span>
+              <DropdownMenu.ItemIndicator>
+                <Check className="size-4" aria-hidden="true" />
+              </DropdownMenu.ItemIndicator>
+            </DropdownMenu.RadioItem>
+            {ACCENTS.map((option) => (
+              <DropdownMenu.RadioItem key={option} value={option} className="profile-item accent-item" onSelect={(e) => e.preventDefault()}>
+                <AccentSwatch accent={option} />
+                <span className="flex-1">{t.look.accents[option]}</span>
+                <DropdownMenu.ItemIndicator>
+                  <Check className="size-4" aria-hidden="true" />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+        </DropdownMenu.SubContent>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Sub>
+  );
 }
 
 export function ProfileMenu() {
@@ -116,6 +229,11 @@ export function ProfileMenu() {
                     {school.slug}
                   </span>
                 </div>
+
+                <DropdownMenu.Separator className="profile-rule" />
+                <ThemeChoices />
+                <AccentChoices />
+                <LanguageChoices />
 
                 {modules ? (
                   <>

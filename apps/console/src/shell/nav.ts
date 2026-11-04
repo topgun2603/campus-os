@@ -2,7 +2,8 @@ import type { IconName } from './icons.js';
 import type { Tint } from '../ui/tint.js';
 
 /**
- * The nav rail, grouped by pillar.
+ * The console's sections, grouped by pillar: the rail lists the pillars, and
+ * the tabs above the page list the sections of the current one (S4-WEB-55).
  *
  * The design system: "Grouped by pillar; badge counts only for things needing a
  * human." So a badge is not a count of records — it is a count of decisions
@@ -46,8 +47,15 @@ export interface NavItem {
   readonly alsoModule?: string;
 }
 
+/**
+ * One entry on the rail (owner, 2026-11-05, S4-WEB-55). The rail holds pillars
+ * and nothing else; the sections under the current pillar are the tabs above
+ * the page, so the pillar needs an icon and a colour of its own.
+ */
 export interface NavGroup {
   readonly pillar: string;
+  readonly icon: IconName;
+  readonly hue: Tint;
   readonly items: readonly NavItem[];
 }
 
@@ -78,10 +86,14 @@ export function isExactPath(to: string, all: readonly string[] = NAV_PATHS): boo
 export const NAV: readonly NavGroup[] = [
   {
     pillar: 'Today',
+    icon: 'dashboard',
+    hue: 'blue',
     items: [{ label: 'Dashboard', to: '/', module: 'student_records', icon: 'dashboard', hue: 'blue' }],
   },
   {
     pillar: 'People',
+    icon: 'students',
+    hue: 'purple',
     items: [
       /*
        * Admissions before Students, because that is the order a child
@@ -151,6 +163,8 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     pillar: 'Academics',
+    icon: 'academic',
+    hue: 'teal',
     items: [
       { label: 'Attendance', to: '/attendance', module: 'attendance', icon: 'attendance', hue: 'green' },
       /*
@@ -245,6 +259,8 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     pillar: 'Money',
+    icon: 'fees',
+    hue: 'green',
     items: [
       { label: 'Fee structure', to: '/fees', module: 'fee_structure', icon: 'fees', hue: 'green' },
       {
@@ -278,6 +294,8 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     pillar: 'Operations',
+    icon: 'transport',
+    hue: 'amber',
     items: [
       /*
        * Library & inventory (S4-WEB-03): the handoff's /library, with its own
@@ -305,6 +323,8 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     pillar: 'Group',
+    icon: 'benchmark',
+    hue: 'blue',
     items: [
       /*
        * The group / franchise console (S4-GRP-01): campuses compared by
@@ -322,6 +342,8 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     pillar: 'Governance',
+    icon: 'governance',
+    hue: 'purple',
     items: [
       { label: 'Roles & audit', to: '/governance', module: 'roles_audit', icon: 'governance', hue: 'purple' },
       /*
@@ -353,72 +375,103 @@ export const NAV: readonly NavGroup[] = [
     ],
   },
   {
+    /*
+     * The platform operator's own area (S4-PLT-05). Each entry reads its own
+     * /me cell, so partial cells show partial entries and a school user, who
+     * holds none of them, never sees these pillars at all. The API stays the
+     * boundary; this only stops the rail lying. Five pillars rather than one
+     * since S4-WEB-55: thirty sections do not fit in a row of tabs.
+     */
     pillar: 'Platform',
+    icon: 'home',
+    hue: 'blue',
     items: [
-      /*
-       * The platform operator's own area (S4-PLT-05): school support. Each
-       * entry reads its own /me cell, so partial cells show partial entries
-       * and a school user, who holds none of them, never sees the pillar at
-       * all. The API stays the boundary; this only stops the rail lying.
-       */
       /* The platform home (S4-PLT-13): what needs the operator, first. */
       { label: 'Home', to: '/platform/home', module: 'platform_tenants', icon: 'home', hue: 'blue' },
-      { label: 'Schools', to: '/platform/tenants', module: 'platform_tenants', icon: 'school', hue: 'blue' },
-      /* Plans on a page of their own (owner, 2026-11-01): the schools list grows, and the plans should not sit under it. */
-      /* Invoices, payments, overdue schools and GST (S4-PLT-21). */
-      { label: 'Billing', to: '/platform/billing', module: 'platform_tenants', icon: 'billing', hue: 'green' },
-      { label: 'Plans', to: '/platform/plans', module: 'platform_tenants', icon: 'plans', hue: 'purple' },
-      /* The Claude add-on switch per school (S4-WEB-12), on its own platform_ai_addon cell. */
-      { label: 'Claude add-on switch', to: '/platform/claude-addon', module: 'platform_ai_addon', icon: 'sparkle', hue: 'purple' },
-      /* Claude usage and insights across the schools (owner, 2026-11-01). */
-      { label: 'Claude usage', to: '/platform/claude-usage', module: 'platform_ai_addon', icon: 'usage', hue: 'purple' },
-      /* The support desk and adoption health (S4-PLT-02), each on its own cell. */
-      { label: 'Support desk', to: '/platform/support', module: 'platform_support', icon: 'support', hue: 'teal' },
+      /* Which school holds this phone or email, with a reason, audited (S4-PLT-31). */
+      { label: 'Find a person', to: '/platform/find', module: 'platform_tenants', icon: 'findPerson', hue: 'purple' },
+      /* Tell every school at once: a banner on their console (S4-PLT-17). */
+      { label: 'Announcements', to: '/platform/announcements', module: 'platform_tenants', icon: 'megaphone', hue: 'amber' },
       /* Everything the platform did, by whom and why (S4-PLT-14). */
       { label: 'Audit trail', to: '/platform/audit', module: 'platform_tenants', icon: 'trail', hue: 'teal' },
       /* Who works on the platform and what each may do (S4-PLT-15). */
       { label: 'Platform team', to: '/platform/team', module: 'platform_tenants', icon: 'team', hue: 'purple' },
-      /* Tell every school at once: a banner on their console (S4-PLT-17). */
-      { label: 'Announcements', to: '/platform/announcements', module: 'platform_tenants', icon: 'megaphone', hue: 'amber' },
-      /* What the deployment is connected to, and how it is doing (S4-PLT-16, S4-PLT-18). */
-      /* A new feature to a few schools first (S4-PLT-19). */
-      { label: 'Feature flags', to: '/platform/flags', module: 'platform_tenants', icon: 'flag', hue: 'purple' },
-      /* Every school's DPDP data requests, overdue first (S4-PLT-20). */
-      { label: 'Data requests', to: '/platform/data-requests', module: 'platform_tenants', icon: 'privacy', hue: 'rose' },
-      { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'connections', hue: 'teal' },
-      { label: 'System health', to: '/platform/system', module: 'platform_tenants', icon: 'pulse', hue: 'green' },
-      { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
-      /* First reply and resolution against targets, and satisfaction (S4-PLT-33). */
-      { label: 'Support response times', to: '/platform/support-times', module: 'platform_tenants', icon: 'stopwatch', hue: 'teal' },
-      /* Overdue platform invoices: reminders, and suspension a person decides (S4-PLT-32). */
-      { label: 'Overdue follow-up', to: '/platform/overdue', module: 'platform_tenants', icon: 'overdue', hue: 'rose' },
-      /* Which school holds this phone or email, with a reason, audited (S4-PLT-31). */
-      { label: 'Find a person', to: '/platform/find', module: 'platform_tenants', icon: 'findPerson', hue: 'purple' },
-      /* Texts and WhatsApp per school against the plan allowance (S4-PLT-30). */
-      { label: 'Message usage', to: '/platform/messages', module: 'platform_tenants', icon: 'message', hue: 'green' },
+    ],
+  },
+  {
+    pillar: 'Schools',
+    icon: 'school',
+    hue: 'teal',
+    items: [
+      { label: 'Schools', to: '/platform/tenants', module: 'platform_tenants', icon: 'school', hue: 'blue' },
+      /* Each new school's setup checklist, and who is stuck (S4-PLT-26). */
+      { label: 'Onboarding', to: '/platform/onboarding', module: 'platform_tenants', icon: 'rocket', hue: 'blue' },
       /* A school's students, staff and parents from its spreadsheets (S4-PLT-29). */
       { label: 'Import centre', to: '/platform/imports', module: 'platform_tenants', icon: 'upload', hue: 'green' },
       /* Every school moving to the next academic year (S4-PLT-28). */
       { label: 'Year rollover', to: '/platform/rollover', module: 'platform_tenants', icon: 'rollover', hue: 'teal' },
+      /* Per board classes, subjects and grading; per state holidays; applied to a school (S4-PLT-38). */
+      { label: 'Board templates', to: '/platform/templates', module: 'platform_tenants', icon: 'layout', hue: 'teal' },
+      { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
+      /* How likely principals and parents are to recommend us, by school and quarter (S4-PLT-41). */
+      { label: 'NPS', to: '/platform/nps', module: 'platform_tenants', icon: 'gauge', hue: 'purple' },
+    ],
+  },
+  {
+    pillar: 'Revenue',
+    icon: 'billing',
+    hue: 'green',
+    items: [
+      /* Invoices, payments, overdue schools and GST (S4-PLT-21). */
+      { label: 'Billing', to: '/platform/billing', module: 'platform_tenants', icon: 'billing', hue: 'green' },
+      { label: 'Plans', to: '/platform/plans', module: 'platform_tenants', icon: 'plans', hue: 'purple' },
       /* Renewals and trial ends, with ARR, risk and outreach (S4-PLT-27). */
       { label: 'Renewals', to: '/platform/renewals', module: 'platform_tenants', icon: 'renew', hue: 'amber' },
+      /* Overdue platform invoices: reminders, and suspension a person decides (S4-PLT-32). */
+      { label: 'Overdue follow-up', to: '/platform/overdue', module: 'platform_tenants', icon: 'overdue', hue: 'rose' },
       /* Leads from enquiry to demo, trial and won, with the next step and its owner (S4-PLT-37). */
       { label: 'Sales pipeline', to: '/platform/sales', module: 'platform_tenants', icon: 'funnel', hue: 'purple' },
       /* Products, modules and students priced for a principal, numbered and printed (S4-PLT-36). */
       { label: 'Quotes', to: '/platform/quotes', module: 'platform_tenants', icon: 'quote', hue: 'green' },
-      /* Per board classes, subjects and grading; per state holidays; applied to a school (S4-PLT-38). */
-      { label: 'Board templates', to: '/platform/templates', module: 'platform_tenants', icon: 'layout', hue: 'teal' },
-      /* How likely principals and parents are to recommend us, by school and quarter (S4-PLT-41). */
-      { label: 'NPS', to: '/platform/nps', module: 'platform_tenants', icon: 'gauge', hue: 'purple' },
-      /* Each new school's setup checklist, and who is stuck (S4-PLT-26). */
-      { label: 'Onboarding', to: '/platform/onboarding', module: 'platform_tenants', icon: 'rocket', hue: 'blue' },
+      /* Texts and WhatsApp per school against the plan allowance (S4-PLT-30). */
+      { label: 'Message usage', to: '/platform/messages', module: 'platform_tenants', icon: 'message', hue: 'green' },
+    ],
+  },
+  {
+    pillar: 'Support',
+    icon: 'support',
+    hue: 'rose',
+    items: [
+      /* The support desk and adoption health (S4-PLT-02), each on its own cell. */
+      { label: 'Support desk', to: '/platform/support', module: 'platform_support', icon: 'support', hue: 'teal' },
+      /* First reply and resolution against targets, and satisfaction (S4-PLT-33). */
+      { label: 'Support response times', to: '/platform/support-times', module: 'platform_tenants', icon: 'stopwatch', hue: 'teal' },
+      /* Every school's DPDP data requests, overdue first (S4-PLT-20). */
+      { label: 'Data requests', to: '/platform/data-requests', module: 'platform_tenants', icon: 'privacy', hue: 'rose' },
+    ],
+  },
+  {
+    pillar: 'System',
+    icon: 'pulse',
+    hue: 'purple',
+    items: [
+      { label: 'System health', to: '/platform/system', module: 'platform_tenants', icon: 'pulse', hue: 'green' },
+      { label: 'Integrations', to: '/platform/integrations', module: 'platform_tenants', icon: 'connections', hue: 'teal' },
+      /* A new feature to a few schools first (S4-PLT-19). */
+      { label: 'Feature flags', to: '/platform/flags', module: 'platform_tenants', icon: 'flag', hue: 'purple' },
       /* Which builds phones are on, and the minimum that forces an update (S4-PLT-25). */
       { label: 'App versions', to: '/platform/apps', module: 'platform_tenants', icon: 'phone', hue: 'blue' },
+      /* The Claude add-on switch per school (S4-WEB-12), on its own platform_ai_addon cell. */
+      { label: 'Claude add-on switch', to: '/platform/claude-addon', module: 'platform_ai_addon', icon: 'sparkle', hue: 'purple' },
+      /* Claude usage and insights across the schools (owner, 2026-11-01). */
+      { label: 'Claude usage', to: '/platform/claude-usage', module: 'platform_ai_addon', icon: 'usage', hue: 'purple' },
     ],
   },
   {
     /* The marketplace's sellers and what they and buyers pay (S4-PLT-51, ADR-0032). */
     pillar: 'Marketplace',
+    icon: 'commission',
+    hue: 'amber',
     items: [
       { label: 'Sellers and pricing', to: '/platform/sellers', module: 'marketplace_vendors', icon: 'commission', hue: 'teal' },
       /* KYC and bank changes waiting for a person (S4-MKT-04). */
@@ -433,6 +486,8 @@ export const NAV: readonly NavGroup[] = [
      * support role's, so each sees only their own pillar.
      */
     pillar: 'Learn marketplace',
+    icon: 'learning',
+    hue: 'rose',
     items: [
       { label: 'Course reviews', to: '/platform/reviews', module: 'network_review', icon: 'review', hue: 'green' },
       /* Shorts creators send for the feed (S4-WEB-21), on the market_moderation cell. */
@@ -458,6 +513,22 @@ export const NAV: readonly NavGroup[] = [
     ],
   },
 ];
+
+/**
+ * The pillars and sections these modules open; a pillar left with nothing is
+ * gone. Null means nobody has said - a test rendering the shell alone, or a build
+ * before /v1/me/context existed - and then everything shows: the absence of an
+ * answer is not the answer "nothing", and treating it as one would empty the
+ * rail on the first request that failed.
+ */
+export function reachableNav(modules: ReadonlySet<string> | null): NavGroup[] {
+  return NAV.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) => !modules || modules.has(item.module) || (item.alsoModule !== undefined && modules.has(item.alsoModule)),
+    ),
+  })).filter((group) => group.items.length > 0);
+}
 
 /** Every destination in the rail, which is what `isExactPath` reads. */
 export const NAV_PATHS: readonly string[] = NAV.flatMap((g) => g.items.map((i) => i.to));
