@@ -6437,6 +6437,15 @@
       "notes": "Five checks had been failing on main while screens landed without the whole suite run: a font size off the type scale on the error screen, a bare anchor on the sales pipeline, a token nobody declares on the products panel, two rail entries borrowing another section's icon, and a rail count not moved on. Each is fixed where it is, and the one anchor that has to stay, the error screen's, sits below the router and is named in the check."
     },
     {
+      "id": "S4-WEB-54",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "A day typed into the timetable creator is the day that saves",
+      "deps": [],
+      "notes": "The owner entered a day and could not save it. Clearing a number box snapped it to its minimum at once, so typing 45 minutes gave 120 and typing 7 periods gave 14, the day ran past midnight, and the API's refusal named a Period 8 nobody had asked for. Boxes now leave typing alone and correct on leaving. A day past midnight is said on the form. Next and the step tabs used to throw away a day that had not been applied, and now save it, staying put if it is refused; a school's bells are not rewritten by walking past them untouched."
+    },
+    {
       "id": "S4-TRA-11",
       "slice": 4,
       "area": "TRA",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type MutableRefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -30,6 +30,7 @@ import {
   buildDay,
   colourOf,
   dayEnds,
+  endsPastMidnight,
   plan,
   specOf,
   subjectBalance,
@@ -144,6 +145,16 @@ export function CreatorScreen({
   const weekSlots = teachingPerDay * days.length;
   const write = mayWrite && !offline;
   const index = STEPS.indexOf(step);
+  // Leaving the first step saves the day typed there; a day it cannot save keeps you on it.
+  const saveDay = useRef<(() => Promise<boolean>) | null>(null);
+  const [moving, setMoving] = useState(false);
+  const goTo = async (to: Step) => {
+    if (moving) return;
+    setMoving(true);
+    const left = step !== 'day' || !saveDay.current || (await saveDay.current());
+    setMoving(false);
+    if (left) setStep(to);
+  };
 
   return (
     <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="timetable-creator">
@@ -178,7 +189,7 @@ export function CreatorScreen({
                 {c.readOnly}
               </p>
             ) : null}
-            <Stepper step={step} onStep={setStep} t={t} hasProposal={proposal !== null} />
+            <Stepper step={step} onStep={(s) => void goTo(s)} t={t} hasProposal={proposal !== null} />
             <AnimatePresence mode="wait">
               <motion.div
                 key={step}
@@ -194,6 +205,7 @@ export function CreatorScreen({
                     days={days}
                     locale={locale}
                     write={write}
+                    saveOnLeaving={saveDay}
                     onSave={async (rows, dropLessons) => {
                       const day = await source.setDay(scope, rows, dropLessons);
                       setData((d) => (d ? { ...d, day } : d));
@@ -265,7 +277,7 @@ export function CreatorScreen({
               </Button>
               <span className="text-meta text-muted-foreground">{c.stepOf(index + 1, STEPS.length)}</span>
               {index < STEPS.indexOf('generate') ? (
-                <Button onClick={() => setStep(STEPS[index + 1] ?? 'review')} data-action="next">
+                <Button disabled={moving} onClick={() => void goTo(STEPS[index + 1] ?? 'review')} data-action="next">
                   {c.next}
                   <ArrowRight aria-hidden="true" />
                 </Button>
@@ -334,12 +346,57 @@ function useSave(t: Strings) {
     try {
       await work();
       setState('saved');
+      return true;
     } catch (e) {
       setError(failureText(t, e, t.timetableCreator.failed));
       setState('idle');
+      return false;
     }
   };
-  return { state, error, run, reset: () => setState('idle') };
+  const reset = () => {
+    setState('idle');
+    setError('');
+  };
+  return { state, error, run, reset };
+}
+
+/**
+ * A number box a person can type in. Clearing it, or the 4 on the way to 45, is
+ * left alone: the day changes only on a number in range, and the box is put
+ * right when they leave it.
+ */
+function NumberBox({
+  value,
+  min,
+  max,
+  onValue,
+  ...rest
+}: Omit<ComponentProps<typeof Input>, 'value' | 'min' | 'max' | 'type' | 'onChange' | 'onBlur'> & {
+  value: number;
+  min: number;
+  max: number;
+  onValue: (n: number) => void;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <Input
+      {...rest}
+      type="number"
+      min={min}
+      max={max}
+      value={text ?? String(value)}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setText(raw);
+        const n = Math.round(Number(raw));
+        if (raw.trim() !== '' && n >= min && n <= max) onValue(n);
+      }}
+      onBlur={() => {
+        if (text !== null && text.trim() !== '') onValue(clamp(text, min, max));
+        setText(null);
+      }}
+    />
+  );
 }
 
 // ------------------------------------------------------------ step 1: the day
@@ -350,6 +407,7 @@ function DayStep({
   days,
   locale,
   write,
+  saveOnLeaving,
   onSave,
 }: {
   t: Strings;
@@ -357,6 +415,7 @@ function DayStep({
   days: number[];
   locale: string;
   write: boolean;
+  saveOnLeaving: MutableRefObject<(() => Promise<boolean>) | null>;
   onSave: (rows: DayRow[], dropLessons?: boolean) => Promise<void>;
 }) {
   const c = t.timetableCreator;
@@ -365,17 +424,28 @@ function DayStep({
   const save = useSave(t);
   // How many lessons sit in periods this day would drop, once the API has said so.
   const [inTheWay, setInTheWay] = useState(0);
+  // A campus with no day yet has only this form's suggestion, and moving on accepts it.
+  const unsaved = useRef(periods.length === 0);
+  const tooLong = endsPastMidnight(spec);
   const apply = (dropLessons: boolean) =>
     save.run(async () => {
       setInTheWay(0);
       try {
         await onSave(rows, dropLessons);
+        unsaved.current = false;
       } catch (error) {
         if (error instanceof DayRefused && error.status === 409 && error.lessons > 0) setInTheWay(error.lessons);
         throw error;
       }
     });
+  useEffect(() => {
+    saveOnLeaving.current = async () => {
+      if (!write || !unsaved.current) return true;
+      return tooLong ? false : apply(false);
+    };
+  });
   const change = (next: Partial<DaySpec>) => {
+    unsaved.current = true;
     setSpec((s) => ({ ...s, ...next }));
     setInTheWay(0);
     save.reset();
@@ -394,10 +464,10 @@ function DayStep({
             <Input type="time" value={spec.start} onChange={(e) => change({ start: e.target.value || spec.start })} data-field="start" />
           </Field>
           <Field label={c.periods}>
-            <Input type="number" min={1} max={14} value={spec.periods} onChange={(e) => change({ periods: clamp(e.target.value, 1, 14) })} data-field="periods" />
+            <NumberBox min={1} max={14} value={spec.periods} onValue={(periods) => change({ periods })} data-field="periods" />
           </Field>
           <Field label={c.periodMinutes}>
-            <Input type="number" min={10} max={120} step={5} value={spec.periodMinutes} onChange={(e) => change({ periodMinutes: clamp(e.target.value, 10, 120) })} data-field="period-minutes" />
+            <NumberBox min={10} max={120} step={5} value={spec.periodMinutes} onValue={(periodMinutes) => change({ periodMinutes })} data-field="period-minutes" />
           </Field>
         </div>
 
@@ -420,10 +490,10 @@ function DayStep({
                 <Input value={b.name} onChange={(e) => change({ breaks: spec.breaks.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
               </Field>
               <Field label={c.breakAfter}>
-                <Input type="number" min={1} max={Math.max(1, spec.periods - 1)} value={b.after} onChange={(e) => change({ breaks: spec.breaks.map((x, j) => (j === i ? { ...x, after: clamp(e.target.value, 1, spec.periods - 1) } : x)) })} />
+                <NumberBox min={1} max={Math.max(1, spec.periods - 1)} value={b.after} onValue={(after) => change({ breaks: spec.breaks.map((x, j) => (j === i ? { ...x, after } : x)) })} />
               </Field>
               <Field label={c.breakMinutes}>
-                <Input type="number" min={5} max={120} step={5} value={b.minutes} onChange={(e) => change({ breaks: spec.breaks.map((x, j) => (j === i ? { ...x, minutes: clamp(e.target.value, 5, 120) } : x)) })} />
+                <NumberBox min={5} max={120} step={5} value={b.minutes} onValue={(minutes) => change({ breaks: spec.breaks.map((x, j) => (j === i ? { ...x, minutes } : x)) })} />
               </Field>
               <Button size="icon" variant="ghost" aria-label={c.removeBreak} onClick={() => change({ breaks: spec.breaks.filter((_, j) => j !== i) })}>
                 <Trash2 aria-hidden="true" />
@@ -436,10 +506,11 @@ function DayStep({
           {c.workingDays(days.map((d) => dayName(d, locale)).join(', '))}
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <Button disabled={!write || save.state === 'saving'} onClick={() => void apply(false)} data-action="apply-day">
+          <Button disabled={!write || tooLong || save.state === 'saving'} onClick={() => void apply(false)} data-action="apply-day">
             {save.state === 'saving' ? c.saving : c.applyDay}
           </Button>
           {save.state === 'saved' ? <Badge tone="paid">{c.dayApplied}</Badge> : null}
+          {tooLong ? <span className="text-meta text-destructive" data-part="day-too-long">{c.dayTooLong}</span> : null}
           {save.error ? <span className="text-meta text-destructive" data-part="day-error">{save.error}</span> : null}
         </div>
         {inTheWay > 0 ? (
@@ -491,7 +562,7 @@ function DayStep({
 }
 
 const minutesOf = (r: DayRow) =>
-  Number(r.endsAt.slice(0, 2)) * 60 + Number(r.endsAt.slice(3)) - (Number(r.startsAt.slice(0, 2)) * 60 + Number(r.startsAt.slice(3)));
+  (Number(r.endsAt.slice(0, 2)) * 60 + Number(r.endsAt.slice(3)) - (Number(r.startsAt.slice(0, 2)) * 60 + Number(r.startsAt.slice(3))) + 24 * 60) % (24 * 60);
 const clamp = (raw: string, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(Number(raw) || lo)));
 
 // ------------------------------------------------------ step 2: the curriculum

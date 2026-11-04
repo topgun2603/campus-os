@@ -176,6 +176,84 @@ test('a day the API refuses says so in its own words, and nothing claims to be s
   await m.unmount();
 });
 
+// S4-WEB-54: the owner typed a day and could not save it.
+test('typing a number is not corrected half way: clearing the box and typing 45 gives 45', async () => {
+  const source = fakeSource();
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  const box = m.q('[data-field="period-minutes"]');
+  await type(box, '');
+  assert.equal(box.value, '', 'an empty box stays empty');
+  await type(box, '4');
+  assert.equal(box.value, '4', 'the 4 on the way to 45 stays a 4');
+  await type(box, '45');
+  assert.equal(box.value, '45');
+  await settle();
+  assert.match(m.q('[data-panel="day-preview"] [data-row="teaching"]').textContent, /08:30–09:15/);
+  await m.unmount();
+});
+
+test('a day past midnight is said before saving, and goes nowhere', async () => {
+  const source = fakeSource();
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await type(m.q('[data-field="periods"]'), '14');
+  await type(m.q('[data-field="period-minutes"]'), '120');
+  await settle();
+  assert.match(m.q('[data-part="day-too-long"]').textContent, /past midnight/);
+  assert.equal(m.q('[data-action="apply-day"]').disabled, true);
+  await click(m.q('[data-action="next"]'));
+  await settle();
+  assert.equal(source.calls.setDay.length, 0);
+  assert.ok(m.q('[data-panel="day-form"]'), 'it stays on the day');
+  await m.unmount();
+});
+
+test('next saves a day that was typed, and stays when the API refuses it', async () => {
+  const source = fakeSource();
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await type(m.q('[data-field="periods"]'), '6');
+  await settle();
+  await click(m.q('[data-action="next"]'));
+  await settle();
+  await new Promise((r) => setTimeout(r, 700));
+  await settle();
+  assert.equal(source.calls.setDay.length, 1, 'what was typed was saved');
+  assert.equal(source.calls.setDay[0].filter((r) => r.kind === 'teaching').length, 6);
+  assert.ok(m.q('[data-panel="curriculum"]'));
+  await m.unmount();
+
+  const refused = fakeSource({
+    setDay: async () => {
+      throw new TimetableError(400, 'Period 2 starts before Period 1 ends.');
+    },
+  });
+  const n = await mount(h(CreatorScreen, { source: refused, onBack() {}, onPublished() {} }));
+  await type(n.q('[data-field="periods"]'), '6');
+  await settle();
+  await click(n.q('[data-action="next"]'));
+  await settle();
+  assert.match(n.q('[data-part="day-error"]').textContent, /Period 2 starts before/);
+  assert.ok(n.q('[data-panel="day-form"]'), 'a refused day keeps you on it, with what you typed');
+  assert.equal(n.q('[data-field="periods"]').value, '6');
+  await n.unmount();
+});
+
+test('next on a day nobody touched saves nothing; on a campus with no day it accepts the suggestion', async () => {
+  const source = fakeSource();
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await click(m.q('[data-action="next"]'));
+  await settle();
+  assert.equal(source.calls.setDay.length, 0, 'a school’s own bells are not rewritten by walking past them');
+  await m.unmount();
+
+  const empty = fakeSource({ day: async () => [] });
+  const n = await mount(h(CreatorScreen, { source: empty, onBack() {}, onPublished() {} }));
+  await click(n.q('[data-action="next"]'));
+  await settle();
+  assert.equal(empty.calls.setDay.length, 1);
+  assert.equal(empty.calls.setDay[0].filter((r) => r.kind === 'teaching').length, 8);
+  await n.unmount();
+});
+
 test('the curriculum: a class over its week turns red, and a save sends only what changed', async () => {
   const source = fakeSource();
   const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));

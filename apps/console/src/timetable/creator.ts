@@ -58,6 +58,12 @@ export function buildDay(spec: DaySpec, periodName: (n: number) => string): DayR
   return rows;
 }
 
+/** A bell schedule is one calendar day, so a day that reaches midnight has no times to save. */
+export function endsPastMidnight(spec: DaySpec): boolean {
+  const breaks = spec.breaks.filter((b) => b.after >= 1 && b.after < spec.periods).reduce((n, b) => n + b.minutes, 0);
+  return toMinutes(spec.start) + spec.periods * spec.periodMinutes + breaks >= 24 * 60;
+}
+
 /** The school's current day read back as numbers, so the form opens on what is there. */
 export function specOf(rows: readonly DayRow[], fallback: DaySpec): DaySpec {
   const ordered = [...rows].sort((a, b) => a.startsAt.localeCompare(b.startsAt));

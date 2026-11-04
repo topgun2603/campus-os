@@ -5030,6 +5030,7 @@ export interface Strings {
     dropLessonsAction: (n: number) => string;
     applyDay: string;
     dayApplied: string;
+    dayTooLong: string;
     dayStats: { teaching: string; breaks: string; ends: string; week: string };
     weekSlots: (perDay: number, days: number) => string;
     workingDays: (days: string) => string;
@@ -11058,6 +11059,7 @@ const en: Strings = {
     dropLessonsAction: (n) => `Remove ${n === 1 ? 'the lesson' : `${n} lessons`} and apply this day`,
     applyDay: 'Apply this day',
     dayApplied: 'The day is saved. Lessons stay on their period.',
+    dayTooLong: 'This day runs past midnight. Use fewer periods, shorter periods or an earlier start.',
     dayStats: { teaching: 'Teaching periods', breaks: 'Breaks', ends: 'Day ends', week: 'Periods a week' },
     weekSlots: (perDay, days) => `${perDay} a day × ${days} days`,
     workingDays: (days) => `Working days from the school calendar: ${days}`,
@@ -17131,6 +17133,7 @@ const hi: Strings = {
     dropLessonsAction: (n) => `${n} कक्षाएँ हटाकर यह दिन लागू करें`,
     applyDay: 'यह दिन लागू करें',
     dayApplied: 'दिन सहेजा गया। कक्षाएँ अपने पीरियड पर रहती हैं।',
+    dayTooLong: 'यह दिन आधी रात के बाद तक चलता है। कम पीरियड, छोटे पीरियड या जल्दी शुरुआत रखें।',
     dayStats: { teaching: 'पढ़ाई के पीरियड', breaks: 'ब्रेक', ends: 'दिन समाप्त', week: 'सप्ताह में पीरियड' },
     weekSlots: (perDay, days) => `${perDay} प्रतिदिन × ${days} दिन`,
     workingDays: (days) => `स्कूल कैलेंडर से कार्यदिवस: ${days}`,
