@@ -2,7 +2,8 @@
 
 Date: 2026-10-28 · Status: accepted (schema; checkout is `S4-MKT-03`) ·
 `S4-MKT-01` · supersedes [ADR-0009](0009-one-settlement-leg.md) **for
-marketplace orders only**
+marketplace orders only** · cash and shop collection amended by
+[ADR-0031](0031-local-shops-cash-and-collection.md)
 
 ## Context
 

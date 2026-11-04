@@ -6177,6 +6177,42 @@
         "S4-MKT-03"
       ],
       "notes": "META-91. A Store entry in the parent app, shown only when the school holds the marketplace product, opening the marketplace's school-store mode for the child's campus with the parent already signed in."
+    },
+    {
+      "id": "S4-MKT-07",
+      "slice": 4,
+      "area": "MKT",
+      "days": 4,
+      "title": "Sellers have a place, hours and services: nearby search, cash orders, collecting from the shop with a code",
+      "deps": [
+        "S4-MKT-05",
+        "S4-MKT-06"
+      ],
+      "notes": "META-92, ADR-0031. Migration: vendor location (lat, lng, address, PIN, hours), kind, services rows (delivery, pickup, cod), a shop's offer of a SKU (price and stock of its own), and an order part's fulfilment, pickup code and cash flag. /v1/market reads take near=lat,lng (never stored or logged) and a radius, by haversine (ADR-0019). The shopper buyer: a verified phone with no school. Cash: escrow_state cash, the Rs 50,000 per seller ceiling enforced here, and a commission payable taken from the next online settlement or invoiced. Pick-up: the code releases the hold on an online part. India Post's PIN directory loaded for place search. Audit on every mutation; cross-tenant zero rows. The CA's answer on TCS and TDS for cash (A12) gates real cash orders. Points the storefront off its fixture for these fields."
+    },
+    {
+      "id": "S4-MKT-08",
+      "slice": 4,
+      "area": "MKT",
+      "days": 3,
+      "title": "Xerox jobs reach the shop: file upload, a shop's rate card, the job queue, files deleted after collection",
+      "deps": [
+        "S4-MKT-07"
+      ],
+      "notes": "META-92, ADR-0031. A print job is a service line priced by the server from the shop's rate card (SAC 998912, 18%). The file goes to private object storage, readable only by the job's shop through a short-lived link, virus scanned, deleted within seven days of collection. A buyer's document is theirs: not visible to the platform's operators, not in audit_event beyond its name and page count. Page count checked on the server for PDFs. Failure paths: an unreadable file, a shop that stops printing, a job never collected."
+    },
+    {
+      "id": "S4-PUB-33",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2.5,
+      "title": "A local shop joins and runs from the vendor portal: map pin, hours, offers, print rates and the collection counter",
+      "deps": [
+        "S4-API-48",
+        "S4-MKT-07",
+        "S4-MKT-08"
+      ],
+      "notes": "META-92. The owner connects local shops as sellers. apps/vendor: choosing a kind of shop at sign-up, a pin on a map, opening hours, switching services, adding existing catalogue products with its own price and stock, the print rate card and job queue, and a counter screen where the shop enters the buyer's code to hand over and records cash received. Simple enough for a shop owner on a phone: 360px first. Five states, screenshots."
     }
   ]
 }
