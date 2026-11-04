@@ -21,6 +21,7 @@ import type { Owed } from './owed';
 import { NotificationsService } from '../notifications/notifications.service';
 import { failDonationWithin, receiptDonationWithin, refundDonationWithin } from '../alumni/donation-receipts';
 import { Razorpay, RazorpayError, RazorpayUnavailableError, aggregatorError } from './razorpay';
+import { applyStoreCapture } from '../marketplace/store-capture';
 import type {
   PlatformLeg,
   RazorpayOrder,
@@ -768,6 +769,11 @@ export class PaymentsService {
 
     const found = await this.findByOrder(orderId);
     if (!found) {
+      // A marketplace checkout is not a school's payment, so it is not on that table (0244).
+      const checkout = await this.db.resolveStoreCheckoutByRef(PROVIDER, orderId);
+      if (checkout) {
+        return event.event === 'payment.captured' ? applyStoreCapture(this.db, checkout.tenantId, checkout.id, entity) : 'ignored';
+      }
       /*
        * Not an error, and deliberately not a 4xx to Razorpay.
        *

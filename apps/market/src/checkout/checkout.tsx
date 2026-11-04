@@ -18,7 +18,7 @@ import Image from 'next/image';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Buyer, ParentBuyer, SchoolBuyer, ShopperBuyer } from '../market-api.ts';
 import { useCart } from '../cart-store.tsx';
-import { COD_LIMIT_PAISE, PRINT_ONLINE_ONLY, cashAllowed, formatINR, type CartTotals } from '../cart.ts';
+import { COD_LIMIT_PAISE, PRINT_ONLINE_ONLY, cashAllowed, formatINR, type CartTotals, LIVE_ORDERS } from '../cart.ts';
 import { GSTIN_RE, PHONE_RE, PO_RE, type FieldErrors } from '../checkout.ts';
 import { PIN_RE } from '../delivery.ts';
 import { cn } from '../lib/cn.ts';
@@ -172,7 +172,7 @@ function Fulfilment({ totals }: { totals: CartTotals }) {
               </p>
               <div role="radiogroup" aria-label={`How ${s.sellerName} gets it to you`} className="mt-2.5 grid gap-2 sm:grid-cols-2">
                 <Choice on={!pickup} onClick={() => setMethod(s.sellerSlug, 'delivery')} icon={Truck} title="Deliver it" sub={s.deliveryPaise || pickup ? 'Free over ₹999' : 'Free for this order'} />
-                <Choice on={pickup} onClick={() => setMethod(s.sellerSlug, 'pickup')} icon={Store} title="Collect from the shop" sub="Free. We give you a code to show at the counter." />
+                {LIVE_ORDERS ? null : <Choice on={pickup} onClick={() => setMethod(s.sellerSlug, 'pickup')} icon={Store} title="Collect from the shop" sub="Free. We give you a code to show at the counter." />}
               </div>
             </div>
           );
@@ -203,7 +203,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
     notes: '',
     poNumber: '',
     gstin: school?.school.gstin ?? '',
-    schoolPayment: 'escrow-neft' as 'escrow-online' | 'escrow-neft' | 'cod',
+    schoolPayment: (LIVE_ORDERS ? 'escrow-online' : 'escrow-neft') as 'escrow-online' | 'escrow-neft' | 'cod',
     childId: parent?.children[0]?.id ?? '',
     deliverTo: 'school' as 'school' | 'home',
     address: '',
@@ -295,6 +295,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
       setStep(f['contactName'] || f['contactPhone'] || f['campusId'] || f['address'] || f['pincode'] || f['childId'] ? 0 : f['poNumber'] || f['gstin'] || f['payment'] ? 1 : 2);
       setProblem(f['lines'] ?? 'Some details need another look.');
     } else if (status === 409) setProblem('One item has sold out since you added it. Lower the quantity or remove it, and try again.');
+    else if (status === 409 && typeof data['message'] === 'string') setProblem(data['message']);
     else if (status === 403) setProblem(typeof data['message'] === 'string' ? data['message'] : 'Your account cannot place this order.');
     else setProblem('We could not place the order. Nothing was charged. Try again in a moment.');
   };
@@ -454,11 +455,11 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
               <fieldset>
                 <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em]">How the school pays</legend>
                 <div role="radiogroup" className="grid gap-3">
-                  {quote ? null : (
+                  {quote || LIVE_ORDERS ? null : (
                     <Choice on={payingCash} onClick={() => set('schoolPayment', 'cod')} disabled={!canCash} icon={Banknote} title="Cash on delivery, or at the shop" sub={canCash ? 'Pay the seller in cash when it reaches you. Take a receipt for your books.' : noCashWhy} />
                   )}
-                  <Choice on={schoolPay === 'escrow-neft'} onClick={() => set('schoolPayment', 'escrow-neft')} icon={Landmark} title="NEFT / RTGS against the invoice" sub="We send a proforma with the escrow account’s details. Accounts pays within 7 days; sellers dispatch once it lands." />
-                  <Choice on={schoolPay === 'escrow-online'} onClick={() => set('schoolPayment', 'escrow-online')} icon={CreditCard} title="Net banking now" sub="From the school’s current account. Sellers dispatch today." />
+                  {LIVE_ORDERS ? null : <Choice on={schoolPay === 'escrow-neft'} onClick={() => set('schoolPayment', 'escrow-neft')} icon={Landmark} title="NEFT / RTGS against the invoice" sub="We send a proforma with the escrow account’s details. Accounts pays within 7 days; sellers dispatch once it lands." />}
+                  <Choice on={schoolPay === 'escrow-online'} onClick={() => set('schoolPayment', 'escrow-online')} icon={CreditCard} title="Net banking now" sub={LIVE_ORDERS ? "Net banking, UPI or card. Held until each seller ships." : "From the school’s current account. Sellers dispatch today."} />
                 </div>
               </fieldset>
             </div>
@@ -468,7 +469,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
             <fieldset>
               <legend className="mb-3 text-[15px] font-bold">How do you want to pay?</legend>
               <div role="radiogroup" className="grid gap-3">
-                <Choice on={payingCash} onClick={() => set('parentPayment', 'cod')} disabled={!canCash} icon={Banknote} title={anyPickup && !anyDelivery ? 'Pay at the shop' : anyPickup ? 'Cash on delivery, or at the shop' : 'Cash on delivery'} sub={canCash ? 'Pay in cash or UPI to the seller when you get it. No advance.' : hasPrint ? noCashWhy : `${noCashWhy} Pay online for this order.`} />
+                {LIVE_ORDERS ? null : <Choice on={payingCash} onClick={() => set('parentPayment', 'cod')} disabled={!canCash} icon={Banknote} title={anyPickup && !anyDelivery ? 'Pay at the shop' : anyPickup ? 'Cash on delivery, or at the shop' : 'Cash on delivery'} sub={canCash ? 'Pay in cash or UPI to the seller when you get it. No advance.' : hasPrint ? noCashWhy : `${noCashWhy} Pay online for this order.`} />}
                 <Choice on={parentPay === 'upi'} onClick={() => set('parentPayment', 'upi')} icon={Smartphone} title="UPI" sub="Google Pay, PhonePe, Paytm or any UPI app" />
                 <Choice on={parentPay === 'card'} onClick={() => set('parentPayment', 'card')} icon={CreditCard} title="Debit or credit card" sub="Visa, Mastercard, RuPay" />
                 <Choice on={parentPay === 'netbanking'} onClick={() => set('parentPayment', 'netbanking')} icon={Landmark} title="Net banking" sub="All major Indian banks" />

@@ -105,6 +105,32 @@ the same transaction.
   to the family's statement as a pass-through line; the money still settles to
   the vendor, not the school.
 
+## Addendum, `S4-MKT-06`: a school is a buyer
+
+A school buys for itself, with a PO number and its GSTIN, for delivery to one of its
+campuses. The legs, the hold and the commission are this record's, unchanged; the
+vendor's tax invoice is to the school. Four things are new:
+
+- **One payment over several sellers.** A `store_checkout` is what the buyer placed
+  and pays once, in one Razorpay order with a held transfer per seller. Each seller's
+  part stays a `store_order`, with its own supplier, legs and escrow state, so one
+  seller shipping releases only that seller's money.
+- **Not on the `payment` table.** `payment` is the school's money, and its settlement
+  reconciliation treats every transfer on it as reaching the school. A vendor's money
+  must never appear in a school's books. The webhook finds a checkout by the same
+  order id, under the same signature and the same check of the amount.
+- **Stock is taken when the order is placed, in one transaction with it,** crossing
+  into the platform tenant and back, and returns if the buyer cancels. A wrong amount
+  moves nothing, and money arriving for a cancelled order is flagged to be returned.
+- **A vendor reaches a school through `vendor_buyer_school`** as well as
+  `vendor_school`. A school buying for itself needs no approval to sell to its
+  parents, and the vendor sees the same C6 minimum, only once the order is paid.
+
+Open: unpaid orders hold their stock until cancelled, because nothing expires them
+yet. The quote request is `S4-MKT-12`. Delivery is not priced, so a live order carries
+no delivery line. Razorpay's Route behaviour here is proven only against a stand-in
+until real keys exist.
+
 ## Open, and accepted as for ADR-0015
 
 - **TCS under CGST s.52** is certain here, not merely possible: the platform

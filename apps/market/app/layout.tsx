@@ -25,9 +25,9 @@ export function generateMetadata(): Metadata {
   const name = siteName();
   return {
     metadataBase: siteOrigin(),
-    title: { default: `${name} – School shopping, delivered or from a shop near you`, template: `%s | ${name}` },
+    title: { default: `${name} – School shopping from verified sellers`, template: `%s | ${name}` },
     description:
-      'Uniforms, books, stationery, sports gear and xerox from verified sellers and shops near you. Cash on delivery, or collect from the shop. GST invoices and bulk prices for schools.',
+      'Uniforms, books, stationery and sports gear from verified sellers. GST invoices and bulk prices for schools.',
     applicationName: name,
     openGraph: { type: 'website', siteName: name, locale: 'en_IN' },
     twitter: { card: 'summary_large_image' },
@@ -99,7 +99,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   <div className="max-w-sm">
                     <Logo name={name} onDark />
                     <p className="mt-5 text-[14px] leading-relaxed">
-                      School shopping from verified sellers and shops near you. Pay online and your money is held until it ships, or pay in cash when it reaches you.
+                      {demo ? 'School shopping from verified sellers and shops near you. Pay online and your money is held until it ships, or pay in cash when it reaches you.' : 'School shopping from verified sellers. Pay online and your money is held until the seller ships it.'}
                     </p>
                   </div>
                   <nav aria-label="Shop">
@@ -128,8 +128,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <ul className="space-y-2.5 text-[14px]">
                       <li><a className={footerLink} href="/nearby">Find a shop near you</a></li>
                       <li><a className={footerLink} href="/print">Xerox and print</a></li>
-                      <li>Cash on delivery, or collect from the shop</li>
-                      <li>Free returns on most items within 10 days</li>
+                      {demo ? (
+                        <>
+                          <li>Cash on delivery, or collect from the shop</li>
+                          <li>Free returns on most items within 10 days</li>
+                        </>
+                      ) : (
+                        <li>Held until the seller ships</li>
+                      )}
                     </ul>
                   </nav>
                 </div>

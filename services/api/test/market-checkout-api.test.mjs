@@ -1,0 +1,521 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHmac, randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import pg from 'pg';
+import { migrate } from '@ai-school/migrate';
+
+/**
+ * A school buys for itself (S4-MKT-06). A stand-in for Razorpay runs on a local
+ * port, so the real HTTP calls happen and every leg, hold and signature is
+ * checked. It proves our side of the contract; it is not Razorpay.
+ */
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = join(HERE, '..', '..', '..');
+const MIGRATIONS = join(REPO, 'db', 'migrations');
+const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+const WEBHOOK_SECRET = 'whsec_test';
+const PLATFORM_ACCOUNT = 'acc_PlatformLeg01';
+
+const dbName = `ai_school_mkc_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const ownerUrl = new URL(ADMIN);
+ownerUrl.pathname = `/${dbName}`;
+const appUrl = new URL(ownerUrl.toString());
+appUrl.username = 'ai_school_app';
+appUrl.password = 'ai_school_dev';
+
+const PASSWORD = 'a perfectly ordinary passphrase';
+let GSTIN;
+let WRONG_GSTIN;
+
+let owner;
+let app;
+let base;
+let fake;
+const id = {};
+const token = {};
+const gateway = { orders: [], patches: [], failPatch: false, failOrder: false };
+
+function startFake() {
+  return new Promise((resolve) => {
+    fake = createServer((request, response) => {
+      let raw = '';
+      request.on('data', (c) => (raw += c));
+      request.on('end', () => {
+        const send = (status, body) => {
+          response.writeHead(status, { 'content-type': 'application/json' });
+          response.end(JSON.stringify(body));
+        };
+        const body = raw ? JSON.parse(raw) : null;
+        if (request.method === 'POST' && request.url === '/orders') {
+          if (gateway.failOrder) return send(500, { error: { description: 'down' } });
+          const order = { id: `order_${randomUUID().replaceAll('-', '').slice(0, 14)}`, amount: body.amount, currency: 'INR', status: 'created', transfers: body.transfers };
+          gateway.orders.push(order);
+          return send(200, order);
+        }
+        const listed = /^\/orders\/([^/]+)\/transfers/.exec(request.url);
+        if (request.method === 'GET' && listed) {
+          const order = gateway.orders.find((o) => o.id === listed[1]);
+          return send(200, { items: (order?.transfers ?? []).map((t, i) => ({ id: `trf_${i}_${order.id}`, recipient: t.account, amount: t.amount, on_hold: t.on_hold, notes: t.notes })) });
+        }
+        if (request.method === 'PATCH' && request.url.startsWith('/transfers/')) {
+          if (gateway.failPatch) return send(500, { error: { description: 'down' } });
+          gateway.patches.push({ url: request.url, body });
+          return send(200, { id: request.url.split('/').pop(), on_hold: false });
+        }
+        return send(404, {});
+      });
+    });
+    fake.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${fake.address().port}`));
+  });
+}
+
+async function vendor(name, n, commissionBp) {
+  const pan = `ABCDE${1000 + n}F`;
+  const made = await owner.query(
+    `INSERT INTO vendor (tenant_id, branch_id, display_name, legal_name, categories, gstin, pan, bank_account_holder, bank_ifsc, bank_account_last4,
+                         route_account_id, commission_rate_bp, commission_gst_rate_bp, kyc_entered_by, kyc_entered_by_label)
+     VALUES ($1, $2, $3, $4, '{uniforms}', $5, $6, $4, 'HDFC0001234', '4321', $7, $8, 1800, $9, 'Seller') RETURNING id`,
+    [id.platform, id.platformBranch, name, `${name} Private Limited`, `27${pan}1Z5`, pan, `acc_Vendor${1000 + n}`, commissionBp, randomUUID()],
+  );
+  const vendorId = made.rows[0].id;
+  for (const state of ['submitted', 'under_review', 'approved']) {
+    const by = randomUUID();
+    await owner.query(
+      `UPDATE vendor SET kyc_state = $2, state_changed_by = $3, state_changed_by_label = 'Ops', state_changed_at = now(),
+              approved_by = CASE WHEN $2 = 'approved' THEN $3::uuid END,
+              approved_by_label = CASE WHEN $2 = 'approved' THEN 'Ops' END,
+              approved_at = CASE WHEN $2 = 'approved' THEN now() END
+        WHERE id = $1`,
+      [vendorId, state, by],
+    );
+  }
+  return vendorId;
+}
+
+async function sku(vendorId, code, name, price, stock) {
+  const { rows } = await owner.query(
+    `INSERT INTO vendor_sku (tenant_id, branch_id, vendor_id, sku_code, name, category, hsn, gst_rate_bp, unit_price_paise, stock)
+     VALUES ($1, $2, $3, $4, $5, 'uniforms', '6203', 500, $6, $7) RETURNING id`,
+    [id.platform, id.platformBranch, vendorId, code, name, price, stock],
+  );
+  return rows[0].id;
+}
+
+test.before(async () => {
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE ${dbName}`);
+  await admin.end();
+  await migrate({ databaseUrl: ownerUrl.toString(), dir: MIGRATIONS });
+  owner = new pg.Client({ connectionString: ownerUrl.toString() });
+  await owner.connect();
+
+  // A real check digit, from the database's own function.
+  const digit = (await owner.query("SELECT gstin_check_character('29AAACG1234A1Z0') AS c")).rows[0].c;
+  GSTIN = `29AAACG1234A1Z${digit}`;
+  WRONG_GSTIN = `29AAACG1234A1Z${digit === '0' ? '1' : '0'}`;
+
+  process.env.DATABASE_URL = appUrl.toString();
+  process.env.NODE_ENV = 'test';
+  process.env.AUTHZ_MATRIX = join(REPO, 'authz', 'default-matrix.json');
+  process.env.PLATFORM_PRESET = join(REPO, 'authz', 'platform-preset.json');
+  process.env.MARKET_PLATFORM_ACCOUNT = PLATFORM_ACCOUNT;
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
+  delete process.env.RAZORPAY_WEBHOOK_SECRET;
+
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const { applyPlatformPreset, readPlatformPreset } = await import('../dist/authz/platform-preset.js');
+  const { readMatrix, applyMatrix } = await import('../dist/authz/matrix.js');
+  const auth = new AuthService(new DatabaseService(), new TokensService(), { send: () => Promise.resolve() });
+  const person = async (tenantId, name, email) => {
+    const { rows } = await owner.query("INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, $2, $3, 'active') RETURNING id", [tenantId, name, email]);
+    await auth.setPassword(tenantId, rows[0].id, PASSWORD);
+    return rows[0].id;
+  };
+  const grant = (tenantId, userId, roleId, branchId = null, scope = null) =>
+    owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, $4, $5)', [tenantId, userId, roleId, branchId, scope]);
+  const roleId = async (tenantId, key) => (await owner.query('SELECT id FROM role WHERE tenant_id = $1 AND key = $2', [tenantId, key])).rows[0].id;
+
+  id.platform = (await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")).rows[0].id;
+  id.platformBranch = (await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform') RETURNING id", [id.platform])).rows[0].id;
+  await owner.query('BEGIN');
+  await applyPlatformPreset(owner, id.platform, readPlatformPreset());
+  await owner.query('COMMIT');
+
+  const matrix = readMatrix();
+  for (const [key, slug, name] of [['one', 'mk-one', 'Greenfield Public'], ['two', 'mk-two', 'Sunrise School']]) {
+    id[key] = (await owner.query('INSERT INTO tenant (slug, name) VALUES ($1, $2) RETURNING id', [slug, name])).rows[0].id;
+    id[`${key}Branch`] = (
+      await owner.query("INSERT INTO branch (tenant_id, code, name, address, state_code) VALUES ($1, 'MAIN', 'Main campus', '14, 3rd Cross, Indiranagar, Bengaluru 560038', '29') RETURNING id", [id[key]])
+    ).rows[0].id;
+    for (const role of matrix.roleKeys) await owner.query('INSERT INTO role (tenant_id, key, name, is_system) VALUES ($1, $2, $2, true)', [id[key], role]);
+    await applyMatrix(owner, id[key], matrix);
+    id[`${key}Principal`] = await person(id[key], `Head of ${key}`, `head@${slug}.example`);
+    await grant(id[key], id[`${key}Principal`], await roleId(id[key], 'principal'));
+  }
+  id.noAddress = (await owner.query("INSERT INTO branch (tenant_id, code, name, state_code) VALUES ($1, 'BARE', 'Bare campus', '29') RETURNING id", [id.one])).rows[0].id;
+  id.accounts = await person(id.one, 'Bursar', 'bursar@mk-one.example');
+  await grant(id.one, id.accounts, await roleId(id.one, 'accounts'));
+  id.teacher = await person(id.one, 'Teacher', 'teacher@mk-one.example');
+  await grant(id.one, id.teacher, await roleId(id.one, 'class_teacher'), id.oneBranch);
+  id.parent = await person(id.one, 'Parent', 'parent@mk-one.example');
+  await grant(id.one, id.parent, await roleId(id.one, 'parent'), id.oneBranch, { own_children: true });
+
+  id.threadline = await vendor('Threadline', 1, 700);
+  id.sarvodaya = await vendor('Sarvodaya', 2, 0);
+  id.sellerUser = await person(id.platform, 'Threadline sales', 'sales@threadline.example');
+  await grant(id.platform, id.sellerUser, await roleId(id.platform, 'vendor'));
+  await owner.query("INSERT INTO vendor_user (tenant_id, branch_id, vendor_id, user_id, linked_by_label) VALUES ($1, $2, $3, $4, 'Ops')", [id.platform, id.platformBranch, id.threadline, id.sellerUser]);
+
+  id.blazer = await sku(id.threadline, 'BLZ', 'Blazer', 100000, 50);
+  await owner.query('INSERT INTO vendor_sku_price_tier (tenant_id, branch_id, sku_id, vendor_id, min_quantity, unit_price_paise) VALUES ($1, $2, $3, $4, 10, 90000)', [id.platform, id.platformBranch, id.blazer, id.threadline]);
+  id.book = await sku(id.sarvodaya, 'BOOK', 'Workbook', 20000, 100);
+  id.last = await sku(id.sarvodaya, 'LAST', 'Last one', 5000, 1);
+  id.few = await sku(id.sarvodaya, 'FEW', 'Few left', 5000, 2);
+
+  const { createApp } = await import('../dist/app.factory.js');
+  app = await createApp();
+  await app.listen(0, '127.0.0.1');
+  base = await app.getUrl();
+
+  for (const [who, slug, email] of [
+    ['principal', 'mk-one', 'head@mk-one.example'],
+    ['other', 'mk-two', 'head@mk-two.example'],
+    ['accounts', 'mk-one', 'bursar@mk-one.example'],
+    ['teacher', 'mk-one', 'teacher@mk-one.example'],
+    ['parent', 'mk-one', 'parent@mk-one.example'],
+    ['seller', 'platform', 'sales@threadline.example'],
+  ]) {
+    const r = await fetch(`${base}/v1/auth/password`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tenantSlug: slug, email, password: PASSWORD }) });
+    const text = await r.text();
+    assert.equal(r.status, 200, text);
+    token[who] = JSON.parse(text).accessToken;
+  }
+});
+
+test.after(async () => {
+  await app?.close();
+  fake?.close();
+  await owner?.end();
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+  await admin.end();
+});
+
+async function call(who, method, path, body) {
+  const r = await fetch(`${base}/v1/${path}`, {
+    method,
+    headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(who ? { authorization: `Bearer ${token[who]}` } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const text = await r.text();
+  let parsed = null;
+  try {
+    parsed = text ? JSON.parse(text) : null;
+  } catch {
+    parsed = text;
+  }
+  return { status: r.status, body: parsed, text };
+}
+
+const line = (skuId, qty, name = 'item') => ({ slug: `${name}-${skuId}`, variantId: skuId, qty });
+const order = (lines, over = {}) => ({
+  campusId: id.oneBranch,
+  contactName: 'R Menon',
+  contactPhone: '9845012345',
+  poNumber: 'PO-2026-001',
+  gstin: GSTIN,
+  idempotencyKey: `key-${randomUUID()}`,
+  lines,
+  ...over,
+});
+const stockOf = async (skuId) => (await owner.query('SELECT stock FROM vendor_sku WHERE id = $1', [skuId])).rows[0].stock;
+const count = async (sql, params = []) => Number((await owner.query(sql, params)).rows[0].count);
+
+const signed = async (event) => {
+  const raw = JSON.stringify(event);
+  const r = await fetch(`${base}/v1/public/payments/razorpay/webhook`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-razorpay-signature': createHmac('sha256', WEBHOOK_SECRET).update(raw).digest('hex') },
+    body: raw,
+  });
+  return r.status;
+};
+const captured = (orderId, amount) => ({
+  event: 'payment.captured',
+  payload: { payment: { entity: { id: `pay_${randomUUID().slice(0, 8)}`, order_id: orderId, amount, currency: 'INR', method: 'upi', status: 'captured' } } },
+});
+
+function useGateway(url) {
+  process.env.RAZORPAY_KEY_ID = 'rzp_test_key';
+  process.env.RAZORPAY_KEY_SECRET = 'secret';
+  process.env.RAZORPAY_WEBHOOK_SECRET = WEBHOOK_SECRET;
+  process.env.RAZORPAY_BASE_URL = url;
+}
+
+test('an order is priced here, split per seller, and its stock is taken', async () => {
+  const before = await stockOf(id.blazer);
+  const r = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 2), line(id.book, 3)]));
+  assert.equal(r.status, 201, r.text);
+  assert.equal(r.body.parts.length, 2);
+  assert.equal(r.body.status, 'pending_payment');
+  assert.equal(r.body.poNumber, 'PO-2026-001');
+  assert.equal(r.body.shipTo.pincode, '560038');
+  assert.equal(r.body.shipTo.address.includes('560038'), false, 'the PIN is not printed twice');
+  // 2 x 1000 + 3 x 200 = 2600, with 5% GST = 2730.
+  assert.equal(r.body.taxablePaise, 260000);
+  assert.equal(r.body.totalPaise, 273000);
+  assert.equal(await stockOf(id.blazer), before - 2);
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'store_checkout.placed' AND entity_id = $1", [r.body.id]), 1);
+  assert.ok((await count("SELECT count(*) FROM audit_event WHERE action = 'vendor_sku.stock_sold' AND tenant_id = $1", [id.platform])) >= 2);
+});
+
+test('the page cannot name a price, and a bulk tier applies from the server', async () => {
+  const r = await call('principal', 'POST', 'market/orders', order([{ ...line(id.blazer, 10), unitPricePaise: 1, pricePaise: 1 }]));
+  assert.equal(r.status, 201, r.text);
+  assert.equal(r.body.parts[0].lines[0].unitPricePaise, 90000);
+  assert.equal(r.body.taxablePaise, 900000);
+});
+
+test('the same key is the first order, and takes no more stock', async () => {
+  const body = order([line(id.book, 1)]);
+  const first = await call('principal', 'POST', 'market/orders', body);
+  const stock = await stockOf(id.book);
+  const again = await call('principal', 'POST', 'market/orders', body);
+  assert.equal(again.body.id, first.body.id);
+  assert.equal(await stockOf(id.book), stock);
+});
+
+test('two buyers cannot both have the last one', async () => {
+  const [a, b] = await Promise.all([
+    call('principal', 'POST', 'market/orders', order([line(id.last, 1)])),
+    call('other', 'POST', 'market/orders', order([line(id.last, 1)], { campusId: id.twoBranch })),
+  ]);
+  assert.deepEqual([a.status, b.status].sort(), [201, 409]);
+  assert.equal(await stockOf(id.last), 0);
+});
+
+test('a basket that cannot be filled takes nothing at all', async () => {
+  const blazers = await stockOf(id.blazer);
+  const few = await stockOf(id.few);
+  const r = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1), line(id.few, few + 1)]));
+  assert.equal(r.status, 409, r.text);
+  assert.equal(await stockOf(id.blazer), blazers);
+  assert.equal(await stockOf(id.few), few);
+});
+
+test('what is refused names its field', async () => {
+  const cases = [
+    [{ poNumber: 'x' }, 'poNumber'],
+    [{ gstin: WRONG_GSTIN }, 'gstin'],
+    [{ contactPhone: '123' }, 'contactPhone'],
+    [{ contactName: '' }, 'contactName'],
+    [{ campusId: id.noAddress }, 'campusId'],
+    [{ campusId: id.twoBranch }, 'campusId'],
+    [{ lines: [] }, 'lines'],
+    [{ payment: 'cod' }, 'payment'],
+    [{ payment: 'escrow-neft' }, 'payment'],
+    [{ methods: { someone: 'pickup' } }, 'lines'],
+    [{ lines: [{ ...line(id.book, 1), print: { pages: 3 } }] }, 'lines'],
+    [{ lines: [line(id.book, 0)] }, 'lines'],
+    [{ lines: [line(id.book, 1), line(id.book, 1)] }, 'lines'],
+  ];
+  for (const [over, name] of cases) {
+    const r = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)], over));
+    assert.equal(r.status, 422, `${name}: ${r.text}`);
+    assert.equal(r.body.field, name);
+  }
+});
+
+test('who may: a cell, not a role name', async () => {
+  const body = () => order([line(id.book, 1)]);
+  assert.equal((await call('teacher', 'POST', 'market/orders', body())).status, 403);
+  assert.equal((await call('parent', 'POST', 'market/orders', body())).status, 403);
+  assert.equal((await call('accounts', 'POST', 'market/orders', body())).status, 403);
+  assert.equal((await call('accounts', 'GET', 'market/me/orders')).status, 200);
+  assert.equal((await call('teacher', 'GET', 'market/me/orders')).status, 403);
+  assert.equal((await call(null, 'POST', 'market/orders', body())).status, 401);
+  assert.equal((await call('seller', 'POST', 'market/orders', body())).status, 403);
+});
+
+test('me says what the buyer is and whether they may buy', async () => {
+  const head = await call('principal', 'GET', 'market/me');
+  assert.equal(head.status, 200, head.text);
+  assert.equal(head.body.kind, 'school');
+  assert.equal(head.body.canPurchase, true);
+  assert.equal(head.body.campuses.find((c) => c.id === id.oneBranch).pin, '560038');
+  const bursar = await call('accounts', 'GET', 'market/me');
+  assert.equal(bursar.body.kind, 'school');
+  assert.equal(bursar.body.canPurchase, false);
+  assert.equal((await call('parent', 'GET', 'market/me')).body.kind, 'parent');
+  assert.equal((await call('seller', 'GET', 'market/me')).status, 403);
+});
+
+test('a school on products buys when it holds Marketplace, and not when it holds only the ERP', async () => {
+  const hold = (product, held) =>
+    owner.query(
+      `INSERT INTO tenant_product_change (tenant_id, branch_id, school_id, product_key, held, effective_from, reason, assigned_by, assigned_by_label)
+       VALUES ($1, $2, $3, $4, $5, now() - interval '1 minute', 'A test', $6, 'Ops')`,
+      [id.platform, id.platformBranch, id.two, product, held, randomUUID()],
+    );
+  await hold('school_erp', true);
+  const closed = await call('other', 'GET', 'market/me');
+  assert.equal(closed.body.kind, 'school', 'still the school\u2019s buyer, not a parent');
+  assert.equal(closed.body.canPurchase, false);
+  assert.equal((await call('other', 'POST', 'market/orders', order([line(id.book, 1)], { campusId: id.twoBranch }))).status, 403);
+  await hold('marketplace', true);
+  assert.equal((await call('other', 'GET', 'market/me')).body.canPurchase, true);
+  const placed = await call('other', 'POST', 'market/orders', order([line(id.book, 1)], { campusId: id.twoBranch }));
+  assert.equal(placed.status, 201, placed.text);
+});
+
+test('another school reads zero rows of this one’s orders', async () => {
+  const mine = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  assert.equal((await call('other', 'GET', `market/orders/${mine.body.id}`)).status, 404);
+  const theirs = await call('other', 'GET', 'market/me/orders');
+  assert.equal(theirs.body.items.some((o) => o.id === mine.body.id), false);
+  assert.equal((await call('other', 'POST', `market/orders/${mine.body.id}/cancel`, {})).status, 404);
+  assert.equal((await call('other', 'POST', `market/orders/${mine.body.id}/pay`, {})).status, 404);
+});
+
+test('cancelling an unpaid order puts its stock back', async () => {
+  const before = await stockOf(id.book);
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.book, 4)]));
+  assert.equal(await stockOf(id.book), before - 4);
+  const cancelled = await call('principal', 'POST', `market/orders/${placed.body.id}/cancel`, { reason: 'Wrong PO' });
+  assert.equal(cancelled.status, 200, cancelled.text);
+  assert.equal(cancelled.body.status, 'cancelled');
+  assert.equal(cancelled.body.parts[0].status, 'cancelled');
+  assert.equal(await stockOf(id.book), before);
+  assert.equal((await call('principal', 'POST', `market/orders/${placed.body.id}/cancel`, {})).status, 409);
+  assert.equal((await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {})).status, 409);
+});
+
+test('with no payment keys the order stands, unpaid, and nothing is charged', async () => {
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  const pay = await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {});
+  assert.equal(pay.status, 501, pay.text);
+  assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.status, 'pending_payment');
+});
+
+test('paying: every leg named, held, adding up; only a signed capture of the right amount counts; shipping lifts the hold', async () => {
+  useGateway(await startFake());
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 2), line(id.book, 3)]));
+  const pay = await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {});
+  assert.equal(pay.status, 200, pay.text);
+  assert.equal(pay.body.keyId, 'rzp_test_key');
+  const sent = gateway.orders.at(-1);
+  assert.equal(sent.amount, 273000);
+  // 7% of the blazers' 2000 = 140, plus 18% GST = 165.20 to the platform; the rest to each seller.
+  const blazerPart = placed.body.parts.find((p) => p.totalPaise === 210000);
+  const transfers = Object.fromEntries(sent.transfers.map((t) => [t.account, t]));
+  assert.equal(transfers['acc_Vendor1001'].amount, 210000 - 16520);
+  assert.equal(transfers['acc_Vendor1001'].on_hold, true);
+  assert.equal(transfers['acc_Vendor1002'].amount, 63000);
+  assert.equal(transfers['acc_Vendor1002'].on_hold, true);
+  assert.equal(transfers[PLATFORM_ACCOUNT].amount, 16520);
+  assert.equal(sent.transfers.reduce((sum, t) => sum + t.amount, 0), sent.amount);
+
+  // A double tap: the same order, not a second thing to pay.
+  const again = await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {});
+  assert.equal(again.body.orderId, pay.body.orderId);
+
+  // The seller sees nothing until it is paid.
+  assert.equal((await call('seller', 'GET', `vendor/orders/${blazerPart.id}`)).status, 404);
+
+  // Not a signed webhook: nothing.
+  const forged = await fetch(`${base}/v1/public/payments/razorpay/webhook`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-razorpay-signature': 'nope' },
+    body: JSON.stringify(captured(pay.body.orderId, 273000)),
+  });
+  assert.equal(forged.status, 401);
+  assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.status, 'pending_payment');
+
+  // The wrong amount: nothing, and it says so.
+  assert.equal(await signed(captured(pay.body.orderId, 100)), 200);
+  assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.status, 'pending_payment');
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'store_checkout.amount_mismatch' AND entity_id = $1", [placed.body.id]), 1);
+
+  // The right amount, twice: once.
+  assert.equal(await signed(captured(pay.body.orderId, 273000)), 200);
+  const paid = (await call('principal', 'GET', `market/orders/${placed.body.id}`)).body;
+  assert.equal(paid.status, 'paid');
+  assert.ok(paid.parts.every((p) => p.status === 'paid' && p.escrowState === 'held'));
+  assert.equal(await signed(captured(pay.body.orderId, 273000)), 200);
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'store_checkout.paid' AND entity_id = $1", [placed.body.id]), 1);
+
+  // No payment row: a vendor's money is not in the school's books.
+  assert.equal(await count('SELECT count(*) FROM payment WHERE provider_ref = $1', [pay.body.orderId]), 0);
+
+  // The seller now sees it, without the buyer's account or anything but delivery.
+  const seen = await call('seller', 'GET', `vendor/orders/${blazerPart.id}`);
+  assert.equal(seen.status, 200, seen.text);
+  assert.equal(seen.body.shipTo.name, 'R Menon');
+  assert.equal(seen.text.includes('head@mk-one'), false);
+  // And not the other seller's part.
+  const otherPart = placed.body.parts.find((p) => p.id !== blazerPart.id);
+  assert.equal((await call('seller', 'GET', `vendor/orders/${otherPart.id}`)).status, 404);
+
+  // A paid order cannot be cancelled here.
+  assert.equal((await call('principal', 'POST', `market/orders/${placed.body.id}/cancel`, {})).status, 409);
+
+  assert.equal((await call('seller', 'POST', `vendor/orders/${blazerPart.id}/status`, { to: 'accepted' })).status, 200);
+  assert.equal(gateway.patches.length, 0, 'accepting releases nothing');
+
+  // Shipping while the aggregator is down: shipped, still held, and it says so.
+  gateway.failPatch = true;
+  const shipped = await call('seller', 'POST', `vendor/orders/${blazerPart.id}/status`, { to: 'shipped' });
+  assert.equal(shipped.status, 200, shipped.text);
+  let part = (await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.parts.find((p) => p.id === blazerPart.id);
+  assert.equal(part.status, 'shipped');
+  assert.equal(part.escrowState, 'held');
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'store_order.hold_not_released' AND entity_id = $1", [blazerPart.id]), 1);
+
+  // Delivered tries again, for that seller's transfer only.
+  gateway.failPatch = false;
+  assert.equal((await call('seller', 'POST', `vendor/orders/${blazerPart.id}/status`, { to: 'delivered' })).status, 200);
+  part = (await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.parts.find((p) => p.id === blazerPart.id);
+  assert.equal(part.escrowState, 'released');
+  assert.equal(gateway.patches.length, 1);
+  assert.deepEqual(gateway.patches[0].body, { on_hold: false });
+  const other = (await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.parts.find((p) => p.id === otherPart.id);
+  assert.equal(other.escrowState, 'held');
+});
+
+test('an aggregator that is down opens nothing, and the order can be paid later', async () => {
+  gateway.failOrder = true;
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  const pay = await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {});
+  assert.equal(pay.status, 503, pay.text);
+  gateway.failOrder = false;
+  assert.equal((await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {})).status, 200);
+});
+
+test('money for a cancelled order is not credited, and is flagged to return', async () => {
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.book, 1)]));
+  const pay = await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {});
+  await call('principal', 'POST', `market/orders/${placed.body.id}/cancel`, {});
+  assert.equal(await signed(captured(pay.body.orderId, placed.body.totalPaise)), 200);
+  assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.status, 'cancelled');
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'store_checkout.capture_after_cancel' AND entity_id = $1", [placed.body.id]), 1);
+});
+
+test('a seller with a commission cannot be sold from until the platform account exists', async () => {
+  const saved = process.env.MARKET_PLATFORM_ACCOUNT;
+  delete process.env.MARKET_PLATFORM_ACCOUNT;
+  try {
+    const stock = await stockOf(id.blazer);
+    const r = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)]));
+    assert.equal(r.status, 503, r.text);
+    assert.equal(await stockOf(id.blazer), stock);
+  } finally {
+    process.env.MARKET_PLATFORM_ACCOUNT = saved;
+  }
+});

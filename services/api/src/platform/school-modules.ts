@@ -35,6 +35,7 @@ export const SCHOOL_MODULES = [
   'donations',
   'group_benchmarking',
   'school_store',
+  'marketplace_purchase',
   'support',
   'group_finance',
   'roles_audit',

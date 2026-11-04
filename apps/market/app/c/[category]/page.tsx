@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
   if (!known(category)) return { title: 'Not found' };
   const c = CATEGORY[category];
-  return { title: `${c.label}`, description: `${c.blurb} From verified sellers and shops near you. Cash on delivery, or collect from the shop.`, alternates: { canonical: `/c/${category}` } };
+  return { title: `${c.label}`, description: `${c.blurb} From verified sellers, with a GST invoice.`, alternates: { canonical: `/c/${category}` } };
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {

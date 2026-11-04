@@ -202,6 +202,13 @@ export class DatabaseService implements OnModuleDestroy {
    * same reason: the exceptions are auditable precisely because they are few
    * enough to list.
    */
+  /** The marketplace checkout an aggregator order belongs to (0244), for the webhook. */
+  async resolveStoreCheckoutByRef(provider: string, ref: string): Promise<{ id: string; tenantId: string } | null> {
+    const { rows } = await this.getPool().query<{ id: string; tenant_id: string }>('SELECT id, tenant_id FROM app_resolve_store_checkout($1, $2)', [provider, ref]);
+    const row = rows[0];
+    return row ? { id: row.id, tenantId: row.tenant_id } : null;
+  }
+
   async resolvePaymentByRef(
     provider: string,
     ref: string,

@@ -160,7 +160,7 @@ export const PLUG_IN_MODULES: readonly PlugInModule[] = [
     name: 'Store',
     product: 'marketplace',
     core: true,
-    permissionKeys: ['school_store'],
+    permissionKeys: ['school_store', 'marketplace_purchase'],
     needs: [
       { module: 'accounts', when: 'fees_collected_through_us', why: 'Orders are paid and settled through Accounts.' },
     ],

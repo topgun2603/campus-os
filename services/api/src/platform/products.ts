@@ -47,7 +47,7 @@ export const PRODUCTS = {
   },
   lms: { name: 'LMS', modules: ['smart_lms', 'learning_progress', 'course_purchases'] },
   transport: { name: 'Transport', modules: ['transport'] },
-  marketplace: { name: 'Marketplace', modules: ['school_store'] },
+  marketplace: { name: 'Marketplace', modules: ['school_store', 'marketplace_purchase'] },
   careers: { name: 'Careers', modules: [] },
 } as const satisfies Record<string, { name: string; modules: readonly SchoolModule[] }>;
 

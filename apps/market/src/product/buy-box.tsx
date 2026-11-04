@@ -12,7 +12,7 @@ import { Banknote, Check, FileText, MapPin, Navigation, RotateCcw, ShieldCheck, 
 import { useMemo, useRef, useState } from 'react';
 import type { Product } from '../market-api.ts';
 import type { BuyerKind } from '../auth/session.ts';
-import { COD_LIMIT_PAISE, formatINR, gstLabel, lineMoney, nextTier, sortedTiers, tierSavingPct, withGst } from '../cart.ts';
+import { COD_LIMIT_PAISE, LIVE_ORDERS, formatINR, gstLabel, lineMoney, nextTier, sortedTiers, tierSavingPct, withGst } from '../cart.ts';
 import { useCart } from '../cart-store.tsx';
 import { estimateDelivery, estimateText, PIN_RE } from '../delivery.ts';
 import { directionsUrl, formatKm, hoursText, isOpen, type BuyerLocation } from '../geo.ts';
@@ -146,7 +146,7 @@ export function BuyBox({ product, buyerKind, defaultPin, now, location, initialS
           </div>
           {shops.length > 4 ? <p className="mt-2 text-[12.5px] text-muted-foreground">Nearest shops shown, of {shops.length} that keep it.</p> : null}
         </fieldset>
-      ) : !location ? (
+      ) : !location && !LIVE_ORDERS ? (
         <button type="button" onClick={choose} className="mt-6 flex w-full items-center gap-3 rounded-xl border border-dashed border-input bg-card p-3 text-left hover:border-primary">
           <MapPin className="size-5 flex-none text-primary" aria-hidden="true" />
           <span className="min-w-0 flex-1 text-[13.5px]">

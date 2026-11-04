@@ -220,6 +220,13 @@ export async function placeOrder(body: unknown, session: Session, opts: BffOptio
     const path = input.kind === 'school' && input.asQuote ? WRITE_PATHS.quotes : WRITE_PATHS.orders;
     // Reaches S4-MKT-07's checks: cash limit, stock per seller, a pick-up code.
     const response = await call(path, { method: 'POST', body: input, bearer: session.access }, opts);
+    if (response && (response.status === 422 || response.status === 409 || response.status === 503)) {
+      // The API's own words, on the field they are about: stock gone, a campus with no address.
+      const said = (await response.clone().json().catch(() => ({}))) as { message?: unknown; field?: unknown };
+      const message = typeof said.message === 'string' ? said.message : '';
+      if (message && typeof said.field === 'string') return result(422, { error: 'invalid', fields: { [said.field]: message } });
+      if (message) return result(response.status === 503 ? 503 : 409, { error: response.status === 503 ? 'unreachable' : 'conflict', message });
+    }
     if (!response || !response.ok) return refusal(response);
     try {
       const order = (await response.json()) as Order;
@@ -291,4 +298,32 @@ export async function placeOrder(body: unknown, session: Session, opts: BffOptio
   }
   store.add(token, input.idempotencyKey, order);
   return result(201, { ok: true, id: order.id });
+}
+
+// ------------------------------------------------------- an unpaid order
+
+const ORDER_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Opens the payment. A 501 means this deployment has no payment keys: the page says so, nothing is charged. */
+export async function payOrder(id: string, session: Session, opts: BffOptions = {}): Promise<BffResult> {
+  if (!ORDER_ID_RE.test(id)) return result(404, { error: 'not-found' });
+  if (!session.access) return result(401, { error: 'signed-out' });
+  const response = await call(`/v1/market/orders/${id}/pay`, { method: 'POST', body: {}, bearer: session.access }, opts);
+  if (response?.status === 501) return result(501, { error: 'not-set-up' });
+  if (response?.status === 404) return result(404, { error: 'not-found' });
+  if (!response || !response.ok) return refusal(response);
+  try {
+    return result(200, (await response.json()) as Record<string, unknown>);
+  } catch {
+    return result(502, { error: 'server' });
+  }
+}
+
+export async function cancelOrder(id: string, session: Session, opts: BffOptions = {}): Promise<BffResult> {
+  if (!ORDER_ID_RE.test(id)) return result(404, { error: 'not-found' });
+  if (!session.access) return result(401, { error: 'signed-out' });
+  const response = await call(`/v1/market/orders/${id}/cancel`, { method: 'POST', body: {}, bearer: session.access }, opts);
+  if (response?.status === 404) return result(404, { error: 'not-found' });
+  if (!response || !response.ok) return refusal(response);
+  return result(200, { ok: true });
 }

@@ -188,6 +188,13 @@ export const itemCount = (cart: readonly CartLine[]): number => cart.reduce((n, 
  * otherwise a flat charge, itself a taxable service at 18%. Per seller,
  * because each seller ships their own parcel (ADR-0022: one order per vendor).
  */
+/**
+ * Whether this storefront runs on the live API rather than its fixture. Live
+ * orders have no delivery line yet (the server prices goods and GST only), so
+ * the basket must not show a charge the order will not carry.
+ */
+export const LIVE_ORDERS = process.env['NEXT_PUBLIC_MARKET_LIVE'] === '1';
+
 export const DELIVERY = { freeFromPaise: 99_900, taxablePaise: 12_627, gstRateBp: 1800 } as const;
 
 export interface SellerShare {
@@ -251,7 +258,7 @@ export function cartTotals(cart: readonly CartLine[], methods: Methods = {}): Ca
   }
   const shares = [...bySeller.values()].map((s) => {
     const goods = s.taxablePaise + s.gstPaise;
-    const deliveryPaise = methods[s.sellerSlug] === 'pickup' || goods >= DELIVERY.freeFromPaise ? 0 : withGst(DELIVERY.taxablePaise, DELIVERY.gstRateBp);
+    const deliveryPaise = LIVE_ORDERS || methods[s.sellerSlug] === 'pickup' || goods >= DELIVERY.freeFromPaise ? 0 : withGst(DELIVERY.taxablePaise, DELIVERY.gstRateBp);
     return { ...s, deliveryPaise, totalPaise: goods + deliveryPaise };
   });
   const sum = (f: (s: SellerShare) => number) => shares.reduce((n, s) => n + f(s), 0);

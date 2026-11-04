@@ -349,6 +349,38 @@ export class Razorpay {
   }
 
   /**
+   * An order for a marketplace checkout (ADR-0022): the caller names every leg,
+   * and they must add up to the whole, so nothing can rest with the platform.
+   * Each vendor's leg is on hold until that vendor ships.
+   */
+  async createMarketOrder(input: { amountPaise: number; receipt: string; transfers: RouteTransfer[]; notes?: Record<string, string> }): Promise<RazorpayOrder> {
+    const config = this.must();
+    if (input.transfers.reduce((sum, t) => sum + t.amount, 0) !== input.amountPaise) {
+      throw new Error('A marketplace order\u2019s legs do not add up to its amount.');
+    }
+    return this.call<RazorpayOrder>(config, 'POST', '/orders', {
+      amount: input.amountPaise,
+      currency: 'INR',
+      receipt: input.receipt,
+      transfers: input.transfers,
+      ...(input.notes ? { notes: input.notes } : {}),
+    });
+  }
+
+  /** The Route transfers an order made, once it is paid. */
+  async orderTransfers(orderId: string): Promise<(RazorpayTransfer & { notes?: Record<string, string> })[]> {
+    const config = this.must();
+    const page = await this.call<{ items?: (RazorpayTransfer & { notes?: Record<string, string> })[] }>(config, 'GET', `/orders/${encodeURIComponent(orderId)}/transfers`);
+    return page.items ?? [];
+  }
+
+  /** Lifts the hold on a transfer: the vendor has shipped (ADR-0022). */
+  async releaseTransferHold(transferId: string): Promise<void> {
+    const config = this.must();
+    await this.call(config, 'PATCH', `/transfers/${encodeURIComponent(transferId)}`, { on_hold: false });
+  }
+
+  /**
    * What Razorpay currently believes about a payment.
    *
    * The reconciliation path. A webhook that never arrived - dropped,

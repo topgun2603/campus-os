@@ -33,6 +33,7 @@ import { linesOf, shipTo, withGst } from './orders.shared';
 import { cleanSpecifications, skuDetails, specificationsOf, totalStock } from './sku-detail.shared';
 import type { SkuDetail } from './sku-detail.shared';
 import { schoolNames } from './vendors.service';
+import { CheckoutService } from './checkout.service';
 
 /** The vendor's own people's cell (0155, W since 0185). */
 export const VENDOR_PORTAL_MODULE = 'vendor_portal' satisfies PlatformModule;
@@ -74,6 +75,7 @@ const ORDER_MOVES: Readonly<Record<OrderMove['to'], string>> = {
 export class VendorPortalService {
   constructor(
     private readonly db: DatabaseService,
+    private readonly checkouts: CheckoutService,
     private readonly bankChanges: BankChangesService,
   ) {}
 
@@ -145,6 +147,8 @@ export class VendorPortalService {
         });
       },
     );
+    // After it has committed: an order stays shipped whatever the aggregator says.
+    if (body.to === 'shipped' || body.to === 'delivered') await this.checkouts.releaseHold(found.schoolId, id);
     return this.order(id);
   }
 
@@ -475,8 +479,11 @@ export class VendorPortalService {
       );
       const link = rows[0];
       if (!link) throw new ForbiddenException('This account acts for no vendor.');
+      // Approved to sell to a school's parents, or bought from by the school itself (0244).
       const { rows: approved } = await client.query<{ school_id: string }>(
-        'SELECT school_id FROM vendor_school WHERE vendor_id = $1 ORDER BY created_at, id',
+        `SELECT school_id FROM vendor_school WHERE vendor_id = $1
+         UNION
+         SELECT school_id FROM vendor_buyer_school WHERE vendor_id = $1`,
         [link.vendor_id],
       );
       const names = await schoolNames(client);

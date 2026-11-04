@@ -1,0 +1,694 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  NotImplementedException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { PermissionService } from '../authz/permission.service';
+import { writeAuditEvents, type AuditEvent } from '../database/audit';
+import { DatabaseService } from '../database/database.service';
+import { currentContext } from '../database/tenant-context';
+import { currentRequestId } from '../observability/request-context';
+import { Razorpay, type RouteTransfer } from '../payments/razorpay';
+import { idOfSlug } from './market-shop.service';
+import { withGst } from './orders.shared';
+
+/**
+ * A school buys for itself (S4-MKT-06, addendum to ADR-0022).
+ *
+ * The server prices everything: the page sends what and how many, never a
+ * price. One basket becomes one store_checkout and one store_order per seller,
+ * each with its own supplier and legs, and the stock comes off in the same
+ * transaction, so two buyers cannot have the last one.
+ *
+ * That transaction crosses tenants once each way, as a creator's sign-up does:
+ * it reads and takes the seller's stock in the platform tenant, under that
+ * tenant's policy, and writes the order in the school's. Each tenant's audit is
+ * written while the transaction is in that tenant. If any write fails, none of
+ * it happened.
+ *
+ * Paying: a Razorpay order with a held transfer to each seller and the
+ * commission to the platform. Nothing here decides money has arrived; only a
+ * signed webhook with the right amount does (store-capture.ts). Shipping lifts
+ * that seller's hold (`releaseHold`).
+ */
+export const PURCHASE_MODULE = 'marketplace_purchase';
+
+const MAX_LINES = 60;
+const COMMISSION_GST_ROUNDING = 5000;
+
+export interface SchoolOrderInput {
+  campusId?: string;
+  contactName?: string;
+  contactPhone?: string;
+  poNumber?: string;
+  gstin?: string;
+  notes?: string;
+  idempotencyKey?: string;
+  /** What a shop's collection, cash and NEFT are refused on: they are not here yet (S4-MKT-07). */
+  payment?: string;
+  methods?: Record<string, string>;
+  lines?: { slug?: string; variantId?: string; qty?: number; print?: unknown }[];
+}
+
+interface Caller {
+  tenantId: string;
+  userId: string;
+  label: string;
+}
+
+interface SkuRow {
+  id: string;
+  sku_code: string;
+  name: string;
+  hsn: string;
+  gst_rate_bp: number;
+  unit_price_paise: string;
+  stock: number;
+  vendor_id: string;
+  display_name: string;
+  legal_name: string;
+  gstin: string;
+  state_code: string;
+  route_account_id: string;
+  commission_rate_bp: number;
+  commission_gst_rate_bp: number;
+}
+
+const PHONE = /^(\+91)?[6-9][0-9]{9}$/;
+const PO = /^[A-Za-z0-9][A-Za-z0-9/_.-]{2,39}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The platform's own linked account for commission. Configuration: it is the owner's account. */
+const platformAccount = (): string | null => process.env['MARKET_PLATFORM_ACCOUNT']?.trim() || null;
+
+/** What the money is, per seller's part. ADR-0015's arithmetic, ADR-0022's legs; the database checks every sum. */
+export function legsOf(taxable: number, gst: number, rateBp: number, gstRateBp: number) {
+  const commission = Math.floor((taxable * rateBp) / 10000);
+  const commissionGst = Math.floor((commission * gstRateBp + COMMISSION_GST_ROUNDING) / 10000);
+  return { commission, commissionGst, vendorLeg: taxable + gst - commission - commissionGst };
+}
+
+function caller(): Caller {
+  const context = currentContext();
+  if (!context?.userId || !context.tenantId) throw new UnauthorizedException();
+  return { tenantId: context.tenantId, userId: context.userId, label: context.actorLabel ?? 'A buyer' };
+}
+
+const field = (name: string, message: string) => new UnprocessableEntityException({ statusCode: 422, message, field: name });
+
+@Injectable()
+export class CheckoutService {
+  private readonly logger = new Logger(CheckoutService.name);
+
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly permissions: PermissionService,
+    private readonly razorpay: Razorpay,
+  ) {}
+
+  // -------------------------------------------------------------------- buyer
+
+  /** Who is signed in, as the storefront draws them. */
+  async me() {
+    const me = caller();
+    const platformId = await this.db.platformTenantId();
+    if (me.tenantId === platformId) throw new ForbiddenException('This account does not buy here.');
+    const canPurchase = await this.permissions.isAllowed({ tenantId: me.tenantId, userId: me.userId, module: PURCHASE_MODULE, level: 'W', unscoped: true });
+    const canRead = await this.permissions.isAllowed({ tenantId: me.tenantId, userId: me.userId, module: PURCHASE_MODULE, level: 'R', unscoped: true });
+    return this.db.withTenant(me.tenantId, async (client) => {
+      const { rows: people } = await client.query<{ full_name: string; email: string | null; phone: string | null }>('SELECT full_name, email, phone FROM app_user WHERE id = $1', [me.userId]);
+      const person = people[0];
+      if (!person) throw new UnauthorizedException();
+      const { rows: tenants } = await client.query<{ name: string; slug: string; gstin: string | null; state_code: string | null }>(
+        'SELECT name, slug, gstin, state_code FROM tenant',
+      );
+      const school = tenants[0];
+      if (!school) throw new UnauthorizedException();
+      const { rows: branches } = await client.query<{ id: string; name: string; address: string | null; state_code: string | null }>(
+        "SELECT id, name, address, state_code FROM branch WHERE status = 'active' ORDER BY name, id",
+      );
+      const campuses = branches.map((b) => ({ id: b.id, name: b.name, address: b.address ?? '', city: '', pin: pinIn(b.address), stateCode: b.state_code ?? school.state_code ?? '' }));
+      const { rows: guardian } = await client.query(
+        `SELECT 1 FROM role_grant WHERE user_id = $1 AND (scope -> 'own_children')::boolean IS TRUE
+         UNION ALL SELECT 1 FROM student_guardian WHERE user_id = $1 LIMIT 1`,
+        [me.userId],
+      );
+      // Someone who can buy for the school is its buyer here, even if a child is enrolled too.
+      if (canPurchase || canRead || guardian.length === 0) {
+        const { rows: roles } = await client.query<{ name: string }>(
+          'SELECT r.name FROM role_grant g JOIN role r ON r.id = g.role_id WHERE g.user_id = $1 ORDER BY r.name LIMIT 1',
+          [me.userId],
+        );
+        return {
+          kind: 'school' as const,
+          name: person.full_name,
+          role: roles[0]?.name ?? '',
+          email: person.email ?? '',
+          school: { name: school.name, legalName: school.name, gstin: school.gstin ?? '', stateCode: school.state_code ?? '' },
+          campuses,
+          canPurchase,
+        };
+      }
+      const { rows: children } = await client.query<{ id: string; full_name: string; class_name: string | null; branch_id: string }>(
+        `SELECT s.id, s.full_name, c.name AS class_name, s.branch_id
+           FROM student_guardian sg
+           JOIN student s ON s.id = sg.student_id AND s.tenant_id = sg.tenant_id
+           LEFT JOIN section sec ON sec.id = s.section_id AND sec.tenant_id = s.tenant_id
+           LEFT JOIN class c ON c.id = sec.class_id AND c.tenant_id = sec.tenant_id
+          WHERE sg.user_id = $1 AND s.status IN ('enrolled', 'suspended')
+          ORDER BY s.full_name, s.id`,
+        [me.userId],
+      );
+      return {
+        kind: 'parent' as const,
+        name: person.full_name,
+        phone: person.phone ?? '',
+        school: { name: school.name, slug: school.slug },
+        campuses,
+        children: children.map((c) => ({ id: c.id, name: c.full_name, className: c.class_name ?? '', campusId: c.branch_id })),
+      };
+    });
+  }
+
+  // -------------------------------------------------------------------- place
+
+  async place(input: SchoolOrderInput) {
+    const me = caller();
+    const checked = checkInput(input);
+    const platformId = await this.db.platformTenantId();
+    if (!platformId) throw new ServiceUnavailableException('The marketplace is not set up.');
+
+    const id = await this.db.withTenant(me.tenantId, async (client) => {
+      // A retry after a dropped connection is the first order, never a second.
+      const seen = await client.query<{ id: string }>('SELECT id FROM store_checkout WHERE buyer_user_id = $1 AND idempotency_key = $2', [me.userId, checked.idempotencyKey]);
+      if (seen.rows[0]) return seen.rows[0].id;
+
+      const { rows: campus } = await client.query<{ id: string; name: string; address: string | null; state_code: string | null }>(
+        "SELECT id, name, address, state_code FROM branch WHERE id = $1 AND status = 'active'",
+        [checked.campusId],
+      );
+      const place = campus[0];
+      if (!place) throw field('campusId', 'Choose one of your campuses.');
+      const pincode = pinIn(place.address);
+      if (!place.address || !pincode) throw field('campusId', `${place.name} has no full address with a PIN code. Add it in campus settings first.`);
+      if (!place.state_code) throw field('campusId', `${place.name} has no state on record, so the tax on this order cannot be worked out. Add it in campus settings first.`);
+      const { rows: tenants } = await client.query<{ name: string; gstin_ok: boolean }>('SELECT name, gstin_is_valid($1) AS gstin_ok FROM tenant', [checked.gstin]);
+      const school = tenants[0];
+      if (!school?.gstin_ok) throw field('gstin', 'That is not a valid GSTIN.');
+
+      // ---- the platform's side: the live price, and the stock taken.
+      await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', platformId]);
+      const platformEvents: AuditEvent[] = [];
+      const priced = await this.takeStock(client, checked.lines, platformEvents);
+      for (const vendorId of priced.keys()) {
+        await client.query(
+          `INSERT INTO vendor_buyer_school (tenant_id, vendor_id, school_id) VALUES ($1, $2, $3)
+           ON CONFLICT (vendor_id, school_id) DO NOTHING`,
+          [platformId, vendorId, me.tenantId],
+        );
+      }
+      await writeAuditEvents(client, { tenantId: platformId, userId: me.userId, actorLabel: `${me.label} (${school.name})`, requestId: currentRequestId() }, platformEvents);
+
+      // ---- back in the school's.
+      await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', me.tenantId]);
+      const parts = [...priced.values()];
+      const taxable = parts.reduce((sum, p) => sum + p.taxable, 0);
+      const gst = parts.reduce((sum, p) => sum + p.gst, 0);
+      const { rows: made } = await client.query<{ id: string }>(
+        `INSERT INTO store_checkout (tenant_id, branch_id, buyer_user_id, po_number, buyer_legal_name, buyer_gstin, notes, taxable_paise, gst_paise, total_paise, idempotency_key)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+        [me.tenantId, place.id, me.userId, checked.poNumber, school.name, checked.gstin, checked.notes, taxable, gst, taxable + gst, checked.idempotencyKey],
+      );
+      const checkoutId = (made[0] as { id: string }).id;
+      const events: AuditEvent[] = [];
+      const account = platformAccount();
+      for (const part of parts) {
+        const legs = legsOf(part.taxable, part.gst, part.supplier.commission_rate_bp, part.supplier.commission_gst_rate_bp);
+        if (legs.commission + legs.commissionGst > 0 && !account) {
+          throw new ServiceUnavailableException(`${part.supplier.display_name} cannot be sold from yet: the platform's commission account is not set up.`);
+        }
+        const { rows: order } = await client.query<{ id: string }>(
+          `INSERT INTO store_order
+             (tenant_id, branch_id, buyer_user_id, vendor_id, checkout_id, supplier_legal_name, supplier_gstin, supplier_state_code,
+              place_of_supply_state_code, ship_to_name, ship_to_phone, ship_to_address, ship_to_pincode,
+              taxable_paise, gst_paise, total_paise, commission_rate_bp, commission_gst_rate_bp, commission_paise, commission_gst_paise,
+              vendor_account_ref, platform_account_ref, vendor_leg_paise, idempotency_key)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+           RETURNING id`,
+          [
+            me.tenantId, place.id, me.userId, part.supplier.vendor_id, checkoutId, part.supplier.legal_name, part.supplier.gstin, part.supplier.state_code,
+            place.state_code, checked.contactName, checked.contactPhone, place.address.replace(/[\s,]*[1-9][0-9]{5}\s*$/, ''), pincode,
+            part.taxable, part.gst, part.taxable + part.gst, part.supplier.commission_rate_bp, part.supplier.commission_gst_rate_bp, legs.commission, legs.commissionGst,
+            part.supplier.route_account_id, legs.commission + legs.commissionGst > 0 ? account : null, legs.vendorLeg, `${checkoutId}:${part.supplier.vendor_id}`,
+          ],
+        );
+        const orderId = (order[0] as { id: string }).id;
+        for (const line of part.lines) {
+          await client.query(
+            `INSERT INTO store_order_line (tenant_id, order_id, vendor_id, sku_id, variant_id, variant_label, sku_code, description, hsn, quantity, unit_price_paise, taxable_paise, gst_rate_bp, gst_paise, total_paise)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+            [me.tenantId, orderId, part.supplier.vendor_id, line.skuId, line.variantId, line.variantLabel, line.skuCode, line.description, line.hsn, line.qty, line.unit, line.taxable, line.gstRateBp, line.gst, line.taxable + line.gst],
+          );
+        }
+        events.push({ action: 'store_order.placed', entityType: 'store_order', entityId: orderId, branchId: place.id, summary: `Order to ${part.supplier.display_name}, PO ${checked.poNumber}`, after: { totalPaise: part.taxable + part.gst } });
+      }
+      events.push({ action: 'store_checkout.placed', entityType: 'store_checkout', entityId: checkoutId, branchId: place.id, summary: `PO ${checked.poNumber} placed with ${parts.length} seller${parts.length === 1 ? '' : 's'}`, after: { totalPaise: taxable + gst } });
+      await writeAuditEvents(client, { tenantId: me.tenantId, userId: me.userId, actorLabel: me.label, requestId: currentRequestId() }, events);
+      return checkoutId;
+    });
+    return this.order(id);
+  }
+
+  /**
+   * The live price of every line, and the stock taken. Runs in the platform
+   * tenant. Locks SKUs in id order so two baskets queue rather than deadlock.
+   * A conditional UPDATE is what refuses the last one twice.
+   */
+  private async takeStock(client: PoolClient, lines: CheckedLine[], events: AuditEvent[]) {
+    const skuIds = [...new Set(lines.map((l) => l.skuId))].sort();
+    const { rows } = await client.query<SkuRow>(
+      `SELECT s.id, s.sku_code, s.name, s.hsn, s.gst_rate_bp, s.unit_price_paise, s.stock, s.vendor_id,
+              v.display_name, v.legal_name, v.gstin, v.state_code, v.route_account_id, v.commission_rate_bp, v.commission_gst_rate_bp
+         FROM vendor_sku s JOIN vendor v ON v.id = s.vendor_id
+        WHERE s.id = ANY($1::uuid[]) AND s.state = 'active' AND v.kyc_state = 'approved'
+        ORDER BY s.id FOR UPDATE OF s`,
+      [skuIds],
+    );
+    const skus = new Map(rows.map((r) => [r.id, r]));
+    const parts = new Map<string, { supplier: SkuRow; lines: PricedLine[]; taxable: number; gst: number }>();
+
+    for (const line of lines) {
+      const sku = skus.get(line.skuId);
+      if (!sku) throw new ConflictException({ statusCode: 409, message: 'Something in your basket is no longer on sale.', field: 'lines', slug: line.slug });
+      const { rows: variantCount } = await client.query<{ n: number }>('SELECT count(*)::int AS n FROM vendor_sku_variant WHERE sku_id = $1', [sku.id]);
+      const hasVariants = (variantCount[0]?.n ?? 0) > 0;
+      const namesVariant = line.variantId !== sku.id;
+      if (hasVariants && !namesVariant) throw field('lines', `Choose a size or colour for ${sku.name}.`);
+
+      let base = Number(sku.unit_price_paise);
+      let variantId: string | null = null;
+      let variantLabel: string | null = null;
+      if (namesVariant) {
+        const { rows: variants } = await client.query<{ size: string | null; colour: string | null; unit_price_paise: string | null }>(
+          `UPDATE vendor_sku_variant SET stock = stock - $3 WHERE id = $1 AND sku_id = $2 AND stock >= $3 RETURNING size, colour, unit_price_paise`,
+          [line.variantId, sku.id, line.qty],
+        );
+        const variant = variants[0];
+        if (!variant) throw new ConflictException({ statusCode: 409, message: `Not enough ${sku.name} left in that size or colour.`, field: 'lines', slug: line.slug });
+        if (variant.unit_price_paise !== null) base = Number(variant.unit_price_paise);
+        variantId = line.variantId;
+        variantLabel = [variant.size, variant.colour].filter(Boolean).join(' · ') || null;
+      } else {
+        const { rowCount } = await client.query('UPDATE vendor_sku SET stock = stock - $2 WHERE id = $1 AND stock >= $2', [sku.id, line.qty]);
+        if (!rowCount) throw new ConflictException({ statusCode: 409, message: `Not enough ${sku.name} left.`, field: 'lines', slug: line.slug });
+      }
+
+      const { rows: tiers } = await client.query<{ unit_price_paise: string }>(
+        'SELECT unit_price_paise FROM vendor_sku_price_tier WHERE sku_id = $1 AND min_quantity <= $2 ORDER BY min_quantity DESC LIMIT 1',
+        [sku.id, line.qty],
+      );
+      const unit = tiers[0] ? Math.min(Number(tiers[0].unit_price_paise), base) : base;
+      const taxable = unit * line.qty;
+      const gst = withGst(taxable, sku.gst_rate_bp) - taxable;
+      const part = parts.get(sku.vendor_id) ?? { supplier: sku, lines: [], taxable: 0, gst: 0 };
+      part.lines.push({ skuId: sku.id, variantId, variantLabel, skuCode: sku.sku_code, description: sku.name, hsn: sku.hsn, qty: line.qty, unit, taxable, gstRateBp: sku.gst_rate_bp, gst });
+      part.taxable += taxable;
+      part.gst += gst;
+      parts.set(sku.vendor_id, part);
+      events.push({ action: 'vendor_sku.stock_sold', entityType: 'vendor_sku', entityId: sku.id, summary: `${line.qty} of ${sku.name} sold`, after: { quantity: line.qty, ...(variantId ? { variantId } : {}) } });
+    }
+    return parts;
+  }
+
+  // ---------------------------------------------------------------------- pay
+
+  /**
+   * Opens the aggregator's order for an unpaid checkout, or hands back the one
+   * already open. With no keys on this deployment the answer is a plain 501:
+   * the order stands, unpaid, and nothing was charged.
+   */
+  async pay(id: string) {
+    const me = caller();
+    if (!UUID.test(id)) throw new NotFoundException('No such order.');
+    const opened = await this.db.withTenant(me.tenantId, async (client) => {
+      const { rows } = await client.query<{ status: string; total_paise: string; provider_order_id: string | null; po_number: string | null }>(
+        'SELECT status, total_paise, provider_order_id, po_number FROM store_checkout WHERE id = $1',
+        [id],
+      );
+      const row = rows[0];
+      if (!row) throw new NotFoundException('No such order.');
+      if (row.status !== 'pending_payment') throw new ConflictException(`This order is ${row.status}, so there is nothing to pay.`);
+      const { rows: parts } = await client.query<{ id: string; vendor_account_ref: string; vendor_leg_paise: string; platform_account_ref: string | null; commission_paise: string; commission_gst_paise: string }>(
+        'SELECT id, vendor_account_ref, vendor_leg_paise, platform_account_ref, commission_paise, commission_gst_paise FROM store_order WHERE checkout_id = $1 ORDER BY id',
+        [id],
+      );
+      return { row, parts };
+    });
+    const total = Number(opened.row.total_paise);
+    const keyId = this.razorpay.config()?.keyId;
+    if (opened.row.provider_order_id && keyId) return { orderId: opened.row.provider_order_id, amountPaise: total, currency: 'INR', keyId };
+
+    const transfers = transfersFor(opened.parts);
+    let order: { id: string };
+    try {
+      order = await this.razorpay.createMarketOrder({ amountPaise: total, receipt: id, transfers, notes: { store_checkout_id: id } });
+    } catch (error) {
+      if (error instanceof NotImplementedException) throw error;
+      this.logger.error(`Checkout ${id}: the aggregator would not open an order: ${(error as Error).message}`);
+      throw new ServiceUnavailableException('The payment could not be opened just now. Nothing was charged; try again.');
+    }
+    const orderId = await this.db.mutateAsTenant({ tenantId: me.tenantId, userId: me.userId, actorLabel: me.label }, async (client, audit) => {
+      const { rows } = await client.query<{ provider_order_id: string | null; status: string }>('SELECT provider_order_id, status FROM store_checkout WHERE id = $1 FOR UPDATE', [id]);
+      const row = rows[0];
+      if (row?.status !== 'pending_payment') throw new ConflictException('This order changed while the payment was being opened. Nothing was charged.');
+      // A double tap may have made two; only the first written is ever shown.
+      if (row.provider_order_id) {
+        audit({ action: 'store_checkout.payment_reopened', entityType: 'store_checkout', entityId: id, summary: 'Payment already open', after: { unusedOrderId: order.id } });
+        return row.provider_order_id;
+      }
+      await client.query('UPDATE store_checkout SET provider_order_id = $2 WHERE id = $1', [id, order.id]);
+      audit({ action: 'store_checkout.payment_opened', entityType: 'store_checkout', entityId: id, summary: 'Payment opened', after: { orderId: order.id, transfers: transfers.map((t) => ({ to: t.account, amount: t.amount, onHold: t.on_hold })) } });
+      return order.id;
+    });
+    return { orderId, amountPaise: total, currency: 'INR', keyId: this.razorpay.config()?.keyId ?? '' };
+  }
+
+  // ------------------------------------------------------------------- cancel
+
+  /** An unpaid checkout, called off by the buyer. The stock goes back in the same transaction. */
+  async cancel(id: string, reason: string | undefined) {
+    const me = caller();
+    if (!UUID.test(id)) throw new NotFoundException('No such order.');
+    const platformId = await this.db.platformTenantId();
+    if (!platformId) throw new ServiceUnavailableException('The marketplace is not set up.');
+    const why = reason?.trim().slice(0, 300) || 'Cancelled by the buyer before paying';
+    await this.db.withTenant(me.tenantId, async (client) => {
+      const { rows } = await client.query<{ status: string; branch_id: string }>('SELECT status, branch_id FROM store_checkout WHERE id = $1 FOR UPDATE', [id]);
+      const row = rows[0];
+      if (!row) throw new NotFoundException('No such order.');
+      if (row.status !== 'pending_payment') throw new ConflictException(`This order is ${row.status}, so it cannot be cancelled here.`);
+      await client.query("UPDATE store_checkout SET status = 'cancelled', status_reason = $2 WHERE id = $1", [id, why]);
+      await client.query("UPDATE store_order SET status = 'cancelled', status_reason = $2 WHERE checkout_id = $1", [id, why]);
+      const { rows: lines } = await client.query<{ sku_id: string; variant_id: string | null; quantity: number }>(
+        'SELECT l.sku_id, l.variant_id, l.quantity FROM store_order_line l JOIN store_order o ON o.id = l.order_id WHERE o.checkout_id = $1 ORDER BY l.sku_id',
+        [id],
+      );
+      await writeAuditEvents(client, { tenantId: me.tenantId, userId: me.userId, actorLabel: me.label, requestId: currentRequestId() }, [
+        { action: 'store_checkout.cancelled', entityType: 'store_checkout', entityId: id, branchId: row.branch_id, summary: why },
+      ]);
+
+      await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', platformId]);
+      const events: AuditEvent[] = [];
+      for (const line of lines) {
+        if (line.variant_id) await client.query('UPDATE vendor_sku_variant SET stock = stock + $2 WHERE id = $1', [line.variant_id, line.quantity]);
+        else await client.query('UPDATE vendor_sku SET stock = stock + $2 WHERE id = $1', [line.sku_id, line.quantity]);
+        events.push({ action: 'vendor_sku.stock_returned', entityType: 'vendor_sku', entityId: line.sku_id, summary: `${line.quantity} back in stock from a cancelled order`, after: { quantity: line.quantity } });
+      }
+      await writeAuditEvents(client, { tenantId: platformId, userId: me.userId, actorLabel: me.label, requestId: currentRequestId() }, events);
+      await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', me.tenantId]);
+    });
+    return this.order(id);
+  }
+
+  // ------------------------------------------------------------------ escrow
+
+  /**
+   * A vendor has shipped: lift the hold on their transfer (ADR-0022). The order
+   * stays shipped whatever the aggregator says; if the hold cannot be lifted the
+   * escrow stays `held`, audited, and marking it delivered tries again.
+   */
+  async releaseHold(tenantId: string, orderId: string): Promise<void> {
+    const found = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ provider_order_id: string | null; vendor_account_ref: string; escrow_state: string; status: string }>(
+        `SELECT c.provider_order_id, o.vendor_account_ref, o.escrow_state, o.status
+           FROM store_order o JOIN store_checkout c ON c.id = o.checkout_id
+          WHERE o.id = $1`,
+        [orderId],
+      );
+      return rows[0];
+    });
+    if (!found?.provider_order_id || found.escrow_state !== 'held' || !['shipped', 'delivered'].includes(found.status)) return;
+    const failed = async (why: string) => {
+      this.logger.error(`Order ${orderId}: the hold was not lifted: ${why}`);
+      await this.db.mutateAsTenant({ tenantId, actorLabel: 'Marketplace' }, (_client, audit) => {
+        audit({ action: 'store_order.hold_not_released', entityType: 'store_order', entityId: orderId, summary: 'The seller’s share is still held at the aggregator. Marking it delivered tries again.', after: { why } });
+        return Promise.resolve();
+      });
+    };
+    let transferId: string;
+    try {
+      const transfers = await this.razorpay.orderTransfers(found.provider_order_id);
+      const transfer = transfers.find((t) => t.notes?.['store_order_id'] === orderId && t.recipient === found.vendor_account_ref);
+      if (!transfer) return await failed('The aggregator names no transfer for this order.');
+      transferId = transfer.id;
+      await this.razorpay.releaseTransferHold(transferId);
+    } catch (error) {
+      return await failed((error as Error).message);
+    }
+    await this.db.mutateAsTenant({ tenantId, actorLabel: 'Marketplace' }, async (client, audit) => {
+      await client.query("UPDATE store_order SET escrow_state = 'released', vendor_transfer_ref = $2 WHERE id = $1 AND escrow_state = 'held'", [orderId, transferId]);
+      audit({ action: 'store_order.hold_released', entityType: 'store_order', entityId: orderId, summary: 'Shipped, so the seller’s share is released to settle.', after: { transferId } });
+    });
+  }
+
+  // -------------------------------------------------------------------- reads
+
+  async orders() {
+    const me = caller();
+    return this.db.withTenant(me.tenantId, async (client) => {
+      const { rows } = await client.query<{ id: string }>('SELECT id FROM store_checkout WHERE TRUE ORDER BY created_at DESC, id LIMIT 200');
+      const items = [];
+      for (const r of rows) items.push(await this.readOne(client, r.id));
+      return { items };
+    });
+  }
+
+  async order(id: string) {
+    const me = caller();
+    if (!UUID.test(id)) throw new NotFoundException('No such order.');
+    return this.db.withTenant(me.tenantId, (client) => this.readOne(client, id));
+  }
+
+  private async readOne(client: PoolClient, id: string) {
+    const { rows } = await client.query<CheckoutRow>(
+      `SELECT c.id, c.status, c.po_number, c.buyer_gstin, c.taxable_paise, c.gst_paise, c.total_paise, c.created_at, b.name AS campus_name
+         FROM store_checkout c JOIN branch b ON b.id = c.branch_id WHERE c.id = $1`,
+      [id],
+    );
+    const c = rows[0];
+    if (!c) throw new NotFoundException('No such order.');
+    const { rows: parts } = await client.query<PartRow>(
+      `SELECT id, vendor_id, status, escrow_state, supplier_legal_name, supplier_gstin, supply_type, taxable_paise, gst_paise, total_paise,
+              ship_to_name, ship_to_phone, ship_to_address, ship_to_pincode
+         FROM store_order WHERE checkout_id = $1 ORDER BY id`,
+      [id],
+    );
+    const { rows: lines } = await client.query<OrderLineRow>(
+      `SELECT l.order_id, l.sku_id, l.sku_code, l.description, l.variant_label, l.hsn, l.quantity, l.unit_price_paise, l.taxable_paise, l.gst_rate_bp, l.gst_paise, l.total_paise
+         FROM store_order_line l JOIN store_order o ON o.id = l.order_id WHERE o.checkout_id = $1 ORDER BY l.created_at, l.id`,
+      [id],
+    );
+    const first = parts[0];
+    return {
+      id: c.id,
+      number: `MK-${c.id.slice(-8).toUpperCase()}`,
+      buyerKind: 'school',
+      placedAt: c.created_at.toISOString(),
+      status: c.status,
+      isQuote: false,
+      poNumber: c.po_number,
+      buyerGstin: c.buyer_gstin,
+      forChild: null,
+      shipTo: { name: first?.ship_to_name ?? '', phone: first?.ship_to_phone ?? '', address: first?.ship_to_address ?? '', pincode: first?.ship_to_pincode ?? '', campusName: c.campus_name },
+      parts: parts.map((p) => ({
+        id: p.id,
+        // The supplier as the order recorded it: an order does not change with the seller's profile.
+        seller: {
+          slug: p.vendor_id,
+          name: p.supplier_legal_name,
+          kind: 'maker',
+          area: '',
+          city: '',
+          state: '',
+          pin: '',
+          address: '',
+          lat: 0,
+          lng: 0,
+          hours: { opens: 0, closes: 1440, closedOn: null },
+          services: { delivery: true, pickup: false, cod: false },
+          print: null,
+          rating: 0,
+          verified: true,
+          initials: p.supplier_legal_name.slice(0, 2).toUpperCase(),
+          palette: 0,
+        },
+        supplierGstinMasked: `${p.supplier_gstin.slice(0, 2)}••••••••••${p.supplier_gstin.slice(-3)}`,
+        supplyType: p.supply_type,
+        status: p.status,
+        escrowState: p.escrow_state,
+        lines: lines
+          .filter((l) => l.order_id === p.id)
+          .map((l) => ({
+            slug: `item-${l.sku_id}`,
+            skuCode: l.sku_code,
+            description: l.description,
+            variantLabel: l.variant_label,
+            hsn: l.hsn,
+            image: { src: '/demo/no-photo.png', alt: '' },
+            quantity: l.quantity,
+            unitPricePaise: Number(l.unit_price_paise),
+            taxablePaise: Number(l.taxable_paise),
+            gstRateBp: l.gst_rate_bp,
+            gstPaise: Number(l.gst_paise),
+            totalPaise: Number(l.total_paise),
+          })),
+        taxablePaise: Number(p.taxable_paise),
+        gstPaise: Number(p.gst_paise),
+        deliveryPaise: 0,
+        totalPaise: Number(p.total_paise),
+        expectedBy: null,
+        fulfilment: 'delivery',
+        pickup: null,
+        cash: false,
+      })),
+      taxablePaise: Number(c.taxable_paise),
+      gstPaise: Number(c.gst_paise),
+      deliveryPaise: 0,
+      totalPaise: Number(c.total_paise),
+      paymentMethod: 'online',
+    };
+  }
+}
+
+interface CheckoutRow {
+  id: string;
+  status: string;
+  po_number: string | null;
+  buyer_gstin: string | null;
+  taxable_paise: string;
+  gst_paise: string;
+  total_paise: string;
+  created_at: Date;
+  campus_name: string;
+}
+
+interface PartRow {
+  id: string;
+  vendor_id: string;
+  status: string;
+  escrow_state: string;
+  supplier_legal_name: string;
+  supplier_gstin: string;
+  supply_type: string;
+  taxable_paise: string;
+  gst_paise: string;
+  total_paise: string;
+  ship_to_name: string;
+  ship_to_phone: string;
+  ship_to_address: string;
+  ship_to_pincode: string;
+}
+
+interface OrderLineRow {
+  order_id: string;
+  sku_id: string;
+  sku_code: string;
+  description: string;
+  variant_label: string | null;
+  hsn: string;
+  quantity: number;
+  unit_price_paise: string;
+  taxable_paise: string;
+  gst_rate_bp: number;
+  gst_paise: string;
+  total_paise: string;
+}
+
+interface CheckedLine {
+  slug: string;
+  skuId: string;
+  variantId: string;
+  qty: number;
+}
+
+interface PricedLine {
+  skuId: string;
+  variantId: string | null;
+  variantLabel: string | null;
+  skuCode: string;
+  description: string;
+  hsn: string;
+  qty: number;
+  unit: number;
+  taxable: number;
+  gstRateBp: number;
+  gst: number;
+}
+
+/** A six-digit PIN at the end of an address, which is where a campus's is written. */
+export function pinIn(address: string | null): string {
+  return /\b([1-9][0-9]{5})\s*$/.exec(address ?? '')?.[1] ?? '';
+}
+
+function checkInput(input: SchoolOrderInput) {
+  const idempotencyKey = (input.idempotencyKey ?? '').trim();
+  if (idempotencyKey.length < 16 || idempotencyKey.length > 80) throw new BadRequestException('An order needs an idempotency key.');
+  const campusId = input.campusId ?? '';
+  if (!UUID.test(campusId)) throw field('campusId', 'Choose one of your campuses.');
+  const contactName = (input.contactName ?? '').trim();
+  if (contactName.length < 2 || contactName.length > 80) throw field('contactName', 'Enter the name of the person receiving it.');
+  const rawPhone = (input.contactPhone ?? '').replace(/[\s-]/g, '');
+  if (!PHONE.test(rawPhone)) throw field('contactPhone', 'Enter a ten-digit Indian mobile number.');
+  const contactPhone = rawPhone.startsWith('+') ? rawPhone : `+91${rawPhone}`;
+  const poNumber = (input.poNumber ?? '').trim();
+  if (!PO.test(poNumber)) throw field('poNumber', 'Enter your purchase order number.');
+  const gstin = (input.gstin ?? '').trim().toUpperCase();
+  const notes = (input.notes ?? '').trim().slice(0, 500) || null;
+  if (input.payment !== undefined && input.payment !== 'escrow-online') throw field('payment', 'Only paying online is open so far.');
+  if (Object.values(input.methods ?? {}).some((m) => m !== 'delivery')) throw field('lines', 'Collecting from a shop is not open yet. Choose delivery.');
+  const raw = input.lines ?? [];
+  if (!Array.isArray(raw) || raw.length === 0) throw field('lines', 'Your basket is empty.');
+  if (raw.some((l) => l.print !== undefined)) throw field('lines', 'Print jobs cannot be ordered here yet. Remove them to place this order.');
+  if (raw.length > MAX_LINES) throw field('lines', `A single order can hold up to ${MAX_LINES} lines.`);
+  const seen = new Set<string>();
+  const lines = raw.map((line): CheckedLine => {
+    const skuId = idOfSlug(line.slug ?? '');
+    const qty = line.qty;
+    const variantId = line.variantId ?? skuId ?? '';
+    if (!skuId || !UUID.test(variantId) || !Number.isInteger(qty) || (qty as number) < 1 || (qty as number) > 100000) {
+      throw field('lines', 'One of the lines in your basket is not valid. Remove it and add it again.');
+    }
+    if (seen.has(variantId)) throw field('lines', 'The same item is in your basket twice.');
+    seen.add(variantId);
+    return { slug: line.slug as string, skuId, variantId, qty: qty as number };
+  });
+  return { campusId, contactName, contactPhone, poNumber, gstin, notes, idempotencyKey, lines };
+}
+
+function transfersFor(
+  parts: { id: string; vendor_account_ref: string; vendor_leg_paise: string; platform_account_ref: string | null; commission_paise: string; commission_gst_paise: string }[],
+): RouteTransfer[] {
+  const out: RouteTransfer[] = parts.map((p) => ({
+    account: p.vendor_account_ref,
+    amount: Number(p.vendor_leg_paise),
+    currency: 'INR',
+    // ADR-0022: the hold is the escrow, lifted when this seller ships.
+    on_hold: true,
+    notes: { store_order_id: p.id },
+  }));
+  const platform = new Map<string, number>();
+  for (const p of parts) {
+    const leg = Number(p.commission_paise) + Number(p.commission_gst_paise);
+    if (leg > 0 && p.platform_account_ref) platform.set(p.platform_account_ref, (platform.get(p.platform_account_ref) ?? 0) + leg);
+  }
+  for (const [account, amount] of platform) out.push({ account, amount, currency: 'INR', on_hold: false, notes: { leg: 'platform' } });
+  return out;
+}

@@ -12,6 +12,7 @@ import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
 import { FadeIn, StaggerGrid, StaggerItem, SuccessBurst } from '../ui/motion.tsx';
 import { Eyebrow, PageWrap, SellerMark, StateView } from '../ui/parts.tsx';
+import { PayPanel } from '../checkout/pay-panel.tsx';
 
 const DATE = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const DAY = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
@@ -166,6 +167,8 @@ function Placed({ order }: { order: Order }) {
               ? `Nothing to pay now. ${collecting === order.parts.length ? `Show your code at the shop and pay ${formatINR(order.totalPaise)} there.` : `Keep ${formatINR(order.totalPaise)} ready for when it reaches you.`}`
               : collecting === order.parts.length && !order.isQuote
               ? 'Paid. Show your code at the shop to collect it.'
+              : order.status === 'pending_payment' && order.paymentMethod === 'online'
+              ? `Your order is saved and its stock is held for you. The ${order.parts.length === 1 ? 'seller sees' : `${order.parts.length} sellers see`} it once you have paid ${formatINR(order.totalPaise)} into escrow.`
               : order.status === 'pending_payment'
               ? `We have sent ${order.parts.length === 1 ? 'the seller' : `all ${order.parts.length} sellers`} your PO and a proforma invoice for ${formatINR(order.totalPaise)}. Once your NEFT lands it is held in escrow, and they dispatch the same day.`
               : order.isQuote
@@ -212,6 +215,11 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
             </div>
             <StatusPill status={order.status} />
           </div>
+          {order.status === 'pending_payment' && order.paymentMethod === 'online' ? (
+            <div className="mt-6">
+              <PayPanel orderId={order.id} totalPaise={order.totalPaise} buyerName={order.number} />
+            </div>
+          ) : null}
         </div>
         <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-5">
@@ -258,7 +266,7 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
                 <footer className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-[13px] text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
                     {p.fulfilment === 'pickup' ? <Store className="size-4" aria-hidden="true" /> : <Truck className="size-4" aria-hidden="true" />}
-                    {p.fulfilment === 'pickup' ? 'You collect this from the shop' : p.expectedBy ? `Expected by ${DAY.format(new Date(p.expectedBy))}` : 'Delivery date with the quote'}
+                    {p.fulfilment === 'pickup' ? 'You collect this from the shop' : p.expectedBy ? `Expected by ${DAY.format(new Date(p.expectedBy))}` : order.isQuote ? 'Delivery date with the quote' : 'The seller confirms the delivery date'}
                   </span>
                   <span>
                     {p.deliveryPaise ? `Delivery ${formatINR(p.deliveryPaise)} · ` : ''}

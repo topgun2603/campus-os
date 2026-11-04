@@ -61379,6 +61379,199 @@
         ]
       }
     },
+    "/v1/market/me": {
+      "get": {
+        "operationId": "getMarketBuyer",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          }
+        },
+        "summary": "Who is signed in, as the storefront draws a buyer",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/me/orders": {
+      "get": {
+        "operationId": "listMarketOrders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          },
+          "403": {
+            "description": "No marketplace_purchase access."
+          }
+        },
+        "summary": "This school’s own marketplace orders",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/orders": {
+      "post": {
+        "description": "Priced here, never by the page. Stock comes off in the same transaction. One order per seller; the same idempotency key returns the first order. Audited in both tenants.",
+        "operationId": "placeMarketOrder",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          },
+          "403": {
+            "description": "No marketplace_purchase W."
+          },
+          "409": {
+            "description": "No longer on sale, or not enough stock."
+          },
+          "422": {
+            "description": "A field was refused; `field` names it."
+          }
+        },
+        "summary": "Place an order for the school",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/orders/{id}": {
+      "get": {
+        "operationId": "getMarketOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          },
+          "404": {
+            "description": "Not this school’s."
+          }
+        },
+        "summary": "One of this school’s marketplace orders",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/orders/{id}/cancel": {
+      "post": {
+        "operationId": "cancelMarketOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          },
+          "409": {
+            "description": "Already paid or cancelled."
+          }
+        },
+        "summary": "Cancel an unpaid order; its stock goes back",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/orders/{id}/pay": {
+      "post": {
+        "operationId": "payMarketOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          },
+          "409": {
+            "description": "Already paid or cancelled."
+          },
+          "501": {
+            "description": "This deployment has no payment keys. The order stands, unpaid."
+          },
+          "503": {
+            "description": "The aggregator did not answer. Nothing was charged."
+          }
+        },
+        "summary": "Open the payment for an unpaid order: a held transfer to each seller",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
     "/v1/market/products": {
       "get": {
         "operationId": "listMarketProducts",

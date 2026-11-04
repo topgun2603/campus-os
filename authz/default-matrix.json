@@ -275,6 +275,7 @@
     "alumni": "Alumni: the opt-in register, contact consent, and what alumni give back",
     "donations": "Donations: campaigns, donations to the school, 80G receipts and the Form 10BD export (money)",
     "group_benchmarking": "Group benchmarking: compare the campuses a grant reaches whole on attendance, fee collection and marks, as aggregates only",
+    "marketplace_purchase": "Marketplace purchase: a school buying for itself from the marketplace. R reads the school's own orders; W also places, pays and cancels them (money)",
     "school_store": "School store: the catalogue a school offers its parents from platform-approved vendors, and their orders",
     "group_finance": "Group finance: income, expenses, net and receivables ageing per campus and consolidated, by month, for the campuses a grant reaches (money)",
     "support": "Support: raise a ticket with the platform and follow the thread; R reads the school's own tickets, W raises and replies",
@@ -324,6 +325,7 @@
       "invoicing_payments": "W",
       "course_purchases": "R",
       "donations": "W",
+      "marketplace_purchase": "R",
       "school_store": "R",
       "transport": "R",
       "staff_hr_payroll": "W"
@@ -363,6 +365,7 @@
       "claude_addon": "A",
       "group_benchmarking": "R",
       "group_finance": "R",
+      "marketplace_purchase": "W",
       "school_store": "W",
       "support": "W",
       "transport": "W",
