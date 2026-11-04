@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 248 items, 571.25 engineer-days
+Weeks 15-22 - 249 items, 574.75 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -604,3 +604,4 @@ Weeks 15-22 - 248 items, 571.25 engineer-days
 | `S4-MKT-08` | MKT | 3 | Xerox jobs reach the shop: file upload, a shop's rate card, the job queue, files deleted after collection | S4-MKT-07 |
 | `S4-PUB-33` | PUB | 2.5 | A local shop joins and runs from the vendor portal: map pin, hours, offers, print rates and the collection counter | S4-API-48, S4-MKT-07, S4-MKT-08 |
 | `S4-PUB-34` | PUB | 3 | The marketing site: apps/www on its own host, a home page and one page each for the ERP, Learn, Transport, Vendor and Careers | S4-PUB-27, S4-PUB-29 |
+| `S4-MKT-09` | MKT | 3.5 | What a seller pays: Rs 499 a month up to Rs 10,000 of sales, 5% on all of it above, with concessions | S4-MKT-07 |

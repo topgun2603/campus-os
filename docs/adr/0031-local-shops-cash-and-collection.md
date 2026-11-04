@@ -26,7 +26,8 @@ Three things here do not fit the decisions on record:
 
 ## Decision
 
-**1. Every seller offers delivery, collection and cash.** These are rows on the
+**1. Every seller offers delivery, collection and cash.** (A print job is paid online:
+[ADR-0032](0032-what-a-seller-pays-and-when-a-shop-sees-a-file.md).) These are rows on the
 seller (`services`), all on by default, so a seller can later switch one off without
 a code change. Nothing in the code branches on what kind of seller it is.
 

@@ -6199,7 +6199,7 @@
         "S4-MKT-05",
         "S4-MKT-06"
       ],
-      "notes": "META-92, ADR-0031. Migration: vendor location (lat, lng, address, PIN, hours), kind, services rows (delivery, pickup, cod), a shop's offer of a SKU (price and stock of its own), and an order part's fulfilment, pickup code and cash flag. /v1/market reads take near=lat,lng (never stored or logged) and a radius, by haversine (ADR-0019). The shopper buyer: a verified phone with no school. Cash: escrow_state cash, the Rs 50,000 per seller ceiling enforced here, and a commission payable taken from the next online settlement or invoiced. Pick-up: the code releases the hold on an online part. India Post's PIN directory loaded for place search. Audit on every mutation; cross-tenant zero rows. The CA's answer on TCS and TDS for cash (A12) gates real cash orders. Points the storefront off its fixture for these fields."
+      "notes": "META-92, ADR-0031. Migration: vendor location (lat, lng, address, PIN, hours), kind, services rows (delivery, pickup, cod), a shop's offer of a SKU (price and stock of its own), and an order part's fulfilment, pickup code and cash flag. /v1/market reads take near=lat,lng (never stored or logged) and a radius, by haversine (ADR-0019). The shopper buyer: a verified phone with no school. Cash: escrow_state cash, the Rs 50,000 per seller ceiling enforced here, and a commission payable taken from the next online settlement or invoiced. Pick-up: the code releases the hold on an online part. India Post's PIN directory loaded for place search. Audit on every mutation; cross-tenant zero rows. The CA's answer on TCS and TDS for cash (A12) gates real cash orders. Points the storefront off its fixture for these fields. ADR-0032: a print job cannot be paid in cash, and the server refuses it."
     },
     {
       "id": "S4-MKT-08",
@@ -6210,7 +6210,7 @@
       "deps": [
         "S4-MKT-07"
       ],
-      "notes": "META-92, ADR-0031. A print job is a service line priced by the server from the shop's rate card (SAC 998912, 18%). The file goes to private object storage, readable only by the job's shop through a short-lived link, virus scanned, deleted within seven days of collection. A buyer's document is theirs: not visible to the platform's operators, not in audit_event beyond its name and page count. Page count checked on the server for PDFs. Failure paths: an unreadable file, a shop that stops printing, a job never collected."
+      "notes": "META-92, ADR-0031. A print job is a service line priced by the server from the shop's rate card (SAC 998912, 18%). The file goes to private object storage, readable only by the job's shop through a short-lived link, virus scanned, deleted within seven days of collection. A buyer's document is theirs: not visible to the platform's operators, not in audit_event beyond its name and page count. Page count checked on the server for PDFs. Failure paths: an unreadable file, a shop that stops printing, a job never collected. ADR-0032: the shop's link exists only once the job is paid. A job is a document (pageRange, totalPages, sides, colour, paper, binding) or a picture (size, width and height in mm, colour, finish, fit), as apps/market/src/print.ts defines; the rate card adds noColour, a picture price per size, the black and white percentage and the glossy extra. The server checks the named pages against the file's real page count."
     },
     {
       "id": "S4-PUB-33",
@@ -6223,7 +6223,7 @@
         "S4-MKT-07",
         "S4-MKT-08"
       ],
-      "notes": "META-92. The owner connects local shops as sellers. apps/vendor: choosing a kind of shop at sign-up, a pin on a map, opening hours, switching services, adding existing catalogue products with its own price and stock, the print rate card and job queue, and a counter screen where the shop enters the buyer's code to hand over and records cash received. Simple enough for a shop owner on a phone: 360px first. Five states, screenshots."
+      "notes": "META-92. The owner connects local shops as sellers. apps/vendor: choosing a kind of shop at sign-up, a pin on a map, opening hours, switching services, adding existing catalogue products with its own price and stock, the print rate card and job queue, and a counter screen where the shop enters the buyer's code to hand over and records cash received. Simple enough for a shop owner on a phone: 360px first. Five states, screenshots. ADR-0032: the rate card includes picture sizes, whether it has colour and photo paper; the job queue opens a file only once the job is paid and shows the pages, sides, colour and size to print."
     },
     {
       "id": "S4-PUB-34",
@@ -6236,6 +6236,17 @@
         "S4-PUB-29"
       ],
       "notes": "Owner, 2026-11-04: 'create a landing marketing page for the ERP, LEARN, TRANSPORT, VENDOR AND CAREERS with absolute stunning design'. A new Next.js app (port 3600, WWW_ORIGIN) on Tailwind, Framer Motion and packages/tokens, light always (ADR-0023). data-world repaints one set of names from each product's brand. Home is one school day under a changing sky; ERP is a school with its front wall off, each room a module (the owner rejected a first dark navy and lime cut, 'redesign the ERP alone'); Learn a mango tree of questions; Transport the 7:10 route on a drawn town map (the owner asked for more room, so the map leads and one column sits beside it); Vendor follows a rupee through escrow; Careers a dark stage and a filterable board of sample listings. Every claim was checked against the registry: unbuilt work is marked Coming or left out, and the page holds no prices (DEC-10), customer numbers, logos or testimonials. Open: SALES_EMAIL is the owner's to give, and until it is set Talk to us opens the console. WWW_NAME defaults to Campus OS."
+    },
+    {
+      "id": "S4-MKT-09",
+      "slice": 4,
+      "area": "MKT",
+      "days": 3.5,
+      "title": "What a seller pays: Rs 499 a month up to Rs 10,000 of sales, 5% on all of it above, with concessions",
+      "deps": [
+        "S4-MKT-07"
+      ],
+      "notes": "META-93, ADR-0032. Owner 2026-11-04: option B, 499, 5%, concessions if needed. Threshold, subscription and default rate are dated settings; commission_rate_bp stays per seller with ADR-0022's second reviewer, defaulting to 500. Taxable value only; refunds out; cash orders in. Order legs carry 5% on the part above the month's Rs 10,000, under a lock; a month-end charge covers what no leg took (Rs 499, or 5% of the first Rs 10,000), plus commission on cash and refund corrections, from the next settlement or invoiced, on ADR-0031's ledger. Check nothing assumes commission is rate times the whole order's taxable value: orders snapshot the amount. Concessions: per seller, a reason and an end date, audited. Operators' screen, the seller's statement and GST invoice. Failure paths: two orders crossing the line together, a refund across the line, a month with no sales, an unpaid charge. Open with the owner: the platform fee, and what happens to a shop that does not pay."
     }
   ]
 }

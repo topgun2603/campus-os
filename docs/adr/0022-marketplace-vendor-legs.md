@@ -35,6 +35,7 @@ platform:**
 | Vendor | the vendor's own Route linked account (`vendor.route_account_id`, KYC-approved) | total − platform leg | captured with `on_hold: true`; released when the vendor ships |
 | Platform | the platform's own linked account | commission + GST on it | settles on the ordinary cycle |
 
+- **What a seller pays each month is now [ADR-0032](0032-what-a-seller-pays-and-when-a-shop-sees-a-file.md);** the arithmetic of a leg stays here.
 - **The commission is ADR-0015's arithmetic**, per vendor rather than per
   network: floored, of the taxable value and never of the GST; GST on it
   rounds half up; the platform leg never exceeds the taxable value; a zero
