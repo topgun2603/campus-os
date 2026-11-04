@@ -43194,6 +43194,10 @@
             "description": "Paid to the seller in hand: nothing is held for anyone.",
             "type": "boolean"
           },
+          "collectPaise": {
+            "description": "On a cash order, what the seller takes from the buyer, the buyer’s platform fee included. Otherwise 0.",
+            "type": "number"
+          },
           "collectedAt": {
             "format": "date-time",
             "nullable": true,
@@ -43241,6 +43245,10 @@
             "type": "string"
           },
           "placeOfSupplyStateCode": {
+            "type": "string"
+          },
+          "placedAt": {
+            "format": "date-time",
             "type": "string"
           },
           "platformLegPaise": {
@@ -43308,6 +43316,8 @@
           "status",
           "fulfilment",
           "cash",
+          "collectPaise",
+          "placedAt",
           "readyAt",
           "collectedAt",
           "shipTo",

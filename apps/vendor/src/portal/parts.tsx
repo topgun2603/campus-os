@@ -39,19 +39,25 @@ export function KycPill({ state, small = false }: { state: KycState; small?: boo
 
 export const ORDER_LABEL: Record<OrderStatus, string> = {
   pending_payment: 'Awaiting payment',
+  placed: 'To accept',
   paid: 'To accept',
-  accepted: 'To dispatch',
+  accepted: 'To prepare',
   shipped: 'In transit',
   delivered: 'Delivered',
+  ready_for_pickup: 'Ready to collect',
+  collected: 'Collected',
   cancelled: 'Cancelled',
   refunded: 'Refunded',
 };
 const ORDER_TONE: Record<OrderStatus, Tone> = {
   pending_payment: 'neutral',
+  placed: 'violet',
   paid: 'violet',
   accepted: 'amber',
   shipped: 'sky',
   delivered: 'mint',
+  ready_for_pickup: 'sky',
+  collected: 'mint',
   cancelled: 'neutral',
   refunded: 'rose',
 };
@@ -71,6 +77,7 @@ export const ESCROW_LABEL: Record<EscrowState, string> = {
   released: 'Released',
   settled: 'Settled',
   reversed: 'Reversed',
+  cash: 'Cash order',
 };
 const ESCROW_TONE: Record<EscrowState, Tone> = {
   awaiting_payment: 'neutral',
@@ -78,6 +85,7 @@ const ESCROW_TONE: Record<EscrowState, Tone> = {
   released: 'sky',
   settled: 'mint',
   reversed: 'rose',
+  cash: 'amber',
 };
 
 export function EscrowPill({ state }: { state: EscrowState }) {
@@ -99,6 +107,7 @@ export const ESCROW_COLOUR: Record<EscrowState, string> = {
   released: '#E0A030',
   settled: '#0E8F66',
   reversed: '#9AA3B5',
+  cash: '#B45309',
 };
 
 export function PageHead({ title, body, actions, eyebrow }: { title: ReactNode; body?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {

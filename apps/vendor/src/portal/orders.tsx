@@ -13,7 +13,7 @@
  * family's account.
  */
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Inbox, MapPin, PackageCheck, Phone, Truck } from 'lucide-react';
+import { Banknote, CheckCircle2, Inbox, KeyRound, MapPin, PackageCheck, Phone, Store, Truck } from 'lucide-react';
 import { useState } from 'react';
 import { postJson } from '../auth/client.ts';
 import { DataTable, type Column, type Facet } from '../data/data-table.tsx';
@@ -25,12 +25,13 @@ import { Dialog } from '../ui/dialog.tsx';
 import { Alert } from '../ui/form.tsx';
 import { Spinner } from '../ui/motion.tsx';
 import type { VendorOrder } from '../vendor/model.ts';
-import { NEXT_MOVE, orderRef, percent, rupees, units } from '../vendor/model.ts';
+import { nextMove, orderRef, percent, rupees, soldAt, units } from '../vendor/model.ts';
+import { CallOffButton, HandOverButton } from './hand-over.tsx';
 import { ESCROW_LABEL, EscrowPill, ORDER_LABEL, OrderPill, PageHead } from './parts.tsx';
 
 export interface OrdersPage extends Page<VendorOrder> {
   counts: Record<string, Record<string, number>>;
-  summary: { toAccept: number; toShip: number; inTransit: number; units: number };
+  summary: { toAccept: number; toShip: number; inTransit: number; toCollect: number; units: number };
 }
 
 export const ORDER_SPEC: ListSpec = {
@@ -46,21 +47,31 @@ export const ORDER_SPEC: ListSpec = {
 };
 
 const MOVE_WORDS = {
-  accepted: { button: 'Accept', Icon: PackageCheck, title: 'Accept this order?', body: 'You commit to sending it. The family is told it is being prepared.', done: 'Accepted' },
+  accepted: { button: 'Accept', Icon: PackageCheck, title: 'Accept this order?', body: 'You commit to fulfilling it. The buyer is told it is being prepared.', done: 'Accepted' },
   shipped: { button: 'Dispatch', Icon: Truck, title: 'Mark it dispatched?', body: 'Your share is released from escrow into the next settlement.', done: 'Dispatched' },
-  delivered: { button: 'Delivered', Icon: CheckCircle2, title: 'Mark it delivered?', body: 'Only once it has reached the family. This closes the order.', done: 'Delivered' },
+  delivered: { button: 'Delivered', Icon: CheckCircle2, title: 'Mark it delivered?', body: 'Only once it has reached the buyer. This closes the order.', done: 'Delivered' },
+  ready_for_pickup: { button: 'It is ready', Icon: Store, title: 'Is it ready to collect?', body: 'Set it aside at your counter. The buyer is told they can come for it.', done: 'Ready to collect' },
 } as const;
+
+/** What a move means on this order: a cash order has no escrow, and the seller takes money at the end of it. */
+function moveBody(order: VendorOrder, to: keyof typeof MOVE_WORDS): string {
+  if (!order.cash) return MOVE_WORDS[to].body;
+  if (to === 'shipped') return 'A cash order: nothing is held in escrow. You take the money when it is delivered.';
+  if (to === 'delivered') return `Only once it has reached the buyer and you have taken ${rupees(order.collectPaise ?? 0)} in cash. This records what you owe the platform on it.`;
+  return MOVE_WORDS[to].body;
+}
 
 const dateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
 const dateOnly = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 function MoveButton({ order, onMoved, size = 'xs' }: { order: VendorOrder; onMoved: (o: VendorOrder, done: string) => void; size?: 'xs' | 'default' }) {
-  const to = NEXT_MOVE[order.status];
+  const to = nextMove(order);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!to) return null;
+  if (to === 'collected') return <HandOverButton order={order} onMoved={onMoved} size={size} />;
   const w = MOVE_WORDS[to];
   const go = async () => {
     setBusy(true);
@@ -114,7 +125,7 @@ function MoveButton({ order, onMoved, size = 'xs' }: { order: VendorOrder; onMov
           </>
         }
       >
-        <p className="text-[15px] text-muted-foreground">{w.body}</p>
+        <p className="text-[15px] text-muted-foreground">{moveBody(order, to)}</p>
         {error ? <Alert className="mt-4">{error}</Alert> : null}
       </Dialog>
     </span>
@@ -123,25 +134,28 @@ function MoveButton({ order, onMoved, size = 'xs' }: { order: VendorOrder; onMov
 
 function OrderDetail({ order, open, onOpenChange, onMoved }: { order: VendorOrder | null; open: boolean; onOpenChange: (o: boolean) => void; onMoved: (o: VendorOrder, done: string) => void }) {
   if (!order) return null;
+  const pickup = order.fulfilment === 'pickup';
   const steps: [string, string | null][] = [
-    ['Paid', order.paidAt],
+    [order.cash ? 'Placed' : 'Paid', soldAt(order)],
     ['Accepted', order.acceptedAt],
-    ['Dispatched', order.shippedAt],
-    ['Delivered', order.deliveredAt],
+    [pickup ? 'Ready' : 'Dispatched', pickup ? (order.readyAt ?? null) : order.shippedAt],
+    [pickup ? 'Collected' : 'Delivered', pickup ? (order.collectedAt ?? null) : order.deliveredAt],
   ];
+  const feeInCash = (order.collectPaise ?? 0) - order.totalPaise;
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
       className="sm:max-w-2xl"
       title={`Order ${orderRef(order.id)}`}
-      description={`${order.schoolName ?? 'A school'} · paid ${dateTime(order.paidAt)}`}
+      description={`${order.schoolName ?? 'A school'} · ${order.cash ? 'placed' : 'paid'} ${dateTime(soldAt(order))}`}
       closeLabel="Close"
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Close
           </Button>
+          <CallOffButton order={order} onMoved={onMoved} size="default" />
           <MoveButton order={order} onMoved={onMoved} size="default" />
         </>
       }
@@ -162,12 +176,12 @@ function OrderDetail({ order, open, onOpenChange, onMoved }: { order: VendorOrde
         </ol>
         <div className="grid gap-3 rounded-[16px] border p-4 sm:grid-cols-[auto_minmax(0,1fr)]">
           <span className="grid size-10 place-items-center rounded-[12px] bg-accent text-primary">
-            <MapPin className="size-5" aria-hidden="true" />
+            {pickup ? <KeyRound className="size-5" aria-hidden="true" /> : <MapPin className="size-5" aria-hidden="true" />}
           </span>
           <div className="min-w-0">
             <p className="font-semibold text-ink">{order.shipTo.name}</p>
             <p className="text-[14px] text-muted-foreground">
-              {order.shipTo.address}, {order.shipTo.pincode}
+              {pickup ? 'Collecting from your shop. Ask for their code at the counter.' : `${order.shipTo.address}, ${order.shipTo.pincode}`}
             </p>
             <p className="mt-1 flex items-center gap-1.5 text-[14px] text-ink">
               <Phone className="size-3.5" aria-hidden="true" />
@@ -207,6 +221,15 @@ function OrderDetail({ order, open, onOpenChange, onMoved }: { order: VendorOrde
             </tbody>
           </table>
         </div>
+        {order.cash ? (
+          <p className="flex items-start gap-2 rounded-[14px] bg-[color-mix(in_oklab,var(--warning)_14%,white)] px-3.5 py-3 text-[14px] text-[color-mix(in_oklab,var(--warning)_70%,black)]">
+            <Banknote className="mt-0.5 size-[18px] flex-none" aria-hidden="true" />
+            <span>
+              <span className="block font-semibold">Take {rupees(order.collectPaise ?? 0)} in cash</span>
+              {feeInCash > 0 ? `That is the order and the buyer’s ${rupees(feeInCash)} platform fee, which you pass on to the platform.` : 'Nothing is held in escrow on a cash order.'}
+            </span>
+          </p>
+        ) : null}
         <dl className="grid gap-2 rounded-[16px] bg-muted/50 p-4 text-[14px]">
           {[
             ['Taxable value', rupees(order.taxablePaise)],
@@ -247,7 +270,7 @@ export function OrdersApp() {
       cell: ({ row }) => (
         <div className="min-w-[8rem]">
           <p className="font-semibold text-ink">{orderRef(row.original.id)}</p>
-          <p className="text-[13px] text-muted-foreground">{dateTime(row.original.paidAt)}</p>
+          <p className="text-[13px] text-muted-foreground">{dateTime(soldAt(row.original))}</p>
         </div>
       ),
     },
@@ -295,20 +318,20 @@ export function OrdersApp() {
     {
       name: 'status',
       title: 'Status',
-      options: (['paid', 'accepted', 'shipped', 'delivered', 'refunded'] as const).map((v) => ({ value: v, label: ORDER_LABEL[v] })),
+      options: (['paid', 'placed', 'accepted', 'shipped', 'delivered', 'ready_for_pickup', 'collected', 'cancelled', 'refunded'] as const).map((v) => ({ value: v, label: v === 'placed' ? 'To accept, cash' : ORDER_LABEL[v] })),
       counts: (p) => p.counts['status'] ?? {},
     },
     {
       name: 'escrow',
       title: 'Escrow',
-      options: (['held', 'released', 'settled', 'reversed'] as const).map((v) => ({ value: v, label: ESCROW_LABEL[v] })),
+      options: (['held', 'released', 'settled', 'reversed', 'cash'] as const).map((v) => ({ value: v, label: ESCROW_LABEL[v] })),
       counts: (p) => p.counts['escrow'] ?? {},
     },
   ];
 
   return (
     <div data-view="orders">
-      <PageHead title="Orders" body="Every paid order, at every school you sell to. Accept, dispatch and deliver from here." />
+      <PageHead title="Orders" body="Every order you have to fulfil. Accept, send and hand over from here." />
       {toast ? (
         <Alert tone="success" className="mb-5">
           {toast}
@@ -332,7 +355,7 @@ export function OrdersApp() {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-semibold text-ink">
-                  {orderRef(o.id)} <span className="font-normal text-muted-foreground">· {dateOnly(o.paidAt)}</span>
+                  {orderRef(o.id)} <span className="font-normal text-muted-foreground">· {dateOnly(soldAt(o))}</span>
                 </p>
                 <p className="truncate text-[14px] text-muted-foreground">{o.schoolName ?? 'A school'}</p>
               </div>
@@ -343,21 +366,24 @@ export function OrdersApp() {
               {o.lines.length > 1 ? ` + ${o.lines.length - 1} more` : ''}
             </p>
             <div className="flex items-center justify-between gap-3">
-              <p className="font-semibold text-ink tabular">{rupees(o.totalPaise)}</p>
+              <p className="font-semibold text-ink tabular">
+                {rupees(o.totalPaise)}
+                {o.cash ? <span className="ml-1.5 text-[13px] font-medium text-muted-foreground">cash</span> : null}
+              </p>
               <MoveButton order={o} onMoved={moved} />
             </div>
           </div>
         )}
         empty={{
           title: 'No orders yet',
-          body: 'When a family pays for something of yours at a school, the order lands here for you to accept.',
+          body: 'When someone orders from you, it lands here for you to accept.',
           view: (
             <div className="grid place-items-center gap-3 px-6 py-16 text-center" data-state="empty">
               <span className="grid size-14 place-items-center rounded-2xl bg-accent text-primary">
                 <Inbox className="size-6" aria-hidden="true" />
               </span>
               <p className="text-lg font-semibold text-ink">No orders yet</p>
-              <p className="max-w-sm text-[15px] text-muted-foreground">When a family pays for something of yours at a school, the order lands here for you to accept.</p>
+              <p className="max-w-sm text-[15px] text-muted-foreground">When someone orders from you, it lands here for you to accept.</p>
               <Button asChild variant="outline" size="sm">
                 <a href="/catalogue">Check your catalogue</a>
               </Button>
@@ -373,8 +399,10 @@ export function OrdersApp() {
 function Summary({ page }: { page: OrdersPage }) {
   const tiles = [
     { label: 'To accept', value: page.summary.toAccept, Icon: Inbox, tone: 'bg-accent text-primary', href: '?status=paid' },
-    { label: 'To dispatch', value: page.summary.toShip, Icon: PackageCheck, tone: 'bg-[color-mix(in_oklab,var(--warning)_14%,white)] text-[color-mix(in_oklab,var(--warning)_78%,black)]', href: '?status=accepted' },
-    { label: 'In transit', value: page.summary.inTransit, Icon: Truck, tone: 'bg-[color-mix(in_oklab,var(--cover4-from)_10%,white)] text-cover4', href: '?status=shipped' },
+    { label: 'To prepare', value: page.summary.toShip, Icon: PackageCheck, tone: 'bg-[color-mix(in_oklab,var(--warning)_14%,white)] text-[color-mix(in_oklab,var(--warning)_78%,black)]', href: '?status=accepted' },
+    page.summary.toCollect > 0
+      ? { label: 'Ready to collect', value: page.summary.toCollect, Icon: KeyRound, tone: 'bg-[color-mix(in_oklab,var(--cover4-from)_10%,white)] text-cover4', href: '/counter' }
+      : { label: 'In transit', value: page.summary.inTransit, Icon: Truck, tone: 'bg-[color-mix(in_oklab,var(--cover4-from)_10%,white)] text-cover4', href: '?status=shipped' },
   ];
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-part="summary">

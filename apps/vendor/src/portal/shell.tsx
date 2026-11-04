@@ -17,6 +17,8 @@ import {
   ShieldCheck,
   ShoppingBag,
   X,
+  KeyRound,
+  Store,
   type LucideIcon,
 } from 'lucide-react';
 import { Link } from '../ui/link.ts';
@@ -38,13 +40,17 @@ interface NavItem {
 const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { href: '/orders', label: 'Orders', Icon: Package },
+  { href: '/counter', label: 'Counter', Icon: KeyRound },
   { href: '/catalogue', label: 'Catalogue', Icon: ShoppingBag },
+  { href: '/shop', label: 'Your shop', Icon: Store },
   { href: '/payouts', label: 'Payouts', Icon: BadgeIndianRupee },
   { href: '/kyc', label: 'KYC and business', Icon: ShieldCheck },
 ];
 
 export const TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
+  '/counter': 'Counter',
+  '/shop': 'Your shop',
   '/orders': 'Orders',
   '/catalogue': 'Catalogue',
   '/payouts': 'Payouts',
@@ -61,6 +67,7 @@ function Sidebar({ name, siteName, onNavigate }: { name: string; siteName: strin
   const overview = useOverview();
   const kyc = overview.data?.kyc;
   const toAct = overview.data?.orders?.filter(needsAction).length ?? 0;
+  const atCounter = overview.data?.orders?.filter((o) => o.status === 'ready_for_pickup').length ?? 0;
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-[68px] items-center px-5">
@@ -87,7 +94,7 @@ function Sidebar({ name, siteName, onNavigate }: { name: string; siteName: strin
         <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Sell</p>
         {NAV.map(({ href, label, Icon }) => {
           const on = path === href || path.startsWith(`${href}/`);
-          const badge = href === '/orders' && toAct > 0 ? String(toAct) : href === '/kyc' && kyc && kyc.kycState !== 'approved' ? '!' : null;
+          const badge = href === '/orders' && toAct > 0 ? String(toAct) : href === '/counter' && atCounter > 0 ? String(atCounter) : href === '/kyc' && kyc && kyc.kycState !== 'approved' ? '!' : null;
           return (
             <Link
               key={href}

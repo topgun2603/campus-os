@@ -502,6 +502,9 @@ importers:
       '@tanstack/react-table':
         specifier: 9.2.4
         version: 9.2.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@types/leaflet':
+        specifier: 1.9.12
+        version: 1.9.12
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -514,6 +517,9 @@ importers:
       framer-motion:
         specifier: ^11.15.0
         version: 11.18.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      leaflet:
+        specifier: 1.9.4
+        version: 1.9.4
       lucide-react:
         specifier: ^1.47.0
         version: 1.59.0(@types/react@19.2.18)(react@19.2.8)

@@ -688,11 +688,12 @@ export class VendorPortalService {
   ): Promise<VendorOrder[]> {
     return this.db.withTenant(schoolId, async (client) => {
       const { rows } = await client.query<VendorOrderRow>(
-        `SELECT o.id, o.status, o.fulfilment, o.cash, o.ready_at, o.collected_at, o.ship_to_name, o.ship_to_phone, o.ship_to_address, o.ship_to_pincode,
+        `SELECT o.id, o.status, o.fulfilment, o.cash, o.ready_at, o.collected_at, o.created_at, c.fee_rate_bp, c.fee_gst_rate_bp, o.ship_to_name, o.ship_to_phone, o.ship_to_address, o.ship_to_pincode,
                 o.supply_type, o.place_of_supply_state_code, o.taxable_paise, o.gst_paise, o.total_paise,
                 o.commission_paise + o.commission_gst_paise AS platform_leg_paise, o.vendor_leg_paise,
                 o.escrow_state, o.paid_at, o.accepted_at, o.shipped_at, o.delivered_at
            FROM store_order o
+           LEFT JOIN store_checkout c ON c.id = o.checkout_id
           WHERE o.vendor_id = $1
             AND o.status <> 'pending_payment'
             AND ($2::uuid IS NULL OR o.id = $2::uuid)
@@ -711,6 +712,9 @@ export class VendorPortalService {
         status: r.status,
         fulfilment: r.fulfilment,
         cash: r.cash,
+        // What the shop takes in hand: the order and the buyer's fee on it (ADR-0032). Never the pick-up code.
+        collectPaise: r.cash ? Number(r.total_paise) + cashFee(r) : 0,
+        placedAt: r.created_at.toISOString(),
         readyAt: r.ready_at?.toISOString() ?? null,
         collectedAt: r.collected_at?.toISOString() ?? null,
         shipTo: shipTo(r),
@@ -736,6 +740,11 @@ export class VendorPortalService {
 
 function empty(escrowState: string): PayoutBucket {
   return { escrowState, orders: 0, vendorLegPaise: 0, platformLegPaise: 0 };
+}
+
+function cashFee(r: { taxable_paise: string; gst_paise: string; fee_rate_bp: number | null; fee_gst_rate_bp: number | null }): number {
+  const { fee, feeGst } = feeOf(Number(r.taxable_paise) + Number(r.gst_paise), { rateBp: r.fee_rate_bp ?? 0, gstRateBp: r.fee_gst_rate_bp ?? 0 });
+  return fee + feeGst;
 }
 
 async function readShop(client: PoolClient, vendorId: string): Promise<VendorShop> {
@@ -942,5 +951,8 @@ interface VendorOrderRow {
   cash: boolean;
   ready_at: Date | null;
   collected_at: Date | null;
+  created_at: Date;
+  fee_rate_bp: number | null;
+  fee_gst_rate_bp: number | null;
   delivered_at: Date | null;
 }

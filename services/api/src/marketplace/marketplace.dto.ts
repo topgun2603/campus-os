@@ -426,6 +426,8 @@ export class VendorOrder {
   @ApiProperty({ enum: ORDER_STATUSES }) status!: string;
   @ApiProperty({ enum: ['delivery', 'pickup'] }) fulfilment!: string;
   @ApiProperty({ description: 'Paid to the seller in hand: nothing is held for anyone.' }) cash!: boolean;
+  @ApiProperty({ description: 'On a cash order, what the seller takes from the buyer, the buyer\u2019s platform fee included. Otherwise 0.' }) collectPaise!: number;
+  @ApiProperty({ format: 'date-time' }) placedAt!: string;
   @ApiProperty({ nullable: true, format: 'date-time' }) readyAt!: string | null;
   @ApiProperty({ nullable: true, format: 'date-time' }) collectedAt!: string | null;
   @ApiProperty({ type: ShipTo }) shipTo!: ShipTo;

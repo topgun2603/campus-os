@@ -14,8 +14,8 @@
 import type { BffContext, BffResult, SessionCookies } from '../auth/bff.ts';
 import { call, fail, isResult, withSession } from '../auth/bff.ts';
 import type { CookieWrite } from '../auth/session.ts';
-import type { Category, OrderStatus, VendorKyc, VendorOrder, VendorPayouts, VendorSku } from './model.ts';
-import { CATEGORIES, GST_SLABS, dayOf, isAccountNumber, isIfsc, units } from './model.ts';
+import type { Category, OrderStatus, VendorKyc, VendorOrder, VendorPayouts, VendorShop, VendorSku } from './model.ts';
+import { soldAt, CATEGORIES, GST_SLABS, dayOf, isAccountNumber, isIfsc, units } from './model.ts';
 
 export type VendorError =
   | 'expired' // signed out: back to sign-in
@@ -244,8 +244,8 @@ const byText = (a: string, b: string) => a.localeCompare(b, 'en-IN');
 
 export const ORDER_SORTS = ['newest', 'oldest', 'highest', 'lowest', 'school'] as const;
 export const ORDER_FILTERS = {
-  status: ['paid', 'accepted', 'shipped', 'delivered', 'cancelled', 'refunded'],
-  escrow: ['held', 'released', 'settled', 'reversed'],
+  status: ['placed', 'paid', 'accepted', 'shipped', 'delivered', 'ready_for_pickup', 'collected', 'cancelled', 'refunded'],
+  escrow: ['held', 'released', 'settled', 'reversed', 'cash'],
 } as const;
 
 export async function ordersPage(params: URLSearchParams, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
@@ -255,10 +255,13 @@ export async function ordersPage(params: URLSearchParams, session: SessionCookie
   const page = pageOf(r.data, q, {
     text: (o) => `${o.id} ${o.schoolName ?? ''} ${o.shipTo.name} ${o.shipTo.pincode} ${o.lines.map((l) => `${l.skuCode} ${l.description}`).join(' ')}`,
     facet: { status: (o) => o.status, escrow: (o) => o.escrowState },
-    day: (o) => (o.paidAt ? dayOf(o.paidAt) : null),
+    day: (o) => {
+      const at = soldAt(o);
+      return at ? dayOf(at) : null;
+    },
     sorts: {
-      newest: (a, b) => (b.paidAt ?? '').localeCompare(a.paidAt ?? ''),
-      oldest: (a, b) => (a.paidAt ?? '').localeCompare(b.paidAt ?? ''),
+      newest: (a, b) => (soldAt(b) ?? '').localeCompare(soldAt(a) ?? ''),
+      oldest: (a, b) => (soldAt(a) ?? '').localeCompare(soldAt(b) ?? ''),
       highest: (a, b) => b.totalPaise - a.totalPaise,
       lowest: (a, b) => a.totalPaise - b.totalPaise,
       school: (a, b) => byText(a.schoolName ?? '', b.schoolName ?? ''),
@@ -266,22 +269,45 @@ export async function ordersPage(params: URLSearchParams, session: SessionCookie
     defaultSort: 'newest',
   });
   const summary = {
-    toAccept: r.data.filter((o) => o.status === 'paid').length,
+    toAccept: r.data.filter((o) => o.status === 'paid' || o.status === 'placed').length,
     toShip: r.data.filter((o) => o.status === 'accepted').length,
     inTransit: r.data.filter((o) => o.status === 'shipped').length,
+    toCollect: r.data.filter((o) => o.status === 'ready_for_pickup').length,
     units: r.data.reduce((n, o) => n + units(o), 0),
   };
   return ok({ ...page, summary }, r.cookies);
 }
 
-const MOVES = ['accepted', 'shipped', 'delivered'] as const;
+const MOVES = ['accepted', 'shipped', 'delivered', 'ready_for_pickup', 'collected', 'cancelled'] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Accept, dispatch or deliver one order; the API decides whether it is the next move. */
+/** Move one order, with the buyer's code to hand over or a reason to call off; the API decides whether it is the next move. */
 export async function moveOrder(id: string, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
-  const to = (input as { to?: unknown } | null)?.to;
+  const { to, code, reason } = (input ?? {}) as { to?: unknown; code?: unknown; reason?: unknown };
   if (!UUID.test(id) || !(MOVES as readonly unknown[]).includes(to)) return refuse(422, 'fields');
-  const r = await asVendor<VendorOrder>(session, ctx, 'POST', `/v1/vendor/orders/${id}/status`, { to });
+  if (to === 'collected' && (typeof code !== 'string' || !/^[0-9]{6}$/.test(code))) return refuse(422, 'fields');
+  if (to === 'cancelled' && (typeof reason !== 'string' || !reason.trim())) return refuse(422, 'fields');
+  const body = { to, ...(to === 'collected' ? { code } : {}), ...(to === 'cancelled' ? { reason: (reason as string).trim().slice(0, 300) } : {}) };
+  const r = await asVendor<VendorOrder>(session, ctx, 'POST', `/v1/vendor/orders/${id}/status`, body);
+  return r.ok ? ok(r.data, r.cookies) : r.result;
+}
+
+// ------------------------------------------------------------------ the shop
+
+export async function getShop(session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const r = await asVendor<VendorShop>(session, ctx, 'GET', '/v1/vendor/shop');
+  return r.ok ? ok(r.data, r.cookies) : r.result;
+}
+
+const SHOP_KEYS = ['kind', 'address', 'area', 'city', 'pin', 'lat', 'lng', 'opensMin', 'closesMin', 'closedOn', 'readyMinutes', 'offersDelivery', 'offersPickup', 'offersCod'] as const;
+
+/** Only the API's own keys go on, so nothing else the form held can ride along. */
+export async function saveShop(input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const body: Record<string, unknown> = {};
+  for (const k of SHOP_KEYS) if (raw[k] !== undefined) body[k] = raw[k];
+  if (Object.keys(body).length !== SHOP_KEYS.length) return refuse(422, 'fields');
+  const r = await asVendor<VendorShop>(session, ctx, 'PUT', '/v1/vendor/shop', body);
   return r.ok ? ok(r.data, r.cookies) : r.result;
 }
 
@@ -431,10 +457,13 @@ export async function payoutLegs(params: URLSearchParams, session: SessionCookie
     pageOf(r.data, q, {
       text: (o) => `${o.id} ${o.schoolName ?? ''}`,
       facet: { escrow: (o) => o.escrowState },
-      day: (o) => (o.paidAt ? dayOf(o.paidAt) : null),
+      day: (o) => {
+        const at = soldAt(o);
+        return at ? dayOf(at) : null;
+      },
       sorts: {
-        newest: (a, b) => (b.paidAt ?? '').localeCompare(a.paidAt ?? ''),
-        oldest: (a, b) => (a.paidAt ?? '').localeCompare(b.paidAt ?? ''),
+        newest: (a, b) => (soldAt(b) ?? '').localeCompare(soldAt(a) ?? ''),
+        oldest: (a, b) => (soldAt(a) ?? '').localeCompare(soldAt(b) ?? ''),
         highest: (a, b) => b.vendorLegPaise - a.vendorLegPaise,
         lowest: (a, b) => a.vendorLegPaise - b.vendorLegPaise,
         school: (a, b) => byText(a.schoolName ?? '', b.schoolName ?? ''),

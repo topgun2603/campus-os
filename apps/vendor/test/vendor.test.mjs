@@ -405,3 +405,59 @@ test('a photograph is checked before it travels, and the API\u2019s refusals kee
   assert.equal((await skuBff.uploadSkuImage(SKU_ID, photo(), signedIn(), refused(409))).body.error, 'tooMany');
   assert.equal((await skuBff.uploadSkuImage(SKU_ID, photo(), signedIn(), down)).body.error, 'unreachable');
 });
+
+// ---------------------------------------------------------- collection, cash and the shop (S4-PUB-33)
+
+test('the next move follows how the order reaches the buyer', () => {
+  const next = (status, fulfilment) => model.nextMove({ status, fulfilment });
+  assert.equal(next('paid'), 'accepted');
+  assert.equal(next('placed', 'pickup'), 'accepted', 'a cash order starts placed');
+  assert.equal(next('accepted', 'delivery'), 'shipped');
+  assert.equal(next('accepted'), 'shipped', 'an order from before collection delivers');
+  assert.equal(next('accepted', 'pickup'), 'ready_for_pickup');
+  assert.equal(next('shipped', 'delivery'), 'delivered');
+  assert.equal(next('ready_for_pickup', 'pickup'), 'collected');
+  for (const end of ['delivered', 'collected', 'cancelled', 'refunded', 'pending_payment']) assert.equal(next(end, 'pickup'), null, end);
+});
+
+test('only a cash order not yet handed over can be called off', () => {
+  for (const status of ['placed', 'accepted', 'shipped', 'ready_for_pickup']) assert.equal(model.canCallOff({ status, cash: true }), true, status);
+  for (const status of ['delivered', 'collected', 'cancelled']) assert.equal(model.canCallOff({ status, cash: true }), false, status);
+  assert.equal(model.canCallOff({ status: 'accepted', cash: false }), false, 'paid online is a refund');
+});
+
+test('a cash order counts from when it was placed, and waits on the seller until it is ready', () => {
+  assert.equal(model.soldAt({ paidAt: 'a', placedAt: 'b' }), 'a');
+  assert.equal(model.soldAt({ paidAt: null, placedAt: 'b' }), 'b');
+  const o = order({ status: 'placed', paidAt: null, placedAt: '2026-10-20T05:00:00Z', cash: true, fulfilment: 'pickup', collectPaise: 110000 });
+  assert.equal(model.needsAction(o), true);
+  assert.equal(model.needsAction({ ...o, status: 'ready_for_pickup' }), false, 'that waits on the buyer');
+  const stats = model.dashboardStats([o], { from: '2026-10-01', to: '2026-10-31' }, null);
+  assert.equal(stats.orders, 1, 'cash sales are sales');
+  assert.equal(stats.toAccept, 1);
+});
+
+test('the counter holds orders being collected, oldest first, and nothing being delivered', () => {
+  const at = (id, status, fulfilment, day) => order({ id, status, fulfilment, paidAt: `2026-10-${day}T05:00:00Z` });
+  const list = model.counterOrders([at('a', 'ready_for_pickup', 'pickup', '20'), at('b', 'paid', 'pickup', '10'), at('c', 'accepted', 'delivery', '01'), at('d', 'collected', 'pickup', '02')]);
+  assert.deepEqual(list.map((o) => o.id), ['b', 'a']);
+});
+
+test('opening hours read and write as a time input does', () => {
+  assert.equal(model.minutesToClock(540), '09:00');
+  assert.equal(model.minutesToClock(1439), '23:59');
+  assert.equal(model.clockToMinutes('21:30'), 1290);
+  for (const bad of ['', '24:00', '9:00', '12:60', 'x']) assert.equal(model.clockToMinutes(bad), null, bad);
+  assert.equal(model.clockToMinutes(model.minutesToClock(615)), 615);
+});
+
+test('a shop is checked before it is saved, in words for its owner', () => {
+  const good = { kind: 'xerox', address: '12, Main Road', area: 'Whitefield', city: 'Bengaluru', pin: '560066', lat: 12.97, lng: 77.75, opensMin: 540, closesMin: 1260, closedOn: null, readyMinutes: 30, offersDelivery: true, offersPickup: true, offersCod: true };
+  assert.deepEqual(model.checkShop(good), {});
+  assert.ok(model.checkShop({ ...good, kind: null }).kind);
+  assert.ok(model.checkShop({ ...good, address: '12' }).address);
+  assert.ok(model.checkShop({ ...good, pin: '012345' }).pin);
+  assert.match(model.checkShop({ ...good, lat: null, lng: null }).place, /Put the pin/);
+  assert.match(model.checkShop({ ...good, lat: 51.5, lng: -0.1 }).place, /not in India/);
+  assert.ok(model.checkShop({ ...good, opensMin: 600, closesMin: 600 }).closesMin);
+});

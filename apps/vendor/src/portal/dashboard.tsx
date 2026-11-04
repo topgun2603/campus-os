@@ -32,7 +32,7 @@ import { Reveal, StaggerGrid, StaggerItem, useOnline } from '../ui/motion.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
 import { StateView, stateOf } from '../ui/states.tsx';
 import type { EscrowState, VendorKyc, VendorOrder, VendorPayouts } from '../vendor/model.ts';
-import {
+import { soldAt,
   change,
   dashboardStats,
   greeting,
@@ -50,6 +50,7 @@ import {
 } from '../vendor/model.ts';
 import { errorKind, useOverview } from './data.ts';
 import { ESCROW_COLOUR, ESCROW_LABEL, KYC_LABEL, OrderPill, PageHead, Panel, StatCard, StatSkeleton } from './parts.tsx';
+import { ShopNudge } from './shop-nudge.tsx';
 import { PeriodSwitch, rangeFor, type Period } from './range.tsx';
 
 export function DashboardApp({ name }: { name: string }) {
@@ -123,11 +124,12 @@ export function DashboardView({
   const series = useMemo(() => salesSeries(list, range), [list, range]);
   const weekly = series.length > 1 && series[1]!.day !== series[0]!.day && new Date(series[1]!.day).getTime() - new Date(series[0]!.day).getTime() > 86_400_000 * 2;
   const schools = topSchools(list, range);
-  const queue = list.filter(needsAction).sort((a, b) => (a.paidAt ?? '').localeCompare(b.paidAt ?? '')).slice(0, 5);
+  const queue = list.filter(needsAction).sort((a, b) => (soldAt(a) ?? '').localeCompare(soldAt(b) ?? '')).slice(0, 5);
   const first = name ? name.split(' ')[0] : '';
 
   return (
     <div data-view="dashboard">
+      <ShopNudge />
       <PageHead
         eyebrow={<p className="text-[13px] font-medium text-muted-foreground">{now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>}
         title={`${greeting(now.getHours())}${first ? `, ${first}` : ''}`}
@@ -344,7 +346,7 @@ function QueueRow({ order, now }: { order: VendorOrder; now: Date }) {
           <p className="text-[14px] font-semibold text-ink tabular">{rupees(order.totalPaise)}</p>
           <p className="flex items-center justify-end gap-1 text-[12px] text-muted-foreground">
             <Clock3 className="size-3" aria-hidden="true" />
-            {ago(order.paidAt, now)}
+            {ago(soldAt(order), now)}
           </p>
         </div>
         <div className="flex-none">

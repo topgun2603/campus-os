@@ -895,3 +895,17 @@ test('pure place arithmetic', async () => {
   assert.equal(isOpenNow(hours, at('2026-11-04T14:30:00Z')), false, 'exactly at closing');
   assert.equal(isOpenNow(hours, at('2026-11-08T06:00:00Z')), false, 'closed Sundays');
 });
+
+test('a seller reads what to collect in cash, the fee in it, and never the code', async () => {
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod', methods: { [threadlineSlug()]: 'pickup' } }));
+  const part = placed.body.parts[0];
+  const seen = await call('seller', 'GET', `vendor/orders/${part.id}`);
+  assert.equal(seen.body.cash, true);
+  assert.equal(seen.body.collectPaise, 105000 + 5250 + 945);
+  assert.ok(Date.parse(seen.body.placedAt) > 0, 'a cash order has no paid time, so it says when it was placed');
+  assert.equal(seen.text.includes(part.pickup.code), false);
+  const online = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)]));
+  const pay = await call('principal', 'POST', `market/orders/${online.body.id}/pay`, {});
+  assert.equal(await signed(captured(pay.body.orderId, online.body.totalPaise)), 200);
+  assert.equal((await call('seller', 'GET', `vendor/orders/${online.body.parts[0].id}`)).body.collectPaise, 0, 'nothing to take in hand');
+});

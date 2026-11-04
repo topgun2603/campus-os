@@ -14,10 +14,10 @@ export type Category = (typeof CATEGORIES)[number];
 export const KYC_STATES = ['draft', 'submitted', 'under_review', 'approved', 'rejected', 'suspended'] as const;
 export type KycState = (typeof KYC_STATES)[number];
 
-export const ORDER_STATUSES = ['pending_payment', 'paid', 'accepted', 'shipped', 'delivered', 'cancelled', 'refunded'] as const;
+export const ORDER_STATUSES = ['pending_payment', 'placed', 'paid', 'accepted', 'shipped', 'delivered', 'ready_for_pickup', 'collected', 'cancelled', 'refunded'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export const ESCROW_STATES = ['awaiting_payment', 'held', 'released', 'settled', 'reversed'] as const;
+export const ESCROW_STATES = ['awaiting_payment', 'held', 'released', 'settled', 'reversed', 'cash'] as const;
 export type EscrowState = (typeof ESCROW_STATES)[number];
 
 export const GST_SLABS = [0, 500, 1200, 1800, 2800] as const;
@@ -73,6 +73,14 @@ export interface VendorOrder {
   schoolId: string;
   schoolName: string | null;
   status: OrderStatus;
+  fulfilment?: 'delivery' | 'pickup';
+  /** Paid to the seller in hand: nothing is held for anyone (ADR-0031). */
+  cash?: boolean;
+  /** On a cash order, what to take from the buyer, with the platform fee in it. */
+  collectPaise?: number;
+  placedAt?: string;
+  readyAt?: string | null;
+  collectedAt?: string | null;
   shipTo: ShipTo;
   supplyType: 'intra_state' | 'inter_state';
   placeOfSupplyStateCode: string;
@@ -379,15 +387,83 @@ export function timeline(kyc: VendorKyc): TimelineStep[] {
 
 // ---------------------------------------------------------------- orders
 
-/** The one move an order is waiting for from its vendor, if any (paid→accepted→shipped→delivered). */
-export const NEXT_MOVE: Partial<Record<OrderStatus, 'accepted' | 'shipped' | 'delivered'>> = {
-  paid: 'accepted',
-  accepted: 'shipped',
-  shipped: 'delivered',
-};
+export type OrderMoveTo = 'accepted' | 'shipped' | 'delivered' | 'ready_for_pickup' | 'collected';
 
-/** An order that waits on the vendor: to accept, or to send. */
-export const needsAction = (o: VendorOrder): boolean => o.status === 'paid' || o.status === 'accepted';
+/** The one move an order is waiting for from its vendor, if any. Collecting goes through the buyer's code. */
+export function nextMove(o: Pick<VendorOrder, 'status' | 'fulfilment'>): OrderMoveTo | null {
+  switch (o.status) {
+    case 'placed':
+    case 'paid':
+      return 'accepted';
+    case 'accepted':
+      return o.fulfilment === 'pickup' ? 'ready_for_pickup' : 'shipped';
+    case 'shipped':
+      return 'delivered';
+    case 'ready_for_pickup':
+      return 'collected';
+    default:
+      return null;
+  }
+}
+
+/** A cash order can be called off until it is handed over; one paid online is refunded instead. */
+export const canCallOff = (o: Pick<VendorOrder, 'status' | 'cash'>): boolean => o.cash === true && ['placed', 'accepted', 'shipped', 'ready_for_pickup'].includes(o.status);
+
+/** An order that waits on the vendor: to accept, or to send or set aside. A ready one waits on the buyer. */
+export const needsAction = (o: VendorOrder): boolean => o.status === 'placed' || o.status === 'paid' || o.status === 'accepted';
+
+/** When an order was sold: a cash order is never "paid" here, so it counts from when it was placed. */
+export const soldAt = (o: Pick<VendorOrder, 'paidAt' | 'placedAt'>): string | null => o.paidAt ?? o.placedAt ?? null;
+
+/** Orders a shop hands over at its counter, oldest waiting first. */
+export const counterOrders = (orders: readonly VendorOrder[]): VendorOrder[] =>
+  orders.filter((o) => o.fulfilment === 'pickup' && ['placed', 'paid', 'accepted', 'ready_for_pickup'].includes(o.status)).sort((a, b) => (soldAt(a) ?? '').localeCompare(soldAt(b) ?? ''));
+
+// ------------------------------------------------------------------ the shop
+
+export const SHOP_KINDS = ['xerox', 'stationery', 'uniforms', 'books', 'sports', 'maker'] as const;
+export type ShopKind = (typeof SHOP_KINDS)[number];
+
+export interface VendorShop {
+  kind: ShopKind | null;
+  address: string | null;
+  area: string | null;
+  city: string | null;
+  pin: string | null;
+  lat: number | null;
+  lng: number | null;
+  opensMin: number;
+  closesMin: number;
+  closedOn: number | null;
+  readyMinutes: number;
+  offersDelivery: boolean;
+  offersPickup: boolean;
+  offersCod: boolean;
+}
+
+/** 540 as "09:00", which is what a time input reads and writes. */
+export const minutesToClock = (m: number): string => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+export function clockToMinutes(clock: string): number | null {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(clock);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+export type ShopField = 'kind' | 'address' | 'area' | 'city' | 'pin' | 'place' | 'closesMin';
+
+/** What stops a shop being saved, in words for the owner. The API checks all of this again. */
+export function checkShop(s: VendorShop): Partial<Record<ShopField, string>> {
+  const errors: Partial<Record<ShopField, string>> = {};
+  if (!s.kind) errors.kind = 'Choose what kind of shop this is.';
+  if ((s.address ?? '').trim().length < 5) errors.address = 'Enter the shop’s address: door number and street.';
+  if ((s.area ?? '').trim().length < 2) errors.area = 'Enter the area, like Whitefield.';
+  if ((s.city ?? '').trim().length < 2) errors.city = 'Enter the city.';
+  if (!/^[1-9][0-9]{5}$/.test(s.pin ?? '')) errors.pin = 'Enter the six-digit PIN code.';
+  if (s.lat === null || s.lng === null) errors.place = 'Put the pin on your shop, so buyers can find it.';
+  else if (s.lat < 6 || s.lat > 38 || s.lng < 68 || s.lng > 98) errors.place = 'That pin is not in India. Move it to your shop.';
+  if (s.opensMin >= s.closesMin) errors.closesMin = 'Closing time has to be after opening time.';
+  return errors;
+}
 
 export const units = (o: VendorOrder): number => o.lines.reduce((n, l) => n + l.quantity, 0);
 
@@ -431,7 +507,7 @@ export interface DashboardStats {
   reversedPaise: number;
 }
 
-const LIVE: readonly OrderStatus[] = ['paid', 'accepted', 'shipped', 'delivered'];
+const LIVE: readonly OrderStatus[] = ['placed', 'paid', 'accepted', 'shipped', 'delivered', 'ready_for_pickup', 'collected'];
 
 /**
  * The dashboard's numbers for a period: what waits on the seller now (always
@@ -439,11 +515,11 @@ const LIVE: readonly OrderStatus[] = ['paid', 'accepted', 'shipped', 'delivered'
  * the payouts read's own buckets, across every school.
  */
 export function dashboardStats(orders: VendorOrder[], range: DayRange, payouts: VendorPayouts | null): DashboardStats {
-  const inPeriod = orders.filter((o) => LIVE.includes(o.status) && inRange(o.paidAt, range));
+  const inPeriod = orders.filter((o) => LIVE.includes(o.status) && inRange(soldAt(o), range));
   const bucket = (s: EscrowState) => payouts?.totals.find((b) => b.escrowState === s)?.vendorLegPaise ?? 0;
   return {
     toAct: orders.filter(needsAction).length,
-    toAccept: orders.filter((o) => o.status === 'paid').length,
+    toAccept: orders.filter((o) => o.status === 'paid' || o.status === 'placed').length,
     toShip: orders.filter((o) => o.status === 'accepted').length,
     salesPaise: inPeriod.reduce((n, o) => n + o.totalPaise, 0),
     earnedPaise: inPeriod.reduce((n, o) => n + o.vendorLegPaise, 0),
@@ -483,7 +559,7 @@ export function salesSeries(orders: VendorOrder[], range: DayRange): SeriesPoint
     index.set(p.day, p);
   }
   for (const o of orders) {
-    if (!LIVE.includes(o.status) || !inRange(o.paidAt, range)) continue;
+    if (!LIVE.includes(o.status) || !inRange(soldAt(o), range)) continue;
     const d = new Date(o.paidAt!);
     let key = toDay(d);
     if (weekly) {
@@ -511,7 +587,7 @@ export interface SchoolShare {
 export function topSchools(orders: VendorOrder[], range: DayRange, limit = 5): SchoolShare[] {
   const by = new Map<string, SchoolShare>();
   for (const o of orders) {
-    if (!LIVE.includes(o.status) || !inRange(o.paidAt, range)) continue;
+    if (!LIVE.includes(o.status) || !inRange(soldAt(o), range)) continue;
     const s = by.get(o.schoolId) ?? { schoolId: o.schoolId, name: o.schoolName ?? 'A school', salesPaise: 0, orders: 0 };
     s.salesPaise += o.totalPaise;
     s.orders += 1;
