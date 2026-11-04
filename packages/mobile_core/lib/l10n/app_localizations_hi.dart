@@ -6168,6 +6168,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get crewCheckNoteHint => 'क्या गड़बड़ है? (वैकल्पिक)';
 
   @override
+  String get crewCheckPhotoAdd => 'खाली बस की फ़ोटो (वैकल्पिक)';
+
+  @override
+  String get crewCheckPhotoAgain => 'फ़ोटो फिर लें';
+
+  @override
   String get crewCheckProblemNote =>
       'परिवहन डेस्क को बता दिया जाएगा। आप फिर भी यात्रा शुरू कर सकते हैं।';
 

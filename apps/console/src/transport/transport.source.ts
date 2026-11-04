@@ -131,6 +131,8 @@ export interface TransportSource {
   preTripChecks(query: PreTripQuery): Promise<PreTripList>;
   preTripItems(): Promise<PreTripItems>;
   setPreTripItems(items: { key: string; label: string }[]): Promise<PreTripItems>;
+  /** Fetches the photo with the session and opens it. */
+  openPreTripPhoto(checkId: string): Promise<void>;
   papers(filter: PaperFilter): Promise<PaperList>;
   setPaper(draft: { subject: PaperSubject; subjectId: string; paper: PaperKind; number?: string; expiresOn: string }): Promise<PaperRow>;
   setPaperScan(paperId: string, file: File): Promise<void>;
@@ -300,6 +302,13 @@ export function apiTransportSource(client: ApiClient): TransportSource {
       );
       if (!response.ok || !data) throw new TransportError(response.status, said(error));
       return data;
+    },
+    async openPreTripPhoto(checkId) {
+      const response = await reach(() => authedFetch(`/v1/transport/pre-trip/checks/${checkId}/photo`));
+      if (!response.ok) throw new TransportError(response.status);
+      const url = URL.createObjectURL(await response.blob());
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
     },
     async preTripChecks(query) {
       const { data, response } = await reach(() => client.GET('/v1/transport/pre-trip/checks', { params: { query } }));

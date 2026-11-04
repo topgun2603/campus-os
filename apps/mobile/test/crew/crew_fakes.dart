@@ -168,6 +168,7 @@ List<RecordingCrewHandler> recordingCrewHandlers([List<String>? log]) {
   return [
     for (final kind in [
       PreTripCheckHandler.kindName,
+      PreTripPhotoHandler.kindName,
       TripStartHandler.kindName,
       TripFixesHandler.kindName,
       TripEndHandler.kindName,

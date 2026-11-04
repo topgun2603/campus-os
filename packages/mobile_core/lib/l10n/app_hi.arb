@@ -1626,6 +1626,8 @@
   "crewCheckOk": "ठीक",
   "crewCheckProblem": "समस्या",
   "crewCheckNoteHint": "क्या गड़बड़ है? (वैकल्पिक)",
+  "crewCheckPhotoAdd": "खाली बस की फ़ोटो (वैकल्पिक)",
+  "crewCheckPhotoAgain": "फ़ोटो फिर लें",
   "crewCheckProblemNote": "परिवहन डेस्क को बता दिया जाएगा। आप फिर भी यात्रा शुरू कर सकते हैं।",
   "crewEnd": "ट्रिप ख़त्म करें",
   "crewEndTitle": "यह ट्रिप ख़त्म करें?",

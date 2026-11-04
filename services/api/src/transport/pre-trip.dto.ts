@@ -59,6 +59,18 @@ export class PreTripResult extends PreTripItem {
   note?: string;
 }
 
+export class PreTripPhotoInput {
+  @ApiProperty({ example: 'check:7f3a', description: 'The key the check was sent with.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  checkKey!: string;
+}
+
+export class PreTripCheckParams {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() checkId!: string;
+}
+
 export class PreTripCheckInput {
   @ApiProperty({ example: 'check:7f3a', description: 'The phone’s key. Sending it again records nothing new.' })
   @IsString()
@@ -90,6 +102,7 @@ export class PreTripCheckView {
   @ApiProperty({ type: [PreTripResult] }) results!: PreTripResult[];
   @ApiProperty() failedCount!: number;
   @ApiProperty() checkedBy!: string;
+  @ApiProperty({ description: 'The crew filed a photo of the empty bus.' }) hasPhoto!: boolean;
 }
 
 export class RecordedPreTripCheck extends PreTripCheckView {

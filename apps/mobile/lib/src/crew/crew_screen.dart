@@ -184,17 +184,17 @@ class _TripCardState extends ConsumerState<_TripCard> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    final answers = await showModalBottomSheet<List<PreTripAnswer>>(
+    final done = await showModalBottomSheet<PreTripSheetResult>(
       context: context,
       isScrollControlled: true,
       builder: (_) => CrewCheckSheet(items: items),
     );
     // Dismissed: no check and no trip, and nothing was queued.
-    if (answers == null || !mounted) return;
+    if (done == null || !mounted) return;
     setState(() => _busy = true);
     await controller.recordCheck(route, _direction, [
-      for (final a in answers) a.toJson(),
-    ]);
+      for (final a in done.answers) a.toJson(),
+    ], photo: done.photo);
     await controller.start(route, _direction);
     if (mounted) setState(() => _busy = false);
   }

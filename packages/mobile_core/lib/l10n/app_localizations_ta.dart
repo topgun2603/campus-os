@@ -6190,6 +6190,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get crewCheckNoteHint => 'என்ன பிரச்சினை? (விருப்பம்)';
 
   @override
+  String get crewCheckPhotoAdd => 'Photo of the empty bus (optional)';
+
+  @override
+  String get crewCheckPhotoAgain => 'Take the photo again';
+
+  @override
   String get crewCheckProblemNote =>
       'போக்குவரத்து மேசைக்கு தெரிவிக்கப்படும். நீங்கள் பயணத்தைத் தொடங்கலாம்.';
 

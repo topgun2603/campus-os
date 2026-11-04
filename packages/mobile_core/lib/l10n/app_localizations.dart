@@ -9688,6 +9688,18 @@ abstract class AppLocalizations {
   /// **'What is wrong? (optional)'**
   String get crewCheckNoteHint;
 
+  /// No description provided for @crewCheckPhotoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of the empty bus (optional)'**
+  String get crewCheckPhotoAdd;
+
+  /// No description provided for @crewCheckPhotoAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the photo again'**
+  String get crewCheckPhotoAgain;
+
   /// No description provided for @crewCheckProblemNote.
   ///
   /// In en, this message translates to:

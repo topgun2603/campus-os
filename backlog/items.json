@@ -6413,7 +6413,7 @@
       "deps": [
         "S4-TRA-09"
       ],
-      "notes": "The other half of S4-TRA-09. Needs the camera on the crew's phone, an upload that survives no signal through the outbox, and storage under the tenant's prefix."
+      "notes": "The other half of S4-TRA-09. Needs the camera on the crew's phone, an upload that survives no signal through the outbox, and storage under the tenant's prefix. Built with its own insert-only table, since a check is never changed; found by the check's key, since an offline phone never learned the id; queued in the check's outbox entity, so it always follows the check. The desk reads it, the crew only send it."
     },
     {
       "id": "S4-MKT-19",

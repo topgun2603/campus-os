@@ -1,8 +1,10 @@
-import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, UnsupportedMediaTypeException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import { NotificationsService } from '../notifications/notifications.service';
+import { cleanImage, MAX_UPLOAD_BYTES, sniffUpload } from '../storage/clean-upload';
+import { FileStore, type ObjectStream, objectKey, tenantOf } from '../storage/storage.service';
 import type {
   PreTripCheckInput,
   PreTripCheckList,
@@ -47,10 +49,12 @@ interface CheckRow {
   results: PreTripResult[];
   failed_count: number;
   checked_by_label: string;
+  has_photo: boolean;
 }
 
 const COLUMNS = `c.id, c.route_id, r.code AS route_code, c.vehicle_label, c.direction,
-                 to_char(c.service_date, 'YYYY-MM-DD') AS service_date, c.checked_at, c.results, c.failed_count, c.checked_by_label`;
+                 to_char(c.service_date, 'YYYY-MM-DD') AS service_date, c.checked_at, c.results, c.failed_count, c.checked_by_label,
+                 EXISTS (SELECT 1 FROM transport_pre_trip_photo ph WHERE ph.check_id = c.id) AS has_photo`;
 
 function view(row: CheckRow): PreTripCheckView {
   return {
@@ -64,6 +68,7 @@ function view(row: CheckRow): PreTripCheckView {
     results: row.results,
     failedCount: row.failed_count,
     checkedBy: row.checked_by_label,
+    hasPhoto: row.has_photo,
   };
 }
 
@@ -75,6 +80,7 @@ export class PreTripService {
     private readonly db: DatabaseService,
     private readonly transport: TransportService,
     private readonly notifications: NotificationsService,
+    private readonly files: FileStore,
   ) {}
 
   /** The school's list, or the preset until it has saved one. */
@@ -192,6 +198,68 @@ export class PreTripService {
       }
       throw error;
     }
+  }
+
+  /**
+   * The photo of the empty bus (S4-TRA-10), found by the key the phone sent the check
+   * with: a phone with no signal never learned the check's id. A photo only, re-encoded
+   * so a phone's GPS position does not travel with it. The first photo stands.
+   */
+  async addPhoto(tenantId: string, userId: string, checkKey: string, bytes: Buffer): Promise<void> {
+    const check = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ id: string; route_id: string; branch_id: string; has_photo: boolean }>(
+        `SELECT c.id, c.route_id, c.branch_id, EXISTS (SELECT 1 FROM transport_pre_trip_photo ph WHERE ph.check_id = c.id) AS has_photo
+           FROM transport_pre_trip_check c WHERE c.check_key = $1`,
+        [checkKey.trim()],
+      );
+      return rows[0];
+    });
+    if (!check) throw new NotFoundException('No such check at this school.');
+    await this.transport.mayActOnRoute(tenantId, userId, check.route_id, 'W');
+    if (check.has_photo) return;
+    const sniffed = sniffUpload(bytes);
+    if (sniffed?.kind !== 'photo') throw new UnsupportedMediaTypeException('This must be a photo.');
+    if (bytes.length > MAX_UPLOAD_BYTES.photo) throw new BadRequestException('That photo is too large.');
+    const clean = await cleanImage(bytes, sniffed.contentType);
+    const key = objectKey(tenantId, 'pre-trip-photo', check.id);
+    await this.files.put(key, clean.bytes, sniffed.contentType);
+    const lost = await this.db.mutate(async (client, audit) => {
+      const { rowCount } = await client.query(
+        `INSERT INTO transport_pre_trip_photo (tenant_id, branch_id, check_id, photo_key, content_type)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4)
+         ON CONFLICT (tenant_id, check_id) DO NOTHING`,
+        [check.branch_id, check.id, key, sniffed.contentType],
+      );
+      if (!rowCount) return true;
+      audit({
+        action: 'transport.pre_trip_photo_added',
+        entityType: 'transport_pre_trip_check',
+        entityId: check.id,
+        branchId: check.branch_id,
+        summary: 'A photo of the empty bus was filed on a pre-trip check',
+        after: { contentType: sniffed.contentType, bytes: clean.bytes.length },
+      });
+      return false;
+    });
+    if (lost) await this.files.remove(key).catch(() => undefined);
+  }
+
+  /** The desk's. Another campus's check and one with no photo answer alike. */
+  async openPhoto(tenantId: string, userId: string, checkId: string): Promise<{ stream: ObjectStream; contentType: string }> {
+    const reach = await this.transport.campuses(tenantId, userId);
+    const photo = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ photo_key: string; content_type: string; branch_id: string }>(
+        'SELECT photo_key, content_type, branch_id FROM transport_pre_trip_photo WHERE check_id = $1',
+        [checkId],
+      );
+      return rows[0];
+    });
+    if (!photo || !(reach.everyone || reach.branchIds.includes(photo.branch_id)) || tenantOf(photo.photo_key) !== tenantId) {
+      throw new NotFoundException('This check has no photo.');
+    }
+    const stream = await this.files.open(photo.photo_key);
+    if (!stream) throw new NotFoundException('This check has no photo.');
+    return { stream, contentType: photo.content_type };
   }
 
   private async replayOf(tenantId: string, key: string, body: PreTripCheckInput): Promise<PreTripCheckView | null> {

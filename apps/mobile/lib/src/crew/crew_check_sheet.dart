@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
 import 'package:ai_school_mobile_core/transport/crew.dart';
 import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 /// One answer on the pre-trip list.
 class PreTripAnswer {
@@ -19,19 +23,44 @@ class PreTripAnswer {
   };
 }
 
+/// What the sheet hands back: the answers, and the photo if one was taken.
+class PreTripSheetResult {
+  const PreTripSheetResult({required this.answers, this.photo});
+
+  final List<PreTripAnswer> answers;
+  final Uint8List? photo;
+}
+
+/// The phone's camera, behind a provider so a test never touches a platform channel.
+/// Small on purpose: this waits in the outbox on a phone that may have no signal, and
+/// the desk only has to see that the bus is empty. Null when the person cancelled.
+final busPhotoCameraProvider = Provider<Future<Uint8List?> Function()>(
+  (ref) => () async {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      maxWidth: 1280,
+      maxHeight: 1280,
+      imageQuality: 60,
+    );
+    return file?.readAsBytes();
+  },
+);
+
 /// The safety list before Start trip (S4-TRA-06). Every item is answered, one at a
 /// time, with no "all fine" button: a tick that costs nothing checks nothing. A
 /// problem does not stop the trip. It tells the transport desk, and the crew goes.
-class CrewCheckSheet extends StatefulWidget {
+class CrewCheckSheet extends ConsumerStatefulWidget {
   const CrewCheckSheet({required this.items, super.key});
 
   final List<PreTripItem> items;
 
   @override
-  State<CrewCheckSheet> createState() => _CrewCheckSheetState();
+  ConsumerState<CrewCheckSheet> createState() => _CrewCheckSheetState();
 }
 
-class _CrewCheckSheetState extends State<CrewCheckSheet> {
+class _CrewCheckSheetState extends ConsumerState<CrewCheckSheet> {
+  Uint8List? _photo;
+
   final _passed = <String, bool>{};
   final _notes = <String, TextEditingController>{};
 
@@ -47,14 +76,19 @@ class _CrewCheckSheetState extends State<CrewCheckSheet> {
   bool get _anyProblem => _passed.values.any((p) => !p);
 
   void _finish() {
-    Navigator.of(context).pop([
-      for (final item in widget.items)
-        PreTripAnswer(
-          item: item,
-          passed: _passed[item.key]!,
-          note: _notes[item.key]?.text,
-        ),
-    ]);
+    Navigator.of(context).pop(
+      PreTripSheetResult(
+        answers: [
+          for (final item in widget.items)
+            PreTripAnswer(
+              item: item,
+              passed: _passed[item.key]!,
+              note: _notes[item.key]?.text,
+            ),
+        ],
+        photo: _photo,
+      ),
+    );
   }
 
   @override
@@ -85,6 +119,42 @@ class _CrewCheckSheetState extends State<CrewCheckSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 children: [
                   for (final item in widget.items) _row(l, theme, item),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, bottom: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_photo != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Image.memory(
+                                _photo!,
+                                key: const Key('crew-check-photo-preview'),
+                                height: 120,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                        AisButton(
+                          key: const Key('crew-check-photo'),
+                          label: _photo == null
+                              ? l.crewCheckPhotoAdd
+                              : l.crewCheckPhotoAgain,
+                          icon: Icons.photo_camera_outlined,
+                          variant: AisButtonVariant.secondary,
+                          expand: true,
+                          onPressed: () async {
+                            final bytes = await ref.read(busPhotoCameraProvider)();
+                            if (bytes != null && mounted) {
+                              setState(() => _photo = bytes);
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

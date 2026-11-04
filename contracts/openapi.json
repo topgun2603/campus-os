@@ -30512,6 +30512,10 @@
           "failedCount": {
             "type": "number"
           },
+          "hasPhoto": {
+            "description": "The crew filed a photo of the empty bus.",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -30548,7 +30552,8 @@
           "checkedAt",
           "results",
           "failedCount",
-          "checkedBy"
+          "checkedBy",
+          "hasPhoto"
         ],
         "type": "object"
       },
@@ -30627,6 +30632,21 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "PreTripPhotoInput": {
+        "properties": {
+          "checkKey": {
+            "description": "The key the check was sent with.",
+            "example": "check:7f3a",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "checkKey"
         ],
         "type": "object"
       },
@@ -32802,6 +32822,10 @@
           "failedCount": {
             "type": "number"
           },
+          "hasPhoto": {
+            "description": "The crew filed a photo of the empty bus.",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -32843,6 +32867,7 @@
           "results",
           "failedCount",
           "checkedBy",
+          "hasPhoto",
           "replayed"
         ],
         "type": "object"
@@ -80925,6 +80950,41 @@
         ]
       }
     },
+    "/v1/transport/pre-trip/check-photo": {
+      "post": {
+        "description": "Optional. The first photo stands, so sending it twice files one. Audited.",
+        "operationId": "addPreTripPhoto",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PreTripPhotoInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Filed, or already filed."
+          },
+          "400": {
+            "description": "No photo sent."
+          },
+          "403": {
+            "description": "Not this person’s route."
+          },
+          "404": {
+            "description": "No such check at this school."
+          }
+        },
+        "summary": "File a photo of the empty bus on a check, by the key the check was sent with",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
     "/v1/transport/pre-trip/checks": {
       "get": {
         "operationId": "listPreTripChecks",
@@ -81034,6 +81094,34 @@
           }
         },
         "summary": "Record the crew’s check for a route",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/pre-trip/checks/{checkId}/photo": {
+      "get": {
+        "operationId": "getPreTripPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "checkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The photo."
+          },
+          "404": {
+            "description": "No photo, or a check the caller does not reach."
+          }
+        },
+        "summary": "The photo of the empty bus on a check",
         "tags": [
           "transport"
         ]

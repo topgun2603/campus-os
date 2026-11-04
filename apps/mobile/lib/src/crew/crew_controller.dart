@@ -221,8 +221,9 @@ class CrewController extends Notifier<CrewState> {
   Future<void> recordCheck(
     CrewRoute route,
     String direction,
-    List<Map<String, Object?>> results,
-  ) async {
+    List<Map<String, Object?>> results, {
+    List<int>? photo,
+  }) async {
     final outbox = _outbox;
     if (outbox == null) return;
     final key = 'check:${newIdempotencyKey()}';
@@ -237,6 +238,14 @@ class CrewController extends Notifier<CrewState> {
         'results': results,
       },
     );
+    if (photo != null) {
+      await outbox.enqueue(
+        kind: PreTripPhotoHandler.kindName,
+        entity: key,
+        idempotencyKey: 'check-photo:${newIdempotencyKey()}',
+        payload: {'checkKey': key, 'photo': base64Encode(photo)},
+      );
+    }
   }
 
   /// Starts a trip on [route]. Queued: it works without signal, and the

@@ -385,3 +385,48 @@ test('a provider that is down does not lose the check', async () => {
     fcm.send = original;
   }
 });
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+const sendPhoto = (who, checkKey, bytes = PNG) => {
+  const form = new FormData();
+  form.append('checkKey', checkKey);
+  form.append('photo', new Blob([bytes]), 'bus.png');
+  return fetch(`${base}/v1/transport/pre-trip/check-photo`, { method: 'POST', headers: { authorization: `Bearer ${token[who]}` }, body: form });
+};
+
+test('the photo of the empty bus: filed by the check’s key, once, read by the desk, and audited', async () => {
+  const body = check();
+  const made = await call('driver', 'POST', 'checks', body);
+  assert.equal(made.body.hasPhoto, false);
+  const sent = await sendPhoto('driver', body.idempotencyKey);
+  assert.equal(sent.status, 204, await sent.text());
+  const again = await sendPhoto('driver', body.idempotencyKey);
+  assert.equal(again.status, 204, 'a phone may send it twice');
+  assert.equal(await count('SELECT count(*) FROM transport_pre_trip_photo WHERE check_id = $1', [made.body.id]), 1);
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'transport.pre_trip_photo_added' AND entity_id = $1", [made.body.id]), 1);
+  const { rows } = await owner.query('SELECT photo_key FROM transport_pre_trip_photo WHERE check_id = $1', [made.body.id]);
+  assert.ok(rows[0].photo_key.startsWith(`${id.one}/pre-trip-photo/`), 'under the school’s prefix');
+
+  const listed = await call('desk', 'GET', 'checks');
+  assert.equal(listed.body.items.find((c) => c.id === made.body.id).hasPhoto, true);
+  const read = await fetch(`${base}/v1/transport/pre-trip/checks/${made.body.id}/photo`, { headers: { authorization: `Bearer ${token.desk}` } });
+  assert.equal(read.status, 200);
+  assert.equal(read.headers.get('content-type'), 'image/png');
+  assert.ok((await read.arrayBuffer()).byteLength > 0);
+});
+
+test('the photo: refused for what is not a photo, another route, an unknown key; read by no one else', async () => {
+  const body = check();
+  const made = await call('driver', 'POST', 'checks', body);
+  assert.equal((await sendPhoto('driver', body.idempotencyKey, Buffer.from('%PDF-1.4 a document'))).status, 415);
+  assert.equal((await sendPhoto('driver', body.idempotencyKey, Buffer.from('<script>'))).status, 415);
+  assert.equal((await sendPhoto('otherDriver', body.idempotencyKey)).status, 403);
+  assert.equal((await sendPhoto('parent', body.idempotencyKey)).status, 403);
+  assert.equal((await sendPhoto('driver', 'check:nobody')).status, 404);
+  assert.equal((await sendPhoto('deskTwo', body.idempotencyKey)).status, 404, 'another school does not see the check');
+  await sendPhoto('driver', body.idempotencyKey);
+  const asked = (who) => fetch(`${base}/v1/transport/pre-trip/checks/${made.body.id}/photo`, { headers: { authorization: `Bearer ${token[who]}` } });
+  assert.equal((await asked('deskTwo')).status, 404);
+  assert.equal((await asked('driver')).status, 403, 'the crew send it; the desk reads it');
+  assert.equal((await asked('parent')).status, 403);
+});

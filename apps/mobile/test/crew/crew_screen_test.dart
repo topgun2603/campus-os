@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:ai_school_mobile/src/crew/crew_check_sheet.dart';
 import 'package:ai_school_mobile_core/sync/sync_failure.dart';
 import 'package:ai_school_mobile/src/crew/location_source.dart';
 import 'package:ai_school_mobile/src/crew/crew_controller.dart';
@@ -23,6 +27,7 @@ void main() {
   late FakeCrewGateway gateway;
   late FakeLocationSource location;
   late List<RecordingCrewHandler> sent;
+  Uint8List? cameraBytes;
   late ProviderContainer container;
   final log = <String>[];
 
@@ -43,6 +48,7 @@ void main() {
       extraHandlers: sent,
       overrides: [
         crewGatewayProvider.overrideWithValue(gateway),
+        busPhotoCameraProvider.overrideWithValue(() async => cameraBytes),
         locationSourceProvider.overrideWithValue(location),
         if (modules != null)
           accessGatewayProvider.overrideWithValue(FakeAccessGateway(modules)),
@@ -238,6 +244,68 @@ void main() {
     await openRoute(tester);
     expect(find.text('Not riding this morning'), findsOneWidget);
     expect(find.byKey(const Key('crew-not-riding-pupil-meera')), findsNothing);
+  });
+
+  testWidgets('the photo is optional: taken, it follows the check, under the check’s key', (
+    tester,
+  ) async {
+    // A one-pixel PNG, so the preview has something real to draw.
+    cameraBytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    );
+    await open(tester);
+    await openRoute(tester);
+    await tester.tap(find.byKey(const Key('crew-start')));
+    await tester.pumpAndSettle();
+    for (final key in ['first_aid', 'cctv']) {
+      await tester.tap(find.byKey(Key('crew-check-$key-ok')));
+      await tester.pump();
+    }
+    await tester.ensureVisible(find.byKey(const Key('crew-check-photo')));
+    await tester.tap(find.byKey(const Key('crew-check-photo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('crew-check-photo-preview')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('crew-check-start')));
+    await tester.pumpAndSettle();
+
+    final photos = payloads(PreTripPhotoHandler.kindName);
+    expect(photos, hasLength(1));
+    expect(base64Decode(photos.single['photo'] as String), cameraBytes);
+    expect(photos.single['checkKey'], isA<String>());
+    expect(payloads(PreTripCheckHandler.kindName), hasLength(1));
+    expect(
+      log.indexOf(PreTripCheckHandler.kindName),
+      lessThan(log.indexOf(PreTripPhotoHandler.kindName)),
+      reason: 'the check goes first',
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('crew-end')),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.byKey(const Key('crew-end')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('crew-end-confirm')));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('with no photo, nothing about a photo is queued', (tester) async {
+    cameraBytes = null;
+    await open(tester);
+    await openRoute(tester);
+    await startThroughTheCheck(tester);
+    await tester.pumpAndSettle();
+    expect(payloads(PreTripCheckHandler.kindName), hasLength(1));
+    expect(payloads(PreTripPhotoHandler.kindName), isEmpty);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('crew-end')),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.byKey(const Key('crew-end')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('crew-end-confirm')));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the manifest offline: what is kept still works, and says so', (

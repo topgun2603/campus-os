@@ -6211,6 +6211,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get crewCheckNoteHint => 'What is wrong? (optional)';
 
   @override
+  String get crewCheckPhotoAdd => 'Photo of the empty bus (optional)';
+
+  @override
+  String get crewCheckPhotoAgain => 'Take the photo again';
+
+  @override
   String get crewCheckProblemNote =>
       'The transport desk is told. You can still start the trip.';
 

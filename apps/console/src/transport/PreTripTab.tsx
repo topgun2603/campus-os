@@ -70,6 +70,25 @@ export function PreTripTab({
       },
       { id: 'by', header: t.colBy, cell: ({ row }) => row.original.checkedBy },
       {
+        id: 'photo',
+        header: t.colPhoto,
+        cell: ({ row }) =>
+          row.original.hasPhoto ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              data-action="open-photo"
+              onClick={() => {
+                source.openPreTripPhoto(row.original.id).catch(() => setFailure(t.failed));
+              }}
+            >
+              {t.openPhoto}
+            </Button>
+          ) : (
+            <span className="text-muted-foreground">{t.noPhoto}</span>
+          ),
+      },
+      {
         id: 'result',
         header: t.colResult,
         cell: ({ row }) => {
@@ -88,7 +107,7 @@ export function PreTripTab({
         },
       },
     ],
-    [t],
+    [t, source],
   );
 
   const moved = (set: (value: string) => void) => (value: string) => {

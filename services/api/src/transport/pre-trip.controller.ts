@@ -1,10 +1,14 @@
-import { Body, Controller, Get, Post, Put, Query, Req, UnauthorizedException } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiCreatedResponse, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
+import { BadRequestException, Body, Controller, Get, HttpCode, Param, Post, Put, Query, Req, Res, UnauthorizedException, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
+import { pipeline } from 'node:stream/promises';
+import { ApiBadRequestResponse, ApiConsumes, ApiNoContentResponse, ApiNotFoundResponse, ApiCreatedResponse, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { RequirePermission } from '../authz/permission.decorator';
 import { currentContext } from '../database/tenant-context';
-import { PreTripCheckInput, PreTripCheckList, PreTripCheckQuery, PreTripItems, PreTripItemsInput, RecordedPreTripCheck } from './pre-trip.dto';
+import { MAX_UPLOAD_BYTES } from '../storage/clean-upload';
+import { PreTripCheckInput, PreTripCheckList, PreTripCheckParams, PreTripCheckQuery, PreTripItems, PreTripItemsInput, PreTripPhotoInput, RecordedPreTripCheck } from './pre-trip.dto';
 import { PreTripService } from './pre-trip.service';
 
 function caller(request: Request): { tenantId: string; userId: string } {
@@ -65,5 +69,44 @@ export class PreTripController {
   checks(@Req() request: Request, @Query() query: PreTripCheckQuery): Promise<PreTripCheckList> {
     const me = caller(request);
     return this.preTrip.checks(me.tenantId, me.userId, query);
+  }
+
+  @Post('check-photo')
+  @HttpCode(204)
+  @RequirePermission({ module: 'transport', level: 'W' })
+  @UseInterceptors(FileInterceptor('photo', { storage: memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES.photo, files: 1 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    operationId: 'addPreTripPhoto',
+    summary: 'File a photo of the empty bus on a check, by the key the check was sent with',
+    description: 'Optional. The first photo stands, so sending it twice files one. Audited.',
+  })
+  @ApiNoContentResponse({ description: 'Filed, or already filed.' })
+  @ApiBadRequestResponse({ description: 'No photo sent.' })
+  @ApiForbiddenResponse({ description: 'Not this person’s route.' })
+  @ApiNotFoundResponse({ description: 'No such check at this school.' })
+  async addPhoto(@Req() request: Request, @Body() body: PreTripPhotoInput, @UploadedFile() photo: { buffer: Buffer } | undefined): Promise<void> {
+    if (!photo) throw new BadRequestException('No photo was sent.');
+    const me = caller(request);
+    await this.preTrip.addPhoto(me.tenantId, me.userId, body.checkKey, photo.buffer);
+  }
+
+  @Get('checks/:checkId/photo')
+  @RequirePermission({ module: 'transport', level: 'R', unscoped: true })
+  @ApiOperation({ operationId: 'getPreTripPhoto', summary: 'The photo of the empty bus on a check' })
+  @ApiOkResponse({ description: 'The photo.' })
+  @ApiNotFoundResponse({ description: 'No photo, or a check the caller does not reach.' })
+  async photo(@Param() params: PreTripCheckParams, @Req() request: Request, @Res() response: Response): Promise<void> {
+    const me = caller(request);
+    const { stream, contentType } = await this.preTrip.openPhoto(me.tenantId, me.userId, params.checkId);
+    response.setHeader('content-type', contentType);
+    response.setHeader('content-length', String(stream.size));
+    response.setHeader('cache-control', 'private, no-store');
+    response.setHeader('x-content-type-options', 'nosniff');
+    try {
+      await pipeline(stream.body, response);
+    } catch {
+      // The reader went away mid-photo; there is nobody left to answer.
+    }
   }
 }

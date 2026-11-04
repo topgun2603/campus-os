@@ -195,6 +195,9 @@ function fakeSource(over = {}) {
       fail('setPaperScan');
     },
     async openPaperScan() {},
+    async openPreTripPhoto(id) {
+      calls.photos = [...(calls.photos ?? []), id];
+    },
     async vehicleLog(vehicleId, filter) {
       calls.vehicleLog = [...(calls.vehicleLog ?? []), { vehicleId, filter }];
       fail('vehicleLog');
@@ -1146,3 +1149,22 @@ test('an expired fitness or licence warns on the route, and the route can still 
   await unmount();
 });
 
+test('pre-trip: a photo opens when there is one, and says none when there is not', async () => {
+  const source = fakeSource({
+    preTripChecks: {
+      items: [{ ...FAILED_CHECK, id: 'ch-photo', hasPhoto: true }, { ...FAILED_CHECK, id: 'ch-none', hasPhoto: false }],
+      total: 2,
+      page: 1,
+      pageSize: 25,
+      byItem: [],
+    },
+  });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'preTrip');
+  await settle();
+  await click($('[data-action="open-photo"]'));
+  await settle();
+  assert.deepEqual(source.calls.photos, ['ch-photo']);
+  assert.match($('[data-view="pre-trip"]').textContent, /None/);
+  await unmount();
+});

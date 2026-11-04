@@ -2003,6 +2003,8 @@
   "crewCheckOk": "OK",
   "crewCheckProblem": "Problem",
   "crewCheckNoteHint": "What is wrong? (optional)",
+  "crewCheckPhotoAdd": "Photo of the empty bus (optional)",
+  "crewCheckPhotoAgain": "Take the photo again",
   "crewCheckProblemNote": "The transport desk is told. You can still start the trip.",
   "crewEnd": "End trip",
   "crewEndTitle": "End this trip?",

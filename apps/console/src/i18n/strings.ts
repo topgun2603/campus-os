@@ -4621,6 +4621,9 @@ export interface Strings {
       colRoute: string;
       colBy: string;
       colResult: string;
+      colPhoto: string;
+      openPhoto: string;
+      noPhoto: string;
       allPassed: string;
       byItem: string;
       failedCount: (n: number) => string;
@@ -10500,6 +10503,9 @@ const en: Strings = {
       colRoute: 'Route',
       colBy: 'By',
       colResult: 'Result',
+      colPhoto: 'Photo',
+      openPhoto: 'Open',
+      noPhoto: 'None',
       allPassed: 'All passed',
       byItem: 'How each item has fared',
       failedCount: (n) => `${n} failed`,
@@ -16561,6 +16567,9 @@ const hi: Strings = {
       colRoute: 'मार्ग',
       colBy: 'किसने',
       colResult: 'परिणाम',
+      colPhoto: 'फ़ोटो',
+      openPhoto: 'खोलें',
+      noPhoto: 'नहीं',
       allPassed: 'सब ठीक',
       byItem: 'हर मद का हाल',
       failedCount: (n) => `${n} विफल`,

@@ -526,9 +526,54 @@ class PreTripCheckHandler extends OutboxHandler {
   }
 }
 
+/// The photo of the empty bus (S4-TRA-10). Queued in the check's own entity, so it
+/// goes after the check however long the phone had no signal. The bytes sit in the
+/// entry: a small photo, and it needs no file to outlive the app. A refusal is the
+/// end of it: the check itself is already in.
+class PreTripPhotoHandler extends OutboxHandler {
+  const PreTripPhotoHandler(this.client);
+
+  final api.AiSchoolApi Function() client;
+
+  static const kindName = 'transport.pre_trip_photo';
+
+  @override
+  String get kind => kindName;
+
+  @override
+  Future<List<OutboxOutcome>> send(
+    List<OutboxEntry> batch,
+    LocalDatabase db,
+  ) async {
+    final payload = _payload(batch.single);
+    try {
+      await client().dio.post<Object?>(
+        '/v1/transport/pre-trip/check-photo',
+        data: FormData.fromMap({
+          'checkKey': payload['checkKey'] as String,
+          'photo': MultipartFile.fromBytes(
+            base64Decode(payload['photo'] as String),
+            filename: 'bus.jpg',
+          ),
+        }),
+      );
+    } on DioException catch (error) {
+      final status = error.response?.statusCode ?? 0;
+      if (status >= 400 && status < 500 && status != 401 && status != 408) {
+        return [OutboxOutcome.rejected('The photo was refused ($status).')];
+      }
+      if (!_landed(error)) throw SyncFailure.of(error);
+    } on Object catch (error) {
+      throw SyncFailure.of(error);
+    }
+    return const [OutboxOutcome.accepted];
+  }
+}
+
 /// Crew mode's handlers, for the outbox's list.
 List<OutboxHandler> crewOutboxHandlers(api.AiSchoolApi Function() client) => [
   PreTripCheckHandler(client),
+  PreTripPhotoHandler(client),
   TripStartHandler(client),
   TripFixesHandler(client),
   TripEndHandler(client),
