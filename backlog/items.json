@@ -6414,6 +6414,18 @@
         "S4-TRA-09"
       ],
       "notes": "The other half of S4-TRA-09. Needs the camera on the crew's phone, an upload that survives no signal through the outbox, and storage under the tenant's prefix."
+    },
+    {
+      "id": "S4-MKT-19",
+      "slice": 4,
+      "area": "MKT",
+      "days": 1.5,
+      "title": "A GST invoice for what the platform charges: a seller's monthly charge, and a buyer's fee",
+      "deps": [
+        "S4-MKT-09",
+        "S4-MKT-10"
+      ],
+      "notes": "Found building S4-MKT-09, which raises the charge and its statement but no invoice document. A seller, and a school buying for itself, need a tax invoice from the platform to claim the GST on it. Numbered from the platform's series, on its GSTIN, with the CA's answer on invoicing the fee collected in cash (ADR-0032). Refunds of the fee and a credit note come with whoever builds marketplace refunds."
     }
   ]
 }

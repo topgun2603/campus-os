@@ -21,6 +21,7 @@ import type { Owed } from './owed';
 import { NotificationsService } from '../notifications/notifications.service';
 import { failDonationWithin, receiptDonationWithin, refundDonationWithin } from '../alumni/donation-receipts';
 import { Razorpay, RazorpayError, RazorpayUnavailableError, aggregatorError } from './razorpay';
+import { applyChargeCapture } from '../marketplace/seller-charges.service';
 import { applyStoreCapture } from '../marketplace/store-capture';
 import type {
   PlatformLeg,
@@ -773,6 +774,11 @@ export class PaymentsService {
       const checkout = await this.db.resolveStoreCheckoutByRef(PROVIDER, orderId);
       if (checkout) {
         return event.event === 'payment.captured' ? applyStoreCapture(this.db, checkout.tenantId, checkout.id, entity) : 'ignored';
+      }
+      // What a seller owes the platform is on neither table (S4-MKT-09).
+      if (event.event === 'payment.captured') {
+        const charge = await applyChargeCapture(this.db, orderId, entity);
+        if (charge) return charge;
       }
       /*
        * Not an error, and deliberately not a 4xx to Razorpay.

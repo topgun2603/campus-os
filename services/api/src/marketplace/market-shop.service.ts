@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { withGst } from './orders.shared';
 import { cashOpen, haversineKm, isOpenNow, type LatLng } from './shop-place';
+import { NOT_HIDDEN } from './seller-pricing';
 import { skuDetails, type SkuDetail } from './sku-detail.shared';
 
 /**
@@ -104,7 +105,7 @@ const LIVE_SQL = `
          gst_state_name(v.state_code) AS state_name, ${PLACE_COLUMNS}
     FROM vendor_sku s
     JOIN vendor v ON v.id = s.vendor_id
-   WHERE v.kyc_state = 'approved' AND s.state = 'active'`;
+   WHERE v.kyc_state = 'approved' AND s.state = 'active' AND ${NOT_HIDDEN}`;
 
 type PlaceKey = 'shop_kind' | 'shop_address' | 'shop_area' | 'shop_city' | 'shop_pin' | 'shop_lat' | 'shop_lng' | 'opens_min' | 'closes_min' | 'closed_on' | 'offers_delivery' | 'offers_pickup' | 'offers_cod';
 type SellerRow = Pick<Row, 'vendor_id' | 'display_name' | 'legal_name' | 'gstin' | 'categories' | 'state_name' | 'vendor_created_at' | PlaceKey>;
@@ -378,7 +379,7 @@ export class MarketShopService {
       const { rows: vendors } = await client.query<SellerRow>(
         `SELECT v.id AS vendor_id, v.display_name, v.legal_name, v.gstin, v.categories, v.created_at AS vendor_created_at,
                 gst_state_name(v.state_code) AS state_name
-           FROM vendor v WHERE v.id = $1 AND v.kyc_state = 'approved'`,
+           FROM vendor v WHERE v.id = $1 AND v.kyc_state = 'approved' AND ${NOT_HIDDEN}`,
         [id],
       );
       const vendor = vendors[0];
@@ -399,7 +400,7 @@ export class MarketShopService {
         `SELECT v.id AS vendor_id, v.display_name, v.legal_name, v.gstin, v.categories, v.created_at AS vendor_created_at,
                 gst_state_name(v.state_code) AS state_name, ${PLACE_COLUMNS},
                 (SELECT count(*)::int FROM vendor_sku s WHERE s.vendor_id = v.id AND s.state = 'active') AS count
-           FROM vendor v WHERE v.kyc_state = 'approved' ORDER BY v.display_name, v.id`,
+           FROM vendor v WHERE v.kyc_state = 'approved' AND ${NOT_HIDDEN} ORDER BY v.display_name, v.id`,
       );
       const words = (query.q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
       const within = Number.parseFloat(query.within ?? '');

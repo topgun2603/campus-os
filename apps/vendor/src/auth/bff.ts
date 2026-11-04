@@ -40,7 +40,8 @@ export type AuthError =
   | 'noAccount' // the proved email or phone holds no seller account
   | 'firebaseOff' // Google and email are not switched on; the phone code still works
   | 'disabled' // the account is closed
-  | 'signupClosed'; // an API behind this site, with no sign-up route to ask
+  | 'signupClosed' // an API behind this site, with no sign-up route to ask
+  | 'paymentsOff'; // no payment keys on this deployment, so nothing can be charged yet
 
 export interface BffResult {
   status: number;

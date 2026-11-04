@@ -335,7 +335,7 @@ test('cross-tenant: a school reads zero platform rows, the platform zero school 
   await assert.rejects(
     trying(B.id, (c) => writeOrder(c, orderSql(A, vendor, [{ sku: skuId, qty: 1, price: 50000, rate: 500 }]))),
     // The tenant-kind trigger fires before the policy, and from B's session A is no tenant at all.
-    /row-level security|belong in a tenant of kind school, not an unknown one/,
+    /row-level security|Orders belong to a school or to the open tenant, not to a tenant of kind <NULL>/,
   );
 });
 

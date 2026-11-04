@@ -18,6 +18,7 @@ import {
   ShoppingBag,
   X,
   KeyRound,
+  ReceiptText,
   Store,
   type LucideIcon,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ import { Logo } from '../ui/brand.tsx';
 import { needsAction } from '../vendor/model.ts';
 import { useOverview } from './data.ts';
 import { KycPill } from './parts.tsx';
+import { PlanNotice } from './plan.tsx';
 
 interface NavItem {
   href: string;
@@ -44,12 +46,14 @@ const NAV: NavItem[] = [
   { href: '/catalogue', label: 'Catalogue', Icon: ShoppingBag },
   { href: '/shop', label: 'Your shop', Icon: Store },
   { href: '/payouts', label: 'Payouts', Icon: BadgeIndianRupee },
+  { href: '/plan', label: 'Plan and charges', Icon: ReceiptText },
   { href: '/kyc', label: 'KYC and business', Icon: ShieldCheck },
 ];
 
 export const TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
   '/counter': 'Counter',
+  '/plan': 'Plan and charges',
   '/shop': 'Your shop',
   '/orders': 'Orders',
   '/catalogue': 'Catalogue',
@@ -229,7 +233,10 @@ export function PortalShell({ name, siteName, children }: { name: string; siteNa
           </div>
         </header>
         <main id="main" className="px-4 pb-20 pt-6 sm:px-6 sm:pt-8 lg:px-10">
-          <div className="mx-auto w-full max-w-[1280px]">{children}</div>
+          <div className="mx-auto w-full max-w-[1280px]">
+            <PlanNotice />
+            {children}
+          </div>
         </main>
       </div>
     </div>

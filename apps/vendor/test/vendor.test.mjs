@@ -461,3 +461,26 @@ test('a shop is checked before it is saved, in words for its owner', () => {
   assert.match(model.checkShop({ ...good, lat: 51.5, lng: -0.1 }).place, /not in India/);
   assert.ok(model.checkShop({ ...good, opensMin: 600, closesMin: 600 }).closesMin);
 });
+
+// ---------------------------------------------------------- what a seller pays (S4-MKT-09)
+
+test('where the month stands, in words, on each side of the line', () => {
+  const plan = { thresholdPaise: 1000000, subscriptionPaise: 49900, rateBp: 500 };
+  const under = model.planStanding({ ...plan, salesThisMonthPaise: 250000 });
+  assert.equal(under.over, false);
+  assert.equal(under.percent, 25);
+  assert.match(under.words, /more this month before 5% commission replaces the ₹499 subscription/);
+  assert.equal(model.planStanding({ ...plan, salesThisMonthPaise: 1000000 }).over, false, 'at the line is still the subscription');
+  const over = model.planStanding({ ...plan, salesThisMonthPaise: 1000001 });
+  assert.equal(over.over, true);
+  assert.equal(over.percent, 100, 'the bar stops at full');
+  assert.match(over.words, /5% commission and no subscription/);
+  assert.equal(model.planStanding({ ...plan, thresholdPaise: 0, salesThisMonthPaise: 0 }).percent, 100);
+});
+
+test('a charge says what it is for', () => {
+  assert.equal(model.chargeLabel({ kind: 'subscription', cashFeePaise: 0 }), 'Monthly subscription');
+  assert.equal(model.chargeLabel({ kind: 'commission', cashFeePaise: 0 }), 'Commission');
+  assert.match(model.chargeLabel({ kind: 'waived', cashFeePaise: 590 }), /waived, and platform fees you collected in cash/);
+  assert.equal(model.monthLabel('2026-11-01'), 'November 2026');
+});

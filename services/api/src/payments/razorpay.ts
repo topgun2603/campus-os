@@ -367,6 +367,16 @@ export class Razorpay {
     });
   }
 
+  /**
+   * An order for the platform's own money: what a seller owes it (S4-MKT-09). No
+   * transfers, because all of it stays with the platform. Never a school's or a
+   * seller's money, which always names its transfers; this has no caller for those.
+   */
+  async createPlatformOrder(input: { amountPaise: number; receipt: string; notes?: Record<string, string> }): Promise<RazorpayOrder> {
+    const config = this.must();
+    return this.call<RazorpayOrder>(config, 'POST', '/orders', { amount: input.amountPaise, currency: 'INR', receipt: input.receipt, ...(input.notes ? { notes: input.notes } : {}) });
+  }
+
   /** The Route transfers an order made, once it is paid. */
   async orderTransfers(orderId: string): Promise<(RazorpayTransfer & { notes?: Record<string, string> })[]> {
     const config = this.must();

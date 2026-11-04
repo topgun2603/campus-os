@@ -22202,6 +22202,20 @@
         },
         "type": "object"
       },
+      "MarkChargePaid": {
+        "properties": {
+          "reference": {
+            "description": "A UPI or bank reference to find the money by.",
+            "maxLength": 120,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "type": "object"
+      },
       "MarkChatDelivered": {
         "properties": {
           "messageId": {
@@ -31307,6 +31321,19 @@
         ],
         "type": "object"
       },
+      "RaiseCharges": {
+        "properties": {
+          "month": {
+            "example": "2026-11-01",
+            "pattern": "^\\d{4}-\\d{2}-01$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "type": "object"
+      },
       "RaiseSubstitution": {
         "properties": {
           "leaveRequestId": {
@@ -35204,6 +35231,178 @@
         ],
         "type": "object"
       },
+      "SellerChargeView": {
+        "properties": {
+          "baseGstPaise": {
+            "type": "number"
+          },
+          "basePaise": {
+            "type": "number"
+          },
+          "cashFeePaise": {
+            "description": "The buyer’s fee, with its GST, collected in cash and passed on.",
+            "type": "number"
+          },
+          "commissionDuePaise": {
+            "description": "What the month’s sales owe in commission.",
+            "type": "number"
+          },
+          "commissionTakenPaise": {
+            "description": "What order legs already took.",
+            "type": "number"
+          },
+          "dueOn": {
+            "type": "string"
+          },
+          "hidden": {
+            "description": "Unpaid past its last day: the shop is out of search and takes no new orders.",
+            "type": "boolean"
+          },
+          "hiddenAfter": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "subscription",
+              "commission",
+              "waived"
+            ],
+            "type": "string"
+          },
+          "month": {
+            "example": "2026-11-01",
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "paidAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "paidHow": {
+            "nullable": true,
+            "type": "string"
+          },
+          "paidReference": {
+            "nullable": true,
+            "type": "string"
+          },
+          "salesPaise": {
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "due",
+              "paid",
+              "nil"
+            ],
+            "type": "string"
+          },
+          "thresholdPaise": {
+            "type": "number"
+          },
+          "totalPaise": {
+            "type": "number"
+          },
+          "vendorId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "vendorName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "vendorId",
+          "vendorName",
+          "month",
+          "kind",
+          "salesPaise",
+          "thresholdPaise",
+          "commissionDuePaise",
+          "commissionTakenPaise",
+          "basePaise",
+          "baseGstPaise",
+          "cashFeePaise",
+          "totalPaise",
+          "dueOn",
+          "hiddenAfter",
+          "state",
+          "overdue",
+          "hidden",
+          "paidAt",
+          "paidHow",
+          "paidReference"
+        ],
+        "type": "object"
+      },
+      "SellerConcessionInput": {
+        "properties": {
+          "fromMonth": {
+            "example": "2026-11-01",
+            "pattern": "^\\d{4}-\\d{2}-01$",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+          },
+          "toMonth": {
+            "example": "2027-01-01",
+            "pattern": "^\\d{4}-\\d{2}-01$",
+            "type": "string"
+          },
+          "vendorId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendorId",
+          "fromMonth",
+          "toMonth",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "SellerConcessionView": {
+        "properties": {
+          "fromMonth": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "toMonth": {
+            "type": "string"
+          },
+          "vendorId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "vendorId",
+          "fromMonth",
+          "toMonth",
+          "reason"
+        ],
+        "type": "object"
+      },
       "SellerKindTotals": {
         "properties": {
           "grossPaise": {
@@ -35217,6 +35416,84 @@
         "required": [
           "orders",
           "grossPaise"
+        ],
+        "type": "object"
+      },
+      "SellerPricingInput": {
+        "properties": {
+          "defaultRateBp": {
+            "maximum": 5000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "dueDays": {
+            "maximum": 28,
+            "minimum": 0,
+            "type": "number"
+          },
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "graceDays": {
+            "maximum": 60,
+            "minimum": 0,
+            "type": "number"
+          },
+          "gstRateBp": {
+            "maximum": 2800,
+            "minimum": 0,
+            "type": "number"
+          },
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+          },
+          "subscriptionPaise": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "thresholdPaise": {
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "SellerPricingView": {
+        "properties": {
+          "defaultRateBp": {
+            "type": "number"
+          },
+          "dueDays": {
+            "description": "Days from the 1st until a charge is due.",
+            "type": "number"
+          },
+          "graceDays": {
+            "description": "Days after that before an unpaid shop is hidden.",
+            "type": "number"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "subscriptionPaise": {
+            "type": "number"
+          },
+          "thresholdPaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "subscriptionPaise",
+          "thresholdPaise",
+          "defaultRateBp",
+          "gstRateBp",
+          "dueDays",
+          "graceDays"
         ],
         "type": "object"
       },
@@ -43382,6 +43659,56 @@
           "pendingBankChange",
           "totals",
           "schools"
+        ],
+        "type": "object"
+      },
+      "VendorPlan": {
+        "properties": {
+          "charges": {
+            "items": {
+              "$ref": "#/components/schemas/SellerChargeView"
+            },
+            "type": "array"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "month": {
+            "type": "string"
+          },
+          "owedPaise": {
+            "type": "number"
+          },
+          "rateBp": {
+            "type": "number"
+          },
+          "salesThisMonthPaise": {
+            "type": "number"
+          },
+          "subscriptionPaise": {
+            "type": "number"
+          },
+          "thresholdPaise": {
+            "type": "number"
+          },
+          "waivedThisMonth": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "month",
+          "salesThisMonthPaise",
+          "thresholdPaise",
+          "subscriptionPaise",
+          "rateBp",
+          "gstRateBp",
+          "waivedThisMonth",
+          "charges",
+          "hidden",
+          "owedPaise"
         ],
         "type": "object"
       },
@@ -70487,6 +70814,238 @@
         ]
       }
     },
+    "/v1/platform/seller-charges": {
+      "get": {
+        "operationId": "listSellerCharges",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "due",
+                "paid",
+                "nil"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SellerChargeView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding marketplace_vendors."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Sellers’ monthly charges, newest first",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/seller-charges/concessions": {
+      "post": {
+        "operationId": "grantSellerConcession",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerConcessionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerConcessionView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such seller."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Waive a seller’s subscription for some months, with a reason",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/seller-charges/pricing": {
+      "get": {
+        "operationId": "getSellerPricing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerPricingView"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The subscription, threshold, rate and dates in force",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "setSellerPricing",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerPricingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerPricingView"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change those numbers from now or a later date",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/seller-charges/raise": {
+      "post": {
+        "description": "Happens by itself after each month closes. Running it again changes nothing.",
+        "operationId": "raiseSellerCharges",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseCharges"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "How many were raised."
+          },
+          "409": {
+            "description": "That month has not ended."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Raise a closed month’s charges",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/seller-charges/{id}/paid": {
+      "post": {
+        "operationId": "markSellerChargePaid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkChargePaid"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerChargeView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Not due."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record money that reached us some other way, with its reference",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/support/replies": {
       "get": {
         "operationId": "listSavedReplies",
@@ -80266,6 +80825,66 @@
           }
         ],
         "summary": "What the caller’s vendor is owed and paid, by escrow state and school. Read-only.",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/plan": {
+      "get": {
+        "operationId": "getVendorPlan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorPlan"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What this seller pays, where the month stands, and its charges",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/plan/charges/{id}/pay": {
+      "post": {
+        "description": "A signed capture of the right amount is what marks it paid.",
+        "operationId": "payVendorCharge",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the checkout needs."
+          },
+          "501": {
+            "description": "No payment keys on this deployment. The charge stands."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open a payment for one of this seller’s charges",
         "tags": [
           "vendor"
         ]

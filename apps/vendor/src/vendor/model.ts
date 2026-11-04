@@ -419,6 +419,65 @@ export const soldAt = (o: Pick<VendorOrder, 'paidAt' | 'placedAt'>): string | nu
 export const counterOrders = (orders: readonly VendorOrder[]): VendorOrder[] =>
   orders.filter((o) => o.fulfilment === 'pickup' && ['placed', 'paid', 'accepted', 'ready_for_pickup'].includes(o.status)).sort((a, b) => (soldAt(a) ?? '').localeCompare(soldAt(b) ?? ''));
 
+// ------------------------------------------------------------------ what a seller pays
+
+export interface SellerCharge {
+  id: string;
+  month: string;
+  kind: 'subscription' | 'commission' | 'waived';
+  salesPaise: number;
+  thresholdPaise: number;
+  commissionDuePaise: number;
+  commissionTakenPaise: number;
+  basePaise: number;
+  baseGstPaise: number;
+  cashFeePaise: number;
+  totalPaise: number;
+  dueOn: string;
+  hiddenAfter: string;
+  state: 'due' | 'paid' | 'nil';
+  overdue: boolean;
+  hidden: boolean;
+  paidAt: string | null;
+  paidHow: string | null;
+  paidReference: string | null;
+}
+
+export interface VendorPlan {
+  month: string;
+  salesThisMonthPaise: number;
+  thresholdPaise: number;
+  subscriptionPaise: number;
+  rateBp: number;
+  gstRateBp: number;
+  waivedThisMonth: boolean;
+  charges: SellerCharge[];
+  hidden: boolean;
+  owedPaise: number;
+}
+
+/** "2026-11-01" as "November 2026". */
+export const monthLabel = (month: string): string => new Date(`${month}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** What a charge is for, in a line. */
+export function chargeLabel(c: Pick<SellerCharge, 'kind' | 'cashFeePaise'>): string {
+  const base = c.kind === 'commission' ? 'Commission' : c.kind === 'waived' ? 'Subscription waived' : 'Monthly subscription';
+  return c.cashFeePaise > 0 ? `${base}, and platform fees you collected in cash` : base;
+}
+
+/** Where this month stands against the line, in words for the owner. */
+export function planStanding(p: Pick<VendorPlan, 'salesThisMonthPaise' | 'thresholdPaise' | 'subscriptionPaise' | 'rateBp'>): { over: boolean; percent: number; words: string } {
+  const over = p.salesThisMonthPaise > p.thresholdPaise;
+  const share = p.thresholdPaise > 0 ? (p.salesThisMonthPaise / p.thresholdPaise) * 100 : 100;
+  return {
+    over,
+    percent: Math.min(100, Math.round(share)),
+    words: over
+      ? `You are above ${rupeesWhole(p.thresholdPaise)}, so this month is ${percent(p.rateBp)} commission and no subscription.`
+      : `${rupeesWhole(p.thresholdPaise - p.salesThisMonthPaise)} more this month before ${percent(p.rateBp)} commission replaces the ${rupeesWhole(p.subscriptionPaise)} subscription.`,
+  };
+}
+
 // ------------------------------------------------------------------ the shop
 
 export const SHOP_KINDS = ['xerox', 'stationery', 'uniforms', 'books', 'sports', 'maker'] as const;

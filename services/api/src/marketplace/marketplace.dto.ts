@@ -256,6 +256,101 @@ export class SetMarketFee {
   reason!: string;
 }
 
+/** One seller's bill for one month (S4-MKT-09, ADR-0032). */
+export class SellerChargeView {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) vendorId!: string;
+  @ApiProperty({ type: String, nullable: true }) vendorName!: string | null;
+  @ApiProperty({ example: '2026-11-01' }) month!: string;
+  @ApiProperty({ enum: ['subscription', 'commission', 'waived'] }) kind!: string;
+  @ApiProperty() salesPaise!: number;
+  @ApiProperty() thresholdPaise!: number;
+  @ApiProperty({ description: 'What the month’s sales owe in commission.' }) commissionDuePaise!: number;
+  @ApiProperty({ description: 'What order legs already took.' }) commissionTakenPaise!: number;
+  @ApiProperty() basePaise!: number;
+  @ApiProperty() baseGstPaise!: number;
+  @ApiProperty({ description: 'The buyer’s fee, with its GST, collected in cash and passed on.' }) cashFeePaise!: number;
+  @ApiProperty() totalPaise!: number;
+  @ApiProperty() dueOn!: string;
+  @ApiProperty() hiddenAfter!: string;
+  @ApiProperty({ enum: ['due', 'paid', 'nil'] }) state!: string;
+  @ApiProperty() overdue!: boolean;
+  @ApiProperty({ description: 'Unpaid past its last day: the shop is out of search and takes no new orders.' }) hidden!: boolean;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) paidAt!: string | null;
+  @ApiProperty({ type: String, nullable: true }) paidHow!: string | null;
+  @ApiProperty({ type: String, nullable: true }) paidReference!: string | null;
+}
+
+export class VendorPlan {
+  @ApiProperty() month!: string;
+  @ApiProperty() salesThisMonthPaise!: number;
+  @ApiProperty() thresholdPaise!: number;
+  @ApiProperty() subscriptionPaise!: number;
+  @ApiProperty() rateBp!: number;
+  @ApiProperty() gstRateBp!: number;
+  @ApiProperty() waivedThisMonth!: boolean;
+  @ApiProperty({ type: [SellerChargeView] }) charges!: SellerChargeView[];
+  @ApiProperty() hidden!: boolean;
+  @ApiProperty() owedPaise!: number;
+}
+
+export class SellerPricingView {
+  @ApiProperty() subscriptionPaise!: number;
+  @ApiProperty() thresholdPaise!: number;
+  @ApiProperty() defaultRateBp!: number;
+  @ApiProperty() gstRateBp!: number;
+  @ApiProperty({ description: 'Days from the 1st until a charge is due.' }) dueDays!: number;
+  @ApiProperty({ description: 'Days after that before an unpaid shop is hidden.' }) graceDays!: number;
+}
+
+export class SellerPricingInput {
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) subscriptionPaise?: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) thresholdPaise?: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(5000) defaultRateBp?: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(2800) gstRateBp?: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(28) dueDays?: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(60) graceDays?: number;
+  @ApiPropertyOptional({ format: 'date-time' }) @IsOptional() @IsDateString() effectiveFrom?: string;
+
+  @ApiProperty({ minLength: 3, maxLength: 300 })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(300)
+  reason!: string;
+}
+
+export class SellerConcessionInput {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() vendorId!: string;
+  @ApiProperty({ example: '2026-11-01' }) @Matches(/^\d{4}-\d{2}-01$/) fromMonth!: string;
+  @ApiProperty({ example: '2027-01-01' }) @Matches(/^\d{4}-\d{2}-01$/) toMonth!: string;
+
+  @ApiProperty({ minLength: 3, maxLength: 300 })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(300)
+  reason!: string;
+}
+
+export class SellerConcessionView {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) vendorId!: string;
+  @ApiProperty() fromMonth!: string;
+  @ApiProperty() toMonth!: string;
+  @ApiProperty() reason!: string;
+}
+
+export class MarkChargePaid {
+  @ApiProperty({ minLength: 3, maxLength: 120, description: 'A UPI or bank reference to find the money by.' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(120)
+  reference!: string;
+}
+
+export class RaiseCharges {
+  @ApiProperty({ example: '2026-11-01' }) @Matches(/^\d{4}-\d{2}-01$/) month!: string;
+}
+
 export class VendorListQuery {
   @ApiPropertyOptional({ enum: KYC_STATES })
   @IsOptional()

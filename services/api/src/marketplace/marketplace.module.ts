@@ -10,6 +10,8 @@ import { CheckoutService } from './checkout.service';
 import { MarketFeeController, PlatformMarketFeeController } from './market-fee.controller';
 import { MarketFeeService } from './market-fee.service';
 import { MarketShopController } from './market-shop.controller';
+import { PlatformSellerChargesController, VendorPlanController } from './seller-charges.controller';
+import { SellerChargesService } from './seller-charges.service';
 import { MarketShopService } from './market-shop.service';
 import { SHOP_LIMIT, SHOP_WINDOW_MS, ShopController } from './shop.controller';
 import { ShopService } from './shop.service';
@@ -44,6 +46,8 @@ import { VendorsService } from './vendors.service';
     VendorSignUpController,
     MarketShopController,
     MarketFeeController,
+    PlatformSellerChargesController,
+    VendorPlanController,
     PlatformMarketFeeController,
     CheckoutController,
   ],
@@ -58,6 +62,7 @@ import { VendorsService } from './vendors.service';
     MarketShopService,
     CheckoutService,
     MarketFeeService,
+    SellerChargesService,
     PlatformPermissionGuard,
   ],
 })

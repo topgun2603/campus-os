@@ -97,9 +97,10 @@ the search, and only the already created will be shown to the customers and vend
 well. They should notice in their panel, ask to pay." While a charge is unpaid the
 shop is out of search and takes no new orders. Orders already placed stay visible to the
 buyer and the seller and are still fulfilled, and the seller's portal says what is owed
-and asks them to pay.
+and asks them to pay. A charge goes out on the 1st, is due on the 8th, and an unpaid shop is hidden
+from the 16th: a week after its due date (owner, 2026-11-04). The days are settings.
 
-## How the money moves: the proposal for `S4-MKT-09`
+## How the money moves, as `S4-MKT-09` built it
 
 ADR-0022 fixes a commission leg when an order is placed, but under rule 1 the month's
 total is not known then. Proposed:
@@ -111,15 +112,15 @@ total is not known then. Proposed:
   ledger, along with commission on cash orders and any correction for refunds.
 
 This keeps most commission in the split, with nothing to chase, and asks a new shop for
-nothing before it has sold. Two things in the schema stand in the way, and `S4-MKT-09`
-changes both:
+nothing before it has sold. Two things in the schema stood in the way, and `S4-MKT-09`
+changed both:
 
 - `store_order_commission_arithmetic` (migration 0154) requires `commission_paise` to be
-  `taxable_paise × commission_rate_bp / 10000`, so the database refuses a leg on part of
-  an order. The order has to record the base the commission was taken on.
-- `vendor.commission_rate_bp` defaults to 0, not the 500 of rule 3. Until this ships,
-  orders carry the seller's own rate on their whole taxable value, as ADR-0022 says, and
-  a seller with no rate set pays nothing.
+  `taxable_paise × commission_rate_bp / 10000`, so the database refused a leg on part of
+  an order. The order now records the base the commission was taken on.
+- `vendor.commission_rate_bp` defaulted to 0. A new seller now starts at 500. A seller
+  already approved keeps its rate, which is what commission is worked at; only the
+  threshold and subscription are the settings.
 
 ## Open, and not settled by this record
 

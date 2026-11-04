@@ -14,10 +14,11 @@
 import type { BffContext, BffResult, SessionCookies } from '../auth/bff.ts';
 import { call, fail, isResult, withSession } from '../auth/bff.ts';
 import type { CookieWrite } from '../auth/session.ts';
-import type { Category, OrderStatus, VendorKyc, VendorOrder, VendorPayouts, VendorShop, VendorSku } from './model.ts';
+import type { Category, OrderStatus, SellerCharge, VendorKyc, VendorOrder, VendorPayouts, VendorPlan, VendorShop, VendorSku } from './model.ts';
 import { soldAt, CATEGORIES, GST_SLABS, dayOf, isAccountNumber, isIfsc, units } from './model.ts';
 
 export type VendorError =
+  | 'paymentsOff' // no payment keys on this deployment, so nothing can be charged yet
   | 'expired' // signed out: back to sign-in
   | 'forbidden' // not a vendor's account, or not allowed this
   | 'notFound' // not this vendor's
@@ -64,6 +65,8 @@ async function refusalOf(response: Response | null, cookies: CookieWrite[]): Pro
     }
     case 429:
       return refuse(429, 'busy', cookies);
+    case 501:
+      return refuse(501, 'paymentsOff', cookies);
     default:
       return refuse(502, 'server', cookies);
   }
@@ -289,6 +292,36 @@ export async function moveOrder(id: string, input: unknown, session: SessionCook
   if (to === 'cancelled' && (typeof reason !== 'string' || !reason.trim())) return refuse(422, 'fields');
   const body = { to, ...(to === 'collected' ? { code } : {}), ...(to === 'cancelled' ? { reason: (reason as string).trim().slice(0, 300) } : {}) };
   const r = await asVendor<VendorOrder>(session, ctx, 'POST', `/v1/vendor/orders/${id}/status`, body);
+  return r.ok ? ok(r.data, r.cookies) : r.result;
+}
+
+// ------------------------------------------------------------------ what a seller pays
+
+export async function getPlan(session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const r = await asVendor<VendorPlan>(session, ctx, 'GET', '/v1/vendor/plan');
+  return r.ok ? ok(r.data, r.cookies) : r.result;
+}
+
+export const CHARGE_SORTS = ['newest', 'oldest'] as const;
+
+/** One page of a seller's monthly charges. */
+export async function chargesPage(params: URLSearchParams, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const r = await asVendor<VendorPlan>(session, ctx, 'GET', '/v1/vendor/plan');
+  if (!r.ok) return r.result;
+  const q = readQuery(params, CHARGE_SORTS, { state: ['due', 'paid', 'nil'] });
+  const page = pageOf<SellerCharge>(r.data.charges, q, {
+    text: (c) => c.month,
+    facet: { state: (c) => c.state },
+    sorts: { newest: (a, b) => b.month.localeCompare(a.month), oldest: (a, b) => a.month.localeCompare(b.month) },
+    defaultSort: 'newest',
+  });
+  return ok(page, r.cookies);
+}
+
+/** Opens a payment. A 501 means no keys on this deployment, and it says so rather than pretending. */
+export async function payCharge(id: string, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!UUID.test(id)) return refuse(422, 'fields');
+  const r = await asVendor<{ orderId: string; amountPaise: number; currency: string; keyId: string }>(session, ctx, 'POST', `/v1/vendor/plan/charges/${id}/pay`, {});
   return r.ok ? ok(r.data, r.cookies) : r.result;
 }
 

@@ -168,6 +168,12 @@ test.before(async () => {
 
   id.operator = await person(id.platform, 'Ops', 'ops@platform.example');
   await grant(id.platform, id.operator, await roleId(id.platform, 'platform_operator'));
+  // No threshold, so a leg takes its whole commission, as these tests were written to read. S4-MKT-09's are at the end.
+  await owner.query(
+    `INSERT INTO seller_pricing (tenant_id, subscription_paise, threshold_paise, default_rate_bp, gst_rate_bp, due_days, grace_days, effective_from, reason, created_by, created_by_label)
+     VALUES ($1, 0, 0, 500, 1800, 7, 7, now() - interval '1 day', 'No threshold for these tests', $2, 'Ops')`,
+    [id.platform, id.operator],
+  );
   // Off for the tests that are about goods and legs, so their sums stay about those; the fee's own are at the end.
   await owner.query(
     `INSERT INTO market_fee (tenant_id, rate_bp, gst_rate_bp, effective_from, reason, created_by, created_by_label)
@@ -1037,4 +1043,211 @@ test('the service holds the line the route decorators held: reading is not payin
   assert.equal((await call('seller', 'POST', `market/orders/${placed.body.id}/cancel`, {})).status, 403, 'a platform account');
   assert.equal(await stockOf(id.book), stock);
   assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.status, 'pending_payment');
+});
+
+// ------------------------------------------------------- what a seller pays (S4-MKT-09, ADR-0032)
+
+test('pure arithmetic: the line, the base and the month', async () => {
+  const p = await import('../dist/marketplace/seller-pricing.js');
+  const T = 10_000_00;
+  assert.equal(p.commissionBase(0, 5_000_00, T), 0, 'under the line');
+  assert.equal(p.commissionBase(8_000_00, 2_000_00, T), 0, 'exactly at the line');
+  assert.equal(p.commissionBase(8_000_00, 3_000_00, T), 1_000_00, 'only the part above');
+  assert.equal(p.commissionBase(12_000_00, 3_000_00, T), 3_000_00, 'all of it, once over');
+  const P = p.DEFAULT_SELLER_PRICING;
+  assert.deepEqual(P, { subscriptionPaise: 49900, thresholdPaise: 1000000, defaultRateBp: 500, gstRateBp: 1800, dueDays: 7, graceDays: 7 }, 'the owner’s numbers');
+  const month = (over) => p.monthCharge({ sales: 0, taken: 0, rateBp: 500, pricing: P, waived: false, cashFee: 0, ...over });
+  assert.deepEqual(month({}), { kind: 'subscription', commissionDue: 0, base: 49900, baseGst: 8982, total: 58882 }, 'a month with no sales: ₹588.82');
+  assert.equal(month({ sales: 1000000 }).kind, 'subscription', 'at the line is still the subscription');
+  const over = month({ sales: 1000001 });
+  assert.equal(over.kind, 'commission');
+  assert.equal(over.base, 50000, 'all of it, and no subscription');
+  assert.equal(month({ sales: 5000000, taken: 200000 }).base, 50000, 'what legs took comes off');
+  assert.equal(month({ waived: true }).total, 0, 'a concession');
+  assert.equal(month({ waived: true, sales: 2000000 }).base, 100000, 'a concession is on the subscription, not commission');
+  assert.equal(month({ waived: true, cashFee: 500 }).total, 500, 'a buyer’s fee is never the shop’s to keep');
+  assert.equal(month({ taken: 60000 }).base, 0, 'never below nothing');
+  assert.equal(p.monthOf(new Date('2026-10-31T18:29:00Z')), '2026-10-01');
+  assert.equal(p.monthOf(new Date('2026-10-31T18:31:00Z')), '2026-11-01', 'by the calendar in India');
+  assert.equal(p.nextMonth('2026-12-01'), '2027-01-01');
+  assert.equal(p.addDays('2026-12-01', 7), '2026-12-08');
+});
+
+const sellerPricing = (over = {}) => owner.query(
+  `INSERT INTO seller_pricing (tenant_id, subscription_paise, threshold_paise, default_rate_bp, gst_rate_bp, due_days, grace_days, effective_from, reason, created_by, created_by_label)
+   VALUES ($1, $2, $3, 500, 1800, 7, 7, $4, 'A test', $5, 'Ops')`,
+  [id.platform, over.subscription ?? 49900, over.threshold ?? 1000000, over.from ?? new Date(), id.operator],
+);
+const payableMonth = "date_trunc('month', now() AT TIME ZONE 'Asia/Kolkata')::date";
+
+test('an order’s leg takes commission only above the month’s line, and two orders cannot share the allowance', async () => {
+  await sellerPricing();
+  id.line = await vendor('LineShop', 7, 500);
+  id.lineSku = await sku(id.line, 'LN', 'Line item', 400000, 100);
+  const first = await call('principal', 'POST', 'market/orders', order([line(id.lineSku, 1)]));
+  assert.equal(first.status, 201, first.text);
+  const legs = (o) => owner.query('SELECT commission_base_paise, commission_paise FROM store_order WHERE id = $1', [o.body.parts[0].id]).then((r) => r.rows[0]);
+  assert.equal(Number((await legs(first)).commission_paise), 0, '₹4,000 is under the line');
+  const both = await Promise.all([call('principal', 'POST', 'market/orders', order([line(id.lineSku, 1)])), call('principal', 'POST', 'market/orders', order([line(id.lineSku, 1)]))]);
+  assert.ok(both.every((r) => r.status === 201));
+  const bases = (await Promise.all(both.map(legs))).map((r) => Number(r.commission_base_paise)).sort((a, b) => a - b);
+  assert.deepEqual(bases, [0, 200000], 'of ₹4,000 + ₹4,000 + ₹4,000, exactly ₹2,000 is over the line, whichever came second');
+  const sold = await owner.query('SELECT taxable_paise FROM vendor_month_sales WHERE vendor_id = $1', [id.line]);
+  assert.equal(Number(sold.rows[0].taxable_paise), 1200000);
+  assert.equal((await call('principal', 'POST', `market/orders/${first.body.id}/cancel`, {})).status, 200);
+  assert.equal(Number((await owner.query('SELECT taxable_paise FROM vendor_month_sales WHERE vendor_id = $1', [id.line])).rows[0].taxable_paise), 800000, 'a cancelled order leaves the total');
+});
+
+test('only an operator raises, marks and changes; a month is raised once, and only once it has ended', async () => {
+  const thisMonth = (await owner.query(`SELECT ${payableMonth}::text AS m`)).rows[0].m;
+  assert.equal((await call('principal', 'POST', 'platform/seller-charges/raise', { month: '2026-01-01' })).status, 403);
+  assert.equal((await call('seller', 'POST', 'platform/seller-charges/raise', { month: '2026-01-01' })).status, 403);
+  assert.equal((await call('seller', 'POST', 'platform/seller-charges/pricing', { reason: 'Mine', subscriptionPaise: 0 })).status, 403);
+  assert.equal((await call('operator', 'POST', 'platform/seller-charges/raise', { month: 'soon' })).status, 400);
+  assert.equal((await call('operator', 'POST', 'platform/seller-charges/raise', { month: thisMonth })).status, 409, 'not until it ends');
+  const set = await call('operator', 'POST', 'platform/seller-charges/pricing', { subscriptionPaise: 59900, reason: 'A price rise', effectiveFrom: '2099-01-01T00:00:00Z' });
+  assert.equal(set.status, 201, set.text);
+  assert.equal((await call('operator', 'GET', 'platform/seller-charges/pricing')).body.subscriptionPaise, 49900, 'a later date changes nothing today');
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'seller_pricing.set'"), 1);
+  await owner.query("DELETE FROM seller_pricing WHERE effective_from > now() + interval '1 year'");
+});
+
+test('a closed month: subscription, commission over the line, a concession, the fee in cash, and nothing twice', async () => {
+  const month = '2026-03-01';
+  const at = '2026-03-15T06:00:00Z';
+  const mk = async (name, n) => {
+    const v = await vendor(name, n, 500);
+    // Approved before the month, which the vendor's own guard rightly will not let anyone rewrite.
+    await owner.query("SET session_replication_role = replica");
+    await owner.query("UPDATE vendor SET approved_at = '2026-01-01' WHERE id = $1", [v]);
+    await owner.query("SET session_replication_role = DEFAULT");
+    await owner.query('INSERT INTO vendor_buyer_school (tenant_id, vendor_id, school_id) VALUES ($1, $2, $3)', [id.platform, v, id.one]);
+    return v;
+  };
+  id.small = await mk('SmallShop', 11);
+  id.big = await mk('BigShop', 12);
+  id.free = await mk('FreeShop', 13);
+  id.cashy = await mk('CashyShop', 14);
+  const smallSku = await sku(id.small, 'S1', 'Small', 100000, 50);
+  const bigSku = await sku(id.big, 'B1', 'Big', 2000000, 50);
+  const backdate = (orderId, checkoutId) => Promise.all([
+    owner.query('UPDATE store_order SET created_at = $2 WHERE id = $1', [orderId, at]),
+    owner.query('UPDATE store_checkout SET created_at = $2 WHERE id = $1', [checkoutId, at]),
+  ]);
+  const paid = async (skuId) => {
+    const o = await call('principal', 'POST', 'market/orders', order([line(skuId, 1)]));
+    assert.equal(o.status, 201, o.text);
+    const pay = await call('principal', 'POST', `market/orders/${o.body.id}/pay`, {});
+    assert.equal(await signed(captured(pay.body.orderId, o.body.totalPaise)), 200);
+    await backdate(o.body.parts[0].id, o.body.id);
+    return o;
+  };
+  await paid(smallSku);
+  const bigOrder = await paid(bigSku);
+  await paid(bigSku);
+  const legTaken = await owner.query('SELECT sum(commission_paise) AS s FROM store_order WHERE vendor_id = $1', [id.big]);
+  const cancelled = await call('principal', 'POST', 'market/orders', order([line(smallSku, 40)]));
+  await call('principal', 'POST', `market/orders/${cancelled.body.id}/cancel`, {});
+  await backdate(cancelled.body.parts[0].id, cancelled.body.id);
+  await owner.query("INSERT INTO vendor_payable (tenant_id, vendor_id, school_id, store_order_id, commission_paise, commission_gst_paise, fee_paise, fee_gst_paise, total_paise, created_at) VALUES ($1, $2, $3, $4, 0, 0, 500, 90, 590, $5)", [id.platform, id.cashy, id.one, randomUUID(), at]);
+  assert.equal((await call('operator', 'POST', 'platform/seller-charges/concessions', { vendorId: id.free, fromMonth: '2026-04-01', toMonth: '2026-03-01', reason: 'Backwards' })).status, 422);
+  assert.equal((await call('principal', 'POST', 'platform/seller-charges/concessions', { vendorId: id.free, fromMonth: '2026-03-01', toMonth: '2026-03-01', reason: 'Mine' })).status, 403);
+  assert.equal((await call('operator', 'POST', 'platform/seller-charges/concessions', { vendorId: id.free, fromMonth: '2026-03-01', toMonth: '2026-04-01', reason: 'Launch offer' })).status, 201);
+
+  const raised = await call('operator', 'POST', 'platform/seller-charges/raise', { month });
+  assert.equal(raised.status, 200, raised.text);
+  assert.ok(raised.body.raised >= 4);
+  const of = async (v) => (await owner.query('SELECT * FROM seller_charge WHERE vendor_id = $1 AND month = $2', [v, month])).rows[0];
+  const small = await of(id.small);
+  assert.equal(small.kind, 'subscription');
+  assert.equal(Number(small.sales_paise), 100000, 'a cancelled order is not a sale');
+  assert.equal(Number(small.total_paise), 58882);
+  const dates = (await owner.query("SELECT due_on::text AS d, hidden_after::text AS h FROM seller_charge WHERE vendor_id = $1 AND month = $2", [id.small, month])).rows[0];
+  assert.deepEqual(dates, { d: '2026-04-08', h: '2026-04-15' }, 'due on the 8th, hidden after a week');
+  const big = await of(id.big);
+  assert.equal(big.kind, 'commission');
+  assert.equal(Number(big.sales_paise), 4000000);
+  assert.equal(Number(big.commission_due_paise), 200000, '5% of all of it');
+  assert.equal(Number(big.commission_taken_paise), Number(legTaken.rows[0].s));
+  assert.equal(Number(big.base_paise), 200000 - Number(legTaken.rows[0].s), 'less what legs took: the first ₹10,000’s worth');
+  const free = await of(id.free);
+  assert.equal(free.kind, 'waived');
+  assert.equal(free.state, 'nil');
+  const cashy = await of(id.cashy);
+  assert.equal(Number(cashy.cash_fee_paise), 590);
+  assert.equal(Number(cashy.total_paise), 58882 + 590);
+  assert.equal(await count('SELECT count(*) FROM vendor_payable WHERE vendor_id = $1 AND charge_id IS NULL', [id.cashy]), 0, 'that fee cannot be billed again');
+  const again = await call('operator', 'POST', 'platform/seller-charges/raise', { month });
+  assert.equal(again.body.raised, 0, 'raised once');
+  await assert.rejects(owner.query('UPDATE seller_charge SET total_paise = 1, base_paise = 0, base_gst_paise = 0, cash_fee_paise = 1 WHERE id = $1', [small.id]), /do not change once it is raised/);
+  id.bigCharge = big.id;
+  id.smallCharge = small.id;
+  void bigOrder;
+});
+
+test('a seller reads only its own plan and charges, and pays through a signed capture of the right amount', async () => {
+  const sellerId = id.threadline;
+  await owner.query(
+    `INSERT INTO seller_charge (tenant_id, vendor_id, month, kind, sales_paise, threshold_paise, base_paise, base_gst_paise, total_paise, due_on, hidden_after)
+     VALUES ($1, $2, '2099-01-01', 'subscription', 0, 1000000, 49900, 8982, 58882, '2099-02-08', '2099-02-15')`,
+    [id.platform, sellerId],
+  );
+  const plan = await call('seller', 'GET', 'vendor/plan');
+  assert.equal(plan.status, 200, plan.text);
+  assert.equal(plan.body.subscriptionPaise, 49900);
+  assert.ok(plan.body.charges.every((c) => c.vendorId === sellerId));
+  assert.equal((await call('principal', 'GET', 'vendor/plan')).status, 403);
+  assert.equal((await call('seller', 'POST', `vendor/plan/charges/${id.smallCharge}/pay`, {})).status, 404, 'another seller’s charge is not found');
+  const due = (await owner.query("SELECT id, total_paise FROM seller_charge WHERE vendor_id = $1 AND state = 'due' LIMIT 1", [sellerId])).rows[0];
+  assert.ok(due, 'a charge to pay');
+  const pay = await call('seller', 'POST', `vendor/plan/charges/${due.id}/pay`, {});
+  assert.equal(pay.status, 200, pay.text);
+  assert.equal(pay.body.amountPaise, Number(due.total_paise));
+  const sent = gateway.orders.find((o) => o.id === pay.body.orderId);
+  assert.equal(sent.transfers, undefined, 'the platform’s own money: no transfers');
+  assert.equal(await signed(captured(pay.body.orderId, Number(due.total_paise) - 1)), 200);
+  assert.equal((await owner.query('SELECT state FROM seller_charge WHERE id = $1', [due.id])).rows[0].state, 'due', 'the wrong amount pays nothing');
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'seller_charge.amount_mismatch' AND entity_id = $1", [due.id]), 1);
+  assert.equal(await signed(captured(pay.body.orderId, Number(due.total_paise))), 200);
+  const done = await owner.query('SELECT state, paid_how FROM seller_charge WHERE id = $1', [due.id]);
+  assert.deepEqual(done.rows[0], { state: 'paid', paid_how: 'online' });
+  assert.equal((await call('seller', 'POST', `vendor/plan/charges/${due.id}/pay`, {})).status, 409, 'nothing left to pay');
+  assert.equal((await call('operator', 'POST', `platform/seller-charges/${id.smallCharge}/paid`, { reference: 'x' })).status, 400);
+  const byHand = await call('operator', 'POST', `platform/seller-charges/${id.smallCharge}/paid`, { reference: 'UTR-12345' });
+  assert.equal(byHand.status, 200, byHand.text);
+  assert.equal(byHand.body.paidHow, 'by_hand');
+  assert.equal((await call('operator', 'POST', `platform/seller-charges/${id.smallCharge}/paid`, { reference: 'UTR-12345' })).status, 409);
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'seller_charge.marked_paid' AND entity_id = $1", [id.smallCharge]), 1);
+});
+
+test('unpaid past its last day: out of search, no new orders; orders already placed carry on; paying brings it back', async () => {
+  const before = (await openRead('market/products')).items.filter((p) => p.seller.slug.endsWith(id.threadline)).length;
+  assert.ok(before > 0);
+  const standing = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)]));
+  const pay = await call('principal', 'POST', `market/orders/${standing.body.id}/pay`, {});
+  assert.equal(await signed(captured(pay.body.orderId, standing.body.totalPaise)), 200);
+  const overdue = (await owner.query(
+    `INSERT INTO seller_charge (tenant_id, vendor_id, month, kind, sales_paise, threshold_paise, base_paise, base_gst_paise, total_paise, due_on, hidden_after)
+     VALUES ($1, $2, '2025-01-01', 'subscription', 0, 1000000, 49900, 8982, 58882, '2025-02-08', '2025-02-15') RETURNING id`,
+    [id.platform, id.threadline],
+  )).rows[0].id;
+  assert.equal((await openRead('market/products')).items.filter((p) => p.seller.slug.endsWith(id.threadline)).length, 0, 'out of the products');
+  assert.equal((await openRead('market/sellers')).items.filter((s) => s.slug.endsWith(id.threadline)).length, 0, 'out of the shops');
+  const refused = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)]));
+  assert.equal(refused.status, 409, 'no new orders');
+  assert.equal((await move(standing.body.parts[0].id, { to: 'accepted' })).status, 200, 'what was placed is still fulfilled');
+  assert.equal((await call('principal', 'GET', `market/orders/${standing.body.id}`)).status, 200, 'and the buyer still sees it');
+  const plan = await call('seller', 'GET', 'vendor/plan');
+  assert.equal(plan.body.hidden, true, 'the seller is told');
+  assert.ok(plan.body.owedPaise >= 58882);
+  assert.equal(plan.body.charges.find((c) => c.id === overdue).hidden, true);
+  assert.equal((await call('operator', 'POST', `platform/seller-charges/${overdue}/paid`, { reference: 'UTR-777' })).status, 200);
+  assert.equal((await openRead('market/products')).items.filter((p) => p.seller.slug.endsWith(id.threadline)).length, before, 'paying brings it back');
+  assert.equal((await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)]))).status, 201);
+});
+
+test('a new seller starts at 5%, and one already approved keeps its rate', async () => {
+  const d = await owner.query("SELECT column_default FROM information_schema.columns WHERE table_name = 'vendor' AND column_name = 'commission_rate_bp'");
+  assert.equal(d.rows[0].column_default, '500');
+  assert.equal((await owner.query('SELECT commission_rate_bp FROM vendor WHERE id = $1', [id.threadline])).rows[0].commission_rate_bp, 700);
 });

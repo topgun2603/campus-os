@@ -37,7 +37,7 @@ import { linesOf, shipTo, withGst } from './orders.shared';
 import { cleanSpecifications, skuDetails, specificationsOf, totalStock } from './sku-detail.shared';
 import type { SkuDetail } from './sku-detail.shared';
 import { schoolNames } from './vendors.service';
-import { CheckoutService, returnStock } from './checkout.service';
+import { CheckoutService, returnSales, returnStock } from './checkout.service';
 import { feeOf } from './market-fee.service';
 
 /** The vendor's own people's cell (0155, W since 0185). */
@@ -133,8 +133,8 @@ export class VendorPortalService {
     await this.db.mutateAsTenant(
       { ...context, tenantId: found.schoolId, actorLabel: actor },
       async (client, audit) => {
-        const { rows } = await client.query<{ status: string; branch_id: string; fulfilment: string; cash: boolean; checkout_id: string | null; taxable_paise: string; gst_paise: string; commission_paise: string; commission_gst_paise: string }>(
-          `SELECT status, branch_id, fulfilment, cash, checkout_id, taxable_paise, gst_paise, commission_paise, commission_gst_paise FROM store_order
+        const { rows } = await client.query<{ status: string; branch_id: string; fulfilment: string; cash: boolean; checkout_id: string | null; taxable_paise: string; gst_paise: string; commission_paise: string; commission_gst_paise: string; created_at: Date }>(
+          `SELECT status, branch_id, fulfilment, cash, checkout_id, taxable_paise, gst_paise, commission_paise, commission_gst_paise, created_at FROM store_order
             WHERE id = $1 AND vendor_id = $2 AND status <> 'pending_payment'
             FOR UPDATE`,
           [id, me.vendorId],
@@ -226,7 +226,7 @@ export class VendorPortalService {
       schoolId: string;
       vendorId: string;
       orderId: string;
-      row: { checkout_id: string | null; taxable_paise: string; gst_paise: string; commission_paise: string; commission_gst_paise: string; branch_id: string };
+      row: { checkout_id: string | null; taxable_paise: string; gst_paise: string; commission_paise: string; commission_gst_paise: string; branch_id: string; created_at: Date };
       to: string;
       userId: string;
       actor: string;
@@ -253,6 +253,7 @@ export class VendorPortalService {
     await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', o.platformId]);
     if (o.to === 'cancelled') {
       await returnStock(client, lines, events);
+      await returnSales(client, o.vendorId, o.row.created_at, Number(o.row.taxable_paise));
     } else {
       const commission = Number(o.row.commission_paise);
       const commissionGst = Number(o.row.commission_gst_paise);

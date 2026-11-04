@@ -22,6 +22,7 @@ import { Razorpay, type RouteTransfer } from '../payments/razorpay';
 import { feeInForce, feeOf } from './market-fee.service';
 import { idOfSlug } from './market-shop.service';
 import { COD_LIMIT_PAISE, cashOpen } from './shop-place';
+import { NOT_HIDDEN, commissionBase, monthOf, pricingAt } from './seller-pricing';
 import { withGst } from './orders.shared';
 
 /**
@@ -114,8 +115,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const platformAccount = (): string | null => process.env['MARKET_PLATFORM_ACCOUNT']?.trim() || null;
 
 /** What the money is, per seller's part. ADR-0015's arithmetic, ADR-0022's legs; the database checks every sum. */
-export function legsOf(taxable: number, gst: number, rateBp: number, gstRateBp: number) {
-  const commission = Math.floor((taxable * rateBp) / 10000);
+export function legsOf(taxable: number, gst: number, rateBp: number, gstRateBp: number, base: number = taxable) {
+  const commission = Math.floor((base * rateBp) / 10000);
   const commissionGst = Math.floor((commission * gstRateBp + COMMISSION_GST_ROUNDING) / 10000);
   return { commission, commissionGst, vendorLeg: taxable + gst - commission - commissionGst };
 }
@@ -286,6 +287,20 @@ export class CheckoutService {
         throw new ConflictException({ statusCode: 409, message: `The platform fee is now ${terms.rateBp / 100}%, not the ${checked.expectedFeeBp / 100}% you were shown. Check the new total and place the order again.`, field: 'fee' });
       }
       const priced = await this.takeStock(client, checked.lines, platformEvents);
+      // Commission on a leg only above the month's threshold (ADR-0032). In vendor order, so two baskets queue rather than deadlock.
+      const pricing = await pricingAt(client);
+      const month = monthOf(new Date());
+      const bases = new Map<string, number>();
+      for (const vendorId of [...priced.keys()].sort()) {
+        const taxablePart = (priced.get(vendorId) as { taxable: number }).taxable;
+        const { rows: sold } = await client.query<{ taxable_paise: string }>(
+          `INSERT INTO vendor_month_sales (tenant_id, vendor_id, month, taxable_paise) VALUES ($1, $2, $3, $4)
+           ON CONFLICT (vendor_id, month) DO UPDATE SET taxable_paise = vendor_month_sales.taxable_paise + EXCLUDED.taxable_paise
+           RETURNING taxable_paise`,
+          [platformId, vendorId, month, taxablePart],
+        );
+        bases.set(vendorId, commissionBase(Number((sold[0] as { taxable_paise: string }).taxable_paise) - taxablePart, taxablePart, pricing.thresholdPaise));
+      }
       for (const vendorId of priced.keys()) {
         await client.query(
           `INSERT INTO vendor_buyer_school (tenant_id, vendor_id, school_id) VALUES ($1, $2, $3)
@@ -329,7 +344,8 @@ export class CheckoutService {
           if (!/^[1-9][0-9]{5}$/.test(ship.pincode)) throw field('pincode', 'Enter a six-digit PIN code.');
           if (!ship.stateCode) throw field('state', 'Choose your state, so the tax on this order is right.');
         }
-        const legs = legsOf(part.taxable, part.gst, part.supplier.commission_rate_bp, part.supplier.commission_gst_rate_bp);
+        const commissionBasePaise = bases.get(part.supplier.vendor_id) ?? part.taxable;
+        const legs = legsOf(part.taxable, part.gst, part.supplier.commission_rate_bp, part.supplier.commission_gst_rate_bp, commissionBasePaise);
         if (legs.commission + legs.commissionGst > 0 && !account) {
           throw new ServiceUnavailableException(`${part.supplier.display_name} cannot be sold from yet: the platform's commission account is not set up.`);
         }
@@ -339,15 +355,15 @@ export class CheckoutService {
               place_of_supply_state_code, ship_to_name, ship_to_phone, ship_to_address, ship_to_pincode,
               taxable_paise, gst_paise, total_paise, commission_rate_bp, commission_gst_rate_bp, commission_paise, commission_gst_paise,
               vendor_account_ref, platform_account_ref, vendor_leg_paise, idempotency_key,
-              fulfilment, cash, status, escrow_state, pickup_code, pickup_place)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
+              fulfilment, cash, status, escrow_state, pickup_code, pickup_place, commission_base_paise)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
            RETURNING id`,
           [
             me.tenantId, destination.branchId, me.userId, part.supplier.vendor_id, checkoutId, part.supplier.legal_name, part.supplier.gstin, part.supplier.state_code,
             ship.stateCode, checked.contactName, checked.contactPhone, ship.address, ship.pincode,
             part.taxable, part.gst, part.taxable + part.gst, part.supplier.commission_rate_bp, part.supplier.commission_gst_rate_bp, legs.commission, legs.commissionGst,
             part.supplier.route_account_id, legs.commission + legs.commissionGst > 0 ? account : null, legs.vendorLeg, `${checkoutId}:${part.supplier.vendor_id}`,
-            plan.fulfilment, checked.cash, checked.cash ? 'placed' : 'pending_payment', checked.cash ? 'cash' : 'awaiting_payment', plan.pickupCode, plan.pickupPlace ? JSON.stringify(plan.pickupPlace) : null,
+            plan.fulfilment, checked.cash, checked.cash ? 'placed' : 'pending_payment', checked.cash ? 'cash' : 'awaiting_payment', plan.pickupCode, plan.pickupPlace ? JSON.stringify(plan.pickupPlace) : null, commissionBasePaise,
           ],
         );
         const orderId = (order[0] as { id: string }).id;
@@ -380,7 +396,7 @@ export class CheckoutService {
               v.shop_address, v.shop_pin, v.shop_area, v.shop_city, v.shop_lat, v.shop_lng, v.opens_min, v.closes_min, v.closed_on, v.ready_minutes,
               v.offers_delivery, v.offers_pickup, v.offers_cod
          FROM vendor_sku s JOIN vendor v ON v.id = s.vendor_id
-        WHERE s.id = ANY($1::uuid[]) AND s.state = 'active' AND v.kyc_state = 'approved'
+        WHERE s.id = ANY($1::uuid[]) AND s.state = 'active' AND v.kyc_state = 'approved' AND ${NOT_HIDDEN}
         ORDER BY s.id FOR UPDATE OF s`,
       [skuIds],
     );
@@ -508,6 +524,7 @@ export class CheckoutService {
       }
       await client.query("UPDATE store_checkout SET status = 'cancelled', status_reason = $2 WHERE id = $1", [id, why]);
       await client.query("UPDATE store_order SET status = 'cancelled', status_reason = $2 WHERE checkout_id = $1", [id, why]);
+      const { rows: soldParts } = await client.query<{ vendor_id: string; taxable_paise: string; created_at: Date }>('SELECT vendor_id, taxable_paise, created_at FROM store_order WHERE checkout_id = $1', [id]);
       const { rows: lines } = await client.query<{ sku_id: string; variant_id: string | null; quantity: number }>(
         'SELECT l.sku_id, l.variant_id, l.quantity FROM store_order_line l JOIN store_order o ON o.id = l.order_id WHERE o.checkout_id = $1 ORDER BY l.sku_id',
         [id],
@@ -519,6 +536,7 @@ export class CheckoutService {
       await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', platformId]);
       const events: AuditEvent[] = [];
       await returnStock(client, lines, events);
+      for (const sold of soldParts) await returnSales(client, sold.vendor_id, sold.created_at, Number(sold.taxable_paise));
       await writeAuditEvents(client, { tenantId: platformId, userId: me.userId, actorLabel: me.label, requestId: currentRequestId() }, events);
       await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', me.tenantId]);
     });
@@ -777,6 +795,11 @@ function planOf(supplier: SkuRow, checked: ReturnType<typeof checkInput>, partTo
       readyMinutes: supplier.ready_minutes,
     },
   };
+}
+
+/** A called-off order leaves the month's running total. In the platform tenant, like the stock. */
+export async function returnSales(client: PoolClient, vendorId: string, placedAt: Date, taxable: number): Promise<void> {
+  await client.query('UPDATE vendor_month_sales SET taxable_paise = GREATEST(0, taxable_paise - $3) WHERE vendor_id = $1 AND month = $2', [vendorId, monthOf(placedAt), taxable]);
 }
 
 /** Stock back from a called-off order. The transaction must be in the platform tenant. */
