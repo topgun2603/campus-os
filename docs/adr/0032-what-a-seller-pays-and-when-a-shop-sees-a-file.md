@@ -75,6 +75,21 @@ first figure of 1.5%: "it's about 5%, we can change it accordingly." Like the nu
 dated setting, changed there by an operator. It is shown before the buyer pays, and
 it is the platform's money, on the platform's leg.
 
+The owner settled how it applies:
+
+- **On every order**, whatever is being bought and however it is paid.
+- **On the goods' total including GST, before delivery**, with 18% GST on the fee on
+  top. ₹1,000 of goods costs the buyer ₹1,059. A full refund returns it.
+- **On a cash order the shop collects it and pays it to the platform.** The buyer pays
+  the whole amount at the door or counter, the screens show it as one total with the fee
+  on its own line, and the fee goes on the seller's payable on ADR-0031's ledger, taken
+  from the next online settlement or invoiced. It is the buyer's charge passing through
+  the shop, not a charge on the seller, and it falls due only when the order is collected
+  or delivered: a cash order refused at the door owes nothing. Not passing it on counts
+  as an unpaid charge under rule 8. The ₹50,000 cash ceiling applies to the total with the fee.
+- **The platform absorbs the payment gateway's charges** out of the fee, which settles for
+  the marketplace the question ADR-0022 left open. No gateway charge comes off a seller's leg.
+
 **8. A seller who has not paid is hidden, not cut off.** Owner, 2026-11-04: "Hidden from
 the search, and only the already created will be shown to the customers and vendor as
 well. They should notice in their panel, ask to pay." While a charge is unpaid the
@@ -106,14 +121,12 @@ changes both:
 
 ## Open, and not settled by this record
 
-- **How the platform fee applies.** Whether it is on every order or only print jobs;
-  what it is a percentage of; whether 18% GST is on top; whether a refund returns it; and
-  cash orders, where the platform has no payment to take it from and charging the seller
-  would break rule 7. Proposed: every order paid online, on the goods' total including
-  GST and before delivery, GST on top, returned with a full refund, nothing on cash.
 - **CA, with ADR-0031's questions:** whether a small shop with no GST registration can
   sell through the marketplace, and what the platform must then collect. It decides
   which shops can join.
+- **CA, on the fee in cash:** the shop takes the platform's fee in hand, so who invoices
+  the buyer for it, and how the platform's GST is accounted for when the money reaches it
+  later. No real cash order until answered, as ADR-0031 already holds.
 - **Cashfree.** Razorpay stays for now, so ADR-0007 stands. Nothing here depends on which.
 
 ## Rejected
