@@ -164,6 +164,8 @@ export interface CartLine extends Priced {
   /** A print job's options and its file's name. */
   print?: PrintOptions | undefined;
   fileName?: string | undefined;
+  /** The file as uploaded, on the live site. It lasts a day if no order uses it. */
+  fileId?: string | undefined;
   minOrderQty: number;
   /** Stock when it was added. The server checks again when the order is placed. */
   maxQty: number;

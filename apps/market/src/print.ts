@@ -264,7 +264,8 @@ export function countPdfPages(latin1: string): number {
   return hits ? Math.min(hits.length, MAX_PAGES) : 0;
 }
 
-export const ALLOWED_PRINT_FILE = /\.(pdf|docx?|pptx?|xlsx?|jpe?g|png|webp)$/i;
+/** The server reads a PDF's pages and proves a picture. It cannot do either for a Word file: that is saved as a PDF first. */
+export const ALLOWED_PRINT_FILE = /\.(pdf|jpe?g|png|webp)$/i;
 export const IMAGE_FILE = /\.(jpe?g|png|webp)$/i;
 export const MAX_JOB_FILES = 10;
 

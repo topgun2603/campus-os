@@ -12,6 +12,11 @@ export interface LineRow {
   gst_rate_bp: number;
   gst_paise: string;
   total_paise: string;
+  variant_label: string | null;
+  print_job: Record<string, unknown> | null;
+  file_id: string | null;
+  file_name: string | null;
+  page_count: number | null;
 }
 
 /** The lines of these orders, in the transaction's tenant, grouped by order. */
@@ -19,11 +24,12 @@ export async function linesOf(client: PoolClient, orderIds: string[]): Promise<M
   const grouped = new Map<string, OrderLine[]>();
   if (!orderIds.length) return grouped;
   const { rows } = await client.query<LineRow>(
-    `SELECT order_id, sku_code, description, hsn, quantity, unit_price_paise, taxable_paise, gst_rate_bp,
-            gst_paise, total_paise
-       FROM store_order_line
-      WHERE order_id = ANY($1::uuid[])
-      ORDER BY created_at, id`,
+    `SELECT l.order_id, l.sku_code, l.description, l.hsn, l.quantity, l.unit_price_paise, l.taxable_paise, l.gst_rate_bp,
+            l.gst_paise, l.total_paise, l.variant_label, l.print_job, f.id AS file_id, f.file_name, f.page_count
+       FROM store_order_line l
+       LEFT JOIN print_file f ON f.id = l.print_file_id
+      WHERE l.order_id = ANY($1::uuid[])
+      ORDER BY l.created_at, l.id`,
     [orderIds],
   );
   for (const row of rows) {
@@ -38,6 +44,7 @@ export async function linesOf(client: PoolClient, orderIds: string[]): Promise<M
       gstRateBp: row.gst_rate_bp,
       gstPaise: Number(row.gst_paise),
       totalPaise: Number(row.total_paise),
+      ...(row.print_job ? { print: { fileId: row.file_id, fileName: row.file_name, filePages: row.page_count, label: row.variant_label ?? '', job: row.print_job } } : {}),
     });
     grouped.set(row.order_id, list);
   }

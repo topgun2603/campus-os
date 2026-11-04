@@ -26682,6 +26682,15 @@
           "hsn": {
             "type": "string"
           },
+          "print": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderLinePrint"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
           "quantity": {
             "type": "number"
           },
@@ -26708,6 +26717,40 @@
           "gstRateBp",
           "gstPaise",
           "totalPaise"
+        ],
+        "type": "object"
+      },
+      "OrderLinePrint": {
+        "properties": {
+          "fileId": {
+            "description": "Null once the file has been deleted.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "fileName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "filePages": {
+            "nullable": true,
+            "type": "number"
+          },
+          "job": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "label": {
+            "description": "What to print: pages, sides, colour, paper and binding, or a picture’s size.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "fileName",
+          "filePages",
+          "label",
+          "job"
         ],
         "type": "object"
       },
@@ -44794,6 +44837,12 @@
             "nullable": true,
             "type": "string"
           },
+          "printRates": {
+            "additionalProperties": true,
+            "description": "Its print rate card. Null: it does not print.",
+            "nullable": true,
+            "type": "object"
+          },
           "readyMinutes": {
             "type": "number"
           }
@@ -44812,7 +44861,8 @@
           "readyMinutes",
           "offersDelivery",
           "offersPickup",
-          "offersCod"
+          "offersCod",
+          "printRates"
         ],
         "type": "object"
       },
@@ -63546,6 +63596,55 @@
           }
         },
         "summary": "Open the payment for an unpaid order: a held transfer to each seller",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/print-files": {
+      "post": {
+        "description": "Up to 50 MB. The bytes decide the type, a PDF’s pages are read here, and it is scanned before it is kept. It goes after a day if no order uses it.",
+        "operationId": "uploadPrintFile",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            },
+            "description": "In the shape apps/market/src/market-api.ts declares."
+          },
+          "403": {
+            "description": "No marketplace_purchase W."
+          },
+          "422": {
+            "description": "Not a PDF or picture, unreadable, or refused by the scan."
+          }
+        },
+        "summary": "Send a PDF or a picture to be printed",
         "tags": [
           "marketplace"
         ]
@@ -82531,6 +82630,47 @@
         ]
       }
     },
+    "/v1/vendor/orders/{id}/print-files/{fileId}": {
+      "get": {
+        "description": "Audited each time. Never cached. An unpaid order, another shop’s or a deleted file is the same 404.",
+        "operationId": "getVendorPrintFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bytes."
+          },
+          "404": {
+            "description": "Not this shop’s to open."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The buyer’s file for a paid print job on this shop’s order",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
     "/v1/vendor/orders/{id}/status": {
       "post": {
         "description": "paid or placed→accepted, accepted→shipped→delivered, accepted→ready_for_pickup→collected (with the code the buyer shows). A cash order can be cancelled with a reason until it is handed over. A suspended vendor accepts nothing new. The vendor’s leg stays on hold until the order ships (ADR-0022). Audited in the school’s own trail.",
@@ -82744,6 +82884,40 @@
           }
         ],
         "summary": "Set this seller’s place, hours and services",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/shop/print-rates": {
+      "put": {
+        "description": "Prices with GST in them, as at the counter. Send null to stop taking print jobs; jobs already paid for carry on.",
+        "operationId": "setVendorPrintRates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorShop"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "422": {
+            "description": "A rate that does not make sense; `field` names the card."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set this shop’s print rate card",
         "tags": [
           "vendor"
         ]

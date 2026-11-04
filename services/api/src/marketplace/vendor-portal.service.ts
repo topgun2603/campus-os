@@ -39,6 +39,9 @@ import type { SkuDetail } from './sku-detail.shared';
 import { schoolNames } from './vendors.service';
 import { CheckoutService, returnSales, returnStock } from './checkout.service';
 import { feeOf } from './market-fee.service';
+import { PrintFilesService } from './print-files.service';
+import type { PrintRates } from './print-job';
+import { cleanRates, ratesProblem } from './print-rates';
 
 /** The vendor's own people's cell (0155, W since 0185). */
 export const VENDOR_PORTAL_MODULE = 'vendor_portal' satisfies PlatformModule;
@@ -89,6 +92,7 @@ export class VendorPortalService {
     private readonly db: DatabaseService,
     private readonly checkouts: CheckoutService,
     private readonly bankChanges: BankChangesService,
+    private readonly printFiles: PrintFilesService,
   ) {}
 
   // ---------------------------------------------------------------- orders
@@ -163,6 +167,10 @@ export class VendorPortalService {
           before: { status: row.status },
           after: { status: body.to },
         });
+        // Handed over: the shop has no more need of the file, and it goes within the week.
+        if (body.to === 'delivered' || body.to === 'collected') {
+          await client.query("UPDATE print_file SET delete_after = LEAST(delete_after, now() + interval '7 days') WHERE order_id = $1", [id]);
+        }
         if (row.cash && platformId && (body.to === 'delivered' || body.to === 'collected' || body.to === 'cancelled')) {
           await this.settleCash(client, { platformId, schoolId: found.schoolId, vendorId: me.vendorId, orderId: id, row, to: body.to, userId: context.userId as string, actor });
         }
@@ -275,6 +283,29 @@ export class VendorPortalService {
   async shop(): Promise<VendorShop> {
     const me = await this.reach();
     return this.db.withCurrentTenant((client) => readShop(client, me.vendorId));
+  }
+
+  /** A shop's rate card (S4-MKT-08). Null: it stops taking print jobs, and jobs already paid for carry on. */
+  async setPrintRates(rates: PrintRates | null): Promise<VendorShop> {
+    const me = await this.reach();
+    if (rates !== null) {
+      const problem = ratesProblem(rates);
+      if (problem) throw new UnprocessableEntityException({ statusCode: 422, message: problem, field: 'printRates' });
+    }
+    const clean = rates === null ? null : cleanRates(rates);
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ branch_id: string }>('UPDATE vendor SET print_rates = $2 WHERE id = $1 RETURNING branch_id', [me.vendorId, clean === null ? null : JSON.stringify(clean)]);
+      audit({ action: 'vendor.print_rates_changed', entityType: 'vendor', entityId: me.vendorId, ...(rows[0] ? { branchId: rows[0].branch_id } : {}), summary: clean ? `${me.vendorName} changed its print rates` : `${me.vendorName} stopped taking print jobs`, after: { rates: clean } });
+    });
+    return this.shop();
+  }
+
+  /** The bytes of a buyer's file, for this shop, on its own paid order. */
+  async printFile(orderId: string, fileId: string) {
+    const me = await this.reach();
+    const found = await this.find(me.vendorId, me.schools, orderId);
+    if (!found) throw new NotFoundException('No such file.');
+    return this.printFiles.openForShop(found.schoolId, me.vendorId, orderId, fileId, me.label);
   }
 
   /** A seller's own to set, with no second person: hours change, and a shop moves. Orders placed keep the place they named. */
@@ -749,8 +780,8 @@ function cashFee(r: { taxable_paise: string; gst_paise: string; fee_rate_bp: num
 }
 
 async function readShop(client: PoolClient, vendorId: string): Promise<VendorShop> {
-  const { rows } = await client.query<{ shop_kind: string | null; shop_address: string | null; shop_area: string | null; shop_city: string | null; shop_pin: string | null; shop_lat: string | null; shop_lng: string | null; opens_min: number; closes_min: number; closed_on: number | null; ready_minutes: number; offers_delivery: boolean; offers_pickup: boolean; offers_cod: boolean }>(
-    `SELECT shop_kind, shop_address, shop_area, shop_city, shop_pin, shop_lat, shop_lng, opens_min, closes_min, closed_on, ready_minutes, offers_delivery, offers_pickup, offers_cod
+  const { rows } = await client.query<{ shop_kind: string | null; shop_address: string | null; shop_area: string | null; shop_city: string | null; shop_pin: string | null; shop_lat: string | null; shop_lng: string | null; opens_min: number; closes_min: number; closed_on: number | null; ready_minutes: number; offers_delivery: boolean; offers_pickup: boolean; offers_cod: boolean; print_rates: Record<string, unknown> | null }>(
+    `SELECT print_rates, shop_kind, shop_address, shop_area, shop_city, shop_pin, shop_lat, shop_lng, opens_min, closes_min, closed_on, ready_minutes, offers_delivery, offers_pickup, offers_cod
        FROM vendor WHERE id = $1`,
     [vendorId],
   );
@@ -771,6 +802,7 @@ async function readShop(client: PoolClient, vendorId: string): Promise<VendorSho
     offersDelivery: v.offers_delivery,
     offersPickup: v.offers_pickup,
     offersCod: v.offers_cod,
+    printRates: v.print_rates,
   };
 }
 

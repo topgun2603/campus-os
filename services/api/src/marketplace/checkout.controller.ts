@@ -1,6 +1,10 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import {
+  ApiBody,
   ApiConflictResponse,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -12,6 +16,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { CheckoutService, type SchoolOrderInput } from './checkout.service';
+import { MAX_PRINT_BYTES, PrintFilesService } from './print-files.service';
 
 const SHAPED = { description: 'In the shape apps/market/src/market-api.ts declares.', schema: { type: 'object', additionalProperties: true } };
 
@@ -26,7 +31,10 @@ const SHAPED = { description: 'In the shape apps/market/src/market-api.ts declar
 @ApiTags('marketplace')
 @Controller({ path: 'market', version: '1' })
 export class CheckoutController {
-  constructor(private readonly checkout: CheckoutService) {}
+  constructor(
+    private readonly checkout: CheckoutService,
+    private readonly printFiles: PrintFilesService,
+  ) {}
 
   @Get('me')
   @ApiOperation({ operationId: 'getMarketBuyer', summary: 'Who is signed in, as the storefront draws a buyer' })
@@ -56,6 +64,22 @@ export class CheckoutController {
   @ApiUnprocessableEntityResponse({ description: 'A field was refused; `field` names it.' })
   place(@Body() body: SchoolOrderInput) {
     return this.checkout.place(body);
+  }
+
+  @Post('print-files')
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: MAX_PRINT_BYTES, files: 1, fields: 2 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } } })
+  @ApiOperation({
+    operationId: 'uploadPrintFile',
+    summary: 'Send a PDF or a picture to be printed',
+    description: 'Up to 50 MB. The bytes decide the type, a PDF’s pages are read here, and it is scanned before it is kept. It goes after a day if no order uses it.',
+  })
+  @ApiCreatedResponse(SHAPED)
+  @ApiForbiddenResponse({ description: 'No marketplace_purchase W.' })
+  @ApiUnprocessableEntityResponse({ description: 'Not a PDF or picture, unreadable, or refused by the scan.' })
+  uploadPrintFile(@UploadedFile() file: { buffer: Buffer; originalname: string; size: number } | undefined) {
+    return this.printFiles.upload(file);
   }
 
   @Get('orders/:id')

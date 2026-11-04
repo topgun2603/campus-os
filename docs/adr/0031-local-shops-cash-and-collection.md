@@ -68,7 +68,10 @@ not keep the product.
 **6. Xerox is a service with a rate card, not a product.** A shop's rates are GST
 inclusive, as at its counter, and the server prices a job from them (SAC 998912, 18%).
 A file is a buyer's private document, so `S4-MKT-08` keeps it in storage only the
-shop's job can read, and deletes it within seven days of collection.
+shop's job can read, and deletes it within seven days of collection. Each read goes
+through the API, on a paid order of that shop's, rather than a short-lived link, because
+a link outlives the check. A buyer sends a PDF or a picture: the server reads a PDF's
+pages itself, and a Word file is saved as a PDF first.
 
 **7. Location.** Distance is haversine, as ADR-0019 chose for transport, and is shown
 as "km away", never "by road". The browser asks only when the buyer taps the button.

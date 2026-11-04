@@ -448,3 +448,21 @@ test('a size with its own price is what the basket shows, as the checkout charge
   const line = { tiers: dearer, gstRateBp: 500, quoteAboveQty: null };
   assert.equal(cart.lineMoney(line, 1).totalPaise, 63000);
 });
+
+test('a file goes on to the API with the buyer’s token, and a refusal comes back in its own words', async () => {
+  const form = new FormData();
+  form.append('file', new File(['%PDF-1.4'], 'notes.pdf'));
+  const session = { access: 'tok', refresh: 'r' };
+  assert.equal((await bff.uploadPrintFile(form, {}, {})).status, 401, 'signed out');
+  assert.equal((await bff.uploadPrintFile(new FormData(), session, {})).status, 422, 'no file');
+  let seen;
+  const ok = await bff.uploadPrintFile(form, session, { baseUrl: 'http://api.test', fetch: async (url, init) => { seen = [url, init]; return new Response(JSON.stringify({ id: 'f1', pages: 3 }), { status: 201 }); } });
+  assert.equal(ok.status, 201);
+  assert.equal(ok.body.pages, 3);
+  assert.equal(seen[0], 'http://api.test/v1/market/print-files');
+  assert.equal(seen[1].headers.authorization, 'Bearer tok');
+  const said = await bff.uploadPrintFile(form, session, { fetch: async () => new Response(JSON.stringify({ message: 'That PDF could not be opened.' }), { status: 422 }) });
+  assert.equal(said.body.message, 'That PDF could not be opened.');
+  assert.match((await bff.uploadPrintFile(form, session, { fetch: async () => new Response('', { status: 413 }) })).body.message, /over 50 MB/);
+  assert.equal((await bff.uploadPrintFile(form, session, { fetch: async () => { throw new Error('down'); } })).status, 503);
+});

@@ -1275,3 +1275,196 @@ test('a size’s own price: the product page says it, and the order charges it',
   assert.equal(placed.status, 201, placed.text);
   assert.equal(placed.body.parts[0].lines[0].unitPricePaise, 60000);
 });
+
+// ------------------------------------------- xerox jobs reach the shop (S4-MKT-08, ADR-0032)
+
+const RATES = { bwPaise: 200, bwDoublePaise: 150, colourPaise: 1000, colourDoublePaise: 900, legalExtraPct: 25, a3ExtraPct: 100, staplePaise: 500, spiralPaise: 3000, softPaise: 6000, readyMinutes: 30, imagePaise: { passport: 1000, r4x6: 2000, r5x7: 3500, a5: 4000, a4: 6000, a3: 12000 }, imageBwPct: 50, glossyExtraPct: 50 };
+function pdfOf(pages, extra = '') {
+  const kids = Array.from({ length: pages }, (_, i) => `${i + 3} 0 R`).join(' ');
+  const objects = Array.from({ length: pages }, (_, i) => `${i + 3} 0 obj <</Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]>> endobj`).join('\n');
+  return Buffer.from(`%PDF-1.4\n1 0 obj <</Type /Catalog /Pages 2 0 R${extra}>> endobj\n2 0 obj <</Type /Pages /Kids [${kids}] /Count ${pages}>> endobj\n${objects}\ntrailer <</Root 1 0 R>>\n%%EOF\n`);
+}
+async function upload(who, bytes, name = 'notes.pdf') {
+  const form = new FormData();
+  form.append('file', new Blob([bytes]), name);
+  const r = await fetch(`${base}/v1/market/print-files`, { method: 'POST', headers: { authorization: `Bearer ${token[who]}` }, body: form });
+  const text = await r.text();
+  return { status: r.status, body: text ? JSON.parse(text) : null, text };
+}
+const docJob = (over = {}) => ({ kind: 'document', pages: 12, totalPages: 12, colour: 'bw', sides: 'single', paper: 'a4', binding: 'none', ...over });
+const printLine = (fileId, job, qty = 1, seller = threadlineSlug()) => ({ slug: 'print', variantId: `job-${randomUUID()}`, qty, sellerSlug: seller, print: job, fileId, fileName: 'ignored<b>.pdf' });
+const printOrder = (who, lines, over = {}) => call(who, 'POST', 'market/orders', asShopper({ lines, methods: { [threadlineSlug()]: 'pickup' }, payment: 'upi', ...over }));
+
+test('the pricing rules are one text: the API’s are the storefront’s, word for word', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p) => readFileSync(join(REPO, p), 'utf8');
+  assert.equal(read('services/api/src/marketplace/print-job.ts'), read('apps/market/src/print.ts'));
+});
+
+test('a price with GST in it becomes a line the database’s arithmetic accepts', async () => {
+  const { inclusiveLine } = await import('../dist/marketplace/print-rates.js');
+  for (const total of [100, 118, 2400, 6300, 999, 100000]) {
+    const { taxable, gst } = inclusiveLine(total, 1800);
+    assert.equal(gst, Math.floor((taxable * 1800 + 5000) / 10000));
+    assert.ok(Math.abs(taxable + gst - total) <= 1, `${total} became ${taxable + gst}`);
+  }
+  assert.deepEqual(inclusiveLine(11800, 1800), { taxable: 10000, gst: 1800 });
+});
+
+test('a shop’s rate card: its own to set, checked, and what buyers see', async () => {
+  assert.equal((await call('principal', 'PUT', 'vendor/shop/print-rates', { rates: RATES })).status, 403);
+  const bad = await call('seller', 'PUT', 'vendor/shop/print-rates', { rates: { ...RATES, bwPaise: 0 } });
+  assert.equal(bad.status, 422);
+  assert.equal(bad.body.field, 'printRates');
+  assert.equal((await call('seller', 'PUT', 'vendor/shop/print-rates', { rates: { ...RATES, imagePaise: { passport: 1000 } } })).status, 422, 'every size or none');
+  const set = await call('seller', 'PUT', 'vendor/shop/print-rates', { rates: { ...RATES, smuggled: true } });
+  assert.equal(set.status, 200, set.text);
+  assert.equal(set.body.printRates.bwPaise, 200);
+  assert.equal(set.body.printRates.smuggled, undefined, 'only the card’s own keys');
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'vendor.print_rates_changed'"), 1);
+  const shop = (await openRead('market/sellers')).items.find((s) => s.slug.endsWith(id.threadline));
+  assert.equal(shop.print.bwPaise, 200, 'the print page reads it');
+  assert.equal((await openRead('market/sellers')).items.find((s) => s.slug.endsWith(id.sarvodaya)).print, null);
+});
+
+test('a file is read and scanned before it is kept, and anything else is refused in words', async () => {
+  await shopperToken('shopA', 'a@shop.example');
+  const good = await upload('shopA', pdfOf(12));
+  assert.equal(good.status, 201, good.text);
+  assert.equal(good.body.pages, 12, 'counted here');
+  assert.equal(good.body.kind, 'document');
+  const refused = async (bytes, name, words) => {
+    const r = await upload('shopA', bytes, name);
+    assert.equal(r.status, 422, r.text);
+    assert.equal(r.body.field, 'file');
+    assert.match(r.body.message, words);
+  };
+  await refused(Buffer.from('MZ not a document'), 'virus.exe', /Send a PDF or a photo/);
+  await refused(Buffer.from('PK\x03\x04 a word file'), 'report.docx', /Save a Word/);
+  await refused(Buffer.from('%PDF-1.7\nthis was cut off in a download'), 'damaged.pdf', /could not be opened/);
+  await refused(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]), 'fake.jpg', /could not be opened as a picture/);
+  await refused(pdfOf(1, ' /OpenAction <</S /JavaScript /JS (app.alert(1))>>'), 'script.pdf', /may be unsafe/);
+  const blank = new FormData();
+  const none = await fetch(`${base}/v1/market/print-files`, { method: 'POST', headers: { authorization: `Bearer ${token.shopA}` }, body: blank });
+  assert.equal(none.status, 422);
+  const form = new FormData();
+  form.append('file', new Blob([pdfOf(1)]), 'a.pdf');
+  assert.equal((await fetch(`${base}/v1/market/print-files`, { method: 'POST', body: form })).status, 401);
+  assert.equal((await upload('teacher', pdfOf(1))).status, 403, 'a school’s cell still decides there');
+});
+
+test('a job is priced here from the shop’s card, true to its file, and paid online', async () => {
+  const file = (await upload('shopA', pdfOf(12))).body.id;
+  const lied = await printOrder('shopA', [printLine(file, docJob({ pages: 2, totalPages: 2 }))]);
+  assert.equal(lied.status, 422, 'a 12 page file is not 2 pages');
+  assert.match(lied.body.message, /has 12 pages/);
+  const cash = await printOrder('shopA', [printLine(file, docJob())], { payment: 'cod' });
+  assert.equal(cash.status, 422);
+  assert.equal(cash.body.field, 'payment');
+  assert.match(cash.body.message, /paid online/);
+  await shopperToken('shopB', 'b@shop.example');
+  const others = await printOrder('shopB', [printLine(file, docJob())]);
+  assert.equal(others.status, 422, 'another shopper’s file is not found');
+  assert.equal((await printOrder('shopA', [printLine(file, docJob(), 1, sarvodayaSlug())], { methods: {}, address: '4, Bazaar Street, Madurai', pincode: '625001', state: '33' })).status, 422, 'a shop with no rate card');
+  assert.equal((await printOrder('shopA', [printLine(file, docJob({ colour: 'gold' }))])).status, 422);
+
+  const placed = await printOrder('shopA', [printLine(file, docJob({ pages: 4, pageRange: '1-3, 8' }), 2)]);
+  assert.equal(placed.status, 201, placed.text);
+  const part = placed.body.parts[0];
+  const line = part.lines[0];
+  assert.equal(line.slug, 'print');
+  assert.equal(line.totalPaise, 200 * 4 * 2, 'four pages, two copies, at ₹2: what the card says, GST inside');
+  assert.equal(line.hsn, '998912');
+  assert.match(line.variantLabel, /Pages 1-3, 8 · 4 pages .* 2 copies/);
+  assert.equal(line.description, 'Print: notes.pdf', 'the file’s name, as it was cleaned, not what the page said');
+  assert.equal(part.feePaise, 80, 'the buyer’s fee applies');
+  assert.equal((await printOrder('shopA', [printLine(file, docJob())])).status, 422, 'one file, one order');
+  id.printOrder = placed.body;
+  id.printFile = file;
+});
+
+test('the shop opens the file only once it is paid, only its own, and every opening is on the record', async () => {
+  const part = id.printOrder.parts[0];
+  const path = `vendor/orders/${part.id}/print-files/${id.printFile}`;
+  const get = (who) => fetch(`${base}/v1/${path}`, { headers: { authorization: `Bearer ${token[who]}` } });
+  assert.equal((await get('seller')).status, 404, 'unpaid: not yet');
+  const pay = await call('shopA', 'POST', `market/orders/${id.printOrder.id}/pay`, {});
+  assert.equal(await signed(captured(pay.body.orderId, id.printOrder.totalPaise)), 200);
+
+  const opened = await get('seller');
+  assert.equal(opened.status, 200);
+  assert.equal(Buffer.compare(Buffer.from(await opened.arrayBuffer()), pdfOf(12)), 0, 'the very bytes');
+  assert.match(opened.headers.get('content-disposition'), /attachment; filename\*=UTF-8''notes\.pdf/);
+  assert.match(opened.headers.get('cache-control'), /no-store/);
+  assert.equal((await get('principal')).status, 403, 'a school is not a shop');
+  assert.equal((await get('operator')).status, 403, 'nor is the platform’s operator: a buyer’s document is theirs');
+  assert.equal((await fetch(`${base}/v1/${path}`)).status, 401);
+  const seen = await call('seller', 'GET', `vendor/orders/${part.id}`);
+  assert.equal(seen.body.lines[0].print.fileId, id.printFile);
+  assert.equal(seen.body.lines[0].print.filePages, 12);
+  assert.match(seen.body.lines[0].print.label, /Pages 1-3, 8/);
+  assert.equal(seen.body.lines[0].print.job.copies, 2);
+  const audit = await owner.query("SELECT to_jsonb(a) AS row FROM audit_event a WHERE action = 'print_file.opened' AND entity_id = $1", [id.printFile]);
+  assert.equal(audit.rows.length, 1);
+  const logged = JSON.stringify(audit.rows[0]);
+  assert.match(logged, /notes\.pdf/);
+  assert.doesNotMatch(logged, /Catalog/, 'its name and pages, never its contents');
+});
+
+test('handed over, the file goes within the week; the sale stays on the record; a staged or called-off file goes too', async () => {
+  const { PrintFilesService } = await import('../dist/marketplace/print-files.service.js');
+  const sweep = () => app.get(PrintFilesService).sweep();
+  const part = id.printOrder.parts[0];
+  const due = async () => (await owner.query('SELECT delete_after > now() + interval \'6 days\' AND delete_after < now() + interval \'8 days\' AS week, delete_after > now() + interval \'25 days\' AS month FROM print_file WHERE id = $1', [id.printFile])).rows[0];
+  assert.equal((await due()).month, true, 'thirty days at the outside');
+  assert.equal((await move(part.id, { to: 'accepted' })).status, 200);
+  assert.equal((await move(part.id, { to: 'ready_for_pickup' })).status, 200);
+  const handed = await move(part.id, { to: 'collected', code: part.pickup.code });
+  assert.equal(handed.status, 200, handed.text);
+  assert.equal((await due()).week, true);
+  assert.equal((await sweep()).deleted >= 0, true);
+  assert.equal(await count('SELECT count(*) FROM print_file WHERE id = $1', [id.printFile]), 1, 'not before its date');
+  const path = `vendor/orders/${part.id}/print-files/${id.printFile}`;
+  assert.equal((await call('seller', 'GET', path)).status, 200, 'the shop can still reprint within the week');
+  await owner.query("UPDATE print_file SET delete_after = now() - interval '1 minute' WHERE id = $1", [id.printFile]);
+  assert.equal((await call('seller', 'GET', path)).status, 404, 'past its date, whether or not the sweep has run');
+  const swept = await sweep();
+  assert.ok(swept.deleted >= 1, JSON.stringify(swept));
+  assert.equal(await count('SELECT count(*) FROM print_file WHERE id = $1', [id.printFile]), 0);
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'print_file.swept' AND entity_id = $1", [id.printFile]), 1);
+  const seen = await call('seller', 'GET', `vendor/orders/${part.id}`);
+  assert.equal(seen.body.lines[0].print.fileId, null, 'the line stays; the file is gone');
+  assert.equal(seen.body.lines[0].totalPaise, 1600);
+
+  const staged = (await upload('shopA', pdfOf(1))).body.id;
+  assert.equal((await owner.query("SELECT delete_after < now() + interval '25 hours' AS soon FROM print_file WHERE id = $1", [staged])).rows[0].soon, true, 'a day, if no order uses it');
+  const abandoned = (await upload('shopA', pdfOf(12))).body.id;
+  const unpaid = await printOrder('shopA', [printLine(abandoned, docJob())]);
+  assert.equal(unpaid.status, 201, unpaid.text);
+  assert.equal((await call('shopA', 'POST', `market/orders/${unpaid.body.id}/cancel`, {})).status, 200);
+  await sweep();
+  assert.equal(await count('SELECT count(*) FROM print_file WHERE id = $1', [abandoned]), 0, 'called off: it goes at the next sweep');
+});
+
+test('a picture, at a size, from its bytes; and a shop that cannot do it is refused', async () => {
+  const sharp = (await import('sharp')).default;
+  const png = await sharp({ create: { width: 60, height: 40, channels: 3, background: '#336699' } }).png().toBuffer();
+  const up = await upload('shopA', png, 'photo.png');
+  assert.equal(up.status, 201, up.text);
+  assert.equal(up.body.kind, 'image');
+  assert.equal(up.body.pages, null);
+  const image = { kind: 'image', size: 'r4x6', widthMm: 152, heightMm: 102, colour: 'colour', finish: 'glossy', fit: 'fit' };
+  assert.equal((await printOrder('shopA', [printLine(up.body.id, docJob())])).status, 422, 'a document job on a picture');
+  assert.equal((await call('seller', 'PUT', 'vendor/shop/print-rates', { rates: { ...RATES, glossyExtraPct: null } })).status, 200);
+  const noGloss = await printOrder('shopA', [printLine(up.body.id, image)]);
+  assert.equal(noGloss.status, 422);
+  assert.match(noGloss.body.message, /cannot do this job/);
+  assert.equal((await call('seller', 'PUT', 'vendor/shop/print-rates', { rates: RATES })).status, 200);
+  const placed = await printOrder('shopA', [printLine(up.body.id, image, 3)]);
+  assert.equal(placed.status, 201, placed.text);
+  assert.equal(placed.body.parts[0].lines[0].totalPaise, 3000 * 3, '₹20 at 4×6, glossy half as much again, three prints');
+  assert.equal((await call('seller', 'PUT', 'vendor/shop/print-rates', { rates: null })).body.printRates, null, 'it can stop');
+  const stopped = (await upload('shopA', pdfOf(12))).body.id;
+  assert.match((await printOrder('shopA', [printLine(stopped, docJob())])).body.message, /not taking print jobs/);
+  assert.equal((await call('seller', 'PUT', 'vendor/shop/print-rates', { rates: RATES })).status, 200);
+});

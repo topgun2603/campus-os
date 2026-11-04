@@ -7,6 +7,8 @@ import { BankChangesService } from './bank-changes.service';
 import { PaymentsModule } from '../payments/payments.module';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
+import { UploadScanner, createScanner } from '../chat/files/scanner';
+import { PrintFilesService } from './print-files.service';
 import { MarketFeeController, PlatformMarketFeeController } from './market-fee.controller';
 import { MarketFeeService } from './market-fee.service';
 import { MarketShopController } from './market-shop.controller';
@@ -56,6 +58,8 @@ import { VendorsService } from './vendors.service';
     BankChangesService,
     StoreService,
     VendorPortalService,
+    PrintFilesService,
+    { provide: UploadScanner, useFactory: () => createScanner() },
     SkuDetailService,
     ShopService,
     VendorSignUpService,

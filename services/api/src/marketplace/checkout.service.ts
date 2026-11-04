@@ -22,6 +22,8 @@ import { Razorpay, type RouteTransfer } from '../payments/razorpay';
 import { feeInForce, feeOf } from './market-fee.service';
 import { idOfSlug } from './market-shop.service';
 import { COD_LIMIT_PAISE, cashOpen } from './shop-place';
+import { MAX_COPIES, PRINT_GST_BP, PRINT_SAC, printLabel, quoteJob, validPrintOptions, type PrintOptions, type PrintRates } from './print-job';
+import { inclusiveLine } from './print-rates';
 import { NOT_HIDDEN, commissionBase, monthOf, pricingAt } from './seller-pricing';
 import { withGst } from './orders.shared';
 
@@ -67,7 +69,7 @@ export interface SchoolOrderInput {
   payment?: string;
   /** Per seller's slug: delivered or collected. A seller not named delivers. */
   methods?: Record<string, string>;
-  lines?: { slug?: string; variantId?: string; qty?: number; print?: unknown }[];
+  lines?: { slug?: string; variantId?: string; qty?: number; print?: unknown; fileId?: string; sellerSlug?: string }[];
 }
 
 interface Caller {
@@ -279,6 +281,9 @@ export class CheckoutService {
         buyerName = school.name;
       }
 
+      // ---- the buyer's own files, and that the job fits what is in them.
+      const files = await filesFor(client, checked.prints, me.userId);
+
       // ---- the platform's side: the live price, and the stock taken.
       await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', platformId]);
       const platformEvents: AuditEvent[] = [];
@@ -287,6 +292,7 @@ export class CheckoutService {
         throw new ConflictException({ statusCode: 409, message: `The platform fee is now ${terms.rateBp / 100}%, not the ${checked.expectedFeeBp / 100}% you were shown. Check the new total and place the order again.`, field: 'fee' });
       }
       const priced = await this.takeStock(client, checked.lines, platformEvents);
+      await this.pricePrints(client, checked.prints, files, priced);
       // Commission on a leg only above the month's threshold (ADR-0032). In vendor order, so two baskets queue rather than deadlock.
       const pricing = await pricingAt(client);
       const month = monthOf(new Date());
@@ -367,6 +373,15 @@ export class CheckoutService {
           ],
         );
         const orderId = (order[0] as { id: string }).id;
+        for (const job of part.prints) {
+          await client.query(
+            `INSERT INTO store_order_line (tenant_id, order_id, vendor_id, sku_id, variant_label, sku_code, description, hsn, quantity, unit_price_paise, taxable_paise, gst_rate_bp, gst_paise, total_paise, print_file_id, print_job)
+             VALUES ($1, $2, $3, NULL, $4, 'PRINT', $5, $6, 1, $7, $7, $8, $9, $10, $11, $12)`,
+            [me.tenantId, orderId, part.supplier.vendor_id, job.label, `Print: ${job.fileName}`, PRINT_SAC, job.taxable, PRINT_GST_BP, job.gst, job.taxable + job.gst, job.fileId, JSON.stringify({ ...job.job, copies: job.copies })],
+          );
+          // On an order now. Thirty days at the outside; handing it over brings that to seven.
+          await client.query("UPDATE print_file SET state = 'attached', order_id = $2, branch_id = $3, delete_after = now() + interval '30 days' WHERE id = $1", [job.fileId, orderId, destination.branchId]);
+        }
         for (const line of part.lines) {
           await client.query(
             `INSERT INTO store_order_line (tenant_id, order_id, vendor_id, sku_id, variant_id, variant_label, sku_code, description, hsn, quantity, unit_price_paise, taxable_paise, gst_rate_bp, gst_paise, total_paise)
@@ -388,6 +403,36 @@ export class CheckoutService {
    * tenant. Locks SKUs in id order so two baskets queue rather than deadlock.
    * A conditional UPDATE is what refuses the last one twice.
    */
+  /**
+   * Print jobs, priced from each shop's own rate card (ADR-0031 rule 6). Runs in the
+   * platform tenant beside the stock. The page's price is never read.
+   */
+  private async pricePrints(client: PoolClient, prints: CheckedPrint[], files: Map<string, FileRow>, parts: Map<string, PricedPart>): Promise<void> {
+    if (!prints.length) return;
+    const vendorIds = [...new Set(prints.map((p) => p.vendorId))];
+    const { rows } = await client.query<SkuRow & { print_rates: PrintRates | null }>(
+      `SELECT v.id AS vendor_id, v.display_name, v.legal_name, v.gstin, v.state_code, v.route_account_id, v.commission_rate_bp, v.commission_gst_rate_bp,
+              v.shop_address, v.shop_pin, v.shop_area, v.shop_city, v.shop_lat, v.shop_lng, v.opens_min, v.closes_min, v.closed_on, v.ready_minutes,
+              v.offers_delivery, v.offers_pickup, v.offers_cod, v.print_rates
+         FROM vendor v WHERE v.id = ANY($1::uuid[]) AND v.kyc_state = 'approved' AND ${NOT_HIDDEN}`,
+      [vendorIds],
+    );
+    const vendors = new Map(rows.map((r) => [r.vendor_id, r]));
+    for (const p of prints) {
+      const shop = vendors.get(p.vendorId);
+      if (!shop?.print_rates) throw field('lines', 'That shop is not taking print jobs right now. Choose another shop.');
+      const quote = quoteJob(p.job, shop.print_rates);
+      if (!quote) throw field('lines', `${shop.display_name} cannot do this job as it is set up. Choose another shop, or change the job.`);
+      const file = files.get(p.fileId) as FileRow;
+      const money = inclusiveLine(quote.perCopyPaise * p.copies, PRINT_GST_BP);
+      const part = parts.get(p.vendorId) ?? { supplier: shop, lines: [], prints: [], taxable: 0, gst: 0 };
+      part.prints.push({ fileId: p.fileId, fileName: file.file_name, job: p.job, copies: p.copies, label: `${printLabel(p.job)} · ${p.copies} ${p.copies === 1 ? 'copy' : 'copies'}`, taxable: money.taxable, gst: money.gst });
+      part.taxable += money.taxable;
+      part.gst += money.gst;
+      parts.set(p.vendorId, part);
+    }
+  }
+
   private async takeStock(client: PoolClient, lines: CheckedLine[], events: AuditEvent[]) {
     const skuIds = [...new Set(lines.map((l) => l.skuId))].sort();
     const { rows } = await client.query<SkuRow>(
@@ -401,7 +446,7 @@ export class CheckoutService {
       [skuIds],
     );
     const skus = new Map(rows.map((r) => [r.id, r]));
-    const parts = new Map<string, { supplier: SkuRow; lines: PricedLine[]; taxable: number; gst: number }>();
+    const parts = new Map<string, PricedPart>();
 
     for (const line of lines) {
       const sku = skus.get(line.skuId);
@@ -436,7 +481,7 @@ export class CheckoutService {
       const unit = tiers[0] ? Math.min(Number(tiers[0].unit_price_paise), base) : base;
       const taxable = unit * line.qty;
       const gst = withGst(taxable, sku.gst_rate_bp) - taxable;
-      const part = parts.get(sku.vendor_id) ?? { supplier: sku, lines: [], taxable: 0, gst: 0 };
+      const part = parts.get(sku.vendor_id) ?? { supplier: sku, lines: [], prints: [], taxable: 0, gst: 0 };
       part.lines.push({ skuId: sku.id, variantId, variantLabel, skuCode: sku.sku_code, description: sku.name, hsn: sku.hsn, qty: line.qty, unit, taxable, gstRateBp: sku.gst_rate_bp, gst });
       part.taxable += taxable;
       part.gst += gst;
@@ -524,9 +569,11 @@ export class CheckoutService {
       }
       await client.query("UPDATE store_checkout SET status = 'cancelled', status_reason = $2 WHERE id = $1", [id, why]);
       await client.query("UPDATE store_order SET status = 'cancelled', status_reason = $2 WHERE checkout_id = $1", [id, why]);
+      // Called off: nobody will print it, so the file goes at the next sweep.
+      await client.query('UPDATE print_file SET delete_after = now() WHERE order_id IN (SELECT id FROM store_order WHERE checkout_id = $1)', [id]);
       const { rows: soldParts } = await client.query<{ vendor_id: string; taxable_paise: string; created_at: Date }>('SELECT vendor_id, taxable_paise, created_at FROM store_order WHERE checkout_id = $1', [id]);
       const { rows: lines } = await client.query<{ sku_id: string; variant_id: string | null; quantity: number }>(
-        'SELECT l.sku_id, l.variant_id, l.quantity FROM store_order_line l JOIN store_order o ON o.id = l.order_id WHERE o.checkout_id = $1 ORDER BY l.sku_id',
+        'SELECT l.sku_id, l.variant_id, l.quantity FROM store_order_line l JOIN store_order o ON o.id = l.order_id WHERE o.checkout_id = $1 AND l.sku_id IS NOT NULL ORDER BY l.sku_id',
         [id],
       );
       await writeAuditEvents(client, { tenantId: me.tenantId, userId: me.userId, actorLabel: me.label, requestId: currentRequestId() }, [
@@ -667,7 +714,7 @@ export class CheckoutService {
         lines: lines
           .filter((l) => l.order_id === p.id)
           .map((l) => ({
-            slug: `item-${l.sku_id}`,
+            slug: l.sku_id ? `item-${l.sku_id}` : 'print',
             skuCode: l.sku_code,
             description: l.description,
             variantLabel: l.variant_label,
@@ -813,7 +860,7 @@ export async function returnStock(client: PoolClient, lines: { sku_id: string; v
 
 interface OrderLineRow {
   order_id: string;
-  sku_id: string;
+  sku_id: string | null;
   sku_code: string;
   description: string;
   variant_label: string | null;
@@ -824,6 +871,63 @@ interface OrderLineRow {
   gst_rate_bp: number;
   gst_paise: string;
   total_paise: string;
+}
+
+interface FileRow {
+  id: string;
+  file_name: string;
+  page_count: number | null;
+  content_type: string;
+}
+
+interface CheckedPrint {
+  fileId: string;
+  vendorId: string;
+  copies: number;
+  job: PrintOptions;
+}
+
+interface PricedPrint {
+  fileId: string;
+  fileName: string;
+  job: PrintOptions;
+  copies: number;
+  label: string;
+  taxable: number;
+  gst: number;
+}
+
+interface PricedPart {
+  supplier: SkuRow;
+  lines: PricedLine[];
+  prints: PricedPrint[];
+  taxable: number;
+  gst: number;
+}
+
+/**
+ * The buyer's own files, unused, and each job true to its file: a PDF's pages are what
+ * was read from it, so nobody prices a hundred pages as ten. Locked, so one file cannot go
+ * on two orders. The transaction must be in the buyer's tenant.
+ */
+async function filesFor(client: PoolClient, prints: CheckedPrint[], userId: string): Promise<Map<string, FileRow>> {
+  if (!prints.length) return new Map();
+  const { rows } = await client.query<FileRow>(
+    "SELECT id, file_name, page_count, content_type FROM print_file WHERE id = ANY($1::uuid[]) AND uploaded_by = $2 AND state = 'staged' FOR UPDATE",
+    [prints.map((p) => p.fileId), userId],
+  );
+  const files = new Map(rows.map((r) => [r.id, r]));
+  for (const p of prints) {
+    const file = files.get(p.fileId);
+    if (!file) throw field('lines', 'A file in your basket has expired or was already ordered. Remove that print job and send the file again.');
+    if (p.job.kind === 'image') {
+      if (file.page_count !== null) throw field('lines', 'A print job is set up as a picture, but its file is a PDF. Set it up again.');
+      continue;
+    }
+    if (file.page_count === null) throw field('lines', 'A print job is set up as a document, but its file is a picture. Set it up again.');
+    if ((p.job.totalPages ?? null) !== file.page_count) throw field('lines', `${file.file_name} has ${file.page_count} ${file.page_count === 1 ? 'page' : 'pages'}, not what the job says. Set it up again.`);
+  }
+  return files;
 }
 
 interface CheckedLine {
@@ -873,10 +977,23 @@ function checkInput(input: SchoolOrderInput, shopper: boolean) {
   if (Object.values(methods).some((m) => m !== 'delivery' && m !== 'pickup')) throw field('lines', 'Choose delivery or collecting from the shop.');
   const raw = input.lines ?? [];
   if (!Array.isArray(raw) || raw.length === 0) throw field('lines', 'Your basket is empty.');
-  if (raw.some((l) => l.print !== undefined)) throw field('lines', 'Print jobs cannot be ordered here yet. Remove them to place this order.');
   if (raw.length > MAX_LINES) throw field('lines', `A single order can hold up to ${MAX_LINES} lines.`);
   const seen = new Set<string>();
-  const lines = raw.map((line): CheckedLine => {
+  const prints: CheckedPrint[] = [];
+  const skuLines = raw.filter((line) => {
+    if (line.print === undefined) return true;
+    const vendorId = idOfSlug(line.sellerSlug ?? '');
+    const copies = line.qty;
+    if (!validPrintOptions(line.print as Partial<PrintOptions>) || !UUID.test(line.fileId ?? '') || !vendorId || !Number.isInteger(copies) || (copies as number) < 1 || (copies as number) > MAX_COPIES) {
+      throw field('lines', 'One of the print jobs in your basket is not valid. Remove it and set it up again.');
+    }
+    if (prints.some((p) => p.fileId === line.fileId)) throw field('lines', 'The same file is in your basket twice. Remove one and send the file again for different pages.');
+    prints.push({ fileId: line.fileId as string, vendorId, copies: copies as number, job: line.print as PrintOptions });
+    return false;
+  });
+  // The shop opens a buyer's file only once the job is paid (ADR-0032 rule 5), and cash comes after the printing.
+  if (prints.length && input.payment === 'cod') throw field('payment', 'Print jobs are paid online, because the shop opens your file only after you pay.');
+  const lines = skuLines.map((line): CheckedLine => {
     const skuId = idOfSlug(line.slug ?? '');
     const qty = line.qty;
     const variantId = line.variantId ?? skuId ?? '';
@@ -893,7 +1010,7 @@ function checkInput(input: SchoolOrderInput, shopper: boolean) {
   const pincode = (input.pincode ?? '').trim();
   const stateCode = (input.state ?? '').trim();
   if (stateCode && !/^[0-9]{2}$/.test(stateCode)) throw field('state', 'Choose your state.');
-  return { campusId, contactName, contactPhone, poNumber, gstin, notes, idempotencyKey, expectedFeeBp, lines, methods, cash: input.payment === 'cod', address, pincode, stateCode };
+  return { campusId, contactName, contactPhone, poNumber, gstin, notes, idempotencyKey, expectedFeeBp, lines, prints, methods, cash: input.payment === 'cod', address, pincode, stateCode };
 }
 
 function transfersFor(

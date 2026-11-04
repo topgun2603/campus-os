@@ -75,8 +75,8 @@ export function OrdersList({ orders, buyer }: { orders: Order[]; buyer: Buyer })
               <StaggerItem key={o.id}>
                 <a href={`/orders/${o.id}`} className="group grid gap-5 rounded-card border bg-card p-5 shadow-soft hover:border-foreground/25 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:p-6">
                   <span className="flex -space-x-3">
-                    {thumbs.map((l) => (
-                      <span key={l.skuCode} className="relative size-14 overflow-hidden rounded-xl bg-mat ring-2 ring-card">
+                    {thumbs.map((l, i) => (
+                      <span key={`${l.skuCode}-${i}`} className="relative size-14 overflow-hidden rounded-xl bg-mat ring-2 ring-card">
                         <Image src={l.image.src} alt="" fill sizes="56px" className="object-cover" />
                       </span>
                     ))}
@@ -249,8 +249,8 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
                 <Track part={p} />
                 <PickupCard part={p} />
                 <ul className="mt-5 divide-y border-t">
-                  {p.lines.map((l) => (
-                    <li key={l.skuCode} className="flex gap-4 py-4">
+                  {p.lines.map((l, i) => (
+                    <li key={`${l.skuCode}-${i}`} className="flex gap-4 py-4">
                       <a href={l.slug === 'print' ? '/print' : `/p/${l.slug}`} className="relative size-16 flex-none overflow-hidden rounded-xl bg-mat">
                         <Image src={l.image.src} alt={l.image.alt} fill sizes="64px" className="object-cover" />
                       </a>

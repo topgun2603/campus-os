@@ -131,6 +131,27 @@ export async function verifyParentCode(body: unknown, opts: BffOptions = {}): Pr
   return result(200, { ok: true }, sessionCookies(tokens, { name: '', kind: 'parent' }));
 }
 
+/** A buyer's file, on to the API, which reads and scans it. A slow upload is not an unreachable API, so it has its own deadline. */
+export async function uploadPrintFile(form: FormData, session: Session, opts: BffOptions = {}): Promise<BffResult> {
+  if (!session.access) return result(401, { error: 'signed-out' });
+  const file = form.get('file');
+  if (!(file instanceof Blob) || file.size === 0) return result(422, { error: 'invalid', message: 'Choose a file to print.' });
+  const out = new FormData();
+  out.append('file', file, file instanceof File ? file.name : 'file');
+  const doFetch = opts.fetch ?? ((i: string, n?: RequestInit) => fetch(i, n));
+  let response: Response;
+  try {
+    response = await doFetch(`${opts.baseUrl ?? apiBase()}/v1/market/print-files`, { method: 'POST', headers: { accept: 'application/json', authorization: `Bearer ${session.access}` }, body: out, cache: 'no-store', signal: AbortSignal.timeout(120_000) });
+  } catch {
+    return result(503, { error: 'unreachable', message: 'We could not send that file. Check your connection and try again.' });
+  }
+  const said = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  if (response.ok) return result(201, said);
+  if (response.status === 401) return result(401, { error: 'signed-out' });
+  if (response.status === 413) return result(422, { error: 'invalid', message: 'That file is over 50 MB. Compress it, or take it to the shop on a pen drive.' });
+  return result(response.status === 403 ? 403 : 422, { error: 'invalid', message: typeof said['message'] === 'string' ? said['message'] : 'That file could not be sent. Try again.' });
+}
+
 const PHONE_E164 = (raw: unknown): string | null => {
   const phone = typeof raw === 'string' ? raw.replace(/[\s-]/g, '') : '';
   return /^[6-9][0-9]{9}$/.test(phone) ? `+91${phone}` : /^\+91[6-9][0-9]{9}$/.test(phone) ? phone : null;

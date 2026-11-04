@@ -483,6 +483,7 @@ export class OrderLine {
   @ApiProperty() gstRateBp!: number;
   @ApiProperty() gstPaise!: number;
   @ApiProperty() totalPaise!: number;
+  @ApiPropertyOptional({ type: () => OrderLinePrint, nullable: true }) print?: OrderLinePrint | null;
 }
 
 export class ShipTo {
@@ -839,6 +840,16 @@ export class VendorShop {
   @ApiProperty() offersDelivery!: boolean;
   @ApiProperty() offersPickup!: boolean;
   @ApiProperty() offersCod!: boolean;
+  @ApiProperty({ type: 'object', additionalProperties: true, nullable: true, description: 'Its print rate card. Null: it does not print.' }) printRates!: Record<string, unknown> | null;
+}
+
+/** What a shop prints a job from, on one of its orders. A line that is not a print job has none. */
+export class OrderLinePrint {
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Null once the file has been deleted.' }) fileId!: string | null;
+  @ApiProperty({ type: String, nullable: true }) fileName!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) filePages!: number | null;
+  @ApiProperty({ description: 'What to print: pages, sides, colour, paper and binding, or a picture’s size.' }) label!: string;
+  @ApiProperty({ type: 'object', additionalProperties: true }) job!: Record<string, unknown>;
 }
 
 export class VendorShopInput {

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function PrintPage() {
-  const { near } = await currentVisitor();
+  const { near, who } = await currentVisitor();
   const r = await listPrintShops({ near, demo: isDemo() });
   if (r.kind !== 'ok') {
     return (
@@ -21,5 +21,5 @@ export default async function PrintPage() {
       </PageWrap>
     );
   }
-  return <PrintStudio shops={r.data} location={near} now={Date.now()} />;
+  return <PrintStudio shops={r.data} location={near} now={Date.now()} live={!isDemo()} signedIn={who !== null} />;
 }

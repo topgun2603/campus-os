@@ -62,6 +62,7 @@ import {
 } from './marketplace.dto';
 import { SkuDetailService } from './sku-detail.service';
 import type { UploadedImage } from './sku-detail.service';
+import type { PrintRates } from './print-job';
 import { VENDOR_PORTAL_MODULE, VendorPortalService } from './vendor-portal.service';
 
 const NOT_A_VENDOR = 'Not holding vendor_portal at this level, or acting for no vendor.';
@@ -121,6 +122,36 @@ export class VendorPortalController {
   @ApiConflictResponse({ description: 'Not the next move from where the order is, or a suspended vendor accepting.' })
   moveOrder(@Param('id', ParseUUIDPipe) id: string, @Body() body: OrderMove): Promise<VendorOrder> {
     return this.portal.moveOrder(id, body);
+  }
+
+  @Put('shop/print-rates')
+  @RequirePlatformPermission({ module: VENDOR_PORTAL_MODULE, level: 'W' })
+  @ApiOperation({ operationId: 'setVendorPrintRates', summary: 'Set this shop’s print rate card', description: 'Prices with GST in them, as at the counter. Send null to stop taking print jobs; jobs already paid for carry on.' })
+  @ApiOkResponse({ type: VendorShop })
+  @ApiForbiddenResponse({ description: NOT_A_VENDOR })
+  @ApiUnprocessableEntityResponse({ description: 'A rate that does not make sense; `field` names the card.' })
+  setPrintRates(@Body() body: { rates: PrintRates | null }): Promise<VendorShop> {
+    return this.portal.setPrintRates(body?.rates ?? null);
+  }
+
+  @Get('orders/:id/print-files/:fileId')
+  @RequirePlatformPermission({ module: VENDOR_PORTAL_MODULE, level: 'R' })
+  @ApiOperation({ operationId: 'getVendorPrintFile', summary: 'The buyer’s file for a paid print job on this shop’s order', description: 'Audited each time. Never cached. An unpaid order, another shop’s or a deleted file is the same 404.' })
+  @ApiOkResponse({ description: 'The bytes.' })
+  @ApiNotFoundResponse({ description: 'Not this shop’s to open.' })
+  async printFile(@Param('id', ParseUUIDPipe) id: string, @Param('fileId', ParseUUIDPipe) fileId: string, @Res() response: Response): Promise<void> {
+    const { object, fileName, contentType } = await this.portal.printFile(id, fileId);
+    response.setHeader('content-type', contentType);
+    response.setHeader('content-length', String(object.size));
+    // A buyer's document: a download for the shop, never held by anything in between.
+    response.setHeader('content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`);
+    response.setHeader('cache-control', 'private, no-store');
+    response.setHeader('x-content-type-options', 'nosniff');
+    try {
+      await pipeline(object.body, response);
+    } catch {
+      // The shop went away mid-file.
+    }
   }
 
   @Get('shop')

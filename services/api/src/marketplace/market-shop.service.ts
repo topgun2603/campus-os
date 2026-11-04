@@ -93,9 +93,10 @@ interface Row {
   offers_delivery: boolean;
   offers_pickup: boolean;
   offers_cod: boolean;
+  print_rates: Record<string, unknown> | null;
 }
 
-const PLACE_COLUMNS = `v.shop_kind, v.shop_address, v.shop_area, v.shop_city, v.shop_pin, v.shop_lat, v.shop_lng,
+const PLACE_COLUMNS = `v.print_rates, v.shop_kind, v.shop_address, v.shop_area, v.shop_city, v.shop_pin, v.shop_lat, v.shop_lng,
          v.opens_min, v.closes_min, v.closed_on, v.offers_delivery, v.offers_pickup, v.offers_cod`;
 
 const LIVE_SQL = `
@@ -107,7 +108,7 @@ const LIVE_SQL = `
     JOIN vendor v ON v.id = s.vendor_id
    WHERE v.kyc_state = 'approved' AND s.state = 'active' AND ${NOT_HIDDEN}`;
 
-type PlaceKey = 'shop_kind' | 'shop_address' | 'shop_area' | 'shop_city' | 'shop_pin' | 'shop_lat' | 'shop_lng' | 'opens_min' | 'closes_min' | 'closed_on' | 'offers_delivery' | 'offers_pickup' | 'offers_cod';
+type PlaceKey = 'print_rates' | 'shop_kind' | 'shop_address' | 'shop_area' | 'shop_city' | 'shop_pin' | 'shop_lat' | 'shop_lng' | 'opens_min' | 'closes_min' | 'closed_on' | 'offers_delivery' | 'offers_pickup' | 'offers_cod';
 type SellerRow = Pick<Row, 'vendor_id' | 'display_name' | 'legal_name' | 'gstin' | 'categories' | 'state_name' | 'vendor_created_at' | PlaceKey>;
 
 const placeOf = (v: SellerRow): LatLng | null => (v.shop_lat === null || v.shop_lng === null ? null : { lat: Number(v.shop_lat), lng: Number(v.shop_lng) });
@@ -146,7 +147,7 @@ function sellerRef(v: SellerRow) {
     lng: place?.lng ?? 0,
     hours: hoursOf(v),
     services: { delivery: v.offers_delivery, pickup: v.offers_pickup && place !== null, cod: v.offers_cod && cashOpen() },
-    print: null,
+    print: v.print_rates,
     rating: 0,
     verified: true,
     initials: initialsOf(v.display_name),

@@ -99,6 +99,7 @@ interface DocItem {
   id: string;
   name: string;
   copies: number;
+  file: File;
   doc: PDFDocumentProxy | null;
   /** Pages in the file, where they could be read. */
   total: number | null;
@@ -117,6 +118,7 @@ interface ImgItem {
   id: string;
   name: string;
   copies: number;
+  file: File;
   src: string;
   pxW: number;
   pxH: number;
@@ -245,13 +247,14 @@ function ItemCard({ item, priced, onChange, onRemove }: { item: Item; priced: nu
   );
 }
 
-export function PrintStudio({ shops, location, now }: { shops: ShopCard[]; location: BuyerLocation | null; now: number }) {
+export function PrintStudio({ shops, location, now, live = false, signedIn = true }: { shops: ShopCard[]; location: BuyerLocation | null; now: number; live?: boolean; signedIn?: boolean }) {
   const cart = useCart();
   const picker = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [trouble, setTrouble] = useState<string[]>([]);
   const [reading, setReading] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [sending, setSending] = useState(false);
   const near = useMemo(() => (location ? shops.filter((s) => (s.km ?? Infinity) <= 50).slice(0, 8) : shops.slice(0, 8)), [shops, location]);
   const [shopSlug, setShopSlug] = useState<string | null>(near[0]?.slug ?? null);
 
@@ -274,7 +277,7 @@ export function PrintStudio({ shops, location, now }: { shops: ShopCard[]; locat
       const name = safeFileName(file.name) || 'Your file';
       try {
         if (!ALLOWED_PRINT_FILE.test(file.name)) {
-          problems.push(`${name}: choose a PDF, a Word, PowerPoint or Excel file, or a photo.`);
+          problems.push(`${name}: send a PDF or a photo. Save a Word, PowerPoint or Excel file as a PDF first.`);
         } else if (file.size > MAX_PRINT_BYTES) {
           problems.push(`${name} is over 50 MB. Compress it, or take it to the shop on a pen drive.`);
         } else if (IMAGE_FILE.test(file.name)) {
@@ -282,11 +285,11 @@ export function PrintStudio({ shops, location, now }: { shops: ShopCard[]; locat
           if (!img) {
             problems.push(`${name} could not be opened as a picture.`);
           } else {
-            const item: ImgItem = { kind: 'image', id: newId(), name, copies: 1, ...img, pick: sizedFor('r4x6', img.pxW, img.pxH), colour: 'colour', finish: 'plain', fit: 'fit' };
+            const item: ImgItem = { kind: 'image', id: newId(), name, file, copies: 1, ...img, pick: sizedFor('r4x6', img.pxW, img.pxH), colour: 'colour', finish: 'plain', fit: 'fit' };
             setItems((list) => [...list, item]);
           }
         } else {
-          const base = { kind: 'document' as const, id: newId(), name, copies: 1, doc: null, total: null, typedPages: 1, allPages: true, choice: { text: '', pages: null }, colour: 'bw' as const, sides: 'single' as const, paper: 'a4' as const, binding: 'none' as const };
+          const base = { kind: 'document' as const, id: newId(), name, file, copies: 1, doc: null, total: null, typedPages: 1, allPages: true, choice: { text: '', pages: null }, colour: 'bw' as const, sides: 'single' as const, paper: 'a4' as const, binding: 'none' as const };
           if (/\.pdf$/i.test(file.name)) {
             const opened = await openPdf(file);
             if (opened.ok) {
@@ -335,8 +338,41 @@ export function PrintStudio({ shops, location, now }: { shops: ShopCard[]; locat
   const total = cost && 'totalPaise' in cost ? cost.totalPaise : 0;
   const unfinished = items.some((i) => jobOf(i) === null);
 
-  const add = () => {
-    if (!shop?.print || !ready) return;
+  /** On the live site each file goes up first: the server reads and scans it, and an order names what it kept. */
+  const uploadAll = async (): Promise<Map<string, string> | null> => {
+    const ids = new Map<string, string>();
+    for (const item of items) {
+      const form = new FormData();
+      form.append('file', item.file, item.name);
+      let status = 0;
+      let data: Record<string, unknown> = {};
+      try {
+        const r = await fetch('/api/print-files', { method: 'POST', body: form });
+        status = r.status;
+        data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+      } catch {
+        /* status stays 0 */
+      }
+      if (status !== 201 || typeof data['id'] !== 'string') {
+        setTrouble([status === 401 ? 'You have been signed out. Sign in again to send your files.' : status === 0 ? `${item.name} could not be sent. Check your connection and try again.` : `${item.name}: ${typeof data['message'] === 'string' ? data['message'] : 'it could not be sent. Try again.'}`]);
+        return null;
+      }
+      ids.set(item.id, data['id']);
+    }
+    return ids;
+  };
+
+  const add = async () => {
+    if (!shop?.print || !ready || sending) return;
+    let fileIds = new Map<string, string>();
+    if (live) {
+      setSending(true);
+      setTrouble([]);
+      const sent = await uploadAll();
+      setSending(false);
+      if (!sent) return;
+      fileIds = sent;
+    }
     for (const item of items) {
       const job = jobOf(item)!;
       const q = quoteJob(job, shop.print);
@@ -359,6 +395,7 @@ export function PrintStudio({ shops, location, now }: { shops: ShopCard[]; locat
           maxQty: MAX_COPIES,
           print: job,
           fileName: item.name,
+          fileId: fileIds.get(item.id),
         },
         item.copies,
       );
@@ -378,7 +415,7 @@ export function PrintStudio({ shops, location, now }: { shops: ShopCard[]; locat
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-7">
         <section aria-label="Your print job" className="min-w-0 space-y-4">
-          <input ref={picker} type="file" multiple className="sr-only" id="print-file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" onChange={onPick} />
+          <input ref={picker} type="file" multiple className="sr-only" id="print-file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={onPick} />
           <button
             type="button"
             onClick={() => picker.current?.click()}
@@ -392,7 +429,7 @@ export function PrintStudio({ shops, location, now }: { shops: ShopCard[]; locat
           >
             <FileUp className="size-8 text-primary" aria-hidden="true" strokeWidth={1.6} />
             <span className="text-[15px] font-semibold">{items.length ? 'Add another file' : 'Choose your files'}</span>
-            <span className="text-[12.5px] text-muted-foreground">PDFs and photos, or Word, PowerPoint and Excel. Up to 50 MB each.</span>
+            <span className="text-[12.5px] text-muted-foreground">PDFs and photos, up to 50 MB each. Save a Word file as a PDF first.</span>
           </button>
           {reading > 0 ? (
             <p role="status" className="text-[13px] text-muted-foreground">
@@ -415,7 +452,11 @@ export function PrintStudio({ shops, location, now }: { shops: ShopCard[]; locat
             <Lock className="mt-0.5 size-3.5 flex-none text-primary" aria-hidden="true" />
             The shop can open your file only after you pay, and only the shop you chose.
           </p>
-          <p className="rounded-xl bg-highlight px-3.5 py-2.5 text-[12.5px] leading-snug text-highlight-foreground">Preview: your files stay on this device for now and do not reach the shop yet. Sending files goes live with the shops themselves.</p>
+          {live ? (
+            <p className="text-[12.5px] leading-snug text-muted-foreground">Your file is deleted within a week of collecting your order, or within a day if you do not order.</p>
+          ) : (
+            <p className="rounded-xl bg-highlight px-3.5 py-2.5 text-[12.5px] leading-snug text-highlight-foreground">Preview: your files stay on this device for now and do not reach the shop yet. Sending files goes live with the shops themselves.</p>
+          )}
         </section>
 
         <section aria-labelledby="print-shops" className="min-w-0 lg:sticky lg:top-[132px] lg:self-start">
@@ -479,9 +520,15 @@ export function PrintStudio({ shops, location, now }: { shops: ShopCard[]; locat
                 <p className="text-[22px] font-extrabold tabular-nums tracking-[-0.02em]">{formatINR(total)}</p>
                 {cart.fee && cart.fee.rateBp > 0 ? <p className="text-[11.5px] text-muted-foreground">{feeLabel(cart.fee)} platform fee added in the cart</p> : null}
               </div>
-              <Button size="lg" onClick={add} disabled={!ready || !shop}>
-                {items.length === 0 ? 'Choose a file first' : unfinished ? 'Finish the settings' : 'Add to cart'}
-              </Button>
+              {live && !signedIn ? (
+                <Button asChild size="lg">
+                  <a href="/sign-in?next=/print">Sign in to send files</a>
+                </Button>
+              ) : (
+                <Button size="lg" onClick={() => void add()} disabled={!ready || !shop || sending}>
+                  {sending ? 'Sending your files…' : items.length === 0 ? 'Choose a file first' : unfinished ? 'Finish the settings' : 'Add to cart'}
+                </Button>
+              )}
             </div>
           </div>
         </section>

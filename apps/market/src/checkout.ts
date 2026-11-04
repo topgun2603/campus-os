@@ -28,6 +28,8 @@ export interface CheckoutLine {
   sellerSlug?: string | undefined;
   print?: PrintOptions | undefined;
   fileName?: string | undefined;
+  /** The uploaded file a print job prints. The API proves it is this buyer's. */
+  fileId?: string | undefined;
 }
 
 /** How each seller's parcel reaches the buyer. A seller not named delivers. */
@@ -109,7 +111,7 @@ function linesOf(v: unknown, errors: FieldErrors): CheckoutLine[] {
       errors['lines'] = 'One of the print jobs in your basket is not valid. Remove it and set it up again.';
       return [];
     }
-    out.push({ slug: l.slug, variantId: l.variantId, qty: l.qty as number, sellerSlug, ...(l.print ? { print: l.print, fileName: safeFileName(l.fileName) } : {}) });
+    out.push({ slug: l.slug, variantId: l.variantId, qty: l.qty as number, sellerSlug, ...(l.print ? { print: l.print, fileName: safeFileName(l.fileName), ...(typeof l.fileId === 'string' && ID_RE.test(l.fileId) ? { fileId: l.fileId } : {}) } : {}) });
   }
   return out;
 }

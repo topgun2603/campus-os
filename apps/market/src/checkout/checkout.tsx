@@ -278,7 +278,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
       return;
     }
     setSubmitting(true);
-    const lines = cart.lines.map((l) => ({ slug: l.slug, variantId: l.variantId, qty: l.qty, sellerSlug: l.sellerSlug, ...(l.print ? { print: l.print, fileName: l.fileName } : {}) }));
+    const lines = cart.lines.map((l) => ({ slug: l.slug, variantId: l.variantId, qty: l.qty, sellerSlug: l.sellerSlug, ...(l.print ? { print: l.print, fileName: l.fileName, fileId: l.fileId } : {}) }));
     const methods = cart.methods;
     const expectedFeeBp = cart.fee?.rateBp;
     const body = school
