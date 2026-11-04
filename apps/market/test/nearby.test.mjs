@@ -436,3 +436,15 @@ test('a shopper signs in with a real phone, a code, a name and their word that t
   assert.equal(r.status, 200);
   assert.deepEqual(called[0][1], { phone: '+919845012345', code: '123456', fullName: 'Priya Nair', adultConfirmed: true });
 });
+
+test('a size with its own price is what the basket shows, as the checkout charges it', () => {
+  const tiers = [{ minQty: 1, unitPricePaise: 50000 }, { minQty: 10, unitPricePaise: 45000 }, { minQty: 50, unitPricePaise: 40000 }];
+  assert.deepEqual(cart.tiersForVariant(tiers, null), tiers, 'no price of its own: the product’s');
+  const dearer = cart.tiersForVariant(tiers, 60000);
+  assert.equal(dearer[0].unitPricePaise, 60000, 'from the first unit');
+  assert.equal(dearer[1].unitPricePaise, 45000, 'a bulk tier still applies');
+  const cheaper = cart.tiersForVariant(tiers, 42000);
+  assert.deepEqual(cheaper.map((t) => t.unitPricePaise), [42000, 42000, 40000], 'a tier dearer than its own price never applies');
+  const line = { tiers: dearer, gstRateBp: 500, quoteAboveQty: null };
+  assert.equal(cart.lineMoney(line, 1).totalPaise, 63000);
+});

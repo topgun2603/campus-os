@@ -54,6 +54,15 @@ export function sortedTiers(tiers: readonly PriceTier[]): PriceTier[] {
   return [...tiers].sort((a, b) => a.minQty - b.minQty);
 }
 
+/**
+ * The tiers for one size or colour, as the checkout prices them: its own price from
+ * the first unit, and a bulk tier only where that is cheaper.
+ */
+export function tiersForVariant(tiers: readonly PriceTier[], ownUnitPaise: number | null | undefined): PriceTier[] {
+  if (ownUnitPaise === null || ownUnitPaise === undefined) return sortedTiers(tiers);
+  return sortedTiers(tiers).map((t, i) => ({ ...t, unitPricePaise: i === 0 ? ownUnitPaise : Math.min(t.unitPricePaise, ownUnitPaise) }));
+}
+
 /** The tier a quantity falls in: the largest whose minimum it reaches. */
 export function tierFor(tiers: readonly PriceTier[], qty: number): PriceTier {
   const sorted = sortedTiers(tiers);

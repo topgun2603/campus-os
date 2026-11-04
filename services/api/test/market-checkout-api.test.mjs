@@ -1263,3 +1263,15 @@ test('a new seller starts at 5%, and one already approved keeps its rate', async
   assert.equal(d.rows[0].column_default, '500');
   assert.equal((await owner.query('SELECT commission_rate_bp FROM vendor WHERE id = $1', [id.threadline])).rows[0].commission_rate_bp, 700);
 });
+
+test('a size’s own price: the product page says it, and the order charges it', async () => {
+  const skuId = await sku(id.sarvodaya, 'VAR', 'Sized item', 50000, 0);
+  const large = (await owner.query("INSERT INTO vendor_sku_variant (tenant_id, branch_id, sku_id, vendor_id, size, stock, unit_price_paise) VALUES ($1, $2, $3, $4, 'L', 5, 60000) RETURNING id", [id.platform, id.platformBranch, skuId, id.sarvodaya])).rows[0].id;
+  await owner.query("INSERT INTO vendor_sku_variant (tenant_id, branch_id, sku_id, vendor_id, size, stock) VALUES ($1, $2, $3, $4, 'S', 5)", [id.platform, id.platformBranch, skuId, id.sarvodaya]);
+  const page = await openRead(`market/products/item-${skuId}`);
+  assert.equal(page.variants.find((v) => v.id === large).unitPricePaise, 60000);
+  assert.equal(page.variants.find((v) => v.id !== large).unitPricePaise, null);
+  const placed = await call('principal', 'POST', 'market/orders', order([{ slug: `item-${skuId}`, variantId: large, qty: 1 }]));
+  assert.equal(placed.status, 201, placed.text);
+  assert.equal(placed.body.parts[0].lines[0].unitPricePaise, 60000);
+});

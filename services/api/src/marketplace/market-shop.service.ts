@@ -221,6 +221,8 @@ function productOf(row: Row, d: SkuDetail) {
         sku: row.sku_code,
         options: { ...(v.size ? { Size: v.size } : {}), ...(v.colour ? { Colour: v.colour } : {}) },
         stock: v.stock,
+        // A variant may have its own price. The checkout charges it, so the page must show it.
+        unitPricePaise: v.unitPricePaise,
       }))
     : [{ id: row.id, sku: row.sku_code, options: {}, stock: row.stock }];
   const tiers = tiersOf(row, d);

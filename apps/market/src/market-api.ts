@@ -108,6 +108,8 @@ export interface Variant {
   /** Axis name to value, e.g. { Size: '32', Colour: 'Navy' }. */
   options: Record<string, string>;
   stock: number;
+  /** This option's own taxable unit price, where it has one. The checkout charges it. */
+  unitPricePaise?: number | null;
 }
 
 export type StockState = 'in_stock' | 'low' | 'out';

@@ -12,7 +12,7 @@ import { Banknote, Check, FileText, MapPin, Navigation, RotateCcw, ShieldCheck, 
 import { useMemo, useRef, useState } from 'react';
 import type { Product } from '../market-api.ts';
 import type { BuyerKind } from '../auth/session.ts';
-import { COD_LIMIT_PAISE, LIVE_ORDERS, formatINR, gstLabel, lineMoney, nextTier, sortedTiers, tierSavingPct, withGst } from '../cart.ts';
+import { COD_LIMIT_PAISE, LIVE_ORDERS, formatINR, gstLabel, lineMoney, nextTier, sortedTiers, tierSavingPct, tiersForVariant, withGst } from '../cart.ts';
 import { useCart } from '../cart-store.tsx';
 import { estimateDelivery, estimateText, PIN_RE } from '../delivery.ts';
 import { directionsUrl, formatKm, hoursText, isOpen, type BuyerLocation } from '../geo.ts';
@@ -33,17 +33,18 @@ export function BuyBox({ product, buyerKind, defaultPin, now, location, initialS
   const fromShop = !offer.isMaker;
   const [method, setMethod] = useState<'delivery' | 'pickup'>(fromShop ? 'pickup' : 'delivery');
   // A shop has its own price and its own shelf; the maker has tiers and stock per variant.
-  const priced = { tiers: offer.tiers, gstRateBp: product.gstRateBp, quoteAboveQty: fromShop ? null : product.quoteAboveQty };
   const firstInStock = product.variants.find((v) => v.stock > 0) ?? product.variants[0]!;
   const [chosen, setChosen] = useState<Record<string, string>>(firstInStock.options);
   const variant = pickVariant(product, chosen);
+  const variantTiers = fromShop ? offer.tiers : tiersForVariant(offer.tiers, variant.unitPricePaise);
+  const priced = { tiers: variantTiers, gstRateBp: product.gstRateBp, quoteAboveQty: fromShop ? null : product.quoteAboveQty };
   const [qty, setQty] = useState(Math.max(product.minOrderQty, 1));
   const [pin, setPin] = useState(defaultPin);
   const [added, setAdded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: '0px 0px -40% 0px' });
 
-  const tiers = sortedTiers(offer.tiers);
+  const tiers = sortedTiers(variantTiers);
   const money = lineMoney(priced, Math.max(1, qty));
   const up = nextTier(tiers, qty);
   const fromPin = fromShop ? offer.seller.pin : product.shipsFromPin;
@@ -69,7 +70,7 @@ export function BuyBox({ product, buyerKind, defaultPin, now, location, initialS
         sellerName: offer.seller.name,
         fromShop,
         sellerNote: offer.km !== null ? `${offer.seller.area}, ${formatKm(offer.km)}` : offer.seller.area,
-        tiers: offer.tiers,
+        tiers: variantTiers,
         gstRateBp: product.gstRateBp,
         quoteAboveQty: priced.quoteAboveQty,
         minOrderQty: product.minOrderQty,
