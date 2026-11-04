@@ -35428,6 +35428,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "dropLessons": {
+            "description": "Also remove the lessons in any period the new day no longer has. Without it, such a day is refused, and the refusal says how many.",
+            "type": "boolean"
+          },
           "periods": {
             "description": "The day in order. Numbered 1, 2, 3 in this order.",
             "items": {

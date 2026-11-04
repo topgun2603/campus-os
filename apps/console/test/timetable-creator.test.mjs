@@ -279,3 +279,43 @@ test('a week the rules cannot hold is said; a refused read is the no-permission 
   assert.match(refused.container.textContent, /timetable/i);
   await refused.unmount();
 });
+
+test('fewer periods: the refusal offers the way out, and only that press removes lessons', async () => {
+  const { DayRefused } = await import('../dist-test/timetable/creator.source.js');
+  const sent = [];
+  const source = fakeSource({
+    setDay: async (_scope, rows, dropLessons) => {
+      sent.push(dropLessons === true);
+      if (!dropLessons) throw new DayRefused(409, 'Period 5 has 58 lessons in it, and a day of 4 teaching periods has no place for it.', 58);
+      return PERIODS;
+    },
+  });
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  assert.equal(m.q('[data-action="drop-lessons"]'), null);
+  await click(m.q('[data-action="apply-day"]'));
+  await settle();
+  assert.match(m.q('[data-part="day-error"]').textContent, /Period 5 has 58 lessons/);
+  assert.match(m.q('[data-part="drop-lessons"]').textContent, /58 lessons/);
+  assert.deepEqual(sent, [false], 'nothing removed yet');
+  await click(m.q('[data-action="drop-lessons"]'));
+  await settle();
+  assert.deepEqual(sent, [false, true]);
+  assert.equal(m.q('[data-part="drop-lessons"]'), null);
+  assert.match(m.container.textContent, /The day is saved/);
+  await m.unmount();
+});
+
+test('a refusal for another reason offers no removing of lessons', async () => {
+  const { DayRefused } = await import('../dist-test/timetable/creator.source.js');
+  const source = fakeSource({
+    setDay: async () => {
+      throw new DayRefused(400, 'The periods overlap.', 0);
+    },
+  });
+  const m = await mount(h(CreatorScreen, { source, onBack() {}, onPublished() {} }));
+  await click(m.q('[data-action="apply-day"]'));
+  await settle();
+  assert.match(m.q('[data-part="day-error"]').textContent, /overlap/);
+  assert.equal(m.q('[data-part="drop-lessons"]'), null);
+  await m.unmount();
+});

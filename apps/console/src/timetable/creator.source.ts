@@ -20,7 +20,7 @@ export interface TeacherCaps {
 
 export interface CreatorSource {
   day(scope: Scope): Promise<Period[]>;
-  setDay(scope: Scope, rows: DayRow[]): Promise<Period[]>;
+  setDay(scope: Scope, rows: DayRow[], dropLessons?: boolean): Promise<Period[]>;
   curriculum(scope: Scope): Promise<Curriculum>;
   setClass(scope: Scope, classId: string, cells: { subjectId: string; periodsPerWeek: number | null }[]): Promise<Curriculum>;
   sections(scope: Scope): Promise<PlanSection[]>;
@@ -45,6 +45,17 @@ async function reach<T>(call: () => Promise<T>): Promise<T> {
   }
 }
 
+/** A refused day. `lessons` is how many sit in the periods it would drop, when that is why. */
+export class DayRefused extends TimetableError {
+  constructor(
+    status: number,
+    said: string,
+    readonly lessons: number,
+  ) {
+    super(status, said);
+  }
+}
+
 export function apiCreatorSource(client: ApiClient): CreatorSource {
   const ok = <T>({ data, error, response }: { data?: T; error?: unknown; response: Response }): T => {
     if (!response.ok || data === undefined) throw new TimetableError(response.status, said(error));
@@ -54,8 +65,12 @@ export function apiCreatorSource(client: ApiClient): CreatorSource {
     async day(scope) {
       return ok(await reach(() => client.GET('/v1/timetable/periods', { params: { query: scope } }))).items;
     },
-    async setDay(scope, rows) {
-      return ok(await reach(() => client.PUT('/v1/timetable/bell-schedule', { body: { ...scope, periods: rows } }))).items;
+    async setDay(scope, rows, dropLessons) {
+      const { data, error, response } = await reach(() =>
+        client.PUT('/v1/timetable/bell-schedule', { body: { ...scope, ...(dropLessons ? { dropLessons: true } : {}), periods: rows } }),
+      );
+      if (!response.ok || !data) throw new DayRefused(response.status, said(error), (error as { lessons?: number } | undefined)?.lessons ?? 0);
+      return data.items;
     },
     async curriculum(scope) {
       return ok(await reach(() => client.GET('/v1/timetable/curriculum', { params: { query: scope } })));

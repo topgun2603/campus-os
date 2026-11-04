@@ -6392,6 +6392,17 @@
         "S4-MKT-13"
       ],
       "notes": "META-102, split from S4-MKT-13. A parent buys in the school's tenant, under the school_store catalogue and vendor_school approval, naming a child, so it needs more than a shopper's path: the store's approved items and prices, for_student_id with the own-children reach proved, and delivery home or to the campus. A vendor still sees only the delivery minimum (ADR-0022), never the child. The storefront's parent form is on the fixture until this."
+    },
+    {
+      "id": "S4-WEB-52",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The timetable creator works on the campus you are looking at, and a shorter day has a way through",
+      "deps": [
+        "S4-WEB-51"
+      ],
+      "notes": "Owner, 2026-11-04: 'when i tried to save the time table is not saving'. The owner has not said which step failed, and the plain path worked throughout. Two real faults were found. With All campuses selected the creator always edited the first campus, naming it nowhere, so work on any other looked unsaved: it now opens on the campus being viewed, has a picker, and returns there. And a day with fewer periods was refused with 'move them first' when nothing in the product moves lessons: the refusal now says how many and offers to remove them, by a second explicit press, audited. A third cause is outside the code: the API was restarted often that day and was down when this was investigated, and any save then fails."
     }
   ]
 }

@@ -945,6 +945,10 @@ test('a day that drops a period with lessons, overlaps or teaches nothing is ref
   });
   assert.equal(short.status, 409, JSON.stringify(short.body));
   assert.match(short.body.message, /lessons? in it, and a day of 1 teaching period has no place for it/);
+  // The refusal says how many, so the page can offer the way out, and removed nothing.
+  assert.equal(short.body.reason, 'lessons_in_the_way');
+  assert.ok(short.body.lessons > 0);
+  assert.deepEqual(Object.keys(await lessonsPerPeriod()), busy);
 
   const overlap = await put('principal', '/bell-schedule', {
     branchId: s.main,
@@ -1131,3 +1135,19 @@ async function buildSchool() {
     iyerLeave,
   };
 }
+
+test('a day with fewer periods removes their lessons only when the school says so, and says what went', async () => {
+  const before = await lessonsPerPeriod();
+  const lessons = Object.values(before).reduce((sum, n) => sum + Number(n), 0);
+  assert.ok(lessons > 0, 'lessons to remove');
+  const made = await put('principal', '/bell-schedule', {
+    branchId: s.main,
+    academicYear: YEAR,
+    dropLessons: true,
+    periods: [{ name: 'Only period', startsAt: '08:00', endsAt: '08:45', kind: 'teaching' }],
+  });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  assert.equal(made.body.items.length, 1);
+  const { rows } = await owner.query("SELECT 1 FROM audit_event WHERE action = 'timetable.lessons_dropped_with_period'");
+  assert.equal(rows.length, 1, 'what went is in the trail');
+});

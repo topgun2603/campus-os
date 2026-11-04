@@ -7,9 +7,10 @@ import {
   ApiOperation,
   ApiProperty,
   ApiTags,
+  ApiPropertyOptional,
 } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsString, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { RequirePermission } from '../authz/permission.decorator';
 import { DatabaseService } from '../database/database.service';
 import { TeacherQuery } from './teachers';
@@ -45,6 +46,11 @@ export class BellPeriod {
 }
 
 export class SetBellSchedule extends TeacherQuery {
+  @ApiPropertyOptional({ description: 'Also remove the lessons in any period the new day no longer has. Without it, such a day is refused, and the refusal says how many.' })
+  @IsOptional()
+  @IsBoolean()
+  dropLessons?: boolean;
+
   @ApiProperty({ type: [BellPeriod], description: 'The day in order. Numbered 1, 2, 3 in this order.' })
   @IsArray()
   @ArrayMinSize(1)
@@ -105,6 +111,20 @@ export class BellScheduleService {
       const left = [...pools.teaching, ...pools.other];
 
       if (left.length) {
+        // The school has confirmed it: the lessons in a period the day no longer has go.
+        if (body.dropLessons === true) {
+          const { rowCount } = await client.query('DELETE FROM timetable_entry WHERE period_id = ANY($1::uuid[])', [left.map((p) => p.id)]);
+          if (rowCount) {
+            audit({
+              action: 'timetable.lessons_dropped_with_period',
+              entityType: 'branch',
+              entityId: body.branchId,
+              branchId: body.branchId,
+              summary: `${rowCount} lesson${rowCount === 1 ? '' : 's'} removed with the periods the new day no longer has`,
+              after: { periods: left.map((p) => p.name), lessons: rowCount },
+            });
+          }
+        }
         const { rows } = await client.query<{ name: string; n: string }>(
           `SELECT p.name, count(*) AS n FROM timetable_entry e JOIN period p ON p.id = e.period_id
             WHERE e.period_id = ANY($1::uuid[]) GROUP BY p.name, p.starts_at ORDER BY p.starts_at`,
@@ -113,10 +133,14 @@ export class BellScheduleService {
         const busy = rows[0];
         if (busy) {
           const teaching = day.filter((p) => p.kind === 'teaching').length;
-          throw new ConflictException(
+          throw new ConflictException({
+            statusCode: 409,
+            reason: 'lessons_in_the_way',
+            lessons: rows.reduce((sum, r) => sum + Number(r.n), 0),
+            message:
             `${busy.name} has ${Number(busy.n) === 1 ? 'a lesson' : `${busy.n} lessons`} in it, and a day of ` +
-              `${teaching} teaching period${teaching === 1 ? '' : 's'} has no place for it. Move them first, or keep the period.`,
-          );
+              `${teaching} teaching period${teaching === 1 ? '' : 's'} has no place for it. Remove those lessons with the new day, or keep the period.`,
+          });
         }
         await guarded(() => client.query('DELETE FROM period WHERE id = ANY($1::uuid[])', [left.map((p) => p.id)]));
       }

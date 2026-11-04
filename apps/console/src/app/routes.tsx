@@ -691,11 +691,14 @@ const alumniRoute = createRoute({
 const timetableRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/timetable',
+  validateSearch: (search: Record<string, unknown>): { campus?: string } =>
+    typeof search['campus'] === 'string' ? { campus: search['campus'] } : {},
   component: function TimetableRoute() {
     const navigate = useNavigate();
+    const { campus } = timetableRoute.useSearch();
     return (
       <Gated path="/timetable">
-        <TimetableScreen source={apiTimetableSource(api)} onCreate={() => void navigate({ to: '/timetable/create' })} />
+        <TimetableScreen source={apiTimetableSource(api)} campus={campus} onCreate={(branchId) => void navigate({ to: '/timetable/create', search: { campus: branchId } })} />
       </Gated>
     );
   },
@@ -705,14 +708,18 @@ const timetableRoute = createRoute({
 const timetableCreateRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/timetable/create',
+  validateSearch: (search: Record<string, unknown>): { campus?: string } =>
+    typeof search['campus'] === 'string' ? { campus: search['campus'] } : {},
   component: function TimetableCreateRoute() {
     const navigate = useNavigate();
+    const { campus } = timetableCreateRoute.useSearch();
     return (
       <Gated path="/timetable">
         <CreatorScreen
           source={apiCreatorSource(api)}
-          onBack={() => void navigate({ to: '/timetable' })}
-          onPublished={() => void navigate({ to: '/timetable' })}
+          campus={campus}
+          onBack={(branchId) => void navigate({ to: '/timetable', search: { campus: branchId } })}
+          onPublished={(branchId) => void navigate({ to: '/timetable', search: { campus: branchId } })}
         />
       </Gated>
     );

@@ -4891,6 +4891,9 @@ export interface Strings {
     breakDefault: string;
     removeBreak: string;
     preview: string;
+    campus: string;
+    dropLessons: (n: number) => string;
+    dropLessonsAction: (n: number) => string;
     applyDay: string;
     dayApplied: string;
     dayStats: { teaching: string; breaks: string; ends: string; week: string };
@@ -10773,6 +10776,9 @@ const en: Strings = {
     breakDefault: 'Break',
     removeBreak: 'Remove',
     preview: 'The day',
+    campus: 'Campus',
+    dropLessons: (n) => `${n === 1 ? 'A lesson is' : `${n} lessons are`} in the periods this day no longer has. If you go ahead ${n === 1 ? 'it goes' : 'they go'} now, before you generate the new week.`,
+    dropLessonsAction: (n) => `Remove ${n === 1 ? 'the lesson' : `${n} lessons`} and apply this day`,
     applyDay: 'Apply this day',
     dayApplied: 'The day is saved. Lessons stay on their period.',
     dayStats: { teaching: 'Teaching periods', breaks: 'Breaks', ends: 'Day ends', week: 'Periods a week' },
@@ -16700,6 +16706,9 @@ const hi: Strings = {
     breakDefault: 'ब्रेक',
     removeBreak: 'हटाएँ',
     preview: 'दिन',
+    campus: 'परिसर',
+    dropLessons: (n) => `इस दिन में जो पीरियड नहीं रहेंगे, उनमें ${n} कक्षाएँ हैं। आगे बढ़ने पर वे नया सप्ताह बनाने से पहले ही हट जाएँगी।`,
+    dropLessonsAction: (n) => `${n} कक्षाएँ हटाकर यह दिन लागू करें`,
     applyDay: 'यह दिन लागू करें',
     dayApplied: 'दिन सहेजा गया। कक्षाएँ अपने पीरियड पर रहती हैं।',
     dayStats: { teaching: 'पढ़ाई के पीरियड', breaks: 'ब्रेक', ends: 'दिन समाप्त', week: 'सप्ताह में पीरियड' },

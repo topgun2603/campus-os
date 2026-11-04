@@ -86,7 +86,7 @@ export function timetableStatus({
   return { kind: 'ready' };
 }
 
-export function TimetableScreen({ source, onCreate }: { source: TimetableSource; onCreate?: () => void }) {
+export function TimetableScreen({ source, onCreate, campus }: { source: TimetableSource; campus?: string | undefined; onCreate?: (branchId: string) => void }) {
   const t = useStrings();
   const locale = useLanguage()?.locale ?? 'en';
   const tenant = useTenant();
@@ -94,7 +94,7 @@ export function TimetableScreen({ source, onCreate }: { source: TimetableSource;
   const mayWrite = atLeast(auditLevel, 'W');
   const mayRank = atLeast(auditLevel, 'R');
 
-  const [branchId, setBranchId] = useState(() => tenant.branch?.id ?? tenant.branches[0]?.id ?? '');
+  const [branchId, setBranchId] = useState(() => tenant.branches.find((b) => b.id === campus)?.id ?? tenant.branch?.id ?? tenant.branches[0]?.id ?? '');
   const academicYear = tenant.term?.academicYear ?? '';
   const scoped = branchId !== '' && academicYear !== '';
   /** Stable between renders: the panels re-read when the scope changes, not when the screen redraws. */
@@ -173,7 +173,7 @@ export function TimetableScreen({ source, onCreate }: { source: TimetableSource;
           <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.timetable.lead}</p>
         </div>
         {onCreate && mayWrite ? (
-          <Button size="lg" onClick={onCreate} data-action="create-timetable">
+          <Button size="lg" onClick={() => onCreate(branchId)} data-action="create-timetable">
             <Sparkles aria-hidden="true" />
             {t.timetableCreator.open}
           </Button>

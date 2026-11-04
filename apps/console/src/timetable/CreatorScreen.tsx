@@ -38,6 +38,7 @@ import {
   type PlanCell,
   type PlanSection,
 } from './creator.js';
+import { DayRefused } from './creator.source.js';
 import type { CreatorSource, Curriculum, TeacherCaps, TeacherLoadList } from './creator.source.js';
 
 /**
@@ -79,17 +80,23 @@ export function CreatorScreen({
   source,
   onBack,
   onPublished,
+  campus,
 }: {
   source: CreatorSource;
-  onBack: () => void;
-  onPublished: () => void;
+  onBack: (branchId: string) => void;
+  onPublished: (branchId: string) => void;
+  /** The campus the person was looking at. Otherwise the one they are working in, or the first. */
+  campus?: string | undefined;
 }) {
   const t = useStrings();
   const c = t.timetableCreator;
   const locale = useLanguage()?.locale ?? 'en';
   const tenant = useTenant();
   const mayWrite = atLeast(useLevel('roles_audit'), 'W');
-  const branchId = tenant.branch?.id ?? tenant.branches[0]?.id ?? '';
+  const [branchId, setBranchId] = useState(() => {
+    const asked = tenant.branches.find((b) => b.id === campus)?.id;
+    return asked ?? tenant.branch?.id ?? tenant.branches[0]?.id ?? '';
+  });
   const academicYear = tenant.term?.academicYear ?? '';
   const scope = useMemo(() => ({ branchId, academicYear }), [branchId, academicYear]);
 
@@ -102,6 +109,10 @@ export function CreatorScreen({
   const load = useCallback(() => {
     if (!branchId || !academicYear) return;
     setFailure(null);
+    // Another campus is another timetable: nothing of the last one stays on screen.
+    setData(null);
+    setStep('day');
+    setProposal(null);
     void Promise.all([
       source.day(scope),
       source.curriculum(scope),
@@ -123,7 +134,7 @@ export function CreatorScreen({
       : failure !== null
         ? { kind: 'error', what: offline || failure === 0 ? c.offline : c.failed, wrote: 'nothing', traceId: `web_${Date.now().toString(36)}`, onRetry: load }
         : !branchId || !academicYear
-          ? { kind: 'empty', what: c.noClasses, action: c.back, onAction: onBack }
+          ? { kind: 'empty', what: c.noClasses, action: c.back, onAction: () => onBack(branchId) }
           : data === null
             ? { kind: 'loading' }
             : { kind: 'ready' };
@@ -138,13 +149,25 @@ export function CreatorScreen({
     <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="timetable-creator">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <button type="button" className="mb-1 inline-flex items-center gap-1 text-meta font-semibold text-primary" onClick={onBack} data-action="back">
+          <button type="button" className="mb-1 inline-flex items-center gap-1 text-meta font-semibold text-primary" onClick={() => onBack(branchId)} data-action="back">
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             {c.back}
           </button>
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{c.title}</h1>
           <p className="m-0 mt-1 max-w-[78ch] text-body text-muted-foreground">{c.lead}</p>
         </div>
+        {tenant.branches.length > 1 ? (
+          <label className="flex flex-col gap-1 text-meta font-semibold" htmlFor="creator-campus">
+            {c.campus}
+            <select id="creator-campus" className={selectClass} value={branchId} onChange={(e) => setBranchId(e.target.value)} data-part="creator-campus">
+              {tenant.branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </header>
 
       <Screen status={status} skeleton={<CreatorSkeleton />}>
@@ -171,8 +194,8 @@ export function CreatorScreen({
                     days={days}
                     locale={locale}
                     write={write}
-                    onSave={async (rows) => {
-                      const day = await source.setDay(scope, rows);
+                    onSave={async (rows, dropLessons) => {
+                      const day = await source.setDay(scope, rows, dropLessons);
                       setData((d) => (d ? { ...d, day } : d));
                     }}
                   />
@@ -223,7 +246,7 @@ export function CreatorScreen({
                     onPublish={async () => {
                       if (!proposal) return;
                       await source.commit(proposal.id);
-                      onPublished();
+                      onPublished(branchId);
                     }}
                     onDiscard={async () => {
                       if (!proposal) return;
@@ -334,14 +357,27 @@ function DayStep({
   days: number[];
   locale: string;
   write: boolean;
-  onSave: (rows: DayRow[]) => Promise<void>;
+  onSave: (rows: DayRow[], dropLessons?: boolean) => Promise<void>;
 }) {
   const c = t.timetableCreator;
   const [spec, setSpec] = useState<DaySpec>(() => specOf(periods, FALLBACK_DAY));
   const rows = buildDay(spec, c.periodName);
   const save = useSave(t);
+  // How many lessons sit in periods this day would drop, once the API has said so.
+  const [inTheWay, setInTheWay] = useState(0);
+  const apply = (dropLessons: boolean) =>
+    save.run(async () => {
+      setInTheWay(0);
+      try {
+        await onSave(rows, dropLessons);
+      } catch (error) {
+        if (error instanceof DayRefused && error.status === 409 && error.lessons > 0) setInTheWay(error.lessons);
+        throw error;
+      }
+    });
   const change = (next: Partial<DaySpec>) => {
     setSpec((s) => ({ ...s, ...next }));
+    setInTheWay(0);
     save.reset();
   };
   const breaks = rows.filter((r) => r.kind !== 'teaching').length;
@@ -400,12 +436,20 @@ function DayStep({
           {c.workingDays(days.map((d) => dayName(d, locale)).join(', '))}
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <Button disabled={!write || save.state === 'saving'} onClick={() => void save.run(() => onSave(rows))} data-action="apply-day">
+          <Button disabled={!write || save.state === 'saving'} onClick={() => void apply(false)} data-action="apply-day">
             {save.state === 'saving' ? c.saving : c.applyDay}
           </Button>
           {save.state === 'saved' ? <Badge tone="paid">{c.dayApplied}</Badge> : null}
           {save.error ? <span className="text-meta text-destructive" data-part="day-error">{save.error}</span> : null}
         </div>
+        {inTheWay > 0 ? (
+          <div className="flex flex-wrap items-center gap-3 rounded-inner border border-border p-3" data-part="drop-lessons">
+            <p className="m-0 text-body">{c.dropLessons(inTheWay)}</p>
+            <Button variant="secondary" disabled={!write || save.state === 'saving'} onClick={() => void apply(true)} data-action="drop-lessons">
+              {c.dropLessonsAction(inTheWay)}
+            </Button>
+          </div>
+        ) : null}
       </Card>
 
       <div className="flex flex-col gap-[var(--ais-space-base)]">
