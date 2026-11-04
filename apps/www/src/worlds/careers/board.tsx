@@ -101,7 +101,7 @@ export function Board({ portal }: { portal: string }) {
 
   return (
     <section ref={ref} id="board" className="careers-night relative isolate scroll-mt-16" aria-labelledby="board-title">
-      <motion.div aria-hidden="true" className="careers-ivory rv absolute inset-0 -z-10" style={reduce ? {} : { opacity: lights }} />
+      <motion.div aria-hidden="true" className="careers-ivory rv absolute inset-0 -z-10" style={{ opacity: reduce ? 1 : lights }} />
       <div className="page-wrap py-24 text-ink sm:py-32">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="border border-[var(--highlight-ink)] px-2.5 py-1 font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-[var(--highlight-ink)]">Sample listings</p>

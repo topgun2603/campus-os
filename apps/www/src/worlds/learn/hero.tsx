@@ -1,10 +1,11 @@
 'use client';
 
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { ArrowRight, Play } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../../ui/button.tsx';
 import { leafCloud, Leaves, Mango } from './art.tsx';
+import { useCalm } from '../../ui/motion.tsx';
 
 /** Each mango on the tree is a question a child might really ask. */
 const QUESTIONS = [
@@ -27,7 +28,7 @@ const BLOBS = [
 ] as const;
 
 export function Hero({ learn }: { learn: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const [active, setActive] = useState(0);
   const [touched, setTouched] = useState(false);
 

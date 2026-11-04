@@ -8,7 +8,7 @@
  * animations start from opacity 0 in the server HTML; every such element
  * carries the class 'rv', and the layout's <noscript> style forces 'rv'
  * visible, so a browser without JavaScript still reads the whole page.
- * Anything a world builds on `useScroll` must check `useReducedMotion` itself
+ * Anything a world builds on `useScroll` must check `useCalm` itself
  * and show its finished state.
  */
 import {
@@ -16,7 +16,6 @@ import {
   motion,
   useMotionTemplate,
   useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -26,6 +25,24 @@ import { useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { cn } from '../lib/cn.ts';
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
+
+const CALM_QUERY = '(prefers-reduced-motion: reduce)';
+
+function subscribeCalm(onChange: () => void): () => void {
+  const media = window.matchMedia(CALM_QUERY);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+/**
+ * Whether the visitor asked for less motion. Use this, not Framer's own hook:
+ * the server cannot know the setting, so that one makes the first browser render
+ * disagree with the server's HTML. This one answers no for that first render, as
+ * the server did, and then the truth.
+ */
+export function useCalm(): boolean {
+  return useSyncExternalStore(subscribeCalm, () => window.matchMedia(CALM_QUERY).matches, () => false);
+}
 
 export function MotionProvider({ children }: { children: ReactNode }) {
   return (
@@ -124,7 +141,7 @@ export function WordsUp({
 
 /** An endless horizontal strip. Reduced motion leaves it still and scrollable. */
 export function Marquee({ children, className, seconds = 32, reverse = false }: { children: ReactNode; className?: string; seconds?: number; reverse?: boolean }) {
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   if (reduce) return <div className={cn('flex overflow-x-auto', className)}>{children}</div>;
   return (
     <div className={cn('flex overflow-hidden', className)}>
@@ -192,7 +209,7 @@ export function Parallax({ children, className, distance = 80 }: { children: Rea
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
   const y = useTransform(scrollYProgress, [0, 1], [distance, -distance]);
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   return (
     <div ref={ref} className={className}>
       <motion.div style={reduce ? {} : { y }}>{children}</motion.div>

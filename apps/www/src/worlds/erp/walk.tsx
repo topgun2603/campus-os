@@ -1,12 +1,13 @@
 'use client';
 
-import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion';
+import { motion, useMotionValue, useMotionValueEvent, useScroll } from 'framer-motion';
 import { ArrowUpRight, LogIn } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { cn } from '../../lib/cn.ts';
 import { Button } from '../../ui/button.tsx';
 import { AccountsRoom, ClassroomRoom, ExamRoom, OfficeRoom, PrincipalRoom, RecordsRoom, ROOM_RECT, SchoolArt, StaffRoom, type RoomKey } from './art.tsx';
 import { AdmissionsDesk, CoverStrip, MarkSheet, OfflineClass, ProposalDesk, ReceiptBook, RegisterBook, RoleDesigner, RoomCard, SignalContext } from './panels.tsx';
+import { useCalm } from '../../ui/motion.tsx';
 
 /**
  * The page's one idea: a school with its front wall off. On a wide screen the
@@ -51,7 +52,7 @@ export function SchoolWalk({ talk, signIn, cards }: { talk: string; signIn: stri
   const stage = useRef<HTMLDivElement>(null);
   const spans = useRef<[number, number][]>([]);
   const cams = useRef<Cam[]>([]);
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const scale = useMotionValue(1);

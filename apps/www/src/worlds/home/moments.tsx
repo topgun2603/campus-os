@@ -1,12 +1,12 @@
 'use client';
 
-import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { AnimatePresence, motion, useInView, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { ArrowUpRight, Check, Search, X } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { cn } from '../../lib/cn.ts';
 import { Phone } from '../../ui/devices.tsx';
 import { Link } from '../../ui/link.ts';
-import { EASE, Reveal, WordsUp } from '../../ui/motion.tsx';
+import { EASE, Reveal, WordsUp, useCalm } from '../../ui/motion.tsx';
 
 /** The hour and the product it belongs to. The product is the way into its page. */
 function Stamp({ time, label, href, dot, tone, note }: { time: string; label: string; href: string; dot: string; tone: 'light' | 'dark'; note?: string }) {
@@ -77,7 +77,7 @@ function Stop({ p, at, name, hideOnPhone }: { p: MotionValue<number>; at: number
 
 export function BusMoment({ dot }: { dot: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start 96%', 'end 42%'] });
   const shown = useTransform(p, (v) => (reduce ? 1 : v));
   const x = useTransform(shown, [0, 1], ['0%', '88%']);
@@ -370,7 +370,7 @@ function LessonScreen() {
 
 export function LessonMoment({ dot }: { dot: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start end', 'end start'] });
   const y = useTransform(p, [0, 1], reduce ? [0, 0] : [70, -70]);
   return (
@@ -432,7 +432,7 @@ function Step({ p, i, label }: { p: MotionValue<number>; i: number; label: strin
 
 export function ShopMoment({ dot }: { dot: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const [size, setSize] = useState('32');
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 88%', 'end 62%'] });
   const p = useTransform(scrollYProgress, (v) => (reduce ? 1 : v));

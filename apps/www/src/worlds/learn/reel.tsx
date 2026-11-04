@@ -1,11 +1,11 @@
 'use client';
 
-import { motion, useReducedMotion, type PanInfo } from 'framer-motion';
+import { motion, type PanInfo } from 'framer-motion';
 import { ArrowRight, ChevronDown, ChevronUp, Flag, Heart } from 'lucide-react';
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '../../lib/cn.ts';
 import { Button } from '../../ui/button.tsx';
-import { Marquee, Reveal } from '../../ui/motion.tsx';
+import { Marquee, Reveal, useCalm } from '../../ui/motion.tsx';
 import { Phone } from '../../ui/devices.tsx';
 
 /** A short on Learn is a clip of a teacher. These are drawn stand-ins, so the page stays light. */
@@ -142,7 +142,7 @@ export function Reel({ learn }: { learn: string }) {
 }
 
 function useLoop(on: boolean, steps: number, ms = 1500): number {
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!on || reduce) {
@@ -181,7 +181,7 @@ function FractionScene({ on }: { on: boolean }) {
 }
 
 function LeafScene({ on }: { on: boolean }) {
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const live = on && !reduce;
   return (
     <svg viewBox="0 0 280 300" className="size-full" role="presentation">

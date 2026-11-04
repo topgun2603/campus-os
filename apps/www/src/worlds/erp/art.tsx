@@ -1,7 +1,8 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { memo, type ReactNode } from 'react';
+import { useCalm } from '../../ui/motion.tsx';
 
 /**
  * The school, drawn with its front wall taken off. Each room draws itself at its
@@ -516,7 +517,7 @@ const FLAG_B3 = 'M0 28C20 34 40 22 66 30V44C40 36 20 48 0 42Z';
 
 function Flag({ x, y }: { x: number; y: number }) {
   const t = { duration: 1.6, ease: 'easeInOut' as const, repeat: Infinity, repeatType: 'mirror' as const };
-  const still = useReducedMotion();
+  const still = useCalm();
   return (
     <g>
       <rect x={x - 2} y={y} width="4" height={820 - y} rx="1.5" fill={v('steel')} />

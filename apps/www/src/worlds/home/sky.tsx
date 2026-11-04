@@ -1,7 +1,8 @@
 'use client';
 
-import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCalm } from '../../ui/motion.tsx';
 
 /**
  * The page's one big idea: a sky that stays put while the day scrolls over it.
@@ -27,7 +28,7 @@ function minutesAt(t: number) {
 export function Day({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const spans = useRef<[number, number][]>([]);
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const t = useMotionValue(0);
   const { scrollY } = useScroll();
 

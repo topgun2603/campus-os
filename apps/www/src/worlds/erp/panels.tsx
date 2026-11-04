@@ -1,11 +1,11 @@
 'use client';
 
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useInView } from 'framer-motion';
 import { Check, CloudOff, Copy, Eye, Lock, Pause, Pencil, Play, RotateCcw, ShieldCheck, Unplug, Wifi, X } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../../lib/cn.ts';
 import { Phone } from '../../ui/devices.tsx';
-import { EASE } from '../../ui/motion.tsx';
+import { EASE, useCalm } from '../../ui/motion.tsx';
 
 /** Whether the classroom's phone has signal: the card sets it, the drawn teacher shows it. */
 export const SignalContext = createContext<{ online: boolean; setOnline: (on: boolean) => void }>({ online: false, setOnline: () => {} });
@@ -138,7 +138,7 @@ const keyFor = (roll: number) => `5B-1104-${String(roll).padStart(2, '0')}`;
 const SEED = [7, 8, 9];
 
 export function OfflineClass() {
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const { online, setOnline } = useContext(SignalContext);
   const [queued, setQueued] = useState<number[]>(SEED);
   const [saved, setSaved] = useState<number[]>([]);
@@ -591,7 +591,7 @@ const clock = (n: number) => {
 const KEEP = 6;
 
 export function RegisterBook() {
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const box = useRef<HTMLDivElement>(null);
   const visible = useInView(box, { margin: '-10% 0px' });
   const [paused, setPaused] = useState(false);

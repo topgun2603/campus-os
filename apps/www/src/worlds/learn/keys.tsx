@@ -1,9 +1,9 @@
 'use client';
 
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { Check, Lock, Play } from 'lucide-react';
 import { useRef } from 'react';
-import { Reveal } from '../../ui/motion.tsx';
+import { Reveal, useCalm } from '../../ui/motion.tsx';
 
 /**
  * Grown-ups hold the keys. Three cards stack as you scroll, and a key on the
@@ -11,7 +11,7 @@ import { Reveal } from '../../ui/motion.tsx';
  */
 export function Keys() {
   const section = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = useCalm();
   const { scrollYProgress } = useScroll({ target: section, offset: ['start 30%', 'end 85%'] });
 
   return (
