@@ -417,6 +417,11 @@ export const NAV: readonly NavGroup[] = [
     ],
   },
   {
+    /* The marketplace's sellers and what they and buyers pay (S4-PLT-51, ADR-0032). */
+    pillar: 'Marketplace',
+    items: [{ label: 'Sellers and pricing', to: '/platform/sellers', module: 'marketplace_vendors', icon: 'commission', hue: 'teal' }],
+  },
+  {
     /*
      * The LMS is a separate product with its own admin area (S4-PLT-06,
      * ADR-0025): everything the Learn marketplace's staff decide, in one

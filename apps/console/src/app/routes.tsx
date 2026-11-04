@@ -9,6 +9,7 @@ import { apiGuardianSource } from '../students/guardians.source.js';
 import { FeeStructureScreen } from '../fees/FeeStructureScreen.js';
 import { apiFeesSource } from '../fees/fees.source.js';
 import { CommissionScreen } from '../platform/CommissionScreen.js';
+import { SellersScreen, apiSellersSource } from '../platform/SellersScreen.js';
 import { apiCommissionSource } from '../platform/commission.source.js';
 import { OpsScreen } from '../platform/OpsScreen.js';
 import { PlatformTenantsScreen } from '../platform/PlatformTenantsScreen.js';
@@ -927,6 +928,14 @@ const payoutsRoute = createRoute({
   component: () => <CreatorPayoutsScreen source={payoutsSource} />,
 });
 
+/** The vendor super admin panel (S4-PLT-51, ADR-0032), on the marketplace_vendors cell. */
+const sellersSource = apiSellersSource(api);
+const sellersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/sellers',
+  component: () => <SellersScreen source={sellersSource} />,
+});
+
 /** White-label brands (S4-PLT-08), on the white_label cell. */
 const brandsSource = apiBrandsSource(api);
 const brandsRoute = createRoute({
@@ -1657,6 +1666,7 @@ export const routeTree = rootRoute.addChildren([
   reportedRoute,
   payoutsRoute,
   brandsRoute,
+  sellersRoute,
   marketplaceRoute,
   disputesRoute,
   creatorsRoute,
