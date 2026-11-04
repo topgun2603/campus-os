@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 254 items, 585.25 engineer-days
+Weeks 15-22 - 259 items, 594.25 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -610,3 +610,8 @@ Weeks 15-22 - 254 items, 585.25 engineer-days
 | `S4-PLT-51` | PLT | 3 | The vendor super admin panel in the platform console: sellers, KYC, the pricing settings, concessions and who has not paid | S4-MKT-09, S4-MKT-10 |
 | `S4-MKT-11` | MKT | 2 | The storefront reads the real catalogue: what a seller lists is what the marketplace shows, and nothing is invented | S4-MKT-05, S4-PUB-32 |
 | `S4-MKT-12` | MKT | 2 | A school asks a seller for a quote: over a seller's threshold it is a request the seller answers with a price and validity, accepted by the school | S4-MKT-06 |
+| `S4-MKT-13` | MKT | 3 | Anyone with a verified phone can buy: the shopper, with no school and no child | S4-MKT-07 |
+| `S4-MKT-14` | MKT | 3 | Several shops sell one product: a shop's own price and stock against a shared catalogue entry | S4-MKT-07 |
+| `S4-MKT-15` | MKT | 1 | Place search covers all of India: India Post's PIN directory, not forty localities | S4-MKT-07 |
+| `S4-MKT-16` | MKT | 0.5 | A variant's own price is what the basket shows, not the base price the server does not charge | S4-MKT-06 |
+| `S4-MKT-17` | MKT | 1.5 | Orders do not hold stock for ever: unpaid orders expire, and an uncollected or refused order lets go | S4-MKT-07 |

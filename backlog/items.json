@@ -6199,7 +6199,7 @@
         "S4-MKT-05",
         "S4-MKT-06"
       ],
-      "notes": "META-92, ADR-0031. Migration: vendor location (lat, lng, address, PIN, hours), kind, services rows (delivery, pickup, cod), a shop's offer of a SKU (price and stock of its own), and an order part's fulfilment, pickup code and cash flag. /v1/market reads take near=lat,lng (never stored or logged) and a radius, by haversine (ADR-0019). The shopper buyer: a verified phone with no school. Cash: escrow_state cash, the Rs 50,000 per seller ceiling enforced here, and a commission payable taken from the next online settlement or invoiced. Pick-up: the code releases the hold on an online part. India Post's PIN directory loaded for place search. Audit on every mutation; cross-tenant zero rows. The CA's answer on TCS and TDS for cash (A12) gates real cash orders. Points the storefront off its fixture for these fields. ADR-0032: a print job cannot be paid in cash, and the server refuses it."
+      "notes": "META-92, ADR-0031. Migration: vendor location (lat, lng, address, PIN, hours), kind, services (delivery, pickup, cod), and an order part's fulfilment, pickup code and cash flag. A seller sets these through /v1/vendor/shop; the screen is S4-PUB-33. /v1/market reads take the buyer's place in a header, never a query string, so it is never stored or logged, and a radius, by haversine (ADR-0019). Cash: escrow_state cash, the Rs 50,000 per seller ceiling with the fee in it, and a payable to the platform (commission and the buyer's fee) recorded when the order is handed over; S4-MKT-09 collects it. Cash stays off behind MARKET_CASH_ENABLED until the CA answers on TCS and TDS (A12). Pick-up: the code releases the hold on an online part, and wrong codes lock it for a while. Audit on every mutation; cross-tenant zero rows. Points the storefront off its fixture for these fields. META-100 split the shopper, a shop's offer and the PIN directory into S4-MKT-13, 14 and 15. ADR-0032: a print job cannot be paid in cash, and the server refuses it."
     },
     {
       "id": "S4-MKT-08",
@@ -6304,6 +6304,61 @@
         "S4-MKT-06"
       ],
       "notes": "Split out of S4-MKT-06 (2026-11-04), which built orders, payment and the escrow hold. Needs vendor.quote_threshold_paise, a store_quote and its lines in the school's tenant, the seller's answer in the vendor portal, and accepting it into a store_checkout at the quoted price. The storefront already asks for this when a product's quoteAboveQty is set; the API returns null for it until this item, so no basket can reach the quote path."
+    },
+    {
+      "id": "S4-MKT-13",
+      "slice": 4,
+      "area": "MKT",
+      "days": 3,
+      "title": "Anyone with a verified phone can buy: the shopper, with no school and no child",
+      "deps": [
+        "S4-MKT-07"
+      ],
+      "notes": "META-100, ADR-0031 rule 4. Split from S4-MKT-07. store_checkout's buyer_kind today knows only a school, and its row is the school's, so this settles which tenant a shopper's order belongs to (the open tenant is the candidate), buyer details without a PO or GSTIN, and a parent's order through the same path. The fee applies (ADR-0032). The real buyers of local shops, cash and xerox wait on this."
+    },
+    {
+      "id": "S4-MKT-14",
+      "slice": 4,
+      "area": "MKT",
+      "days": 3,
+      "title": "Several shops sell one product: a shop's own price and stock against a shared catalogue entry",
+      "deps": [
+        "S4-MKT-07"
+      ],
+      "notes": "META-100, ADR-0031 rule 5. Split from S4-MKT-07. A vendor_sku belongs to one seller today, so each seller's product is its own page. Needs a shared product a shop can offer, without one seller editing another's details. Until then a product has one offer, its own seller's."
+    },
+    {
+      "id": "S4-MKT-15",
+      "slice": 4,
+      "area": "MKT",
+      "days": 1,
+      "title": "Place search covers all of India: India Post's PIN directory, not forty localities",
+      "deps": [
+        "S4-MKT-07"
+      ],
+      "notes": "META-100, ADR-0031. Split from S4-MKT-07. apps/market/src/places.ts holds about forty localities. Loaded as our own table, so what a buyer types goes to no vendor. Check the directory's licence and whether it has usable coordinates before building."
+    },
+    {
+      "id": "S4-MKT-16",
+      "slice": 4,
+      "area": "MKT",
+      "days": 0.5,
+      "title": "A variant's own price is what the basket shows, not the base price the server does not charge",
+      "deps": [
+        "S4-MKT-06"
+      ],
+      "notes": "META-100. Found building S4-MKT-06: takeStock charges a variant's own unit_price_paise while the storefront's basket draws the base price, so a buyer can be shown less than the order then asks. The server is right; the basket is wrong."
+    },
+    {
+      "id": "S4-MKT-17",
+      "slice": 4,
+      "area": "MKT",
+      "days": 1.5,
+      "title": "Orders do not hold stock for ever: unpaid orders expire, and an uncollected or refused order lets go",
+      "deps": [
+        "S4-MKT-07"
+      ],
+      "notes": "META-100, ADR-0031's open question. Found building S4-MKT-06: an unpaid checkout's stock hold has no expiry, so one abandoned order takes stock off sale indefinitely. Same job for a pick-up never collected. Needs the owner's times, audit on each expiry, and repeated refusals by one phone considered."
     }
   ]
 }
