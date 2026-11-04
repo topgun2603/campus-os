@@ -295,6 +295,60 @@ export async function moveOrder(id: string, input: unknown, session: SessionCook
   return r.ok ? ok(r.data, r.cookies) : r.result;
 }
 
+// ------------------------------------------------------------------ print jobs
+
+const PRINT_FILTERS = { status: ORDER_FILTERS.status } as const;
+
+/** The orders with a file to print, as one page, and how many wait at each step. */
+export async function printJobsPage(params: URLSearchParams, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const r = await asVendor<VendorOrder[]>(session, ctx, 'GET', '/v1/vendor/orders');
+  if (!r.ok) return r.result;
+  const jobs = r.data.filter((o) => o.lines.some((l) => l.print));
+  const page = pageOf(jobs, readQuery(params, ['newest', 'oldest'], PRINT_FILTERS), {
+    text: (o) => `${o.id} ${o.shipTo.name} ${o.lines.map((l) => l.print?.fileName ?? '').join(' ')}`,
+    facet: { status: (o) => o.status },
+    day: (o) => {
+      const at = soldAt(o);
+      return at ? dayOf(at) : null;
+    },
+    sorts: {
+      newest: (a, b) => (soldAt(b) ?? '').localeCompare(soldAt(a) ?? ''),
+      oldest: (a, b) => (soldAt(a) ?? '').localeCompare(soldAt(b) ?? ''),
+    },
+    defaultSort: 'newest',
+  });
+  const summary = {
+    toAccept: jobs.filter((o) => o.status === 'paid').length,
+    toPrint: jobs.filter((o) => o.status === 'accepted').length,
+    toCollect: jobs.filter((o) => o.status === 'ready_for_pickup').length,
+  };
+  return ok({ ...page, summary }, r.cookies);
+}
+
+/** A rate card, or null to stop taking jobs. The API picks out its own keys and checks every figure. */
+export async function savePrintRates(input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const rates = (input as { rates?: unknown } | null)?.rates;
+  if (rates === undefined || (rates !== null && (typeof rates !== 'object' || Array.isArray(rates)))) return refuse(422, 'fields');
+  const r = await asVendor<VendorShop>(session, ctx, 'PUT', '/v1/vendor/shop/print-rates', { rates });
+  return r.ok ? ok(r.data, r.cookies) : r.result;
+}
+
+/** A big file over a slow line is not an API that is down, so it has its own deadline. */
+const FILE_TIMEOUT_MS = 120_000;
+
+/**
+ * A buyer's file, as the API's own stream, for the route to pass on and keep nothing. The
+ * API decides whether this shop may open it, and every other answer is the same refusal.
+ */
+export async function openPrintFile(orderId: string, fileId: string, session: SessionCookies, ctx: BffContext): Promise<{ response: Response; cookies: CookieWrite[] } | BffResult> {
+  if (!UUID.test(orderId) || !UUID.test(fileId)) return refuse(404, 'notFound');
+  const long = { ...ctx, timeoutMs: FILE_TIMEOUT_MS };
+  const outcome = await withSession(session, long, (token) => call(long, 'GET', `/v1/vendor/orders/${orderId}/print-files/${fileId}`, undefined, token));
+  if (isResult(outcome)) return outcome;
+  if (!outcome.response || !outcome.response.ok) return refusalOf(outcome.response, outcome.cookies);
+  return { response: outcome.response, cookies: outcome.cookies };
+}
+
 // ------------------------------------------------------------------ what a seller pays
 
 export async function getPlan(session: SessionCookies, ctx: BffContext): Promise<BffResult> {

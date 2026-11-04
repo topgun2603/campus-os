@@ -6,6 +6,7 @@
  *
  * Plain functions with no React, so the tests reach every rule on its own.
  */
+import type { PrintRates } from './print-job.ts';
 
 /** As the API and the database hold them (0243, META-91). */
 export const CATEGORIES = ['uniforms', 'books', 'stationery', 'lab_science', 'sports', 'furniture', 'tech', 'housekeeping'] as const;
@@ -59,6 +60,8 @@ export interface OrderLine {
   gstRateBp: number;
   gstPaise: number;
   totalPaise: number;
+  /** A print job: the file and what to print from it. */
+  print?: { fileId: string | null; fileName: string | null; filePages: number | null; label: string; job: Record<string, unknown> } | null;
 }
 
 export interface ShipTo {
@@ -498,6 +501,8 @@ export interface VendorShop {
   offersDelivery: boolean;
   offersPickup: boolean;
   offersCod: boolean;
+  /** A xerox shop's rate card. Null: it takes no print jobs. */
+  printRates?: PrintRates | null;
 }
 
 /** 540 as "09:00", which is what a time input reads and writes. */

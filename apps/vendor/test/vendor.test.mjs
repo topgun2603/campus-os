@@ -484,3 +484,99 @@ test('a charge says what it is for', () => {
   assert.match(model.chargeLabel({ kind: 'waived', cashFeePaise: 590 }), /waived, and platform fees you collected in cash/);
   assert.equal(model.monthLabel('2026-11-01'), 'November 2026');
 });
+
+// ------------------------------------------------------------- print jobs (S4-PUB-36)
+const rates = await import('../dist-test/vendor/print-rates.js');
+
+test('the print rules are the storefront’s, word for word', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  assert.equal(read('vendor/src/vendor/print-job.ts'), read('market/src/print.ts'));
+});
+
+test('a rate card names every box that is wrong, and sends paise', () => {
+  const blank = rates.formOf(null, 45);
+  assert.equal(blank.readyMinutes, 45, 'starts from the shop’s own time');
+  const refused = rates.checkRates(blank);
+  assert.equal(refused.ok, false);
+  for (const box of ['bw', 'bwDouble', 'colour', 'colourDouble', 'legalPct', 'a3Pct', 'staple', 'spiral', 'soft']) assert.ok(refused.problems[box], box);
+  const filled = { ...blank, bw: '1.50', bwDouble: '2.5', colour: '10', colourDouble: '18', legalPct: '20', a3Pct: '100', staple: '0', spiral: '40', soft: '60' };
+  const ok = rates.checkRates(filled);
+  assert.equal(ok.ok, true);
+  assert.equal(ok.rates.bwPaise, 150);
+  assert.equal(ok.rates.bwDoublePaise, 250);
+  assert.equal(ok.rates.staplePaise, 0, 'binding can be free; a page cannot');
+  assert.equal(ok.rates.imagePaise, undefined, 'no photos unless it says so');
+  assert.ok(rates.checkRates({ ...filled, bw: '0' }).problems.bw);
+  assert.ok(rates.checkRates({ ...filled, bw: '1.555' }).problems.bw, 'no fractions of a paisa');
+  assert.ok(rates.checkRates({ ...filled, bw: '20000' }).problems.bw, 'over the API’s limit');
+  assert.ok(rates.checkRates({ ...filled, a3Pct: '501' }).problems.a3Pct);
+  const mono = rates.checkRates({ ...filled, noColour: true, colour: '', colourDouble: '' });
+  assert.equal(mono.ok, true);
+  assert.equal(mono.rates.colourPaise, 0);
+  const photos = rates.checkRates({ ...filled, photos: true });
+  assert.ok(photos.problems['image.a4'], 'each size needs a price');
+  const image = { passport: '10', r4x6: '20', r5x7: '30', a5: '40', a4: '80', a3: '150' };
+  const card = rates.checkRates({ ...filled, photos: true, image, imageBwPct: '60', glossy: true, glossyPct: '25' });
+  assert.equal(card.rates.imagePaise.a3, 15000);
+  assert.equal(card.rates.glossyExtraPct, 25);
+  assert.equal(rates.checkRates({ ...filled, photos: true, image, imageBwPct: '60' }).rates.glossyExtraPct, null);
+  const back = rates.formOf(card.rates, 45);
+  assert.equal(back.bw, '1.5');
+  assert.equal(back.image.a3, '150');
+  assert.equal(back.glossyPct, '25');
+  assert.equal(back.photos, true);
+});
+
+test('the queue holds only orders with a file, and a search finds a file by its name', async () => {
+  const line = (over = {}) => ({ skuCode: 'print', description: 'Print: notes.pdf', hsn: '998912', quantity: 1, unitPricePaise: 1800, taxablePaise: 1525, gstRateBp: 1800, gstPaise: 275, totalPaise: 1800, ...over });
+  const job = { fileId: 'f1', fileName: 'notes.pdf', filePages: 12, label: '12 pages · Black & white', job: { kind: 'document' } };
+  const { ctx } = fakeApi({
+    'GET /v1/vendor/orders': () =>
+      json([
+        order({ id: '00000000-0000-4000-8000-00000000000a', status: 'paid', lines: [line({ print: job })] }),
+        order({ id: '00000000-0000-4000-8000-00000000000b', status: 'accepted', lines: [line({ print: { ...job, fileName: 'maths.pdf' } })] }),
+        order({ id: '00000000-0000-4000-8000-00000000000c', status: 'paid' }),
+      ]),
+  });
+  const all = await vendor.printJobsPage(new URLSearchParams(), signedIn(), ctx);
+  assert.equal(all.status, 200);
+  assert.equal(all.body.total, 2, 'a plain order is not a print job');
+  assert.deepEqual(all.body.summary, { toAccept: 1, toPrint: 1, toCollect: 0 });
+  const found = await vendor.printJobsPage(new URLSearchParams('q=maths'), signedIn(), ctx);
+  assert.equal(found.body.total, 1);
+  const filtered = await vendor.printJobsPage(new URLSearchParams('status=accepted'), signedIn(), ctx);
+  assert.equal(filtered.body.items[0].status, 'accepted');
+  assert.equal((await vendor.printJobsPage(new URLSearchParams(), signedIn(), down)).status, 502);
+});
+
+test('saving rates sends only the card, and the API’s refusal is the page’s word', async () => {
+  const seen = [];
+  const { ctx } = fakeApi({ 'PUT /v1/vendor/shop/print-rates': (body) => { seen.push(body); return body.rates?.bwPaise === 1 ? json({ message: 'no' }, 422) : json({ printRates: body.rates }); } });
+  assert.equal((await vendor.savePrintRates({}, signedIn(), ctx)).body.error, 'fields');
+  assert.equal((await vendor.savePrintRates({ rates: 'cheap' }, signedIn(), ctx)).body.error, 'fields');
+  assert.equal((await vendor.savePrintRates({ rates: [] }, signedIn(), ctx)).body.error, 'fields');
+  assert.equal((await vendor.savePrintRates({ rates: null, other: 1 }, signedIn(), ctx)).status, 200, 'null stops jobs');
+  assert.deepEqual(seen[0], { rates: null });
+  const refused = await vendor.savePrintRates({ rates: { bwPaise: 1 } }, signedIn(), ctx);
+  assert.equal(refused.status, 422);
+  assert.equal(refused.body.error, 'invalid');
+  assert.equal(refused.body.message, undefined, 'never the API’s own words');
+});
+
+test('a file comes through as the API’s bytes; any refusal is the same not found', async () => {
+  const o = '00000000-0000-4000-8000-00000000000a';
+  const f = '00000000-0000-4000-8000-0000000000f1';
+  const path = `/v1/vendor/orders/${o}/print-files/${f}`;
+  const { ctx, calls } = fakeApi({ [`GET ${path}`]: () => new Response('%PDF-bytes', { status: 200, headers: { 'content-type': 'application/pdf' } }) });
+  const opened = await vendor.openPrintFile(o, f, signedIn(), ctx);
+  assert.equal(await opened.response.text(), '%PDF-bytes');
+  assert.ok(calls[0].headers.authorization.startsWith('Bearer '));
+  assert.equal((await vendor.openPrintFile('nope', f, signedIn(), ctx)).status, 404, 'not sent on');
+  const { ctx: unpaid } = fakeApi({ [`GET ${path}`]: () => json({ message: 'No such file.' }, 404) });
+  const refused = await vendor.openPrintFile(o, f, signedIn(), unpaid);
+  assert.equal(refused.status, 404);
+  assert.equal(refused.body.error, 'notFound');
+  assert.equal((await vendor.openPrintFile(o, f, signedIn(), down)).status, 502);
+  assert.equal((await vendor.openPrintFile(o, f, {}, ctx)).status, 401, 'signed out');
+});

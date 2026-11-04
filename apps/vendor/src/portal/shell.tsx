@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   Package,
+  Printer,
   ShieldCheck,
   ShoppingBag,
   X,
@@ -43,6 +44,7 @@ const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { href: '/orders', label: 'Orders', Icon: Package },
   { href: '/counter', label: 'Counter', Icon: KeyRound },
+  { href: '/print', label: 'Print jobs', Icon: Printer },
   { href: '/catalogue', label: 'Catalogue', Icon: ShoppingBag },
   { href: '/shop', label: 'Your shop', Icon: Store },
   { href: '/payouts', label: 'Payouts', Icon: BadgeIndianRupee },
@@ -53,6 +55,8 @@ const NAV: NavItem[] = [
 export const TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
   '/counter': 'Counter',
+  '/print': 'Print jobs',
+  '/print/rates': 'Your print rates',
   '/plan': 'Plan and charges',
   '/shop': 'Your shop',
   '/orders': 'Orders',
@@ -158,7 +162,7 @@ export function PortalShell({ name, siteName, children }: { name: string; siteNa
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
-  const title = TITLES[Object.keys(TITLES).find((k) => path === k || path.startsWith(`${k}/`)) ?? ''] ?? 'Dashboard';
+  const title = TITLES[Object.keys(TITLES).sort((a, b) => b.length - a.length).find((k) => path === k || path.startsWith(`${k}/`)) ?? ''] ?? 'Dashboard';
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 
   return (

@@ -27,6 +27,7 @@ import { Spinner } from '../ui/motion.tsx';
 import type { VendorOrder } from '../vendor/model.ts';
 import { nextMove, orderRef, percent, rupees, soldAt, units } from '../vendor/model.ts';
 import { CallOffButton, HandOverButton } from './hand-over.tsx';
+import { OpenFileButton } from './print-file.tsx';
 import { ESCROW_LABEL, EscrowPill, ORDER_LABEL, OrderPill, PageHead } from './parts.tsx';
 
 export interface OrdersPage extends Page<VendorOrder> {
@@ -65,7 +66,7 @@ const dateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
 const dateOnly = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
-function MoveButton({ order, onMoved, size = 'xs' }: { order: VendorOrder; onMoved: (o: VendorOrder, done: string) => void; size?: 'xs' | 'default' }) {
+export function MoveButton({ order, onMoved, size = 'xs' }: { order: VendorOrder; onMoved: (o: VendorOrder, done: string) => void; size?: 'xs' | 'default' }) {
   const to = nextMove(order);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -202,13 +203,19 @@ function OrderDetail({ order, open, onOpenChange, onMoved }: { order: VendorOrde
               </tr>
             </thead>
             <tbody className="divide-y">
-              {order.lines.map((l) => (
-                <tr key={l.skuCode}>
+              {order.lines.map((l, i) => (
+                <tr key={`${l.skuCode}-${i}`}>
                   <td className="px-3 py-2.5">
                     <p className="font-medium text-ink">{l.description}</p>
                     <p className="text-[12px] text-muted-foreground">
                       {l.skuCode} · HSN {l.hsn} · {rupees(l.unitPricePaise)} each
                     </p>
+                    {l.print ? (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <span className="basis-full text-[13px] text-ink">{l.print.label}</span>
+                        <OpenFileButton order={order} line={l} />
+                      </div>
+                    ) : null}
                   </td>
                   <td className="px-3 py-2.5 text-right tabular">{l.quantity}</td>
                   <td className="px-3 py-2.5 text-right tabular">

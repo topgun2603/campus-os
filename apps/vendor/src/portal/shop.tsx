@@ -213,6 +213,13 @@ export function ShopApp() {
               ))}
             </div>
           </fieldset>
+          <a href="/print/rates" className="mt-5 flex items-center gap-3 rounded-[14px] border p-3.5 hover:border-primary/40" data-part="print-rates-link">
+            <Printer className="size-5 flex-none text-primary" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14.5px] font-medium text-ink">Xerox and printing</span>
+              <span className="block text-[13px] text-muted-foreground">{draft.printRates ? 'You are taking print jobs. See your rates.' : 'Set your rates to take print jobs from buyers near you.'}</span>
+            </span>
+          </a>
         </Panel>
       </div>
 
