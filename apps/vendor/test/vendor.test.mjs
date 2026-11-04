@@ -288,3 +288,120 @@ test('a POST from another site, or without the token, is refused', () => {
   assert.equal(session.safeNext('//evil.example'), '/dashboard');
   assert.equal(session.safeNext('/orders?status=paid'), '/orders?status=paid');
 });
+
+// ---------------------------------------------------------- a product's detail
+
+const SKU_ID = '00000000-0000-4000-8000-0000000000aa';
+const OTHER_ID = '00000000-0000-4000-8000-0000000000bb';
+const skuBff = await import('../dist-test/vendor/sku-bff.js');
+
+test('every category the API holds can be chosen, and no other', async () => {
+  assert.deepEqual(new Set(model.CATEGORIES), new Set(['lab_science', 'sports', 'furniture', 'stationery', 'uniforms', 'books', 'tech', 'housekeeping']));
+  const { ctx, calls } = fakeApi({ 'POST /v1/vendor/sign-up': () => json(pair(), 201) });
+  const base = { businessName: 'Sri Lakshmi Lab Supplies', fullName: 'Ramesh Iyer', acceptTerms: true, idToken: 'a.b.c' };
+  assert.equal((await bff.signUp({ ...base, categories: ['lab_science'] }, ctx)).status, 200);
+  assert.deepEqual(calls[0].body.categories, ['lab_science']);
+});
+
+test('a bad detail is refused here and names its field, before the API is asked', async () => {
+  const { ctx, calls } = fakeApi({});
+  const cases = [
+    [{ action: 'nonsense' }, 'action'],
+    [{ action: 'details' }, 'description'],
+    [{ action: 'details', description: 'x'.repeat(5001) }, 'description'],
+    [{ action: 'details', specifications: [{ name: '', value: 'x' }] }, 'specifications'],
+    [{ action: 'details', specifications: 'no' }, 'specifications'],
+    [{ action: 'addVariant', stock: 1 }, 'size'],
+    [{ action: 'addVariant', size: '32', stock: -1 }, 'stock'],
+    [{ action: 'addVariant', size: '32', stock: 1, unitPricePaise: 0 }, 'unitPricePaise'],
+    [{ action: 'updateVariant', variantId: 'not-a-uuid', size: '32', stock: 1 }, 'variantId'],
+    [{ action: 'stock', change: 0 }, 'change'],
+    [{ action: 'stock', change: 1.5 }, 'change'],
+    [{ action: 'tiers', tiers: [{ minQuantity: 1, unitPricePaise: 100 }] }, 'tiers'],
+    [{ action: 'tiers', tiers: [{ minQuantity: 10, unitPricePaise: 100 }, { minQuantity: 10, unitPricePaise: 90 }] }, 'tiers'],
+    [{ action: 'tiers', tiers: Array.from({ length: 7 }, (_, i) => ({ minQuantity: i + 2, unitPricePaise: 100 })) }, 'tiers'],
+    [{ action: 'altText', imageId: OTHER_ID, altText: '   ' }, 'altText'],
+    [{ action: 'orderImages', imageIds: ['not-a-uuid'] }, 'imageIds'],
+    [{ action: 'removeImage', imageId: '../../kyc' }, 'imageId'],
+  ];
+  for (const [input, field] of cases) {
+    const r = await skuBff.skuAction(SKU_ID, input, signedIn(), ctx);
+    assert.equal(r.status, 422, JSON.stringify(input));
+    assert.equal(r.body.field, field, JSON.stringify(input));
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('a path can never be steered: an id that is not a uuid never reaches the API', async () => {
+  const { ctx, calls } = fakeApi({});
+  assert.equal((await skuBff.getSku('../kyc', signedIn(), ctx)).status, 404);
+  assert.equal((await skuBff.skuAction('../kyc', { action: 'stock', change: 1 }, signedIn(), ctx)).status, 404);
+  assert.equal(calls.length, 0);
+});
+
+test('each action reaches its route, and the page gets back the whole product', async () => {
+  const sku = { id: SKU_ID, name: 'Blazer', images: [], variants: [], tiers: [] };
+  const base = `/v1/vendor/skus/${SKU_ID}`;
+  const { ctx, calls } = fakeApi({
+    [`PATCH ${base}`]: () => json(sku),
+    [`POST ${base}/variants`]: () => json(sku, 201),
+    [`PATCH ${base}/variants/${OTHER_ID}`]: () => json(sku),
+    [`DELETE ${base}/variants/${OTHER_ID}`]: () => json(sku),
+    [`POST ${base}/stock`]: () => json(sku),
+    [`PUT ${base}/tiers`]: () => json(sku),
+    [`PATCH ${base}/images/${OTHER_ID}`]: () => json(sku),
+    [`PUT ${base}/images/order`]: () => json(sku),
+    [`DELETE ${base}/images/${OTHER_ID}`]: () => json(sku),
+  });
+  for (const input of [
+    { action: 'details', description: ' Navy ', specifications: [{ name: ' Material ', value: ' Wool ' }] },
+    { action: 'addVariant', size: '32', colour: '', stock: 4 },
+    { action: 'updateVariant', variantId: OTHER_ID, size: '34', stock: 4, unitPricePaise: 5000 },
+    { action: 'removeVariant', variantId: OTHER_ID },
+    { action: 'stock', change: -3, variantId: OTHER_ID },
+    { action: 'tiers', tiers: [{ minQuantity: 50, unitPricePaise: 145000, extra: 'dropped' }] },
+    { action: 'tiers', tiers: [] },
+    { action: 'cover', imageId: OTHER_ID },
+    { action: 'altText', imageId: OTHER_ID, altText: ' Front ' },
+    { action: 'orderImages', imageIds: [OTHER_ID] },
+    { action: 'removeImage', imageId: OTHER_ID },
+  ]) {
+    const r = await skuBff.skuAction(SKU_ID, input, signedIn(), ctx);
+    assert.equal(r.status, 200, JSON.stringify(input));
+    assert.equal(r.body.name, 'Blazer');
+  }
+  assert.deepEqual(calls[0].body, { description: 'Navy', specifications: [{ name: 'Material', value: 'Wool' }] });
+  assert.deepEqual(calls[1].body, { size: '32', colour: null, stock: 4, unitPricePaise: null });
+  assert.deepEqual(calls[5].body, { tiers: [{ minQuantity: 50, unitPricePaise: 145000 }] });
+  assert.deepEqual(calls[6].body, { tiers: [] });
+});
+
+test('another seller\u2019s product reads as not found, and a dead API says so', async () => {
+  const { ctx } = fakeApi({ [`GET /v1/vendor/skus/${SKU_ID}`]: () => json({ message: 'nope' }, 404) });
+  const r = await skuBff.getSku(SKU_ID, signedIn(), ctx);
+  assert.equal(r.status, 404);
+  assert.equal(r.body.error, 'notFound');
+  const gone = await skuBff.getSku(SKU_ID, signedIn(), down);
+  assert.equal(gone.body.error, 'unreachable');
+});
+
+test('a photograph is checked before it travels, and the API\u2019s refusals keep their meaning', async () => {
+  const photo = (bytes = 10, alt = 'Front') => {
+    const f = new FormData();
+    f.set('image', new Blob([new Uint8Array(bytes)], { type: 'image/jpeg' }));
+    if (alt !== null) f.set('altText', alt);
+    return f;
+  };
+  const refused = (status) => ({
+    baseUrl: 'http://api.test',
+    fetch: async () => new Response(JSON.stringify({ message: 'no' }), { status }),
+  });
+  const { ctx, calls } = fakeApi({});
+  assert.equal((await skuBff.uploadSkuImage(SKU_ID, photo(0), signedIn(), ctx)).body.field, 'image');
+  assert.equal((await skuBff.uploadSkuImage(SKU_ID, photo(10, null), signedIn(), ctx)).body.field, 'altText');
+  assert.equal((await skuBff.uploadSkuImage(SKU_ID, photo(5 * 1024 * 1024 + 1), signedIn(), ctx)).body.error, 'tooLarge');
+  assert.equal(calls.length, 0);
+  assert.equal((await skuBff.uploadSkuImage(SKU_ID, photo(), signedIn(), refused(415))).body.error, 'notAPicture');
+  assert.equal((await skuBff.uploadSkuImage(SKU_ID, photo(), signedIn(), refused(409))).body.error, 'tooMany');
+  assert.equal((await skuBff.uploadSkuImage(SKU_ID, photo(), signedIn(), down)).body.error, 'unreachable');
+});

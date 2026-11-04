@@ -7,7 +7,8 @@
  * Plain functions with no React, so the tests reach every rule on its own.
  */
 
-export const CATEGORIES = ['uniforms', 'books', 'stationery'] as const;
+/** As the API and the database hold them (0243, META-91). */
+export const CATEGORIES = ['uniforms', 'books', 'stationery', 'lab_science', 'sports', 'furniture', 'tech', 'housekeeping'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export const KYC_STATES = ['draft', 'submitted', 'under_review', 'approved', 'rejected', 'suspended'] as const;
@@ -100,6 +101,47 @@ export interface VendorSku {
   unitTotalPaise: number;
   state: 'active' | 'retired';
   updatedAt: string;
+  /** Not on an order's copy of a SKU; always there from the catalogue (S4-MKT-05). */
+  description?: string | null;
+  specifications?: SkuSpecification[];
+  stock?: number;
+  totalStock?: number;
+  images?: SkuImage[];
+  variants?: SkuVariant[];
+  tiers?: SkuPriceTier[];
+}
+
+export interface SkuSpecification {
+  name: string;
+  value: string;
+}
+
+export interface SkuImage {
+  id: string;
+  position: number;
+  cover: boolean;
+  altText: string;
+  contentType: string;
+  width: number;
+  height: number;
+  path: string;
+}
+
+export interface SkuVariant {
+  id: string;
+  size: string | null;
+  colour: string | null;
+  stock: number;
+  unitPricePaise: number | null;
+  effectiveUnitPricePaise: number;
+  unitTotalPaise: number;
+  position: number;
+}
+
+export interface SkuPriceTier {
+  minQuantity: number;
+  unitPricePaise: number;
+  unitTotalPaise: number;
 }
 
 export interface PayoutBucket {

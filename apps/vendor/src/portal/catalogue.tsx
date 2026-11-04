@@ -11,7 +11,7 @@
  * offers it.
  */
 import { useQueryClient } from '@tanstack/react-query';
-import { Archive, BookOpen, PencilLine, PencilRuler, Plus, RotateCcw, Shirt, ShoppingBag, type LucideIcon } from 'lucide-react';
+import { Archive, Armchair, BookOpen, FlaskConical, Laptop, PencilLine, PencilRuler, Plus, RotateCcw, Shirt, ShoppingBag, SprayCan, Trophy, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { postJson } from '../auth/client.ts';
 import { DataTable, type Column, type Facet } from '../data/data-table.tsx';
@@ -53,7 +53,27 @@ export const CATEGORY_LOOK: Record<Category, { label: string; Icon: LucideIcon; 
   uniforms: { label: 'Uniforms', Icon: Shirt, cover: 'cover-0' },
   books: { label: 'Books', Icon: BookOpen, cover: 'cover-1' },
   stationery: { label: 'Stationery', Icon: PencilRuler, cover: 'cover-3' },
+  lab_science: { label: 'Lab and science', Icon: FlaskConical, cover: 'cover-2' },
+  sports: { label: 'Sports', Icon: Trophy, cover: 'cover-4' },
+  furniture: { label: 'Furniture', Icon: Armchair, cover: 'cover-5' },
+  tech: { label: 'Tech', Icon: Laptop, cover: 'cover-0' },
+  housekeeping: { label: 'Housekeeping', Icon: SprayCan, cover: 'cover-1' },
 };
+
+/** The product's cover photograph, or its category's face until it has one. */
+export function SkuThumb({ sku, size = 'size-11' }: { sku: VendorSku; size?: string }) {
+  const cover = sku.images?.find((i) => i.cover) ?? sku.images?.[0];
+  const look = CATEGORY_LOOK[sku.category];
+  if (cover) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={`/api/vendor/skus/${sku.id}/images/${cover.id}`} alt="" className={cn(size, 'flex-none rounded-[12px] object-cover shadow-soft', sku.state === 'retired' && 'opacity-45 grayscale')} />;
+  }
+  return (
+    <span className={cn('grid flex-none place-items-center rounded-[12px] text-white shadow-soft', size, look.cover, sku.state === 'retired' && 'opacity-45 grayscale')}>
+      <look.Icon className="size-5" aria-hidden="true" />
+    </span>
+  );
+}
 
 interface Form {
   skuCode: string;
@@ -271,7 +291,6 @@ function RetireButton({ sku, onDone }: { sku: VendorSku; onDone: (s: VendorSku) 
 
 export function CatalogueApp({ startNew = false }: { startNew?: boolean }) {
   const client = useQueryClient();
-  const [editing, setEditing] = useState<VendorSku | null>(null);
   const [creating, setCreating] = useState(startNew);
   const [categories, setCategories] = useState<Category[]>([...CATEGORIES]);
   const [toast, setToast] = useState<string | null>(null);
@@ -290,9 +309,7 @@ export function CatalogueApp({ startNew = false }: { startNew?: boolean }) {
         const look = CATEGORY_LOOK[s.category];
         return (
           <div className="flex min-w-[14rem] items-center gap-3">
-            <span className={cn('grid size-11 flex-none place-items-center rounded-[12px] text-white shadow-soft', look.cover, s.state === 'retired' && 'opacity-45 grayscale')}>
-              <look.Icon className="size-5" aria-hidden="true" />
-            </span>
+            <SkuThumb sku={s} />
             <div className="min-w-0">
               <p className={cn('truncate font-semibold', s.state === 'retired' ? 'text-muted-foreground' : 'text-ink')}>{s.name}</p>
               <p className="truncate text-[13px] text-muted-foreground">{s.variant ?? look.label}</p>
@@ -345,8 +362,10 @@ export function CatalogueApp({ startNew = false }: { startNew?: boolean }) {
       enableHiding: false,
       cell: ({ row }) => (
         <div className="flex justify-end gap-1">
-          <Button variant="ghost" size="xs" onClick={() => setEditing(row.original)} data-action="edit">
-            <PencilLine aria-hidden="true" /> Edit
+          <Button variant="ghost" size="xs" asChild data-action="edit">
+            <a href={`/catalogue/${row.original.id}`}>
+              <PencilLine aria-hidden="true" /> Edit
+            </a>
           </Button>
           <RetireButton sku={row.original} onDone={(s) => refresh(s.state === 'retired' ? `${s.name} is retired. It has left every school’s store.` : `${s.name} is back on sale.`)} />
         </div>
@@ -394,12 +413,7 @@ export function CatalogueApp({ startNew = false }: { startNew?: boolean }) {
         }}
         card={(s) => (
           <div className="flex items-center gap-3">
-            <span className={cn('grid size-11 flex-none place-items-center rounded-[12px] text-white', CATEGORY_LOOK[s.category].cover)}>
-              {(() => {
-                const I = CATEGORY_LOOK[s.category].Icon;
-                return <I className="size-5" aria-hidden="true" />;
-              })()}
-            </span>
+            <SkuThumb sku={s} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-ink">{s.name}</p>
               <p className="truncate text-[13px] text-muted-foreground">
@@ -409,9 +423,9 @@ export function CatalogueApp({ startNew = false }: { startNew?: boolean }) {
             </div>
             <div className="text-right">
               <p className="font-semibold text-ink tabular">{rupees(s.unitTotalPaise)}</p>
-              <button type="button" className="text-[13px] font-semibold text-primary" onClick={() => setEditing(s)}>
+              <a href={`/catalogue/${s.id}`} className="text-[13px] font-semibold text-primary">
                 Edit
-              </button>
+              </a>
             </div>
           </div>
         )}
@@ -433,16 +447,16 @@ export function CatalogueApp({ startNew = false }: { startNew?: boolean }) {
         }}
       />
       <SkuDialog
-        open={creating || editing !== null}
+        open={creating}
         onOpenChange={(o) => {
-          if (!o) {
-            setCreating(false);
-            setEditing(null);
-          }
+          if (!o) setCreating(false);
         }}
-        sku={editing}
+        sku={null}
         categories={categories}
-        onSaved={(s, created) => refresh(created ? `${s.name} is listed.` : `${s.name} is saved. The new price applies to the next order.`)}
+        onSaved={(s, created) => {
+          if (created) window.location.assign(`/catalogue/${s.id}?new=1`);
+          else refresh(`${s.name} is saved. The new price applies to the next order.`);
+        }}
       />
     </div>
   );

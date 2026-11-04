@@ -14,28 +14,7 @@
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import {
-  ArrowLeft,
-  ArrowRight,
-  BadgeCheck,
-  BookOpen,
-  Building2,
-  Check,
-  CircleDashed,
-  Clock3,
-  FileCheck2,
-  Landmark,
-  Lock,
-  PencilLine,
-  PencilRuler,
-  ReceiptText,
-  Send,
-  ShieldCheck,
-  Shirt,
-  Undo2,
-  XCircle,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeCheck, BookOpen, Building2, Check, CircleDashed, Clock3, FileCheck2, Landmark, Lock, PencilLine, PencilRuler, ReceiptText, Send, ShieldCheck, Shirt, Undo2, XCircle, type LucideIcon, FlaskConical, Trophy, Armchair, Laptop, SprayCan } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { postJson } from '../auth/client.ts';
 import { cn } from '../lib/cn.ts';
@@ -79,6 +58,11 @@ const CATEGORY_CHOICES: { value: Category; label: string; body: string; Icon: Lu
   { value: 'uniforms', label: 'Uniforms', body: 'Clothing, sportswear, ties, socks', Icon: Shirt, cover: 'cover-0' },
   { value: 'books', label: 'Books', body: 'Textbooks, workbooks, atlases', Icon: BookOpen, cover: 'cover-1' },
   { value: 'stationery', label: 'Stationery', body: 'Notebooks, kits, art supplies', Icon: PencilRuler, cover: 'cover-3' },
+  { value: 'lab_science', label: 'Lab and science', body: 'Apparatus, chemicals, models', Icon: FlaskConical, cover: 'cover-2' },
+  { value: 'sports', label: 'Sports', body: 'Kit, equipment, trophies', Icon: Trophy, cover: 'cover-4' },
+  { value: 'furniture', label: 'Furniture', body: 'Desks, benches, storage', Icon: Armchair, cover: 'cover-5' },
+  { value: 'tech', label: 'Tech', body: 'Projectors, tablets, printers', Icon: Laptop, cover: 'cover-0' },
+  { value: 'housekeeping', label: 'Housekeeping', body: 'Cleaning, washroom, first aid', Icon: SprayCan, cover: 'cover-1' },
 ];
 
 export function KycApp() {

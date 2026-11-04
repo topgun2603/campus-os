@@ -16,7 +16,7 @@ export function Hero({ signUp, signIn }: { signUp: string; signIn: string }) {
       <div className="page-wrap grid min-h-dvh grid-cols-1 content-end items-center gap-6 pb-14 pt-24 lg:content-center lg:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)] lg:gap-8 lg:pb-16 lg:pt-24">
         <div>
           <p className="inline-flex border border-dashed border-white/40 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-white/85 sm:text-[12px]">
-            For uniform, book and stationery suppliers
+            For everyone who supplies a school
           </p>
           <h1 className="mt-5 font-display text-[clamp(4.5rem,11.2vw,10.5rem)] font-extrabold leading-[0.84] tracking-[-0.03em] [font-variation-settings:'opsz'_96]">
             Follow
@@ -204,7 +204,7 @@ export function Ledger() {
   );
 }
 
-const SHELVES = ['Uniforms', 'Books', 'Stationery'];
+const SHELVES = ['Uniforms', 'Books', 'Stationery', 'Lab and science', 'Sports', 'Furniture', 'Tech', 'Housekeeping'];
 const THINGS = ['Winter blazer, size 32', 'NCERT Maths, Class 9', 'Long notebook, 200 pages', 'House T-shirt, red', 'Hindi workbook, Class 3', 'Geometry box', 'Pinafore, age 8', 'Atlas, middle school', 'Crayons, 24 shades'];
 
 /** The list every parent gets in June, too big for the page. */

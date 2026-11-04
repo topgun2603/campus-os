@@ -9,7 +9,7 @@
  * sign-up, and sign-up says plainly when the API behind it has no route for
  * it (S4-API-48).
  */
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Mail, MailCheck, PencilRuler, Shirt, Smartphone, Store } from 'lucide-react';
+import { Armchair, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Mail, MailCheck, FlaskConical, Laptop, PencilRuler, SprayCan, Trophy, Shirt, Smartphone, Store } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
@@ -396,6 +396,11 @@ const CATEGORY_CHOICES: { value: Category; label: string; Icon: typeof Shirt }[]
   { value: 'uniforms', label: 'Uniforms', Icon: Shirt },
   { value: 'books', label: 'Books', Icon: BookOpen },
   { value: 'stationery', label: 'Stationery', Icon: PencilRuler },
+  { value: 'lab_science', label: 'Lab and science', Icon: FlaskConical },
+  { value: 'sports', label: 'Sports', Icon: Trophy },
+  { value: 'furniture', label: 'Furniture', Icon: Armchair },
+  { value: 'tech', label: 'Tech', Icon: Laptop },
+  { value: 'housekeeping', label: 'Housekeeping', Icon: SprayCan },
 ];
 
 /** Sign-up has not opened: said plainly, with the way that does work today. */
@@ -536,7 +541,7 @@ export function SignUpFlow({ methods, next }: { methods: SignInMethods; next: st
             </Field>
             <fieldset className="grid gap-2">
               <legend className="mb-2 text-sm font-semibold">What do you sell?</legend>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {CATEGORY_CHOICES.map(({ value, label, Icon }) => {
                   const on = d.categories.includes(value);
                   return (

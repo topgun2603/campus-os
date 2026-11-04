@@ -73,7 +73,7 @@ async function refusalOf(response: Response | null, cookies: CookieWrite[]): Pro
 export async function asVendor<T>(
   session: SessionCookies,
   ctx: BffContext,
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
 ): Promise<{ ok: true; data: T; cookies: CookieWrite[] } | { ok: false; result: BffResult }> {

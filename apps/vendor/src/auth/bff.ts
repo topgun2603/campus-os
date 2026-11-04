@@ -23,6 +23,7 @@ import { apiBase, vendorTenantSlug } from '../site.ts';
 import { toE164 } from './phone.ts';
 import type { CookieWrite, TokenPair, Who } from './session.ts';
 import { accessExpired, clearedCookies, firstName, peekClaims, sessionCookies } from './session.ts';
+import { CATEGORIES, type Category } from '../vendor/model.ts';
 
 export type AuthError =
   | 'phone' // not an Indian mobile number
@@ -259,8 +260,8 @@ export async function signInMethods(ctx: BffContext, now = Date.now()): Promise<
 
 // ---------------------------------------------------------------- sign up
 
-export const CATEGORIES = ['uniforms', 'books', 'stationery'] as const;
-export type Category = (typeof CATEGORIES)[number];
+export { CATEGORIES };
+export type { Category };
 
 /**
  * A seller's own sign-up (S4-API-48): the business, the person, what they
