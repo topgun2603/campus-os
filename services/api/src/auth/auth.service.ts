@@ -47,7 +47,7 @@ export class AuthService {
     private readonly otpSender: OtpSender,
   ) {}
 
-  private async tenantIdFor(slug: string): Promise<string> {
+  async tenantIdFor(slug: string): Promise<string> {
     const id = await this.db.resolveTenantBySlug(slug);
     // The same error as a wrong password. Which schools exist is public, but
     // this endpoint is not the place to confirm it.

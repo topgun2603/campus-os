@@ -42950,6 +42950,107 @@
         ],
         "type": "object"
       },
+      "VendorSignUpCodeDto": {
+        "properties": {
+          "phone": {
+            "example": "+919876543210",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "type": "object"
+      },
+      "VendorSignUpDto": {
+        "properties": {
+          "acceptTerms": {
+            "description": "The seller terms. Anything but true is refused.",
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "businessName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "categories": {
+            "items": {
+              "enum": [
+                "lab_science",
+                "sports",
+                "furniture",
+                "stationery",
+                "uniforms",
+                "books",
+                "tech",
+                "housekeeping"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "code": {
+            "example": "123456",
+            "pattern": "^[0-9]{6}$",
+            "type": "string"
+          },
+          "firebaseIdToken": {
+            "description": "From the client’s Google or email-link sign-in (ADR-0030).",
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "fullName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "phone": {
+            "example": "+919876543210",
+            "type": "string"
+          }
+        },
+        "required": [
+          "businessName",
+          "fullName",
+          "categories",
+          "acceptTerms"
+        ],
+        "type": "object"
+      },
+      "VendorSignUpResultDto": {
+        "properties": {
+          "accessToken": {
+            "description": "Bearer token. Short-lived; refresh rather than storing it long.",
+            "type": "string"
+          },
+          "created": {
+            "description": "False when this seller already had a vendor and was only signed in.",
+            "type": "boolean"
+          },
+          "expiresIn": {
+            "description": "Seconds until the access token expires.",
+            "example": 1800,
+            "type": "number"
+          },
+          "refreshToken": {
+            "description": "Single use. Each refresh returns a new one and revokes this one.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "created"
+        ],
+        "type": "object"
+      },
       "VendorSku": {
         "properties": {
           "category": {
@@ -78807,6 +78908,90 @@
         "summary": "What the caller’s vendor is owed and paid, by escrow state and school. Read-only.",
         "tags": [
           "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/sign-up": {
+      "post": {
+        "description": "Creates the vendor in KYC draft, the person, the link and the vendor role in one transaction, and signs in. A seller who already has a vendor is signed in and nothing is changed. Refusals carry a reason: firebase_off (503), firebase_token (401), account_taken (409: another platform role, or a revoked seller), disabled (403).",
+        "operationId": "signUpAsVendor",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendorSignUpDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSignUpResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "A wrong code, or a Firebase token that proves nothing verified."
+          },
+          "403": {
+            "description": "This account has been closed."
+          },
+          "409": {
+            "description": "These details cannot open a seller account."
+          },
+          "429": {
+            "description": "Too many sign-up attempts from this address."
+          },
+          "503": {
+            "description": "Firebase is not set up on this server. Use a phone code."
+          }
+        },
+        "summary": "A seller signs up, with a phone code or a Firebase proof",
+        "tags": [
+          "vendor-portal"
+        ]
+      }
+    },
+    "/v1/vendor/sign-up/otp": {
+      "post": {
+        "description": "Accepted whether or not the number already has an account. Limited by address and by number.",
+        "operationId": "requestVendorSignUpCode",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendorSignUpCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestedDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "description": "Too many requests from this address or for this number."
+          }
+        },
+        "summary": "Send a sign-up code to a seller’s phone",
+        "tags": [
+          "vendor-portal"
         ]
       }
     },

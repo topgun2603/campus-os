@@ -6,8 +6,8 @@
  *
  * Every outcome is drawn: a wrong code shakes the boxes, offline says so,
  * Google closed is not an error, an email with no seller account offers
- * sign-up, and sign-up says plainly when it has not opened yet - the API's
- * route (S4-API-48) answers 404 until it ships.
+ * sign-up, and sign-up says plainly when the API behind it has no route for
+ * it (S4-API-48).
  */
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Mail, MailCheck, PencilRuler, Shirt, Smartphone, Store } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';

@@ -39,7 +39,7 @@ export type AuthError =
   | 'noAccount' // the proved email or phone holds no seller account
   | 'firebaseOff' // Google and email are not switched on; the phone code still works
   | 'disabled' // the account is closed
-  | 'signupClosed'; // self sign-up has not opened yet (S4-API-48)
+  | 'signupClosed'; // an API behind this site, with no sign-up route to ask
 
 export interface BffResult {
   status: number;
@@ -132,6 +132,8 @@ export async function refusalWithReason(response: Response | null, cookies: Cook
       return fail(404, 'noAccount', cookies);
     case 'disabled':
       return fail(403, 'disabled', cookies);
+    case 'account_taken':
+      return fail(409, 'conflict', cookies);
     default:
       if (response.status === 401) return fail(404, 'noAccount', cookies);
       if (response.status === 503) return fail(503, 'firebaseOff', cookies);
@@ -176,7 +178,7 @@ export const RESEND_AFTER_SECONDS = 30;
 /**
  * Send a one-time code. Sign-in asks the platform tenant, which answers the
  * same whether or not the number holds an account. Sign-up asks the seller
- * sign-up's own route (S4-API-48), which is not there yet.
+ * sign-up's own route (S4-API-48).
  */
 export async function requestCode(input: unknown, ctx: BffContext): Promise<BffResult> {
   const raw = (input ?? {}) as Record<string, unknown>;

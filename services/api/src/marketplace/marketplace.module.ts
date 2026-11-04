@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { AuthModule } from '../auth/auth.module';
 import { PlatformPermissionGuard } from '../platform/platform-permission';
 import { BankChangesService } from './bank-changes.service';
 import { SHOP_LIMIT, SHOP_WINDOW_MS, ShopController } from './shop.controller';
@@ -9,6 +10,8 @@ import { StoreController } from './store.controller';
 import { StoreService } from './store.service';
 import { VendorPortalController } from './vendor-portal.controller';
 import { VendorPortalService } from './vendor-portal.service';
+import { VendorSignUpController } from './vendor-signup.controller';
+import { VendorSignUpService } from './vendor-signup.service';
 import { VendorBankChangesController, VendorsController } from './vendors.controller';
 import { VendorsService } from './vendors.service';
 
@@ -23,13 +26,14 @@ import { VendorsService } from './vendors.service';
  * storefront's open routes; nothing else here uses it.
  */
 @Module({
-  imports: [ThrottlerModule.forRoot([{ ttl: SHOP_WINDOW_MS, limit: SHOP_LIMIT }])],
+  imports: [AuthModule, ThrottlerModule.forRoot([{ ttl: SHOP_WINDOW_MS, limit: SHOP_LIMIT }])],
   controllers: [
     VendorsController,
     VendorBankChangesController,
     StoreController,
     VendorPortalController,
     ShopController,
+    VendorSignUpController,
   ],
   providers: [
     VendorsService,
@@ -38,6 +42,7 @@ import { VendorsService } from './vendors.service';
     VendorPortalService,
     SkuDetailService,
     ShopService,
+    VendorSignUpService,
     PlatformPermissionGuard,
   ],
 })

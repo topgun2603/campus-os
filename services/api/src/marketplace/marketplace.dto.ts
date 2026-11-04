@@ -1,8 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { TokenPairDto } from '../auth/auth.dto';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   ArrayUnique,
+  Equals,
   IsArray,
   IsBoolean,
   IsIn,
@@ -1081,4 +1084,63 @@ export class ShopProductPage {
   @ApiProperty() page!: number;
   @ApiProperty() pageSize!: number;
   @ApiProperty({ type: ShopFacets }) facets!: ShopFacets;
+}
+
+// ---------------------------------------------------------------- sign-up
+
+const E164 = /^\+[1-9][0-9]{7,14}$/;
+
+export class VendorSignUpCodeDto {
+  @ApiProperty({ example: '+919876543210' })
+  @Matches(E164, { message: 'phone must be in E.164 format, e.g. +919876543210.' })
+  phone!: string;
+}
+
+/** A seller's own sign-up (S4-API-48). Either a phone and its code, or a Firebase ID token. */
+export class VendorSignUpDto {
+  @ApiProperty({ maxLength: 120 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  businessName!: string;
+
+  @ApiProperty({ maxLength: 120 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  fullName!: string;
+
+  @ApiProperty({ enum: CATEGORIES, isArray: true })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(CATEGORIES.length)
+  @ArrayUnique()
+  @IsIn(CATEGORIES, { each: true })
+  categories!: Category[];
+
+  @ApiProperty({ enum: [true], description: 'The seller terms. Anything but true is refused.' })
+  @Equals(true)
+  acceptTerms!: true;
+
+  @ApiPropertyOptional({ example: '+919876543210' })
+  @IsOptional()
+  @Matches(E164, { message: 'phone must be in E.164 format, e.g. +919876543210.' })
+  phone?: string;
+
+  @ApiPropertyOptional({ example: '123456' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[0-9]{6}$/)
+  code?: string;
+
+  @ApiPropertyOptional({ description: 'From the client\u2019s Google or email-link sign-in (ADR-0030).', maxLength: 4096 })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(4096)
+  firebaseIdToken?: string;
+}
+
+export class VendorSignUpResultDto extends TokenPairDto {
+  @ApiProperty({ description: 'False when this seller already had a vendor and was only signed in.' }) created!: boolean;
 }

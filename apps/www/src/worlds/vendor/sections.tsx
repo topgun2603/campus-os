@@ -238,7 +238,6 @@ export function Shelves() {
 }
 
 const NOT_YET = [
-  ['Self sign-up', 'The page is ready. It will tell you plainly if it has not opened yet.'],
   ['Parent checkout and live settlement', 'The money path above is the one the order’s schema is built on. Real payments start with the school store.'],
   ['Our KYC review desk', 'The form and your status timeline are built. The queue our reviewers work from is still to come.'],
 ];
