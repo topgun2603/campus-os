@@ -214,8 +214,9 @@ export class VendorSignUpService {
     const branchId = await platformBranch(client);
     const label = `${user.full_name} (seller)`;
     const vendor = await client.query<{ id: string }>(
-      `INSERT INTO vendor (tenant_id, branch_id, display_name, categories, contact_email, contact_phone, kyc_entered_by, kyc_entered_by_label)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+      // The rate is the panel's setting for new sellers (ADR-0032), or the owner's 5% until one is set.
+      `INSERT INTO vendor (tenant_id, branch_id, commission_rate_bp, display_name, categories, contact_email, contact_phone, kyc_entered_by, kyc_entered_by_label)
+       VALUES ($1, $2, coalesce((SELECT default_rate_bp FROM seller_pricing WHERE effective_from <= now() ORDER BY effective_from DESC LIMIT 1), 500), $3, $4, $5, $6, $7, $8) RETURNING id`,
       [tenantId, branchId, what.businessName, what.categories, what.email, what.phone, user.id, label],
     );
     const vendorId = (vendor.rows[0] as { id: string }).id;

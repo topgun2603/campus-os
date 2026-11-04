@@ -154,7 +154,7 @@ export class VendorsService {
               gstin, pan, bank_account_holder, bank_ifsc, bank_account_last4, route_account_id,
               commission_rate_bp, commission_gst_rate_bp, kyc_entered_by, kyc_entered_by_label)
            VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                   coalesce($13, 0), coalesce($14, 1800), $15, $16)
+                   coalesce($13, (SELECT default_rate_bp FROM seller_pricing WHERE effective_from <= now() ORDER BY effective_from DESC LIMIT 1), 500), coalesce($14, 1800), $15, $16)
            RETURNING id`,
           [
             branchId,

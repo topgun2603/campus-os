@@ -1246,6 +1246,18 @@ test('unpaid past its last day: out of search, no new orders; orders already pla
   assert.equal((await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)]))).status, 201);
 });
 
+test('a seller an operator adds takes the panel’s rate for new sellers, unless given its own', async () => {
+  const add = (name, over = {}) => call('operator', 'POST', 'platform/vendors', { displayName: name, categories: ['uniforms'], ...over });
+  await sellerPricing({ threshold: 1000000 });
+  await owner.query("UPDATE seller_pricing SET default_rate_bp = 650 WHERE id = (SELECT id FROM seller_pricing ORDER BY effective_from DESC LIMIT 1)");
+  const plain = await add('Default Rate Shop');
+  assert.equal(plain.status, 201, plain.text);
+  assert.equal(plain.body.commissionRateBp, 650, 'the setting, not zero');
+  assert.equal((await add('Own Rate Shop', { commissionRateBp: 300 })).body.commissionRateBp, 300);
+  assert.equal((await add('Free Shop', { commissionRateBp: 0 })).body.commissionRateBp, 0, 'zero, when an operator says so');
+  await owner.query('UPDATE seller_pricing SET default_rate_bp = 500 WHERE default_rate_bp = 650');
+});
+
 test('a new seller starts at 5%, and one already approved keeps its rate', async () => {
   const d = await owner.query("SELECT column_default FROM information_schema.columns WHERE table_name = 'vendor' AND column_name = 'commission_rate_bp'");
   assert.equal(d.rows[0].column_default, '500');
