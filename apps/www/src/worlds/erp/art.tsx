@@ -37,7 +37,8 @@ function Head({ skin, hair, cy, flip = false }: { skin: string; hair: Hair; cy: 
       ) : (
         <path d={`M-9.4 ${cy + 1}C-11 ${cy - 12} 11 ${cy - 12} 9.4 ${cy + 1}C7 ${cy - 4} 3 ${cy - 6} -3 ${cy - 6}C-6 ${cy - 5} -8 ${cy - 3} -9.4 ${cy + 1}Z`} fill={hair === 'grey' ? v('grey') : v('hair')} />
       )}
-      <circle cx={flip ? -3.2 : 3.2} cy={cy + 1} r="1" fill={v('hair')} />
+      <circle cx="-3.2" cy={cy + 1} r="1" fill={v('hair')} />
+      <circle cx="3.2" cy={cy + 1} r="1" fill={v('hair')} />
     </g>
   );
 }
