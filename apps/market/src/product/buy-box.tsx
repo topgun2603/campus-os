@@ -358,7 +358,7 @@ export function BuyBox({ product, buyerKind, defaultPin, now, location, initialS
         {offer.seller.services.cod ? (
         <li className="flex gap-2.5">
           <Banknote className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" />
-          {cashOk ? (method === 'pickup' ? 'Pay at the shop in cash, or online now.' : 'Cash on delivery available, or pay online now.') : `Cash is available up to ${formatINR(COD_LIMIT_PAISE)}. Pay online for this amount.`}
+          {method === 'pickup' ? 'Pay online now, then collect it with your code.' : cashOk ? 'Cash on delivery available, or pay online now.' : `Cash is available up to ${formatINR(COD_LIMIT_PAISE)}. Pay online for this amount.`}
         </li>
         ) : null}
         <li className="flex gap-2.5">

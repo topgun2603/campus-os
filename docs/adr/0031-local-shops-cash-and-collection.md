@@ -26,8 +26,9 @@ Three things here do not fit the decisions on record:
 
 ## Decision
 
-**1. Every seller offers delivery, collection and cash.** (A print job is paid online:
-[ADR-0032](0032-what-a-seller-pays-and-when-a-shop-sees-a-file.md).) These are rows on the
+**1. Every seller offers delivery, collection and cash on delivery.** (A print job is paid
+online: [ADR-0032](0032-what-a-seller-pays-and-when-a-shop-sees-a-file.md). So is anything
+collected: rule 3.) These are rows on the
 seller (`services`), all on by default, so a seller can later switch one off without
 a code change. Nothing in the code branches on what kind of seller it is.
 
@@ -47,11 +48,13 @@ ADR-0022's two legs and its hold. For a cash part:
   online settlement or invoiced monthly. `S4-MKT-07` builds that ledger.
 
 **3. Collecting from the shop is a fulfilment, not a payment.** A part is
-`delivery` or `pickup`, and either can be paid either way. A pick-up has no delivery
-charge. It carries a six-digit code the buyer shows at the counter; the shop enters
-it to hand over. Online, that entry is what releases the hold, as marking shipped
-does for a delivery. Its steps are placed or paid, accepted, ready to collect,
-collected.
+`delivery` or `pickup`. **A pick-up is paid online first**, and a basket with one in it
+cannot be paid in cash. The owner, 2026-11-05: "don't give cash pickups because people
+will don't go if it print first and pay later... if they are going to collect later they
+have to pay first". A pick-up has no delivery charge. It carries a six-digit code the
+buyer shows at the counter; the shop enters it to hand over. That entry is what releases
+the hold, as marking shipped does for a delivery. Its steps are paid, accepted, ready to
+collect, collected.
 
 **4. Anyone with a verified phone can buy.** A third buyer, `shopper`, beside the
 school and the parent, with no school and no child. A school's parent still sees
@@ -90,8 +93,7 @@ to no vendor. The map is Leaflet on OpenStreetMap, with no key.
   not change.
 - **Orders that never finish (`S4-MKT-17`).** An unpaid checkout goes after 30 minutes,
   counted from when its payment last opened. A cash order no shop takes on goes after 48
-  hours, and a cash pick-up nobody collects goes 3 days after it is ready. Each is a
-  setting, is audited, and puts the stock back. An order paid online is never let go by
+  hours. Each is a setting, is audited, and puts the stock back. An order paid online is never let go by
   the clock, because money was taken and undoing it is a refund, which is a person's to
   make. A limit on a phone with repeated refusals is `S4-MKT-20`, for when cash opens.
 - **The full PIN list:** the storefront ships about forty localities. `S4-MKT-07`
@@ -101,6 +103,10 @@ to no vendor. The map is Leaflet on OpenStreetMap, with no key.
 
 **Collecting cash and remitting it through the platform.** The platform would hold
 the money, which the non-negotiable forbids, and be a collection agent besides.
+
+**Cash at the counter (`S4-MKT-21`).** This record first allowed it. The owner took it out
+before cash opened: the shop does the work first, and is left with it when the buyer does
+not come.
 
 **Cash only from local shops.** The owner said every seller, and a rule on seller
 kind would be the first `if` of its sort in this codebase.

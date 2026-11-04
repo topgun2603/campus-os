@@ -6465,7 +6465,18 @@
       "deps": [
         "S4-MKT-17"
       ],
-      "notes": "ADR-0031's other half of S4-MKT-17, which lets go of stock but counts nobody. A buyer who refuses at the door or never collects costs the seller, repeatedly. Count let-go and refused cash orders per phone, and refuse cash at checkout past a limit the owner sets, saying why and that paying online still works. Needs the owner's limit and how a phone gets back. Matters only once cash opens (MARKET_CASH_ENABLED, after the CA answers), so it waits for that."
+      "notes": "ADR-0031's other half of S4-MKT-17, which lets go of stock but counts nobody. A buyer who refuses at the door costs the seller, repeatedly. Count let-go and refused cash orders per phone, and refuse cash at checkout past a limit the owner sets, saying why and that paying online still works. Needs the owner's limit and how a phone gets back. Matters only once cash opens (MARKET_CASH_ENABLED, after the CA answers), so it waits for that."
+    },
+    {
+      "id": "S4-MKT-21",
+      "slice": 4,
+      "area": "MKT",
+      "days": 0.5,
+      "title": "Anything collected from a shop is paid online first: no cash at the counter",
+      "deps": [
+        "S4-MKT-17"
+      ],
+      "notes": "Owner 2026-11-05: 'don't give cash pickups because people will don't go if it print first and pay later... if they are going to collect later they have to pay first'. The API refuses cash on a checkout with any pick-up in it, and the demo store does the same. Checkout hides cash when everything is collected and shows it switched off, with the reason, in a mixed basket. Cash on delivery stays, behind MARKET_CASH_ENABLED. The 3-day cash pick-up sweep and MARKET_UNCOLLECTED_DAYS go with it, since nothing is left for them to act on. Paid pick-ups never collected still wait for refunds. ADR-0031 rule 3."
     }
   ]
 }

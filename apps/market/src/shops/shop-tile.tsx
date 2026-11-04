@@ -1,6 +1,6 @@
 /**
  * A shop as a buyer judges one from the pavement: how far, is it open, what
- * kind of shop, and that it takes cash and hands things over the counter.
+ * kind of shop, and that it delivers for cash and hands things over the counter.
  */
 import { Banknote, Navigation, Printer, Store, Truck } from 'lucide-react';
 import Image from 'next/image';
@@ -27,7 +27,7 @@ export function ServiceChips({ shop, className }: { shop: Pick<ShopCard, 'servic
     <ul className={cn('flex flex-wrap gap-1', className)} aria-label="Services">
       {shop.services.cod ? (
         <li className={chip}>
-          <Banknote className="size-3" aria-hidden="true" /> Cash
+          <Banknote className="size-3" aria-hidden="true" /> Cash on delivery
         </li>
       ) : null}
       {shop.services.pickup ? (

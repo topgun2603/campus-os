@@ -18,7 +18,7 @@ import Image from 'next/image';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Buyer, ParentBuyer, SchoolBuyer, ShopperBuyer } from '../market-api.ts';
 import { useCart } from '../cart-store.tsx';
-import { COD_LIMIT_PAISE, PRINT_ONLINE_ONLY, cashAllowed, feeLabel, formatINR, type CartTotals, type FeeTerms, LIVE_ORDERS } from '../cart.ts';
+import { COD_LIMIT_PAISE, PICKUP_ONLINE_ONLY, PRINT_ONLINE_ONLY, cashAllowed, feeLabel, formatINR, type CartTotals, type FeeTerms, LIVE_ORDERS } from '../cart.ts';
 import { GST_STATES, GSTIN_RE, PHONE_RE, PO_RE, type FieldErrors } from '../checkout.ts';
 import { PIN_RE } from '../delivery.ts';
 import { cn } from '../lib/cn.ts';
@@ -158,7 +158,7 @@ function Summary({ totals, fee, quote, parent, cash }: { totals: CartTotals; fee
       </dl>
       <p className="mt-4 flex gap-2 rounded-xl bg-muted px-3 py-2.5 text-[12.5px] leading-snug text-foreground/75">
         {cash ? <Banknote className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" /> : <ShieldCheck className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" />}
-        {quote ? 'Nothing is charged for a quote. Accept it and you pay into escrow like any order.' : cash ? 'You pay each seller in cash when you receive or collect your order, with the platform fee on their part.' : 'Your payment is held. Each seller is paid only once your goods are on their way.'}
+        {quote ? 'Nothing is charged for a quote. Accept it and you pay into escrow like any order.' : cash ? 'You pay each seller in cash when your order reaches you, with the platform fee on their part.' : 'Your payment is held. Each seller is paid only once your goods are on their way.'}
       </p>
     </div>
   );
@@ -234,8 +234,8 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
   const anyPickup = cart.totals.shares.some((s) => cart.methods[s.sellerSlug] === 'pickup');
   const hasPrint = cart.lines.some((l) => l.print);
   const cashTaken = cart.fee?.cashOpen === true;
-  const canCash = cashTaken && cashAllowed(cart.totals, cart.fee) && !hasPrint;
-  const noCashWhy = hasPrint ? PRINT_ONLINE_ONLY : `Cash is available up to ${formatINR(COD_LIMIT_PAISE)} per seller.`;
+  const canCash = cashTaken && cashAllowed(cart.totals, cart.fee) && !hasPrint && !anyPickup;
+  const noCashWhy = hasPrint ? PRINT_ONLINE_ONLY : anyPickup ? PICKUP_ONLINE_ONLY : `Cash is available up to ${formatINR(COD_LIMIT_PAISE)} per seller.`;
   // The cash choice stops counting if the cart outgrows it, rather than failing at the last step.
   const payingCash = !quote && canCash && (school ? form.schoolPayment === 'cod' : form.parentPayment === 'cod');
   // What will actually be sent, and so what must show as chosen: never a blank choice that pays some other way.
@@ -480,8 +480,8 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
               <fieldset>
                 <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em]">How the school pays</legend>
                 <div role="radiogroup" className="grid gap-3">
-                  {quote || !cashTaken ? null : (
-                    <Choice on={payingCash} onClick={() => set('schoolPayment', 'cod')} disabled={!canCash} icon={Banknote} title="Cash on delivery, or at the shop" sub={canCash ? 'Pay the seller in cash when it reaches you. Take a receipt for your books.' : noCashWhy} />
+                  {quote || !cashTaken || !anyDelivery ? null : (
+                    <Choice on={payingCash} onClick={() => set('schoolPayment', 'cod')} disabled={!canCash} icon={Banknote} title="Cash on delivery" sub={canCash ? 'Pay the seller in cash when it reaches you. Take a receipt for your books.' : noCashWhy} />
                   )}
                   {LIVE_ORDERS ? null : <Choice on={schoolPay === 'escrow-neft'} onClick={() => set('schoolPayment', 'escrow-neft')} icon={Landmark} title="NEFT / RTGS against the invoice" sub="We send a proforma with the escrow account’s details. Accounts pays within 7 days; sellers dispatch once it lands." />}
                   <Choice on={schoolPay === 'escrow-online'} onClick={() => set('schoolPayment', 'escrow-online')} icon={CreditCard} title="Net banking now" sub={LIVE_ORDERS ? "Net banking, UPI or card. Held until each seller ships or you collect." : "From the school’s current account. Sellers dispatch today."} />
@@ -494,7 +494,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
             <fieldset>
               <legend className="mb-3 text-[15px] font-bold">How do you want to pay?</legend>
               <div role="radiogroup" className="grid gap-3">
-                {!cashTaken ? null : <Choice on={payingCash} onClick={() => set('parentPayment', 'cod')} disabled={!canCash} icon={Banknote} title={anyPickup && !anyDelivery ? 'Pay at the shop' : anyPickup ? 'Cash on delivery, or at the shop' : 'Cash on delivery'} sub={canCash ? 'Pay in cash or UPI to the seller when you get it. No advance.' : hasPrint ? noCashWhy : `${noCashWhy} Pay online for this order.`} />}
+                {!cashTaken || !anyDelivery ? null : <Choice on={payingCash} onClick={() => set('parentPayment', 'cod')} disabled={!canCash} icon={Banknote} title="Cash on delivery" sub={canCash ? 'Pay in cash or UPI to the seller when it reaches you. No advance.' : hasPrint || anyPickup ? noCashWhy : `${noCashWhy} Pay online for this order.`} />}
                 <Choice on={parentPay === 'upi'} onClick={() => set('parentPayment', 'upi')} icon={Smartphone} title="UPI" sub="Google Pay, PhonePe, Paytm or any UPI app" />
                 <Choice on={parentPay === 'card'} onClick={() => set('parentPayment', 'card')} icon={CreditCard} title="Debit or credit card" sub="Visa, Mastercard, RuPay" />
                 <Choice on={parentPay === 'netbanking'} onClick={() => set('parentPayment', 'netbanking')} icon={Landmark} title="Net banking" sub="All major Indian banks" />

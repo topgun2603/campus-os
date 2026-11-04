@@ -15,7 +15,7 @@ import { parseCheckout, PAYMENT_LABEL, type FieldErrors } from './checkout.ts';
 import { buildOrder, fixtureBuyer } from './fixtures/index.ts';
 import { demoStore } from './demo-store.ts';
 import { PIN_RE } from './delivery.ts';
-import { COD_LIMIT_PAISE, DEMO_FEE, PRINT_ONLINE_ONLY, feeLabel, formatINR } from './cart.ts';
+import { COD_LIMIT_PAISE, DEMO_FEE, PICKUP_ONLINE_ONLY, PRINT_ONLINE_ONLY, feeLabel, formatINR } from './cart.ts';
 import { LOCATION_COOKIE, LOCATION_MAX_AGE, encodeLocation, inIndia, type BuyerLocation } from './geo.ts';
 import { nearestPlace, placeLabel, searchPlaces } from './places.ts';
 
@@ -333,6 +333,9 @@ export async function placeOrder(body: unknown, session: Session, opts: BffOptio
   // The shop opens a buyer's file only once the job is paid (ADR-0032). The page says so first; the server decides.
   if (cash && input.lines.some((l) => l.print)) {
     return result(422, { error: 'invalid', fields: { payment: PRINT_ONLINE_ONLY } });
+  }
+  if (cash && Object.values(input.methods ?? {}).includes('pickup')) {
+    return result(422, { error: 'invalid', fields: { payment: PICKUP_ONLINE_ONLY } });
   }
   const order = buildOrder({
     id,

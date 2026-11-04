@@ -410,7 +410,7 @@ export function nextMove(o: Pick<VendorOrder, 'status' | 'fulfilment'>): OrderMo
 }
 
 /** A cash order can be called off until it is handed over; one paid online is refunded instead. */
-export const canCallOff = (o: Pick<VendorOrder, 'status' | 'cash'>): boolean => o.cash === true && ['placed', 'accepted', 'shipped', 'ready_for_pickup'].includes(o.status);
+export const canCallOff = (o: Pick<VendorOrder, 'status' | 'cash'>): boolean => o.cash === true && ['placed', 'accepted', 'shipped'].includes(o.status);
 
 /** An order that waits on the vendor: to accept, or to send or set aside. A ready one waits on the buyer. */
 export const needsAction = (o: VendorOrder): boolean => o.status === 'placed' || o.status === 'paid' || o.status === 'accepted';

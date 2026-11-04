@@ -20,23 +20,21 @@ export function expiryTimes() {
   return {
     unpaidMinutes: setting('MARKET_UNPAID_MINUTES', 30),
     unacceptedHours: setting('MARKET_UNACCEPTED_HOURS', 48),
-    uncollectedDays: setting('MARKET_UNCOLLECTED_DAYS', 3),
   };
 }
 
 export interface ExpirySweep {
   unpaid: number;
   unaccepted: number;
-  uncollected: number;
   failedTenants: number;
 }
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /**
- * Orders do not hold stock for ever (S4-MKT-17, ADR-0031). An unpaid checkout, a cash order
- * no shop took on, and a cash pick-up nobody came for go back on sale. An order paid online
- * is never touched: money was taken, so undoing it is a refund, and a person's to make.
+ * Orders do not hold stock for ever (S4-MKT-17, ADR-0031). An unpaid checkout and a cash order
+ * no shop took on go back on sale. An order paid online is never touched: money was taken, so
+ * undoing it is a refund, and a person's to make.
  */
 @Injectable()
 export class OrderExpiryService implements OnApplicationBootstrap, BeforeApplicationShutdown {
@@ -61,7 +59,7 @@ export class OrderExpiryService implements OnApplicationBootstrap, BeforeApplica
   }
 
   async sweep(): Promise<ExpirySweep> {
-    const out: ExpirySweep = { unpaid: 0, unaccepted: 0, uncollected: 0, failedTenants: 0 };
+    const out: ExpirySweep = { unpaid: 0, unaccepted: 0, failedTenants: 0 };
     const platformId = await this.db.platformTenantId();
     if (!platformId) return out;
     const times = expiryTimes();
@@ -72,11 +70,6 @@ export class OrderExpiryService implements OnApplicationBootstrap, BeforeApplica
           where: `status = 'placed' AND created_at < now() - make_interval(hours => ${times.unacceptedHours})`,
           action: 'store_order.expired_unaccepted',
           why: `No shop took this on within ${plural(times.unacceptedHours, 'hour')}, so it was called off.`,
-        });
-        out.uncollected += await this.cashParts(tenantId, platformId, {
-          where: `status = 'ready_for_pickup' AND ready_at < now() - make_interval(days => ${times.uncollectedDays})`,
-          action: 'store_order.expired_uncollected',
-          why: `Not collected within ${plural(times.uncollectedDays, 'day')} of being ready, so it was called off.`,
         });
       } catch (error) {
         out.failedTenants += 1;

@@ -196,5 +196,5 @@ export const PAYMENT_LABEL: Record<SchoolCheckout['payment'] | ParentCheckout['p
   upi: 'UPI',
   card: 'Debit or credit card',
   netbanking: 'Net banking',
-  cod: 'Cash: on delivery, or at the shop',
+  cod: 'Cash on delivery',
 };

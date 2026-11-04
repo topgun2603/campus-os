@@ -130,7 +130,7 @@ export function CartDrawer({ buyerKind }: { buyerKind: BuyerKind | null }) {
               </a>
             </Button>
             <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-muted-foreground">
-              <Banknote className="size-3.5" aria-hidden="true" /> {lines.some((l) => l.print) ? 'Pay online at the next step' : 'Pay online or in cash at the next step'}
+              <Banknote className="size-3.5" aria-hidden="true" /> {lines.some((l) => l.print) || totals.shares.some((s) => methods[s.sellerSlug] === 'pickup') ? 'Pay online at the next step' : 'Pay online or in cash at the next step'}
             </p>
           </div>
         )

@@ -200,7 +200,7 @@ export function ShopApp() {
               <Service Icon={Truck} title="Delivery" body="You send the order to the buyer." />
             </CheckboxField>
             <CheckboxField id="offers-cod" checked={draft.offersCod} onChange={(v) => set('offersCod', v)}>
-              <Service Icon={Banknote} title="Cash" body="Buyers pay you in hand, up to ₹50,000 an order. Cash orders start once the marketplace opens them." />
+              <Service Icon={Banknote} title="Cash on delivery" body="Buyers pay you in hand when it reaches them, up to ₹50,000 an order. Anything collected from your shop is paid online first. Cash orders start once the marketplace opens them." />
             </CheckboxField>
           </div>
           <fieldset className="mt-5">

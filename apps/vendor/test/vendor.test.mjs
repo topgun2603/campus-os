@@ -421,7 +421,7 @@ test('the next move follows how the order reaches the buyer', () => {
 });
 
 test('only a cash order not yet handed over can be called off', () => {
-  for (const status of ['placed', 'accepted', 'shipped', 'ready_for_pickup']) assert.equal(model.canCallOff({ status, cash: true }), true, status);
+  for (const status of ['placed', 'accepted', 'shipped']) assert.equal(model.canCallOff({ status, cash: true }), true, status);
   for (const status of ['delivered', 'collected', 'cancelled']) assert.equal(model.canCallOff({ status, cash: true }), false, status);
   assert.equal(model.canCallOff({ status: 'accepted', cash: false }), false, 'paid online is a refund');
 });

@@ -824,14 +824,22 @@ test('cash: nothing goes to the gateway, and what the platform is owed appears w
   assert.equal((await move(part.id, { to: 'cancelled', reason: 'Too late' })).status, 409);
 });
 
-test('cash and collected: the same code, and the same record of what is owed', async () => {
-  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod', methods: { [threadlineSlug()]: 'pickup' } }));
-  assert.equal(placed.status, 201, placed.text);
-  const part = placed.body.parts[0];
-  await move(part.id, { to: 'accepted' });
-  await move(part.id, { to: 'ready_for_pickup' });
-  assert.equal((await move(part.id, { to: 'collected', code: part.pickup.code })).status, 200);
-  assert.equal(await count('SELECT count(*) FROM vendor_payable WHERE store_order_id = $1', [part.id]), 1);
+test('a pick-up is paid first: cash is refused, alone or beside a delivery, and nothing is taken', async () => {
+  const blazers = await stockOf(id.blazer);
+  const books = await stockOf(id.book);
+  const alone = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod', methods: { [threadlineSlug()]: 'pickup' } }));
+  assert.equal(alone.status, 422, alone.text);
+  assert.equal(alone.body.field, 'payment');
+  assert.match(alone.body.message, /paid online first/);
+  const mixed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1), line(id.book, 1)], { payment: 'cod', methods: { [threadlineSlug()]: 'pickup' } }));
+  assert.equal(mixed.status, 422, mixed.text);
+  assert.equal(mixed.body.field, 'payment');
+  assert.equal(await stockOf(id.blazer), blazers, 'nothing is taken by a refusal');
+  assert.equal(await stockOf(id.book), books);
+  const online = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { methods: { [threadlineSlug()]: 'pickup' } }));
+  assert.equal(online.status, 201, online.text);
+  assert.equal(online.body.parts[0].cash, false);
+  assert.equal((await call('principal', 'POST', `market/orders/${online.body.id}/cancel`, {})).status, 200);
 });
 
 test('refused at the door: a reason, the stock back, nothing owed, and the checkout closes with its last part', async () => {
@@ -879,7 +887,7 @@ test('cash stops at the ceiling with the fee in it, and a seller can stop taking
 });
 
 test('another school reads none of it, and another seller cannot move it', async () => {
-  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod', methods: { [threadlineSlug()]: 'pickup' } }));
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { methods: { [threadlineSlug()]: 'pickup' } }));
   const r = await call('other', 'GET', `market/orders/${placed.body.id}`);
   assert.equal(r.status, 404);
   assert.equal(r.text.includes(placed.body.parts[0].pickup.code), false);
@@ -902,14 +910,13 @@ test('pure place arithmetic', async () => {
   assert.equal(isOpenNow(hours, at('2026-11-08T06:00:00Z')), false, 'closed Sundays');
 });
 
-test('a seller reads what to collect in cash, the fee in it, and never the code', async () => {
-  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod', methods: { [threadlineSlug()]: 'pickup' } }));
+test('a seller reads what to collect in cash, the fee in it', async () => {
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod' }));
   const part = placed.body.parts[0];
   const seen = await call('seller', 'GET', `vendor/orders/${part.id}`);
   assert.equal(seen.body.cash, true);
   assert.equal(seen.body.collectPaise, 105000 + 5250 + 945);
   assert.ok(Date.parse(seen.body.placedAt) > 0, 'a cash order has no paid time, so it says when it was placed');
-  assert.equal(seen.text.includes(part.pickup.code), false);
   const online = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)]));
   const pay = await call('principal', 'POST', `market/orders/${online.body.id}/pay`, {});
   assert.equal(await signed(captured(pay.body.orderId, online.body.totalPaise)), 200);
@@ -1015,13 +1022,13 @@ test('a school and a shopper read none of each other’s, and a school’s rules
 
 test('a shopper pays cash like anyone, and the shop’s record shows it', async () => {
   process.env.MARKET_CASH_ENABLED = '1';
-  const placed = await call('shopA', 'POST', 'market/orders', asShopper({ lines: [line(id.blazer, 1)], methods: { [threadlineSlug()]: 'pickup' }, payment: 'cod' }));
+  const placed = await call('shopA', 'POST', 'market/orders', asShopper({ lines: [line(id.blazer, 1)], address: '4, Andheri West, Mumbai', pincode: '400058', state: '27', payment: 'cod' }));
   assert.equal(placed.status, 201, placed.text);
   assert.equal(placed.body.parts[0].cash, true);
   const part = placed.body.parts[0];
   await move(part.id, { to: 'accepted' });
-  await move(part.id, { to: 'ready_for_pickup' });
-  assert.equal((await move(part.id, { to: 'collected', code: part.pickup.code })).status, 200);
+  await move(part.id, { to: 'shipped' });
+  assert.equal((await move(part.id, { to: 'delivered' })).status, 200);
   const row = await owner.query('SELECT school_id, total_paise FROM vendor_payable WHERE store_order_id = $1', [part.id]);
   assert.equal(row.rows[0].school_id, id.open);
   assert.equal(Number(row.rows[0].total_paise), 7000 + 1260 + 5250 + 945);
@@ -1511,47 +1518,43 @@ test('an unpaid order lets go after its time, counted from when its payment last
   await call('principal', 'POST', `market/orders/${paying.body.id}/cancel`, {});
 });
 
-test('cash no shop took on, and a pick-up nobody came for, let go; what was handed over and paid online stays', async () => {
+test('cash no shop took on lets go; what a shop took on and what was paid online stays', async () => {
   const { OrderExpiryService } = await import('../dist/marketplace/order-expiry.service.js');
   const sweep = () => app.get(OrderExpiryService).sweep();
   process.env.MARKET_CASH_ENABLED = '1';
   const stock = await stockOf(id.blazer);
   const placeCash = async () => {
-    const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod', methods: { [threadlineSlug()]: 'pickup' } }));
+    const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { payment: 'cod' }));
     assert.equal(placed.status, 201, placed.text);
     return placed.body;
   };
   const unaccepted = await placeCash();
-  const uncollected = await placeCash();
-  const waiting = await placeCash();
-  const collected = await placeCash();
-  for (const o of [uncollected, waiting, collected]) {
-    await move(o.parts[0].id, { to: 'accepted' });
-    await move(o.parts[0].id, { to: 'ready_for_pickup' });
-  }
-  assert.equal((await move(collected.parts[0].id, { to: 'collected', code: collected.parts[0].pickup.code })).status, 200);
-  await owner.query("UPDATE store_order SET created_at = now() - interval '49 hours' WHERE id = $1", [unaccepted.parts[0].id]);
-  await owner.query("UPDATE store_order SET ready_at = now() - interval '4 days' WHERE id = ANY($1)", [[uncollected.parts[0].id, collected.parts[0].id]]);
-  assert.equal(await stockOf(id.blazer), stock - 4);
+  const fresh = await placeCash();
+  const taken = await placeCash();
+  await move(taken.parts[0].id, { to: 'accepted' });
+  await owner.query("UPDATE store_order SET created_at = now() - interval '49 hours' WHERE id = ANY($1)", [[unaccepted.parts[0].id, taken.parts[0].id]]);
+  assert.equal(await stockOf(id.blazer), stock - 3);
 
   const swept = await sweep();
   assert.equal(swept.failedTenants, 0);
   const partOf = async (o) => (await owner.query('SELECT status, status_reason FROM store_order WHERE id = $1', [o.parts[0].id])).rows[0];
   assert.match((await partOf(unaccepted)).status_reason, /No shop took this on within 48 hours/);
   assert.equal((await partOf(unaccepted)).status, 'cancelled');
-  assert.match((await partOf(uncollected)).status_reason, /Not collected within 3 days/);
-  assert.equal((await partOf(uncollected)).status, 'cancelled');
-  const buyerSees = await call('principal', 'GET', `market/orders/${uncollected.id}`);
-  assert.equal(buyerSees.body.parts[0].pickup, null, 'no code to show for an order called off');
-  assert.equal((await partOf(waiting)).status, 'ready_for_pickup', 'still inside its days');
-  assert.equal((await partOf(collected)).status, 'collected', 'handed over stays handed over');
-  assert.equal(await stockOf(id.blazer), stock - 2, 'the two let go are back on sale');
+  assert.equal((await partOf(fresh)).status, 'placed', 'still inside its hours');
+  assert.equal((await partOf(taken)).status, 'accepted', 'a shop took it on');
+  assert.equal(await stockOf(id.blazer), stock - 2, 'the one let go is back on sale');
   const checkout = await owner.query('SELECT status FROM store_checkout WHERE id = $1', [unaccepted.id]);
   assert.equal(checkout.rows[0].status, 'cancelled');
-  assert.equal(await count('SELECT count(*) FROM vendor_payable WHERE store_order_id = ANY($1)', [[unaccepted.parts[0].id, uncollected.parts[0].id]]), 0, 'nothing is owed on them');
-  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'store_order.expired_uncollected' AND entity_id = $1", [uncollected.parts[0].id]), 1);
-  await move(waiting.parts[0].id, { to: 'cancelled', reason: 'Tidying up' });
+  assert.equal(await count('SELECT count(*) FROM vendor_payable WHERE store_order_id = $1', [unaccepted.parts[0].id]), 0, 'nothing is owed on it');
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'store_order.expired_unaccepted' AND entity_id = $1", [unaccepted.parts[0].id]), 1);
+  await move(fresh.parts[0].id, { to: 'cancelled', reason: 'Tidying up' });
+  await move(taken.parts[0].id, { to: 'cancelled', reason: 'Tidying up' });
   delete process.env.MARKET_CASH_ENABLED;
+
+  const calledOff = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { methods: { [threadlineSlug()]: 'pickup' } }));
+  assert.equal((await call('principal', 'POST', `market/orders/${calledOff.body.id}/cancel`, {})).status, 200);
+  const buyerSees = await call('principal', 'GET', `market/orders/${calledOff.body.id}`);
+  assert.equal(buyerSees.body.parts[0].pickup, null, 'no code to show for an order called off');
 
   const online = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { methods: { [threadlineSlug()]: 'pickup' } }));
   assert.equal(online.status, 201, online.text);

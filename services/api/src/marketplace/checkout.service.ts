@@ -729,7 +729,7 @@ export class CheckoutService {
       feePaise: Number(c.fee_paise),
       feeGstPaise: Number(c.fee_gst_paise),
       totalPaise: Number(c.total_paise),
-      paymentMethod: c.status === 'cash' ? 'Cash: on delivery, or at the shop' : 'online',
+      paymentMethod: c.status === 'cash' ? 'Cash on delivery' : 'online',
     };
   }
 }
@@ -811,6 +811,8 @@ function planOf(supplier: SkuRow, checked: ReturnType<typeof checkInput>, partTo
     if (!supplier.offers_delivery) throw field('lines', `${name} does not deliver. Choose to collect from the shop.`);
     return { fulfilment: 'delivery', pickupCode: null, pickupPlace: null };
   }
+  // Paid first: a shop gets it ready for someone who may never come (ADR-0031 rule 3).
+  if (checked.cash) throw field('payment', 'Collecting from a shop is paid online first. To pay in cash, have it delivered.');
   if (!supplier.offers_pickup || supplier.shop_lat === null || supplier.shop_lng === null) {
     throw field('lines', `${name} does not offer collection from a shop. Choose delivery.`);
   }

@@ -62,7 +62,7 @@ function Offers({ feed, kind, schoolName }: { feed: HomeFeed; kind: BuyerKind | 
           <span className="relative max-w-xl p-5 sm:p-9">
             <span className="inline-block rounded-md bg-cta px-2 py-1 text-[12px] font-bold text-cta-foreground">{parent && schoolName ? `${schoolName} store` : 'School season'}</span>
             <span className="mt-3 block text-[30px] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:text-[46px]">{top > 0 ? `Up to ${top}% off` : 'Everything for school'} uniforms, books and bags</span>
-            <span className="mt-2 block text-[15px] text-white/85">{feed.printFromPaise ? 'Pay online or in cash. Delivered home, or ready at a shop near you.' : 'From verified sellers, delivered to you, with a GST invoice from the seller.'}</span>
+            <span className="mt-2 block text-[15px] text-white/85">{feed.printFromPaise ? 'Cash on delivery to your home, or paid online and ready at a shop near you.' : 'From verified sellers, delivered to you, with a GST invoice from the seller.'}</span>
             <span className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-[14px] font-bold text-foreground">
               Shop the offers <ArrowRight className="size-4" aria-hidden="true" />
             </span>

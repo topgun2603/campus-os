@@ -94,7 +94,7 @@ export function fixtureSellers(): Omit<Seller, 'products'>[] {
       gstinMasked: `XXXXXXXXXXX${String((hash(s.slug) % 9000) + 1000)}`,
       since: s.since,
       tagline: s.tagline,
-      about: [`A neighbourhood shop in ${s.area}, ${s.city}, since ${s.since}. Order here and collect it on your way home, or have it brought to your door; pay online or in cash.`],
+      about: [`A neighbourhood shop in ${s.area}, ${s.city}, since ${s.since}. Pay online and collect it on your way home, or have it brought to your door and pay in cash.`],
       categories: s.categories,
       reviews: s.reviews,
       ordersServed: s.ordersServed,

@@ -131,7 +131,6 @@ function PickupCard({ part }: { part: OrderPart }) {
         </p>
         <p className="mt-0.5 text-muted-foreground">
           Open {hoursRange(p.hours)} · ready in about {p.readyMinutes >= 120 ? `${Math.round(p.readyMinutes / 60)} hours` : `${p.readyMinutes} minutes`}
-          {part.cash ? ` · pay ${formatINR(part.totalPaise + part.feePaise + part.feeGstPaise)} at the shop, including the platform fee` : ''}
         </p>
         <a href={directionsUrl(p)} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-input bg-card px-2.5 py-1.5 text-[12.5px] font-semibold hover:border-foreground/40">
           <Navigation className="size-3.5" aria-hidden="true" /> Directions
@@ -173,7 +172,7 @@ function Placed({ order }: { order: Order }) {
             {order.status === 'cancelled'
               ? 'Nothing is owed on this order, and its stock has gone back on sale.'
               : cash
-              ? `Nothing to pay now. ${collecting === order.parts.length ? `Show your code at the shop and pay ${formatINR(order.totalPaise)} there.` : `Keep ${formatINR(order.totalPaise)} ready for when it reaches you.`}`
+              ? `Nothing to pay now. Keep ${formatINR(order.totalPaise)} ready for when it reaches you.`
               : collecting === order.parts.length && !order.isQuote && order.status !== 'pending_payment'
               ? 'Paid. Show your code at the shop to collect it.'
               : order.status === 'pending_payment' && order.paymentMethod === 'online'

@@ -171,7 +171,7 @@ export class VendorPortalService {
         if (body.to === 'delivered' || body.to === 'collected') {
           await client.query("UPDATE print_file SET delete_after = LEAST(delete_after, now() + interval '7 days') WHERE order_id = $1", [id]);
         }
-        if (row.cash && platformId && (body.to === 'delivered' || body.to === 'collected' || body.to === 'cancelled')) {
+        if (row.cash && platformId && (body.to === 'delivered' || body.to === 'cancelled')) {
           await this.settleCash(client, { platformId, schoolId: found.schoolId, vendorId: me.vendorId, orderId: id, row, to: body.to, userId: context.userId as string, actor });
         }
       },

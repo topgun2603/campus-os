@@ -299,18 +299,33 @@ test('anyone can order without a school; collecting needs no address, delivering
   assert.equal(delivered.status, 422);
   assert.ok(delivered.body.fields.address);
 
-  const r = await bff.placeOrder({ ...base(), lines, methods: { [shop.nearest.sellerSlug]: 'pickup' } }, s, demo);
+  const r = await bff.placeOrder({ ...base(), payment: 'upi', lines, methods: { [shop.nearest.sellerSlug]: 'pickup' } }, s, demo);
   assert.equal(r.status, 201);
   const o = await orderOf(r, s);
   const part = o.parts[0];
   assert.equal(part.fulfilment, 'pickup');
   assert.equal(part.deliveryPaise, 0);
-  assert.equal(part.cash, true);
-  assert.equal(part.escrowState, 'cash', 'nothing is held for cash, and no page may say it is');
   assert.match(part.pickup.code, /^[0-9]{6}$/);
-  assert.equal(o.status, 'placed');
   assert.equal(part.seller.slug, shop.nearest.sellerSlug);
   assert.equal(part.lines[0].totalPaise, cart.withGst(shop.nearest.pricePaise, shop.gstRateBp), 'the shop’s own price, not the maker’s');
+});
+
+test('a pick-up cannot be paid in cash, alone or in a basket with a delivery, whatever the page sent', async () => {
+  const s = await shopper();
+  const p = (await api.listProducts({ ...api.EMPTY_QUERY, category: 'stationery', within: 25 }, { ...demo, near: WHITEFIELD })).data.items.find((x) => x.quick && x.nearest);
+  const seller = p.nearest.sellerSlug;
+  const lines = [{ slug: p.slug, variantId: p.quick.variantId, qty: 1, sellerSlug: seller }];
+  const alone = await bff.placeOrder({ ...base(), methods: { [seller]: 'pickup' }, lines }, s, demo);
+  assert.equal(alone.status, 422);
+  assert.equal(alone.body.fields.payment, cart.PICKUP_ONLINE_ONLY);
+  const mixed = await bff.placeOrder({ ...base(), address: '42 Long Enough Street, Whitefield', pincode: '560066', methods: { [seller]: 'pickup' }, lines: [...lines, { slug: 'microscope', variantId: 'microscope-1', qty: 1 }] }, s, demo);
+  assert.equal(mixed.status, 422);
+  assert.equal(mixed.body.fields.payment, cart.PICKUP_ONLINE_ONLY);
+  const delivered = await bff.placeOrder({ ...base(), address: '42 Long Enough Street, Whitefield', pincode: '560066', lines }, s, demo);
+  assert.equal(delivered.status, 201, 'cash on delivery still works');
+  const part = (await orderOf(delivered, s)).parts[0];
+  assert.equal(part.cash, true);
+  assert.equal(part.escrowState, 'cash', 'nothing is held for cash, and no page may say it is');
 });
 
 test('paid online and collected, the money is held; a shop cannot be named for what it does not keep', async () => {
@@ -323,9 +338,9 @@ test('paid online and collected, the money is held; a shop cannot be named for w
   assert.equal(o.parts[0].cash, false);
 
   const shops = fixtures.fixtureSellers().filter((x) => x.kind === 'sports');
-  const wrong = await bff.placeOrder({ ...base(), methods: { [shops[0].slug]: 'pickup' }, lines: [{ slug: 'microscope', variantId: 'microscope-1', qty: 1, sellerSlug: shops[0].slug }] }, s, demo);
+  const wrong = await bff.placeOrder({ ...base(), payment: 'upi', methods: { [shops[0].slug]: 'pickup' }, lines: [{ slug: 'microscope', variantId: 'microscope-1', qty: 1, sellerSlug: shops[0].slug }] }, s, demo);
   assert.equal(wrong.status, 403);
-  const unknown = await bff.placeOrder({ ...base(), methods: { nobody: 'pickup' }, lines: [{ slug: 'microscope', variantId: 'microscope-1', qty: 1, sellerSlug: 'nobody' }] }, s, demo);
+  const unknown = await bff.placeOrder({ ...base(), payment: 'upi', methods: { nobody: 'pickup' }, lines: [{ slug: 'microscope', variantId: 'microscope-1', qty: 1, sellerSlug: 'nobody' }] }, s, demo);
   assert.equal(unknown.status, 403);
 });
 
@@ -394,8 +409,8 @@ test('an order carries the fee, a cash order says what each shop collects, and a
   const s = await shopper();
   const shop = (await api.listProducts({ ...api.EMPTY_QUERY, category: 'stationery', within: 25 }, { ...demo, near: WHITEFIELD })).data.items.find((p) => p.quick && p.nearest);
   const lines = [{ slug: shop.slug, variantId: shop.quick.variantId, qty: 1, sellerSlug: shop.nearest.sellerSlug }];
-  const methods = { [shop.nearest.sellerSlug]: 'pickup' };
-  const r = await bff.placeOrder({ ...base(), methods, lines }, s, demo);
+  const to = { address: '42 Long Enough Street, Whitefield', pincode: '560066' };
+  const r = await bff.placeOrder({ ...base(), ...to, lines }, s, demo);
   assert.equal(r.status, 201);
   const o = await orderOf(r, s);
   const part = o.parts[0];
@@ -404,10 +419,10 @@ test('an order carries the fee, a cash order says what each shop collects, and a
   assert.deepEqual({ feePaise: part.feePaise, feeGstPaise: part.feeGstPaise }, cart.feeOf(part.taxablePaise + part.gstPaise, cart.DEMO_FEE));
   assert.equal(o.totalPaise, part.totalPaise + part.feePaise + part.feeGstPaise);
 
-  const stale = await bff.placeOrder({ ...base(), expectedFeeBp: 150, methods, lines }, s, demo);
+  const stale = await bff.placeOrder({ ...base(), ...to, expectedFeeBp: 150, lines }, s, demo);
   assert.equal(stale.status, 422);
   assert.match(stale.body.fields.fee, /platform fee is now 5%/);
-  assert.equal((await bff.placeOrder({ ...base(), expectedFeeBp: 500, methods, lines }, s, demo)).status, 201);
+  assert.equal((await bff.placeOrder({ ...base(), ...to, expectedFeeBp: 500, lines }, s, demo)).status, 201);
 });
 
 test('a parent still shops only their school’s store, and a shopper token only reads as a shopper', () => {

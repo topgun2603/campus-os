@@ -264,9 +264,12 @@ export const COD_LIMIT_PAISE = 50_000_00;
 
 /**
  * Why a print job is paid online: the shop opens a buyer's file only once the
- * job is paid (ADR-0032), and cash at the counter comes after the printing.
+ * job is paid (ADR-0032), and cash comes after the printing.
  */
 export const PRINT_ONLINE_ONLY = 'Print jobs are paid online, because the shop opens your file only after you pay.';
+
+/** A shop gets a pick-up ready for someone who may never come, so it is paid first (ADR-0031). */
+export const PICKUP_ONLINE_ONLY = 'Collecting from a shop is paid online first. To pay in cash, have it delivered.';
 
 /** Every seller's share, with the fee the shop collects on it, is small enough to pay in cash. */
 export const cashAllowed = (totals: Pick<CartTotals, 'shares'>, fee: FeeTerms | null = null): boolean =>
