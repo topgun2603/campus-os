@@ -6168,6 +6168,26 @@ class AppLocalizationsTa extends AppLocalizations {
   String get crewStart => 'பயணம் தொடங்கு';
 
   @override
+  String get crewCheckTitle => 'தொடங்கும் முன்';
+
+  @override
+  String get crewCheckLead =>
+      'பேருந்தில் ஒவ்வொன்றையும் சரிபார்க்கவும். ஏதேனும் பிரச்சினை இருந்தால் தெரிவித்து தொடரவும்.';
+
+  @override
+  String get crewCheckOk => 'சரி';
+
+  @override
+  String get crewCheckProblem => 'பிரச்சினை';
+
+  @override
+  String get crewCheckNoteHint => 'என்ன பிரச்சினை? (விருப்பம்)';
+
+  @override
+  String get crewCheckProblemNote =>
+      'போக்குவரத்து மேசைக்கு தெரிவிக்கப்படும். நீங்கள் பயணத்தைத் தொடங்கலாம்.';
+
+  @override
   String get crewEnd => 'பயணம் முடி';
 
   @override

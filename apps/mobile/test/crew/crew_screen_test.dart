@@ -1,3 +1,4 @@
+import 'package:ai_school_mobile_core/sync/sync_failure.dart';
 import 'package:ai_school_mobile/src/crew/location_source.dart';
 import 'package:ai_school_mobile/src/crew/crew_controller.dart';
 import 'package:ai_school_mobile_core/auth/my_access.dart';
@@ -101,7 +102,7 @@ void main() {
     await openRoute(tester);
 
     await tester.tap(find.byKey(const Key('crew-from-school')));
-    await tester.tap(find.byKey(const Key('crew-start')));
+    await startThroughTheCheck(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('crew-sharing-waiting')), findsOneWidget);
     expect(location.listening, isTrue);
@@ -145,6 +146,7 @@ void main() {
           if (k != BoardingHandler.kindName) k,
       ],
       [
+        PreTripCheckHandler.kindName,
         TripStartHandler.kindName,
         TripFixesHandler.kindName,
         TripEndHandler.kindName,
@@ -174,7 +176,7 @@ void main() {
     );
     await open(tester);
     await openRoute(tester);
-    await tester.tap(find.byKey(const Key('crew-start')));
+    await startThroughTheCheck(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('crew-location-ask')), findsOneWidget);
     expect(location.requests, 0, reason: 'never the prompt before the reason');
@@ -195,7 +197,7 @@ void main() {
     location = FakeLocationSource(current: LocationAccess.blocked);
     await open(tester);
     await openRoute(tester);
-    await tester.tap(find.byKey(const Key('crew-start')));
+    await startThroughTheCheck(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open settings'));
     await tester.pumpAndSettle();
@@ -252,5 +254,67 @@ void main() {
     await open(tester);
     await openRoute(tester);
     expect(find.text('No pupils board here'), findsWidgets);
+  });
+
+  testWidgets('Start waits for every item, and a problem goes in the check and does not stop the trip', (tester) async {
+    await open(tester);
+    await openRoute(tester);
+    await tester.tap(find.byKey(const Key('crew-start')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('crew-check-sheet')), findsOneWidget);
+
+    // Not every item is answered: Start on the list does nothing.
+    await tester.tap(find.byKey(const Key('crew-check-start')));
+    await tester.pump();
+    expect(find.byKey(const Key('crew-check-sheet')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('crew-check-first_aid-problem')));
+    await tester.pump();
+    expect(find.byKey(const Key('crew-check-problem-note')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('crew-check-first_aid-note')), 'Box is empty');
+    await tester.tap(find.byKey(const Key('crew-check-cctv-ok')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('crew-check-start')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('crew-check-sheet')), findsNothing);
+    expect(find.byKey(const Key('crew-start')), findsNothing, reason: 'the trip started');
+    final check = payloads(PreTripCheckHandler.kindName).single;
+    expect(check['routeId'], isNotEmpty);
+    expect(check['results'], [
+      {'key': 'first_aid', 'label': 'First-aid box', 'passed': false, 'note': 'Box is empty'},
+      {'key': 'cctv', 'label': 'CCTV working', 'passed': true},
+    ]);
+    // The check goes ahead of the trip it belongs to.
+    expect(log.indexOf(PreTripCheckHandler.kindName), lessThan(log.indexOf(TripStartHandler.kindName)));
+
+    await tester.scrollUntilVisible(find.byKey(const Key('crew-end')), -200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.byKey(const Key('crew-end')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('crew-end-confirm')));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Walking away from the list starts nothing and sends nothing', (tester) async {
+    await open(tester);
+    await openRoute(tester);
+    await tester.tap(find.byKey(const Key('crew-start')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('crew-check-sheet')), findsNothing);
+    expect(find.byKey(const Key('crew-start')), findsOneWidget);
+    expect(payloads(PreTripCheckHandler.kindName), isEmpty);
+    expect(payloads(TripStartHandler.kindName), isEmpty);
+  });
+
+  testWidgets('With no signal the check still happens, from the preset', (tester) async {
+    gateway.preTripFailure = const SyncFailure(SyncFailureKind.offline);
+    await open(tester);
+    await openRoute(tester);
+    await tester.tap(find.byKey(const Key('crew-start')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('crew-check-sheet')), findsOneWidget);
+    expect(find.byKey(const Key('crew-check-woman_attendant')), findsOneWidget);
   });
 }

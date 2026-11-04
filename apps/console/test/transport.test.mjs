@@ -143,8 +143,24 @@ function fakeSource(over = {}) {
     if (over[key] instanceof Error) throw over[key];
   };
   const crewListed = [...(over.crewList ?? CREW)];
+  calls.preTrip = [];
+  calls.setItems = [];
   return {
     calls,
+    async preTripChecks(query) {
+      calls.preTrip.push(query);
+      fail('preTripChecks');
+      return over.preTripChecks ?? { items: [], total: 0, page: 1, pageSize: 25, byItem: [] };
+    },
+    async preTripItems() {
+      fail('preTripItems');
+      return over.preTripItems ?? { items: [{ key: 'first_aid', label: 'First-aid box' }], isPreset: true };
+    },
+    async setPreTripItems(items) {
+      calls.setItems.push(items);
+      fail('setPreTripItems');
+      return { items, isPreset: false };
+    },
     async crew(branchId) {
       calls.crew.push(branchId);
       fail('crew');
@@ -770,4 +786,75 @@ test('every English string has a Hindi counterpart of the same shape', () => {
     }
   };
   walk(t.transport, hi, 'transport');
+});
+
+const FAILED_CHECK = {
+  id: 'check-1',
+  routeId: 'route-1',
+  routeCode: 'R-7',
+  vehicle: 'TN01AB1234',
+  direction: 'to_school',
+  serviceDate: '2026-11-04',
+  checkedAt: '2026-11-04T01:30:00.000Z',
+  results: [
+    { key: 'first_aid', label: 'First-aid box', passed: false, note: 'Box is empty' },
+    { key: 'cctv', label: 'CCTV working', passed: true },
+  ],
+  failedCount: 1,
+  checkedBy: 'Ramesh',
+};
+
+test('pre-trip: a failed item reaches the desk, with what the crew said and how each item fared', async () => {
+  const source = fakeSource({
+    preTripChecks: { items: [FAILED_CHECK], total: 1, page: 1, pageSize: 25, byItem: [{ key: 'first_aid', label: 'First-aid box', passed: 3, failed: 1 }] },
+  });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'preTrip');
+  await settle();
+  assert.equal(source.calls.preTrip[0].failedOnly, true, 'the desk opens on what needs it');
+  assert.ok(source.calls.preTrip[0].from && source.calls.preTrip[0].to, 'always a date range');
+  const view = $('[data-view="pre-trip"]');
+  assert.match(view.textContent, /R-7/);
+  assert.match(view.textContent, /Box is empty/);
+  assert.doesNotMatch(view.textContent, /CCTV working/, 'only what failed is shown on the row');
+  assert.match($('[data-item="first_aid"]').textContent, /1 failed/);
+  assert.match($('[data-item="first_aid"]').textContent, /3 passed/);
+  await unmount();
+});
+
+test('pre-trip: empty says nothing failed; a refused read says so; failed-only can be turned off', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'preTrip');
+  await settle();
+  assert.match($('[data-view="pre-trip"] [data-state="empty"]').textContent, /Nothing failed/);
+  await click($('[data-action="failed-only"]'));
+  await settle();
+  assert.equal(source.calls.preTrip.at(-1).failedOnly, false);
+  await unmount();
+
+  const refused = fakeSource({ preTripChecks: new TransportError(403) });
+  const second = await mount(refused, { modules: OFFICE });
+  await openTab(second.$, 'preTrip');
+  await settle();
+  assert.match(second.$('[data-view="pre-trip"] [role="alert"]').textContent, /cannot see/);
+  await second.unmount();
+});
+
+test('pre-trip: the school edits its own list, starting from the preset', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'preTrip');
+  await settle();
+  const list = $('[data-view="pre-trip-list"]');
+  assert.match(list.textContent, /starting list/);
+  await type(list.querySelector('[aria-label="A new item"]'), 'Seat belts');
+  await click($('[data-action="add-item"]'));
+  await click($('[data-action="save-list"]'));
+  await settle();
+  assert.deepEqual(source.calls.setItems[0], [
+    { key: 'first_aid', label: 'First-aid box' },
+    { key: 'seat_belts', label: 'Seat belts' },
+  ]);
+  await unmount();
 });

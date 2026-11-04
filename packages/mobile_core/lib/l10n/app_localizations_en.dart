@@ -6189,6 +6189,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get crewStart => 'Start trip';
 
   @override
+  String get crewCheckTitle => 'Before you start';
+
+  @override
+  String get crewCheckLead =>
+      'Check each one on the bus. If something is wrong, say so and carry on.';
+
+  @override
+  String get crewCheckOk => 'OK';
+
+  @override
+  String get crewCheckProblem => 'Problem';
+
+  @override
+  String get crewCheckNoteHint => 'What is wrong? (optional)';
+
+  @override
+  String get crewCheckProblemNote =>
+      'The transport desk is told. You can still start the trip.';
+
+  @override
   String get crewEnd => 'End trip';
 
   @override

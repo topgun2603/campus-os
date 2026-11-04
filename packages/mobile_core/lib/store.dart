@@ -81,9 +81,13 @@ abstract final class StoreKeys {
   /// to the person: the next to sign in is not running it.
   static const crewTrip = 'crew.trip';
 
+  /// The last pre-trip list this phone saw, for a morning with no signal.
+  static const crewPreTripItems = 'crew.preTripItems';
+
   /// Removed on sign-out.
   static const personal = [
     crewTrip,
+    crewPreTripItems,
     schoolTabs,
     session,
     selectedChild,

@@ -11,6 +11,7 @@ import 'package:ai_school_mobile_core/ui/kit.dart';
 
 import 'crew_controller.dart';
 import 'location_source.dart';
+import 'crew_check_sheet.dart';
 
 String crewPath(String routeId) => '/crew/$routeId';
 
@@ -173,6 +174,27 @@ class _TripCardState extends ConsumerState<_TripCard> {
         text: l.crewNotificationText,
       );
     setState(() => _busy = true);
+    final List<PreTripItem> items;
+    try {
+      items = await ref.read(crewPreTripItemsProvider.future);
+    } on Object {
+      // The provider answers from what the phone knows; this is only a safeguard.
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final answers = await showModalBottomSheet<List<PreTripAnswer>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => CrewCheckSheet(items: items),
+    );
+    // Dismissed: no check and no trip, and nothing was queued.
+    if (answers == null || !mounted) return;
+    setState(() => _busy = true);
+    await controller.recordCheck(route, _direction, [
+      for (final a in answers) a.toJson(),
+    ]);
     await controller.start(route, _direction);
     if (mounted) setState(() => _busy = false);
   }

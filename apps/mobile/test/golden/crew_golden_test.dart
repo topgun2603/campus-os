@@ -59,7 +59,7 @@ void main() {
   screen('route', (tester, location) async {});
 
   screen('running', (tester, location) async {
-    await tester.tap(find.byKey(const Key('crew-start')));
+    await startThroughTheCheck(tester);
     await tester.pumpAndSettle();
     location.push(
       CrewFix(
@@ -74,7 +74,7 @@ void main() {
   });
 
   screen('location-ask', (tester, location) async {
-    await tester.tap(find.byKey(const Key('crew-start')));
+    await startThroughTheCheck(tester);
     await tester.pumpAndSettle();
   }, access: LocationAccess.askable);
 }

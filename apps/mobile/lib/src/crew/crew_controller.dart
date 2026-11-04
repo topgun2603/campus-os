@@ -31,6 +31,35 @@ final crewRoutesProvider = FutureProvider.autoDispose<List<CrewRoute>>(
   retry: (_, _) => null,
 );
 
+/// What the crew is asked before a trip: the school's list when the phone can
+/// reach it, the last one it saw when it cannot, and the preset on a phone that
+/// has never had signal. The check must work where a depot has no network.
+final crewPreTripItemsProvider = FutureProvider.autoDispose<List<PreTripItem>>((
+  ref,
+) async {
+  final store = ref.read(keyValueStoreProvider);
+  try {
+    final items = await ref.watch(crewGatewayProvider).preTripItems();
+    if (items.isNotEmpty) {
+      await store.write(
+        StoreKeys.crewPreTripItems,
+        jsonEncode([for (final i in items) i.toJson()]),
+      );
+      return items;
+    }
+  } on SyncFailure {
+    // Offline or refused: the check still happens, from what the phone knows.
+  }
+  final saved = await store.read(StoreKeys.crewPreTripItems);
+  if (saved != null) {
+    return [
+      for (final i in jsonDecode(saved) as List<dynamic>)
+        PreTripItem.fromJson(i as Map<String, dynamic>),
+    ];
+  }
+  return presetPreTripItems;
+}, retry: (_, _) => null);
+
 final crewManifestProvider = FutureProvider.autoDispose
     .family<CrewManifest, String>(
       (ref, routeId) => ref.watch(crewGatewayProvider).manifest(routeId),
@@ -186,6 +215,29 @@ class CrewController extends Notifier<CrewState> {
   }
 
   // -------------------------------------------------------------- the trip
+
+  /// Queues the pre-trip check, ahead of the trip it belongs to. A problem on it
+  /// does not stop the trip: it reaches the transport desk (S4-TRA-06).
+  Future<void> recordCheck(
+    CrewRoute route,
+    String direction,
+    List<Map<String, Object?>> results,
+  ) async {
+    final outbox = _outbox;
+    if (outbox == null) return;
+    final key = 'check:${newIdempotencyKey()}';
+    await outbox.enqueue(
+      kind: PreTripCheckHandler.kindName,
+      entity: key,
+      idempotencyKey: key,
+      payload: {
+        'routeId': route.id,
+        'direction': direction,
+        'checkedAt': clock.now().toUtc().toIso8601String(),
+        'results': results,
+      },
+    );
+  }
 
   /// Starts a trip on [route]. Queued: it works without signal, and the
   /// server learns of it when the phone can tell it.

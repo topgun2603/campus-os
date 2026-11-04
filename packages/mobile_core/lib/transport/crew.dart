@@ -137,6 +137,29 @@ class CrewFix {
 // ------------------------------------------------------------------ gateway
 
 /// What crew mode reads. Behind an interface a test can fake.
+/// One thing the crew checks before a trip (S4-TRA-06).
+class PreTripItem {
+  const PreTripItem({required this.key, required this.label});
+
+  final String key;
+  final String label;
+
+  Map<String, Object?> toJson() => {'key': key, 'label': label};
+
+  static PreTripItem fromJson(Map<String, dynamic> j) =>
+      PreTripItem(key: j['key'] as String, label: j['label'] as String);
+}
+
+/// What a phone that has never had signal asks. The server's preset says the same.
+const presetPreTripItems = [
+  PreTripItem(key: 'tyres_brakes', label: 'Tyres and brakes'),
+  PreTripItem(key: 'first_aid', label: 'First-aid box'),
+  PreTripItem(key: 'fire_extinguisher', label: 'Fire extinguisher'),
+  PreTripItem(key: 'speed_governor', label: 'Speed governor'),
+  PreTripItem(key: 'cctv', label: 'CCTV working'),
+  PreTripItem(key: 'woman_attendant', label: 'Woman attendant on board'),
+];
+
 abstract interface class CrewGateway {
   /// The active routes this person crews: GET /v1/transport/routes answers a
   /// driver or attendant with their own routes only.
@@ -144,6 +167,9 @@ abstract interface class CrewGateway {
 
   /// Today's manifest: who boards at each stop.
   Future<CrewManifest> manifest(String routeId);
+
+  /// What the crew is asked before a trip: the school's list, or the preset.
+  Future<List<PreTripItem>> preTripItems();
 }
 
 class ApiCrewGateway implements CrewGateway {
@@ -165,6 +191,21 @@ class ApiCrewGateway implements CrewGateway {
               stops: r.stops.length,
               vehicle: r.vehicle?.registrationNo,
             ),
+      ];
+    } on Object catch (error) {
+      throw SyncFailure.of(error);
+    }
+  }
+
+  @override
+  Future<List<PreTripItem>> preTripItems() async {
+    try {
+      final response = await client.dio.get<Map<String, dynamic>>(
+        '/v1/transport/pre-trip/items',
+      );
+      final items = response.data?['items'] as List<dynamic>? ?? const [];
+      return [
+        for (final i in items) PreTripItem.fromJson(i as Map<String, dynamic>),
       ];
     } on Object catch (error) {
       throw SyncFailure.of(error);
@@ -448,8 +489,40 @@ class BoardingHandler extends OutboxHandler {
   }
 }
 
+/// A pre-trip check: `POST /v1/transport/pre-trip/checks`. The entry's key is the
+/// check's, so one sent twice is one check. Called through Dio rather than the
+/// generated client: the phone sends exactly the JSON it queued, as it was asked.
+class PreTripCheckHandler extends OutboxHandler {
+  const PreTripCheckHandler(this.client);
+
+  final api.AiSchoolApi Function() client;
+
+  static const kindName = 'transport.pre_trip_check';
+
+  @override
+  String get kind => kindName;
+
+  @override
+  Future<List<OutboxOutcome>> send(
+    List<OutboxEntry> batch,
+    LocalDatabase db,
+  ) async {
+    final entry = batch.single;
+    try {
+      await client().dio.post<Object?>(
+        '/v1/transport/pre-trip/checks',
+        data: {..._payload(entry), 'idempotencyKey': entry.idempotencyKey},
+      );
+    } on Object catch (error) {
+      if (!_landed(error)) throw SyncFailure.of(error);
+    }
+    return const [OutboxOutcome.accepted];
+  }
+}
+
 /// Crew mode's handlers, for the outbox's list.
 List<OutboxHandler> crewOutboxHandlers(api.AiSchoolApi Function() client) => [
+  PreTripCheckHandler(client),
   TripStartHandler(client),
   TripFixesHandler(client),
   TripEndHandler(client),

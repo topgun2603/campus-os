@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -108,6 +110,17 @@ class FakeCrewGateway implements CrewGateway {
   Object? routesFailure;
   Object? manifestFailure;
   int manifestCalls = 0;
+  List<PreTripItem> preTrip = const [
+    PreTripItem(key: 'first_aid', label: 'First-aid box'),
+    PreTripItem(key: 'cctv', label: 'CCTV working'),
+  ];
+  Object? preTripFailure;
+
+  @override
+  Future<List<PreTripItem>> preTripItems() async {
+    if (preTripFailure != null) throw preTripFailure!;
+    return preTrip;
+  }
 
   @override
   Future<List<CrewRoute>> myRoutes() async {
@@ -154,6 +167,7 @@ List<RecordingCrewHandler> recordingCrewHandlers([List<String>? log]) {
   final shared = log ?? <String>[];
   return [
     for (final kind in [
+      PreTripCheckHandler.kindName,
       TripStartHandler.kindName,
       TripFixesHandler.kindName,
       TripEndHandler.kindName,
@@ -161,4 +175,15 @@ List<RecordingCrewHandler> recordingCrewHandlers([List<String>? log]) {
     ])
       RecordingCrewHandler(kind, shared),
   ];
+}
+
+/// Press Start, answer every item OK, and press Start on the list.
+Future<void> startThroughTheCheck(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('crew-start')));
+  await tester.pumpAndSettle();
+  for (final key in ['first_aid', 'cctv']) {
+    await tester.tap(find.byKey(Key('crew-check-$key-ok')));
+    await tester.pump();
+  }
+  await tester.tap(find.byKey(const Key('crew-check-start')));
 }

@@ -1,0 +1,170 @@
+import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:ai_school_mobile_core/transport/crew.dart';
+import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:flutter/material.dart';
+
+/// One answer on the pre-trip list.
+class PreTripAnswer {
+  const PreTripAnswer({required this.item, required this.passed, this.note});
+
+  final PreTripItem item;
+  final bool passed;
+  final String? note;
+
+  Map<String, Object?> toJson() => {
+    'key': item.key,
+    'label': item.label,
+    'passed': passed,
+    if (note != null && note!.trim().isNotEmpty) 'note': note!.trim(),
+  };
+}
+
+/// The safety list before Start trip (S4-TRA-06). Every item is answered, one at a
+/// time, with no "all fine" button: a tick that costs nothing checks nothing. A
+/// problem does not stop the trip. It tells the transport desk, and the crew goes.
+class CrewCheckSheet extends StatefulWidget {
+  const CrewCheckSheet({required this.items, super.key});
+
+  final List<PreTripItem> items;
+
+  @override
+  State<CrewCheckSheet> createState() => _CrewCheckSheetState();
+}
+
+class _CrewCheckSheetState extends State<CrewCheckSheet> {
+  final _passed = <String, bool>{};
+  final _notes = <String, TextEditingController>{};
+
+  @override
+  void dispose() {
+    for (final c in _notes.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _complete => widget.items.every((i) => _passed.containsKey(i.key));
+  bool get _anyProblem => _passed.values.any((p) => !p);
+
+  void _finish() {
+    Navigator.of(context).pop([
+      for (final item in widget.items)
+        PreTripAnswer(
+          item: item,
+          passed: _passed[item.key]!,
+          note: _notes[item.key]?.text,
+        ),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          key: const Key('crew-check-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+              child: Text(l.crewCheckTitle, style: theme.textTheme.titleLarge),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Text(l.crewCheckLead, style: theme.textTheme.bodyMedium),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                children: [
+                  for (final item in widget.items) _row(l, theme, item),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_anyProblem)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        l.crewCheckProblemNote,
+                        key: const Key('crew-check-problem-note'),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  AisButton(
+                    key: const Key('crew-check-start'),
+                    label: l.crewStart,
+                    icon: Icons.play_arrow_rounded,
+                    size: AisButtonSize.large,
+                    expand: true,
+                    onPressed: _complete ? _finish : null,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(AppLocalizations l, ThemeData theme, PreTripItem item) {
+    final answer = _passed[item.key];
+    return Padding(
+      key: Key('crew-check-${item.key}'),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(item.label, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: ChoiceChip(
+                  key: Key('crew-check-${item.key}-ok'),
+                  label: Text(l.crewCheckOk),
+                  selected: answer == true,
+                  onSelected: (_) => setState(() => _passed[item.key] = true),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ChoiceChip(
+                  key: Key('crew-check-${item.key}-problem'),
+                  label: Text(l.crewCheckProblem),
+                  selected: answer == false,
+                  onSelected: (_) => setState(() {
+                    _passed[item.key] = false;
+                    _notes.putIfAbsent(item.key, TextEditingController.new);
+                  }),
+                ),
+              ),
+            ],
+          ),
+          if (answer == false)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: TextField(
+                key: Key('crew-check-${item.key}-note'),
+                controller: _notes[item.key],
+                maxLength: 300,
+                decoration: InputDecoration(hintText: l.crewCheckNoteHint),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

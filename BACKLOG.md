@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 260 items, 595.75 engineer-days
+Weeks 15-22 - 261 items, 596.75 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -616,3 +616,4 @@ Weeks 15-22 - 260 items, 595.75 engineer-days
 | `S4-MKT-16` | MKT | 0.5 | A variant's own price is what the basket shows, not the base price the server does not charge | S4-MKT-06 |
 | `S4-MKT-17` | MKT | 1.5 | Orders do not hold stock for ever: unpaid orders expire, and an uncollected or refused order lets go | S4-MKT-07 |
 | `S4-PUB-36` | PUB | 1.5 | A xerox shop's rate card and job queue in the vendor portal | S4-MKT-08, S4-PUB-33 |
+| `S4-TRA-09` | TRA | 1 | The pre-trip check carries an optional photo of the empty bus, and a failed item pushes to the transport desk | S4-TRA-06 |

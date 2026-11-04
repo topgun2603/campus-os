@@ -6146,6 +6146,26 @@ class AppLocalizationsHi extends AppLocalizations {
   String get crewStart => 'ट्रिप शुरू करें';
 
   @override
+  String get crewCheckTitle => 'शुरू करने से पहले';
+
+  @override
+  String get crewCheckLead =>
+      'बस पर हर चीज़ जाँचें। कुछ गड़बड़ हो तो बताएँ और आगे बढ़ें।';
+
+  @override
+  String get crewCheckOk => 'ठीक';
+
+  @override
+  String get crewCheckProblem => 'समस्या';
+
+  @override
+  String get crewCheckNoteHint => 'क्या गड़बड़ है? (वैकल्पिक)';
+
+  @override
+  String get crewCheckProblemNote =>
+      'परिवहन डेस्क को बता दिया जाएगा। आप फिर भी यात्रा शुरू कर सकते हैं।';
+
+  @override
   String get crewEnd => 'ट्रिप ख़त्म करें';
 
   @override

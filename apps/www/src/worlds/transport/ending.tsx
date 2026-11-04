@@ -93,7 +93,6 @@ export function AheadSection() {
     ['Route optimisation', 'Proposes better routes and re-routes round traffic. A person decides.'],
     ['Safety alerts and escalation', 'A child boarded but never dropped, or an unplanned stop, raised until someone answers.'],
     ['Drop-off handover', 'A young child goes only to a verified collector, or stays on the bus.'],
-    ['Pre-trip check', 'The crew ticks the bus’s safety list before Start trip.'],
     ['Not riding, and stop changes', 'A parent tells the bus. The crew’s list follows, and the desk approves a new stop.'],
     ['Compliance register', 'Vehicle and crew papers reminded ahead of expiry, with a service and fuel log.'],
     ['Setup for a school on other software', 'Guardians and staff by spreadsheet, and a checklist with only what Transport needs.'],

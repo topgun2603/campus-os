@@ -4493,7 +4493,39 @@ export interface Strings {
     saving: string;
     campus: string;
     childSafety: string;
-    tabs: { routes: string; vehicles: string; crew: string; manifest: string };
+    tabs: { routes: string; vehicles: string; crew: string; manifest: string; preTrip: string };
+    preTrip: {
+      heading: string;
+      from: string;
+      to: string;
+      failedOnly: string;
+      colWhen: string;
+      colRoute: string;
+      colBy: string;
+      colResult: string;
+      allPassed: string;
+      byItem: string;
+      failedCount: (n: number) => string;
+      passedCount: (n: number) => string;
+      empty: string;
+      emptyLead: string;
+      emptyFailed: string;
+      emptyFailedLead: string;
+      noAccess: string;
+      failed: string;
+      listHeading: string;
+      listPreset: string;
+      listOwn: string;
+      itemLabel: (n: number) => string;
+      remove: string;
+      add: string;
+      addLabel: string;
+      addPlaceholder: string;
+      duplicate: string;
+      save: string;
+      saving: string;
+      saved: string;
+    };
     emptyRoutes: string;
     emptyRoutesLead: string;
     stats: { routes: string; vehicles: string; riders: string; attention: string };
@@ -10206,7 +10238,39 @@ const en: Strings = {
     saving: 'Saving…',
     campus: 'Campus',
     childSafety: 'Where a child boards is child-safety data. It is kept for 90 days.',
-    tabs: { routes: 'Routes', vehicles: 'Vehicles', crew: 'Crew', manifest: 'Today’s manifest' },
+    tabs: { routes: 'Routes', vehicles: 'Vehicles', crew: 'Crew', manifest: 'Today’s manifest', preTrip: 'Pre-trip checks' },
+    preTrip: {
+      heading: 'Pre-trip checks',
+      from: 'From',
+      to: 'To',
+      failedOnly: 'Failed only',
+      colWhen: 'Checked',
+      colRoute: 'Route',
+      colBy: 'By',
+      colResult: 'Result',
+      allPassed: 'All passed',
+      byItem: 'How each item has fared',
+      failedCount: (n) => `${n} failed`,
+      passedCount: (n) => `${n} passed`,
+      empty: 'No checks in these dates',
+      emptyLead: 'A check appears here when the crew makes one before starting a trip.',
+      emptyFailed: 'Nothing failed in these dates',
+      emptyFailedLead: 'A failed item does not stop the bus. It appears here for you to act on.',
+      noAccess: 'This role cannot see the pre-trip checks.',
+      failed: 'That did not load. Try again in a moment.',
+      listHeading: 'Your school’s list',
+      listPreset: 'This is the starting list. Change it and save, and the crew’s phones ask yours.',
+      listOwn: 'What the crew’s phones ask before each trip.',
+      itemLabel: (n) => `Item ${n}`,
+      remove: 'Remove',
+      add: 'Add',
+      addLabel: 'A new item',
+      addPlaceholder: 'Seat belts',
+      duplicate: 'That item is already on the list.',
+      save: 'Save the list',
+      saving: 'Saving…',
+      saved: 'The pre-trip list is saved.',
+    },
     emptyRoutes: 'No routes yet',
     emptyRoutesLead: 'Add a route, then its stops in the order the bus meets them.',
     stats: { routes: 'Routes', vehicles: 'Vehicles', riders: 'Pupils riding', attention: 'Papers needing attention' },
@@ -16101,7 +16165,39 @@ const hi: Strings = {
     saving: 'सहेज रहे हैं…',
     campus: 'परिसर',
     childSafety: 'बच्चा कहाँ चढ़ता है, यह बाल-सुरक्षा का डेटा है। इसे 90 दिन रखा जाता है।',
-    tabs: { routes: 'मार्ग', vehicles: 'वाहन', crew: 'चालक दल', manifest: 'आज की मैनिफ़ेस्ट' },
+    tabs: { routes: 'मार्ग', vehicles: 'वाहन', crew: 'चालक दल', manifest: 'आज की मैनिफ़ेस्ट', preTrip: 'यात्रा-पूर्व जाँच' },
+    preTrip: {
+      heading: 'यात्रा-पूर्व जाँच',
+      from: 'से',
+      to: 'तक',
+      failedOnly: 'केवल विफल',
+      colWhen: 'जाँच का समय',
+      colRoute: 'मार्ग',
+      colBy: 'किसने',
+      colResult: 'परिणाम',
+      allPassed: 'सब ठीक',
+      byItem: 'हर मद का हाल',
+      failedCount: (n) => `${n} विफल`,
+      passedCount: (n) => `${n} ठीक`,
+      empty: 'इन तारीख़ों में कोई जाँच नहीं',
+      emptyLead: 'यात्रा शुरू करने से पहले दल जाँच करता है, तो वह यहाँ दिखती है।',
+      emptyFailed: 'इन तारीख़ों में कुछ विफल नहीं हुआ',
+      emptyFailedLead: 'विफल मद बस को नहीं रोकती। वह यहाँ आपके निर्णय के लिए आती है।',
+      noAccess: 'इस भूमिका को यात्रा-पूर्व जाँच देखने की अनुमति नहीं है।',
+      failed: 'यह लोड नहीं हुआ। थोड़ी देर में फिर कोशिश करें।',
+      listHeading: 'आपके स्कूल की सूची',
+      listPreset: 'यह शुरुआती सूची है। बदलकर सहेजें, तो दल के फ़ोन आपकी सूची पूछेंगे।',
+      listOwn: 'हर यात्रा से पहले दल के फ़ोन यही पूछते हैं।',
+      itemLabel: (n) => `मद ${n}`,
+      remove: 'हटाएँ',
+      add: 'जोड़ें',
+      addLabel: 'नई मद',
+      addPlaceholder: 'सीट बेल्ट',
+      duplicate: 'यह मद सूची में पहले से है।',
+      save: 'सूची सहेजें',
+      saving: 'सहेजा जा रहा है…',
+      saved: 'यात्रा-पूर्व सूची सहेज ली गई।',
+    },
     emptyRoutes: 'अभी कोई मार्ग नहीं',
     emptyRoutesLead: 'एक मार्ग जोड़ें, फिर उसके स्टॉप उसी क्रम में जिसमें बस उन्हें पार करती है।',
     stats: { routes: 'मार्ग', vehicles: 'वाहन', riders: 'सवार विद्यार्थी', attention: 'ध्यान माँगते कागज़ात' },

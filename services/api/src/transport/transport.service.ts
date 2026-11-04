@@ -160,7 +160,7 @@ export class TransportService {
   // ---------------------------------------------------------------- reach
 
   /** The campuses whose pupils the caller's transport grants reach whole. */
-  private async campuses(tenantId: string, userId: string): Promise<{ everyone: boolean; branchIds: string[] }> {
+  async campuses(tenantId: string, userId: string): Promise<{ everyone: boolean; branchIds: string[] }> {
     const scope = await this.scope.studentScope(tenantId, userId);
     return { everyone: scope.everyone, branchIds: [...scope.branchIds] };
   }

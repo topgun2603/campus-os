@@ -6370,6 +6370,17 @@
         "S4-PUB-33"
       ],
       "notes": "META-101, split from S4-PUB-33. ADR-0032: the rate card includes picture sizes, whether it has colour and photo paper; the job queue opens a file only once the job is paid and shows the pages, sides, colour and size to print. 360px first. Five states, screenshots."
+    },
+    {
+      "id": "S4-TRA-09",
+      "slice": 4,
+      "area": "TRA",
+      "days": 1,
+      "title": "The pre-trip check carries an optional photo of the empty bus, and a failed item pushes to the transport desk",
+      "deps": [
+        "S4-TRA-06"
+      ],
+      "notes": "Left out of S4-TRA-06 (2026-11-04), which built the list, the crew's check, the desk and its counts. The photo needs the camera on the crew's phone, an upload that survives no signal through the outbox, and storage under the tenant's prefix. A failed item shows on the desk today when somebody opens it; a push to the desk's people is what makes it reach them at 6:40 in the morning."
     }
   ]
 }

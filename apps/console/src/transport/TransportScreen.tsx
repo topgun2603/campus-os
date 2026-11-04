@@ -37,6 +37,7 @@ import type {
   VehicleView,
 } from './transport.source.js';
 import { DateInput } from '../ui/index.js';
+import { PreTripTab } from './PreTripTab.js';
 
 /**
  * /transport: routes with ordered stops, the fleet and its papers, crew, and
@@ -55,8 +56,8 @@ const MODULE = 'transport';
 const SEARCH_DELAY_MS = 250;
 const ease = [0.22, 1, 0.36, 1] as const;
 
-type Tab = 'routes' | 'vehicles' | 'crew' | 'manifest';
-const TABS: readonly Tab[] = ['routes', 'vehicles', 'crew', 'manifest'];
+type Tab = 'routes' | 'vehicles' | 'crew' | 'manifest' | 'preTrip';
+const TABS: readonly Tab[] = ['routes', 'vehicles', 'crew', 'manifest', 'preTrip'];
 
 const select = 'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground';
 
@@ -344,6 +345,8 @@ function TransportBody({ source, write }: { source: TransportSource; write: bool
                       changed(t.transport.crew.added(crew.name));
                     }}
                   />
+                ) : tab === 'preTrip' ? (
+                  <PreTripTab source={source} can={can} onChanged={changed} />
                 ) : (
                   <ManifestTab
                     source={source}

@@ -4,11 +4,13 @@ import { TransportController } from './transport.controller';
 import { TransportService } from './transport.service';
 import { TripsController } from './trips.controller';
 import { TripsService } from './trips.service';
+import { PreTripController } from './pre-trip.controller';
+import { PreTripService } from './pre-trip.service';
 
 /** Routes, stops with geofences, vehicles, crew, assignments and boardings (S4-TRA-01); trips and live positions (S4-TRA-02). */
 @Module({
-  controllers: [TransportController, TripsController],
-  providers: [TransportService, TripsService, LiveHub],
+  controllers: [PreTripController, TransportController, TripsController],
+  providers: [PreTripService, TransportService, TripsService, LiveHub],
   exports: [TransportService, TripsService],
 })
 export class TransportModule {}

@@ -9646,6 +9646,42 @@ abstract class AppLocalizations {
   /// **'Start trip'**
   String get crewStart;
 
+  /// No description provided for @crewCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you start'**
+  String get crewCheckTitle;
+
+  /// No description provided for @crewCheckLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Check each one on the bus. If something is wrong, say so and carry on.'**
+  String get crewCheckLead;
+
+  /// No description provided for @crewCheckOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get crewCheckOk;
+
+  /// No description provided for @crewCheckProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem'**
+  String get crewCheckProblem;
+
+  /// No description provided for @crewCheckNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is wrong? (optional)'**
+  String get crewCheckNoteHint;
+
+  /// No description provided for @crewCheckProblemNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The transport desk is told. You can still start the trip.'**
+  String get crewCheckProblemNote;
+
   /// No description provided for @crewEnd.
   ///
   /// In en, this message translates to:

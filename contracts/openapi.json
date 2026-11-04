@@ -29878,6 +29878,248 @@
         ],
         "type": "object"
       },
+      "PreTripCheckInput": {
+        "properties": {
+          "checkedAt": {
+            "description": "When the crew made the check, which may be well before it reaches us.",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "to_school",
+              "from_school"
+            ],
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The phone’s key. Sending it again records nothing new.",
+            "example": "check:7f3a",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "results": {
+            "description": "What the crew was asked and answered, kept as it was.",
+            "items": {
+              "$ref": "#/components/schemas/PreTripResult"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "type": "array"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "routeId",
+          "direction",
+          "checkedAt",
+          "results"
+        ],
+        "type": "object"
+      },
+      "PreTripCheckList": {
+        "properties": {
+          "byItem": {
+            "description": "Over every check in the range, not just this page.",
+            "items": {
+              "$ref": "#/components/schemas/PreTripItemCount"
+            },
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PreTripCheckView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "byItem"
+        ],
+        "type": "object"
+      },
+      "PreTripCheckView": {
+        "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "checkedBy": {
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "to_school",
+              "from_school"
+            ],
+            "type": "string"
+          },
+          "failedCount": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/PreTripResult"
+            },
+            "type": "array"
+          },
+          "routeCode": {
+            "type": "string"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "serviceDate": {
+            "example": "2026-11-04",
+            "type": "string"
+          },
+          "vehicle": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "routeId",
+          "routeCode",
+          "vehicle",
+          "direction",
+          "serviceDate",
+          "checkedAt",
+          "results",
+          "failedCount",
+          "checkedBy"
+        ],
+        "type": "object"
+      },
+      "PreTripItem": {
+        "properties": {
+          "key": {
+            "example": "first_aid",
+            "type": "string"
+          },
+          "label": {
+            "example": "First-aid box",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "type": "object"
+      },
+      "PreTripItemCount": {
+        "properties": {
+          "failed": {
+            "type": "number"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "passed",
+          "failed"
+        ],
+        "type": "object"
+      },
+      "PreTripItems": {
+        "properties": {
+          "isPreset": {
+            "description": "True until the school has saved a list of its own.",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PreTripItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "isPreset"
+        ],
+        "type": "object"
+      },
+      "PreTripItemsInput": {
+        "properties": {
+          "items": {
+            "description": "The whole list, in order. An item left out is retired.",
+            "items": {
+              "$ref": "#/components/schemas/PreTripItem"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "PreTripResult": {
+        "properties": {
+          "key": {
+            "example": "first_aid",
+            "type": "string"
+          },
+          "label": {
+            "example": "First-aid box",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "note": {
+            "description": "What the crew saw, for a failed item.",
+            "maxLength": 300,
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "passed"
+        ],
+        "type": "object"
+      },
       "PriceableClass": {
         "properties": {
           "academicYear": {
@@ -31970,6 +32212,70 @@
           "occurredAt",
           "serviceDate",
           "insideGeofence",
+          "replayed"
+        ],
+        "type": "object"
+      },
+      "RecordedPreTripCheck": {
+        "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "checkedBy": {
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "to_school",
+              "from_school"
+            ],
+            "type": "string"
+          },
+          "failedCount": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "replayed": {
+            "description": "True when this key had already recorded the check.",
+            "type": "boolean"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/PreTripResult"
+            },
+            "type": "array"
+          },
+          "routeCode": {
+            "type": "string"
+          },
+          "routeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "serviceDate": {
+            "example": "2026-11-04",
+            "type": "string"
+          },
+          "vehicle": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "routeId",
+          "routeCode",
+          "vehicle",
+          "direction",
+          "serviceDate",
+          "checkedAt",
+          "results",
+          "failedCount",
+          "checkedBy",
           "replayed"
         ],
         "type": "object"
@@ -78723,6 +79029,175 @@
           }
         ],
         "summary": "Put a member of staff on transport as a driver or an attendant",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/pre-trip/checks": {
+      "get": {
+        "operationId": "listPreTripChecks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "routeId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "failedOnly",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreTripCheckList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The desk: checks in a date range, and how each item has fared",
+        "tags": [
+          "transport"
+        ]
+      },
+      "post": {
+        "description": "A failed item does not stop the trip; it reaches the transport desk. The same key records one check, so a phone may send it again. Audited.",
+        "operationId": "recordPreTripCheck",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreTripCheckInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordedPreTripCheck"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A check dated in the future, or the same item twice."
+          },
+          "403": {
+            "description": "Not this person’s route."
+          }
+        },
+        "summary": "Record the crew’s check for a route",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/pre-trip/items": {
+      "get": {
+        "operationId": "getPreTripItems",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreTripItems"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The school’s pre-trip list, or the preset until it has saved one",
+        "tags": [
+          "transport"
+        ]
+      },
+      "put": {
+        "operationId": "setPreTripItems",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreTripItemsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreTripItems"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "A grant scoped to one route cannot change the school’s list."
+          }
+        },
+        "summary": "Save the school’s own pre-trip list. An item left out is retired. Audited.",
         "tags": [
           "transport"
         ]

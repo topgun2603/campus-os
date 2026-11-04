@@ -75,7 +75,21 @@ export interface TransportSnapshot {
   vehicles: VehicleView[];
 }
 
+export type PreTripCheckView = components['schemas']['PreTripCheckView'];
+export type PreTripList = components['schemas']['PreTripCheckList'];
+export type PreTripItems = components['schemas']['PreTripItems'];
+export interface PreTripQuery {
+  from: string;
+  to: string;
+  failedOnly: boolean;
+  page: number;
+  pageSize: number;
+}
+
 export interface TransportSource {
+  preTripChecks(query: PreTripQuery): Promise<PreTripList>;
+  preTripItems(): Promise<PreTripItems>;
+  setPreTripItems(items: { key: string; label: string }[]): Promise<PreTripItems>;
   overview(): Promise<TransportSnapshot>;
   manifest(routeId: string): Promise<Manifest>;
   addRoute(draft: RouteDraft): Promise<RouteView>;
@@ -118,6 +132,21 @@ async function reach<T>(call: () => Promise<T>): Promise<T> {
 
 export function apiTransportSource(client: ApiClient): TransportSource {
   return {
+    async preTripChecks(query) {
+      const { data, response } = await reach(() => client.GET('/v1/transport/pre-trip/checks', { params: { query } }));
+      if (!response.ok || !data) throw new TransportError(response.status);
+      return data;
+    },
+    async preTripItems() {
+      const { data, response } = await reach(() => client.GET('/v1/transport/pre-trip/items'));
+      if (!response.ok || !data) throw new TransportError(response.status);
+      return data;
+    },
+    async setPreTripItems(items) {
+      const { data, error, response } = await reach(() => client.PUT('/v1/transport/pre-trip/items', { body: { items } }));
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
     async overview() {
       const [routes, vehicles] = await Promise.all([
         reach(() => client.GET('/v1/transport/routes', { params: { query: {} } })),
