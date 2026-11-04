@@ -14996,6 +14996,48 @@
         ],
         "type": "object"
       },
+      "DeskMarkNotRiding": {
+        "properties": {
+          "from": {
+            "example": "2026-11-05",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The phone’s key. Sending it again marks nothing new.",
+            "example": "not-riding:7f3a",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "session": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotRidingSession"
+              }
+            ]
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "to": {
+            "example": "2026-11-05",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "from",
+          "to",
+          "session",
+          "studentId"
+        ],
+        "type": "object"
+      },
       "DeskStopChangeView": {
         "properties": {
           "decisionReason": {
@@ -80778,6 +80820,91 @@
           }
         },
         "summary": "The desk: who is not riding, over a date range",
+        "tags": [
+          "transport"
+        ]
+      },
+      "post": {
+        "description": "The same mark as the parent’s own, at once. The same key marks nothing new. Audited, with who took the call.",
+        "operationId": "deskMarkNotRiding",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeskMarkNotRiding"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotRidingView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A date that has passed, or too far ahead."
+          },
+          "403": {
+            "description": "A grant scoped to one route marks nothing."
+          },
+          "404": {
+            "description": "No such pupil at a campus the caller reaches."
+          },
+          "409": {
+            "description": "Not on a bus on those days, or those days are already marked."
+          }
+        },
+        "summary": "A parent phoned: say a child will not ride, for a date range",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/not-riding/{notRidingId}/cancel": {
+      "post": {
+        "description": "Whoever marked it. Audited.",
+        "operationId": "deskCancelNotRiding",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notRidingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotRidingView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "A grant scoped to one route changes nothing."
+          },
+          "404": {
+            "description": "No such mark at a campus the caller reaches."
+          },
+          "409": {
+            "description": "Those days have passed."
+          }
+        },
+        "summary": "The child is riding after all",
         "tags": [
           "transport"
         ]

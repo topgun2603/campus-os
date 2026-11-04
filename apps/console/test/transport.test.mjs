@@ -218,6 +218,15 @@ function fakeSource(over = {}) {
       fail('notRiding');
       return over.notRidingList ?? { items: [], total: 0, page: 1, pageSize: 10 };
     },
+    async markNotRiding(draft) {
+      calls.marked = [...(calls.marked ?? []), draft];
+      fail('markNotRiding');
+      return { id: 'off-9', ...draft, studentName: 'Ishita Sharma', active: true, requestedBy: 'Desk', routeCode: 'R-7', reason: draft.reason ?? null };
+    },
+    async cancelNotRiding(id) {
+      calls.calledOff = [...(calls.calledOff ?? []), id];
+      return { id, active: false };
+    },
     async approveStopChange(id) {
       calls.approved = [...(calls.approved ?? []), id];
       fail('approveStopChange');
@@ -1167,4 +1176,46 @@ test('pre-trip: a photo opens when there is one, and says none when there is not
   assert.deepEqual(source.calls.photos, ['ch-photo']);
   assert.match($('[data-view="pre-trip"]').textContent, /None/);
   await unmount();
+});
+
+test('a parent phoned: the desk finds the pupil and marks them; a refusal keeps the form and says why', async () => {
+  const source = fakeSource({ markNotRiding: new TransportError(409, 'Some of those days are already marked.') });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'requests');
+  await settle();
+  assert.equal($('[data-action="phoned-save"]').disabled, true, 'nobody chosen yet');
+  await type($('#phoned-pupil'), 'Ish');
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  await settle();
+  await click($('[data-action="phoned-pick"]'));
+  await settle();
+  await click($('[data-action="phoned-save"]'));
+  await settle();
+  assert.ok(source.calls.marked[0].studentId);
+  assert.ok(source.calls.marked[0].idempotencyKey.startsWith('phoned:'));
+  assert.match($('[data-part="phoned-error"]').textContent, /already marked/);
+  await click($('[data-action="phoned-save"]'));
+  await settle();
+  assert.equal(source.calls.marked[1].idempotencyKey, source.calls.marked[0].idempotencyKey, 'a retry keeps its key');
+  await unmount();
+});
+
+test('riding after all: a live mark can be called off; a reader sees neither form nor button', async () => {
+  const today = new Date();
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const list = { items: [{ id: 'off-1', studentId: 'pu-2', studentName: 'Rohan Das', from: iso, to: iso, session: 'both', reason: null, requestedBy: 'Asha', active: true, routeCode: 'R-7' }], total: 1, page: 1, pageSize: 10 };
+  const source = fakeSource({ notRidingList: list });
+  const one = await mount(source, { modules: OFFICE });
+  await openTab(one.$, 'requests');
+  await settle();
+  await click(one.$('[data-action="call-off"]'));
+  await settle();
+  assert.deepEqual(source.calls.calledOff, ['off-1']);
+  await one.unmount();
+  const reader = await mount(fakeSource({ notRidingList: list }), { modules: [{ key: 'transport', level: 'R' }] });
+  await openTab(reader.$, 'requests');
+  await settle();
+  assert.equal(reader.$('[data-part="phoned-in"]'), null);
+  assert.equal(reader.$('[data-action="call-off"]'), null);
+  await reader.unmount();
 });

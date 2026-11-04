@@ -4609,6 +4609,14 @@ export interface Strings {
       notRidingHeading: string;
       notRidingLead: string;
       notRidingEmpty: string;
+      phonedHeading: string;
+      phonedPupil: string;
+      phonedFrom: string;
+      phonedTo: string;
+      phonedSave: string;
+      phonedSaved: (name: string) => string;
+      callOff: string;
+      ridingAfterAll: (name: string) => string;
       noAccess: string;
       failed: string;
     };
@@ -10491,6 +10499,14 @@ const en: Strings = {
       notRidingHeading: 'Not riding',
       notRidingLead: 'Takes effect the moment a parent says so, and the crew’s list shows it. Nothing to approve.',
       notRidingEmpty: 'Everybody is riding on these days.',
+      phonedHeading: 'A parent phoned',
+      phonedPupil: 'Find the pupil',
+      phonedFrom: 'First day',
+      phonedTo: 'Last day',
+      phonedSave: 'Mark not riding',
+      phonedSaved: (name) => `${name} is marked as not riding. The crew’s list shows it.`,
+      callOff: 'Riding after all',
+      ridingAfterAll: (name) => `${name} is back on the crew’s list.`,
       noAccess: 'You do not have access to transport requests.',
       failed: 'That could not be loaded. Try again.',
     },
@@ -16555,6 +16571,14 @@ const hi: Strings = {
       notRidingHeading: 'बस से नहीं जा रहे',
       notRidingLead: 'अभिभावक के बताते ही लागू हो जाता है और चालक दल की सूची में दिखता है। स्वीकृति की ज़रूरत नहीं।',
       notRidingEmpty: 'इन दिनों सभी बस से जा रहे हैं।',
+      phonedHeading: 'अभिभावक का फ़ोन आया',
+      phonedPupil: 'विद्यार्थी खोजें',
+      phonedFrom: 'पहला दिन',
+      phonedTo: 'आखिरी दिन',
+      phonedSave: 'बस से नहीं, दर्ज करें',
+      phonedSaved: (name) => `${name} बस से नहीं जाएगा, दर्ज हुआ। चालक दल की सूची में दिखेगा।`,
+      callOff: 'अब बस से जाएगा',
+      ridingAfterAll: (name) => `${name} फिर चालक दल की सूची में है।`,
       noAccess: 'आपको परिवहन अनुरोधों की पहुँच नहीं है।',
       failed: 'यह लोड नहीं हो सका। फिर कोशिश करें।',
     },

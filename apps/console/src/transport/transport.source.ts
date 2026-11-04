@@ -145,6 +145,8 @@ export interface TransportSource {
   rejectStopChange(id: string, reason: string): Promise<DeskStopChange>;
   endStopChange(id: string): Promise<DeskStopChange>;
   notRiding(filter: NotRidingFilter): Promise<NotRidingList>;
+  markNotRiding(draft: { idempotencyKey: string; studentId: string; from: string; to: string; session: 'morning' | 'evening' | 'both'; reason?: string }): Promise<NotRidingRow>;
+  cancelNotRiding(id: string): Promise<NotRidingRow>;
   overview(): Promise<TransportSnapshot>;
   manifest(routeId: string): Promise<Manifest>;
   addRoute(draft: RouteDraft): Promise<RouteView>;
@@ -283,6 +285,18 @@ export function apiTransportSource(client: ApiClient): TransportSource {
     async endStopChange(stopChangeId) {
       const { data, error, response } = await reach(() =>
         client.POST('/v1/transport/stop-changes/{stopChangeId}/end', { params: { path: { stopChangeId } } }),
+      );
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
+    async markNotRiding(draft) {
+      const { data, error, response } = await reach(() => client.POST('/v1/transport/not-riding', { body: draft }));
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
+    async cancelNotRiding(notRidingId) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/transport/not-riding/{notRidingId}/cancel', { params: { path: { notRidingId } } }),
       );
       if (!response.ok || !data) throw new TransportError(response.status, said(error));
       return data;

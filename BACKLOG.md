@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 266 items, 602.25 engineer-days
+Weeks 15-22 - 267 items, 602.75 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -622,3 +622,4 @@ Weeks 15-22 - 266 items, 602.25 engineer-days
 | `S4-TRA-10` | TRA | 1 | The pre-trip check carries an optional photo of the empty bus | S4-TRA-09 |
 | `S4-MKT-19` | MKT | 1.5 | A GST invoice for what the platform charges: a seller's monthly charge, and a buyer's fee | S4-MKT-09, S4-MKT-10 |
 | `S4-WEB-53` | WEB | 0.5 | The console's design checks pass again | - |
+| `S4-TRA-11` | TRA | 0.5 | A parent phones: the desk marks a child as not riding, and can call it off | S4-TRA-07 |

@@ -396,3 +396,37 @@ test('a parent’s settings offer the decision; the desk’s do not unless they 
   assert.ok((await kinds('parent')).includes('stop_change_decided'));
   assert.ok(!(await kinds('desk')).includes('stop_change_decided'));
 });
+
+test('a parent phoned: the desk marks it, the crew and the parent see it, and either can call it off', async () => {
+  const body = { idempotencyKey: key('phoned'), studentId: id.mover, from: day(1), to: day(1), session: 'both', reason: 'Mother phoned' };
+  const made = await call('desk', 'POST', 'not-riding', body);
+  assert.equal(made.status, 201, made.text);
+  assert.equal(made.body.requestedBy !== '', true);
+  const again = await call('desk', 'POST', 'not-riding', body);
+  assert.equal(again.body.id, made.body.id, 'pressed twice, marked once');
+  const parent = await call('parent', 'GET', `students/${id.mover}/riding`);
+  assert.ok(parent.body.notRiding.some((n) => n.id === made.body.id));
+  assert.equal(await count("SELECT count(*) FROM audit_event WHERE action = 'transport.not_riding_marked' AND entity_id = $1", [made.body.id]), 1);
+  const off = await call('desk', 'POST', `not-riding/${made.body.id}/cancel`);
+  assert.equal(off.status, 201, off.text);
+  assert.equal(off.body.active, false);
+
+  const second = await call('desk', 'POST', 'not-riding', { ...body, idempotencyKey: key('phoned') });
+  assert.equal(second.status, 201, second.text);
+  const byParent = await call('parent', 'POST', `students/${id.mover}/not-riding/${second.body.id}/cancel`);
+  assert.equal(byParent.status, 201, byParent.text);
+});
+
+test('a desk mark: refused for a pupil not on a bus, the crew, a parent, another school', async () => {
+  const body = () => ({ idempotencyKey: key('phoned'), studentId: id.weekly, from: day(4), to: day(4), session: 'both' });
+  assert.equal((await call('driver', 'POST', 'not-riding', body())).status, 403);
+  assert.equal((await call('parent', 'POST', 'not-riding', body())).status, 403);
+  assert.equal((await call(null, 'POST', 'not-riding', body())).status, 401);
+  assert.equal((await call('deskTwo', 'POST', 'not-riding', body())).status, 404);
+  const pastDate = await call('desk', 'POST', 'not-riding', { ...body(), from: day(-1), to: day(-1) });
+  assert.equal(pastDate.status, 400);
+  const made = await call('desk', 'POST', 'not-riding', body());
+  assert.equal(made.status, 201, made.text);
+  assert.equal((await call('deskTwo', 'POST', `not-riding/${made.body.id}/cancel`)).status, 404);
+  assert.equal((await call('driver', 'POST', `not-riding/${made.body.id}/cancel`)).status, 403);
+});

@@ -16,6 +16,8 @@ import { currentContext } from '../database/tenant-context';
 import {
   ApproveStopChange,
   AskStopChange,
+  DeskMarkNotRiding,
+  DeskNotRidingParams,
   DeskStopChangeView,
   MarkNotRiding,
   NotRidingList,
@@ -124,6 +126,35 @@ export class RidingController {
   notRiding(@Req() request: Request, @Query() query: NotRidingQuery): Promise<NotRidingList> {
     const me = caller(request);
     return this.riding.notRiding(me.tenantId, me.userId, query);
+  }
+
+  @Post('not-riding')
+  @RequirePermission({ module: 'transport', level: 'W', unscoped: true })
+  @ApiOperation({
+    operationId: 'deskMarkNotRiding',
+    summary: 'A parent phoned: say a child will not ride, for a date range',
+    description: 'The same mark as the parent’s own, at once. The same key marks nothing new. Audited, with who took the call.',
+  })
+  @ApiCreatedResponse({ type: NotRidingView })
+  @ApiBadRequestResponse({ description: 'A date that has passed, or too far ahead.' })
+  @ApiConflictResponse({ description: 'Not on a bus on those days, or those days are already marked.' })
+  @ApiForbiddenResponse({ description: 'A grant scoped to one route marks nothing.' })
+  @ApiNotFoundResponse({ description: 'No such pupil at a campus the caller reaches.' })
+  deskMark(@Req() request: Request, @Body() body: DeskMarkNotRiding): Promise<NotRidingView> {
+    const me = caller(request);
+    return this.riding.deskMark(me.tenantId, me.userId, body);
+  }
+
+  @Post('not-riding/:notRidingId/cancel')
+  @RequirePermission({ module: 'transport', level: 'W', unscoped: true })
+  @ApiOperation({ operationId: 'deskCancelNotRiding', summary: 'The child is riding after all', description: 'Whoever marked it. Audited.' })
+  @ApiCreatedResponse({ type: NotRidingView })
+  @ApiConflictResponse({ description: 'Those days have passed.' })
+  @ApiForbiddenResponse({ description: 'A grant scoped to one route changes nothing.' })
+  @ApiNotFoundResponse({ description: 'No such mark at a campus the caller reaches.' })
+  deskCancel(@Param() params: DeskNotRidingParams, @Req() request: Request): Promise<NotRidingView> {
+    const me = caller(request);
+    return this.riding.deskCancel(me.tenantId, me.userId, params.notRidingId);
   }
 
   @Get('stop-changes')

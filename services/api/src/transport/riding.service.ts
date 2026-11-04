@@ -5,6 +5,7 @@ import { currentContext } from '../database/tenant-context';
 import { NotificationsService } from '../notifications/notifications.service';
 import type {
   AskStopChange,
+  DeskMarkNotRiding,
   DeskStopChangeView,
   MarkNotRiding,
   NotRidingList,
@@ -411,6 +412,31 @@ export class RidingService {
   }
 
   // ------------------------------------------------------------- the desk
+
+  /**
+   * A parent phoned (S4-TRA-11). The same mark as the parent's own, by the same rules,
+   * and the trail says who at the desk took the call. The parent sees it in the app
+   * and can call it off.
+   */
+  async deskMark(tenantId: string, userId: string, body: DeskMarkNotRiding): Promise<NotRidingView> {
+    const reach = await this.transport.campuses(tenantId, userId);
+    const branch = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ branch_id: string }>('SELECT branch_id FROM student WHERE id = $1', [body.studentId]);
+      return rows[0]?.branch_id;
+    });
+    if (!branch || !(reach.everyone || reach.branchIds.includes(branch))) throw new NotFoundException('No such pupil at a campus you reach.');
+    return this.markNotRiding(tenantId, userId, body.studentId, body);
+  }
+
+  async deskCancel(tenantId: string, userId: string, id: string): Promise<NotRidingView> {
+    const reach = await this.transport.campuses(tenantId, userId);
+    const found = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ student_id: string; branch_id: string }>('SELECT student_id, branch_id FROM transport_not_riding WHERE id = $1', [id]);
+      return rows[0];
+    });
+    if (!found || !(reach.everyone || reach.branchIds.includes(found.branch_id))) throw new NotFoundException('No such mark at a campus you reach.');
+    return this.cancelNotRiding(found.student_id, id);
+  }
 
   async notRiding(tenantId: string, userId: string, query: NotRidingQuery): Promise<NotRidingList> {
     const reach = await this.transport.campuses(tenantId, userId);

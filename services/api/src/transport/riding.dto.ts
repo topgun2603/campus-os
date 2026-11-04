@@ -67,6 +67,14 @@ export class MarkNotRiding {
   reason?: string;
 }
 
+export class DeskMarkNotRiding extends MarkNotRiding {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() studentId!: string;
+}
+
+export class DeskNotRidingParams {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() notRidingId!: string;
+}
+
 export class NotRidingView {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) studentId!: string;

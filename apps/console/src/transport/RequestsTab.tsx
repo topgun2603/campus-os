@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Card, CardDescription, CardTitle, DateInput, Label, Textarea } from '../ui/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, DateInput, Input, Label, Textarea } from '../ui/index.js';
 import { DataTable, type Column } from '../ui/data-table.js';
 import { useStrings } from '../i18n/context.js';
 import {
@@ -279,21 +279,22 @@ export function RequestsTab({
         />
       )}
 
-      <NotRidingTable source={source} />
+      <NotRidingTable source={source} can={can} onChanged={onChanged} />
     </div>
   );
 }
 
 /** Who is off the bus. Today and the week ahead to begin with, and any range after that. */
-function NotRidingTable({ source }: { source: TransportSource }) {
+function NotRidingTable({ source, can, onChanged }: { source: TransportSource; can: boolean; onChanged: (message: string) => void }) {
   const t = useStrings().transport.requests;
   const [from, setFrom] = useState(() => isoDay(new Date()));
   const [to, setTo] = useState(() => isoDay(new Date(Date.now() + 7 * 86_400_000)));
   const [page, setPage] = useState(1);
   const [data, setData] = useState<NotRidingList | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let live = true;
     setFailure(null);
     source
@@ -308,6 +309,23 @@ function NotRidingTable({ source }: { source: TransportSource }) {
       live = false;
     };
   }, [source, from, to, page, t]);
+  useEffect(load, [load]);
+
+  const callOff = useCallback(
+    (row: NotRidingRow) => {
+      setBusy(true);
+      setFailure(null);
+      source
+        .cancelNotRiding(row.id)
+        .then(() => {
+          onChanged(t.ridingAfterAll(row.studentName));
+          load();
+        })
+        .catch((error: unknown) => setFailure(error instanceof TransportError && error.said ? error.said : t.failed))
+        .finally(() => setBusy(false));
+    },
+    [source, onChanged, load, t],
+  );
 
   const columns = useMemo<Column<NotRidingRow>[]>(
     () => [
@@ -333,8 +351,18 @@ function NotRidingTable({ source }: { source: TransportSource }) {
       },
       { id: 'reason', header: t.colReason, cell: ({ row }) => row.original.reason ?? '' },
       { id: 'by', header: t.colBy, cell: ({ row }) => row.original.requestedBy },
+      {
+        id: 'act',
+        header: '',
+        cell: ({ row }) =>
+          can && row.original.active && row.original.to >= isoDay(new Date()) ? (
+            <Button size="sm" variant="secondary" data-action="call-off" disabled={busy} onClick={() => callOff(row.original)}>
+              {t.callOff}
+            </Button>
+          ) : null,
+      },
     ],
-    [t],
+    [t, can, busy, callOff],
   );
 
   const moved = (set: (value: string) => void) => (value: string) => {
@@ -346,6 +374,15 @@ function NotRidingTable({ source }: { source: TransportSource }) {
     <Card className="flex flex-col gap-3 p-4" data-part="not-riding">
       <CardTitle>{t.notRidingHeading}</CardTitle>
       <CardDescription>{t.notRidingLead}</CardDescription>
+      {can ? (
+        <PhonedIn
+          source={source}
+          onDone={(name) => {
+            onChanged(t.phonedSaved(name));
+            load();
+          }}
+        />
+      ) : null}
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <Label htmlFor="not-riding-from">{t.from}</Label>
@@ -374,5 +411,142 @@ function NotRidingTable({ source }: { source: TransportSource }) {
         />
       )}
     </Card>
+  );
+}
+
+/** A parent phoned instead of using the app. The same mark, and the trail says who took the call. */
+function PhonedIn({ source, onDone }: { source: TransportSource; onDone: (name: string) => void }) {
+  const t = useStrings().transport.requests;
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState<readonly { id: string; fullName: string; className?: string | null }[]>([]);
+  const [pupil, setPupil] = useState<{ id: string; fullName: string } | null>(null);
+  const [from, setFrom] = useState(() => isoDay(new Date()));
+  const [to, setTo] = useState(() => isoDay(new Date()));
+  const [session, setSession] = useState<'morning' | 'evening' | 'both'>('both');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  // One key per pupil and dates, so pressing again after a dropped answer marks nothing new.
+  const [sendKey, setSendKey] = useState(() => `phoned:${crypto.randomUUID()}`);
+
+  useEffect(() => {
+    if (pupil || q.trim().length < 2) {
+      setFound([]);
+      return undefined;
+    }
+    let live = true;
+    const timer = setTimeout(() => {
+      source
+        .pupils(q.trim())
+        .then((list) => {
+          if (live) setFound(list);
+        })
+        .catch(() => {
+          if (live) setFailure(t.failed);
+        });
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [source, q, pupil, t]);
+
+  const send = async () => {
+    if (!pupil) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      await source.markNotRiding({
+        idempotencyKey: sendKey,
+        studentId: pupil.id,
+        from,
+        to,
+        session,
+        ...(reason.trim() ? { reason: reason.trim() } : {}),
+      });
+      onDone(pupil.fullName);
+      setPupil(null);
+      setQ('');
+      setReason('');
+      setSendKey(`phoned:${crypto.randomUUID()}`);
+    } catch (error) {
+      setFailure(error instanceof TransportError && error.said ? error.said : t.failed);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 rounded-inner border border-border p-3" data-part="phoned-in">
+      <span className="text-body font-semibold">{t.phonedHeading}</span>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex min-w-[240px] flex-col gap-1">
+          <Label htmlFor="phoned-pupil">{t.phonedPupil}</Label>
+          <Input
+            id="phoned-pupil"
+            value={pupil ? pupil.fullName : q}
+            onChange={(e) => {
+              setPupil(null);
+              setQ(e.target.value);
+            }}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="phoned-from">{t.phonedFrom}</Label>
+          <DateInput id="phoned-from" value={from} onChange={setFrom} />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="phoned-to">{t.phonedTo}</Label>
+          <DateInput id="phoned-to" value={to} onChange={setTo} />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="phoned-session">{t.colSession}</Label>
+          <select
+            id="phoned-session"
+            className="h-10 rounded-control border border-input bg-card px-3 text-body"
+            value={session}
+            onChange={(e) => setSession(e.target.value as 'morning' | 'evening' | 'both')}
+          >
+            {(['both', 'morning', 'evening'] as const).map((s) => (
+              <option key={s} value={s}>
+                {t.session[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex min-w-[200px] flex-col gap-1">
+          <Label htmlFor="phoned-reason">{t.colReason}</Label>
+          <Input id="phoned-reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+        </div>
+        <Button size="sm" data-action="phoned-save" disabled={busy || !pupil || !from || !to} onClick={() => void send()}>
+          {t.phonedSave}
+        </Button>
+      </div>
+      {found.length > 0 ? (
+        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={t.phonedPupil}>
+          {found.map((p) => (
+            <li key={p.id}>
+              <Button
+                size="sm"
+                variant="secondary"
+                data-action="phoned-pick"
+                onClick={() => {
+                  setPupil({ id: p.id, fullName: p.fullName });
+                  setSendKey(`phoned:${crypto.randomUUID()}`);
+                }}
+              >
+                {p.fullName}
+                {p.className ? ` · ${p.className}` : ''}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {failure ? (
+        <p role="alert" className="m-0 text-body text-destructive" data-part="phoned-error">
+          {failure}
+        </p>
+      ) : null}
+    </div>
   );
 }

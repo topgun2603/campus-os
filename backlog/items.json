@@ -6435,6 +6435,17 @@
       "title": "The console's design checks pass again",
       "deps": [],
       "notes": "Five checks had been failing on main while screens landed without the whole suite run: a font size off the type scale on the error screen, a bare anchor on the sales pipeline, a token nobody declares on the products panel, two rail entries borrowing another section's icon, and a rail count not moved on. Each is fixed where it is, and the one anchor that has to stay, the error screen's, sits below the router and is named in the check."
+    },
+    {
+      "id": "S4-TRA-11",
+      "slice": 4,
+      "area": "TRA",
+      "days": 0.5,
+      "title": "A parent phones: the desk marks a child as not riding, and can call it off",
+      "deps": [
+        "S4-TRA-07"
+      ],
+      "notes": "Found building S4-TRA-07, which gave the mark to the parent's app alone: a parent with no signal or no app rings the school. The same mark by the same rules, on transport W at a grant reaching the campus whole, so a crew member's own_route grant marks nothing. The trail says who took the call, and the parent sees it in the app. The owner was asleep and had said not to ask."
     }
   ]
 }
