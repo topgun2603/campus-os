@@ -101,18 +101,6 @@ function Bust({ x, y, s = 1, flip = false, skin = 'skin-1', hair = 'short', top 
 
 /* ------------------------------------------------------------ furniture */
 
-function Fan({ x, y, drop = 22, spin = true }: { x: number; y: number; drop?: number; spin?: boolean }) {
-  return (
-    <g>
-      <rect x={x - 1.2} y={y} width="2.4" height={drop} fill={v('steel-dark')} />
-      <ellipse cx={x} cy={y + drop + 2} rx="6" ry="3.2" fill={v('steel-dark')} />
-      <motion.g style={{ transformBox: 'fill-box', transformOrigin: 'center' }} animate={spin ? { scaleX: [1, 0.88, 1] } : undefined} transition={{ duration: 4, ease: 'easeInOut', repeat: Infinity }}>
-        <path d={`M${x - 34} ${y + drop + 1}Q${x} ${y + drop - 1} ${x + 34} ${y + drop + 1}L${x + 34} ${y + drop + 5}Q${x} ${y + drop + 8} ${x - 34} ${y + drop + 5}Z`} fill={v('steel')} stroke={v('steel-dark')} strokeWidth=".6" />
-      </motion.g>
-    </g>
-  );
-}
-
 function Tube({ x, y, w = 62 }: { x: number; y: number; w?: number }) {
   return (
     <g>
@@ -237,7 +225,6 @@ export function OfficeRoom() {
       <text x={431} y={587} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="white" style={{ fontFamily: 'var(--font-sans)' }}>ADMISSIONS</text>
       <text x={431} y={609} textAnchor="middle" fontSize="16" fontWeight="800" fill={v('terra')} style={{ fontFamily: 'var(--font-display)' }}>OPEN</text>
       <path d="M408 622h46M408 632h46M408 642h30" stroke={v('hair')} strokeOpacity=".4" strokeWidth="2" />
-      <Fan x={268} y={544} spin={false} />
       <Almirah x={226} y={764} w={38} h={92} />
       {/* The clerk, behind the counter. */}
       <Bust x={316} y={722} skin="skin-3" hair="bun" top="sari-3" />
@@ -272,7 +259,6 @@ export function AccountsRoom() {
         <rect key={i} x={522 + i * 12} y={606} width="10" height="22" rx="1" fill={i % 2 ? v('steel-dark') : v('safe')} />
       ))}
       <Calendar x={628} y={570} />
-      <Fan x={688} y={544} />
       {/* The green safe. */}
       <rect x={696} y={666} width="46" height="72" rx="3" fill={v('safe')} />
       <rect x={700} y={670} width="38" height="60" rx="2" fill="none" stroke="white" strokeOpacity=".36" />
@@ -335,8 +321,6 @@ export function ClassroomRoom({ online = false }: { online?: boolean }) {
       <rect x={282} y={390} width="8" height="3" fill="white" />
       <Win x={466} y={312} w={50} h={66} />
       <Win x={538} y={312} w={50} h={66} />
-      <Fan x={330} y={276} spin />
-      <Fan x={500} y={276} drop={20} />
       {/* The teacher, with the phone that has no signal. */}
       <Stand x={252} y={496} skin="skin-3" hair="bun" sari="sari-1" arm="phone" />
       <g>
@@ -388,7 +372,6 @@ export function StaffRoom() {
       <rect x={1020} y={592} width="10" height="9" fill="white" />
       <rect x={1046} y={606} width="10" height="9" fill={v('sun')} />
       <WallClock x={960} y={598} r={13} />
-      <Fan x={1040} y={544} />
       {/* Water, tea, and the matka. */}
       <path d="M1048 694c-11 0-16 10-16 20 0 13 7 20 16 20s16-7 16-20c0-10-5-20-16-20Z" fill={v('terra')} />
       <rect x={1042} y={689} width="12" height="5" rx="1" fill={v('terra-dark')} />
@@ -426,7 +409,6 @@ export function ExamRoom() {
       <text x={744} y={354} textAnchor="middle" fontSize="12" fill="white" opacity=".85" style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>Time: 1 hr 30 min. No talking.</text>
       <WallClock x={880} y={332} r={22} />
       <Win x={926} y={310} w={48} h={58} />
-      <Fan x={905} y={276} />
       <Tube x={672} y={282} w={48} />
       {desks.map(([x, y], i) => (
         <g key={i}>
@@ -464,7 +446,6 @@ export function PrincipalRoom() {
       {[[1160, 357], [1186, 357], [1212, 357], [1168, 395], [1200, 395], [1158, 432], [1196, 432]].map(([x, y], i) => (
         <path key={i} transform={`translate(${x} ${y})`} d="M-7 -22h14c0 8-3 12-5.5 13v5h3v4h-9v-4h3v-5C-4 -10 -7 -14 -7 -22Z" fill={i % 3 === 0 ? v('sun') : v('brass')} />
       ))}
-      <Fan x={1265} y={276} drop={18} />
       {/* The desk, and who sits at it. */}
       <Bust x={1190} y={460} s={1.12} skin="skin-3" hair="grey" top="sari-2" />
       <rect x={1098} y={456} width="196" height="9" rx="1.5" fill={v('wood-dark')} />
