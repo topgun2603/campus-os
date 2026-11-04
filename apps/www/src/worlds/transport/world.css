@@ -1,0 +1,67 @@
+/* transport: this world's own utilities. Colours come from tokens. */
+
+/* The 7:10 route's dawn: shades mixed from the brand's own band and orange. */
+@utility t-palette {
+  --n0: color-mix(in oklab, var(--hero-from) 56%, black);
+  --n1: color-mix(in oklab, var(--hero-from) 76%, black);
+  --n2: var(--hero-from);
+  --n3: color-mix(in oklab, var(--hero-to) 76%, var(--hero-from));
+  --lane: color-mix(in oklab, var(--hero-to) 62%, var(--hero-from));
+  --road: color-mix(in oklab, var(--hero-to) 56%, var(--n0));
+  --asphalt: color-mix(in oklab, var(--hero-from) 40%, black);
+  --cream: color-mix(in oklab, var(--highlight) 62%, white);
+  --stone: color-mix(in oklab, var(--highlight) 84%, var(--hero-to));
+  --water: var(--cover2-from);
+  --water-light: color-mix(in oklab, var(--cover2-from) 62%, white);
+  --leaf: color-mix(in oklab, var(--cover5-to) 74%, var(--hero-from));
+  --leaf-light: color-mix(in oklab, var(--cover5-from) 88%, white 4%);
+  --brick: var(--cover1-from);
+  --rose: var(--cover4-from);
+}
+
+/* The centre line of the road, painted. */
+@utility road-paint {
+  background-image: repeating-linear-gradient(to bottom, var(--cream) 0 16px, transparent 16px 42px);
+}
+
+/* A works barrier: only ever a fill. */
+@utility hazard {
+  background-image: repeating-linear-gradient(-45deg, var(--cta) 0 26px, var(--asphalt) 26px 52px);
+}
+
+/* An Indian information sign: blue, with the white keyline inside its edge. */
+@utility road-sign {
+  background: var(--cover0-from);
+  color: white;
+  box-shadow:
+    inset 0 0 0 3px var(--cover0-from),
+    inset 0 0 0 5px white;
+}
+
+/* Road signs are set tight and heavy, at the font's largest optical size. */
+@utility sign-type {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-optical-sizing: none;
+  font-variation-settings: 'opsz' 96;
+  letter-spacing: -0.024em;
+  word-spacing: 0.03em;
+  line-height: 0.94;
+}
+
+/* The same voice at reading sizes, where the largest optical size would clot. */
+@utility sign-small {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-optical-sizing: none;
+  font-variation-settings: 'opsz' 28;
+  letter-spacing: -0.012em;
+  line-height: 1.04;
+}
+
+/* A ticket torn off the roll: both edges bitten. */
+@utility ticket-tear {
+  mask:
+    radial-gradient(circle 7px at 10px 0, transparent 97%, black) top / 20px 51% repeat-x,
+    radial-gradient(circle 7px at 10px 100%, transparent 97%, black) bottom / 20px 51% repeat-x;
+}

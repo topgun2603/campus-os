@@ -1,0 +1,230 @@
+/*
+ * The marketing site: Tailwind CSS and shadcn/ui on the design tokens
+ * (ADR-0023). One site, five worlds: `data-world` on a page's root repaints
+ * the same names from that product's own brand in packages/tokens, so the
+ * ERP, Learn, Transport, Vendor and Careers each look like themselves.
+ *
+ * LIGHT, ALWAYS. <html data-theme="light"> keeps tokens.css's own
+ * prefers-color-scheme blocks off. A dark band is a section's choice, not a
+ * theme.
+ *
+ * Motion is Framer Motion's job (src/ui/motion.tsx). CSS here only fades
+ * colours; nothing moves through a CSS transition.
+ */
+@import 'tailwindcss';
+@import '@ai-school/tokens/tokens.css';
+
+/* A world's own utilities, one file each, so its builder touches nothing shared. */
+@import '../src/worlds/home/world.css';
+@import '../src/worlds/erp/world.css';
+@import '../src/worlds/learn/world.css';
+@import '../src/worlds/transport/world.css';
+@import '../src/worlds/vendor/world.css';
+@import '../src/worlds/careers/world.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* The ERP has no brand of its own: it is the product's ink, chalk and lime. */
+:root,
+[data-world='home'],
+[data-world='erp'] {
+  --background: var(--ais-color-surface-paper);
+  --foreground: var(--ais-color-surface-ink);
+  --card: var(--ais-color-surface-card);
+  --primary: var(--ais-color-surface-ink);
+  --deep: color-mix(in oklab, var(--ais-color-surface-ink) 72%, black);
+  --ink: color-mix(in oklab, var(--ais-color-surface-ink) 62%, black);
+  --hero-from: color-mix(in oklab, var(--ais-color-surface-ink) 62%, black);
+  --hero-to: var(--ais-color-surface-ink);
+  --cta: var(--ais-color-accent-lime);
+  --cta-foreground: color-mix(in oklab, var(--ais-color-surface-ink) 62%, black);
+  --mint: color-mix(in oklab, var(--ais-color-surface-ink) 8%, white);
+  --mint-ink: var(--ais-color-surface-ink);
+  --highlight: color-mix(in oklab, var(--ais-color-accent-lime) 45%, white);
+  --highlight-ink: var(--ais-color-surface-ink);
+  color-scheme: light;
+}
+
+[data-world='learn'] {
+  --background: var(--ais-brand-learn-paper);
+  --foreground: var(--ais-brand-learn-ink);
+  --card: var(--ais-brand-learn-card);
+  --primary: var(--ais-brand-learn-base);
+  --deep: var(--ais-brand-learn-deep);
+  --ink: var(--ais-brand-learn-ink);
+  --hero-from: var(--ais-brand-learn-look-hero-from);
+  --hero-to: var(--ais-brand-learn-look-hero-to);
+  --cta: var(--ais-brand-learn-look-cta);
+  --cta-foreground: var(--ais-brand-learn-look-on-cta);
+  --mint: var(--ais-brand-learn-look-mint);
+  --mint-ink: var(--ais-brand-learn-look-mint-ink);
+  --highlight: var(--ais-brand-learn-look-highlight);
+  --highlight-ink: var(--ais-brand-learn-look-highlight-ink);
+  --cover0-from: var(--ais-brand-learn-look-cover0-from);
+  --cover0-to: var(--ais-brand-learn-look-cover0-to);
+  --cover1-from: var(--ais-brand-learn-look-cover1-from);
+  --cover1-to: var(--ais-brand-learn-look-cover1-to);
+  --cover2-from: var(--ais-brand-learn-look-cover2-from);
+  --cover2-to: var(--ais-brand-learn-look-cover2-to);
+  --cover3-from: var(--ais-brand-learn-look-cover3-from);
+  --cover3-to: var(--ais-brand-learn-look-cover3-to);
+  --cover4-from: var(--ais-brand-learn-look-cover4-from);
+  --cover4-to: var(--ais-brand-learn-look-cover4-to);
+  --cover5-from: var(--ais-brand-learn-look-cover5-from);
+  --cover5-to: var(--ais-brand-learn-look-cover5-to);
+}
+
+[data-world='transport'] {
+  --background: var(--ais-brand-transport-paper);
+  --foreground: var(--ais-brand-transport-ink);
+  --card: var(--ais-brand-transport-card);
+  --primary: var(--ais-brand-transport-base);
+  --deep: var(--ais-brand-transport-deep);
+  --ink: var(--ais-brand-transport-ink);
+  --hero-from: var(--ais-brand-transport-look-hero-from);
+  --hero-to: var(--ais-brand-transport-look-hero-to);
+  --cta: var(--ais-brand-transport-look-cta);
+  --cta-foreground: var(--ais-brand-transport-look-on-cta);
+  --mint: var(--ais-brand-transport-look-mint);
+  --mint-ink: var(--ais-brand-transport-look-mint-ink);
+  --highlight: var(--ais-brand-transport-look-highlight);
+  --highlight-ink: var(--ais-brand-transport-look-highlight-ink);
+  --cover0-from: var(--ais-brand-transport-look-cover0-from);
+  --cover0-to: var(--ais-brand-transport-look-cover0-to);
+  --cover1-from: var(--ais-brand-transport-look-cover1-from);
+  --cover1-to: var(--ais-brand-transport-look-cover1-to);
+  --cover2-from: var(--ais-brand-transport-look-cover2-from);
+  --cover2-to: var(--ais-brand-transport-look-cover2-to);
+  --cover3-from: var(--ais-brand-transport-look-cover3-from);
+  --cover3-to: var(--ais-brand-transport-look-cover3-to);
+  --cover4-from: var(--ais-brand-transport-look-cover4-from);
+  --cover4-to: var(--ais-brand-transport-look-cover4-to);
+  --cover5-from: var(--ais-brand-transport-look-cover5-from);
+  --cover5-to: var(--ais-brand-transport-look-cover5-to);
+}
+
+[data-world='vendor'] {
+  --background: var(--ais-brand-vendor-paper);
+  --foreground: var(--ais-brand-vendor-ink);
+  --card: var(--ais-brand-vendor-card);
+  --primary: var(--ais-brand-vendor-base);
+  --deep: var(--ais-brand-vendor-deep);
+  --ink: var(--ais-brand-vendor-ink);
+  --hero-from: var(--ais-brand-vendor-look-hero-from);
+  --hero-to: var(--ais-brand-vendor-look-hero-to);
+  --cta: var(--ais-brand-vendor-look-cta);
+  --cta-foreground: var(--ais-brand-vendor-look-on-cta);
+  --mint: var(--ais-brand-vendor-look-mint);
+  --mint-ink: var(--ais-brand-vendor-look-mint-ink);
+  --highlight: var(--ais-brand-vendor-look-highlight);
+  --highlight-ink: var(--ais-brand-vendor-look-highlight-ink);
+  --cover0-from: var(--ais-brand-vendor-look-cover0-from);
+  --cover0-to: var(--ais-brand-vendor-look-cover0-to);
+  --cover1-from: var(--ais-brand-vendor-look-cover1-from);
+  --cover1-to: var(--ais-brand-vendor-look-cover1-to);
+  --cover2-from: var(--ais-brand-vendor-look-cover2-from);
+  --cover2-to: var(--ais-brand-vendor-look-cover2-to);
+  --cover3-from: var(--ais-brand-vendor-look-cover3-from);
+  --cover3-to: var(--ais-brand-vendor-look-cover3-to);
+  --cover4-from: var(--ais-brand-vendor-look-cover4-from);
+  --cover4-to: var(--ais-brand-vendor-look-cover4-to);
+  --cover5-from: var(--ais-brand-vendor-look-cover5-from);
+  --cover5-to: var(--ais-brand-vendor-look-cover5-to);
+}
+
+[data-world='careers'] {
+  --background: var(--ais-brand-careers-paper);
+  --foreground: var(--ais-brand-careers-ink);
+  --card: var(--ais-brand-careers-card);
+  --primary: var(--ais-brand-careers-base);
+  --deep: var(--ais-brand-careers-deep);
+  --ink: var(--ais-brand-careers-ink);
+  --hero-from: var(--ais-brand-careers-look-hero-from);
+  --hero-to: var(--ais-brand-careers-look-hero-to);
+  --cta: var(--ais-brand-careers-look-cta);
+  --cta-foreground: var(--ais-brand-careers-look-on-cta);
+  --mint: var(--ais-brand-careers-look-mint);
+  --mint-ink: var(--ais-brand-careers-look-mint-ink);
+  --highlight: var(--ais-brand-careers-look-highlight);
+  --highlight-ink: var(--ais-brand-careers-look-highlight-ink);
+  --cover0-from: var(--ais-brand-careers-look-cover0-from);
+  --cover0-to: var(--ais-brand-careers-look-cover0-to);
+  --cover1-from: var(--ais-brand-careers-look-cover1-from);
+  --cover1-to: var(--ais-brand-careers-look-cover1-to);
+  --cover2-from: var(--ais-brand-careers-look-cover2-from);
+  --cover2-to: var(--ais-brand-careers-look-cover2-to);
+  --cover3-from: var(--ais-brand-careers-look-cover3-from);
+  --cover3-to: var(--ais-brand-careers-look-cover3-to);
+  --cover4-from: var(--ais-brand-careers-look-cover4-from);
+  --cover4-to: var(--ais-brand-careers-look-cover4-to);
+  --cover5-from: var(--ais-brand-careers-look-cover5-from);
+  --cover5-to: var(--ais-brand-careers-look-cover5-to);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-deep: var(--deep);
+  --color-ink: var(--ink);
+  --color-hero-from: var(--hero-from);
+  --color-hero-to: var(--hero-to);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-mint: var(--mint);
+  --color-mint-ink: var(--mint-ink);
+  --color-highlight: var(--highlight);
+  --color-highlight-ink: var(--highlight-ink);
+  --color-ring: var(--primary);
+
+  --font-sans: 'Hanken Grotesk', var(--ais-font-sans);
+  --font-display: 'Bricolage Grotesque', 'Hanken Grotesk', var(--ais-font-sans);
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* The page column: one width and one gutter for every section. */
+@utility page-wrap {
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* Film grain over a colour field, so a big gradient never looks like a slide. */
+@utility grain {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.22;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+/* `clip`, not `hidden`: a sticky scene needs a page that does not become a scroll container. */
+main {
+  overflow-x: clip;
+}

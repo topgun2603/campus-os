@@ -6224,6 +6224,18 @@
         "S4-MKT-08"
       ],
       "notes": "META-92. The owner connects local shops as sellers. apps/vendor: choosing a kind of shop at sign-up, a pin on a map, opening hours, switching services, adding existing catalogue products with its own price and stock, the print rate card and job queue, and a counter screen where the shop enters the buyer's code to hand over and records cash received. Simple enough for a shop owner on a phone: 360px first. Five states, screenshots."
+    },
+    {
+      "id": "S4-PUB-34",
+      "slice": 4,
+      "area": "PUB",
+      "days": 3,
+      "title": "The marketing site: apps/www on its own host, a home page and one page each for the ERP, Learn, Transport, Vendor and Careers",
+      "deps": [
+        "S4-PUB-27",
+        "S4-PUB-29"
+      ],
+      "notes": "Owner, 2026-11-04: 'create a landing marketing page for the ERP, LEARN, TRANSPORT, VENDOR AND CAREERS with absolute stunning design'. A new Next.js app (port 3600, WWW_ORIGIN) on Tailwind, Framer Motion and packages/tokens, light always (ADR-0023). data-world repaints one set of names from each product's brand. Home is one school day under a changing sky; ERP is a school with its front wall off, each room a module (the owner rejected a first dark navy and lime cut, 'redesign the ERP alone'); Learn a mango tree of questions; Transport the 7:10 route on a drawn town map (the owner asked for more room, so the map leads and one column sits beside it); Vendor follows a rupee through escrow; Careers a dark stage and a filterable board of sample listings. Every claim was checked against the registry: unbuilt work is marked Coming or left out, and the page holds no prices (DEC-10), customer numbers, logos or testimonials. Open: SALES_EMAIL is the owner's to give, and until it is set Talk to us opens the console. WWW_NAME defaults to Campus OS."
     }
   ]
 }

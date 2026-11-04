@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    // src imports its siblings as ./x.ts, which both Turbopack and Node can
+    // follow; the test build rewrites them to .js (rewriteRelativeImportExtensions).
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "incremental": true,
+    // Scenes pass `style={reduce ? undefined : {...}}` to Framer Motion, whose
+    // types refuse an explicit undefined under this flag. No data crosses here.
+    "exactOptionalPropertyTypes": false,
+    "plugins": [{ "name": "next" }],
+    "types": ["node"]
+  },
+  "include": ["app/**/*", "src/**/*", "next-env.d.ts", ".next/types/**/*.ts"],
+  "exclude": ["node_modules", ".next", "dist-test"]
+}

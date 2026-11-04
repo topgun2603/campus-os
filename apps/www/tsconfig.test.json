@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // `node --test` like the rest of the repository. The pages are looked at in a
+    // browser; what a test can decide is the configuration below.
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
+    "outDir": "./dist-test",
+    "module": "NodeNext",
+    "moduleResolution": "nodenext",
+    "jsx": "react-jsx",
+    "incremental": false,
+    "plugins": [],
+    "types": ["node"]
+  },
+  "include": ["src/site.ts", "src/products.ts"],
+  "exclude": ["node_modules", ".next"]
+}

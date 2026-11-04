@@ -1,0 +1,24 @@
+/* learn: this world's own utilities. Colours come from tokens. */
+
+/* Bricolage at its tightest and tallest, for the words that carry the page. */
+@utility learn-big {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: 'opsz' 96;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+}
+
+/* A soft, wide shadow tinted with the hero green, the brand's own depth. */
+@utility learn-lift {
+  box-shadow:
+    0 2px 0 color-mix(in oklab, var(--ink) 14%, transparent),
+    0 28px 60px -24px color-mix(in oklab, var(--ink) 55%, transparent);
+}
+
+@utility learn-noscrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

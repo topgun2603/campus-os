@@ -1,0 +1,37 @@
+/* careers: this world's own utilities. Colours come from tokens. */
+
+/* The theatre with the lights off: the brand's midnight, taken nearly to black. */
+@utility careers-night {
+  background-color: color-mix(in oklab, var(--hero-from) 58%, black);
+  color: white;
+}
+
+/* The house lights: ivory, warmed by the ember. */
+@utility careers-ivory {
+  background-color: color-mix(in oklab, var(--highlight) 22%, white);
+  color: var(--ink);
+}
+
+/* Chalk on a dark wall. */
+@utility careers-chalk {
+  font-family: var(--font-serif);
+  font-style: italic;
+  letter-spacing: 0.005em;
+  filter: url(#careers-chalk);
+}
+
+/* The light's cone, narrow at the rig and wide on the floor. */
+@utility careers-beam {
+  clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--cta) 12%, white 26%), color-mix(in oklab, var(--cta) 8%, transparent) 88%, transparent);
+  filter: blur(12px);
+}
+
+/* A select wearing the sentence it sits in. */
+@utility careers-pick {
+  &:has(select:focus-visible) {
+    outline: 3px solid var(--highlight-ink);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+}

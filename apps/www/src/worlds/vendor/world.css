@@ -1,0 +1,75 @@
+/* vendor: this world's own utilities. Colours come from tokens. */
+
+/* A night sky of engraved banknote lines, the colour of the brand's own violet. */
+@utility vendor-night {
+  background-color: var(--hero-from);
+  background-image: radial-gradient(80% 62% at 85% 0%, color-mix(in oklab, var(--hero-to) 72%, transparent), transparent 72%);
+}
+
+/* The same night, on the faint squares of an accounts pad. */
+@utility vendor-graph {
+  background-color: var(--hero-from);
+  background-image:
+    linear-gradient(color-mix(in oklab, white 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, white 5%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Invoice stock: a warm off-white, mixed from the brand's own ochre. */
+@utility vendor-paper {
+  background-color: color-mix(in oklab, var(--cover5-from) 7%, white);
+  color: var(--ink);
+}
+
+@utility vendor-kraft {
+  background-color: color-mix(in oklab, var(--cover5-from) 24%, white);
+  color: var(--ink);
+}
+
+/* Faint ledger rules with a margin line, as in a shop's account book. */
+@utility vendor-ledger {
+  background-color: color-mix(in oklab, var(--cover5-from) 7%, white);
+  background-image:
+    linear-gradient(to right, transparent calc(var(--margin, 3.5rem) - 1px), color-mix(in oklab, var(--cover1-from) 42%, transparent) calc(var(--margin, 3.5rem) - 1px), color-mix(in oklab, var(--cover1-from) 42%, transparent) var(--margin, 3.5rem), transparent var(--margin, 3.5rem)),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 31px, color-mix(in oklab, var(--primary) 13%, transparent) 31px, color-mix(in oklab, var(--primary) 13%, transparent) 32px);
+}
+
+/* The torn perforated edge of a till receipt, top and bottom. */
+@utility vendor-perf {
+  --r: 6px;
+  -webkit-mask:
+    radial-gradient(circle var(--r) at 50% 0, transparent 97%, black) 0 0 / calc(var(--r) * 3) 51% repeat-x,
+    radial-gradient(circle var(--r) at 50% 100%, transparent 97%, black) 0 100% / calc(var(--r) * 3) 51% repeat-x;
+  mask:
+    radial-gradient(circle var(--r) at 50% 0, transparent 97%, black) 0 0 / calc(var(--r) * 3) 51% repeat-x,
+    radial-gradient(circle var(--r) at 50% 100%, transparent 97%, black) 0 100% / calc(var(--r) * 3) 51% repeat-x;
+}
+
+/* Rubber stamp: ink that did not quite take everywhere. */
+@utility vendor-ink {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.4 2.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.4 2.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+}
+
+/* A printed barcode for a carton label. */
+@utility vendor-barcode {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--ink) 0 2px,
+    transparent 2px 4px,
+    var(--ink) 4px 5px,
+    transparent 5px 9px,
+    var(--ink) 9px 12px,
+    transparent 12px 14px,
+    var(--ink) 14px 15px,
+    transparent 15px 18px
+  );
+}
+
+/* The redaction bar over what a seller is never shown. */
+@utility vendor-redact {
+  background-color: var(--ink);
+  border-radius: 1px;
+  color: transparent;
+  user-select: none;
+}

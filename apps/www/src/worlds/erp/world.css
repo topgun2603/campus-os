@@ -1,0 +1,70 @@
+/* erp: this world's own utilities. Colours come from tokens. */
+
+/*
+ * The school, cut open. Every illustration colour is a variable here, mixed
+ * from the tokens: limewash, ochre, terracotta, red oxide floors, green boards,
+ * steel almirahs and a neem tree.
+ */
+[data-world='erp'] {
+  --sch-sun: var(--ais-brand-learn-look-cta);
+  --sch-sky-top: color-mix(in oklab, var(--ais-module-operations-ink) 38%, white);
+  --sch-sky: color-mix(in oklab, var(--ais-module-operations-bg) 72%, white);
+  --sch-sky-low: color-mix(in oklab, var(--sch-sun) 18%, white);
+  --sch-paper: color-mix(in oklab, var(--ais-module-finance-bg) 26%, white);
+  --sch-card: color-mix(in oklab, var(--ais-module-finance-bg) 10%, white);
+
+  --sch-wall: color-mix(in oklab, var(--ais-module-finance-bg) 46%, white);
+  --sch-wall-warm: color-mix(in oklab, var(--sch-sun) 30%, var(--ais-module-finance-bg));
+  --sch-wall-sky: color-mix(in oklab, var(--ais-module-operations-bg) 72%, white);
+  --sch-wall-mint: color-mix(in oklab, var(--ais-module-exams-bg) 76%, white);
+  --sch-wall-rose: color-mix(in oklab, var(--ais-module-finance-bg) 82%, var(--ais-color-semantic-danger) 6%);
+  --sch-dado: color-mix(in oklab, var(--ais-module-operations-ink) 36%, var(--ais-module-exams-ink) 12%);
+  --sch-ochre: color-mix(in oklab, var(--sch-sun) 62%, var(--ais-module-finance-ink));
+  --sch-terra: color-mix(in oklab, var(--ais-module-finance-ink) 76%, var(--ais-color-semantic-danger));
+  --sch-terra-dark: color-mix(in oklab, var(--sch-terra) 68%, black);
+  --sch-oxide: color-mix(in oklab, var(--ais-color-semantic-danger) 52%, var(--ais-module-finance-ink));
+  --sch-oxide-dark: color-mix(in oklab, var(--sch-oxide) 78%, black);
+  --sch-cut: color-mix(in oklab, var(--sch-sun) 22%, white);
+  --sch-board: color-mix(in oklab, var(--ais-brand-learn-deep) 88%, var(--ais-color-surface-ink));
+  --sch-wood: color-mix(in oklab, var(--ais-module-finance-ink) 72%, var(--sch-sun));
+  --sch-wood-dark: color-mix(in oklab, var(--ais-module-finance-ink) 72%, black);
+  --sch-steel: color-mix(in oklab, var(--ais-module-operations-ink) 26%, white);
+  --sch-steel-dark: color-mix(in oklab, var(--ais-module-operations-ink) 58%, var(--ais-color-text-faint));
+  --sch-safe: color-mix(in oklab, var(--ais-brand-learn-base) 62%, var(--ais-color-text-faint));
+  --sch-neem: var(--ais-brand-learn-look-hero-to);
+  --sch-neem-dark: var(--ais-brand-learn-base);
+  --sch-neem-light: color-mix(in oklab, var(--ais-brand-learn-look-hero-to) 62%, var(--ais-color-accent-lime));
+  --sch-earth: color-mix(in oklab, var(--sch-ochre) 46%, var(--ais-module-finance-bg));
+  --sch-earth-dark: color-mix(in oklab, var(--sch-ochre) 74%, var(--ais-module-finance-ink));
+  --sch-skin-1: color-mix(in oklab, var(--ais-module-finance-ink) 66%, var(--ais-module-finance-bg));
+  --sch-skin-2: color-mix(in oklab, var(--ais-module-finance-ink) 80%, black);
+  --sch-skin-3: color-mix(in oklab, var(--ais-module-finance-ink) 44%, var(--ais-module-finance-bg));
+  --sch-hair: color-mix(in oklab, var(--ais-color-text-primary) 92%, var(--ais-module-finance-ink));
+  --sch-grey: color-mix(in oklab, var(--ais-color-text-faint) 40%, white);
+  --sch-shirt: color-mix(in oklab, var(--ais-module-operations-ink) 22%, white);
+  --sch-navy: var(--ais-color-surface-ink);
+  --sch-sari-1: color-mix(in oklab, var(--ais-color-semantic-danger) 78%, var(--sch-sun) 22%);
+  --sch-sari-2: color-mix(in oklab, var(--ais-module-academics-ink) 70%, var(--ais-color-semantic-danger));
+  --sch-sari-3: color-mix(in oklab, var(--ais-brand-learn-look-hero-to) 80%, var(--sch-sun));
+  --sch-saffron: var(--ais-brand-transport-look-cta);
+  --sch-flag-green: var(--ais-color-semantic-success);
+  --sch-flag-navy: color-mix(in oklab, var(--ais-color-surface-ink) 72%, black);
+  --sch-brass: color-mix(in oklab, var(--sch-sun) 72%, var(--ais-module-finance-ink));
+  --sch-rule-red: color-mix(in oklab, var(--ais-color-semantic-danger) 72%, white);
+}
+
+/* A ruled page in the school's register book. */
+@utility erp-ruled {
+  --rule: 44px;
+  background-color: color-mix(in oklab, var(--sch-sun) 7%, white);
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 calc(var(--rule) - 1px),
+    color-mix(in oklab, var(--ais-color-surface-ink) 15%, transparent) calc(var(--rule) - 1px) var(--rule)
+  );
+}
+
+/* The red double margin. */
+@utility erp-margin {
+  border-right: 3px double var(--sch-rule-red);
+}
