@@ -10036,6 +10036,258 @@ abstract class AppLocalizations {
   /// **'The school has not shared this child’s bus with this account.'**
   String get busNoPermission;
 
+  /// No description provided for @busRequestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the bus'**
+  String get busRequestsTitle;
+
+  /// No description provided for @busRequestsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Not riding needs nobody’s say-so. A new stop goes to the transport desk.'**
+  String get busRequestsLead;
+
+  /// No description provided for @busNotRidingAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Not riding'**
+  String get busNotRidingAction;
+
+  /// No description provided for @busChangeStopAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Change stop'**
+  String get busChangeStopAction;
+
+  /// No description provided for @busOffMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not riding this morning'**
+  String busOffMorning(String name);
+
+  /// No description provided for @busOffEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not riding this evening'**
+  String busOffEvening(String name);
+
+  /// No description provided for @busOffToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not riding today'**
+  String busOffToday(String name);
+
+  /// No description provided for @busSessionMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get busSessionMorning;
+
+  /// No description provided for @busSessionEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get busSessionEvening;
+
+  /// No description provided for @busSessionBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning and evening'**
+  String get busSessionBoth;
+
+  /// No description provided for @busRidingAfterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Riding after all'**
+  String get busRidingAfterAll;
+
+  /// No description provided for @busNotRidingSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will not ride'**
+  String busNotRidingSheetTitle(String name);
+
+  /// No description provided for @busWhichDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Which days'**
+  String get busWhichDays;
+
+  /// No description provided for @busDayToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get busDayToday;
+
+  /// No description provided for @busDayTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get busDayTomorrow;
+
+  /// No description provided for @busDayChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get busDayChoose;
+
+  /// No description provided for @busWhichTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Which trips'**
+  String get busWhichTrips;
+
+  /// No description provided for @busReasonOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get busReasonOptional;
+
+  /// No description provided for @busTellBus.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the bus'**
+  String get busTellBus;
+
+  /// No description provided for @busStopSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A new stop for {name}'**
+  String busStopSheetTitle(String name);
+
+  /// No description provided for @busStopRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get busStopRoute;
+
+  /// No description provided for @busStopStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get busStopStop;
+
+  /// No description provided for @busStopFromDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From a date'**
+  String get busStopFromDate;
+
+  /// No description provided for @busStopSomeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'On certain days'**
+  String get busStopSomeDays;
+
+  /// No description provided for @busStopFirstDay.
+  ///
+  /// In en, this message translates to:
+  /// **'First day: {date}'**
+  String busStopFirstDay(String date);
+
+  /// No description provided for @busStopSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to the transport desk'**
+  String get busStopSend;
+
+  /// No description provided for @busStopTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{stop}, route {code}'**
+  String busStopTo(String stop, String code);
+
+  /// No description provided for @busStopFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String busStopFrom(String date);
+
+  /// No description provided for @busStopEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {days}, from {date}'**
+  String busStopEvery(String days, String date);
+
+  /// No description provided for @busStopWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get busStopWaiting;
+
+  /// No description provided for @busStopApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get busStopApproved;
+
+  /// No description provided for @busStopDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get busStopDeclined;
+
+  /// No description provided for @busStopWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken back'**
+  String get busStopWithdrawn;
+
+  /// No description provided for @busStopEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get busStopEnded;
+
+  /// No description provided for @busStopTakeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back'**
+  String get busStopTakeBack;
+
+  /// No description provided for @busStopEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop this'**
+  String get busStopEnd;
+
+  /// No description provided for @busRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not go through. Check your connection and try again.'**
+  String get busRequestFailed;
+
+  /// No description provided for @crewNotRidingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Not riding this morning'**
+  String get crewNotRidingMorning;
+
+  /// No description provided for @crewNotRidingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Not riding this evening'**
+  String get crewNotRidingEvening;
+
+  /// No description provided for @crewNotRidingToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Not riding today'**
+  String get crewNotRidingToday;
+
+  /// No description provided for @notifEventStopChangeDecided.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus stop changes'**
+  String get notifEventStopChangeDecided;
+
+  /// No description provided for @pushBannerStopChangeDecided.
+  ///
+  /// In en, this message translates to:
+  /// **'The school decided your stop change'**
+  String get pushBannerStopChangeDecided;
+
   /// No description provided for @busPickupTime.
   ///
   /// In en, this message translates to:

@@ -137,6 +137,27 @@ const CREW = [
 ];
 
 /** A source that remembers what it was asked, and answers from a script. */
+const ASKED = {
+  id: 'sc-1',
+  studentId: 'pu-1',
+  studentName: 'Ishita Sharma',
+  fromRouteCode: 'R-7',
+  fromStopName: 'Anna Nagar',
+  toRouteId: 'ro-9',
+  toRouteCode: 'R-9',
+  toStopId: 'st-9',
+  toStopName: 'Guindy Estate',
+  kind: 'from_date',
+  effectiveFrom: '2026-11-07',
+  weekdays: null,
+  reason: 'We are moving house',
+  status: 'pending',
+  decisionReason: null,
+  requestedBy: 'Asha Sharma',
+  requestedAt: '2026-11-04T09:00:00.000Z',
+  seatsLeft: 4,
+};
+
 function fakeSource(over = {}) {
   const calls = { overview: 0, manifest: [], addRoute: [], updateRoute: [], addStop: [], addVehicle: [], addCrew: [], crew: [], staff: [], pupils: [], assign: [], unassign: [] };
   const fail = (key) => {
@@ -147,6 +168,29 @@ function fakeSource(over = {}) {
   calls.setItems = [];
   return {
     calls,
+    async stopChanges(filter) {
+      calls.stopChanges = [...(calls.stopChanges ?? []), filter];
+      fail('stopChanges');
+      return over.stopChanges ?? { items: [], total: 0, page: 1, pageSize: 25, pending: 0 };
+    },
+    async notRiding(filter) {
+      calls.notRiding = [...(calls.notRiding ?? []), filter];
+      fail('notRiding');
+      return over.notRidingList ?? { items: [], total: 0, page: 1, pageSize: 10 };
+    },
+    async approveStopChange(id) {
+      calls.approved = [...(calls.approved ?? []), id];
+      fail('approveStopChange');
+      return { ...ASKED, id, status: 'approved' };
+    },
+    async rejectStopChange(id, reason) {
+      calls.rejected = [...(calls.rejected ?? []), { id, reason }];
+      return { ...ASKED, id, status: 'rejected', decisionReason: reason };
+    },
+    async endStopChange(id) {
+      calls.ended = [...(calls.ended ?? []), id];
+      return { ...ASKED, id, status: 'ended' };
+    },
     async preTripChecks(query) {
       calls.preTrip.push(query);
       fail('preTripChecks');
@@ -857,4 +901,87 @@ test('pre-trip: the school edits its own list, starting from the preset', async 
     { key: 'seat_belts', label: 'Seat belts' },
   ]);
   await unmount();
+});
+
+test('requests: the desk sees what waits and the seats left, and approving asks the source once', async () => {
+  const source = fakeSource({
+    stopChanges: { items: [ASKED], total: 1, page: 1, pageSize: 25, pending: 1 },
+    notRidingList: {
+      items: [{ id: 'off-1', studentId: 'pu-2', studentName: 'Rohan Das', from: '2026-11-05', to: '2026-11-05', session: 'morning', reason: 'Fever', requestedBy: 'Asha', active: true, routeCode: 'R-7' }],
+      total: 1,
+      page: 1,
+      pageSize: 10,
+    },
+  });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'requests');
+  await settle();
+  assert.equal(source.calls.stopChanges[0].status, 'pending', 'the tab opens on what needs somebody');
+  assert.ok(source.calls.notRiding[0].from && source.calls.notRiding[0].to, 'always a date range');
+  const view = $('[data-view="requests"]');
+  assert.match($('[data-part="waiting"]').textContent, /1 stop change is waiting/);
+  assert.match(view.textContent, /Guindy Estate/);
+  assert.match(view.textContent, /4 seats/);
+  assert.match($('[data-part="not-riding"]').textContent, /Rohan Das/);
+  assert.match($('[data-part="not-riding"]').textContent, /Morning/);
+  await click($('[data-action="approve"]'));
+  await settle();
+  assert.deepEqual(source.calls.approved, ['sc-1']);
+  await unmount();
+});
+
+test('requests: declining needs words, and they reach the source', async () => {
+  const source = fakeSource({ stopChanges: { items: [ASKED], total: 1, page: 1, pageSize: 25, pending: 1 } });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'requests');
+  await settle();
+  await click($('[data-action="decline"]'));
+  await settle();
+  assert.equal($('[data-action="decline-confirm"]').disabled, true);
+  {
+    const area = $('#decline-reason');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(area, 'That route is full.');
+      area.dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+  }
+  await settle();
+  await click($('[data-action="decline-confirm"]'));
+  await settle();
+  assert.deepEqual(source.calls.rejected, [{ id: 'sc-1', reason: 'That route is full.' }]);
+  assert.equal($('[data-part="decline"]'), null);
+  await unmount();
+});
+
+test('requests: a refusal says the server’s words and keeps the request; empty and no-access say so; a reader decides nothing', async () => {
+  const refused = fakeSource({
+    stopChanges: { items: [ASKED], total: 1, page: 1, pageSize: 25, pending: 1 },
+    approveStopChange: new TransportError(409, 'The route’s vehicle is full.'),
+  });
+  const one = await mount(refused, { modules: OFFICE });
+  await openTab(one.$, 'requests');
+  await settle();
+  await click(one.$('[data-action="approve"]'));
+  await settle();
+  assert.match(one.$('[data-view="requests"] [role="alert"]').textContent, /vehicle is full/);
+  assert.ok(one.$('[data-action="approve"]'), 'still waiting');
+  await one.unmount();
+
+  const empty = await mount(fakeSource(), { modules: OFFICE });
+  await openTab(empty.$, 'requests');
+  await settle();
+  assert.match(empty.$('[data-view="requests"] [data-state="empty"]').textContent, /No stop change is waiting/);
+  await empty.unmount();
+
+  const denied = await mount(fakeSource({ stopChanges: new TransportError(403) }), { modules: OFFICE });
+  await openTab(denied.$, 'requests');
+  await settle();
+  assert.match(denied.$('[data-view="requests"] [role="alert"]').textContent, /do not have access/);
+  await denied.unmount();
+
+  const reader = await mount(fakeSource({ stopChanges: { items: [ASKED], total: 1, page: 1, pageSize: 25, pending: 1 } }), { modules: [{ key: 'transport', level: 'R' }] });
+  await openTab(reader.$, 'requests');
+  await settle();
+  assert.equal(reader.$('[data-action="approve"]'), null);
+  await reader.unmount();
 });

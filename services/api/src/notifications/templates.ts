@@ -86,6 +86,12 @@ export const NOTIFY_TEMPLATES: Readonly<Record<EventKind, NotifyTemplate>> = Obj
     'Hello {#var#}, a bus at {#var#} failed its pre-trip check. Open the transport desk to see it.',
     'नमस्ते {#var#}, {#var#} की एक बस प्री-ट्रिप जाँच में विफल रही। देखने के लिए ट्रांसपोर्ट डेस्क खोलें।',
   ),
+  T(
+    'stop_change_decided',
+    'Stop change decided',
+    'Hello {#var#}, {#var#} has decided on the bus stop change you asked for. Open the app to see it.',
+    'नमस्ते {#var#}, {#var#} ने आपके बस स्टॉप बदलने के अनुरोध पर निर्णय ले लिया है। देखने के लिए ऐप खोलें।',
+  ),
 ]) as Record<EventKind, NotifyTemplate>;
 
 if (EVENT_KINDS.some((kind) => !NOTIFY_TEMPLATES[kind])) {

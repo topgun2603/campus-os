@@ -38,6 +38,7 @@ import type {
 } from './transport.source.js';
 import { DateInput } from '../ui/index.js';
 import { PreTripTab } from './PreTripTab.js';
+import { RequestsTab } from './RequestsTab.js';
 
 /**
  * /transport: routes with ordered stops, the fleet and its papers, crew, and
@@ -56,8 +57,8 @@ const MODULE = 'transport';
 const SEARCH_DELAY_MS = 250;
 const ease = [0.22, 1, 0.36, 1] as const;
 
-type Tab = 'routes' | 'vehicles' | 'crew' | 'manifest' | 'preTrip';
-const TABS: readonly Tab[] = ['routes', 'vehicles', 'crew', 'manifest', 'preTrip'];
+type Tab = 'routes' | 'vehicles' | 'crew' | 'manifest' | 'preTrip' | 'requests';
+const TABS: readonly Tab[] = ['routes', 'vehicles', 'crew', 'manifest', 'preTrip', 'requests'];
 
 const select = 'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground';
 
@@ -347,6 +348,8 @@ function TransportBody({ source, write }: { source: TransportSource; write: bool
                   />
                 ) : tab === 'preTrip' ? (
                   <PreTripTab source={source} can={can} onChanged={changed} />
+                ) : tab === 'requests' ? (
+                  <RequestsTab source={source} can={can} onChanged={changed} />
                 ) : (
                   <ManifestTab
                     source={source}
@@ -1557,6 +1560,11 @@ function ManifestPanel({
                           <Badge tone={p.lastToday === 'none' ? 'skipped' : p.lastToday === 'board' ? 'selected' : 'paid'}>
                             {t.transport.manifest.state[p.lastToday]}
                           </Badge>
+                          {p.notRiding !== 'none' ? (
+                            <Badge tone="pending" data-part="not-riding">
+                              {t.transport.manifest.notRiding[p.notRiding]}
+                            </Badge>
+                          ) : null}
                           {can ? (
                             <Button size="sm" variant="ghost" data-action="unassign" onClick={() => remove(p.studentId, p.name)}>
                               {t.transport.manifest.remove}

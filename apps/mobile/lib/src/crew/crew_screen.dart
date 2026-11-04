@@ -528,6 +528,22 @@ class _PupilRow extends ConsumerWidget {
               ),
           ],
         ),
+        if (pupil.notRiding != 'none') ...[
+          const SizedBox(height: AisSpace.tight),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: StatusPill(
+              key: Key('crew-not-riding-${pupil.studentId}'),
+              tone: AisTone.attention,
+              icon: Icons.event_busy_rounded,
+              label: switch (pupil.notRiding) {
+                'morning' => l.crewNotRidingMorning,
+                'evening' => l.crewNotRidingEvening,
+                _ => l.crewNotRidingToday,
+              },
+            ),
+          ),
+        ],
         if (running) ...[
           const SizedBox(height: AisSpace.tight),
           Row(

@@ -5,14 +5,26 @@ import 'package:ai_school_mobile/src/parent/bus_live.dart';
 /// The child's bus, scripted (S4-MOB-17): where they ride, today's events,
 /// the live view, and a stream a test pushes into or breaks.
 class FakeBusGateway implements BusGateway {
-  FakeBusGateway({ChildBus? bus, BusLive? live})
+  FakeBusGateway({ChildBus? bus, BusLive? live, BusRiding? riding})
     : bus = bus ?? const ChildBus(),
-      liveValue = live ?? const BusLive();
+      liveValue = live ?? const BusLive(),
+      ridingValue = riding ?? const BusRiding();
 
   ChildBus bus;
   BusLive liveValue;
   Object? childFailure;
   Object? liveFailure;
+
+  // Telling the bus (S4-TRA-07).
+  BusRiding ridingValue;
+  Object? ridingFailure;
+  BusRefused? refuse;
+  Object? failure;
+  final marks = <Map<String, Object?>>[];
+  final asks = <Map<String, Object?>>[];
+  final cancelled = <String>[];
+  final withdrawn = <String>[];
+  final keys = <String>[];
   int watches = 0;
   StreamController<BusLive>? _stream;
 
@@ -45,6 +57,89 @@ class FakeBusGateway implements BusGateway {
     watches++;
     _stream = StreamController<BusLive>();
     return _stream!.stream;
+  }
+
+  @override
+  Future<BusRiding> riding(String studentId) async {
+    if (ridingFailure != null) throw ridingFailure!;
+    return ridingValue;
+  }
+
+  void _sending(String key) {
+    keys.add(key);
+    if (refuse != null) throw refuse!;
+    if (failure != null) throw failure!;
+  }
+
+  void _unchanged({List<NotRidingDay>? notRiding, List<StopChange>? changes}) {
+    ridingValue = BusRiding(
+      notRiding: notRiding ?? ridingValue.notRiding,
+      stopChanges: changes ?? ridingValue.stopChanges,
+      routes: ridingValue.routes,
+    );
+  }
+
+  @override
+  Future<void> markNotRiding(
+    String studentId, {
+    required String key,
+    required String from,
+    required String to,
+    required String session,
+    required String reason,
+  }) async {
+    _sending(key);
+    marks.add({'from': from, 'to': to, 'session': session, 'reason': reason});
+    _unchanged(
+      notRiding: [
+        ...ridingValue.notRiding,
+        NotRidingDay(id: 'off-new', from: from, to: to, session: session),
+      ],
+    );
+    bus = ChildBus(
+      routeCode: bus.routeCode,
+      stop: bus.stop,
+      today: bus.today,
+      notRiding: session,
+    );
+  }
+
+  @override
+  Future<void> cancelNotRiding(String studentId, String id) async {
+    cancelled.add(id);
+    _unchanged(
+      notRiding: ridingValue.notRiding.where((n) => n.id != id).toList(),
+    );
+  }
+
+  @override
+  Future<void> askStopChange(
+    String studentId, {
+    required String key,
+    required String toStopId,
+    required String effectiveFrom,
+    required List<int>? weekdays,
+    required String reason,
+  }) async {
+    _sending(key);
+    asks.add({'toStopId': toStopId, 'weekdays': weekdays, 'reason': reason});
+    _unchanged(
+      changes: [
+        StopChange(
+          id: 'change-new',
+          toRouteCode: 'R-9',
+          toStopName: 'Guindy Estate',
+          effectiveFrom: effectiveFrom,
+          status: 'pending',
+          weekdays: weekdays,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<void> withdrawStopChange(String studentId, String id) async {
+    withdrawn.add(id);
   }
 }
 

@@ -113,11 +113,12 @@ test('the matrix has the ten modules the handoff names, and the eleven it does n
   // (S4-API-22), is the platform support desk seen from a school. The seventeenth,
   // group_finance (S4-GRP-02), is the Group / franchise "Consolidated finance"
   // screen, likewise. The eighteenth, marketplace_purchase (S4-MKT-06), is a
-  // school buying for itself. All eighteen are recorded as deviations from the
-  // handoff in docs/design/README.md.
+  // school buying for itself. The nineteenth, transport_requests (S4-TRA-07), is a
+  // guardian telling the bus about their own child. All nineteen are recorded as
+  // deviations from the handoff in docs/design/README.md.
   // Another module is a decision of the same weight, and should have to change
   // this number to land.
-  assert.equal(known.size, 28);
+  assert.equal(known.size, 29);
   assert.ok(known.has('roles_audit'));
   assert.ok(known.has('learning_progress'));
   assert.ok(known.has('course_purchases'));
@@ -135,6 +136,7 @@ test('the matrix has the ten modules the handoff names, and the eleven it does n
   assert.ok(known.has('group_benchmarking'));
   assert.ok(known.has('school_store'));
   assert.ok(known.has('marketplace_purchase'));
+  assert.ok(known.has('transport_requests'));
   assert.ok(known.has('support'));
   assert.ok(known.has('group_finance'));
 });

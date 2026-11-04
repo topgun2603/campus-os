@@ -5178,7 +5178,7 @@
       "deps": [
         "S4-TRA-01"
       ],
-      "notes": "META-83. Not riding: per pupil, a date or range, morning, evening or both, an optional reason; takes effect at once with no approval; the crew's stop list shows it and no missed-bus signal fires. Stop change: from a date or on recurring days (Fridays only), to a stop on the same or another route; the desk approves or rejects with a reason, seeing the seats left on the target route; an approved change moves the assignment from that date. The parent is notified either way. Audited."
+      "notes": "META-83. Not riding: per pupil, a date or range, morning, evening or both, an optional reason; takes effect at once with no approval; the crew's stop list shows it and no missed-bus signal fires. Stop change: from a date or on recurring days (Fridays only), to a stop on the same or another route; the desk approves or rejects with a reason, seeing the seats left on the target route; an approved change moves the assignment from that date. The parent is notified either way. Audited. Built with: a transport_requests cell so a guardian writes nothing else; transport_rides_on(date) as the one answer to who rides what, which the manifest, the boarding check and the parent's live view all read; a parent can call off a mark or take back a request. There is no missed-bus signal in the code yet, so nothing had to be silenced: the crew's list carries the mark for whichever signal comes."
     },
     {
       "id": "S4-TRA-08",

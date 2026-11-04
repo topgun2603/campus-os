@@ -154,7 +154,7 @@ export const PLUG_IN_MODULES: readonly PlugInModule[] = [
     core: true,
     permissionKeys: ['smart_lms', 'learning_progress', 'course_purchases'],
   }),
-  define({ key: 'transport', name: 'Transport', product: 'transport', core: true, permissionKeys: ['transport'] }),
+  define({ key: 'transport', name: 'Transport', product: 'transport', core: true, permissionKeys: ['transport', 'transport_requests'] }),
   define({
     key: 'store',
     name: 'Store',

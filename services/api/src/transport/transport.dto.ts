@@ -19,6 +19,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { NOT_RIDING_TODAY, type NotRidingToday } from './riding.dto';
 
 export const VEHICLE_KINDS = ['bus', 'van', 'car'] as const;
 export type VehicleKind = (typeof VEHICLE_KINDS)[number];
@@ -226,6 +227,9 @@ export class ManifestPupil {
   @ApiProperty({ type: String, nullable: true, example: 'Grade 8 A' }) label!: string | null;
   @ApiProperty({ enum: [...BOARDING_KINDS, 'none'], description: 'Their last event today, or none.' })
   lastToday!: BoardingKind | 'none';
+
+  @ApiProperty({ enum: NOT_RIDING_TODAY, enumName: 'NotRidingToday', description: 'A guardian said so today. Why stays with the desk.' })
+  notRiding!: NotRidingToday;
 }
 
 export class ManifestStop extends StopView {
@@ -246,7 +250,10 @@ export class Manifest {
 export class PupilTransport {
   @ApiProperty({ format: 'uuid' }) studentId!: string;
   @ApiProperty({ type: AssignmentView, nullable: true, description: SENSITIVE }) assignment!: AssignmentView | null;
-  @ApiProperty({ type: StopView, nullable: true }) stop!: StopView | null;
+  @ApiProperty({ type: StopView, nullable: true, description: 'Today’s, which a weekly stop can make another than the assignment’s.' })
+  stop!: StopView | null;
+  @ApiProperty({ type: String, nullable: true, example: 'R-04', description: 'The route ridden today.' }) routeCodeToday!: string | null;
+  @ApiProperty({ enum: NOT_RIDING_TODAY, enumName: 'NotRidingToday' }) notRidingToday!: NotRidingToday;
   @ApiProperty({ type: [BoardingView], description: `Today’s. ${SENSITIVE}` }) today!: BoardingView[];
 }
 

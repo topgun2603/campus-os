@@ -4493,7 +4493,50 @@ export interface Strings {
     saving: string;
     campus: string;
     childSafety: string;
-    tabs: { routes: string; vehicles: string; crew: string; manifest: string; preTrip: string };
+    tabs: { routes: string; vehicles: string; crew: string; manifest: string; preTrip: string; requests: string };
+    requests: {
+      heading: string;
+      lead: string;
+      waiting: (n: number) => string;
+      all: string;
+      from: string;
+      to: string;
+      colPupil: string;
+      colMove: string;
+      colWhen: string;
+      colSeats: string;
+      colReason: string;
+      colStatus: string;
+      colDays: string;
+      colSession: string;
+      colBy: string;
+      askedBy: (name: string) => string;
+      fromDate: string;
+      everyWeek: (days: string) => string;
+      seats: (n: number) => string;
+      noBus: string;
+      approve: string;
+      decline: string;
+      end: string;
+      keep: string;
+      approved: (name: string) => string;
+      declined: (name: string) => string;
+      ended: (name: string) => string;
+      declineHeading: (name: string) => string;
+      declineLead: string;
+      declineReason: string;
+      status: { pending: string; approved: string; rejected: string; withdrawn: string; ended: string };
+      session: { morning: string; evening: string; both: string };
+      calledOff: string;
+      emptyWaiting: string;
+      empty: string;
+      emptyLead: string;
+      notRidingHeading: string;
+      notRidingLead: string;
+      notRidingEmpty: string;
+      noAccess: string;
+      failed: string;
+    };
     preTrip: {
       heading: string;
       from: string;
@@ -4612,6 +4655,7 @@ export interface Strings {
       pupils: (n: number) => string;
       noPupils: string;
       state: { none: string; board: string; alight: string };
+      notRiding: { morning: string; evening: string; both: string };
       outside: string;
       remove: string;
       removed: (name: string) => string;
@@ -9096,6 +9140,7 @@ const en: Strings = {
       fee_payments: { name: 'Online fee payment', text: 'Parents pay in the app' },
       school_store: { name: 'School store', text: 'Uniforms, books and more' },
       transport: { name: 'Transport', text: 'Routes, buses and live tracking' },
+      transport_requests: { name: 'Bus requests', text: 'Parents say a child is not riding or ask for another stop' },
       library: { name: 'Library', text: 'Books, issue and return' },
       hostel: { name: 'Hostel', text: 'Rooms and boarders' },
       facilities: { name: 'Facilities', text: 'Rooms, labs and bookings' },
@@ -10241,7 +10286,50 @@ const en: Strings = {
     saving: 'Saving…',
     campus: 'Campus',
     childSafety: 'Where a child boards is child-safety data. It is kept for 90 days.',
-    tabs: { routes: 'Routes', vehicles: 'Vehicles', crew: 'Crew', manifest: 'Today’s manifest', preTrip: 'Pre-trip checks' },
+    tabs: { routes: 'Routes', vehicles: 'Vehicles', crew: 'Crew', manifest: 'Today’s manifest', preTrip: 'Pre-trip checks', requests: 'Requests' },
+    requests: {
+      heading: 'Stop changes',
+      lead: 'Parents ask here. Nothing moves until somebody at the desk says yes, and the parent hears either way.',
+      waiting: (n) => (n === 0 ? 'Nothing is waiting for you' : n === 1 ? '1 stop change is waiting for you' : `${n} stop changes are waiting for you`),
+      all: 'All',
+      from: 'Asked from',
+      to: 'Asked to',
+      colPupil: 'Pupil',
+      colMove: 'From, then to',
+      colWhen: 'When',
+      colSeats: 'Seats left',
+      colReason: 'What was said',
+      colStatus: 'Status',
+      colDays: 'Days',
+      colSession: 'Trips',
+      colBy: 'Told by',
+      askedBy: (name) => `Asked by ${name}`,
+      fromDate: 'From this date on',
+      everyWeek: (days) => `Every ${days}`,
+      seats: (n) => (n === 0 ? 'Bus is full' : n === 1 ? '1 seat' : `${n} seats`),
+      noBus: 'No bus on the route',
+      approve: 'Approve',
+      decline: 'Decline',
+      end: 'End',
+      keep: 'Keep it waiting',
+      approved: (name) => `Approved for ${name}. The parent will hear.`,
+      declined: (name) => `Declined for ${name}. The parent will read why.`,
+      ended: (name) => `${name} is back to the usual stop.`,
+      declineHeading: (name) => `Decline the change for ${name}`,
+      declineLead: 'The parent reads this, so say what they can do next.',
+      declineReason: 'Why',
+      status: { pending: 'Waiting', approved: 'Approved', rejected: 'Declined', withdrawn: 'Taken back', ended: 'Ended' },
+      session: { morning: 'Morning', evening: 'Evening', both: 'Morning and evening' },
+      calledOff: 'Called off',
+      emptyWaiting: 'No stop change is waiting',
+      empty: 'No stop changes in these dates',
+      emptyLead: 'When a parent asks for another stop from the app, it appears here.',
+      notRidingHeading: 'Not riding',
+      notRidingLead: 'Takes effect the moment a parent says so, and the crew’s list shows it. Nothing to approve.',
+      notRidingEmpty: 'Everybody is riding on these days.',
+      noAccess: 'You do not have access to transport requests.',
+      failed: 'That could not be loaded. Try again.',
+    },
     preTrip: {
       heading: 'Pre-trip checks',
       from: 'From',
@@ -10367,6 +10455,7 @@ const en: Strings = {
       pupils: (n) => `${n} ${n === 1 ? 'pupil' : 'pupils'}`,
       noPupils: 'Nobody boards here.',
       state: { none: 'Not yet', board: 'Boarded', alight: 'Dropped' },
+      notRiding: { morning: 'Not riding this morning', evening: 'Not riding this evening', both: 'Not riding today' },
       outside: 'Recorded outside the stop’s geofence',
       remove: 'Take off route',
       removed: (name) => `${name} is off this route.`,
@@ -15027,6 +15116,7 @@ const hi: Strings = {
       fee_payments: { name: 'ऑनलाइन फ़ीस', text: 'अभिभावक ऐप में भुगतान करते हैं' },
       school_store: { name: 'स्कूल स्टोर', text: 'यूनिफ़ॉर्म, किताबें और अधिक' },
       transport: { name: 'परिवहन', text: 'रूट, बसें और लाइव ट्रैकिंग' },
+      transport_requests: { name: 'बस अनुरोध', text: 'अभिभावक बताते हैं कि बच्चा बस से नहीं जाएगा, या दूसरा स्टॉप माँगते हैं' },
       library: { name: 'पुस्तकालय', text: 'किताबें, देना और लौटाना' },
       hostel: { name: 'छात्रावास', text: 'कमरे और छात्र' },
       facilities: { name: 'सुविधाएँ', text: 'कमरे, लैब और बुकिंग' },
@@ -16171,7 +16261,50 @@ const hi: Strings = {
     saving: 'सहेज रहे हैं…',
     campus: 'परिसर',
     childSafety: 'बच्चा कहाँ चढ़ता है, यह बाल-सुरक्षा का डेटा है। इसे 90 दिन रखा जाता है।',
-    tabs: { routes: 'मार्ग', vehicles: 'वाहन', crew: 'चालक दल', manifest: 'आज की मैनिफ़ेस्ट', preTrip: 'यात्रा-पूर्व जाँच' },
+    tabs: { routes: 'मार्ग', vehicles: 'वाहन', crew: 'चालक दल', manifest: 'आज की मैनिफ़ेस्ट', preTrip: 'यात्रा-पूर्व जाँच', requests: 'अनुरोध' },
+    requests: {
+      heading: 'स्टॉप बदलने के अनुरोध',
+      lead: 'अभिभावक यहाँ अनुरोध करते हैं। डेस्क की हाँ तक कुछ नहीं बदलता, और अभिभावक को दोनों ही स्थितियों में बताया जाता है।',
+      waiting: (n) => (n === 0 ? 'आपके लिए कुछ लंबित नहीं है' : `${n} स्टॉप बदलाव आपकी प्रतीक्षा में`),
+      all: 'सभी',
+      from: 'अनुरोध कब से',
+      to: 'अनुरोध कब तक',
+      colPupil: 'विद्यार्थी',
+      colMove: 'कहाँ से, कहाँ',
+      colWhen: 'कब',
+      colSeats: 'बची सीटें',
+      colReason: 'क्या कहा गया',
+      colStatus: 'स्थिति',
+      colDays: 'दिन',
+      colSession: 'यात्रा',
+      colBy: 'किसने बताया',
+      askedBy: (name) => `${name} का अनुरोध`,
+      fromDate: 'इस तारीख से',
+      everyWeek: (days) => `हर ${days}`,
+      seats: (n) => (n === 0 ? 'बस भरी है' : `${n} सीटें`),
+      noBus: 'रूट पर बस नहीं',
+      approve: 'स्वीकार करें',
+      decline: 'अस्वीकार करें',
+      end: 'समाप्त करें',
+      keep: 'लंबित रहने दें',
+      approved: (name) => `${name} के लिए स्वीकृत। अभिभावक को सूचना जाएगी।`,
+      declined: (name) => `${name} के लिए अस्वीकृत। अभिभावक कारण पढ़ेंगे।`,
+      ended: (name) => `${name} अपने सामान्य स्टॉप पर लौट आए।`,
+      declineHeading: (name) => `${name} का बदलाव अस्वीकार करें`,
+      declineLead: 'अभिभावक इसे पढ़ेंगे, इसलिए बताएँ कि वे आगे क्या कर सकते हैं।',
+      declineReason: 'कारण',
+      status: { pending: 'लंबित', approved: 'स्वीकृत', rejected: 'अस्वीकृत', withdrawn: 'वापस लिया', ended: 'समाप्त' },
+      session: { morning: 'सुबह', evening: 'शाम', both: 'सुबह और शाम' },
+      calledOff: 'रद्द',
+      emptyWaiting: 'कोई स्टॉप बदलाव लंबित नहीं',
+      empty: 'इन तारीखों में कोई स्टॉप बदलाव नहीं',
+      emptyLead: 'जब कोई अभिभावक ऐप से दूसरा स्टॉप माँगेगा, वह यहाँ दिखेगा।',
+      notRidingHeading: 'बस से नहीं जा रहे',
+      notRidingLead: 'अभिभावक के बताते ही लागू हो जाता है और चालक दल की सूची में दिखता है। स्वीकृति की ज़रूरत नहीं।',
+      notRidingEmpty: 'इन दिनों सभी बस से जा रहे हैं।',
+      noAccess: 'आपको परिवहन अनुरोधों की पहुँच नहीं है।',
+      failed: 'यह लोड नहीं हो सका। फिर कोशिश करें।',
+    },
     preTrip: {
       heading: 'यात्रा-पूर्व जाँच',
       from: 'से',
@@ -16297,6 +16430,7 @@ const hi: Strings = {
       pupils: (n) => `${n} विद्यार्थी`,
       noPupils: 'यहाँ कोई नहीं चढ़ता।',
       state: { none: 'अभी नहीं', board: 'चढ़ा', alight: 'उतरा' },
+      notRiding: { morning: 'आज सुबह बस से नहीं', evening: 'आज शाम बस से नहीं', both: 'आज बस से नहीं' },
       outside: 'स्टॉप के जियोफ़ेंस के बाहर दर्ज हुआ',
       remove: 'मार्ग से हटाएँ',
       removed: (name) => `${name} इस मार्ग से हट गए।`,

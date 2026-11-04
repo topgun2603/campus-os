@@ -30,6 +30,7 @@ export const SCHOOL_MODULES = [
   'appraisal',
   'events',
   'transport',
+  'transport_requests',
   'consent',
   'alumni',
   'donations',

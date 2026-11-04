@@ -2347,6 +2347,15 @@
         ],
         "type": "object"
       },
+      "ApproveStopChange": {
+        "properties": {
+          "reason": {
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AskDoubtDto": {
         "properties": {
           "body": {
@@ -2375,6 +2384,59 @@
           "title",
           "body",
           "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "AskStopChange": {
+        "properties": {
+          "effectiveFrom": {
+            "description": "The first day it applies.",
+            "example": "2026-11-07",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The phone’s key. Sending it again asks nothing new.",
+            "example": "stop-change:7f3a",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StopChangeKind"
+              }
+            ]
+          },
+          "reason": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "toStopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "weekdays": {
+            "description": "ISO weekdays, Monday 1. Only for recurring.",
+            "example": [
+              5
+            ],
+            "items": {
+              "maximum": 7,
+              "minimum": 1,
+              "type": "number"
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "toStopId",
+          "kind",
+          "effectiveFrom"
         ],
         "type": "object"
       },
@@ -14882,6 +14944,113 @@
         ],
         "type": "object"
       },
+      "DeskStopChangeView": {
+        "properties": {
+          "decisionReason": {
+            "description": "What the desk said.",
+            "nullable": true,
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "example": "2026-11-07",
+            "type": "string"
+          },
+          "fromRouteCode": {
+            "example": "R-04",
+            "type": "string"
+          },
+          "fromStopName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StopChangeKind"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "requestedAt": {
+            "example": "2026-11-04T09:12:00.000Z",
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "seatsLeft": {
+            "description": "Seats left on the route asked for, on the bus it has now. Null when it has no bus.",
+            "nullable": true,
+            "type": "number"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StopChangeStatus"
+              }
+            ]
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "toRouteCode": {
+            "example": "R-07",
+            "type": "string"
+          },
+          "toRouteId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "toStopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "toStopName": {
+            "type": "string"
+          },
+          "weekdays": {
+            "example": [
+              5
+            ],
+            "items": {
+              "type": "number"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "studentName",
+          "fromRouteCode",
+          "fromStopName",
+          "toRouteId",
+          "toRouteCode",
+          "toStopId",
+          "toStopName",
+          "kind",
+          "effectiveFrom",
+          "weekdays",
+          "reason",
+          "status",
+          "decisionReason",
+          "requestedBy",
+          "requestedAt",
+          "seatsLeft"
+        ],
+        "type": "object"
+      },
       "DonationCheckout": {
         "properties": {
           "amountPaise": {
@@ -15842,7 +16011,8 @@
               "payment_receipt",
               "absence_alert",
               "pupil_login",
-              "pre_trip_failed"
+              "pre_trip_failed",
+              "stop_change_decided"
             ],
             "type": "string"
           },
@@ -22120,6 +22290,14 @@
             "example": "Ishita Sharma",
             "type": "string"
           },
+          "notRiding": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotRidingToday"
+              }
+            ],
+            "description": "A guardian said so today. Why stays with the desk."
+          },
           "studentId": {
             "format": "uuid",
             "type": "string"
@@ -22129,7 +22307,8 @@
           "studentId",
           "name",
           "label",
-          "lastToday"
+          "lastToday",
+          "notRiding"
         ],
         "type": "object"
       },
@@ -22341,6 +22520,43 @@
         "required": [
           "clientTs",
           "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "MarkNotRiding": {
+        "properties": {
+          "from": {
+            "example": "2026-11-05",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The phone’s key. Sending it again marks nothing new.",
+            "example": "not-riding:7f3a",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "session": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotRidingSession"
+              }
+            ]
+          },
+          "to": {
+            "example": "2026-11-05",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "from",
+          "to",
+          "session"
         ],
         "type": "object"
       },
@@ -25385,6 +25601,110 @@
         },
         "required": [
           "accessionNo"
+        ],
+        "type": "object"
+      },
+      "NotRidingList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotRidingView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "type": "object"
+      },
+      "NotRidingSession": {
+        "enum": [
+          "morning",
+          "evening",
+          "both"
+        ],
+        "type": "string"
+      },
+      "NotRidingToday": {
+        "description": "A guardian said so today. Why stays with the desk.",
+        "enum": [
+          "none",
+          "morning",
+          "evening",
+          "both"
+        ],
+        "type": "string"
+      },
+      "NotRidingView": {
+        "properties": {
+          "active": {
+            "description": "False once it has been called off.",
+            "type": "boolean"
+          },
+          "from": {
+            "example": "2026-11-05",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "routeCode": {
+            "description": "The route the child rides on that first day.",
+            "example": "R-04",
+            "nullable": true,
+            "type": "string"
+          },
+          "session": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotRidingSession"
+              }
+            ]
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "to": {
+            "example": "2026-11-05",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "studentName",
+          "from",
+          "to",
+          "session",
+          "reason",
+          "requestedBy",
+          "active",
+          "routeCode"
         ],
         "type": "object"
       },
@@ -30976,12 +31296,26 @@
             "nullable": true,
             "type": "object"
           },
+          "notRidingToday": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotRidingToday"
+              }
+            ]
+          },
+          "routeCodeToday": {
+            "description": "The route ridden today.",
+            "example": "R-04",
+            "nullable": true,
+            "type": "string"
+          },
           "stop": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/StopView"
               }
             ],
+            "description": "Today’s, which a weekly stop can make another than the assignment’s.",
             "nullable": true,
             "type": "object"
           },
@@ -31001,6 +31335,8 @@
           "studentId",
           "assignment",
           "stop",
+          "routeCodeToday",
+          "notRidingToday",
           "today"
         ],
         "type": "object"
@@ -32570,6 +32906,20 @@
         ],
         "type": "object"
       },
+      "RejectStopChange": {
+        "properties": {
+          "reason": {
+            "description": "The parent reads this.",
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "RemindOverdue": {
         "properties": {
           "message": {
@@ -33238,6 +33588,37 @@
         ],
         "type": "object"
       },
+      "RidingRequests": {
+        "properties": {
+          "notRiding": {
+            "description": "Today’s and later, not called off.",
+            "items": {
+              "$ref": "#/components/schemas/NotRidingView"
+            },
+            "type": "array"
+          },
+          "routes": {
+            "description": "The active routes at the child’s campus.",
+            "items": {
+              "$ref": "#/components/schemas/RouteOption"
+            },
+            "type": "array"
+          },
+          "stopChanges": {
+            "description": "The latest, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/StopChangeView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "notRiding",
+          "stopChanges",
+          "routes"
+        ],
+        "type": "object"
+      },
       "RoleDto": {
         "properties": {
           "grantCount": {
@@ -33597,6 +33978,34 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "RouteOption": {
+        "properties": {
+          "code": {
+            "example": "R-04",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/StopOption"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "stops"
         ],
         "type": "object"
       },
@@ -38603,6 +39012,183 @@
           "code",
           "name",
           "holidays"
+        ],
+        "type": "object"
+      },
+      "StopChangeKind": {
+        "enum": [
+          "from_date",
+          "recurring"
+        ],
+        "type": "string"
+      },
+      "StopChangeList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeskStopChangeView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "pending": {
+            "description": "Waiting for the desk, whatever the filter.",
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "pending"
+        ],
+        "type": "object"
+      },
+      "StopChangeStatus": {
+        "enum": [
+          "pending",
+          "approved",
+          "rejected",
+          "withdrawn",
+          "ended"
+        ],
+        "type": "string"
+      },
+      "StopChangeView": {
+        "properties": {
+          "decisionReason": {
+            "description": "What the desk said.",
+            "nullable": true,
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "example": "2026-11-07",
+            "type": "string"
+          },
+          "fromRouteCode": {
+            "example": "R-04",
+            "type": "string"
+          },
+          "fromStopName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StopChangeKind"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "requestedAt": {
+            "example": "2026-11-04T09:12:00.000Z",
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StopChangeStatus"
+              }
+            ]
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "toRouteCode": {
+            "example": "R-07",
+            "type": "string"
+          },
+          "toRouteId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "toStopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "toStopName": {
+            "type": "string"
+          },
+          "weekdays": {
+            "example": [
+              5
+            ],
+            "items": {
+              "type": "number"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "studentName",
+          "fromRouteCode",
+          "fromStopName",
+          "toRouteId",
+          "toRouteCode",
+          "toStopId",
+          "toStopName",
+          "kind",
+          "effectiveFrom",
+          "weekdays",
+          "reason",
+          "status",
+          "decisionReason",
+          "requestedBy",
+          "requestedAt"
+        ],
+        "type": "object"
+      },
+      "StopOption": {
+        "properties": {
+          "dropAt": {
+            "example": "15:40",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pickupAt": {
+            "example": "07:10",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pickupAt",
+          "dropAt"
         ],
         "type": "object"
       },
@@ -79615,6 +80201,66 @@
         ]
       }
     },
+    "/v1/transport/not-riding": {
+      "get": {
+        "operationId": "listNotRiding",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotRidingList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The desk: who is not riding, over a date range",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
     "/v1/transport/pre-trip/checks": {
       "get": {
         "operationId": "listPreTripChecks",
@@ -80111,6 +80757,225 @@
         ]
       }
     },
+    "/v1/transport/stop-changes": {
+      "get": {
+        "operationId": "listStopChanges",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/StopChangeStatus"
+            }
+          },
+          {
+            "description": "Asked on or after.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Asked on or before.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopChangeList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The desk: stop changes, with the seats left on the route asked for",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/stop-changes/{stopChangeId}/approve": {
+      "post": {
+        "description": "A dated change moves the assignment from that date. A weekly one rides the other stop on its days. The parent is told. Audited.",
+        "operationId": "approveStopChange",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stopChangeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveStopChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskStopChangeView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "A grant scoped to one route decides nothing."
+          },
+          "404": {
+            "description": "No such change at a campus the caller reaches."
+          },
+          "409": {
+            "description": "Already decided, the bus is full, or the child is no longer on a bus."
+          }
+        },
+        "summary": "Approve a stop change",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/stop-changes/{stopChangeId}/end": {
+      "post": {
+        "description": "Audited.",
+        "operationId": "endStopChange",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stopChangeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskStopChangeView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "A grant scoped to one route decides nothing."
+          },
+          "404": {
+            "description": "No such change at a campus the caller reaches."
+          },
+          "409": {
+            "description": "Not a weekly stop that is running."
+          }
+        },
+        "summary": "Stop a weekly stop",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/stop-changes/{stopChangeId}/reject": {
+      "post": {
+        "description": "The parent is told. Audited.",
+        "operationId": "rejectStopChange",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stopChangeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectStopChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskStopChangeView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No reason given."
+          },
+          "403": {
+            "description": "A grant scoped to one route decides nothing."
+          },
+          "404": {
+            "description": "No such change at a campus the caller reaches."
+          },
+          "409": {
+            "description": "Already decided."
+          }
+        },
+        "summary": "Decline a stop change, saying why",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
     "/v1/transport/students/{studentId}": {
       "get": {
         "description": "Reached as the pupil is: a guardian their own child’s, the office its campus’s.",
@@ -80229,6 +81094,241 @@
           }
         ],
         "summary": "Where a pupil’s bus is, as it moves",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/students/{studentId}/not-riding": {
+      "post": {
+        "description": "At once, with no approval: the crew’s list says so from now. The same key marks nothing new. Audited.",
+        "operationId": "markNotRiding",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkNotRiding"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotRidingView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A date that has passed, or too far ahead."
+          },
+          "403": {
+            "description": "Not the caller’s child."
+          },
+          "409": {
+            "description": "Not on a bus on those days, or those days are already marked."
+          }
+        },
+        "summary": "Say a child will not ride, for a date range",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/students/{studentId}/not-riding/{notRidingId}/cancel": {
+      "post": {
+        "description": "Audited.",
+        "operationId": "cancelNotRiding",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "notRidingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotRidingView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such mark for this child."
+          },
+          "409": {
+            "description": "Those days have passed."
+          }
+        },
+        "summary": "The child is riding after all",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/students/{studentId}/riding": {
+      "get": {
+        "operationId": "getPupilRiding",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RidingRequests"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "A child the caller does not reach."
+          }
+        },
+        "summary": "A child’s days off the bus, their stop changes, and the routes they could move to",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/students/{studentId}/stop-changes": {
+      "post": {
+        "description": "The transport desk decides. The same key asks nothing new. Audited.",
+        "operationId": "askStopChange",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskStopChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopChangeView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A date that has passed, no days for a weekly change, or the stop they already use."
+          },
+          "404": {
+            "description": "No such stop on a route at the child’s campus."
+          },
+          "409": {
+            "description": "Not on a bus yet, or a change is already waiting."
+          }
+        },
+        "summary": "Ask to move a child to another stop, from a date or on certain days of the week",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/v1/transport/students/{studentId}/stop-changes/{stopChangeId}/withdraw": {
+      "post": {
+        "description": "Audited.",
+        "operationId": "withdrawStopChange",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stopChangeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopChangeView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such change for this child."
+          },
+          "409": {
+            "description": "That change is not open any more."
+          }
+        },
+        "summary": "Take back a request, or stop a weekly stop",
         "tags": [
           "transport"
         ]

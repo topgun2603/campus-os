@@ -78,6 +78,24 @@ export interface TransportSnapshot {
 export type PreTripCheckView = components['schemas']['PreTripCheckView'];
 export type PreTripList = components['schemas']['PreTripCheckList'];
 export type PreTripItems = components['schemas']['PreTripItems'];
+export type DeskStopChange = components['schemas']['DeskStopChangeView'];
+export type StopChangeList = components['schemas']['StopChangeList'];
+export type StopChangeStatus = components['schemas']['StopChangeStatus'];
+export type NotRidingRow = components['schemas']['NotRidingView'];
+export type NotRidingList = components['schemas']['NotRidingList'];
+export interface StopChangeFilter {
+  readonly status: StopChangeStatus | null;
+  readonly from: string;
+  readonly to: string;
+  readonly page: number;
+  readonly pageSize: number;
+}
+export interface NotRidingFilter {
+  readonly from: string;
+  readonly to: string;
+  readonly page: number;
+  readonly pageSize: number;
+}
 export interface PreTripQuery {
   from: string;
   to: string;
@@ -90,6 +108,11 @@ export interface TransportSource {
   preTripChecks(query: PreTripQuery): Promise<PreTripList>;
   preTripItems(): Promise<PreTripItems>;
   setPreTripItems(items: { key: string; label: string }[]): Promise<PreTripItems>;
+  stopChanges(filter: StopChangeFilter): Promise<StopChangeList>;
+  approveStopChange(id: string): Promise<DeskStopChange>;
+  rejectStopChange(id: string, reason: string): Promise<DeskStopChange>;
+  endStopChange(id: string): Promise<DeskStopChange>;
+  notRiding(filter: NotRidingFilter): Promise<NotRidingList>;
   overview(): Promise<TransportSnapshot>;
   manifest(routeId: string): Promise<Manifest>;
   addRoute(draft: RouteDraft): Promise<RouteView>;
@@ -132,6 +155,60 @@ async function reach<T>(call: () => Promise<T>): Promise<T> {
 
 export function apiTransportSource(client: ApiClient): TransportSource {
   return {
+    async stopChanges(filter) {
+      const { data, error, response } = await reach(() =>
+        client.GET('/v1/transport/stop-changes', {
+          params: {
+            query: {
+              ...(filter.status ? { status: filter.status } : {}),
+              ...(filter.from ? { from: filter.from } : {}),
+              ...(filter.to ? { to: filter.to } : {}),
+              page: filter.page,
+              pageSize: filter.pageSize,
+            },
+          },
+        }),
+      );
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
+    async approveStopChange(stopChangeId) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/transport/stop-changes/{stopChangeId}/approve', { params: { path: { stopChangeId } }, body: {} }),
+      );
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
+    async rejectStopChange(stopChangeId, reason) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/transport/stop-changes/{stopChangeId}/reject', { params: { path: { stopChangeId } }, body: { reason } }),
+      );
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
+    async endStopChange(stopChangeId) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/transport/stop-changes/{stopChangeId}/end', { params: { path: { stopChangeId } } }),
+      );
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
+    async notRiding(filter) {
+      const { data, error, response } = await reach(() =>
+        client.GET('/v1/transport/not-riding', {
+          params: {
+            query: {
+              ...(filter.from ? { from: filter.from } : {}),
+              ...(filter.to ? { to: filter.to } : {}),
+              page: filter.page,
+              pageSize: filter.pageSize,
+            },
+          },
+        }),
+      );
+      if (!response.ok || !data) throw new TransportError(response.status, said(error));
+      return data;
+    },
     async preTripChecks(query) {
       const { data, response } = await reach(() => client.GET('/v1/transport/pre-trip/checks', { params: { query } }));
       if (!response.ok || !data) throw new TransportError(response.status);

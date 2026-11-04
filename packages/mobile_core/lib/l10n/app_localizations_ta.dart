@@ -6431,6 +6431,153 @@ class AppLocalizationsTa extends AppLocalizations {
       'இந்தக் குழந்தையின் பேருந்தைப் பள்ளி இந்தக் கணக்குடன் பகிரவில்லை.';
 
   @override
+  String get busRequestsTitle => 'Tell the bus';
+
+  @override
+  String get busRequestsLead =>
+      'Not riding needs nobody’s say-so. A new stop goes to the transport desk.';
+
+  @override
+  String get busNotRidingAction => 'Not riding';
+
+  @override
+  String get busChangeStopAction => 'Change stop';
+
+  @override
+  String busOffMorning(String name) {
+    return '$name is not riding this morning';
+  }
+
+  @override
+  String busOffEvening(String name) {
+    return '$name is not riding this evening';
+  }
+
+  @override
+  String busOffToday(String name) {
+    return '$name is not riding today';
+  }
+
+  @override
+  String get busSessionMorning => 'Morning';
+
+  @override
+  String get busSessionEvening => 'Evening';
+
+  @override
+  String get busSessionBoth => 'Morning and evening';
+
+  @override
+  String get busRidingAfterAll => 'Riding after all';
+
+  @override
+  String busNotRidingSheetTitle(String name) {
+    return '$name will not ride';
+  }
+
+  @override
+  String get busWhichDays => 'Which days';
+
+  @override
+  String get busDayToday => 'Today';
+
+  @override
+  String get busDayTomorrow => 'Tomorrow';
+
+  @override
+  String get busDayChoose => 'Choose dates';
+
+  @override
+  String get busWhichTrips => 'Which trips';
+
+  @override
+  String get busReasonOptional => 'Reason (optional)';
+
+  @override
+  String get busTellBus => 'Tell the bus';
+
+  @override
+  String busStopSheetTitle(String name) {
+    return 'A new stop for $name';
+  }
+
+  @override
+  String get busStopRoute => 'Route';
+
+  @override
+  String get busStopStop => 'Stop';
+
+  @override
+  String get busStopFromDate => 'From a date';
+
+  @override
+  String get busStopSomeDays => 'On certain days';
+
+  @override
+  String busStopFirstDay(String date) {
+    return 'First day: $date';
+  }
+
+  @override
+  String get busStopSend => 'Send to the transport desk';
+
+  @override
+  String busStopTo(String stop, String code) {
+    return '$stop, route $code';
+  }
+
+  @override
+  String busStopFrom(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String busStopEvery(String days, String date) {
+    return 'Every $days, from $date';
+  }
+
+  @override
+  String get busStopWaiting => 'Waiting';
+
+  @override
+  String get busStopApproved => 'Approved';
+
+  @override
+  String get busStopDeclined => 'Declined';
+
+  @override
+  String get busStopWithdrawn => 'Taken back';
+
+  @override
+  String get busStopEnded => 'Ended';
+
+  @override
+  String get busStopTakeBack => 'Take back';
+
+  @override
+  String get busStopEnd => 'Stop this';
+
+  @override
+  String get busRequestFailed =>
+      'That did not go through. Check your connection and try again.';
+
+  @override
+  String get crewNotRidingMorning => 'Not riding this morning';
+
+  @override
+  String get crewNotRidingEvening => 'Not riding this evening';
+
+  @override
+  String get crewNotRidingToday => 'Not riding today';
+
+  @override
+  String get notifEventStopChangeDecided => 'Bus stop changes';
+
+  @override
+  String get pushBannerStopChangeDecided =>
+      'The school decided your stop change';
+
+  @override
   String busPickupTime(String time) {
     return 'ஏற்றம் $time';
   }

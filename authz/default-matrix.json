@@ -44,6 +44,14 @@
     "One role is not the handoff's either: transport_crew, a driver or an",
     "attendant. See $transport_crew_note."
   ],
+  "$transport_requests_note": [
+    "transport_requests (S4-TRA-07, 0262) is split from transport for the reason",
+    "fee_payments was split from invoicing_payments. A guardian telling the bus their",
+    "child will not ride needs to write, and the only cell that did was transport W,",
+    "which is the desk's: it builds routes and assigns any pupil. So asking is its own",
+    "cell, and whose child is the grant's row scope, never the role. Deciding a stop",
+    "change stays on transport W. Only the parent preset holds it."
+  ],
   "$transport_crew_note": [
     "transport_crew (S4-TRA-01, 0149) is a driver or a bus attendant. The handoff's",
     "matrix has a Transport role, which is the coordinator: it builds routes, assigns",
@@ -271,6 +279,7 @@
     "events": "Events: write them, publish them to a campus, class or section, cancel them; read the ones that concern you",
     "claude_addon": "The Claude add-on: read whether it is on and this month's spend; choose the model and the monthly cap (switching it on is the platform's)",
     "transport": "Routes, stops, vehicles and tracking",
+    "transport_requests": "Bus requests: a guardian saying their own child will not ride, or asking for another stop",
     "consent": "Consent evidence: what each pupil's guardian agreed to, per purpose, and its withdrawal",
     "alumni": "Alumni: the opt-in register, contact consent, and what alumni give back",
     "donations": "Donations: campaigns, donations to the school, 80G receipts and the Form 10BD export (money)",
@@ -374,7 +383,7 @@
     },
     "parent": {
       "$name": "Parent",
-      "$comment": "INFERRED, NOT TRANSCRIBED. The handoff's permission matrix is a sample of five staff roles and has no parent row; its screen map has 'Parent / student - MOBILE - own child / own record'. These cells are the smallest set that makes the parent screens work, and every one of them is narrowed to their own children by row scope. All read-only but three: learning_progress W, so that a lesson watched on a parent's phone is recorded against the child who watched it (S3-API-15), course_purchases W, so that a guardian can buy a seat on a course for their own child (S3-API-20), and fee_payments W, so that a guardian can pay their own child's bill (S2-PAY-08). Confirm against the full matrix when it is available.",
+      "$comment": "INFERRED, NOT TRANSCRIBED. The handoff's permission matrix is a sample of five staff roles and has no parent row; its screen map has 'Parent / student - MOBILE - own child / own record'. These cells are the smallest set that makes the parent screens work, and every one of them is narrowed to their own children by row scope. All read-only but four: transport_requests W, so that a guardian can tell the bus about their own child (S4-TRA-07), learning_progress W, so that a lesson watched on a parent's phone is recorded against the child who watched it (S3-API-15), course_purchases W, so that a guardian can buy a seat on a course for their own child (S3-API-20), and fee_payments W, so that a guardian can pay their own child's bill (S2-PAY-08). Confirm against the full matrix when it is available.",
       "student_records": "R",
       "attendance": "R",
       "exams_grading": "R",
@@ -385,6 +394,7 @@
       "fee_payments": "W",
       "events": "R",
       "school_store": "R",
+      "transport_requests": "W",
       "transport": "R"
     },
     "pupil": {

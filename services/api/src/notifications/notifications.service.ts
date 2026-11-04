@@ -236,7 +236,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async readPreferences(client: PoolClient, userId: string): Promise<NotificationPreferences> {
-    const [user, prefs, setting, desk] = await Promise.all([
+    const [user, prefs, setting, desk, guardian] = await Promise.all([
       client.query<{ phone: string | null }>('SELECT phone FROM app_user WHERE id = $1', [userId]),
       client.query<{ event_kind: EventKind; push: boolean; whatsapp: boolean; sms: boolean }>(
         'SELECT event_kind, push, whatsapp, sms FROM notification_preference WHERE user_id = $1',
@@ -247,10 +247,14 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         [userId],
       ),
       client.query(`SELECT 1 FROM ${TRANSPORT_DESK_GRANTS} AND g.user_id = $1 LIMIT 1`, [userId]),
+      client.query('SELECT 1 FROM student_guardian WHERE user_id = $1 LIMIT 1', [userId]),
     ]);
     const chosen = new Map(prefs.rows.map((row) => [row.event_kind, row]));
-    // Only the desk is told about a bus, so only the desk has a choice to make.
-    const kinds = desk.rowCount ? EVENT_KINDS : EVENT_KINDS.filter((kind) => kind !== 'pre_trip_failed');
+    // Only the desk hears about a bus failing, and only a guardian about a stop
+    // change, so nobody else has a choice to make about them.
+    const kinds = EVENT_KINDS.filter(
+      (kind) => (kind !== 'pre_trip_failed' || desk.rowCount) && (kind !== 'stop_change_decided' || guardian.rowCount),
+    );
     return {
       quietHours: setting.rows[0]?.quiet_hours ?? true,
       hasPhone: Boolean(user.rows[0]?.phone),
@@ -1067,6 +1071,17 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         recipients: desk.map((r) => ({ userId: r.user_id })),
       });
     });
+  }
+
+  /** The transport desk decided a stop change (S4-TRA-07): the child's guardians, once per decision. */
+  stopChangeDecided(tenantId: string, change: { id: string; studentId: string; status: 'approved' | 'rejected' }): Promise<void> {
+    return this.fire(tenantId, 'a stop change', () =>
+      this.guardiansOf(tenantId, change.studentId, {
+        kind: 'stop_change_decided',
+        ref: { stopChangeId: change.id, studentId: change.studentId },
+        dedupe: `stop_change:${change.id}:${change.status}`,
+      }),
+    );
   }
 
   /** Children marked absent on a date: their guardians, once per child per day. */

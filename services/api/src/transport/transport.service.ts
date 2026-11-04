@@ -39,6 +39,7 @@ import type {
   VehicleList,
   VehicleView,
 } from './transport.dto';
+import type { NotRidingToday } from './riding.dto';
 
 export const NOT_ON_ROUTE = 'Not permitted on this route.';
 const NOT_AT_CAMPUS = 'Not permitted at this campus.';
@@ -625,14 +626,16 @@ export class TransportService {
         student_id: string;
         full_name: string;
         label: string | null;
+        not_riding: NotRidingToday;
       }>(
         `SELECT a.stop_id, a.student_id, s.full_name,
-                nullif(btrim(coalesce(k.name, '') || ' ' || coalesce(sec.name, '')), '') AS label
-           FROM transport_assignment a
-           JOIN student s ON s.tenant_id = a.tenant_id AND s.id = a.student_id
+                nullif(btrim(coalesce(k.name, '') || ' ' || coalesce(sec.name, '')), '') AS label,
+                transport_not_riding_on(a.student_id, $2::date) AS not_riding
+           FROM transport_rides_on($2::date) a
+           JOIN student s ON s.id = a.student_id
            LEFT JOIN section sec ON sec.tenant_id = s.tenant_id AND sec.id = s.section_id
            LEFT JOIN class k ON k.tenant_id = sec.tenant_id AND k.id = sec.class_id
-          WHERE a.route_id = $1 AND a.starts_on <= $2::date AND (a.ends_on IS NULL OR a.ends_on >= $2::date)
+          WHERE a.route_id = $1
           ORDER BY lower(s.full_name), s.id`,
         [routeId, today],
       );
@@ -651,6 +654,7 @@ export class TransportService {
             name: p.full_name,
             label: p.label,
             lastToday: last.get(p.student_id) ?? 'none',
+            notRiding: p.not_riding,
           })),
       }));
       return {
@@ -687,13 +691,12 @@ export class TransportService {
           [body.stopId, body.routeId],
         );
         if (!stops[0]) throw new NotFoundException('No such stop on this route.');
-        // A pupil boards the route they are assigned to, on a day it was theirs.
+        // A pupil boards the route they ride on that day. Marked not riding is no bar:
+        // a child who turned up is on the bus, and the crew's tap says so.
         const { rows: riding } = await client.query<{ full_name: string }>(
-          `SELECT s.full_name FROM transport_assignment a
-             JOIN student s ON s.tenant_id = a.tenant_id AND s.id = a.student_id
-            WHERE a.student_id = $1 AND a.route_id = $2
-              AND a.starts_on <= ($3::timestamptz AT TIME ZONE 'Asia/Kolkata')::date
-              AND (a.ends_on IS NULL OR a.ends_on >= ($3::timestamptz AT TIME ZONE 'Asia/Kolkata')::date)`,
+          `SELECT s.full_name FROM transport_rides_on(($3::timestamptz AT TIME ZONE 'Asia/Kolkata')::date) a
+             JOIN student s ON s.id = a.student_id
+            WHERE a.student_id = $1 AND a.route_id = $2`,
           [body.studentId, body.routeId, body.occurredAt],
         );
         if (!riding[0]) throw new ConflictException('That pupil is not assigned to this route.');
@@ -768,15 +771,24 @@ export class TransportService {
       );
       const assignment = rows[0] ? await this.assignmentById(client, rows[0].id) : null;
       let stop: StopView | null = null;
+      let routeCodeToday: string | null = null;
       if (assignment) {
-        const { rows: stops } = await client.query<StopRow>(`${STOP_SELECT} WHERE st.id = $1`, [assignment.stopId]);
+        const { rows: rides } = await client.query<{ stop_id: string; code: string }>(
+          `SELECT x.stop_id, r.code FROM transport_rides_on($2::date) x
+             JOIN transport_route r ON r.id = x.route_id
+            WHERE x.student_id = $1 LIMIT 1`,
+          [studentId, today],
+        );
+        routeCodeToday = rides[0]?.code ?? assignment.routeCode;
+        const { rows: stops } = await client.query<StopRow>(`${STOP_SELECT} WHERE st.id = $1`, [rides[0]?.stop_id ?? assignment.stopId]);
         stop = stops[0] ? stopView(stops[0]) : null;
       }
+      const { rows: off } = await client.query<{ session: NotRidingToday }>('SELECT transport_not_riding_on($1, $2::date) AS session', [studentId, today]);
       const { rows: events } = await client.query<BoardingRow>(
         `${BOARDING_SELECT} WHERE b.student_id = $1 AND b.service_date = $2::date ORDER BY b.occurred_at, b.id`,
         [studentId, today],
       );
-      return { studentId, assignment, stop, today: events.map(boardingView) };
+      return { studentId, assignment, stop, routeCodeToday, notRidingToday: off[0]?.session ?? 'none', today: events.map(boardingView) };
     });
   }
 

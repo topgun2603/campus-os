@@ -205,6 +205,41 @@ void main() {
     expect(location.requests, 0);
   });
 
+  testWidgets('a child marked off says so on the list, and can still be tapped', (
+    tester,
+  ) async {
+    final stop = manifestSeven.stops.first;
+    gateway.manifestValue = CrewManifest(
+      routeId: manifestSeven.routeId,
+      code: manifestSeven.code,
+      name: manifestSeven.name,
+      vehicle: manifestSeven.vehicle,
+      stops: [
+        CrewStop(
+          id: stop.id,
+          seq: stop.seq,
+          name: stop.name,
+          lat: stop.lat,
+          lng: stop.lng,
+          radiusM: stop.radiusM,
+          pickupAt: stop.pickupAt,
+          pupils: const [
+            CrewPupil(
+              studentId: 'pupil-aarav',
+              name: 'Aarav K',
+              notRiding: 'morning',
+            ),
+            CrewPupil(studentId: 'pupil-meera', name: 'Meera P'),
+          ],
+        ),
+      ],
+    );
+    await open(tester);
+    await openRoute(tester);
+    expect(find.text('Not riding this morning'), findsOneWidget);
+    expect(find.byKey(const Key('crew-not-riding-pupil-meera')), findsNothing);
+  });
+
   testWidgets('the manifest offline: what is kept still works, and says so', (
     tester,
   ) async {

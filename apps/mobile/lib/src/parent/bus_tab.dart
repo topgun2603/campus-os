@@ -7,6 +7,7 @@ import 'package:ai_school_mobile_core/sync/sync_failure.dart';
 import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
 import 'package:ai_school_mobile_core/ui/kit.dart';
 import 'bus_live.dart';
+import 'bus_requests.dart';
 import 'parent_parts.dart';
 
 /// The Bus tab (S4-MOB-17): where the selected child's bus is, as it moves.
@@ -64,8 +65,11 @@ class BusTab extends ConsumerWidget {
               icon: Icons.wifi_off_rounded,
               label: l.busReconnecting(_time(context, w.heardAt!)),
             ),
+          if (bus.notRiding != 'none')
+            BusOffToday(name: name, session: bus.notRiding),
           BusHero(name: name, bus: bus, live: w.live),
           _Place(bus: bus),
+          BusRequestsCard(studentId: child.id, name: name),
           _Today(bus: bus),
         ];
       }
@@ -78,6 +82,7 @@ class BusTab extends ConsumerWidget {
           if (child == null) return;
           ref.invalidate(childBusProvider(child.id));
           ref.invalidate(busWatchProvider(child.id));
+          ref.invalidate(busRidingProvider(child.id));
         },
         child: ListView(
           key: const Key('bus-tab'),

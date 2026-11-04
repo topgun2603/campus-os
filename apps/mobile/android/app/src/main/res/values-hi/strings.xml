@@ -16,4 +16,6 @@
     <string name="push_body_pupil_login">विवरण के लिए ऐप खोलें।</string>
     <string name="push_title_pre_trip_failed">बस की जाँच में कमी</string>
     <string name="push_body_pre_trip_failed">एक बस प्री-ट्रिप जाँच में विफल रही। ट्रांसपोर्ट डेस्क पर देखें।</string>
+    <string name="push_title_stop_change_decided">स्टॉप बदलने पर निर्णय</string>
+    <string name="push_body_stop_change_decided">स्कूल ने आपके बस स्टॉप बदलने के अनुरोध पर निर्णय लिया है। देखने के लिए ऐप खोलें।</string>
 </resources>

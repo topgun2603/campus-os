@@ -393,9 +393,7 @@ export class TripsService {
     const today = this.transport.today();
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ route_id: string }>(
-        `SELECT route_id FROM transport_assignment
-          WHERE student_id = $1 AND starts_on <= $2::date AND (ends_on IS NULL OR ends_on >= $2::date)
-          ORDER BY starts_on DESC LIMIT 1`,
+        'SELECT route_id FROM transport_rides_on($2::date) WHERE student_id = $1 LIMIT 1',
         [studentId, today],
       );
       return rows[0]?.route_id ?? null;

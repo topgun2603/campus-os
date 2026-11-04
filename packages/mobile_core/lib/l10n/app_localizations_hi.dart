@@ -6404,6 +6404,153 @@ class AppLocalizationsHi extends AppLocalizations {
       'स्कूल ने इस बच्चे की बस इस खाते के साथ साझा नहीं की है।';
 
   @override
+  String get busRequestsTitle => 'बस को बताएँ';
+
+  @override
+  String get busRequestsLead =>
+      'बस से न जाने के लिए किसी की अनुमति नहीं चाहिए। नया स्टॉप ट्रांसपोर्ट डेस्क तय करता है।';
+
+  @override
+  String get busNotRidingAction => 'बस से नहीं';
+
+  @override
+  String get busChangeStopAction => 'स्टॉप बदलें';
+
+  @override
+  String busOffMorning(String name) {
+    return '$name आज सुबह बस से नहीं जाएगा';
+  }
+
+  @override
+  String busOffEvening(String name) {
+    return '$name आज शाम बस से नहीं जाएगा';
+  }
+
+  @override
+  String busOffToday(String name) {
+    return '$name आज बस से नहीं जाएगा';
+  }
+
+  @override
+  String get busSessionMorning => 'सुबह';
+
+  @override
+  String get busSessionEvening => 'शाम';
+
+  @override
+  String get busSessionBoth => 'सुबह और शाम';
+
+  @override
+  String get busRidingAfterAll => 'अब बस से जाएगा';
+
+  @override
+  String busNotRidingSheetTitle(String name) {
+    return '$name बस से नहीं जाएगा';
+  }
+
+  @override
+  String get busWhichDays => 'कौन से दिन';
+
+  @override
+  String get busDayToday => 'आज';
+
+  @override
+  String get busDayTomorrow => 'कल';
+
+  @override
+  String get busDayChoose => 'तारीखें चुनें';
+
+  @override
+  String get busWhichTrips => 'कौन सी यात्रा';
+
+  @override
+  String get busReasonOptional => 'कारण (वैकल्पिक)';
+
+  @override
+  String get busTellBus => 'बस को बताएँ';
+
+  @override
+  String busStopSheetTitle(String name) {
+    return '$name के लिए नया स्टॉप';
+  }
+
+  @override
+  String get busStopRoute => 'रूट';
+
+  @override
+  String get busStopStop => 'स्टॉप';
+
+  @override
+  String get busStopFromDate => 'एक तारीख से';
+
+  @override
+  String get busStopSomeDays => 'कुछ खास दिन';
+
+  @override
+  String busStopFirstDay(String date) {
+    return 'पहला दिन: $date';
+  }
+
+  @override
+  String get busStopSend => 'ट्रांसपोर्ट डेस्क को भेजें';
+
+  @override
+  String busStopTo(String stop, String code) {
+    return '$stop, रूट $code';
+  }
+
+  @override
+  String busStopFrom(String date) {
+    return '$date से';
+  }
+
+  @override
+  String busStopEvery(String days, String date) {
+    return 'हर $days, $date से';
+  }
+
+  @override
+  String get busStopWaiting => 'लंबित';
+
+  @override
+  String get busStopApproved => 'स्वीकृत';
+
+  @override
+  String get busStopDeclined => 'अस्वीकृत';
+
+  @override
+  String get busStopWithdrawn => 'वापस लिया';
+
+  @override
+  String get busStopEnded => 'समाप्त';
+
+  @override
+  String get busStopTakeBack => 'वापस लें';
+
+  @override
+  String get busStopEnd => 'इसे बंद करें';
+
+  @override
+  String get busRequestFailed =>
+      'यह नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get crewNotRidingMorning => 'आज सुबह बस से नहीं';
+
+  @override
+  String get crewNotRidingEvening => 'आज शाम बस से नहीं';
+
+  @override
+  String get crewNotRidingToday => 'आज बस से नहीं';
+
+  @override
+  String get notifEventStopChangeDecided => 'बस स्टॉप के बदलाव';
+
+  @override
+  String get pushBannerStopChangeDecided =>
+      'स्कूल ने स्टॉप बदलने पर निर्णय लिया';
+
+  @override
   String busPickupTime(String time) {
     return 'पिकअप $time';
   }

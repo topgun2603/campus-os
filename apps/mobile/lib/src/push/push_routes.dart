@@ -48,6 +48,8 @@ String? routeForPush(Flavor flavor, Map<String, String> data) {
       return flavor == Flavor.parent ? ParentPaths.attendance : null;
     case 'pupil_login':
       return '/';
+    case 'stop_change_decided':
+      return flavor == Flavor.parent ? '/' : null;
     default:
       return null;
   }

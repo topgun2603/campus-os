@@ -48,15 +48,155 @@ class BusEvent {
 
 /// The child's place on transport today. [routeCode] null: no route today.
 class ChildBus {
-  const ChildBus({this.routeCode, this.stop, this.today = const []});
+  const ChildBus({
+    this.routeCode,
+    this.stop,
+    this.today = const [],
+    this.notRiding = 'none',
+  });
 
   final String? routeCode;
   final BusStop? stop;
+
+  /// A guardian said so, today: `none`, `morning`, `evening` or `both`.
+  final String notRiding;
 
   /// Oldest first.
   final List<BusEvent> today;
 
   bool get rides => routeCode != null && stop != null;
+}
+
+/// A day or days off the bus.
+class NotRidingDay {
+  const NotRidingDay({
+    required this.id,
+    required this.from,
+    required this.to,
+    required this.session,
+  });
+
+  factory NotRidingDay.fromJson(Map<String, dynamic> json) => NotRidingDay(
+    id: json['id'] as String,
+    from: json['from'] as String,
+    to: json['to'] as String,
+    session: json['session'] as String,
+  );
+
+  final String id;
+  final String from;
+  final String to;
+
+  /// `morning`, `evening` or `both`.
+  final String session;
+}
+
+/// A new stop asked for, and what became of it.
+class StopChange {
+  const StopChange({
+    required this.id,
+    required this.toRouteCode,
+    required this.toStopName,
+    required this.effectiveFrom,
+    required this.status,
+    this.weekdays,
+    this.decisionReason,
+  });
+
+  factory StopChange.fromJson(Map<String, dynamic> json) => StopChange(
+    id: json['id'] as String,
+    toRouteCode: json['toRouteCode'] as String,
+    toStopName: json['toStopName'] as String,
+    effectiveFrom: json['effectiveFrom'] as String,
+    status: json['status'] as String,
+    weekdays: (json['weekdays'] as List<dynamic>?)
+        ?.map((d) => (d as num).toInt())
+        .toList(),
+    decisionReason: json['decisionReason'] as String?,
+  );
+
+  final String id;
+  final String toRouteCode;
+  final String toStopName;
+  final String effectiveFrom;
+
+  /// `pending`, `approved`, `rejected`, `withdrawn` or `ended`.
+  final String status;
+
+  /// ISO weekdays for a weekly stop, null for a move from a date.
+  final List<int>? weekdays;
+  final String? decisionReason;
+}
+
+class BusStopOption {
+  const BusStopOption({required this.id, required this.name, this.pickupAt});
+
+  final String id;
+  final String name;
+  final String? pickupAt;
+}
+
+class BusRouteOption {
+  const BusRouteOption({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.stops,
+  });
+
+  factory BusRouteOption.fromJson(Map<String, dynamic> json) => BusRouteOption(
+    id: json['id'] as String,
+    code: json['code'] as String,
+    name: json['name'] as String,
+    stops: [
+      for (final s in json['stops'] as List<dynamic>)
+        BusStopOption(
+          id: (s as Map<String, dynamic>)['id'] as String,
+          name: s['name'] as String,
+          pickupAt: s['pickupAt'] as String?,
+        ),
+    ],
+  );
+
+  final String id;
+  final String code;
+  final String name;
+  final List<BusStopOption> stops;
+}
+
+/// A child's days off the bus, stop changes, and the routes they could move to.
+class BusRiding {
+  const BusRiding({
+    this.notRiding = const [],
+    this.stopChanges = const [],
+    this.routes = const [],
+  });
+
+  factory BusRiding.fromJson(Map<String, dynamic> json) => BusRiding(
+    notRiding: [
+      for (final n in json['notRiding'] as List<dynamic>)
+        NotRidingDay.fromJson(n as Map<String, dynamic>),
+    ],
+    stopChanges: [
+      for (final c in json['stopChanges'] as List<dynamic>)
+        StopChange.fromJson(c as Map<String, dynamic>),
+    ],
+    routes: [
+      for (final r in json['routes'] as List<dynamic>)
+        BusRouteOption.fromJson(r as Map<String, dynamic>),
+    ],
+  );
+
+  final List<NotRidingDay> notRiding;
+  final List<StopChange> stopChanges;
+  final List<BusRouteOption> routes;
+}
+
+/// The school said no, and said why: those words are for the parent.
+class BusRefused implements Exception {
+  const BusRefused(this.message);
+
+  final String message;
 }
 
 class BusTrip {
@@ -214,6 +354,27 @@ abstract interface class BusGateway {
   /// when the server closes the stream; throws [SyncFailure] when it cannot
   /// be opened.
   Stream<BusLive> watch(String studentId);
+
+  /// Days off the bus and stop changes (S4-TRA-07).
+  Future<BusRiding> riding(String studentId);
+  Future<void> markNotRiding(
+    String studentId, {
+    required String key,
+    required String from,
+    required String to,
+    required String session,
+    required String reason,
+  });
+  Future<void> cancelNotRiding(String studentId, String id);
+  Future<void> askStopChange(
+    String studentId, {
+    required String key,
+    required String toStopId,
+    required String effectiveFrom,
+    required List<int>? weekdays,
+    required String reason,
+  });
+  Future<void> withdrawStopChange(String studentId, String id);
 }
 
 class ApiBusGateway implements BusGateway {
@@ -229,7 +390,8 @@ class ApiBusGateway implements BusGateway {
       )).data!;
       final s = p.stop;
       return ChildBus(
-        routeCode: p.assignment?.routeCode,
+        routeCode: p.routeCodeToday ?? p.assignment?.routeCode,
+        notRiding: p.notRidingToday.name,
         stop: s == null
             ? null
             : BusStop(
@@ -284,6 +446,74 @@ class ApiBusGateway implements BusGateway {
     }
     yield* eventsOf(response.data!.stream);
   }
+
+  @override
+  Future<BusRiding> riding(String studentId) async {
+    try {
+      final r = await client.dio.get<Map<String, dynamic>>(
+        '/v1/transport/students/$studentId/riding',
+      );
+      return BusRiding.fromJson(r.data!);
+    } on Object catch (error) {
+      throw SyncFailure.of(error);
+    }
+  }
+
+  Future<void> _post(String path, [Map<String, dynamic>? body]) async {
+    try {
+      await client.dio.post<Map<String, dynamic>>(path, data: body);
+    } on DioException catch (error) {
+      final said = error.response?.data;
+      final status = error.response?.statusCode ?? 0;
+      if (status >= 400 && status < 500 && said is Map && said['message'] is String) {
+        throw BusRefused(said['message'] as String);
+      }
+      throw SyncFailure.of(error);
+    } on Object catch (error) {
+      throw SyncFailure.of(error);
+    }
+  }
+
+  @override
+  Future<void> markNotRiding(
+    String studentId, {
+    required String key,
+    required String from,
+    required String to,
+    required String session,
+    required String reason,
+  }) => _post('/v1/transport/students/$studentId/not-riding', {
+    'idempotencyKey': key,
+    'from': from,
+    'to': to,
+    'session': session,
+    if (reason.isNotEmpty) 'reason': reason,
+  });
+
+  @override
+  Future<void> cancelNotRiding(String studentId, String id) =>
+      _post('/v1/transport/students/$studentId/not-riding/$id/cancel');
+
+  @override
+  Future<void> askStopChange(
+    String studentId, {
+    required String key,
+    required String toStopId,
+    required String effectiveFrom,
+    required List<int>? weekdays,
+    required String reason,
+  }) => _post('/v1/transport/students/$studentId/stop-changes', {
+    'idempotencyKey': key,
+    'toStopId': toStopId,
+    'kind': weekdays == null ? 'from_date' : 'recurring',
+    'effectiveFrom': effectiveFrom,
+    'weekdays': ?weekdays,
+    if (reason.isNotEmpty) 'reason': reason,
+  });
+
+  @override
+  Future<void> withdrawStopChange(String studentId, String id) =>
+      _post('/v1/transport/students/$studentId/stop-changes/$id/withdraw');
 }
 
 /// The `live` events of a server-sent event stream, past pings and split

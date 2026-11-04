@@ -63,6 +63,7 @@ const GROUPS: Group[] = [
     tone: 'from-[#14B8A6] to-[#0F766E]',
     modules: [
       { key: 'transport', icon: 'transport' },
+      { key: 'transport_requests', icon: 'transport' },
       { key: 'library', icon: 'library' },
       { key: 'hostel', icon: 'facilities' },
       { key: 'facilities', icon: 'facilities' },

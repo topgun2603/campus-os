@@ -323,5 +323,6 @@ String eventName(AppLocalizations l, String kind) => switch (kind) {
   'absence_alert' => l.notifEventAbsenceAlert,
   'pupil_login' => l.notifEventPupilLogin,
   'pre_trip_failed' => l.notifEventPreTripFailed,
+  'stop_change_decided' => l.notifEventStopChangeDecided,
   _ => kind,
 };

@@ -52,6 +52,7 @@ class CrewPupil {
     required this.name,
     this.label,
     this.lastToday = 'none',
+    this.notRiding = 'none',
   });
 
   final String studentId;
@@ -63,6 +64,10 @@ class CrewPupil {
   /// The server's last event for the pupil today: `board`, `alight` or
   /// `none`. What the crew taps since is drawn over it.
   final String lastToday;
+
+  /// A guardian said so, today: `none`, `morning`, `evening` or `both`. Why is
+  /// the desk's. It does not stop a tap: a child who turned up is on the bus.
+  final String notRiding;
 }
 
 class CrewStop {
@@ -235,6 +240,7 @@ class ApiCrewGateway implements CrewGateway {
                   name: p.name,
                   label: p.label,
                   lastToday: p.lastToday.name,
+                  notRiding: p.notRiding.name,
                 ),
             ],
           ),
