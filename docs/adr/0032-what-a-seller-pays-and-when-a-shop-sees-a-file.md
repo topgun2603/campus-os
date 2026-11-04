@@ -80,9 +80,15 @@ total is not known then. Proposed:
   ledger, along with commission on cash orders and any correction for refunds.
 
 This keeps most commission in the split, with nothing to chase, and asks a new shop for
-nothing before it has sold. `S4-MKT-09` must check that nothing assumes commission is
-`rate × taxable` for the whole order: orders snapshot the amount, and any constraint
-tying the two together needs the base recorded as well.
+nothing before it has sold. Two things in the schema stand in the way, and `S4-MKT-09`
+changes both:
+
+- `store_order_commission_arithmetic` (migration 0154) requires `commission_paise` to be
+  `taxable_paise × commission_rate_bp / 10000`, so the database refuses a leg on part of
+  an order. The order has to record the base the commission was taken on.
+- `vendor.commission_rate_bp` defaults to 0, not the 500 of rule 3. Until this ships,
+  orders carry the seller's own rate on their whole taxable value, as ADR-0022 says, and
+  a seller with no rate set pays nothing.
 
 ## Open, and not settled by this record
 
@@ -99,7 +105,7 @@ tying the two together needs the base recorded as well.
   which shops can join.
 - **An unpaid subscription.** What happens to the shop's listing is `S4-MKT-09`'s to
   propose, and the owner's to decide.
-- **Cashfree or Razorpay.** Undecided. Nothing here depends on which.
+- **Cashfree.** Razorpay stays for now, so ADR-0007 stands. Nothing here depends on which.
 
 ## Rejected
 
