@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 259 items, 594.25 engineer-days
+Weeks 15-22 - 260 items, 595.75 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -602,7 +602,7 @@ Weeks 15-22 - 259 items, 594.25 engineer-days
 | `S4-PUB-32` | PUB | 4 | The storefront is built around buying: shops near you in km on a map, xerox and print, cash on delivery and collect from the shop | S4-PUB-30 |
 | `S4-MKT-07` | MKT | 4 | Sellers have a place, hours and services: nearby search, cash orders, collecting from the shop with a code | S4-MKT-05, S4-MKT-06 |
 | `S4-MKT-08` | MKT | 3 | Xerox jobs reach the shop: file upload, a shop's rate card, the job queue, files deleted after collection | S4-MKT-07 |
-| `S4-PUB-33` | PUB | 2.5 | A local shop joins and runs from the vendor portal: map pin, hours, offers, print rates and the collection counter | S4-API-48, S4-MKT-07, S4-MKT-08 |
+| `S4-PUB-33` | PUB | 2.5 | A local shop joins and runs from the vendor portal: map pin, hours, offers, print rates and the collection counter | S4-API-48, S4-MKT-07 |
 | `S4-PUB-34` | PUB | 3 | The marketing site: apps/www on its own host, a home page and one page each for the ERP, Learn, Transport, Vendor and Careers | S4-PUB-27, S4-PUB-29 |
 | `S4-MKT-09` | MKT | 3.5 | What a seller pays: Rs 499 a month up to Rs 10,000 of sales, 5% on all of it above, with concessions | S4-MKT-07 |
 | `S4-PUB-35` | PUB | 1.5 | A print job says exactly what to print: the pages of a PDF, one side or both, colour, and a picture's size | S4-PUB-32 |
@@ -615,3 +615,4 @@ Weeks 15-22 - 259 items, 594.25 engineer-days
 | `S4-MKT-15` | MKT | 1 | Place search covers all of India: India Post's PIN directory, not forty localities | S4-MKT-07 |
 | `S4-MKT-16` | MKT | 0.5 | A variant's own price is what the basket shows, not the base price the server does not charge | S4-MKT-06 |
 | `S4-MKT-17` | MKT | 1.5 | Orders do not hold stock for ever: unpaid orders expire, and an uncollected or refused order lets go | S4-MKT-07 |
+| `S4-PUB-36` | PUB | 1.5 | A xerox shop's rate card and job queue in the vendor portal | S4-MKT-08, S4-PUB-33 |

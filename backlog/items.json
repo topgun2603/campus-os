@@ -6220,10 +6220,9 @@
       "title": "A local shop joins and runs from the vendor portal: map pin, hours, offers, print rates and the collection counter",
       "deps": [
         "S4-API-48",
-        "S4-MKT-07",
-        "S4-MKT-08"
+        "S4-MKT-07"
       ],
-      "notes": "META-92. The owner connects local shops as sellers. apps/vendor: choosing a kind of shop at sign-up, a pin on a map, opening hours, switching services, adding existing catalogue products with its own price and stock, the print rate card and job queue, and a counter screen where the shop enters the buyer's code to hand over and records cash received. Simple enough for a shop owner on a phone: 360px first. Five states, screenshots. ADR-0032: the rate card includes picture sizes, whether it has colour and photo paper; the job queue opens a file only once the job is paid and shows the pages, sides, colour and size to print. ADR-0032 rule 8: while a charge is unpaid the portal shows what is owed and asks the seller to pay, and that the shop is hidden from search."
+      "notes": "META-92. The owner connects local shops as sellers. apps/vendor: choosing a kind of shop, a pin on a map, opening hours, switching services, and a counter screen where the shop enters the buyer's code to hand over and confirms cash received. The orders screens learn collection and cash. META-101 moved the print rate card and job queue to S4-PUB-36 (they need S4-MKT-08), a shop's own price on a shared product to S4-MKT-14, and the unpaid-charge notice to S4-MKT-09. Simple enough for a shop owner on a phone: 360px first. Five states, screenshots. ADR-0032: the rate card includes picture sizes, whether it has colour and photo paper; the job queue opens a file only once the job is paid and shows the pages, sides, colour and size to print. ADR-0032 rule 8: while a charge is unpaid the portal shows what is owed and asks the seller to pay, and that the shop is hidden from search."
     },
     {
       "id": "S4-PUB-34",
@@ -6246,7 +6245,7 @@
       "deps": [
         "S4-MKT-07"
       ],
-      "notes": "META-93, ADR-0032. Owner 2026-11-04: option B, 499, 5%, concessions if needed. Threshold, subscription and default rate are dated settings; commission_rate_bp stays per seller with ADR-0022's second reviewer, defaulting to 500. Taxable value only; refunds out; cash orders in. Order legs carry 5% on the part above the month's Rs 10,000, under a lock; a month-end charge covers what no leg took (Rs 499, or 5% of the first Rs 10,000), plus commission on cash, the buyer's fee collected in cash (S4-MKT-10) and refund corrections, from the next settlement or invoiced, on ADR-0031's ledger. Migration: store_order_commission_arithmetic (0154) requires commission to be rate times the whole order's taxable value, so it must change and the order must record the base; vendor.commission_rate_bp defaults to 0 and must become 500 for new sellers, with existing sellers decided by the owner. Concessions: per seller, a reason and an end date, audited. Operators' screen, the seller's statement and GST invoice. Failure paths: two orders crossing the line together, a refund across the line, a month with no sales, an unpaid charge. An unpaid charge (ADR-0032 rule 8): the shop leaves search and takes no new orders; orders already placed stay visible to buyer and seller and are fulfilled. Rs 499 is plus 18% GST."
+      "notes": "META-93, ADR-0032. Owner 2026-11-04: option B, 499, 5%, concessions if needed. Threshold, subscription and default rate are dated settings; commission_rate_bp stays per seller with ADR-0022's second reviewer, defaulting to 500. Taxable value only; refunds out; cash orders in. Order legs carry 5% on the part above the month's Rs 10,000, under a lock; a month-end charge covers what no leg took (Rs 499, or 5% of the first Rs 10,000), plus commission on cash, the buyer's fee collected in cash (S4-MKT-10) and refund corrections, from the next settlement or invoiced, on ADR-0031's ledger. Migration: store_order_commission_arithmetic (0154) requires commission to be rate times the whole order's taxable value, so it must change and the order must record the base; vendor.commission_rate_bp defaults to 0 and must become 500 for new sellers, with existing sellers decided by the owner. Concessions: per seller, a reason and an end date, audited. Operators' screen, the seller's statement and GST invoice. Failure paths: two orders crossing the line together, a refund across the line, a month with no sales, an unpaid charge. An unpaid charge (ADR-0032 rule 8): the shop leaves search and takes no new orders; orders already placed stay visible to buyer and seller and are fulfilled. Rs 499 is plus 18% GST. META-101: includes the vendor portal's notice for ADR-0032 rule 8: what is owed, a way to pay, and that the shop is hidden from search."
     },
     {
       "id": "S4-PUB-35",
@@ -6325,7 +6324,7 @@
       "deps": [
         "S4-MKT-07"
       ],
-      "notes": "META-100, ADR-0031 rule 5. Split from S4-MKT-07. A vendor_sku belongs to one seller today, so each seller's product is its own page. Needs a shared product a shop can offer, without one seller editing another's details. Until then a product has one offer, its own seller's."
+      "notes": "META-100, ADR-0031 rule 5. Split from S4-MKT-07. A vendor_sku belongs to one seller today, so each seller's product is its own page. Needs a shared product a shop can offer, without one seller editing another's details. Until then a product has one offer, its own seller's. META-101: includes the vendor portal screen for adding an existing product with a shop's own price and stock."
     },
     {
       "id": "S4-MKT-15",
@@ -6359,6 +6358,18 @@
         "S4-MKT-07"
       ],
       "notes": "META-100, ADR-0031's open question. Found building S4-MKT-06: an unpaid checkout's stock hold has no expiry, so one abandoned order takes stock off sale indefinitely. Same job for a pick-up never collected. Needs the owner's times, audit on each expiry, and repeated refusals by one phone considered."
+    },
+    {
+      "id": "S4-PUB-36",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1.5,
+      "title": "A xerox shop's rate card and job queue in the vendor portal",
+      "deps": [
+        "S4-MKT-08",
+        "S4-PUB-33"
+      ],
+      "notes": "META-101, split from S4-PUB-33. ADR-0032: the rate card includes picture sizes, whether it has colour and photo paper; the job queue opens a file only once the job is paid and shows the pages, sides, colour and size to print. 360px first. Five states, screenshots."
     }
   ]
 }
