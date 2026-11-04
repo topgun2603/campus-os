@@ -17,8 +17,11 @@
  * A read never throws: it returns one of the states a screen draws, so a page
  * cannot forget the API being down.
  */
-import { fixtureBuyer, fixtureOrders, fixtureProducts, fixtureSellers, toSummary } from './fixtures/index.ts';
+import { fixtureBuyer, fixtureOrders, fixtureProducts, fixtureSellers, shopProductCount, shopsNear, toSummary, withNearby } from './fixtures/index.ts';
 import { EDITORIAL } from './fixtures/photos.ts';
+import { haversineKm, isOpen, type BuyerLocation, type GeoPoint, type ShopHours } from './geo.ts';
+import type { PrintRates } from './print.ts';
+import { discountPct } from './cart.ts';
 
 // ------------------------------------------------------------------ types
 
@@ -33,16 +36,58 @@ export interface Image {
   alt: string;
 }
 
+/** A workshop that ships across India, or a shop a buyer can walk into. */
+export const SELLER_KINDS = ['maker', 'xerox', 'stationery', 'uniforms', 'books', 'sports'] as const;
+export type SellerKind = (typeof SELLER_KINDS)[number];
+
+/** Every seller offers all three (owner, 2026-11-04). A row, so S4-MKT-07 can let one switch off. */
+export interface SellerServices {
+  delivery: boolean;
+  pickup: boolean;
+  cod: boolean;
+}
+
 export interface SellerRef {
   slug: string;
   name: string;
+  kind: SellerKind;
+  /** The locality: "Whitefield". */
+  area: string;
   city: string;
   state: string;
+  pin: string;
+  address: string;
+  lat: number;
+  lng: number;
+  hours: ShopHours;
+  services: SellerServices;
+  /** A shop that prints: what it charges. Null for one that does not. */
+  print: PrintRates | null;
   rating: number;
   /** KYC approved by the platform (ADR-0022). Only verified sellers are listed at all. */
   verified: boolean;
   initials: string;
   palette: number;
+}
+
+/** One seller's offer of a product: the maker's, or a shop's own price and stock. */
+export interface Offer {
+  seller: SellerRef;
+  tiers: PriceTier[];
+  stock: number;
+  /** From the buyer, when their location is known. */
+  km: number | null;
+  isMaker: boolean;
+}
+
+/** The closest shop keeping a product, for the card. */
+export interface NearestOffer {
+  sellerSlug: string;
+  sellerName: string;
+  area: string;
+  km: number;
+  /** Taxable, like every price here. */
+  pricePaise: number;
 }
 
 /** A taxable unit price from a quantity up. Every product has a tier from 1 (or its minimum order). */
@@ -92,6 +137,12 @@ export interface ProductSummary {
   unit: string;
   createdAt: string;
   sold: number;
+  /** Null until the buyer says where they are, or when no shop near them keeps it. */
+  nearest: NearestOffer | null;
+  /** Shops within reach of the buyer that keep it. */
+  shopCount: number;
+  /** Enough to add it from the card. Null when there are sizes or colours to choose first. */
+  quick: { variantId: string; stock: number; tiers: PriceTier[]; quoteAboveQty: number | null } | null;
 }
 
 export interface Product extends ProductSummary {
@@ -109,6 +160,8 @@ export interface Product extends ProductSummary {
   shipsFromPin: string;
   warranty: string | null;
   returns: string;
+  /** The maker's first, then shops nearest first. */
+  offers: Offer[];
 }
 
 export interface Seller extends SellerRef {
@@ -124,6 +177,19 @@ export interface Seller extends SellerRef {
   responseHours: number;
   banner: Image;
   products: ProductSummary[];
+}
+
+/** A shop as the shops page, the map and the home page draw it. */
+export type ShopCard = Omit<Seller, 'products'> & { km: number | null; open: boolean; count: number };
+
+export interface ShopPage {
+  items: ShopCard[];
+  /** Every shop that passes the filters, for the map's pins. */
+  pins: ShopCard[];
+  total: number;
+  page: number;
+  pages: number;
+  kinds: Facet[];
 }
 
 export interface Facet {
@@ -161,6 +227,16 @@ export interface HomeFeed {
   newArrivals: ProductSummary[];
   topSellers: (SellerRef & { tagline: string; ordersServed: number; banner: Image })[];
   categoryCounts: Record<Category, number>;
+  /** The biggest honest discounts: list price against selling price. */
+  deals: ProductSummary[];
+  /** Everyday things, by price. */
+  underBudget: ProductSummary[];
+  /** The aisles a family shops most. */
+  rails: { category: Category; items: ProductSummary[] }[];
+  /** Nearest shops first. Empty until the buyer gives a location. */
+  nearbyShops: ShopCard[];
+  /** The lowest black-and-white rate near the buyer, or on the market. */
+  printFromPaise: number;
   stats: { sellers: number; products: number; schools: number };
 }
 
@@ -202,13 +278,37 @@ export interface ParentBuyer {
   children: Child[];
 }
 
-export type Buyer = SchoolBuyer | ParentBuyer;
+/** Anyone with a phone, buying for themselves: a teacher, a parent of another school, a college student. */
+export interface ShopperBuyer {
+  kind: 'shopper';
+  name: string;
+  phone: string;
+  campuses: Campus[];
+}
+
+export type Buyer = SchoolBuyer | ParentBuyer | ShopperBuyer;
 
 // ------------------------------------------------------------------ orders
 
-export const ORDER_STATUSES = ['quote_requested', 'pending_payment', 'paid', 'accepted', 'shipped', 'delivered', 'cancelled', 'refunded'] as const;
+export const ORDER_STATUSES = ['quote_requested', 'pending_payment', 'placed', 'paid', 'accepted', 'shipped', 'delivered', 'ready_for_pickup', 'collected', 'cancelled', 'refunded'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
-export type EscrowState = 'awaiting_payment' | 'held' | 'released' | 'settled' | 'reversed';
+/** `cash`: paid to the seller in hand, so nothing is held for anyone (ADR-0031). */
+export type EscrowState = 'awaiting_payment' | 'held' | 'released' | 'settled' | 'reversed' | 'cash';
+
+export type FulfilmentMethod = 'delivery' | 'pickup';
+
+/** What a buyer needs to collect a part from the shop. */
+export interface PickupDetails {
+  /** Shown at the counter. The shop's own screen checks it (S4-PUB-33). */
+  code: string;
+  address: string;
+  area: string;
+  city: string;
+  lat: number;
+  lng: number;
+  hours: ShopHours;
+  readyMinutes: number;
+}
 
 export interface OrderLine {
   slug: string;
@@ -239,6 +339,9 @@ export interface OrderPart {
   deliveryPaise: number;
   totalPaise: number;
   expectedBy: string | null;
+  fulfilment: FulfilmentMethod;
+  pickup: PickupDetails | null;
+  cash: boolean;
 }
 
 export interface ShipTo {
@@ -291,6 +394,8 @@ export interface ApiOptions {
   demo?: boolean;
   /** Whose catalogue: a parent sees their school's store, everyone else the whole market. */
   audience?: Audience;
+  /** Where the buyer is, for distances. Sent with the read, stored nowhere. */
+  near?: BuyerLocation | null;
   now?: number;
 }
 
@@ -334,10 +439,11 @@ export async function read<T>(path: string, opts: ApiOptions = {}, bearer?: stri
 
 // -------------------------------------------------------------- the query
 
-export const SORTS = ['featured', 'price-asc', 'price-desc', 'newest', 'rating'] as const;
+export const SORTS = ['featured', 'nearest', 'discount', 'price-asc', 'price-desc', 'newest', 'rating'] as const;
 export type Sort = (typeof SORTS)[number];
 
 export const PRICE_BANDS = {
+  'under-199': { label: 'Under ₹199', min: 0, max: 199 },
   'under-500': { label: 'Under ₹500', min: 0, max: 500 },
   '500-2000': { label: '₹500 – ₹2,000', min: 500, max: 2000 },
   '2000-10000': { label: '₹2,000 – ₹10,000', min: 2000, max: 10000 },
@@ -352,17 +458,27 @@ export interface ProductQuery {
   price: PriceBand | null;
   inStock: boolean;
   bulk: boolean;
+  /** Only what a shop within this many km keeps. */
+  within: Radius | null;
   sort: Sort;
   page: number;
 }
 
-export const EMPTY_QUERY: ProductQuery = { q: '', category: null, seller: null, price: null, inStock: false, bulk: false, sort: 'featured', page: 1 };
+export const RADII = [2, 5, 10, 25] as const;
+export type Radius = (typeof RADII)[number];
+
+export const EMPTY_QUERY: ProductQuery = { q: '', category: null, seller: null, price: null, inStock: false, bulk: false, within: null, sort: 'featured', page: 1 };
 
 export const PAGE_SIZE = 12;
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim();
 const pick = <T extends string>(list: readonly T[], v: string): T | null => ((list as readonly string[]).includes(v) ? (v as T) : null);
+
+export function parseRadius(v: string): Radius | null {
+  const n = Number(v);
+  return (RADII as readonly number[]).includes(n) ? (n as Radius) : null;
+}
 
 /**
  * The URL's search parameters, made safe. Anything the API would refuse is
@@ -385,6 +501,7 @@ export function parseProductQuery(params: Record<string, string | string[] | und
     price: Object.hasOwn(PRICE_BANDS, price) ? (price as PriceBand) : null,
     inStock: one(params['stock']) === '1',
     bulk: one(params['bulk']) === '1',
+    within: parseRadius(one(params['within'])),
     sort: pick(SORTS, one(params['sort'])) ?? 'featured',
     page: Number.isInteger(page) && page >= 1 && page <= 500 ? page : 1,
   };
@@ -398,16 +515,18 @@ function toParams(query: ProductQuery, withCategory: boolean): URLSearchParams {
   if (query.price) out.set('price', query.price);
   if (query.inStock) out.set('stock', '1');
   if (query.bulk) out.set('bulk', '1');
+  if (query.within) out.set('within', String(query.within));
   if (query.sort !== 'featured') out.set('sort', query.sort);
   if (query.page > 1) out.set('page', String(query.page));
   return out;
 }
 
 /** The query string the API takes. */
-export function apiProductParams(query: ProductQuery, audience: Audience | undefined): URLSearchParams {
+export function apiProductParams(query: ProductQuery, audience: Audience | undefined, near?: GeoPoint | null): URLSearchParams {
   const out = toParams(query, true);
   out.set('limit', String(PAGE_SIZE));
   if (audience) out.set('audience', audience);
+  if (near) out.set('near', `${near.lat},${near.lng}`);
   return out;
 }
 
@@ -423,7 +542,7 @@ export function listingHref(query: ProductQuery, change: Partial<ProductQuery> =
 }
 
 export const activeFilterCount = (q: ProductQuery): number =>
-  [q.seller, q.price, q.inStock || null, q.bulk || null, q.q && q.category ? q.category : null].filter((v) => v !== null && v !== '').length;
+  [q.seller, q.price, q.inStock || null, q.bulk || null, q.within, q.q && q.category ? q.category : null].filter((v) => v !== null && v !== '').length;
 
 // --------------------------------------------------------- fixture search
 
@@ -443,22 +562,32 @@ function facetOf(items: ProductSummary[], key: (p: ProductSummary) => string, la
   return [...counts.entries()].map(([value, count]) => ({ value, count, label: label(value) })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
-export function searchFixture(query: ProductQuery, audience: Audience | undefined, now: number): ProductPage {
-  const all = fixtureProducts(now).filter(visibleTo(audience));
+export function searchFixture(query: ProductQuery, audience: Audience | undefined, now: number, near: GeoPoint | null = null): ProductPage {
+  const nearby = near ? shopsNear(near) : [];
+  const all = fixtureProducts(now).filter(visibleTo(audience)).map((p) => withNearby(p, near, nearby));
   const words = query.q.toLowerCase().split(' ').filter(Boolean);
   const textHit = all.filter((p) => matches(p, words));
   const inCategory = textHit.filter((p) => !query.category || p.category === query.category);
   const sellerName = new Map(fixtureSellers().map((s) => [s.slug, s.name]));
+  const keptBy = (p: Product, slug: string) => p.seller.slug === slug || p.offers.some((o) => o.seller.slug === slug);
   const band = query.price ? PRICE_BANDS[query.price] : null;
   const filtered = inCategory.filter(
     (p) =>
-      (!query.seller || p.seller.slug === query.seller) &&
+      (!query.seller || keptBy(p, query.seller)) &&
       (!band || (priceWithGst(p) >= band.min && priceWithGst(p) < band.max)) &&
       (!query.inStock || p.stock !== 'out') &&
-      (!query.bulk || p.bulkPricePaise !== null),
+      (!query.bulk || p.bulkPricePaise !== null) &&
+      (!query.within || (p.nearest !== null && p.nearest.km <= query.within)),
   );
   const sorted = [...filtered];
   switch (query.sort) {
+    case 'nearest':
+      // Nothing near comes after everything near, then by what sells.
+      sorted.sort((a, b) => (a.nearest?.km ?? Infinity) - (b.nearest?.km ?? Infinity) || b.sold - a.sold);
+      break;
+    case 'discount':
+      sorted.sort((a, b) => discountPct(b) - discountPct(a) || b.sold - a.sold);
+      break;
     case 'price-asc':
       sorted.sort((a, b) => a.pricePaise - b.pricePaise);
       break;
@@ -493,8 +622,8 @@ export function searchFixture(query: ProductQuery, audience: Audience | undefine
 // ------------------------------------------------------------------ reads
 
 export function listProducts(query: ProductQuery, opts: ApiOptions = {}): Promise<Loaded<ProductPage>> {
-  if (isDemo(opts)) return Promise.resolve({ kind: 'ok', data: searchFixture(query, opts.audience, opts.now ?? Date.now()) });
-  return read<ProductPage>(`/v1/market/products?${apiProductParams(query, opts.audience).toString()}`, opts);
+  if (isDemo(opts)) return Promise.resolve({ kind: 'ok', data: searchFixture(query, opts.audience, opts.now ?? Date.now(), opts.near ?? null) });
+  return read<ProductPage>(`/v1/market/products?${apiProductParams(query, opts.audience, opts.near).toString()}`, opts);
 }
 
 export function getProduct(slug: string, opts: ApiOptions = {}): Promise<Loaded<Product>> {
@@ -503,10 +632,14 @@ export function getProduct(slug: string, opts: ApiOptions = {}): Promise<Loaded<
     const p = fixtureProducts(opts.now ?? Date.now()).find((x) => x.slug === slug);
     if (!p) return Promise.resolve({ kind: 'notFound' });
     if (!visibleTo(opts.audience)(p)) return Promise.resolve({ kind: 'noPermission' });
-    return Promise.resolve({ kind: 'ok', data: p });
+    const near = opts.near ?? null;
+    return Promise.resolve({ kind: 'ok', data: withNearby(p, near, near ? shopsNear(near) : []) });
   }
-  const audience = opts.audience ? `?audience=${opts.audience}` : '';
-  return read<Product>(`/v1/market/products/${encodeURIComponent(slug)}${audience}`, opts);
+  const params = new URLSearchParams();
+  if (opts.audience) params.set('audience', opts.audience);
+  if (opts.near) params.set('near', `${opts.near.lat},${opts.near.lng}`);
+  const qs = params.toString();
+  return read<Product>(`/v1/market/products/${encodeURIComponent(slug)}${qs ? `?${qs}` : ''}`, opts);
 }
 
 export function getSeller(slug: string, opts: ApiOptions = {}): Promise<Loaded<Seller>> {
@@ -514,14 +647,106 @@ export function getSeller(slug: string, opts: ApiOptions = {}): Promise<Loaded<S
   if (isDemo(opts)) {
     const s = fixtureSellers().find((x) => x.slug === slug);
     if (!s) return Promise.resolve({ kind: 'notFound' });
+    const here = s.kind === 'maker' ? [] : [s];
     const products = fixtureProducts(opts.now ?? Date.now())
-      .filter((p) => p.seller.slug === slug)
       .filter(visibleTo(opts.audience))
+      .map((p) => withNearby(p, s.kind === 'maker' ? null : s, here))
+      .filter((p) => p.seller.slug === slug || p.offers.some((o) => o.seller.slug === slug))
       .sort((a, b) => b.sold - a.sold)
-      .map(toSummary);
+      // On a shop's own page a card shows that shop's price, not the maker's.
+      .map((p) => {
+        const own = p.offers.find((o) => o.seller.slug === slug);
+        return toSummary(own && !own.isMaker ? { ...p, pricePaise: own.tiers[0]!.unitPricePaise, bulkPricePaise: null } : p);
+      });
     return Promise.resolve({ kind: 'ok', data: { ...s, products } });
   }
   return read<Seller>(`/v1/market/sellers/${encodeURIComponent(slug)}`, opts);
+}
+
+// ------------------------------------------------------------------- shops
+
+export interface ShopQuery {
+  q: string;
+  kind: SellerKind | null;
+  within: Radius | null;
+  open: boolean;
+  page: number;
+}
+
+export const EMPTY_SHOP_QUERY: ShopQuery = { q: '', kind: null, within: null, open: false, page: 1 };
+export const SHOP_PAGE_SIZE = 12;
+
+export function parseShopQuery(params: Record<string, string | string[] | undefined>): ShopQuery {
+  const page = Number.parseInt(one(params['page']), 10);
+  return {
+    q: one(params['q']).replace(/[^\p{L}\p{N} .&'-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60),
+    kind: pick(SELLER_KINDS, one(params['type'])),
+    within: parseRadius(one(params['within'])),
+    open: one(params['open']) === '1',
+    page: Number.isInteger(page) && page >= 1 && page <= 500 ? page : 1,
+  };
+}
+
+export function shopsHref(query: ShopQuery, change: Partial<ShopQuery> = {}): string {
+  const next: ShopQuery = { ...query, page: 1, ...change };
+  const out = new URLSearchParams();
+  if (next.q) out.set('q', next.q);
+  if (next.kind) out.set('type', next.kind);
+  if (next.within) out.set('within', String(next.within));
+  if (next.open) out.set('open', '1');
+  if (next.page > 1) out.set('page', String(next.page));
+  const s = out.toString();
+  return s ? `/nearby?${s}` : '/nearby';
+}
+
+const refOf = (s: Omit<Seller, 'products'>): SellerRef => ({ slug: s.slug, name: s.name, kind: s.kind, area: s.area, city: s.city, state: s.state, pin: s.pin, address: s.address, lat: s.lat, lng: s.lng, hours: s.hours, services: s.services, print: s.print, rating: s.rating, verified: s.verified, initials: s.initials, palette: s.palette });
+
+function shopCards(near: GeoPoint | null, now: number): ShopCard[] {
+  const products = fixtureProducts(now);
+  return fixtureSellers().map((s) => ({
+    ...s,
+    km: near ? haversineKm(near, s) : null,
+    open: isOpen(s.hours, now),
+    count: s.kind === 'maker' ? products.filter((p) => p.seller.slug === s.slug).length : shopProductCount(s.slug, products),
+  }));
+}
+
+/** Nearest first once the buyer's location is known; the best rated first until then. */
+export function listShops(query: ShopQuery, opts: ApiOptions = {}): Promise<Loaded<ShopPage>> {
+  const near = opts.near ?? null;
+  if (!isDemo(opts)) {
+    const params = new URLSearchParams();
+    if (query.q) params.set('q', query.q);
+    if (query.kind) params.set('kind', query.kind);
+    if (query.within) params.set('within', String(query.within));
+    if (query.open) params.set('open', '1');
+    params.set('page', String(query.page));
+    if (near) params.set('near', `${near.lat},${near.lng}`);
+    return read<ShopPage>(`/v1/market/sellers?${params.toString()}`, opts);
+  }
+  const now = opts.now ?? Date.now();
+  const words = query.q.toLowerCase().split(' ').filter(Boolean);
+  const inScope = shopCards(near, now)
+    .filter((s) => words.every((w) => `${s.name} ${s.area} ${s.city}`.toLowerCase().includes(w)))
+    .filter((s) => !query.within || (s.km !== null && s.km <= query.within))
+    .filter((s) => !query.open || s.open);
+  const filtered = inScope
+    .filter((s) => !query.kind || s.kind === query.kind)
+    .sort((a, b) => (near ? a.km! - b.km! : b.rating * Math.log(b.reviews) - a.rating * Math.log(a.reviews)));
+  const pages = Math.max(1, Math.ceil(filtered.length / SHOP_PAGE_SIZE));
+  const page = Math.min(query.page, pages);
+  const kinds = SELLER_KINDS.map((k) => ({ value: k, label: k, count: inScope.filter((s) => s.kind === k).length })).filter((f) => f.count > 0);
+  return Promise.resolve({
+    kind: 'ok',
+    data: { items: filtered.slice((page - 1) * SHOP_PAGE_SIZE, page * SHOP_PAGE_SIZE), pins: filtered, total: filtered.length, page, pages, kinds },
+  });
+}
+
+/** The shops that print, nearest first, for the print page. */
+export async function listPrintShops(opts: ApiOptions = {}): Promise<Loaded<ShopCard[]>> {
+  const r = await listShops(EMPTY_SHOP_QUERY, opts);
+  if (r.kind !== 'ok') return r;
+  return { kind: 'ok', data: r.data.pins.filter((s) => s.print !== null) };
 }
 
 const COLLECTIONS: { slug: Collection['slug']; title: string; blurb: string; image: string; picks: string[] }[] = [
@@ -555,7 +780,9 @@ export function getHome(opts: ApiOptions = {}): Promise<Loaded<HomeFeed>> {
   }
   return Promise.resolve().then(() => {
     const now = opts.now ?? Date.now();
-    const all = fixtureProducts(now).filter(visibleTo(opts.audience));
+    const near = opts.near ?? null;
+    const nearby = near ? shopsNear(near) : [];
+    const all = fixtureProducts(now).filter(visibleTo(opts.audience)).map((p) => withNearby(p, near, nearby));
     const bySlug = new Map(all.map((p) => [p.slug, p]));
     const collections = COLLECTIONS.map((c) => ({
       slug: c.slug,
@@ -573,23 +800,23 @@ export function getHome(opts: ApiOptions = {}): Promise<Loaded<HomeFeed>> {
         bestSellers: [...all].sort((a, b) => b.sold - a.sold).slice(0, 8).map(toSummary),
         newArrivals: [...all].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 8).map(toSummary),
         topSellers: [...sellers]
-          .filter((s) => all.some((p) => p.seller.slug === s.slug))
+          .filter((s) => s.kind === 'maker' && all.some((p) => p.seller.slug === s.slug))
           .sort((a, b) => b.rating * Math.log(b.reviews) - a.rating * Math.log(a.reviews))
           .slice(0, 6)
           .map((s) => ({
-            slug: s.slug,
-            name: s.name,
-            city: s.city,
-            state: s.state,
-            rating: s.rating,
-            verified: s.verified,
-            initials: s.initials,
-            palette: s.palette,
+            ...refOf(s),
             tagline: s.tagline,
             ordersServed: s.ordersServed,
             banner: s.banner,
           })),
         categoryCounts: counts,
+        deals: [...all].filter((p) => discountPct(p) > 0 && p.stock !== 'out').sort((a, b) => discountPct(b) - discountPct(a) || b.sold - a.sold).slice(0, 10).map(toSummary),
+        underBudget: [...all].filter((p) => priceWithGst(p) < 500 && p.stock !== 'out').sort((a, b) => b.sold - a.sold).slice(0, 10).map(toSummary),
+        rails: (['stationery', 'uniforms', 'books', 'sports'] as const)
+          .map((category) => ({ category, items: all.filter((p) => p.category === category && p.stock !== 'out').sort((a, b) => b.sold - a.sold).slice(0, 10).map(toSummary) }))
+          .filter((r) => r.items.length >= 4),
+        nearbyShops: near ? shopCards(near, now).filter((s) => s.kind !== 'maker').sort((a, b) => a.km! - b.km!).slice(0, 8) : [],
+        printFromPaise: Math.min(...sellers.filter((s) => s.print && (!near || haversineKm(near, s) <= 25)).map((s) => s.print!.bwPaise), 200),
         stats: { sellers: sellers.length, products: all.length, schools: 412 },
       },
     };

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
-import { ShieldCheck } from 'lucide-react';
+import { Banknote } from 'lucide-react';
 import { tokens } from '@ai-school/tokens';
 import { isDemo } from '../src/market-api';
 import { siteName, siteOrigin } from '../src/site';
@@ -8,7 +8,8 @@ import { CATEGORY } from '../src/labels';
 import { CartProvider } from '../src/cart-store';
 import { QueryProvider } from '../src/data/query-provider';
 import { CartDrawer } from '../src/shell/cart-drawer';
-import { Header } from '../src/shell/header';
+import { BottomNav, Header } from '../src/shell/header';
+import { LocationProvider } from '../src/shell/location';
 import { MotionProvider, OfflineBanner } from '../src/ui/motion';
 import { DemoBadge, Logo } from '../src/ui/parts';
 import { fixtureBuyer } from '../src/fixtures/index';
@@ -24,9 +25,9 @@ export function generateMetadata(): Metadata {
   const name = siteName();
   return {
     metadataBase: siteOrigin(),
-    title: { default: `${name} – Everything a school needs, from sellers you can trust`, template: `%s | ${name}` },
+    title: { default: `${name} – School shopping, delivered or from a shop near you`, template: `%s | ${name}` },
     description:
-      'Lab equipment, sports gear, furniture, stationery, uniforms, books and technology for Indian schools, from verified sellers. GST invoices on every order, and escrow: the seller is paid only after delivery.',
+      'Uniforms, books, stationery, sports gear and xerox from verified sellers and shops near you. Cash on delivery, or collect from the shop. GST invoices and bulk prices for schools.',
     applicationName: name,
     openGraph: { type: 'website', siteName: name, locale: 'en_IN' },
     twitter: { card: 'summary_large_image' },
@@ -44,7 +45,7 @@ export const viewport: Viewport = {
 const footerLink = 'hover:text-white';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const { who } = await currentVisitor();
+  const { who, near } = await currentVisitor();
   const name = siteName();
   const demo = isDemo();
   const buyer = who?.kind === 'parent' && demo ? fixtureBuyer('parent') : null;
@@ -54,7 +55,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" />
         <noscript>
           <style>{'.rv{opacity:1!important;transform:none!important}'}</style>
         </noscript>
@@ -63,16 +64,17 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <QueryProvider>
           <MotionProvider>
             <CartProvider>
+              <LocationProvider location={near}>
               <a className="absolute -top-16 left-3 z-[60] rounded-button bg-ink px-4 py-2.5 font-semibold text-white focus:top-3" href="#main">
                 Skip to content
               </a>
               <div className="bg-ink text-white">
-                <div className="page-wrap flex h-9 items-center justify-between gap-3 text-[12.5px]">
+                <div className="page-wrap flex h-8 items-center justify-between gap-3 text-[12.5px]">
                   <p className="flex min-w-0 items-center gap-2 text-white/80">
-                    <ShieldCheck className="size-3.5 flex-none text-cta" aria-hidden="true" />
+                    <Banknote className="size-3.5 flex-none text-cta" aria-hidden="true" />
                     <span className="truncate">
-                      <span className="text-white">Escrow on every order</span>
-                      <span className="max-sm:hidden"> – sellers are paid only after delivery. GST invoice with every order.</span>
+                      <span className="text-white">Cash on delivery from every seller</span>
+                      <span className="max-sm:hidden"> – or collect it from a shop near you, free.</span>
                     </span>
                   </p>
                   {demo ? <DemoBadge /> : null}
@@ -92,12 +94,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <main id="main" className="min-h-[60vh] overflow-x-clip">
                 {children}
               </main>
-              <footer className="mt-24 bg-ink text-white/65">
+              <footer className="mt-12 bg-ink text-white/65">
                 <div className="page-wrap grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr]">
                   <div className="max-w-sm">
                     <Logo name={name} onDark />
                     <p className="mt-5 text-[14px] leading-relaxed">
-                      The marketplace for Indian schools. Every seller is verified, every order carries a GST invoice from the seller, and your money is held in escrow until the goods arrive.
+                      School shopping from verified sellers and shops near you. Pay online and your money is held until it ships, or pay in cash when it reaches you.
                     </p>
                   </div>
                   <nav aria-label="Shop">
@@ -116,7 +118,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <p className="mb-4 text-[12px] font-semibold uppercase tracking-[0.14em] text-white">For schools</p>
                     <ul className="space-y-2.5 text-[14px]">
                       <li><a className={footerLink} href="/search?bulk=1">Bulk pricing</a></li>
-                      <li><a className={footerLink} href="/sellers">All sellers</a></li>
+                      <li><a className={footerLink} href="/nearby">All shops and sellers</a></li>
                       <li><a className={footerLink} href="/orders">Orders and quotes</a></li>
                       <li><a className={footerLink} href="/sign-in">Sign in with your school account</a></li>
                     </ul>
@@ -124,10 +126,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   <nav aria-label="Help">
                     <p className="mb-4 text-[12px] font-semibold uppercase tracking-[0.14em] text-white">How it works</p>
                     <ul className="space-y-2.5 text-[14px]">
-                      <li>Escrow until delivery</li>
-                      <li>GST invoice from each seller</li>
-                      <li>Free returns within 10 days</li>
-                      <li>Parents buy from their school&rsquo;s store</li>
+                      <li><a className={footerLink} href="/nearby">Find a shop near you</a></li>
+                      <li><a className={footerLink} href="/print">Xerox and print</a></li>
+                      <li>Cash on delivery, or collect from the shop</li>
+                      <li>Free returns on most items within 10 days</li>
                     </ul>
                   </nav>
                 </div>
@@ -137,7 +139,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   </p>
                 </div>
               </footer>
+              <BottomNav />
               <CartDrawer buyerKind={who?.kind ?? null} />
+              </LocationProvider>
             </CartProvider>
           </MotionProvider>
         </QueryProvider>

@@ -7,7 +7,7 @@ import { ProductView } from '../../../src/views/product';
 import { StateView, stateForReason } from '../../../src/ui/parts';
 import { currentVisitor } from '../../session';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -22,10 +22,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ProductPage({ params }: Props) {
+export default async function ProductPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { who, audience, session } = await currentVisitor();
-  const opts = audience ? { audience } : {};
+  const wanted = (await searchParams)['seller'];
+  const { who, audience, session, near } = await currentVisitor();
+  const opts = { ...(audience ? { audience } : {}), near };
   const data = await loadProduct(slug, opts);
   if (data.product.kind !== 'ok') {
     const k = data.product.kind;
@@ -34,7 +35,7 @@ export default async function ProductPage({ params }: Props) {
   }
   const p = data.product.data;
   const [buyer, seller] = await Promise.all([who ? loadBuyer(session) : Promise.resolve(null), getSeller(p.seller.slug, opts)]);
-  const defaultPin = buyer?.kind === 'ok' ? (buyer.data.campuses[0]?.pin ?? '') : '';
+  const defaultPin = near?.pin ?? (buyer?.kind === 'ok' ? (buyer.data.campuses[0]?.pin ?? '') : '');
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(productJsonLd(p, absolute)) }} />
@@ -44,6 +45,8 @@ export default async function ProductPage({ params }: Props) {
         fromSeller={data.fromSeller}
         buyerKind={who?.kind ?? null}
         defaultPin={defaultPin}
+        location={near}
+        initialSeller={typeof wanted === 'string' ? wanted : null}
         now={Date.now()}
         sellerFacts={seller.kind === 'ok' ? { onTimePct: seller.data.onTimePct, responseHours: seller.data.responseHours } : {}}
       />

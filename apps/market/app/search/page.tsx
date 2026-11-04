@@ -13,8 +13,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Params 
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: Params }) {
-  const { audience } = await currentVisitor();
-  const { query, results } = await loadListing(await searchParams, null, audience ? { audience } : {});
+  const { audience, near } = await currentVisitor();
+  const { query, results } = await loadListing(await searchParams, null, { ...(audience ? { audience } : {}), near });
   if (results.kind !== 'ok') {
     return (
       <>
@@ -23,5 +23,5 @@ export default async function SearchPage({ searchParams }: { searchParams: Param
       </>
     );
   }
-  return <ListingView query={query} page={results.data} showCategory />;
+  return <ListingView query={query} page={results.data} showCategory location={near} />;
 }

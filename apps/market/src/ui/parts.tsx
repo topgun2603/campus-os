@@ -12,7 +12,7 @@ import { cn } from '../lib/cn.ts';
 import { Button } from './button.tsx';
 import { Skeleton } from './skeleton.tsx';
 
-/** The mark: a folded paper bag with a terracotta seal - a parcel, packed with care. */
+/** The mark: a folded paper bag with a teal seal - a parcel, packed with care. */
 export function Logo({ name, onDark = false, compact = false }: { name: string; onDark?: boolean; compact?: boolean }) {
   const [first, ...rest] = name.split(' ');
   return (
@@ -23,9 +23,9 @@ export function Logo({ name, onDark = false, compact = false }: { name: string; 
         <path d="M12.5 12.5V11a3.5 3.5 0 0 1 7 0v1.5" fill="none" stroke={onDark ? 'var(--ink)' : '#FFFFFF'} strokeWidth="1.7" strokeLinecap="round" />
         <circle cx="16" cy="18.6" r="2.4" fill="var(--primary)" />
       </svg>
-      <span className={cn('whitespace-nowrap text-[19px] leading-none tracking-[-0.02em]', onDark ? 'text-white' : 'text-foreground', compact && 'max-[330px]:hidden')}>
-        <span className="font-semibold">{first}</span>
-        {rest.length ? <span className="display ml-1 text-[22px] italic">{rest.join(' ')}</span> : null}
+      <span className={cn('whitespace-nowrap text-[19px] font-extrabold leading-none tracking-[-0.03em]', onDark ? 'text-white' : 'text-foreground', compact && 'max-[340px]:hidden')}>
+        {first}
+        {rest.length ? <span className={cn('ml-1', onDark ? 'text-cta' : 'text-primary')}>{rest.join(' ')}</span> : null}
       </span>
     </span>
   );
@@ -173,10 +173,22 @@ export function SectionHeading({ eyebrow, title, body, action, id }: { eyebrow?:
   );
 }
 
+/** A shelf's title: plain and bold, because the shelf is what matters. */
+export function ShelfTitle({ title, action, id }: { title: ReactNode; action?: ReactNode; id?: string }) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between gap-4">
+      <h2 id={id} className="text-[19px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[22px]">
+        {title}
+      </h2>
+      {action}
+    </div>
+  );
+}
+
 export function SeeAll({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} className="group inline-flex items-center gap-1.5 text-[15px] font-semibold text-foreground underline decoration-foreground/25 underline-offset-[6px] hover:decoration-foreground">
-      {children} <ArrowRight className="size-4" aria-hidden="true" />
+    <a href={href} className="inline-flex flex-none items-center gap-1 text-[13.5px] font-semibold text-primary hover:underline hover:underline-offset-4">
+      {children} <ArrowRight className="size-3.5" aria-hidden="true" />
     </a>
   );
 }
@@ -192,7 +204,7 @@ const STATE: Record<StateKind, { icon: LucideIcon; title: string; body: string; 
   error: { icon: TriangleAlert, title: 'We could not load this', body: 'Something went wrong on our side, not yours. Try again in a moment.', tone: 'warn' },
   busy: { icon: TriangleAlert, title: 'A lot of people are shopping right now', body: 'Give it a few seconds and try again.', tone: 'warn' },
   offline: { icon: WifiOff, title: 'You are offline', body: 'Check your connection. Your basket is saved on this device and will be here when you are back.', tone: 'warn' },
-  noPermission: { icon: Lock, title: 'Sign in to see this', body: 'Orders are private to your school or your family. Sign in with your school account, or as a parent with your phone.', tone: 'calm' },
+  noPermission: { icon: Lock, title: 'Sign in to see this', body: 'Your orders are private to you. Sign in to see them.', tone: 'calm' },
   notInStore: { icon: Lock, title: 'Not in your school’s store', body: 'Your school chooses what parents can buy. This item is sold to schools only.', tone: 'calm' },
 };
 
@@ -205,7 +217,7 @@ export function StateView({ kind, action, title, body, compact = false }: { kind
       <span className={cn('grid size-20 place-items-center rounded-full border', s.tone === 'warn' ? 'border-cta/40 bg-highlight text-highlight-foreground' : 'bg-card text-foreground shadow-soft')}>
         <Icon className="size-8" aria-hidden="true" strokeWidth={1.5} />
       </span>
-      <h2 className="display mt-6 text-[34px] leading-tight text-foreground sm:text-[40px]">{title ?? s.title}</h2>
+      <h2 className="mt-5 text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-foreground">{title ?? s.title}</h2>
       <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{body ?? s.body}</p>
       {action ? (
         <div className="mt-7">
@@ -247,12 +259,15 @@ export function DemoBadge() {
 export function ProductCardSkeleton() {
   return (
     <div aria-hidden="true">
-      <Skeleton className="aspect-[4/5] w-full rounded-card" />
-      <div className="mt-4 space-y-2 px-0.5">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="h-4 w-11/12" />
-        <Skeleton className="h-4 w-2/3" />
-        <Skeleton className="mt-3 h-5 w-20" />
+      <div className="overflow-hidden rounded-2xl border bg-card">
+        <Skeleton className="aspect-square w-full rounded-none" />
+        <div className="space-y-2 p-3">
+          <Skeleton className="h-4 w-11/12" />
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-3 w-3/4" />
+          <Skeleton className="mt-2 h-9 w-full rounded-lg" />
+        </div>
       </div>
     </div>
   );
@@ -260,7 +275,7 @@ export function ProductCardSkeleton() {
 
 export function GridSkeleton({ count = 8, className }: { count?: number; className?: string | undefined }) {
   return (
-    <div className={cn('grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4', className)} aria-busy="true" aria-label="Loading products">
+    <div className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5', className)} aria-busy="true" aria-label="Loading products">
       {Array.from({ length: count }, (_, i) => (
         <ProductCardSkeleton key={i} />
       ))}

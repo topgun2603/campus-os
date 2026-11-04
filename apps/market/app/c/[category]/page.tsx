@@ -15,14 +15,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
   if (!known(category)) return { title: 'Not found' };
   const c = CATEGORY[category];
-  return { title: `${c.label} for schools`, description: `${c.blurb} From verified sellers, with GST invoices and escrow on every order.`, alternates: { canonical: `/c/${category}` } };
+  return { title: `${c.label}`, description: `${c.blurb} From verified sellers and shops near you. Cash on delivery, or collect from the shop.`, alternates: { canonical: `/c/${category}` } };
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { category } = await params;
   if (!known(category)) notFound();
-  const { audience } = await currentVisitor();
-  const { query, results } = await loadListing(await searchParams, category, audience ? { audience } : {});
+  const { audience, near } = await currentVisitor();
+  const { query, results } = await loadListing(await searchParams, category, { ...(audience ? { audience } : {}), near });
   if (results.kind !== 'ok') {
     return (
       <>
@@ -31,7 +31,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       </>
     );
   }
-  if (results.data.total === 0 && !query.price && !query.seller && !query.inStock && !query.bulk) {
+  if (results.data.total === 0 && !query.price && !query.seller && !query.inStock && !query.bulk && !query.within) {
     return (
       <>
         <ListingHead query={query} total={0} />
@@ -39,5 +39,5 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       </>
     );
   }
-  return <ListingView query={query} page={results.data} showCategory={false} />;
+  return <ListingView query={query} page={results.data} showCategory={false} location={near} />;
 }

@@ -7,7 +7,7 @@
  * arithmetic checkout and the server use.
  */
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Minus, Plus, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
+import { ArrowRight, Banknote, Minus, Plus, ShoppingCart, Store, Trash2, Truck } from 'lucide-react';
 import Image from 'next/image';
 import { useCart } from '../cart-store.tsx';
 import { formatINR, nextTier, withGst, type CartLine } from '../cart.ts';
@@ -48,18 +48,18 @@ function Line({ line, money }: { line: CartLine; money: { totalPaise: number; un
   const up = nextTier(line.tiers, line.qty);
   return (
     <motion.li layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, backgroundColor: justAdded === line.key ? 'rgba(232,163,61,0.10)' : 'rgba(0,0,0,0)' }} exit={{ opacity: 0, x: 40 }} className="-mx-3 flex gap-4 rounded-2xl p-3">
-      <a href={`/p/${line.slug}`} className="relative size-20 flex-none overflow-hidden rounded-xl bg-mat">
+      <a href={line.print ? '/print' : `/p/${line.slug}`} className="relative size-20 flex-none overflow-hidden rounded-xl bg-mat">
         <Image src={line.image.src} alt={line.image.alt} fill sizes="80px" className="object-cover" />
       </a>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
-          <a href={`/p/${line.slug}`} className="line-clamp-2 text-[14px] font-medium leading-snug hover:underline">
+          <a href={line.print ? '/print' : `/p/${line.slug}`} className="line-clamp-2 text-[14px] font-medium leading-snug hover:underline">
             {line.name}
           </a>
           <p className="flex-none text-[14px] font-semibold tabular-nums">{formatINR(money.totalPaise)}</p>
         </div>
         {line.variantLabel ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">{line.variantLabel}</p> : null}
-        <p className="mt-0.5 text-[12.5px] tabular-nums text-muted-foreground">{formatINR(withGst(money.unitPricePaise, line.gstRateBp))} each, incl. GST</p>
+        <p className="mt-0.5 text-[12.5px] tabular-nums text-muted-foreground">{formatINR(line.inclUnitPaise ?? withGst(money.unitPricePaise, line.gstRateBp))} {line.print ? 'a copy' : 'each'}, incl. GST</p>
         <div className="mt-2.5 flex items-center justify-between gap-2">
           <QtyStepper value={line.qty} min={line.minOrderQty} max={line.maxQty} onChange={(n) => setQty(line.key, n)} label={`Quantity of ${line.name}`} />
           <button type="button" onClick={() => remove(line.key)} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={`Remove ${line.name}`}>
@@ -79,7 +79,7 @@ function Line({ line, money }: { line: CartLine; money: { totalPaise: number; un
 }
 
 export function CartDrawer({ buyerKind }: { buyerKind: BuyerKind | null }) {
-  const { open, setOpen, totals, lines } = useCart();
+  const { open, setOpen, totals, lines, methods, setMethod } = useCart();
   const empty = lines.length === 0;
   const quote = buyerKind === 'school' && totals.needsQuote;
   return (
@@ -87,10 +87,10 @@ export function CartDrawer({ buyerKind }: { buyerKind: BuyerKind | null }) {
       open={open}
       onOpenChange={setOpen}
       side="right"
-      closeLabel="Close basket"
+      closeLabel="Close cart"
       title={
         <span className="flex items-baseline gap-2">
-          Your basket {totals.items ? <span className="text-sm font-normal text-muted-foreground">{totals.items} {totals.items === 1 ? 'item' : 'items'}</span> : null}
+          Your cart {totals.items ? <span className="text-sm font-normal text-muted-foreground">{totals.items} {totals.items === 1 ? 'item' : 'items'}</span> : null}
         </span>
       }
       footer={
@@ -107,7 +107,7 @@ export function CartDrawer({ buyerKind }: { buyerKind: BuyerKind | null }) {
               </div>
               {totals.savedPaise > 0 ? (
                 <div className="flex justify-between text-secondary-foreground">
-                  <dt>Bulk savings</dt>
+                  <dt>You save</dt>
                   <dd className="tabular-nums">−{formatINR(totals.savedPaise)}</dd>
                 </div>
               ) : null}
@@ -115,7 +115,7 @@ export function CartDrawer({ buyerKind }: { buyerKind: BuyerKind | null }) {
                 <dt className="font-semibold">Total</dt>
                 <dd className="text-[22px] font-semibold tabular-nums tracking-tight">{formatINR(totals.totalPaise)}</dd>
               </div>
-              <p className="text-[12px] text-muted-foreground">Includes {formatINR(totals.gstPaise)} GST. A GST invoice from each seller.</p>
+              <p className="text-[12px] text-muted-foreground">Includes {formatINR(totals.gstPaise)} GST.</p>
             </dl>
             {quote ? <p className="mt-3 rounded-xl bg-highlight px-3 py-2 text-[12.5px] text-highlight-foreground">Some lines are over the seller&rsquo;s quote limit, so this goes as a quote request. Sellers reply within two working days.</p> : null}
             <Button asChild size="lg" className="mt-4 w-full">
@@ -124,7 +124,7 @@ export function CartDrawer({ buyerKind }: { buyerKind: BuyerKind | null }) {
               </a>
             </Button>
             <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-muted-foreground">
-              <ShieldCheck className="size-3.5" aria-hidden="true" /> Held in escrow until it is delivered
+              <Banknote className="size-3.5" aria-hidden="true" /> Pay online or in cash at the next step
             </p>
           </div>
         )
@@ -133,9 +133,9 @@ export function CartDrawer({ buyerKind }: { buyerKind: BuyerKind | null }) {
       {empty ? (
         <div className="flex h-full flex-col items-center justify-center py-12 text-center" role="status">
           <span className="grid size-16 place-items-center rounded-full bg-muted">
-            <ShoppingBag className="size-7 text-foreground/70" aria-hidden="true" strokeWidth={1.5} />
+            <ShoppingCart className="size-7 text-foreground/70" aria-hidden="true" strokeWidth={1.5} />
           </span>
-          <p className="display mt-5 text-[30px] leading-tight">Your basket is empty</p>
+          <p className="mt-5 text-[20px] font-bold leading-tight">Your cart is empty</p>
           <p className="mt-2 max-w-[18rem] text-[14px] text-muted-foreground">Everything you add stays here on this device, even if you close the tab.</p>
           <Button variant="outline" className="mt-6" onClick={() => setOpen(false)}>
             Keep browsing
@@ -145,9 +145,17 @@ export function CartDrawer({ buyerKind }: { buyerKind: BuyerKind | null }) {
         <div className="space-y-6">
           {totals.shares.map((s) => (
             <section key={s.sellerSlug} aria-label={`From ${s.sellerName}`}>
-              <div className="mb-1 flex items-baseline justify-between gap-2">
-                <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">From {s.sellerName}</h3>
-                <span className="text-[12px] text-muted-foreground">{s.deliveryPaise ? `${formatINR(s.deliveryPaise)} delivery` : 'Free delivery'}</span>
+              <div className="mb-1">
+                <h3 className="text-[13px] font-semibold">From {s.sellerName}</h3>
+                {s.lines[0]?.sellerNote ? <p className="text-[12px] text-muted-foreground">{s.lines[0].sellerNote}</p> : null}
+                <div role="radiogroup" aria-label={`How ${s.sellerName} gets it to you`} className="mt-2 grid grid-cols-2 gap-1.5">
+                  <button type="button" role="radio" aria-checked={methods[s.sellerSlug] !== 'pickup'} onClick={() => setMethod(s.sellerSlug, 'delivery')} className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-[12.5px] font-medium ${methods[s.sellerSlug] !== 'pickup' ? 'border-foreground bg-foreground text-background' : 'bg-card'}`}>
+                    <Truck className="size-3.5" aria-hidden="true" /> {methods[s.sellerSlug] !== 'pickup' && s.deliveryPaise ? `Deliver ${formatINR(s.deliveryPaise)}` : 'Deliver'}
+                  </button>
+                  <button type="button" role="radio" aria-checked={methods[s.sellerSlug] === 'pickup'} onClick={() => setMethod(s.sellerSlug, 'pickup')} className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-[12.5px] font-medium ${methods[s.sellerSlug] === 'pickup' ? 'border-foreground bg-foreground text-background' : 'bg-card'}`}>
+                    <Store className="size-3.5" aria-hidden="true" /> Collect, free
+                  </button>
+                </div>
               </div>
               <ul>
                 <AnimatePresence initial={false}>

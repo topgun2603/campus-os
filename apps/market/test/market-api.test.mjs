@@ -151,7 +151,7 @@ test('the home feed has three collections, best sellers and top sellers', async 
 test('sixty products from ten sellers across eight categories, each with a real photograph on disk', () => {
   const products = fixtureProducts(NOW);
   assert.equal(products.length, 60);
-  assert.equal(fixtureSellers().length, 10);
+  assert.equal(fixtureSellers().filter((s) => s.kind === 'maker').length, 10);
   assert.equal(new Set(products.map((p) => p.category)).size, 8);
   assert.equal(new Set(products.map((p) => p.slug)).size, 60, 'slugs are unique');
   const pub = fileURLToPath(new URL('../public', import.meta.url));

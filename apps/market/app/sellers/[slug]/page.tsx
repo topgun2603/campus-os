@@ -16,13 +16,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SellerPage({ params }: Props) {
   const { slug } = await params;
-  const { audience } = await currentVisitor();
+  const { audience, near } = await currentVisitor();
   const s = await getSeller(slug, audience ? { audience } : {});
-  if (s.kind !== 'ok') return <StateView kind={s.kind === 'error' ? stateForReason(s.reason) : s.kind === 'noPermission' ? 'noPermission' : 'notFound'} action={{ href: '/sellers', label: 'All sellers' }} />;
+  if (s.kind !== 'ok') return <StateView kind={s.kind === 'error' ? stateForReason(s.reason) : s.kind === 'noPermission' ? 'noPermission' : 'notFound'} action={{ href: '/nearby', label: 'All shops and sellers' }} />;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(sellerJsonLd(s.data, absolute)) }} />
-      <SellerView seller={s.data} />
+      <SellerView seller={s.data} location={near} now={Date.now()} />
     </>
   );
 }

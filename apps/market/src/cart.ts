@@ -11,6 +11,7 @@
  * a buyer is shown is that plus GST.
  */
 import type { PriceTier } from './market-api.ts';
+import type { PrintOptions } from './print.ts';
 
 // ------------------------------------------------------------------ money
 
@@ -35,6 +36,16 @@ export function gstOf(taxablePaise: number, rateBp: number): number {
 
 /** One unit as a buyer sees it: the taxable price plus its GST. */
 export const withGst = (taxablePaise: number, rateBp: number): number => taxablePaise + gstOf(taxablePaise, rateBp);
+
+/** Off the list price, in whole percent. Zero when a product has no list price above its price. */
+export const discountPct = (p: { pricePaise: number; mrpPaise: number | null }): number => (p.mrpPaise && p.mrpPaise > p.pricePaise ? Math.round(((p.mrpPaise - p.pricePaise) / p.mrpPaise) * 100) : 0);
+
+/** The taxable price whose GST-inclusive total is exactly `inclPaise`, or the nearest. */
+export function taxableFor(inclPaise: number, rateBp: number): number {
+  const guess = Math.round((inclPaise * 10000) / (10000 + rateBp));
+  for (const d of [0, -1, 1, -2, 2]) if (withGst(guess + d, rateBp) === inclPaise) return guess + d;
+  return guess;
+}
 
 // ------------------------------------------------------------------ tiers
 
@@ -73,6 +84,8 @@ export interface Priced {
   gstRateBp: number;
   /** Over this many units a school asks for a quote instead of buying. Null: never. */
   quoteAboveQty: number | null;
+  /** A price set at the counter, GST included (a print job): the tiers then only name the taxable part. */
+  inclUnitPaise?: number | undefined;
 }
 
 export interface LineMoney {
@@ -105,8 +118,8 @@ export function splitInclusive(totalPaise: number, rateBp: number): { taxablePai
 export function lineMoney(item: Priced, qty: number): LineMoney {
   if (!Number.isInteger(qty) || qty < 1) throw new RangeError('A quantity is a whole number of at least one.');
   const tier = tierFor(item.tiers, qty);
-  const unitIncl = withGst(tier.unitPricePaise, item.gstRateBp);
-  const baseIncl = withGst(sortedTiers(item.tiers)[0]!.unitPricePaise, item.gstRateBp);
+  const unitIncl = item.inclUnitPaise ?? withGst(tier.unitPricePaise, item.gstRateBp);
+  const baseIncl = item.inclUnitPaise ?? withGst(sortedTiers(item.tiers)[0]!.unitPricePaise, item.gstRateBp);
   const totalPaise = unitIncl * qty;
   const { taxablePaise, gstPaise } = splitInclusive(totalPaise, item.gstRateBp);
   return {
@@ -133,13 +146,20 @@ export interface CartLine extends Priced {
   image: { src: string; alt: string };
   sellerSlug: string;
   sellerName: string;
+  /** Sold by a shop rather than the maker: the same notebook from two shops is two lines. */
+  fromShop?: boolean | undefined;
+  /** "Whitefield, 1.2 km", when the shop is near the buyer. */
+  sellerNote?: string | undefined;
+  /** A print job's options and its file's name. */
+  print?: PrintOptions | undefined;
+  fileName?: string | undefined;
   minOrderQty: number;
   /** Stock when it was added. The server checks again when the order is placed. */
   maxQty: number;
   qty: number;
 }
 
-export const lineKey = (slug: string, variantId: string): string => `${slug}:${variantId}`;
+export const lineKey = (slug: string, variantId: string, sellerSlug?: string): string => `${slug}:${variantId}${sellerSlug ? `:${sellerSlug}` : ''}`;
 
 /** A quantity a line may hold: whole, at least the minimum order, at most what is in stock. */
 export function clampQty(qty: number, line: Pick<CartLine, 'minOrderQty' | 'maxQty'>): number {
@@ -149,7 +169,7 @@ export function clampQty(qty: number, line: Pick<CartLine, 'minOrderQty' | 'maxQ
 
 /** Adds to a line already in the basket, or puts a new one at the top. */
 export function addLine(cart: readonly CartLine[], line: Omit<CartLine, 'qty' | 'key'>, qty: number): CartLine[] {
-  const key = lineKey(line.slug, line.variantId);
+  const key = lineKey(line.slug, line.variantId, line.fromShop || line.print ? line.sellerSlug : undefined);
   const have = cart.find((l) => l.key === key);
   if (have) return cart.map((l) => (l.key === key ? { ...l, qty: clampQty(l.qty + qty, l) } : l));
   return [{ ...line, key, qty: clampQty(qty, line) }, ...cart];
@@ -192,7 +212,16 @@ export interface CartTotals {
   needsQuote: boolean;
 }
 
-export function cartTotals(cart: readonly CartLine[]): CartTotals {
+/** How a seller's parcel reaches the buyer. A seller not named delivers. */
+export type Methods = Readonly<Record<string, 'delivery' | 'pickup'>>;
+
+/** Cash stops here per seller: cash in hand has no escrow behind it, and the law bars ₹2 lakh and over (ADR-0031). */
+export const COD_LIMIT_PAISE = 50_000_00;
+
+/** Every seller's share is small enough to pay in cash. */
+export const cashAllowed = (totals: Pick<CartTotals, 'shares'>): boolean => totals.shares.every((s) => s.totalPaise <= COD_LIMIT_PAISE);
+
+export function cartTotals(cart: readonly CartLine[], methods: Methods = {}): CartTotals {
   const bySeller = new Map<string, SellerShare>();
   let savedPaise = 0;
   let needsQuote = false;
@@ -216,7 +245,7 @@ export function cartTotals(cart: readonly CartLine[]): CartTotals {
   }
   const shares = [...bySeller.values()].map((s) => {
     const goods = s.taxablePaise + s.gstPaise;
-    const deliveryPaise = goods >= DELIVERY.freeFromPaise ? 0 : withGst(DELIVERY.taxablePaise, DELIVERY.gstRateBp);
+    const deliveryPaise = methods[s.sellerSlug] === 'pickup' || goods >= DELIVERY.freeFromPaise ? 0 : withGst(DELIVERY.taxablePaise, DELIVERY.gstRateBp);
     return { ...s, deliveryPaise, totalPaise: goods + deliveryPaise };
   });
   const sum = (f: (s: SellerShare) => number) => shares.reduce((n, s) => n + f(s), 0);

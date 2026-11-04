@@ -21,13 +21,13 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         <Image src={img.src} alt={img.alt} fill priority sizes="50vw" quality={75} className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" aria-hidden="true" />
         <p className="display absolute inset-x-10 bottom-10 text-[40px] leading-[1.05] text-white">
-          One account for the console <span className="italic">and the market.</span>
+          Order, track and collect, all in one place.
         </p>
       </div>
       <div className="self-center">
         {who ? (
           <div>
-            <h1 className="display text-[44px] leading-none">You are signed in{who.name ? `, ${who.name}` : ''}.</h1>
+            <h1 className="display text-[28px] leading-tight sm:text-[34px]">You are signed in{who.name ? `, ${who.name}` : ''}.</h1>
             <p className="mt-3 text-muted-foreground">Carry on where you were going.</p>
             <Button asChild size="lg" className="mt-6">
               <a href={next}>

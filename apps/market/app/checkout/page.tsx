@@ -11,7 +11,7 @@ export default async function CheckoutPage() {
   const { session } = await currentVisitor();
   const buyer = await loadBuyer(session);
   if (buyer.kind === 'noPermission') {
-    return <StateView kind="noPermission" title="Sign in to check out" body="Schools check out with their console account, parents with their phone. Your basket stays as it is." action={{ href: '/sign-in?next=/checkout', label: 'Sign in' }} />;
+    return <StateView kind="noPermission" title="Sign in to check out" body="Your cart stays as it is." action={{ href: '/sign-in?next=/checkout', label: 'Sign in' }} />;
   }
   if (buyer.kind !== 'ok') return <StateView kind={buyer.kind === 'error' ? stateForReason(buyer.reason) : 'error'} action={{ href: '/checkout', label: 'Try again' }} />;
   if (buyer.data.kind === 'school' && !buyer.data.canPurchase) {

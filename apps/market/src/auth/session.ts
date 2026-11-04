@@ -23,7 +23,7 @@ export const COOKIE = { refresh: 'market_rt', access: 'market_at', who: 'market_
 
 export const REFRESH_MAX_AGE = 60 * 24 * 60 * 60;
 
-export type BuyerKind = 'school' | 'parent';
+export type BuyerKind = 'school' | 'parent' | 'shopper';
 
 export interface Who {
   name: string;
@@ -65,7 +65,7 @@ export function clearedCookies(): CookieWrite[] {
 export const newDemoToken = (kind: BuyerKind): string => `demo.${kind}.${randomBytes(18).toString('base64url')}`;
 
 export function demoKindOf(refresh: string | undefined): BuyerKind | null {
-  const m = typeof refresh === 'string' ? /^demo\.(school|parent)\.[A-Za-z0-9_-]{16,64}$/.exec(refresh) : null;
+  const m = typeof refresh === 'string' ? /^demo\.(school|parent|shopper)\.[A-Za-z0-9_-]{16,64}$/.exec(refresh) : null;
   return m ? (m[1] as BuyerKind) : null;
 }
 
@@ -77,7 +77,7 @@ export function decodeWho(value: string | undefined): Who | null {
   if (!value) return null;
   try {
     const raw = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as { n?: unknown; k?: unknown };
-    if (typeof raw.n !== 'string' || (raw.k !== 'school' && raw.k !== 'parent')) return null;
+    if (typeof raw.n !== 'string' || (raw.k !== 'school' && raw.k !== 'parent' && raw.k !== 'shopper')) return null;
     return { name: raw.n, kind: raw.k };
   } catch {
     return null;

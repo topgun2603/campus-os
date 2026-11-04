@@ -129,3 +129,10 @@ Photos from Unsplash, used under the Unsplash License (free for commercial use).
 | cat-books.jpg | A library with tall windows, bookshelves and reading tables | Drahomír Hugo Posteby-Mach | https://unsplash.com/@postebymach | https://unsplash.com/photos/n4y3eiQSIoc |
 | cat-tech.jpg | Two desktop computers on a desk by a window | Duskfall Crew | https://unsplash.com/@duskfallcrew | https://unsplash.com/photos/4pNYr-ftf3g |
 | cat-housekeeping.jpg | Gloved hands cleaning a desk with a spray and cloth | Towfiqu barbhuiya | https://unsplash.com/@towfiqu999999 | https://unsplash.com/photos/-9gPKrsbGmc |
+
+Photos from Wikimedia Commons, each under the licence named (share-alike: a changed copy keeps the licence). Demo data only.
+
+| file | what | photographer | licence | source |
+| --- | --- | --- | --- | --- |
+| xerox-stand.jpg | A photocopying counter on a Mumbai street in the rain | Adrian Sulc | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Xerox_stand_in_Mumbai.jpg |
+| copier.jpg | A floor-standing office photocopier | Solomon203 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Sharp_MX-M465_of_Aurora_Office_Equipment_20161029.jpg |

@@ -350,7 +350,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 246 items, 564.25 engineer-days
+Weeks 15-22 - 247 items, 568.25 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -599,6 +599,7 @@ Weeks 15-22 - 246 items, 564.25 engineer-days
 | `S4-PUB-31` | PUB | 1.5 | The vendor portal's catalogue edits images, specifications, variants, stock and bulk tiers | S4-MKT-05, S4-PUB-27 |
 | `S4-MKT-06` | MKT | 4 | A school buys for itself: cart, quote request, a GST invoice to the school and delivery to a campus, held in escrow until shipped | S4-MKT-05 |
 | `S4-MOB-27` | MOB | 1 | The parent app opens the school store on the marketplace | S4-PUB-30, S4-MKT-03 |
+| `S4-PUB-32` | PUB | 4 | The storefront is built around buying: shops near you in km on a map, xerox and print, cash on delivery and collect from the shop | S4-PUB-30 |
 | `S4-MKT-07` | MKT | 4 | Sellers have a place, hours and services: nearby search, cash orders, collecting from the shop with a code | S4-MKT-05, S4-MKT-06 |
 | `S4-MKT-08` | MKT | 3 | Xerox jobs reach the shop: file upload, a shop's rate card, the job queue, files deleted after collection | S4-MKT-07 |
 | `S4-PUB-33` | PUB | 2.5 | A local shop joins and runs from the vendor portal: map pin, hours, offers, print rates and the collection counter | S4-API-48, S4-MKT-07, S4-MKT-08 |

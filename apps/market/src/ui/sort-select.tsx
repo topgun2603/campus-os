@@ -8,7 +8,7 @@ import { SORT_LABEL } from '../labels.ts';
 import { TopProgress } from './motion.tsx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select.tsx';
 
-export function SortSelect({ value, hrefs }: { value: Sort; hrefs: Record<string, string> }) {
+export function SortSelect({ value, hrefs, nearAvailable = false }: { value: Sort; hrefs: Record<string, string>; nearAvailable?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
@@ -22,7 +22,7 @@ export function SortSelect({ value, hrefs }: { value: Sort; hrefs: Record<string
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="end">
-          {(Object.keys(SORT_LABEL) as Sort[]).map((s) => (
+          {(Object.keys(SORT_LABEL) as Sort[]).filter((s) => s !== 'nearest' || nearAvailable).map((s) => (
             <SelectItem key={s} value={s}>
               {SORT_LABEL[s]}
             </SelectItem>

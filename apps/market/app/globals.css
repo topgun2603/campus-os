@@ -2,10 +2,10 @@
  * The marketplace: Tailwind CSS and shadcn/ui on the market brand (ADR-0023,
  * S4-PUB-30).
  *
- * Every colour below comes from `brand.market` in packages/tokens - warm
- * ivory paper, a deep warm ink, one terracotta for links, prices and the
- * button that buys, and a brass glint used sparingly on the ink band. The
- * photographs are the colour; the site steps back. The shadcn names
+ * Every colour below comes from `brand.market` in packages/tokens - a pale
+ * neutral page under white cards, a true black ink, one deep teal for links
+ * and the button that buys, amber for adding to the cart, and rose only for a
+ * discount (S4-PUB-32).  The shadcn names
  * (--background, --primary...) are aliases for those tokens; nothing here
  * holds a hex value. A shade the tokens do not name (muted text, a hairline)
  * is mixed from the brand ink, so it moves when tokens.json does.
@@ -42,6 +42,8 @@
   --accent-foreground: var(--ais-brand-market-selected-ink);
   --cta: var(--ais-brand-market-look-cta);
   --cta-foreground: var(--ais-brand-market-look-on-cta);
+  --sale: var(--ais-brand-market-look-sale);
+  --sale-foreground: var(--ais-brand-market-look-on-sale);
   --highlight: var(--ais-brand-market-look-highlight);
   --highlight-foreground: var(--ais-brand-market-look-highlight-ink);
   --ink: var(--ais-brand-market-ink);
@@ -91,6 +93,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-cta: var(--cta);
   --color-cta-foreground: var(--cta-foreground);
+  --color-sale: var(--sale);
+  --color-sale-foreground: var(--sale-foreground);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
   --color-ink: var(--ink);
@@ -115,7 +119,6 @@
   --shadow-lift: 0 30px 60px -30px color-mix(in srgb, var(--ink) 40%, transparent), 0 2px 6px color-mix(in srgb, var(--ink) 6%, transparent);
 
   --font-sans: 'Inter Tight', 'Inter', var(--ais-font-sans);
-  --font-display: 'Instrument Serif', 'Noto Serif Devanagari', Georgia, 'Times New Roman', serif;
 }
 
 @utility page-wrap {
@@ -148,11 +151,11 @@
   color: var(--on-hero);
 }
 
-/* Editorial display type: Instrument Serif, set tight. */
+/* The big type: the same face as everything else, heavy. A shop speaks plainly. */
 @utility display {
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 
 /* Hairline grain on the paper, so ivory reads as paper and not as beige. */

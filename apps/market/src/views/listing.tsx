@@ -3,17 +3,17 @@
  * a phone), the sort, the active filters as chips, and the grid. Every filter
  * is a link, so the page works before JavaScript and every result has a URL.
  */
-import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from 'lucide-react';
-import Image from 'next/image';
+import { ChevronLeft, ChevronRight, MapPin, SlidersHorizontal, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Category, ProductPage, ProductQuery } from '../market-api.ts';
-import { PRICE_BANDS, activeFilterCount, listingHref } from '../market-api.ts';
+import { PRICE_BANDS, RADII, SORTS, activeFilterCount, listingHref } from '../market-api.ts';
 import { CATEGORY } from '../labels.ts';
-import { EDITORIAL } from '../fixtures/photos.ts';
+import type { BuyerLocation } from '../geo.ts';
+import { SetLocationButton } from '../shops/set-location.tsx';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
 import { StaggerGrid, StaggerItem } from '../ui/motion.tsx';
-import { Eyebrow, PageWrap, StateView } from '../ui/parts.tsx';
+import { PageWrap, StateView } from '../ui/parts.tsx';
 import { ProductCard } from '../ui/product-card.tsx';
 import { Sheet } from '../ui/sheet.tsx';
 import { SortSelect } from '../ui/sort-select.tsx';
@@ -43,9 +43,22 @@ function FacetGroup({ title, children }: { title: string; children: ReactNode })
   );
 }
 
-function Facets({ query, page, showCategory }: { query: ProductQuery; page: ProductPage; showCategory: boolean }) {
+function Facets({ query, page, showCategory, location }: { query: ProductQuery; page: ProductPage; showCategory: boolean; location: BuyerLocation | null }) {
   return (
     <div>
+      <FacetGroup title="Collect from a shop">
+        {location ? (
+          RADII.map((r) => (
+            <FacetLink key={r} href={listingHref(query, { within: query.within === r ? null : r })} on={query.within === r}>
+              Within {r} km
+            </FacetLink>
+          ))
+        ) : (
+          <div className="pt-1">
+            <SetLocationButton label="Set location" variant="outline" />
+          </div>
+        )}
+      </FacetGroup>
       {showCategory && page.facets.category.length > 1 ? (
         <FacetGroup title="Category">
           {page.facets.category.map((f) => (
@@ -88,11 +101,12 @@ function Chips({ query }: { query: ProductQuery }) {
   if (query.q && query.category) chips.push({ label: CATEGORY[query.category].label, href: listingHref(query, { category: null }) });
   if (query.price) chips.push({ label: PRICE_BANDS[query.price].label, href: listingHref(query, { price: null }) });
   if (query.seller) chips.push({ label: `Seller: ${query.seller.replace(/-/g, ' ')}`, href: listingHref(query, { seller: null }) });
+  if (query.within) chips.push({ label: `Within ${query.within} km`, href: listingHref(query, { within: null }) });
   if (query.inStock) chips.push({ label: 'In stock now', href: listingHref(query, { inStock: false }) });
   if (query.bulk) chips.push({ label: 'Has bulk prices', href: listingHref(query, { bulk: false }) });
   if (chips.length === 0) return null;
   return (
-    <ul className="mb-6 flex flex-wrap items-center gap-2" aria-label="Active filters">
+    <ul className="mb-3 flex flex-wrap items-center gap-2" aria-label="Active filters">
       {chips.map((c) => (
         <li key={c.label}>
           <a href={c.href} className="inline-flex items-center gap-1.5 rounded-full border bg-card py-1.5 pl-3 pr-2 text-[13px] capitalize hover:border-foreground/40" aria-label={`Remove filter: ${c.label}`}>
@@ -101,7 +115,7 @@ function Chips({ query }: { query: ProductQuery }) {
         </li>
       ))}
       <li>
-        <a href={listingHref({ ...query, price: null, seller: null, inStock: false, bulk: false, category: query.q ? null : query.category })} className="px-2 text-[13px] font-medium underline underline-offset-4">
+        <a href={listingHref({ ...query, price: null, seller: null, inStock: false, bulk: false, within: null, category: query.q ? null : query.category })} className="px-2 text-[13px] font-medium underline underline-offset-4">
           Clear all
         </a>
       </li>
@@ -132,54 +146,43 @@ function Pager({ query, page }: { query: ProductQuery; page: ProductPage }) {
   );
 }
 
-/** The title band: a category gets its photograph, a search its words. */
-export function ListingHead({ query, total, title, blurb, cover }: { query: ProductQuery; total: number | null; title?: string; blurb?: string; cover?: string }) {
+/** The title: a line, so the first row of products sits above the fold. */
+export function ListingHead({ query, total, title, blurb }: { query: ProductQuery; total: number | null; title?: string; blurb?: string }) {
   const cat = query.category && !query.q ? CATEGORY[query.category] : null;
-  const img = cover ? EDITORIAL[cover] : cat ? EDITORIAL[cat.cover] : null;
-  const heading = title ?? (cat ? cat.label : query.q ? `“${query.q}”` : 'Everything in the market');
+  const heading = title ?? (cat ? cat.label : query.q ? `Results for “${query.q}”` : 'All products');
   return (
-    <section className="border-b">
-      <PageWrap className={cn('grid items-end gap-6 py-10 sm:py-12', img && 'lg:grid-cols-[1fr_minmax(0,520px)]')}>
-        <div>
-          <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-muted-foreground">
-            <a href="/" className="hover:text-foreground">
-              Home
-            </a>
-            <span className="mx-2" aria-hidden="true">
-              /
-            </span>
-            <span className="text-foreground">{cat ? cat.label : query.q ? 'Search' : (title ?? 'All products')}</span>
-          </nav>
-          {query.q ? <Eyebrow>Search results</Eyebrow> : null}
-          <h1 className="display mt-2 text-[46px] leading-[0.98] sm:text-[64px]">{heading}</h1>
-          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
-            {blurb ?? cat?.blurb ?? (query.q ? 'From every verified seller on the market.' : 'Every product from every verified seller, with GST shown and bulk prices where sellers offer them.')}
-            {total !== null ? (
-              <span className="text-foreground">
-                {' '}
-                {total} {total === 1 ? 'product' : 'products'}.
-              </span>
-            ) : null}
-          </p>
-        </div>
-        {img ? (
-          <div className="relative hidden aspect-[16/8] overflow-hidden rounded-card bg-mat lg:block">
-            <Image src={img.src} alt={img.alt} fill priority sizes="520px" quality={75} className="object-cover" />
-          </div>
-        ) : null}
+    <section className="border-b bg-card">
+      <PageWrap className="py-3.5">
+        <nav aria-label="Breadcrumb" className="text-[12.5px] text-muted-foreground">
+          <a href="/" className="hover:text-foreground">
+            Home
+          </a>
+          <span className="mx-1.5" aria-hidden="true">
+            /
+          </span>
+          <span className="text-foreground">{cat ? cat.label : query.q ? 'Search' : (title ?? 'All products')}</span>
+        </nav>
+        <h1 className="mt-1 text-[22px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[26px]">{heading}</h1>
+        <p className="mt-0.5 text-[13.5px] text-muted-foreground">
+          {total !== null ? `${total.toLocaleString('en-IN')} ${total === 1 ? 'product' : 'products'}` : ''}
+          {total !== null && blurb ? ' · ' : ''}
+          {blurb ?? ''}
+        </p>
       </PageWrap>
     </section>
   );
 }
 
-export function ListingView({ query, page, showCategory, head, plain = false }: { query: ProductQuery; page: ProductPage; showCategory: boolean; head?: ReactNode; plain?: boolean }) {
+const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4';
+
+export function ListingView({ query, page, showCategory, head, plain = false, location = null }: { query: ProductQuery; page: ProductPage; showCategory: boolean; head?: ReactNode; plain?: boolean; location?: BuyerLocation | null }) {
   const n = activeFilterCount(query);
   if (plain) {
     return (
       <>
         {head}
-        <PageWrap className="py-10">
-          <StaggerGrid as="ul" className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+        <PageWrap className="py-4">
+          <StaggerGrid as="ul" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {page.items.map((p, i) => (
               <StaggerItem key={p.slug}>
                 <ProductCard product={p} priority={i < 4} />
@@ -193,14 +196,14 @@ export function ListingView({ query, page, showCategory, head, plain = false }: 
   return (
     <>
       {head ?? <ListingHead query={query} total={page.total} />}
-      <PageWrap className="grid gap-10 py-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12 lg:py-10">
+      <PageWrap className="grid gap-5 py-4 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-6">
         <aside className="hidden lg:block" aria-label="Filters">
-          <div className="sticky top-[150px]">
-            <Facets query={query} page={page} showCategory={showCategory} />
+          <div className="sticky top-[132px] max-h-[calc(100dvh-148px)] overflow-y-auto rounded-2xl border bg-card p-4">
+            <Facets query={query} page={page} showCategory={showCategory} location={location} />
           </div>
         </aside>
         <div>
-          <div className="mb-6 flex items-center justify-between gap-3">
+          <div className="mb-3 flex items-center justify-between gap-3">
             <Sheet
               side="bottom"
               closeLabel="Close filters"
@@ -212,18 +215,18 @@ export function ListingView({ query, page, showCategory, head, plain = false }: 
                 </Button>
               }
             >
-              <Facets query={query} page={page} showCategory={showCategory} />
+              <Facets query={query} page={page} showCategory={showCategory} location={location} />
             </Sheet>
             <p className="text-[14px] text-muted-foreground max-lg:hidden">
               Showing <span className="font-medium text-foreground">{page.items.length}</span> of {page.total}
             </p>
-            <SortSelect value={query.sort} hrefs={Object.fromEntries((['featured', 'price-asc', 'price-desc', 'newest', 'rating'] as const).map((s) => [s, listingHref(query, { sort: s })]))} />
+            <SortSelect value={query.sort} nearAvailable={location !== null} hrefs={Object.fromEntries(SORTS.map((s) => [s, listingHref(query, { sort: s })]))} />
           </div>
           <Chips query={query} />
           {page.items.length === 0 ? (
-            <StateView kind="noResults" compact action={{ href: listingHref({ ...query, price: null, seller: null, inStock: false, bulk: false }), label: 'Clear the filters' }} />
+            <StateView kind="noResults" compact action={{ href: listingHref({ ...query, price: null, seller: null, inStock: false, bulk: false, within: null }), label: 'Clear the filters' }} />
           ) : (
-            <StaggerGrid as="ul" className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 xl:grid-cols-3">
+            <StaggerGrid as="ul" className={GRID}>
               {page.items.map((p, i) => (
                 <StaggerItem key={p.slug}>
                   <ProductCard product={p} priority={i < 3} />

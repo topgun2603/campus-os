@@ -2,11 +2,12 @@
  * The buyer's orders and one order in full, with the moment it is placed:
  * the warm-ink band, the check drawing itself, and what happens next.
  */
-import { ArrowRight, Building2, FileText, Package, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowRight, Banknote, Building2, FileText, MapPin, Navigation, Package, ShieldCheck, Store, Truck } from 'lucide-react';
 import Image from 'next/image';
 import type { Buyer, Order, OrderPart, OrderStatus } from '../market-api.ts';
 import { ESCROW_LABEL, STATUS_LABEL } from '../labels.ts';
 import { formatINR, gstLabel } from '../cart.ts';
+import { directionsUrl, hoursRange } from '../geo.ts';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
 import { FadeIn, StaggerGrid, StaggerItem, SuccessBurst } from '../ui/motion.tsx';
@@ -26,14 +27,19 @@ export function StatusPill({ status }: { status: OrderStatus }) {
   return <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold', TONE[status] ?? 'bg-ink text-white')}>{STATUS_LABEL[status]}</span>;
 }
 
-const FLOW: OrderStatus[] = ['paid', 'accepted', 'shipped', 'delivered'];
+/** The steps a part walks: how it starts depends on how it was paid, how it ends on how it reaches the buyer. */
+function flowOf(part: OrderPart): OrderStatus[] {
+  const start: OrderStatus = part.cash ? 'placed' : 'paid';
+  return part.fulfilment === 'pickup' ? [start, 'accepted', 'ready_for_pickup', 'collected'] : [start, 'accepted', 'shipped', 'delivered'];
+}
 
 function Track({ part }: { part: OrderPart }) {
   if (part.status === 'quote_requested') return null;
-  const at = FLOW.indexOf(part.status);
+  const flow = flowOf(part);
+  const at = flow.indexOf(part.status);
   return (
     <ol className="mt-5 grid grid-cols-4 gap-2" aria-label="Progress">
-      {FLOW.map((s, i) => (
+      {flow.map((s, i) => (
         <li key={s} className="min-w-0">
           <span className={cn('block h-1.5 rounded-full', i <= at ? 'bg-foreground' : 'bg-border')} />
           <span className={cn('mt-2 block truncate text-[12px]', i <= at ? 'font-medium text-foreground' : 'text-muted-foreground')}>{STATUS_LABEL[s].replace(' by seller', '')}</span>
@@ -46,15 +52,15 @@ function Track({ part }: { part: OrderPart }) {
 export function OrdersList({ orders, buyer }: { orders: Order[]; buyer: Buyer }) {
   return (
     <PageWrap className="py-10 sm:py-14">
-      <Eyebrow>{buyer.kind === 'school' ? buyer.school.name : `${buyer.school.name} store`}</Eyebrow>
-      <h1 className="display mt-3 text-[48px] leading-none sm:text-[64px]">
+      {buyer.kind === 'shopper' ? null : <Eyebrow>{buyer.kind === 'school' ? buyer.school.name : `${buyer.school.name} store`}</Eyebrow>}
+      <h1 className="display mt-3 text-[28px] leading-tight sm:text-[34px]">
         {buyer.kind === 'school' ? (
           <>
-            Orders <span className="italic">and quotes.</span>
+            Orders <span>and quotes.</span>
           </>
         ) : (
           <>
-            Your <span className="italic">orders.</span>
+            Your <span>orders.</span>
           </>
         )}
       </h1>
@@ -99,7 +105,37 @@ export function OrdersList({ orders, buyer }: { orders: Order[]; buyer: Buyer })
   );
 }
 
+/** What a buyer shows at the counter, and how to get there. */
+function PickupCard({ part }: { part: OrderPart }) {
+  const p = part.pickup;
+  if (!p) return null;
+  return (
+    <div className="mt-5 grid gap-3 rounded-2xl bg-accent p-4 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-5">
+      <div>
+        <p className="text-[12px] font-semibold text-accent-foreground">Show this code at the counter</p>
+        <p className="text-[30px] font-extrabold tabular-nums leading-tight tracking-[0.08em]" data-pickup-code>
+          {p.code}
+        </p>
+      </div>
+      <div className="min-w-0 text-[13.5px]">
+        <p className="flex items-start gap-1.5 font-medium">
+          <MapPin className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" /> {p.address}
+        </p>
+        <p className="mt-0.5 text-muted-foreground">
+          Open {hoursRange(p.hours)} · ready in about {p.readyMinutes >= 120 ? `${Math.round(p.readyMinutes / 60)} hours` : `${p.readyMinutes} minutes`}
+          {part.cash ? ` · pay ${formatINR(part.totalPaise)} at the shop` : ''}
+        </p>
+        <a href={directionsUrl(p)} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-input bg-card px-2.5 py-1.5 text-[12.5px] font-semibold hover:border-foreground/40">
+          <Navigation className="size-3.5" aria-hidden="true" /> Directions
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function Placed({ order }: { order: Order }) {
+  const cash = order.parts.every((p) => p.cash);
+  const collecting = order.parts.filter((p) => p.pickup).length;
   const held = order.parts.reduce((n, p) => n + (p.escrowState === 'held' ? p.totalPaise : 0), 0);
   const firstBy = order.parts.map((p) => p.expectedBy).filter((d): d is string => Boolean(d)).sort()[0];
   return (
@@ -112,21 +148,25 @@ function Placed({ order }: { order: Order }) {
           </Eyebrow>
         </FadeIn>
         <FadeIn delay={0.45}>
-          <h1 className="display mt-3 text-[48px] leading-[0.98] text-white sm:text-[72px]">
+          <h1 className="display mt-3 text-[28px] leading-tight sm:text-[34px] text-white sm:text-[72px]">
             {order.isQuote ? (
               <>
-                Quote <span className="italic text-cta">requested.</span>
+                Quote <span className="text-cta">requested.</span>
               </>
             ) : (
               <>
-                Order <span className="italic text-cta">{order.status === 'pending_payment' ? 'raised.' : 'placed.'}</span>
+                Order <span className="text-cta">{order.status === 'pending_payment' ? 'raised.' : 'placed.'}</span>
               </>
             )}
           </h1>
         </FadeIn>
         <FadeIn delay={0.55}>
           <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-white/75">
-            {order.status === 'pending_payment'
+            {cash
+              ? `Nothing to pay now. ${collecting === order.parts.length ? `Show your code at the shop and pay ${formatINR(order.totalPaise)} there.` : `Keep ${formatINR(order.totalPaise)} ready for when it reaches you.`}`
+              : collecting === order.parts.length && !order.isQuote
+              ? 'Paid. Show your code at the shop to collect it.'
+              : order.status === 'pending_payment'
               ? `We have sent ${order.parts.length === 1 ? 'the seller' : `all ${order.parts.length} sellers`} your PO and a proforma invoice for ${formatINR(order.totalPaise)}. Once your NEFT lands it is held in escrow, and they dispatch the same day.`
               : order.isQuote
               ? `${order.parts.length === 1 ? order.parts[0]!.seller.name : `${order.parts.length} sellers`} will reply with a price within two working days. Nothing has been charged.`
@@ -165,7 +205,7 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
           </nav>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="display text-[40px] leading-none sm:text-[52px]">{order.isQuote ? 'Quote request' : 'Order'} {order.number}</h2>
+              <h2 className="display text-[28px] leading-tight sm:text-[34px]">{order.isQuote ? 'Quote request' : 'Order'} {order.number}</h2>
               <p className="mt-2 text-[14px] text-muted-foreground">
                 Placed {DATE.format(new Date(order.placedAt))} · {order.paymentMethod}
               </p>
@@ -186,22 +226,23 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[12px] font-medium">
-                    <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" /> {ESCROW_LABEL[p.escrowState as keyof typeof ESCROW_LABEL]}
+                    {p.cash ? <Banknote className="size-3.5 text-primary" aria-hidden="true" /> : <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />} {ESCROW_LABEL[p.escrowState as keyof typeof ESCROW_LABEL]}
                   </span>
                 </header>
                 <Track part={p} />
+                <PickupCard part={p} />
                 <ul className="mt-5 divide-y border-t">
                   {p.lines.map((l) => (
                     <li key={l.skuCode} className="flex gap-4 py-4">
-                      <a href={`/p/${l.slug}`} className="relative size-16 flex-none overflow-hidden rounded-xl bg-mat">
+                      <a href={l.slug === 'print' ? '/print' : `/p/${l.slug}`} className="relative size-16 flex-none overflow-hidden rounded-xl bg-mat">
                         <Image src={l.image.src} alt={l.image.alt} fill sizes="64px" className="object-cover" />
                       </a>
                       <div className="min-w-0 flex-1">
-                        <a href={`/p/${l.slug}`} className="text-[14.5px] font-medium hover:underline">
+                        <a href={l.slug === 'print' ? '/print' : `/p/${l.slug}`} className="text-[14.5px] font-medium hover:underline">
                           {l.description}
                         </a>
                         <p className="text-[12.5px] text-muted-foreground">
-                          {l.variantLabel ? `${l.variantLabel} · ` : ''}SKU {l.skuCode} · HSN {l.hsn}
+                          {l.variantLabel ? `${l.variantLabel} · ` : ''}{l.slug === 'print' ? `SAC ${l.hsn}` : `SKU ${l.skuCode} · HSN ${l.hsn}`}
                         </p>
                         <p className="mt-1 text-[12.5px] tabular-nums text-muted-foreground">
                           {l.quantity} × {formatINR(l.totalPaise / l.quantity)} incl. {gstLabel(l.gstRateBp)} GST
@@ -213,8 +254,8 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
                 </ul>
                 <footer className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-[13px] text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
-                    <Truck className="size-4" aria-hidden="true" />
-                    {p.expectedBy ? `Expected by ${DAY.format(new Date(p.expectedBy))}` : 'Delivery date with the quote'}
+                    {p.fulfilment === 'pickup' ? <Store className="size-4" aria-hidden="true" /> : <Truck className="size-4" aria-hidden="true" />}
+                    {p.fulfilment === 'pickup' ? 'You collect this from the shop' : p.expectedBy ? `Expected by ${DAY.format(new Date(p.expectedBy))}` : 'Delivery date with the quote'}
                   </span>
                   <span>
                     {p.deliveryPaise ? `Delivery ${formatINR(p.deliveryPaise)} · ` : ''}
@@ -224,9 +265,9 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
               </article>
             ))}
           </div>
-          <aside className="space-y-5 lg:sticky lg:top-[150px] lg:self-start">
+          <aside className="space-y-5 lg:sticky lg:top-[132px] lg:self-start">
             <div className="rounded-card border bg-card p-5 shadow-soft">
-              <h3 className="text-[13px] font-semibold uppercase tracking-[0.12em]">{order.buyerKind === 'school' ? 'Deliver to campus' : 'Delivery'}</h3>
+              <h3 className="text-[13px] font-semibold uppercase tracking-[0.12em]">{order.parts.every((x) => x.pickup) ? 'Contact' : order.buyerKind === 'school' ? 'Deliver to campus' : 'Delivery'}</h3>
               <p className="mt-3 flex gap-2.5 text-[14px]">
                 {order.shipTo.campusName ? <Building2 className="mt-0.5 size-4 flex-none text-muted-foreground" aria-hidden="true" /> : <Package className="mt-0.5 size-4 flex-none text-muted-foreground" aria-hidden="true" />}
                 <span>

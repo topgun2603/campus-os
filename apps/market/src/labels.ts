@@ -2,7 +2,7 @@
  * What a visitor reads for each key the API sends. One place, so a category
  * is never called two things on two pages.
  */
-import type { Category, EscrowState, OrderStatus, ProductBadge, Sort } from './market-api.ts';
+import type { Category, EscrowState, OrderStatus, ProductBadge, SellerKind, Sort } from './market-api.ts';
 
 export const CATEGORY: Record<Category, { label: string; short: string; blurb: string; cover: string; palette: number }> = {
   lab: { label: 'Lab & science', short: 'Lab', blurb: 'Microscopes, borosilicate glass and models for every practical.', cover: 'cat-lab', palette: 2 },
@@ -15,8 +15,19 @@ export const CATEGORY: Record<Category, { label: string; short: string; blurb: s
   housekeeping: { label: 'Housekeeping', short: 'Housekeeping', blurb: 'Hygiene, cleaning and first aid on a monthly cycle.', cover: 'cat-housekeeping', palette: 1 },
 };
 
+export const SELLER_KIND: Record<SellerKind, { label: string; plural: string }> = {
+  maker: { label: 'Maker', plural: 'Makers' },
+  xerox: { label: 'Xerox & print', plural: 'Xerox & print' },
+  stationery: { label: 'Stationery shop', plural: 'Stationery' },
+  uniforms: { label: 'Uniform shop', plural: 'Uniforms' },
+  books: { label: 'Book shop', plural: 'Books' },
+  sports: { label: 'Sports shop', plural: 'Sports' },
+};
+
 export const SORT_LABEL: Record<Sort, string> = {
   featured: 'Most popular',
+  nearest: 'Nearest first',
+  discount: 'Biggest discount',
   'price-asc': 'Price: low to high',
   'price-desc': 'Price: high to low',
   newest: 'Newest',
@@ -33,6 +44,9 @@ export const BADGE_LABEL: Record<ProductBadge, string> = {
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   quote_requested: 'Quote requested',
   pending_payment: 'Awaiting payment',
+  placed: 'Order placed',
+  ready_for_pickup: 'Ready to collect',
+  collected: 'Collected',
   paid: 'Paid',
   accepted: 'Accepted by seller',
   shipped: 'Shipped',
@@ -47,4 +61,5 @@ export const ESCROW_LABEL: Record<EscrowState, string> = {
   released: 'Released to seller',
   settled: 'Settled to seller',
   reversed: 'Refunded to you',
+  cash: 'Pay in cash',
 };

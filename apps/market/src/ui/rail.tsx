@@ -35,9 +35,9 @@ export function Rail({ items, label }: { items: ProductSummary[]; label: string 
   };
   return (
     <div className="relative">
-      <ul ref={ref} aria-label={label} className="no-scrollbar page-wrap flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 sm:gap-6">
+      <ul ref={ref} aria-label={label} className="no-scrollbar page-wrap flex snap-x snap-mandatory scroll-pl-4 gap-3 overflow-x-auto pb-1 sm:scroll-pl-6 lg:scroll-pl-10">
         {items.map((p) => (
-          <li key={p.slug} className="w-[68%] flex-none snap-start sm:w-[40%] lg:w-[calc((100%-4.5rem)/4)]">
+          <li key={p.slug} className="w-[46%] flex-none snap-start sm:w-[30%] lg:w-[calc((100%-3*0.75rem)/4)] xl:w-[calc((100%-4*0.75rem)/5)]">
             <ProductCard product={p} />
           </li>
         ))}

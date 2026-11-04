@@ -15,6 +15,9 @@ import { parseCheckout, PAYMENT_LABEL, type FieldErrors } from './checkout.ts';
 import { buildOrder, fixtureBuyer } from './fixtures/index.ts';
 import { demoStore } from './demo-store.ts';
 import { PIN_RE } from './delivery.ts';
+import { COD_LIMIT_PAISE, formatINR } from './cart.ts';
+import { LOCATION_COOKIE, LOCATION_MAX_AGE, encodeLocation, inIndia, type BuyerLocation } from './geo.ts';
+import { nearestPlace, placeLabel, searchPlaces } from './places.ts';
 
 export interface BffResult {
   status: number;
@@ -131,7 +134,8 @@ export async function verifyParentCode(body: unknown, opts: BffOptions = {}): Pr
 /** A sample buyer's session (MARKET_DEMO=1 only; a 404 otherwise). */
 export function demoSignIn(body: unknown, opts: BffOptions = {}): BffResult {
   if (!isDemo(opts)) return result(404, { error: 'not-found' });
-  const kind: BuyerKind | null = (body as { as?: unknown } | null)?.as === 'parent' ? 'parent' : (body as { as?: unknown } | null)?.as === 'school' ? 'school' : null;
+  const as = (body as { as?: unknown } | null)?.as;
+  const kind: BuyerKind | null = as === 'parent' || as === 'school' || as === 'shopper' ? as : null;
   if (!kind) return result(422, { error: 'invalid' });
   const buyer = fixtureBuyer(kind);
   const token = newDemoToken(kind);
@@ -139,12 +143,42 @@ export function demoSignIn(body: unknown, opts: BffOptions = {}): BffResult {
   return result(200, { ok: true, kind }, sessionCookies({ accessToken: token, refreshToken: token, expiresIn: 12 * 3600 }, who));
 }
 
+/** The places matching what a buyer typed, from this site's own list. */
+export const placesFor = (q: string) => searchPlaces(q.slice(0, 60)).map((p) => ({ label: placeLabel(p), pin: p.pin, state: p.state }));
+
 export async function signOut(session: Session, opts: BffOptions = {}): Promise<BffResult> {
   if (session.refresh && !demoKindOf(session.refresh)) {
     // Best effort: the cookies go whatever the API says.
     await call('/v1/auth/logout', { method: 'POST', body: { refreshToken: session.refresh } }, opts);
   }
   return result(200, { ok: true }, clearedCookies());
+}
+
+// ------------------------------------------------------------ the location
+
+const locationCookie = (value: string, maxAge: number): CookieWrite => ({ name: LOCATION_COOKIE, value, options: { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge } });
+
+/**
+ * Where the buyer is: a point from their browser, a place they picked by PIN,
+ * or nothing, to forget it. A point is named after the locality it falls in,
+ * so the header can say "Whitefield" rather than a pair of numbers.
+ */
+export function setLocation(body: unknown): BffResult {
+  const b = (body ?? {}) as Record<string, unknown>;
+  if (b['clear'] === true) return result(200, { ok: true }, [locationCookie('', 0)]);
+  if (typeof b['pin'] === 'string') {
+    const place = /^[1-9][0-9]{5}$/.test(b['pin']) ? searchPlaces(b['pin'], 1)[0] : undefined;
+    if (!place) return result(404, { error: 'unknown-place' });
+    const location: BuyerLocation = { lat: place.lat, lng: place.lng, label: placeLabel(place), pin: place.pin, source: 'search' };
+    return result(200, { ok: true, location }, [locationCookie(encodeLocation(location), LOCATION_MAX_AGE)]);
+  }
+  const lat = b['lat'];
+  const lng = b['lng'];
+  if (typeof lat !== 'number' || typeof lng !== 'number') return result(422, { error: 'invalid' });
+  if (!inIndia({ lat, lng })) return result(422, { error: 'outside-india' });
+  const place = nearestPlace({ lat, lng });
+  const location: BuyerLocation = { lat, lng, label: place ? placeLabel(place) : 'Your location', pin: place?.pin ?? null, source: 'gps' };
+  return result(200, { ok: true, location }, [locationCookie(encodeLocation(location), LOCATION_MAX_AGE)]);
 }
 
 // ------------------------------------------------------------ the buyer
@@ -184,6 +218,7 @@ export async function placeOrder(body: unknown, session: Session, opts: BffOptio
 
   if (!isDemo(opts)) {
     const path = input.kind === 'school' && input.asQuote ? WRITE_PATHS.quotes : WRITE_PATHS.orders;
+    // Reaches S4-MKT-07's checks: cash limit, stock per seller, a pick-up code.
     const response = await call(path, { method: 'POST', body: input, bearer: session.access }, opts);
     if (!response || !response.ok) return refusal(response);
     try {
@@ -202,7 +237,7 @@ export async function placeOrder(body: unknown, session: Session, opts: BffOptio
   const d = new Date(now);
   const seq = store.count() + 1;
   const id = `ord_${d.getUTCFullYear()}${DAY_PAD(d.getUTCMonth() + 1)}${DAY_PAD(d.getUTCDate())}_${seq}_${input.idempotencyKey.slice(0, 6)}`;
-  const number = `MK-26-${input.kind === 'school' ? 5 : 8}${String(3000 + seq).padStart(5, '0')}`;
+  const number = `MK-26-${input.kind === 'school' ? 5 : input.kind === 'parent' ? 8 : 9}${String(3000 + seq).padStart(5, '0')}`;
   let shipTo: Order['shipTo'];
   let forChild: Order['forChild'] = null;
   if (input.kind === 'school' && buyer.kind === 'school') {
@@ -216,9 +251,12 @@ export async function placeOrder(body: unknown, session: Session, opts: BffOptio
       input.deliverTo === 'school'
         ? { name: input.contactName, phone: input.contactPhone, address: `To be collected at ${c.name}, ${c.city}`, pincode: c.pin, campusName: c.name }
         : { name: input.contactName, phone: input.contactPhone, address: input.address, pincode: PIN_RE.test(input.pincode) ? input.pincode : c.pin, campusName: null };
+  } else if (input.kind === 'shopper') {
+    shipTo = { name: input.contactName, phone: input.contactPhone, address: input.address || 'Collected from the shop', pincode: PIN_RE.test(input.pincode) ? input.pincode : '', campusName: null };
   } else {
     return result(403, { error: 'forbidden' });
   }
+  const cash = input.payment === 'cod' && !(input.kind === 'school' && input.asQuote);
   const order = buildOrder({
     id,
     number,
@@ -233,6 +271,8 @@ export async function placeOrder(body: unknown, session: Session, opts: BffOptio
     // NEFT against the invoice is not money yet: the order waits for it, and
     // nothing is in escrow until it lands.
     ...(input.kind === 'school' && !input.asQuote && input.payment === 'escrow-neft' ? { status: 'pending_payment' as const } : {}),
+    methods: input.methods,
+    cash,
     now,
   });
   if ('error' in order) {
@@ -240,6 +280,10 @@ export async function placeOrder(body: unknown, session: Session, opts: BffOptio
     if (why === 'stock') return result(409, { error: 'stock', slug });
     if (why === 'not-offered') return result(403, { error: 'forbidden', slug });
     return result(422, { error: 'invalid', fields: { lines: 'One of the lines in your basket is no longer available.' } });
+  }
+  // Cash has no escrow behind it, so it has a ceiling; the page says so first, the server decides.
+  if (cash && order.parts.some((p) => p.totalPaise > COD_LIMIT_PAISE)) {
+    return result(422, { error: 'invalid', fields: { payment: `Cash is available up to ${formatINR(COD_LIMIT_PAISE)} per seller. Choose an online payment for this order.` } });
   }
   store.add(token, input.idempotencyKey, order);
   return result(201, { ok: true, id: order.id });

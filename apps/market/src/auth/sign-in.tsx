@@ -5,7 +5,7 @@
  * second password to remember), or a parent with a code to their phone. In
  * a demo, one tap signs in as a sample buyer of either kind.
  */
-import { ArrowRight, Building2, Smartphone, Users } from 'lucide-react';
+import { ArrowRight, Building2, Smartphone, UserRound, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
@@ -43,7 +43,7 @@ export function SignIn({ next, demo, initial }: { next: string; demo: boolean; i
     setNonce((n) => n + 1);
   };
 
-  const demoAs = async (as: 'school' | 'parent') => {
+  const demoAs = async (as: 'school' | 'parent' | 'shopper') => {
     setBusy(as);
     setError(null);
     const r = await postJson('/api/auth/demo', { as });
@@ -89,16 +89,17 @@ export function SignIn({ next, demo, initial }: { next: string; demo: boolean; i
 
   return (
     <div>
-      <h1 className="display text-[44px] leading-none sm:text-[54px]">
-        Welcome <span className="italic">back.</span>
+      <h1 className="display text-[28px] leading-tight sm:text-[34px]">
+        Welcome <span>back.</span>
       </h1>
-      <p className="mt-3 text-[15px] text-muted-foreground">Schools sign in with their console account. Parents sign in with their phone.</p>
+      <p className="mt-3 text-[15px] text-muted-foreground">Sign in to order, track and collect. Schools use their console account.</p>
 
       {demo ? (
         <div className="mt-8 space-y-3">
           <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Try it with a sample buyer</p>
           {(
             [
+              ['shopper', UserRound, 'Priya Nair', 'Anyone buying for themselves: no school needed'],
               ['school', Building2, 'Anita Rao', 'Purchase officer, Greenfield Public School · 3 campuses'],
               ['parent', Users, 'Rahul Menon', 'Parent of Aarav (Class 6) and Diya (Class 2)'],
             ] as const
@@ -110,7 +111,7 @@ export function SignIn({ next, demo, initial }: { next: string; demo: boolean; i
               disabled={busy !== null}
               className={cn('group flex w-full items-center gap-4 rounded-2xl border bg-card p-4 text-left shadow-soft hover:border-foreground/30 disabled:opacity-60', initial === as && 'border-foreground/30')}
             >
-              <span className={cn('grid size-12 flex-none place-items-center rounded-xl', as === 'school' ? 'bg-ink text-white' : 'bg-secondary text-secondary-foreground')}>
+              <span className={cn('grid size-12 flex-none place-items-center rounded-xl', as === 'school' ? 'bg-ink text-white' : as === 'parent' ? 'bg-secondary text-secondary-foreground' : 'bg-accent text-accent-foreground')}>
                 <Icon className="size-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">

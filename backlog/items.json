@@ -6179,6 +6179,17 @@
       "notes": "META-91. A Store entry in the parent app, shown only when the school holds the marketplace product, opening the marketplace's school-store mode for the child's campus with the parent already signed in."
     },
     {
+      "id": "S4-PUB-32",
+      "slice": 4,
+      "area": "PUB",
+      "days": 4,
+      "title": "The storefront is built around buying: shops near you in km on a map, xerox and print, cash on delivery and collect from the shop",
+      "deps": [
+        "S4-PUB-30"
+      ],
+      "notes": "Owner 2026-11-04: 'redesign the marketplace with an intent of buyer focus... like Amazon or Flipkart or Meesho... include xerox shops... each seller should have all the features including COD and come to store and collect it... getting the location and mapping the stores in km'. Then: 'black is ok but with other matching colors'. apps/market on the fixture behind MARKET_DEMO=1: dense home of offers and shelves, cards with an add button, a location pill and sheet (browser location, PIN or area), /nearby with a Leaflet map, /print with a rate per shop, several offers per product, a choice of delivery or collection per seller, cash up to a ceiling, a shopper buyer, a code to collect. New palette: black, teal, amber, rose. ADR-0031. The API is S4-MKT-07, the file reaching the shop S4-MKT-08."
+    },
+    {
       "id": "S4-MKT-07",
       "slice": 4,
       "area": "MKT",

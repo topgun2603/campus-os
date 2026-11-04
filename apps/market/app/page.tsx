@@ -8,11 +8,12 @@ import { currentVisitor } from './session';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const { who, audience } = await currentVisitor();
-  const feed = await loadHome(audience ? { audience } : {});
+  const { who, audience, near } = await currentVisitor();
+  const feed = await loadHome({ ...(audience ? { audience } : {}), near });
   if (feed.kind !== 'ok') {
     return <StateView kind={feed.kind === 'error' ? stateForReason(feed.reason) : feed.kind === 'noPermission' ? 'noPermission' : 'empty'} action={{ href: '/', label: 'Try again' }} />;
   }
-  const schoolName = who?.kind === 'parent' && isDemo() ? fixtureBuyer('parent').school.name : null;
-  return <HomeView feed={feed.data} kind={who?.kind ?? null} schoolName={schoolName} />;
+  const sample = who?.kind === 'parent' && isDemo() ? fixtureBuyer('parent') : null;
+  const schoolName = sample?.kind === 'parent' ? sample.school.name : null;
+  return <HomeView feed={feed.data} kind={who?.kind ?? null} schoolName={schoolName} location={near} now={Date.now()} />;
 }

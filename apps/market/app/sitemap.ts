@@ -5,7 +5,7 @@ import { absolute } from '../src/site';
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const out: MetadataRoute.Sitemap = [{ url: absolute('/'), priority: 1 }, ...CATEGORIES.map((c) => ({ url: absolute(`/c/${c}`), priority: 0.8 }))];
+  const out: MetadataRoute.Sitemap = [{ url: absolute('/'), priority: 1 }, { url: absolute('/nearby'), priority: 0.9 }, { url: absolute('/print'), priority: 0.9 }, ...CATEGORIES.map((c) => ({ url: absolute(`/c/${c}`), priority: 0.8 }))];
   const sellers = new Set<string>();
   for (let page = 1; page <= 20; page++) {
     const r = await listProducts({ ...EMPTY_QUERY, page });

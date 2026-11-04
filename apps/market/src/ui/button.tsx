@@ -5,8 +5,8 @@ import { cn } from '../lib/cn.ts';
 
 /**
  * shadcn/ui Button on the market brand. Pill corners; `default` is the
- * terracotta that buys, `ink` the quiet black of a well-made shop, and `cta`
- * the brass that only appears on the ink band, carrying its own dark ink.
+ * teal that buys, `ink` the quiet black of a well-made shop, and `cta`
+ * the amber that adds to the cart, carrying its own dark ink.
  */
 export const buttonVariants = cva(
   'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-button font-semibold tracking-[-0.005em] outline-none focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',

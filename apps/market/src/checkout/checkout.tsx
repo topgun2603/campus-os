@@ -1,22 +1,24 @@
 'use client';
 
 /**
- * Checkout, in three steps. A school and a parent walk the same stepper in
- * the same shape, but it asks each what their world needs: a school gives a
- * campus, a purchase order and its GSTIN, and can send a quote request; a
- * parent picks a child, school gate or home, and how to pay.
+ * Checkout, in three steps. Every buyer says how each seller's parcel reaches
+ * them (delivered, or collected from the shop) and how they will pay, cash
+ * included. Then it asks each what their world needs: a school gives a campus,
+ * a purchase order and its GSTIN, and can send a quote request; a parent picks
+ * a child, school gate or home; anyone else just an address, if anything is
+ * being delivered.
  *
  * The order goes to this site's /api/orders with an idempotency key made once
  * per checkout, so a double tap or a retry after a dropped connection places
  * one order, never two. Prices are not sent: the server prices the lines.
  */
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Building2, Check, CreditCard, FileText, Home, Landmark, Lock, School, ShieldCheck, Smartphone, WifiOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Banknote, Building2, Check, CreditCard, FileText, Home, Landmark, Lock, School, ShieldCheck, Smartphone, Store, Truck, WifiOff } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Buyer, ParentBuyer, SchoolBuyer } from '../market-api.ts';
+import type { Buyer, ParentBuyer, SchoolBuyer, ShopperBuyer } from '../market-api.ts';
 import { useCart } from '../cart-store.tsx';
-import { formatINR, type CartTotals } from '../cart.ts';
+import { COD_LIMIT_PAISE, cashAllowed, formatINR, type CartTotals } from '../cart.ts';
 import { GSTIN_RE, PHONE_RE, PO_RE, type FieldErrors } from '../checkout.ts';
 import { PIN_RE } from '../delivery.ts';
 import { cn } from '../lib/cn.ts';
@@ -26,7 +28,7 @@ import { ProductCardSkeleton } from '../ui/parts.tsx';
 
 const input = 'h-12 w-full rounded-xl border border-input bg-card px-4 text-[15px] outline-none placeholder:text-muted-foreground focus-visible:border-foreground/40 focus-visible:ring-[3px] focus-visible:ring-ring/15 aria-[invalid=true]:border-destructive';
 
-function Field({ label, error, hint, children, id }: { label: string; error?: string | undefined; hint?: string; children: ReactNode; id: string }) {
+function Field({ label, error, hint, children, id }: { label: string; error?: string | undefined; hint?: string | undefined; children: ReactNode; id: string }) {
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium">
@@ -43,14 +45,16 @@ function Field({ label, error, hint, children, id }: { label: string; error?: st
   );
 }
 
-function Choice({ on, onClick, icon: Icon, title, sub, children }: { on: boolean; onClick: () => void; icon: typeof Building2; title: string; sub?: string; children?: ReactNode }) {
+function Choice({ on, onClick, icon: Icon, title, sub, children, disabled = false }: { on: boolean; onClick: () => void; icon: typeof Building2; title: string; sub?: string; children?: ReactNode; disabled?: boolean }) {
   return (
     <button
       type="button"
       role="radio"
       aria-checked={on}
+      aria-disabled={disabled}
+      disabled={disabled}
       onClick={onClick}
-      className={cn('flex w-full items-start gap-3.5 rounded-2xl border bg-card p-4 text-left', on ? 'border-foreground shadow-[0_0_0_1px_var(--ink)]' : 'hover:border-foreground/30')}
+      className={cn('flex w-full items-start gap-3.5 rounded-2xl border bg-card p-4 text-left disabled:cursor-not-allowed disabled:opacity-60', on ? 'border-foreground shadow-[0_0_0_1px_var(--ink)]' : 'enabled:hover:border-foreground/30')}
     >
       <span className={cn('grid size-10 flex-none place-items-center rounded-xl', on ? 'bg-ink text-white' : 'bg-muted text-foreground')}>
         <Icon className="size-[18px]" aria-hidden="true" />
@@ -93,7 +97,7 @@ function Stepper({ steps, at, onJump }: { steps: string[]; at: number; onJump: (
   );
 }
 
-function Summary({ totals, quote, parent }: { totals: CartTotals; quote: boolean; parent: boolean }) {
+function Summary({ totals, quote, parent, cash }: { totals: CartTotals; quote: boolean; parent: boolean; cash: boolean }) {
   return (
     <div className="rounded-[24px] border bg-card p-5 shadow-soft sm:p-6">
       <h2 className="flex items-baseline justify-between text-[15px] font-semibold">
@@ -126,7 +130,7 @@ function Summary({ totals, quote, parent }: { totals: CartTotals; quote: boolean
           <dd className="tabular-nums">{formatINR(totals.gstPaise)}</dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-muted-foreground">Delivery{totals.shares.length > 1 ? ` (${totals.shares.length} sellers)` : ''}</dt>
+          <dt className="text-muted-foreground">Delivery</dt>
           <dd className="tabular-nums">{quote ? 'In the quote' : totals.deliveryPaise ? formatINR(totals.deliveryPaise) : 'Free'}</dd>
         </div>
         {totals.savedPaise > 0 ? (
@@ -141,10 +145,40 @@ function Summary({ totals, quote, parent }: { totals: CartTotals; quote: boolean
         </div>
       </dl>
       <p className="mt-4 flex gap-2 rounded-xl bg-muted px-3 py-2.5 text-[12.5px] leading-snug text-foreground/75">
-        <ShieldCheck className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" />
-        {quote ? 'Nothing is charged for a quote. Accept it and you pay into escrow like any order.' : 'Paid into escrow. Each seller is paid only once your goods are on their way.'}
+        {cash ? <Banknote className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" /> : <ShieldCheck className="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" />}
+        {quote ? 'Nothing is charged for a quote. Accept it and you pay into escrow like any order.' : cash ? 'You pay each seller in cash when you receive or collect your order.' : 'Your payment is held. Each seller is paid only once your goods are on their way.'}
       </p>
     </div>
+  );
+}
+
+/** One seller's parcel, and how it reaches the buyer. Quotes settle delivery in the quote, so they do not ask. */
+function Fulfilment({ totals }: { totals: CartTotals }) {
+  const { methods, setMethod } = useCart();
+  return (
+    <fieldset>
+      <legend className="mb-3 text-[15px] font-bold">How do you want to get it?</legend>
+      <div className="space-y-3">
+        {totals.shares.map((s) => {
+          const pickup = methods[s.sellerSlug] === 'pickup';
+          return (
+            <div key={s.sellerSlug} className="rounded-2xl border bg-card p-3.5">
+              <p className="text-[14px] font-semibold">
+                {s.sellerName}
+                {s.lines[0]?.sellerNote ? <span className="font-normal text-muted-foreground"> · {s.lines[0].sellerNote}</span> : null}
+              </p>
+              <p className="text-[12.5px] text-muted-foreground">
+                {s.lines.reduce((n, l) => n + l.qty, 0)} {s.lines.reduce((n, l) => n + l.qty, 0) === 1 ? 'item' : 'items'}
+              </p>
+              <div role="radiogroup" aria-label={`How ${s.sellerName} gets it to you`} className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                <Choice on={!pickup} onClick={() => setMethod(s.sellerSlug, 'delivery')} icon={Truck} title="Deliver it" sub={s.deliveryPaise || pickup ? 'Free over ₹999' : 'Free for this order'} />
+                <Choice on={pickup} onClick={() => setMethod(s.sellerSlug, 'pickup')} icon={Store} title="Collect from the shop" sub="Free. We give you a code to show at the counter." />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
@@ -160,20 +194,21 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
   const [problem, setProblem] = useState<string | null>(null);
   const school = buyer.kind === 'school' ? buyer : null;
   const parent = buyer.kind === 'parent' ? buyer : null;
+  const shopper = buyer.kind === 'shopper' ? buyer : null;
 
   const [form, setForm] = useState(() => ({
     campusId: school?.campuses[0]?.id ?? '',
     contactName: buyer.name,
-    contactPhone: school ? '' : (parent?.phone ?? ''),
+    contactPhone: school ? '' : (parent?.phone ?? shopper?.phone ?? ''),
     notes: '',
     poNumber: '',
     gstin: school?.school.gstin ?? '',
-    schoolPayment: 'escrow-neft' as 'escrow-online' | 'escrow-neft',
+    schoolPayment: 'escrow-neft' as 'escrow-online' | 'escrow-neft' | 'cod',
     childId: parent?.children[0]?.id ?? '',
     deliverTo: 'school' as 'school' | 'home',
     address: '',
     pincode: '',
-    parentPayment: 'upi' as 'upi' | 'card' | 'netbanking',
+    parentPayment: 'cod' as 'upi' | 'card' | 'netbanking' | 'cod',
   }));
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -181,7 +216,16 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
   };
 
   const quote = Boolean(school) && cart.totals.needsQuote;
-  const steps = school ? ['Delivery', 'Purchase order', 'Review'] : ['Your child', 'Payment', 'Review'];
+  const steps = school ? ['Delivery', 'Purchase order', 'Review'] : ['Delivery', 'Payment', 'Review'];
+  const anyDelivery = cart.totals.shares.some((s) => cart.methods[s.sellerSlug] !== 'pickup');
+  const anyPickup = cart.totals.shares.some((s) => cart.methods[s.sellerSlug] === 'pickup');
+  const canCash = cashAllowed(cart.totals);
+  // The cash choice stops counting if the cart outgrows it, rather than failing at the last step.
+  const payingCash = !quote && canCash && (school ? form.schoolPayment === 'cod' : form.parentPayment === 'cod');
+  // What will actually be sent, and so what must show as chosen: never a blank choice that pays some other way.
+  const parentPay = form.parentPayment === 'cod' && !canCash ? 'upi' : form.parentPayment;
+  const schoolPay = form.schoolPayment === 'cod' && (!canCash || quote) ? 'escrow-online' : form.schoolPayment;
+  const homeDelivery = anyDelivery && (shopper !== null || (parent !== null && form.deliverTo === 'home'));
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -192,7 +236,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
     if (at === 0) {
       if (form.contactName.trim().length < 2) e['contactName'] = 'Enter the name of the person who will receive it.';
       if (!PHONE_RE.test(form.contactPhone.trim())) e['contactPhone'] = 'Enter a ten-digit Indian mobile number.';
-      if (parent && form.deliverTo === 'home') {
+      if (homeDelivery) {
         if (form.address.trim().length < 10) e['address'] = 'Enter the full delivery address.';
         if (!PIN_RE.test(form.pincode)) e['pincode'] = 'Enter a six-digit PIN code.';
       }
@@ -218,10 +262,13 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
       return;
     }
     setSubmitting(true);
-    const lines = cart.lines.map((l) => ({ slug: l.slug, variantId: l.variantId, qty: l.qty }));
+    const lines = cart.lines.map((l) => ({ slug: l.slug, variantId: l.variantId, qty: l.qty, sellerSlug: l.sellerSlug, ...(l.print ? { print: l.print, fileName: l.fileName } : {}) }));
+    const methods = cart.methods;
     const body = school
-      ? { campusId: form.campusId, contactName: form.contactName, contactPhone: form.contactPhone, poNumber: form.poNumber, gstin: form.gstin.toUpperCase(), notes: form.notes, payment: form.schoolPayment, asQuote: quote, lines, idempotencyKey: key }
-      : { childId: form.childId, deliverTo: form.deliverTo, contactName: form.contactName, contactPhone: form.contactPhone, address: form.address, pincode: form.pincode, payment: form.parentPayment, lines, idempotencyKey: key };
+      ? { campusId: form.campusId, contactName: form.contactName, contactPhone: form.contactPhone, poNumber: form.poNumber, gstin: form.gstin.toUpperCase(), notes: form.notes, payment: schoolPay, asQuote: quote, methods, lines, idempotencyKey: key }
+      : shopper
+        ? { contactName: form.contactName, contactPhone: form.contactPhone, address: form.address, pincode: form.pincode, payment: parentPay, methods, lines, idempotencyKey: key }
+        : { childId: form.childId, deliverTo: form.deliverTo, contactName: form.contactName, contactPhone: form.contactPhone, address: form.address, pincode: form.pincode, payment: parentPay, methods, lines, idempotencyKey: key };
     let status = 0;
     let data: Record<string, unknown> = {};
     try {
@@ -262,7 +309,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
   if (cart.lines.length === 0) {
     return (
       <section role="status" className="mx-auto flex max-w-md flex-col items-center py-20 text-center">
-        <p className="display text-[40px] leading-tight">Your basket is empty</p>
+        <p className="display text-[28px] leading-tight sm:text-[34px]">Your cart is empty</p>
         <p className="mt-3 text-[15px] text-muted-foreground">Add something first, and checkout will be here.</p>
         <Button asChild size="lg" className="mt-7">
           <a href="/search">
@@ -278,39 +325,56 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
   const parentCampus = parent?.campuses.find((c) => c.id === child?.campusId) ?? parent?.campuses[0];
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
       <div>
-        <p className={cn('inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12.5px] font-semibold', school ? 'bg-ink text-white' : 'bg-secondary text-secondary-foreground')}>
-          {school ? <Building2 className="size-3.5" aria-hidden="true" /> : <School className="size-3.5" aria-hidden="true" />}
-          {school ? `Buying for ${school.school.name}` : `${parent!.school.name} store`}
-        </p>
-        <h1 className="display mt-4 text-[44px] leading-none sm:text-[56px]">
-          {quote ? (
-            <>
-              Request a <span className="italic">quote.</span>
-            </>
-          ) : school ? (
-            <>
-              Raise the <span className="italic">order.</span>
-            </>
-          ) : (
-            <>
-              Almost <span className="italic">ready for term.</span>
-            </>
-          )}
-        </h1>
-        <div className="mt-8">
+        {shopper ? null : (
+          <p className={cn('mb-2 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12.5px] font-semibold', school ? 'bg-ink text-white' : 'bg-secondary text-secondary-foreground')}>
+            {school ? <Building2 className="size-3.5" aria-hidden="true" /> : <School className="size-3.5" aria-hidden="true" />}
+            {school ? `Buying for ${school.school.name}` : `${parent!.school.name} store`}
+          </p>
+        )}
+        <h1 className="text-[24px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[28px]">{quote ? 'Request a quote' : 'Checkout'}</h1>
+        <div className="mt-5">
           <Stepper steps={steps} at={step} onJump={setStep} />
         </div>
 
         <Appear show={problem !== null} id="problem">
           <div role="alert" className={cn('mt-6 flex gap-3 rounded-2xl border px-4 py-3 text-[14px]', problem === 'offline' ? 'border-cta/40 bg-highlight text-highlight-foreground' : 'border-destructive/30 bg-destructive/5 text-destructive')}>
             {problem === 'offline' ? <WifiOff className="mt-0.5 size-4 flex-none" aria-hidden="true" /> : null}
-            {problem === 'offline' ? 'You are offline. Your basket and everything you typed are safe; place the order once you are back online.' : problem}
+            {problem === 'offline' ? 'You are offline. Your cart and everything you typed are safe; place the order once you are back online.' : problem}
           </div>
         </Appear>
 
-        <StepSwap step={String(step)} className="mt-8">
+        <StepSwap step={String(step)} className="mt-6">
+          {step === 0 && !quote ? (
+            <div className="mb-6">
+              <Fulfilment totals={cart.totals} />
+            </div>
+          ) : null}
+
+          {step === 0 && shopper ? (
+            <div className="space-y-6">
+              <Appear show={homeDelivery} id="shopper-home">
+                <div className="grid gap-4 pb-1 sm:grid-cols-[1fr_160px]">
+                  <Field id="address" label="Delivery address" error={errors['address']}>
+                    <input id="address" className={input} value={form.address} onChange={(e) => set('address', e.target.value)} aria-invalid={Boolean(errors['address'])} autoComplete="street-address" placeholder="Flat, building, street, area, city" />
+                  </Field>
+                  <Field id="pincode" label="PIN code" error={errors['pincode']}>
+                    <input id="pincode" className={input} value={form.pincode} onChange={(e) => set('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))} aria-invalid={Boolean(errors['pincode'])} inputMode="numeric" autoComplete="postal-code" />
+                  </Field>
+                </div>
+              </Appear>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="contactName" label="Your name" error={errors['contactName']}>
+                  <input id="contactName" className={input} value={form.contactName} onChange={(e) => set('contactName', e.target.value)} aria-invalid={Boolean(errors['contactName'])} autoComplete="name" />
+                </Field>
+                <Field id="contactPhone" label="Mobile" error={errors['contactPhone']} hint={anyPickup ? 'We text your collection code here.' : undefined}>
+                  <input id="contactPhone" className={input} value={form.contactPhone} onChange={(e) => set('contactPhone', e.target.value)} aria-invalid={Boolean(errors['contactPhone'])} inputMode="tel" autoComplete="tel" />
+                </Field>
+              </div>
+            </div>
+          ) : null}
+
           {step === 0 && school ? (
             <div className="space-y-6">
               <fieldset>
@@ -345,14 +409,16 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
                   ))}
                 </div>
               </fieldset>
-              <fieldset>
-                <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em]">Where should it go?</legend>
-                <div role="radiogroup" className="grid gap-3 sm:grid-cols-2">
-                  <Choice on={form.deliverTo === 'school'} onClick={() => set('deliverTo', 'school')} icon={School} title="To school, free" sub={`Handed to ${child?.name.split(' ')[0] ?? 'your child'} in class at ${parentCampus?.name.split(', ').pop() ?? 'school'}`} />
-                  <Choice on={form.deliverTo === 'home'} onClick={() => set('deliverTo', 'home')} icon={Home} title="To home" sub="Delivered by courier to your door" />
-                </div>
-              </fieldset>
-              <Appear show={form.deliverTo === 'home'} id="home">
+              {anyDelivery ? (
+                <fieldset>
+                  <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em]">Where should the delivery go?</legend>
+                  <div role="radiogroup" className="grid gap-3 sm:grid-cols-2">
+                    <Choice on={form.deliverTo === 'school'} onClick={() => set('deliverTo', 'school')} icon={School} title="To school, free" sub={`Handed to ${child?.name.split(' ')[0] ?? 'your child'} in class at ${parentCampus?.name.split(', ').pop() ?? 'school'}`} />
+                    <Choice on={form.deliverTo === 'home'} onClick={() => set('deliverTo', 'home')} icon={Home} title="To home" sub="Delivered to your door" />
+                  </div>
+                </fieldset>
+              ) : null}
+              <Appear show={homeDelivery} id="home">
                 <div className="grid gap-4 pb-1 sm:grid-cols-[1fr_160px]">
                   <Field id="address" label="Address" error={errors['address']}>
                     <input id="address" className={input} value={form.address} onChange={(e) => set('address', e.target.value)} aria-invalid={Boolean(errors['address'])} autoComplete="street-address" placeholder="Flat, building, street, area, city" />
@@ -386,20 +452,24 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
               <fieldset>
                 <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em]">How the school pays</legend>
                 <div role="radiogroup" className="grid gap-3">
-                  <Choice on={form.schoolPayment === 'escrow-neft'} onClick={() => set('schoolPayment', 'escrow-neft')} icon={Landmark} title="NEFT / RTGS against the invoice" sub="We send a proforma with the escrow account’s details. Accounts pays within 7 days; sellers dispatch once it lands." />
-                  <Choice on={form.schoolPayment === 'escrow-online'} onClick={() => set('schoolPayment', 'escrow-online')} icon={CreditCard} title="Net banking now" sub="From the school’s current account. Sellers dispatch today." />
+                  {quote ? null : (
+                    <Choice on={payingCash} onClick={() => set('schoolPayment', 'cod')} disabled={!canCash} icon={Banknote} title="Cash on delivery, or at the shop" sub={canCash ? 'Pay the seller in cash when it reaches you. Take a receipt for your books.' : `Cash is available up to ${formatINR(COD_LIMIT_PAISE)} per seller.`} />
+                  )}
+                  <Choice on={schoolPay === 'escrow-neft'} onClick={() => set('schoolPayment', 'escrow-neft')} icon={Landmark} title="NEFT / RTGS against the invoice" sub="We send a proforma with the escrow account’s details. Accounts pays within 7 days; sellers dispatch once it lands." />
+                  <Choice on={schoolPay === 'escrow-online'} onClick={() => set('schoolPayment', 'escrow-online')} icon={CreditCard} title="Net banking now" sub="From the school’s current account. Sellers dispatch today." />
                 </div>
               </fieldset>
             </div>
           ) : null}
 
-          {step === 1 && parent ? (
+          {step === 1 && !school ? (
             <fieldset>
-              <legend className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em]">How you&rsquo;ll pay</legend>
+              <legend className="mb-3 text-[15px] font-bold">How do you want to pay?</legend>
               <div role="radiogroup" className="grid gap-3">
-                <Choice on={form.parentPayment === 'upi'} onClick={() => set('parentPayment', 'upi')} icon={Smartphone} title="UPI" sub="Google Pay, PhonePe, Paytm or any UPI app" />
-                <Choice on={form.parentPayment === 'card'} onClick={() => set('parentPayment', 'card')} icon={CreditCard} title="Debit or credit card" sub="Visa, Mastercard, RuPay" />
-                <Choice on={form.parentPayment === 'netbanking'} onClick={() => set('parentPayment', 'netbanking')} icon={Landmark} title="Net banking" sub="All major Indian banks" />
+                <Choice on={payingCash} onClick={() => set('parentPayment', 'cod')} disabled={!canCash} icon={Banknote} title={anyPickup && !anyDelivery ? 'Pay at the shop' : anyPickup ? 'Cash on delivery, or at the shop' : 'Cash on delivery'} sub={canCash ? 'Pay in cash or UPI to the seller when you get it. No advance.' : `Cash is available up to ${formatINR(COD_LIMIT_PAISE)} per seller. Pay online for this order.`} />
+                <Choice on={parentPay === 'upi'} onClick={() => set('parentPayment', 'upi')} icon={Smartphone} title="UPI" sub="Google Pay, PhonePe, Paytm or any UPI app" />
+                <Choice on={parentPay === 'card'} onClick={() => set('parentPayment', 'card')} icon={CreditCard} title="Debit or credit card" sub="Visa, Mastercard, RuPay" />
+                <Choice on={parentPay === 'netbanking'} onClick={() => set('parentPayment', 'netbanking')} icon={Landmark} title="Net banking" sub="All major Indian banks" />
               </div>
             </fieldset>
           ) : null}
@@ -407,9 +477,18 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
           {step === 2 ? (
             <div className="space-y-4">
               <div className="rounded-2xl border bg-card p-5">
-                <h3 className="text-[13px] font-semibold uppercase tracking-[0.12em]">{school ? 'Delivery' : 'For'}</h3>
+                <h3 className="text-[13px] font-semibold uppercase tracking-[0.12em]">{school ? 'Delivery' : parent ? 'For' : 'Contact'}</h3>
                 <p className="mt-2 text-[15px]">
-                  {school ? (
+                  {shopper ? (
+                    <>
+                      {form.contactName}, {form.contactPhone}
+                      {homeDelivery ? (
+                        <span className="block text-muted-foreground">
+                          {form.address}, {form.pincode}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : school ? (
                     <>
                       {campus?.name}
                       <span className="block text-muted-foreground">
@@ -420,7 +499,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
                     <>
                       {child?.name}, {child?.className}
                       <span className="block text-muted-foreground">
-                        {form.deliverTo === 'school' ? `Delivered to school: ${parentCampus?.name}` : `${form.address}, ${form.pincode}`} · {form.contactPhone}
+                        {!anyDelivery ? 'Collecting from the shop' : form.deliverTo === 'school' ? `Delivered to school: ${parentCampus?.name}` : `${form.address}, ${form.pincode}`} · {form.contactPhone}
                       </span>
                     </>
                   )}
@@ -439,13 +518,15 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
                 </div>
               ) : null}
               <div className="rounded-2xl border bg-card p-5">
-                <h3 className="text-[13px] font-semibold uppercase tracking-[0.12em]">{cart.totals.shares.length > 1 ? `${cart.totals.shares.length} parcels, one from each seller` : 'One parcel'}</h3>
+                <h3 className="text-[13px] font-semibold uppercase tracking-[0.12em]">{cart.totals.shares.length > 1 ? `${cart.totals.shares.length} sellers` : 'One seller'}{payingCash ? ', paid in cash' : ''}</h3>
                 <ul className="mt-3 divide-y">
                   {cart.totals.shares.map((s) => (
                     <li key={s.sellerSlug} className="flex items-baseline justify-between gap-3 py-2.5 text-[14px]">
                       <span>
                         {s.sellerName}
-                        <span className="block text-[12.5px] text-muted-foreground">{s.lines.reduce((n, l) => n + l.qty, 0)} items</span>
+                        <span className="block text-[12.5px] text-muted-foreground">
+                          {s.lines.reduce((n, l) => n + l.qty, 0)} items · {cart.methods[s.sellerSlug] === 'pickup' ? 'You collect it' : 'Delivered'}
+                        </span>
                       </span>
                       <span className="font-medium tabular-nums">{formatINR(s.totalPaise)}</span>
                     </li>
@@ -482,7 +563,7 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span key={submitting ? 'busy' : 'idle'} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="inline-flex items-center gap-2">
                   {submitting ? <Spinner className="size-5" /> : <Lock className="size-4" aria-hidden="true" />}
-                  {submitting ? 'Placing…' : quote ? 'Send quote request' : school ? `Place order · ${formatINR(cart.totals.totalPaise)}` : `Pay ${formatINR(cart.totals.totalPaise)}`}
+                  {submitting ? 'Placing…' : quote ? 'Send quote request' : school || payingCash ? `Place order · ${formatINR(cart.totals.totalPaise)}` : `Pay ${formatINR(cart.totals.totalPaise)}`}
                 </motion.span>
               </AnimatePresence>
             </Button>
@@ -490,11 +571,11 @@ export function Checkout({ buyer }: { buyer: Buyer }) {
         </div>
         {!online ? <p className="mt-3 text-right text-[13px] text-highlight-foreground">You are offline.</p> : null}
       </div>
-      <aside className="lg:sticky lg:top-[150px] lg:self-start" aria-label="Order summary">
-        <Summary totals={cart.totals} quote={quote} parent={Boolean(parent)} />
+      <aside className="lg:sticky lg:top-[132px] lg:self-start" aria-label="Order summary">
+        <Summary totals={cart.totals} quote={quote} parent={!school} cash={payingCash} />
       </aside>
     </div>
   );
 }
 
-export type { SchoolBuyer, ParentBuyer };
+export type { SchoolBuyer, ParentBuyer, ShopperBuyer };
