@@ -6504,6 +6504,17 @@
         "S4-MKT-17"
       ],
       "notes": "Owner 2026-11-05: 'don't give cash pickups because people will don't go if it print first and pay later... if they are going to collect later they have to pay first'. The API refuses cash on a checkout with any pick-up in it, and the demo store does the same. Checkout hides cash when everything is collected and shows it switched off, with the reason, in a mixed basket. Cash on delivery stays, behind MARKET_CASH_ENABLED. The 3-day cash pick-up sweep and MARKET_UNCOLLECTED_DAYS go with it, since nothing is left for them to act on. Paid pick-ups never collected still wait for refunds. ADR-0031 rule 3."
+    },
+    {
+      "id": "S4-MKT-22",
+      "slice": 4,
+      "area": "MKT",
+      "days": 3,
+      "title": "A paid pick-up nobody collects goes to a person to refund after 7 days",
+      "deps": [
+        "S4-MKT-21"
+      ],
+      "notes": "Owner 2026-11-05 agreed: refunds before the January launch, and a pick-up paid online but not collected within 7 days of being ready goes to a person to refund. With S4-MKT-21 every pick-up is paid first, so this is now the usual no-show, and today such an order stays open and holds its stock for ever. The limit is a setting like the others in S4-MKT-17. The clock only queues the order: a person makes the refund, and the money is still held because a pick-up releases its hold only at the code. A refund returns the buyer's money through the gateway, reverses the seller's leg, returns the platform fee (S4-MKT-10), puts the stock back, takes the order out of the month's sales, marks any print file to delete, and tells the buyer. Every step audited, and safe to replay. Refunding any other paid order is not in this item. Built against the stand-in until the Razorpay keys arrive, so a real refund stays unproven until then. The credit note is S4-MKT-19's."
     }
   ]
 }
