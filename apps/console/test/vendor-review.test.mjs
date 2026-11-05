@@ -67,6 +67,7 @@ const tab = async (name) => {
 
 const seller = (over = {}) => ({ id: 'v1', displayName: 'Sri Ganesh Xerox', legalName: 'Sri Ganesh Prints', categories: ['stationery'], contactEmail: null, contactPhone: '+919800000001', gstin: '29ABCDE1234F1Z5', pan: 'ABCDE1234F', stateCode: '29', bankAccountHolder: 'Sri Ganesh', bankIfsc: 'HDFC0001234', bankAccountLast4: '4321', routeAccountId: null, commissionRateBp: 500, commissionGstRateBp: 1800, kycState: 'submitted', kycEnteredByLabel: null, stateReason: null, stateChangedAt: '2026-11-01T05:00:00Z', approvedByLabel: null, approvedAt: null, missingForApproval: ['routeAccountId'], createdAt: '2026-10-30T05:00:00Z', ...over });
 const change = (over = {}) => ({ id: 'b1', vendorId: 'v1', vendorName: 'Sri Ganesh Xerox', bankAccountHolder: 'Sri Ganesh Prints', bankIfsc: 'ICIC0001234', bankAccountLast4: '9876', routeAccountId: null, previousRouteAccountId: 'acc_old123', state: 'pending', proposedByLabel: 'Ramesh', proposedAt: '2026-11-02T05:00:00Z', expiresAt: '2026-11-16T05:00:00Z', routeRecordedByLabel: null, decidedByLabel: null, decidedAt: null, reason: null, ...over });
+const unclaimed = (over = {}) => ({ id: 'o1', tenantId: 't1', number: 'MK-0A1B2C3D', sellerName: 'Sri Ganesh Xerox', buyerName: 'Priya Nair', buyerPhone: '+919886045678', amountPaise: 58351, readyAt: '2026-10-25T05:00:00Z', refund: 'due', lastError: null, decidedByLabel: null, ...over });
 
 function fake(over = {}) {
   const calls = [];
@@ -88,6 +89,8 @@ function fake(over = {}) {
       return detail(id);
     },
     bankChanges: async (state) => { calls.push(['bank', state]); return state === 'pending' ? [change()] : []; },
+    uncollected: async () => { calls.push(['uncollected']); return [unclaimed()]; },
+    refundUncollected: async (tenantId, orderId, note) => { calls.push(['refund', tenantId, orderId, note]); },
     recordAccount: async (v, c, acc) => { calls.push(['record', v, c, acc]); return change({ routeAccountId: acc, routeRecordedByLabel: 'Asha' }); },
     approveChange: async (v, c) => { calls.push(['approveBank', v, c]); return change({ state: 'approved' }); },
     rejectChange: async (v, c, reason) => { calls.push(['rejectBank', v, c, reason]); return change({ state: 'rejected' }); },
@@ -214,4 +217,65 @@ test('someone without the cell is told so; a failed load shows nothing; an empty
   const empty = await mount(fake({ vendors: async () => [], bankChanges: async () => [] }));
   assert.ok(empty.q('[data-state=empty]'));
   await empty.unmount();
+});
+
+test('a paid order nobody collected: the person says why, and only then can refund it', async () => {
+  const f = fake();
+  const s = await mount(f);
+  await tab('Not collected');
+  assert.match(s.text(), /MK-0A1B2C3D/);
+  assert.match(s.text(), /Priya Nair/);
+  assert.match(s.text(), /₹583\.51/);
+  await click(s.q('[data-action=refund-order]'));
+  await settle();
+  assert.match(s.text(), /Ring them first/);
+  assert.equal(s.q('[data-action=confirm-refund]').disabled, true, 'not without a note');
+  await type(s.q('#refund-note'), 'Rang twice, no answer');
+  await click(s.q('[data-action=confirm-refund]'));
+  await settle();
+  assert.deepEqual(f.calls.find((c) => c[0] === 'refund'), ['refund', 't1', 'o1', 'Rang twice, no answer']);
+  assert.match(s.q('[data-part=review-message]').textContent, /₹583\.51 is going back to Priya Nair/);
+  assert.equal(s.q('[data-part=refund-dialog]'), null);
+  await s.unmount();
+});
+
+test('a refund that stops says so in the API’s words, reloads the row, and offers to carry on', async () => {
+  let rows = [unclaimed()];
+  const f = fake({
+    uncollected: async () => rows,
+    refundUncollected: async () => {
+      rows = [unclaimed({ refund: 'failed', lastError: 'Razorpay returned 500: down' })];
+      throw new VendorReviewError(503, 'The refund did not finish: Razorpay returned 500: down.');
+    },
+  });
+  const s = await mount(f);
+  await tab('Not collected');
+  await click(s.q('[data-action=refund-order]'));
+  await settle();
+  await type(s.q('#refund-note'), 'Rang them');
+  await click(s.q('[data-action=confirm-refund]'));
+  await settle();
+  assert.match(s.q('[data-part=refund-dialog] [role=alert]').textContent, /did not finish/);
+  assert.match(s.q('[data-action=confirm-refund]').textContent, /Carry on/);
+  assert.match(s.text(), /Stopped part way/);
+  await click(window.document.body.querySelector('[data-part=refund-dialog] button'));
+  await settle();
+  assert.match(s.q('[data-action=refund-order]').textContent, /Carry on/);
+  await s.unmount();
+
+  const off = fake({ refundUncollected: async () => { throw new VendorReviewError(0); } });
+  const o = await mount(off);
+  await tab('Not collected');
+  await click(o.q('[data-action=refund-order]'));
+  await settle();
+  await type(o.q('#refund-note'), 'Rang them');
+  await click(o.q('[data-action=confirm-refund]'));
+  await settle();
+  assert.match(o.q('[data-part=refund-dialog] [role=alert]').textContent, /offline/i);
+  await o.unmount();
+
+  const none = await mount(fake({ uncollected: async () => [] }));
+  await tab('Not collected');
+  assert.match(none.q('[data-state=empty]').textContent, /Nothing to refund/);
+  await none.unmount();
 });

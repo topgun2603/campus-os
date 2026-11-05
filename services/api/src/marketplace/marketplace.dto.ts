@@ -921,6 +921,28 @@ export class VendorShopInput {
   @ApiProperty() @IsBoolean() offersCod!: boolean;
 }
 
+export class UncollectedOrder {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid', description: 'The buyer’s tenant, which the refund is asked against.' }) tenantId!: string;
+  @ApiProperty() number!: string;
+  @ApiProperty() sellerName!: string;
+  @ApiProperty() buyerName!: string;
+  @ApiProperty({ description: 'To ring before refunding.' }) buyerPhone!: string;
+  @ApiProperty({ description: 'The goods, GST and this part’s share of the buyer’s fee.' }) amountPaise!: number;
+  @ApiProperty({ format: 'date-time' }) readyAt!: string;
+  @ApiProperty({ enum: ['due', 'processing', 'failed'], description: 'due: nobody has started it. failed: stopped part way, and asking again carries on.' }) refund!: 'due' | 'processing' | 'failed';
+  @ApiProperty({ type: String, nullable: true }) lastError!: string | null;
+  @ApiProperty({ type: String, nullable: true }) decidedByLabel!: string | null;
+}
+
+export class RefundUncollectedOrder {
+  @ApiProperty({ maxLength: 500, description: 'Why, for the audit trail: who was rung, and what they said.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(500)
+  note!: string;
+}
+
 export class ProposeBankChange {
   @ApiProperty({ maxLength: 160 })
   @IsString()

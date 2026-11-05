@@ -1,22 +1,25 @@
-/** The seller review queues (S4-MKT-04). Its own file, so these words sit together. */
+/** The seller review queues (S4-MKT-04), and uncollected orders (S4-MKT-22). Its own file, so these words sit together. */
 export interface VendorReviewStrings {
   title: string;
   subtitle: string;
   module: string;
   loadFailed: string;
   loadOffline: string;
-  stats: { toPick: string; toPickNote: string; inReview: string; inReviewNote: string; bank: string; bankNote: string };
-  tabs: { kyc: string; bank: string };
+  stats: { toPick: string; toPickNote: string; inReview: string; inReviewNote: string; bank: string; bankNote: string; uncollected: string; uncollectedNote: string };
+  tabs: { kyc: string; bank: string; uncollected: string };
   searchKyc: string;
   searchBank: string;
+  searchUncollected: string;
   show: string;
   filter: { waiting: string; approved: string; rejected: string; suspended: string; draft: string; all: string; pending: string; expired: string };
   emptyKyc: string;
   emptyBank: string;
+  emptyUncollected: string;
   noMatch: string;
-  col: { seller: string; gstin: string; contact: string; since: string; state: string; account: string; proposed: string; expires: string; linked: string };
+  col: { seller: string; gstin: string; contact: string; since: string; state: string; account: string; proposed: string; expires: string; linked: string; order: string; buyer: string; amount: string; ready: string };
   states: Record<'draft' | 'submitted' | 'under_review' | 'approved' | 'rejected' | 'suspended', string>;
   bankStates: Record<'pending' | 'approved' | 'rejected' | 'withdrawn' | 'replaced' | 'expired', string>;
+  refundStates: Record<'due' | 'processing' | 'failed', string>;
   review: string;
   notYet: string;
   by: string;
@@ -58,6 +61,7 @@ export interface VendorReviewStrings {
     reasonHints: Record<'reject' | 'suspend' | 'reinstate' | 'reopen', string>;
   };
   bankDialog: { title: string; intro: string; rejectTitle: string; recordedBy: string };
+  refund: { start: string; tryAgain: string; confirm: string; title: string; intro: string; note: string; noteHint: string; startedBy: string; said: string; offline: string; failed: string };
   said: {
     picked: string;
     approved: string;
@@ -79,18 +83,21 @@ export const vendorReviewEn: VendorReviewStrings = {
   module: 'Seller reviews',
   loadFailed: 'The seller reviews could not be loaded.',
   loadOffline: 'You are offline, so the seller reviews could not be loaded.',
-  stats: { toPick: 'Waiting for review', toPickNote: 'Nobody has picked these up', inReview: 'In review', inReviewNote: 'Being checked now', bank: 'Bank changes', bankNote: 'Waiting for a decision' },
-  tabs: { kyc: 'KYC', bank: 'Bank changes' },
+  stats: { toPick: 'Waiting for review', toPickNote: 'Nobody has picked these up', inReview: 'In review', inReviewNote: 'Being checked now', bank: 'Bank changes', bankNote: 'Waiting for a decision', uncollected: 'Not collected', uncollectedNote: 'Paid, and waiting for a refund' },
+  tabs: { kyc: 'KYC', bank: 'Bank changes', uncollected: 'Not collected' },
   searchKyc: 'Search sellers',
   searchBank: 'Search bank changes',
+  searchUncollected: 'Search by order, seller or buyer',
   show: 'Show',
   filter: { waiting: 'To review', approved: 'Approved', rejected: 'Rejected', suspended: 'Suspended', draft: 'Still in draft', all: 'All', pending: 'To decide', expired: 'Lapsed' },
   emptyKyc: 'Nothing here. A seller appears once they submit their details.',
   emptyBank: 'No bank changes here. They appear when a seller proposes a new account.',
+  emptyUncollected: 'Nothing to refund. An order appears here when a buyer has paid and not collected it within 7 days of it being ready.',
   noMatch: 'Nothing matches that.',
-  col: { seller: 'Seller', gstin: 'GSTIN', contact: 'Contact', since: 'Since', state: 'State', account: 'New account', proposed: 'Proposed', expires: 'Lapses', linked: 'Linked account' },
+  col: { seller: 'Seller', gstin: 'GSTIN', contact: 'Contact', since: 'Since', state: 'State', account: 'New account', proposed: 'Proposed', expires: 'Lapses', linked: 'Linked account', order: 'Order', buyer: 'Buyer', amount: 'To refund', ready: 'Ready since' },
   states: { draft: 'Draft', submitted: 'Submitted', under_review: 'In review', approved: 'Approved', rejected: 'Rejected', suspended: 'Suspended' },
   bankStates: { pending: 'To decide', approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn', replaced: 'Replaced', expired: 'Lapsed' },
+  refundStates: { due: 'Waiting', processing: 'Refunding', failed: 'Stopped part way' },
   review: 'Review',
   notYet: 'Not yet',
   by: 'by',
@@ -137,6 +144,7 @@ export const vendorReviewEn: VendorReviewStrings = {
     },
   },
   bankDialog: { title: 'Bank change for {name}', intro: 'Money goes to this account from the moment you approve. Orders already placed keep the account they named.', rejectTitle: 'Reject this change', recordedBy: 'Linked account recorded by' },
+  refund: { start: 'Refund', tryAgain: 'Carry on with the refund', confirm: 'Refund now', title: 'Refund {amount}?', intro: 'The buyer paid and did not collect. Ring them first: they may still want it. A refund returns their money with the platform fee, takes back only this seller’s share, and puts the stock back on sale. The shop cannot hand it over after this.', note: 'What happened', noteHint: 'For the audit trail: who you rang, and what they said.', startedBy: 'Started by', said: '{amount} is going back to {name}.', offline: 'You are offline. Nothing was sent.', failed: 'The refund did not finish. Try again, and it carries on from where it stopped.' },
   said: {
     picked: '{name} is now in review.',
     approved: '{name} is approved and can sell.',
@@ -158,18 +166,21 @@ export const vendorReviewHi: VendorReviewStrings = {
   module: 'विक्रेता समीक्षा',
   loadFailed: 'विक्रेता समीक्षा लोड नहीं हो सकी।',
   loadOffline: 'आप ऑफ़लाइन हैं, इसलिए विक्रेता समीक्षा लोड नहीं हो सकी।',
-  stats: { toPick: 'समीक्षा की प्रतीक्षा में', toPickNote: 'इन्हें अभी किसी ने नहीं लिया', inReview: 'समीक्षा में', inReviewNote: 'अभी जाँच हो रही है', bank: 'बैंक बदलाव', bankNote: 'निर्णय की प्रतीक्षा में' },
-  tabs: { kyc: 'KYC', bank: 'बैंक बदलाव' },
+  stats: { toPick: 'समीक्षा की प्रतीक्षा में', toPickNote: 'इन्हें अभी किसी ने नहीं लिया', inReview: 'समीक्षा में', inReviewNote: 'अभी जाँच हो रही है', bank: 'बैंक बदलाव', bankNote: 'निर्णय की प्रतीक्षा में', uncollected: 'नहीं लिया गया', uncollectedNote: 'भुगतान हुआ, रिफंड बाकी' },
+  tabs: { kyc: 'KYC', bank: 'बैंक बदलाव', uncollected: 'नहीं लिया गया' },
   searchKyc: 'विक्रेता खोजें',
   searchBank: 'बैंक बदलाव खोजें',
+  searchUncollected: 'ऑर्डर, विक्रेता या खरीदार से खोजें',
   show: 'दिखाएँ',
   filter: { waiting: 'समीक्षा करनी है', approved: 'मंज़ूर', rejected: 'अस्वीकृत', suspended: 'निलंबित', draft: 'अभी ड्राफ़्ट में', all: 'सभी', pending: 'निर्णय करना है', expired: 'समय समाप्त' },
   emptyKyc: 'यहाँ कुछ नहीं है। विवरण जमा करने पर विक्रेता यहाँ दिखेगा।',
   emptyBank: 'यहाँ कोई बैंक बदलाव नहीं है। विक्रेता के नया खाता देने पर यहाँ दिखेगा।',
+  emptyUncollected: 'रिफंड के लिए कुछ नहीं है। ऑर्डर यहाँ तब दिखता है जब खरीदार ने भुगतान किया हो और तैयार होने के 7 दिन के भीतर न लिया हो।',
   noMatch: 'इससे कुछ मेल नहीं खाता।',
-  col: { seller: 'विक्रेता', gstin: 'GSTIN', contact: 'संपर्क', since: 'कब से', state: 'स्थिति', account: 'नया खाता', proposed: 'प्रस्तावित', expires: 'समाप्ति', linked: 'लिंक्ड खाता' },
+  col: { seller: 'विक्रेता', gstin: 'GSTIN', contact: 'संपर्क', since: 'कब से', state: 'स्थिति', account: 'नया खाता', proposed: 'प्रस्तावित', expires: 'समाप्ति', linked: 'लिंक्ड खाता', order: 'ऑर्डर', buyer: 'खरीदार', amount: 'वापसी राशि', ready: 'कब से तैयार' },
   states: { draft: 'ड्राफ़्ट', submitted: 'जमा किया', under_review: 'समीक्षा में', approved: 'मंज़ूर', rejected: 'अस्वीकृत', suspended: 'निलंबित' },
   bankStates: { pending: 'निर्णय करना है', approved: 'मंज़ूर', rejected: 'अस्वीकृत', withdrawn: 'वापस लिया', replaced: 'बदला गया', expired: 'समय समाप्त' },
+  refundStates: { due: 'प्रतीक्षा में', processing: 'वापसी जारी', failed: 'बीच में रुका' },
   review: 'समीक्षा करें',
   notYet: 'अभी नहीं',
   by: 'द्वारा',
@@ -216,6 +227,7 @@ export const vendorReviewHi: VendorReviewStrings = {
     },
   },
   bankDialog: { title: '{name} का बैंक बदलाव', intro: 'मंज़ूरी के बाद से पैसा इसी खाते में जाएगा। पहले से दिए गए ऑर्डर अपने खाते पर ही रहेंगे।', rejectTitle: 'यह बदलाव अस्वीकार करें', recordedBy: 'लिंक्ड खाता दर्ज किया' },
+  refund: { start: 'रिफंड करें', tryAgain: 'रिफंड जारी रखें', confirm: 'अभी रिफंड करें', title: '{amount} रिफंड करें?', intro: 'खरीदार ने भुगतान किया पर ऑर्डर नहीं लिया। पहले उन्हें फ़ोन करें: हो सकता है वे अब भी लेना चाहें। रिफंड से प्लेटफ़ॉर्म शुल्क सहित उनका पैसा लौटता है, केवल इस विक्रेता का हिस्सा वापस लिया जाता है, और स्टॉक फिर बिक्री पर आता है। इसके बाद दुकान ऑर्डर नहीं दे सकती।', note: 'क्या हुआ', noteHint: 'ऑडिट के लिए: आपने किसे फ़ोन किया और उन्होंने क्या कहा।', startedBy: 'शुरू किया', said: '{amount} {name} को वापस जा रहा है।', offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।', failed: 'रिफंड पूरा नहीं हुआ। फिर कोशिश करें, यह वहीं से जारी रहेगा जहाँ रुका था।' },
   said: {
     picked: '{name} अब समीक्षा में है।',
     approved: '{name} मंज़ूर हो गया और बेच सकता है।',

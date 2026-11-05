@@ -150,6 +150,10 @@ export class VendorPortalService {
           throw new ConflictException(`An order goes to ${body.to} only from ${from.join(' or ')}; this one is ${row.status}.`);
         }
         if (body.to === 'cancelled' && !row.cash) throw new ConflictException('An order paid online is refunded, not cancelled.');
+        if (body.to === 'collected') {
+          const { rows: refunding } = await client.query('SELECT 1 FROM store_order_refund WHERE order_id = $1', [id]);
+          if (refunding.length) throw new ConflictException('This order is being refunded because nobody collected it, so it cannot be handed over. Speak to the marketplace.');
+        }
         const reason = body.reason?.trim() ?? '';
         if (body.to === 'cancelled' && !reason) throw new UnprocessableEntityException({ statusCode: 422, message: 'Say why it is called off: refused at the door, or never collected.', field: 'reason' });
         await client

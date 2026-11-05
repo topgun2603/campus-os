@@ -662,7 +662,8 @@ export class CheckoutService {
       number: `MK-${c.id.slice(-8).toUpperCase()}`,
       buyerKind: c.buyer_kind,
       placedAt: c.created_at.toISOString(),
-      status: c.status === 'cash' ? 'placed' : c.status,
+      // Refunded part by part, on one payment, so the checkout itself stays paid.
+      status: c.status === 'cash' ? 'placed' : parts.length > 0 && parts.every((p) => p.status === 'refunded') ? 'refunded' : c.status,
       isQuote: false,
       poNumber: c.po_number,
       buyerGstin: c.buyer_gstin,
@@ -718,8 +719,8 @@ export class CheckoutService {
         expectedBy: null,
         fulfilment: p.fulfilment,
         // The buyer's, to show at the counter. No vendor route returns it, and a called-off order has nothing to collect.
-        pickup: p.pickup_code && p.pickup_place && p.status !== 'cancelled' ? { code: p.pickup_code, ...p.pickup_place } : null,
-        statusReason: p.status === 'cancelled' ? p.status_reason : null,
+        pickup: p.pickup_code && p.pickup_place && p.status !== 'cancelled' && p.status !== 'refunded' ? { code: p.pickup_code, ...p.pickup_place } : null,
+        statusReason: p.status === 'cancelled' || p.status === 'refunded' ? p.status_reason : null,
         cash: p.cash,
       })),
       taxablePaise: Number(c.taxable_paise),

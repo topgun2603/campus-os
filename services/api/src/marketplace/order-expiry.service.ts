@@ -20,6 +20,8 @@ export function expiryTimes() {
   return {
     unpaidMinutes: setting('MARKET_UNPAID_MINUTES', 30),
     unacceptedHours: setting('MARKET_UNACCEPTED_HOURS', 48),
+    // Not swept: past this, a paid pick-up is in a person's queue (S4-MKT-22).
+    uncollectedRefundDays: setting('MARKET_UNCOLLECTED_REFUND_DAYS', 7),
   };
 }
 

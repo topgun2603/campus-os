@@ -95,7 +95,11 @@ to no vendor. The map is Leaflet on OpenStreetMap, with no key.
   counted from when its payment last opened. A cash order no shop takes on goes after 48
   hours. Each is a setting, is audited, and puts the stock back. An order paid online is never let go by
   the clock, because money was taken and undoing it is a refund, which is a person's to
-  make. A limit on a phone with repeated refusals is `S4-MKT-20`, for when cash opens.
+  make. A pick-up paid online and not collected within 7 days of being ready goes to a
+  person's queue (`S4-MKT-22`, also a setting): the buyer can still collect until that person
+  decides. The refund reverses this order's share of each transfer and refunds that amount,
+  because one payment can cover several sellers and `reverse_all` cannot say whose money to
+  take. Refunding any other paid order is not built. A limit on a phone with repeated refusals is `S4-MKT-20`, for when cash opens.
 - **The full PIN list:** the storefront ships about forty localities. `S4-MKT-07`
   loads India Post's directory.
 

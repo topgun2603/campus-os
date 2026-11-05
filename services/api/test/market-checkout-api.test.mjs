@@ -36,7 +36,7 @@ let base;
 let fake;
 const id = {};
 const token = {};
-const gateway = { orders: [], patches: [], failPatch: false, failOrder: false };
+const gateway = { orders: [], patches: [], failPatch: false, failOrder: false, reversed: {}, reversals: [], refunded: {}, refunds: [], failRefund: false, loseRefundAnswer: false };
 
 function startFake() {
   return new Promise((resolve) => {
@@ -58,13 +58,30 @@ function startFake() {
         const listed = /^\/orders\/([^/]+)\/transfers/.exec(request.url);
         if (request.method === 'GET' && listed) {
           const order = gateway.orders.find((o) => o.id === listed[1]);
-          return send(200, { items: (order?.transfers ?? []).map((t, i) => ({ id: `trf_${i}_${order.id}`, recipient: t.account, amount: t.amount, on_hold: t.on_hold, notes: t.notes })) });
+          return send(200, { items: (order?.transfers ?? []).map((t, i) => ({ id: `trf_${i}_${order.id}`, recipient: t.account, amount: t.amount, amount_reversed: gateway.reversed[`trf_${i}_${order.id}`] ?? 0, on_hold: t.on_hold, notes: t.notes })) });
         }
         if (request.method === 'PATCH' && request.url.startsWith('/transfers/')) {
           if (gateway.failPatch) return send(500, { error: { description: 'down' } });
           gateway.patches.push({ url: request.url, body });
           return send(200, { id: request.url.split('/').pop(), on_hold: false });
         }
+        const reversal = /^\/transfers\/([^/]+)\/reversals$/.exec(request.url);
+        if (request.method === 'POST' && reversal) {
+          gateway.reversed[reversal[1]] = (gateway.reversed[reversal[1]] ?? 0) + body.amount;
+          gateway.reversals.push({ transfer: reversal[1], amount: body.amount });
+          return send(200, { id: `rvrsl_${gateway.reversals.length}` });
+        }
+        const refund = /^\/payments\/([^/]+)\/refund$/.exec(request.url);
+        if (request.method === 'POST' && refund) {
+          if (gateway.failRefund) return send(500, { error: { description: 'down' } });
+          gateway.refunded[refund[1]] = (gateway.refunded[refund[1]] ?? 0) + body.amount;
+          gateway.refunds.push({ payment: refund[1], body });
+          // It happened, and the answer never arrived.
+          if (gateway.loseRefundAnswer) return send(500, { error: { description: 'lost' } });
+          return send(200, { id: `rfnd_${gateway.refunds.length}`, payment_id: refund[1], amount: body.amount, status: 'processed' });
+        }
+        const payment = /^\/payments\/([^/]+)$/.exec(request.url);
+        if (request.method === 'GET' && payment) return send(200, { id: payment[1], amount_refunded: gateway.refunded[payment[1]] ?? 0, status: 'captured' });
         return send(404, {});
       });
     });
@@ -1566,4 +1583,154 @@ test('cash no shop took on lets go; what a shop took on and what was paid online
   await owner.query("UPDATE store_order SET ready_at = now() - interval '30 days' WHERE id = $1", [part.id]);
   await sweep();
   assert.equal((await owner.query('SELECT status FROM store_order WHERE id = $1', [part.id])).rows[0].status, 'ready_for_pickup', 'money was taken: a refund is a person’s to make');
+});
+
+// ------------------------------------------- a paid pick-up nobody collects (S4-MKT-22, ADR-0031)
+
+/** One payment across two sellers: the first to collect, and ready; the second being delivered. */
+async function paidPickups() {
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1), line(id.book, 1)], { methods: { [threadlineSlug()]: 'pickup' } }));
+  assert.equal(placed.status, 201, placed.text);
+  const pay = await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {});
+  assert.equal(pay.status, 200, pay.text);
+  const event = captured(pay.body.orderId, placed.body.totalPaise);
+  assert.equal(await signed(event), 200);
+  const part = placed.body.parts.find((p) => p.fulfilment === 'pickup');
+  const other = placed.body.parts.find((p) => p.fulfilment === 'delivery');
+  await move(part.id, { to: 'accepted' });
+  assert.equal((await move(part.id, { to: 'ready_for_pickup' })).status, 200);
+  return { placed: placed.body, part, other, paymentId: event.payload.payment.entity.id, orderId: pay.body.orderId };
+}
+const overdue = (partId) => owner.query("UPDATE store_order SET ready_at = now() - interval '8 days' WHERE id = $1", [partId]);
+const refundPath = (partId, tenant = id.one) => `platform/market/uncollected-orders/${tenant}/${partId}/refund`;
+const statusOfPart = async (partId) => (await owner.query('SELECT status, escrow_state, status_reason FROM store_order WHERE id = $1', [partId])).rows[0];
+
+test('a paid pick-up waits its days, then a person sees it; nobody else can', async () => {
+  useGateway(fake ? `http://127.0.0.1:${fake.address().port}` : await startFake());
+  const { part, placed } = await paidPickups();
+  const queue = async () => (await call('operator', 'GET', 'platform/market/uncollected-orders')).body;
+  assert.equal((await queue()).some((o) => o.id === part.id), false, 'inside its days');
+  const early = await call('operator', 'POST', refundPath(part.id), { note: 'Rang them' });
+  assert.equal(early.status, 409, early.text);
+  assert.match(early.body.message, /not due yet/);
+
+  await overdue(part.id);
+  const row = (await queue()).find((o) => o.id === part.id);
+  assert.equal(row.refund, 'due');
+  assert.equal(row.tenantId, id.one);
+  assert.equal(row.sellerName, 'Threadline');
+  assert.equal(row.number, placed.number, 'the same number the buyer has, to quote on the phone');
+  assert.equal(row.buyerPhone, '+919845012345');
+  assert.equal((await statusOfPart(part.id)).status, 'ready_for_pickup', 'the clock only puts it in the queue');
+
+  for (const who of ['principal', 'seller', 'other']) {
+    assert.equal((await call(who, 'GET', 'platform/market/uncollected-orders')).status, 403, who);
+    assert.equal((await call(who, 'POST', refundPath(part.id), { note: 'Mine now' })).status, 403, who);
+  }
+  assert.equal((await call(null, 'GET', 'platform/market/uncollected-orders')).status, 401);
+  assert.equal((await call('operator', 'POST', refundPath(part.id), { note: '   ' })).status, 422, 'a person writes down why');
+  assert.equal((await call('operator', 'POST', refundPath(part.id, randomUUID()), { note: 'Rang them' })).status, 404);
+  assert.equal((await call('operator', 'POST', refundPath(part.id, id.two), { note: 'Rang them' })).status, 404, 'asked against another school, there is no such order');
+  assert.equal(gateway.reversals.length, 0);
+
+  // A buyer who turns up late can still collect, until a person decides.
+  const code = part.pickup.code;
+  assert.equal((await move(part.id, { to: 'collected', code })).status, 200);
+  assert.equal((await call('operator', 'POST', refundPath(part.id), { note: 'Rang them' })).status, 409);
+  assert.equal((await queue()).some((o) => o.id === part.id), false);
+});
+
+test('a refund takes only this order’s money, stops safely, and finishes where it stopped', async () => {
+  const { placed, part, other, paymentId, orderId } = await paidPickups();
+  await overdue(part.id);
+  const stock = await stockOf(id.blazer);
+  const sales = async () => Number((await owner.query('SELECT taxable_paise FROM vendor_month_sales WHERE vendor_id = $1 ORDER BY month DESC LIMIT 1', [id.threadline])).rows[0].taxable_paise);
+  const salesBefore = await sales();
+  const sent = gateway.orders.find((o) => o.id === orderId);
+  const transferOf = (account) => `trf_${sent.transfers.findIndex((t) => t.account === account)}_${orderId}`;
+  const owed = part.totalPaise + part.feePaise + part.feeGstPaise;
+
+  gateway.failRefund = true;
+  const stopped = await call('operator', 'POST', refundPath(part.id), { note: 'Rang twice, no answer' });
+  assert.equal(stopped.status, 503, stopped.text);
+  assert.match(stopped.body.message, /carries on from where it stopped/);
+  assert.equal((await statusOfPart(part.id)).status, 'ready_for_pickup', 'nothing claims what the aggregator refused');
+  assert.equal(await stockOf(id.blazer), stock);
+  const listed = (await call('operator', 'GET', 'platform/market/uncollected-orders')).body.find((o) => o.id === part.id);
+  assert.equal(listed.refund, 'failed');
+  assert.match(listed.lastError, /down/);
+  const handOver = await move(part.id, { to: 'collected', code: part.pickup.code });
+  assert.equal(handOver.status, 409, 'money may already have moved, so the shop cannot hand it over');
+  assert.match(handOver.body.message, /being refunded/);
+  const reversedOnce = gateway.reversals.length;
+  assert.ok(reversedOnce >= 1);
+
+  gateway.failRefund = false;
+  const done = await call('operator', 'POST', refundPath(part.id), { note: 'Rang twice, no answer' });
+  assert.equal(done.status, 204, done.text);
+  assert.equal(gateway.reversals.length, reversedOnce, 'what was already reversed is not reversed again');
+  assert.equal(gateway.refunds.length, 1);
+  assert.equal(gateway.refunds[0].payment, paymentId);
+  assert.equal(gateway.refunds[0].body.amount, owed);
+  assert.equal(gateway.refunds[0].body.reverse_all, undefined, 'it would take money from the other seller');
+
+  const vendorLeg = sent.transfers.find((t) => t.notes?.store_order_id === part.id);
+  assert.equal(gateway.reversed[transferOf(vendorLeg.account)], vendorLeg.amount, 'this seller’s share, all of it');
+  assert.equal(gateway.reversed[transferOf('acc_Vendor1002')], undefined, 'the other seller keeps theirs');
+  assert.equal(gateway.reversed[transferOf(PLATFORM_ACCOUNT)], owed - vendorLeg.amount, 'the platform gives back only this part’s commission and fee');
+
+  const after = await statusOfPart(part.id);
+  assert.equal(after.status, 'refunded');
+  assert.equal(after.escrow_state, 'reversed');
+  assert.equal((await statusOfPart(other.id)).status, 'paid', 'the other seller’s part is untouched');
+  assert.equal(await stockOf(id.blazer), stock + 1);
+  assert.equal(await sales(), salesBefore - part.taxablePaise);
+
+  const seen = await call('principal', 'GET', `market/orders/${placed.id}`);
+  const mine = seen.body.parts.find((p) => p.id === part.id);
+  assert.equal(mine.status, 'refunded');
+  assert.equal(mine.escrowState, 'reversed');
+  assert.match(mine.statusReason, /Not collected within 7 days/);
+  assert.equal(mine.pickup, null, 'no code to show');
+  assert.equal(seen.body.status, 'paid', 'the other part is still paid for');
+  assert.equal((await call('operator', 'GET', 'platform/market/uncollected-orders')).body.some((o) => o.id === part.id), false);
+
+  for (const action of ['store_order.refund_started', 'store_order.refund_stopped', 'store_order.refunded']) {
+    assert.ok((await count('SELECT count(*) FROM audit_event WHERE action = $1 AND entity_id = $2', [action, part.id])) >= 1, action);
+  }
+  const again = await call('operator', 'POST', refundPath(part.id), { note: 'Once more' });
+  assert.equal(again.status, 409);
+  assert.equal(gateway.refunds.length, 1, 'never twice');
+  assert.equal((await call('other', 'GET', `market/orders/${placed.id}`)).status, 404);
+  assert.equal((await owner.query('SELECT note, state, provider_refund_ref FROM store_order_refund WHERE order_id = $1', [part.id])).rows[0].state, 'done');
+});
+
+test('a refund that went through but lost its answer is not paid twice', async () => {
+  const { part, paymentId } = await paidPickups();
+  await overdue(part.id);
+  gateway.refunds.length = 0;
+  gateway.loseRefundAnswer = true;
+  assert.equal((await call('operator', 'POST', refundPath(part.id), { note: 'Rang them' })).status, 503);
+  gateway.loseRefundAnswer = false;
+  assert.equal((await statusOfPart(part.id)).status, 'ready_for_pickup');
+  const reversals = gateway.reversals.length;
+  assert.equal((await call('operator', 'POST', refundPath(part.id), { note: 'Rang them' })).status, 204);
+  assert.equal(gateway.refunds.length, 1, 'the aggregator’s own total shows it was done');
+  assert.equal(gateway.refunded[paymentId], part.totalPaise + part.feePaise + part.feeGstPaise);
+  assert.equal(gateway.reversals.length, reversals);
+  assert.equal((await statusOfPart(part.id)).status, 'refunded');
+});
+
+test('an order refunded whole reads as refunded in the buyer’s list', async () => {
+  const placed = await call('principal', 'POST', 'market/orders', order([line(id.blazer, 1)], { methods: { [threadlineSlug()]: 'pickup' } }));
+  const part = placed.body.parts[0];
+  const pay = await call('principal', 'POST', `market/orders/${placed.body.id}/pay`, {});
+  assert.equal(await signed(captured(pay.body.orderId, placed.body.totalPaise)), 200);
+  await move(part.id, { to: 'accepted' });
+  await move(part.id, { to: 'ready_for_pickup' });
+  await overdue(part.id);
+  assert.equal((await call('operator', 'POST', refundPath(part.id), { note: 'Rang them' })).status, 204);
+  assert.equal((await call('principal', 'GET', `market/orders/${placed.body.id}`)).body.status, 'refunded');
+  const row = await owner.query('SELECT status FROM store_checkout WHERE id = $1', [placed.body.id]);
+  assert.equal(row.rows[0].status, 'paid', 'the payment itself happened');
 });

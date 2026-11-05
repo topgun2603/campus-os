@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Clock, Landmark, PlayCircle, RotateCcw, ShieldBan, X } from 'lucide-react';
+import { Check, Clock, Landmark, PlayCircle, RotateCcw, ShieldBan, Undo2, X } from 'lucide-react';
 import type { ApiClient, components } from '@ai-school/api-client';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import {
@@ -36,10 +36,12 @@ import { isOffline } from '../lms/LibraryPanel.js';
  * Our side of a seller's onboarding (S4-MKT-04): the KYC queue and the bank-change queue,
  * behind `marketplace_vendors`. Who may do what is the API's to say, and it refuses a
  * person who approves their own entry, in words that are shown here as they are.
+ * Beside them, paid pick-ups nobody collected, for a person to refund (S4-MKT-22).
  */
 type Vendor = components['schemas']['Vendor'];
 type VendorDetail = components['schemas']['VendorDetail'];
 type BankChange = components['schemas']['BankChange'];
+type UncollectedOrder = components['schemas']['UncollectedOrder'];
 type KycState = Vendor['kycState'];
 type BankState = BankChange['state'];
 
@@ -62,6 +64,8 @@ export interface VendorReviewSource {
   recordAccount(vendorId: string, changeId: string, routeAccountId: string): Promise<BankChange>;
   approveChange(vendorId: string, changeId: string): Promise<BankChange>;
   rejectChange(vendorId: string, changeId: string, reason: string): Promise<BankChange>;
+  uncollected(): Promise<UncollectedOrder[]>;
+  refundUncollected(tenantId: string, orderId: string, note: string): Promise<void>;
 }
 
 async function call<T>(run: () => Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
@@ -78,6 +82,20 @@ async function call<T>(run: () => Promise<{ data?: T; error?: unknown; response:
   return result.data;
 }
 
+/** The same, for a call that answers with nothing. */
+async function callDone(run: () => Promise<{ error?: unknown; response: Response }>): Promise<void> {
+  let result;
+  try {
+    result = await run();
+  } catch {
+    throw new VendorReviewError(0);
+  }
+  if (!result.response.ok) {
+    const m = (result.error as { message?: unknown } | undefined)?.message;
+    throw new VendorReviewError(result.response.status, typeof m === 'string' ? m : Array.isArray(m) ? m.join(' ') : undefined);
+  }
+}
+
 export function apiVendorReviewSource(client: ApiClient): VendorReviewSource {
   return {
     vendors: () => call(() => client.GET('/v1/platform/vendors')),
@@ -89,16 +107,20 @@ export function apiVendorReviewSource(client: ApiClient): VendorReviewSource {
     recordAccount: (vendorId, changeId, routeAccountId) => call(() => client.POST('/v1/platform/vendors/{id}/bank-changes/{changeId}/linked-account', { params: { path: { id: vendorId, changeId } }, body: { routeAccountId } })),
     approveChange: (vendorId, changeId) => call(() => client.POST('/v1/platform/vendors/{id}/bank-changes/{changeId}/approve', { params: { path: { id: vendorId, changeId } } })),
     rejectChange: (vendorId, changeId, reason) => call(() => client.POST('/v1/platform/vendors/{id}/bank-changes/{changeId}/reject', { params: { path: { id: vendorId, changeId } }, body: { reason } })),
+    uncollected: () => call(() => client.GET('/v1/platform/market/uncollected-orders')),
+    refundUncollected: (tenantId, orderId, note) => callDone(() => client.POST('/v1/platform/market/uncollected-orders/{tenantId}/{orderId}/refund', { params: { path: { tenantId, orderId } }, body: { note } })),
   };
 }
 
 const ROUTE_ACCOUNT = /^acc_[A-Za-z0-9]{6,32}$/;
 const dayName = (iso: string): string => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const named = (template: string, name: string): string => template.replace('{name}', name);
+const rupees = (paise: number): string => `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 type Tone = 'paid' | 'pending' | 'highRisk' | 'read';
 const KYC_TONE: Record<KycState, Tone> = { approved: 'paid', submitted: 'pending', under_review: 'pending', draft: 'read', rejected: 'highRisk', suspended: 'highRisk' };
 const BANK_TONE: Record<BankState, Tone> = { pending: 'pending', approved: 'paid', rejected: 'highRisk', withdrawn: 'read', replaced: 'read', expired: 'read' };
+const REFUND_TONE: Record<UncollectedOrder['refund'], Tone> = { due: 'pending', processing: 'read', failed: 'highRisk' };
 
 function refusal(error: unknown, t: VendorReviewStrings): string {
   if (error instanceof VendorReviewError) {
@@ -108,7 +130,7 @@ function refusal(error: unknown, t: VendorReviewStrings): string {
   return t.failed;
 }
 
-type Tab = 'kyc' | 'bank';
+type Tab = 'kyc' | 'bank' | 'uncollected';
 
 export function VendorReviewScreen({ source }: { source: VendorReviewSource }) {
   const t = useStrings().vendorReview;
@@ -116,6 +138,7 @@ export function VendorReviewScreen({ source }: { source: VendorReviewSource }) {
   const [tab, setTab] = useState<Tab>('kyc');
   const [vendors, setVendors] = useState<Vendor[] | null>(null);
   const [pending, setPending] = useState<BankChange[] | null>(null);
+  const [uncollected, setUncollected] = useState<UncollectedOrder[] | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const token = useRef(0);
@@ -123,11 +146,12 @@ export function VendorReviewScreen({ source }: { source: VendorReviewSource }) {
   const load = useCallback(() => {
     const mine = ++token.current;
     setFailure(null);
-    Promise.all([source.vendors(), source.bankChanges('pending')]).then(
-      ([v, b]) => {
+    Promise.all([source.vendors(), source.bankChanges('pending'), source.uncollected()]).then(
+      ([v, b, u]) => {
         if (mine !== token.current) return;
         setVendors(v);
         setPending(b);
+        setUncollected(u);
       },
       (error: unknown) => mine === token.current && setFailure(error instanceof VendorReviewError ? error.status : 0),
     );
@@ -139,7 +163,7 @@ export function VendorReviewScreen({ source }: { source: VendorReviewSource }) {
       ? { kind: 'noPermission', module: t.module, roles: [...user.roles], onRefused: () => undefined }
       : failure !== null
         ? { kind: 'error', what: failure === 0 || isOffline() ? t.loadOffline : t.loadFailed, wrote: 'nothing', traceId: `vendor-review-${failure}`, onRetry: load }
-        : vendors === null || pending === null
+        : vendors === null || pending === null || uncollected === null
           ? { kind: 'loading' }
           : { kind: 'ready' };
 
@@ -159,6 +183,7 @@ export function VendorReviewScreen({ source }: { source: VendorReviewSource }) {
         <StatCard label={t.stats.toPick} value={vendors ? String(count('submitted')) : null} icon={<Clock />} tint="amber" note={t.stats.toPickNote} />
         <StatCard label={t.stats.inReview} value={vendors ? String(count('under_review')) : null} icon={<PlayCircle />} tint="blue" note={t.stats.inReviewNote} />
         <StatCard label={t.stats.bank} value={pending ? String(pending.length) : null} icon={<Landmark />} tint="rose" note={t.stats.bankNote} />
+        <StatCard label={t.stats.uncollected} value={uncollected ? String(uncollected.length) : null} icon={<Undo2 />} tint="amber" note={t.stats.uncollectedNote} />
       </StatRow>
       {message ? (
         <p className="m-0 rounded-section border border-border bg-card px-4 py-3 text-body text-foreground" role="status" data-part="review-message">
@@ -169,6 +194,7 @@ export function VendorReviewScreen({ source }: { source: VendorReviewSource }) {
         <TabsList aria-label={t.title}>
           <TabsTrigger value="kyc">{t.tabs.kyc}</TabsTrigger>
           <TabsTrigger value="bank">{t.tabs.bank}</TabsTrigger>
+          <TabsTrigger value="uncollected">{t.tabs.uncollected}</TabsTrigger>
         </TabsList>
         <TabsContent value="kyc">
           <Screen status={status} skeleton={<TableSkeleton />}>
@@ -178,6 +204,11 @@ export function VendorReviewScreen({ source }: { source: VendorReviewSource }) {
         <TabsContent value="bank">
           <Screen status={status} skeleton={<TableSkeleton />}>
             <BankTab pending={pending ?? []} source={source} onChanged={changed} />
+          </Screen>
+        </TabsContent>
+        <TabsContent value="uncollected">
+          <Screen status={status} skeleton={<TableSkeleton />}>
+            <UncollectedTab rows={uncollected ?? []} source={source} onChanged={changed} onStale={load} />
           </Screen>
         </TabsContent>
       </Tabs>
@@ -657,6 +688,135 @@ function BankDialog({ change, source, onClose, onMoved }: { change: BankChange; 
                 )}
               </>
             )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function UncollectedTab({ rows, source, onChanged, onStale }: { rows: UncollectedOrder[]; source: VendorReviewSource; onChanged: (said: string) => void; onStale: () => void }) {
+  const t = useStrings().vendorReview;
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<UncollectedOrder | null>(null);
+  const matching = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    return rows.filter((o) => words.every((w) => `${o.number} ${o.sellerName} ${o.buyerName} ${o.buyerPhone}`.toLowerCase().includes(w)));
+  }, [rows, q]);
+  const { shown, pager, reset } = usePaged(matching);
+
+  const columns: Column<UncollectedOrder>[] = [
+    {
+      id: 'order',
+      header: t.col.order,
+      cell: ({ row }) => (
+        <span className="flex flex-col">
+          <span className="font-semibold tabular-nums">{row.original.number}</span>
+          <span className="text-caption text-muted-foreground">{row.original.sellerName}</span>
+        </span>
+      ),
+    },
+    {
+      id: 'buyer',
+      header: t.col.buyer,
+      cell: ({ row }) => (
+        <span className="flex flex-col">
+          <span>{row.original.buyerName}</span>
+          <span className="text-caption tabular-nums text-muted-foreground">{row.original.buyerPhone}</span>
+        </span>
+      ),
+    },
+    { id: 'amount', header: t.col.amount, cell: ({ row }) => <span className="tabular-nums">{rupees(row.original.amountPaise)}</span> },
+    { id: 'ready', header: t.col.ready, cell: ({ row }) => dayName(row.original.readyAt) },
+    { id: 'state', header: t.col.state, cell: ({ row }) => <Badge tone={REFUND_TONE[row.original.refund]}>{t.refundStates[row.original.refund]}</Badge> },
+    {
+      id: 'action',
+      header: '',
+      cell: ({ row }) =>
+        row.original.refund === 'processing' ? null : (
+          <Button size="sm" variant="outline" onClick={() => setOpen(row.original)} data-action="refund-order">
+            {row.original.refund === 'failed' ? t.refund.tryAgain : t.refund.start}
+          </Button>
+        ),
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchBox value={q} onChange={(v) => { setQ(v); reset(); }} label={t.searchUncollected} />
+      </div>
+      {matching.length === 0 ? (
+        <Card pad="default">
+          <p className="m-0 text-body text-muted-foreground" data-state="empty">{q ? t.noMatch : t.emptyUncollected}</p>
+        </Card>
+      ) : (
+        <DataTable label={t.tabs.uncollected} columns={columns} data={shown} pager={pager} />
+      )}
+      {open ? (
+        <RefundDialog
+          key={open.id}
+          order={open}
+          source={source}
+          onClose={() => setOpen(null)}
+          onStale={onStale}
+          onDone={(said) => {
+            setOpen(null);
+            onChanged(said);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function RefundDialog({ order, source, onClose, onStale, onDone }: { order: UncollectedOrder; source: VendorReviewSource; onClose: () => void; onStale: () => void; onDone: (said: string) => void }) {
+  const t = useStrings().vendorReview;
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(order.refund === 'failed' ? order.lastError : null);
+  const [stopped, setStopped] = useState(order.refund === 'failed');
+  const confirm = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await source.refundUncollected(order.tenantId, order.id, note.trim());
+      onDone(t.refund.said.replace('{amount}', rupees(order.amountPaise)).replace('{name}', order.buyerName));
+    } catch (error) {
+      setProblem(error instanceof VendorReviewError && error.status === 0 ? t.refund.offline : error instanceof VendorReviewError && error.said ? error.said : t.refund.failed);
+      setBusy(false);
+      setStopped(true);
+      // It may have stopped part way, so the row behind this has changed.
+      onStale();
+    }
+  };
+  const rows: [string, string | null][] = [
+    [t.col.order, order.number],
+    [t.col.seller, order.sellerName],
+    [t.col.buyer, `${order.buyerName} · ${order.buyerPhone}`],
+    [t.col.ready, dayName(order.readyAt)],
+    [t.col.amount, rupees(order.amountPaise)],
+    [t.refund.startedBy, order.decidedByLabel],
+  ];
+  return (
+    <Dialog open onOpenChange={(o) => (o ? null : onClose())}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t.refund.title.replace('{amount}', rupees(order.amountPaise))}</DialogTitle>
+        </DialogHeader>
+        <div className="flex flex-col gap-3" data-part="refund-dialog">
+          <p className="m-0 text-body text-muted-foreground">{t.refund.intro}</p>
+          <Facts title={t.tabs.uncollected} rows={rows} empty={t.notYet} />
+          <Field label={t.refund.note}>
+            <Textarea id="refund-note" value={note} maxLength={500} rows={3} onChange={(e) => setNote(e.target.value)} />
+            <Hint>{t.refund.noteHint}</Hint>
+          </Field>
+          {problem ? <p role="alert" className="m-0 text-body text-destructive">{problem}</p> : null}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" onClick={onClose} disabled={busy}>{t.detail.close}</Button>
+            <Button onClick={() => void confirm()} disabled={busy || !note.trim()} data-action="confirm-refund">
+              <Undo2 aria-hidden="true" /> {stopped ? t.refund.tryAgain : t.refund.confirm}
+            </Button>
           </div>
         </div>
       </DialogContent>

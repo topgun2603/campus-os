@@ -32972,6 +32972,20 @@
         ],
         "type": "object"
       },
+      "RefundUncollectedOrder": {
+        "properties": {
+          "note": {
+            "description": "Why, for the audit trail: who was rung, and what they said.",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "type": "object"
+      },
       "RegisterCounts": {
         "properties": {
           "dueSoon": {
@@ -43164,6 +43178,71 @@
           "key",
           "label",
           "reason"
+        ],
+        "type": "object"
+      },
+      "UncollectedOrder": {
+        "properties": {
+          "amountPaise": {
+            "description": "The goods, GST and this part’s share of the buyer’s fee.",
+            "type": "number"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "buyerPhone": {
+            "description": "To ring before refunding.",
+            "type": "string"
+          },
+          "decidedByLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastError": {
+            "nullable": true,
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "readyAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "refund": {
+            "description": "due: nobody has started it. failed: stopped part way, and asking again carries on.",
+            "enum": [
+              "due",
+              "processing",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "tenantId": {
+            "description": "The buyer’s tenant, which the refund is asked against.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "number",
+          "sellerName",
+          "buyerName",
+          "buyerPhone",
+          "amountPaise",
+          "readyAt",
+          "refund",
+          "lastError",
+          "decidedByLabel"
         ],
         "type": "object"
       },
@@ -69688,6 +69767,99 @@
           }
         ],
         "summary": "The thumbnail of a short under review",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/uncollected-orders": {
+      "get": {
+        "operationId": "listUncollectedOrders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UncollectedOrder"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding marketplace_vendors."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Paid pick-ups past their days to collect, and refunds not yet finished",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/uncollected-orders/{tenantId}/{orderId}/refund": {
+      "post": {
+        "description": "Reverses this order’s share of each transfer and refunds that amount, with its part of the buyer’s fee. Stock goes back, the shop can no longer hand it over, and every step is audited.",
+        "operationId": "refundUncollectedOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundUncollectedOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Refunded."
+          },
+          "403": {
+            "description": "Not holding A on marketplace_vendors."
+          },
+          "404": {
+            "description": "No such order."
+          },
+          "409": {
+            "description": "Not due, not a paid pick-up, already refunded, or being refunded now."
+          },
+          "503": {
+            "description": "The aggregator stopped it part way. Asking again carries on."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Refund a paid pick-up nobody collected, or carry on with one that stopped",
         "tags": [
           "platform"
         ]

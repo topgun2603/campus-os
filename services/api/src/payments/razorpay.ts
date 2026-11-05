@@ -45,6 +45,8 @@ export interface RazorpayPayment {
   status: string;
   method?: string | undefined;
   error_description?: string | null | undefined;
+  /** In paise, so far. */
+  amount_refunded?: number | undefined;
 }
 
 /** A refund as Razorpay records it. Only the fields this codebase reads. */
@@ -398,6 +400,28 @@ export class Razorpay {
    * payment pending here and captured there, and asking is the only way
    * to find out.
    */
+  /**
+   * A refund of part of a split payment, for a caller that has reversed the right
+   * transfers itself (S4-MKT-22). Razorpay's docs say `reverse_all` cannot pick
+   * whose money to take on a partial refund across several linked accounts.
+   */
+  async refundWithoutReversal(input: { paymentId: string; amountPaise: number; notes?: Record<string, string> }): Promise<RazorpayRefund> {
+    const config = this.must();
+    return this.call<RazorpayRefund>(config, 'POST', `/payments/${encodeURIComponent(input.paymentId)}/refund`, {
+      amount: input.amountPaise,
+      ...(input.notes ? { notes: input.notes } : {}),
+    });
+  }
+
+  /** Takes this much of a transfer back from its linked account, to the platform's balance. */
+  async reverseTransfer(input: { transferId: string; amountPaise: number; notes?: Record<string, string> }): Promise<void> {
+    const config = this.must();
+    await this.call(config, 'POST', `/transfers/${encodeURIComponent(input.transferId)}/reversals`, {
+      amount: input.amountPaise,
+      ...(input.notes ? { notes: input.notes } : {}),
+    });
+  }
+
   async getPayment(paymentId: string): Promise<RazorpayPayment> {
     const config = this.must();
     return this.call<RazorpayPayment>(config, 'GET', `/payments/${encodeURIComponent(paymentId)}`);

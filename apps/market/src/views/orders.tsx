@@ -162,7 +162,7 @@ function Placed({ order }: { order: Order }) {
               </>
             ) : (
               <>
-                Order <span className="text-cta">{order.status === 'cancelled' ? 'cancelled.' : order.status === 'pending_payment' ? 'raised.' : 'placed.'}</span>
+                Order <span className="text-cta">{order.status === 'cancelled' ? 'cancelled.' : order.status === 'refunded' ? 'refunded.' : order.status === 'pending_payment' ? 'raised.' : 'placed.'}</span>
               </>
             )}
           </h1>
@@ -171,6 +171,8 @@ function Placed({ order }: { order: Order }) {
           <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-white/75">
             {order.status === 'cancelled'
               ? 'Nothing is owed on this order, and its stock has gone back on sale.'
+              : order.status === 'refunded'
+              ? 'Nobody collected this order, so your money is going back the way you paid.'
               : cash
               ? `Nothing to pay now. Keep ${formatINR(order.totalPaise)} ready for when it reaches you.`
               : collecting === order.parts.length && !order.isQuote && order.status !== 'pending_payment'
@@ -242,12 +244,16 @@ export function OrderView({ order, placed }: { order: Order; placed: boolean }) 
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[12px] font-medium">
-                    {p.cash ? <Banknote className="size-3.5 text-primary" aria-hidden="true" /> : <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />} {p.status === 'cancelled' ? 'Cancelled' : ESCROW_LABEL[p.escrowState as keyof typeof ESCROW_LABEL]}
+                    {p.cash ? <Banknote className="size-3.5 text-primary" aria-hidden="true" /> : <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />} {p.status === 'cancelled' ? 'Cancelled' : p.status === 'refunded' ? 'Refunded' : ESCROW_LABEL[p.escrowState as keyof typeof ESCROW_LABEL]}
                   </span>
                 </header>
                 {p.status === 'cancelled' ? (
                   <p className="mt-4 rounded-xl bg-muted px-3.5 py-2.5 text-[14px] leading-snug" data-part="cancelled-why">
                     {p.statusReason ?? 'This order was called off.'}
+                  </p>
+                ) : p.status === 'refunded' ? (
+                  <p className="mt-4 rounded-xl bg-muted px-3.5 py-2.5 text-[14px] leading-snug" data-part="refunded-why">
+                    {p.statusReason ?? 'This order was refunded.'} {formatINR(p.totalPaise + p.feePaise + p.feeGstPaise)}, with the platform fee, is going back the way you paid. Your bank can take up to 7 working days.
                   </p>
                 ) : (
                   <Track part={p} />
