@@ -59,16 +59,38 @@ const DEFINERS = [
   'app_build_floor_for(text,uuid)',
   'app_careers_open_postings(boolean)',
   'app_careers_schools(boolean)',
+  'app_creator_tenant_for_proved_email(text)',
   'app_creator_tenant_for_spent_code(text)',
   'app_list_schools()',
+  'app_live_announcements()',
+  'app_my_feature_flags()',
   'app_open_creator_tenant(text,text,text)',
+  'app_platform_app_builds()',
+  'app_platform_find_person(text,text)',
+  'app_platform_message_usage(timestampwithtimezone,timestampwithtimezone)',
+  'app_platform_nps(timestampwithtimezone)',
+  'app_platform_onboarding()',
+  'app_platform_open_school(text,text,text,text,text,integer)',
+  'app_platform_rollover(text,text)',
+  'app_platform_school_campuses()',
+  'app_platform_school_places(uuid)',
+  'app_platform_school_profile(uuid)',
   'app_platform_school_roster()',
+  'app_platform_school_state_codes()',
+  'app_platform_school_states()',
+  'app_platform_school_students()',
+  'app_platform_security_alerts()',
+  'app_platform_set_school_status(uuid,text)',
+  'app_platform_stuck_work()',
   'app_platform_support_queue(integer)',
+  'app_platform_support_times(timestampwithtimezone,timestampwithtimezone)',
   'app_platform_tenant()',
   'app_resolve_payment(text,text)',
   'app_resolve_payment_attempt(text,text)',
+  'app_resolve_store_checkout(text,text)',
   'app_resolve_tenant(text)',
   'app_resolve_video(text,text,text)',
+  'app_schema_version()',
   'app_school_holds_data(uuid,text)',
   'app_tenant_plan_modules(uuid)',
   'careers_application_guard()',
@@ -758,7 +780,7 @@ test('a school that holds products is gated by them, read by the owner for that 
         .then((r) => r.rows[0]);
     // A's own: its product and the shared roster, not its plan any more.
     assert.deepEqual(await gate(A.id, A.id), {
-      modules: ['roles_audit', 'student_records', 'support', 'transport'],
+      modules: ['roles_audit', 'student_records', 'support', 'transport', 'transport_requests'],
       att: false,
     });
     // B, holding none, is still on its plan; and B cannot read A's.
@@ -1143,6 +1165,328 @@ test('nor does it by naming a partition: each holds its parent’s policies (S1-
       });
     }
   }
+});
+
+/*
+ * The platform's panels (S1-DAT-17). Each reads across schools as the owner, and
+ * the owner may do that only for a session in the platform tenant: its policies
+ * say so as well as the definer. So each panel is asked here for something only
+ * the narrowed policy can show it, and asked again by a school and by nobody.
+ */
+const PANEL = {};
+
+async function panelFixtures() {
+  await platform();
+  const old = new Date(Date.now() - 8 * 86400000).toISOString();
+  PANEL.phone = `+9198${String(Date.now()).slice(-8)}`;
+  PANEL.email = `principal-${randomUUID()}@example.test`;
+
+  await inTenant(admin, B.id, async (db) => {
+    const one = async (sql, params) => (await db.query(sql, params)).rows[0];
+    await db.query("INSERT INTO section (tenant_id, class_id, branch_id, name) VALUES ($1, $2, $3, 'A')", [B.id, B.classId, B.branch]);
+    PANEL.user = (await one(
+      `INSERT INTO app_user (tenant_id, full_name, phone, email, status, last_login_at)
+       VALUES ($1, 'A Principal', $2, $3, 'active', now()) RETURNING id`,
+      [B.id, PANEL.phone, PANEL.email],
+    )).id;
+    const role = await one("INSERT INTO role (tenant_id, key, name) VALUES ($1, 'principal', 'Principal') RETURNING id", [B.id]);
+    await db.query('INSERT INTO role_grant (tenant_id, user_id, role_id) VALUES ($1, $2, $3)', [B.id, PANEL.user, role.id]);
+    await db.query("INSERT INTO student_guardian (tenant_id, student_id, user_id, relationship) VALUES ($1, $2, $3, 'mother')", [B.id, B.student, PANEL.user]);
+    await db.query(
+      `INSERT INTO staff (tenant_id, branch_id, user_id, employee_no, full_name, joined_on)
+       VALUES ($1, $2, $3, 'E1', 'A Principal', '2020-06-01')`,
+      [B.id, B.branch, PANEL.user],
+    );
+    await db.query(
+      "INSERT INTO fee_structure (tenant_id, branch_id, academic_year, name, status) VALUES ($1, $2, '2026-27', 'Tuition', 'active')",
+      [B.id, B.branch],
+    );
+    // The rollover counts invoices still owing, whatever the tests above did to this one.
+    await db.query("UPDATE invoice SET status = 'issued' WHERE tenant_id = $1", [B.id]);
+    await db.query(
+      `INSERT INTO device_token (tenant_id, user_id, installation_id, token, platform, app_flavour, app_version, last_seen_at)
+       VALUES ($1, $2, $3, $4, 'android', 'parent', '123', now())`,
+      [B.id, PANEL.user, randomUUID(), randomUUID()],
+    );
+    await db.query(
+      `INSERT INTO nps_response (tenant_id, user_id, audience, quarter, score, comment)
+       VALUES ($1, $2, 'staff', '2026-Q4', 9, 'Good')`,
+      [B.id, PANEL.user],
+    );
+    await db.query(
+      `INSERT INTO sms_message (tenant_id, body, to_phone, idempotency_key, status, sent_at, failure)
+       VALUES ($1, 'Sent', '+919800000001', $2, 'sent', now(), NULL),
+              ($1, 'Lost', '+919800000002', $3, 'failed', NULL, 'No route')`,
+      [B.id, randomUUID(), randomUUID()],
+    );
+    await db.query(
+      `INSERT INTO notification (tenant_id, user_id, event_kind, channel, idempotency_key, status, sent_at)
+       VALUES ($1, $2, 'notice', 'whatsapp', $3, 'sent', now()),
+              ($1, $2, 'notice', 'whatsapp', $4, 'failed', NULL)`,
+      [B.id, PANEL.user, randomUUID(), randomUUID()],
+    );
+    const values = proposal(B, { created_at: old });
+    const cols = Object.keys(values);
+    await db.query(
+      `INSERT INTO ai_proposal (${cols.join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')})`,
+      Object.values(values),
+    );
+    PANEL.ticket = (await one(
+      "INSERT INTO support_ticket (tenant_id, number, subject, raised_by, raised_by_label) VALUES ($1, 2, 'Panels', $2, 'Head') RETURNING id",
+      [B.id, PANEL.user],
+    )).id;
+    await db.query(
+      `INSERT INTO support_message (tenant_id, ticket_id, side, author_id, author_label, body)
+       VALUES ($1, $2, 'operator', $3, 'Ops', 'Looking at it')`,
+      [B.id, PANEL.ticket, randomUUID()],
+    );
+    for (let i = 0; i < 10; i += 1) {
+      await db.query(
+        `INSERT INTO audit_event (tenant_id, action, entity_type, entity_id, summary, actor_kind)
+         VALUES ($1, 'auth.login_failed', 'app_user', $2, 'Wrong password', 'system')`,
+        [B.id, PANEL.user],
+      );
+    }
+    for (let i = 1; i <= 5; i += 1) {
+      await db.query(
+        `INSERT INTO auth_session (tenant_id, user_id, refresh_hash, expires_at, method, ip)
+         VALUES ($1, $2, $3, now() + interval '1 day', 'password', $4)`,
+        [B.id, PANEL.user, randomUUID(), `203.0.113.${i}`],
+      );
+    }
+    PANEL.orderRef = `order_${randomUUID()}`;
+    // The webhook reads one row. Its orders, which the totals trigger wants, are not under test.
+    await db.query('SET LOCAL session_replication_role = replica');
+    PANEL.checkout = (await one(
+      `INSERT INTO store_checkout
+         (tenant_id, branch_id, buyer_user_id, buyer_kind, taxable_paise, gst_paise, total_paise,
+          idempotency_key, provider, provider_order_id)
+       VALUES ($1, $2, $3, 'shopper', 100, 18, 118, $4, 'razorpay', $5) RETURNING id`,
+      [B.id, B.branch, PANEL.user, randomUUID(), PANEL.orderRef],
+    )).id;
+  });
+
+  await inTenant(admin, P.id, async (db) => {
+    await db.query(
+      `INSERT INTO platform_announcement (tenant_id, branch_id, school_id, title, body, created_by_label)
+       VALUES ($1, $2, NULL, 'For all', 'Everyone', 'Ops'), ($1, $2, $3, 'For B', 'B alone', 'Ops')`,
+      [P.id, P.branch, B.id],
+    );
+    await db.query(
+      `INSERT INTO platform_feature_flag (tenant_id, branch_id, key, name, default_on, created_by_label)
+       VALUES ($1, $2, 'panel_flag', 'A flag', false, 'Ops')`,
+      [P.id, P.branch],
+    );
+  });
+  await inTenant(admin, B.id, (db) =>
+    db.query(
+      "INSERT INTO school_feature_flag (tenant_id, key, enabled, set_by_label) VALUES ($1, 'panel_flag', true, 'Ops')",
+      [B.id],
+    ),
+  );
+}
+
+const ofB = (rows) => rows.filter((r) => r.tenant_id === B.id || r.id === B.id);
+
+/** Each panel: how it is called, and what only a read across schools could have told it. */
+const PANELS = [
+  ['app_platform_school_students', 'SELECT * FROM app_platform_school_students()', () => [], (rows) => {
+    assert.equal(Number(ofB(rows)[0].students), 1);
+  }],
+  ['app_platform_school_campuses', 'SELECT * FROM app_platform_school_campuses()', () => [], (rows) => {
+    assert.equal(Number(ofB(rows)[0].open_campuses), 1);
+  }],
+  ['app_platform_school_places', 'SELECT * FROM app_platform_school_places($1)', () => [B.id], (rows) => {
+    assert.deepEqual(rows, [{ campus_code: 'MAIN', campus_name: 'Main', academic_year: '2026-27', class_name: 'Grade 9', section_name: 'A' }]);
+  }],
+  ['app_platform_school_profile', 'SELECT id, slug FROM app_platform_school_profile($1)', () => [B.id], (rows) => {
+    assert.deepEqual(rows, [{ id: B.id, slug: B.slug }]);
+  }],
+  ['app_platform_school_states', 'SELECT id, status FROM app_platform_school_states()', () => [], (rows) => {
+    assert.equal(ofB(rows)[0].status, 'active');
+  }],
+  ['app_platform_school_state_codes', 'SELECT id, state_code FROM app_platform_school_state_codes()', () => [], (rows) => {
+    assert.equal(ofB(rows).length, 1);
+  }],
+  ['app_platform_onboarding', 'SELECT * FROM app_platform_onboarding()', () => [], (rows) => {
+    const b = ofB(rows)[0];
+    assert.deepEqual(
+      [b.classes, b.sections, b.students, b.staff, b.fee_structures, b.students_linked, b.parents, b.parents_signed_in].map(Number),
+      [1, 1, 1, 1, 1, 1, 1, 1],
+    );
+  }],
+  ['app_platform_rollover', "SELECT * FROM app_platform_rollover('2026-27', '2027-28')", () => [], (rows) => {
+    const b = ofB(rows)[0];
+    assert.deepEqual([b.classes_now, b.enrolled, b.owing].map(Number), [1, 1, 1]);
+  }],
+  ['app_platform_find_person', 'SELECT * FROM app_platform_find_person($1, NULL)', () => [PANEL.phone], (rows) => {
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].user_id, PANEL.user);
+    assert.equal(rows[0].roles, 'Principal');
+    assert.equal(Number(rows[0].children), 1);
+    assert.equal(rows[0].is_staff, true);
+  }],
+  ['app_platform_app_builds', 'SELECT * FROM app_platform_app_builds()', () => [], (rows) => {
+    assert.ok(rows.some((r) => r.flavour === 'parent' && r.build === 123 && Number(r.devices) === 1));
+  }],
+  ['app_platform_nps', "SELECT * FROM app_platform_nps(now() - interval '1 hour')", () => [], (rows) => {
+    assert.equal(ofB(rows)[0].score, 9);
+  }],
+  ['app_platform_message_usage', "SELECT * FROM app_platform_message_usage(now() - interval '1 hour', now() + interval '1 hour')", () => [], (rows) => {
+    const b = ofB(rows)[0];
+    assert.deepEqual(
+      [b.sms, b.sms_segments, b.sms_failed, b.whatsapp, b.whatsapp_failed, b.push].map(Number),
+      [1, 1, 1, 1, 1, 0],
+    );
+  }],
+  ['app_platform_stuck_work', 'SELECT * FROM app_platform_stuck_work()', () => [], (rows) => {
+    const queues = ofB(rows).map((r) => r.queue);
+    for (const queue of ['notifications', 'sms', 'proposals']) assert.ok(queues.includes(queue), `${queue}: ${queues}`);
+  }],
+  ['app_platform_support_times', "SELECT * FROM app_platform_support_times(now() - interval '1 hour', now() + interval '1 hour')", () => [], (rows) => {
+    const ticket = rows.find((r) => r.ticket_id === PANEL.ticket);
+    assert.ok(ticket?.first_reply_at, 'the operator’s reply is read');
+  }],
+  ['app_platform_security_alerts', 'SELECT * FROM app_platform_security_alerts()', () => [], (rows) => {
+    const kinds = ofB(rows).map((r) => r.kind);
+    for (const kind of ['account_failures', 'many_devices']) assert.ok(kinds.includes(kind), `${kind}: ${kinds}`);
+  }],
+];
+
+test('each platform panel reads across schools for the platform, and nothing for a school or for nobody', async () => {
+  await panelFixtures();
+  for (const [name, sql, params, check] of PANELS) {
+    const asking_ = (as) => trying(app, as, (db) => db.query(sql, params())).then((r) => r.rows);
+    await check(await asking_(P.id));
+    assert.deepEqual(await asking_(A.id), [], `${name} answered a school`);
+    assert.deepEqual(await asking_(null), [], `${name} answered nobody`);
+  }
+});
+
+test('the owner reads a table across schools only for a platform session, and writes a school only through that door', async () => {
+  const count = (db) => db.query('SELECT count(*)::int AS n FROM student WHERE tenant_id = $1', [B.id]).then((r) => r.rows[0].n);
+  assert.equal(await trying(owner, P.id, count), 1);
+  assert.equal(await trying(owner, A.id, count), 0);
+  assert.equal(await trying(owner, null, count), 0);
+
+  const made = await trying(app, P.id, async (db) => {
+    const { rows } = await db.query("SELECT app_platform_open_school($1, 'A New School', NULL, 'cbse', 'Pune', 30) AS id", [`new-${n}${Date.now().toString(36)}`]);
+    return rows[0].id;
+  });
+  assert.ok(made);
+  await assert.rejects(
+    trying(app, A.id, (db) => db.query("SELECT app_platform_open_school('from-a-school', 'X', NULL, NULL, NULL, NULL)")),
+    /opened only by the platform/,
+  );
+  for (const as of [A.id, null]) {
+    await assert.rejects(
+      trying(owner, as, (db) => db.query("INSERT INTO tenant (slug, name) VALUES ('owner-made-school', 'X')")),
+      /row-level security/,
+    );
+  }
+
+  const status = (as, value) => (db) => db.query('SELECT app_platform_set_school_status($1, $2) AS was', [B.id, value]);
+  await trying(app, P.id, async (db) => {
+    const was = await status(P.id, 'suspended')(db);
+    assert.equal(was.rows[0].was, 'active');
+    const { rows } = await db.query('SELECT status FROM tenant WHERE id = $1', [P.id]);
+    assert.equal(rows[0].status, 'active', 'the platform’s own row is not touched');
+  });
+  await assert.rejects(trying(app, A.id, status(A.id, 'suspended')), /set only by the platform/);
+  const untouched = await trying(owner, null, (db) =>
+    db.query("UPDATE tenant SET status = 'suspended' WHERE id = $1 RETURNING id", [B.id]),
+  );
+  assert.deepEqual(untouched.rows, [], 'no session, no update');
+});
+
+test('what the owner keeps open to every session is only what sign-in and webhooks need, or nobody’s private data', async () => {
+  const { rows } = await admin.query(
+    `SELECT tablename, policyname FROM pg_policies
+      WHERE $1::name = ANY (roles) AND qual = 'true' AND tablename NOT LIKE 'platform\\_%'
+      ORDER BY 1, 2`,
+    [OWNER],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.policyname),
+    [
+      'admission_transition_owner_reads',
+      'app_build_floor_owner_reads',
+      'careers_school_profile_owner_reads',
+      'content_video_owner_lookup',
+      'payment_owner_lookup',
+      'store_checkout_owner_lookup',
+      'sync_horizon_owner_marks',
+      'sync_tombstone_owner_prunes',
+      'tenant_owner_lookup',
+    ],
+    'An owner policy of USING (true) on a school’s table lets every definer read every school. ' +
+      'Use app_owner_acts_for_platform(), or say here why it must be open.',
+  );
+});
+
+test('a webhook finds a store checkout by its order, and nothing for one that is not ours', async () => {
+  const { rows } = await app.query('SELECT * FROM app_resolve_store_checkout($1, $2)', ['razorpay', PANEL.orderRef]);
+  assert.deepEqual(rows, [{ id: PANEL.checkout, tenant_id: B.id }]);
+  const none = await app.query('SELECT * FROM app_resolve_store_checkout($1, $2)', ['razorpay', 'order_nobody']);
+  assert.deepEqual(none.rows, []);
+});
+
+test('a live announcement reaches its school alone, and a flag answers for the school asking', async () => {
+  const titles = (as) =>
+    trying(app, as, (db) => db.query('SELECT title FROM app_live_announcements()')).then((r) => r.rows.map((x) => x.title).sort());
+  assert.deepEqual(await titles(B.id), ['For B', 'For all']);
+  assert.deepEqual(await titles(A.id), ['For all']);
+  assert.deepEqual(await titles(null), []);
+
+  const flag = (as) =>
+    trying(app, as, (db) => db.query("SELECT enabled FROM app_my_feature_flags() WHERE key = 'panel_flag'")).then((r) => r.rows);
+  assert.deepEqual(await flag(B.id), [{ enabled: true }]);
+  assert.deepEqual(await flag(A.id), [{ enabled: false }]);
+  assert.deepEqual(await flag(null), []);
+});
+
+test('a creator tenant is found for an email proved in that transaction, from the open tenant only', async () => {
+  const open = (await admin.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
+  const email = `creator-${randomUUID()}@example.test`;
+  const made = (
+    await admin.query(
+      `INSERT INTO tenant (slug, name, kind, creator_phone, creator_email)
+       VALUES ($1, 'A Creator', 'creator', $2, $3) RETURNING id`,
+      [`creator-${n}${Date.now().toString(36)}`, `+9197${String(Date.now()).slice(-8)}`, email],
+    )
+  ).rows[0].id;
+  const lookup = (db) => db.query('SELECT app_creator_tenant_for_proved_email($1) AS id', [email]);
+
+  await assert.rejects(trying(app, A.id, lookup), /only from the open learning tenant/);
+  await assert.rejects(trying(app, open, lookup), /No Firebase proof/);
+  const found = await trying(app, open, async (db) => {
+    await db.query(
+      "INSERT INTO firebase_proof (tenant_id, uid, email, provider, purpose) VALUES ($1, 'uid-1', $2, 'google.com', 'sign_in')",
+      [open, email],
+    );
+    return (await lookup(db)).rows[0].id;
+  });
+  assert.equal(found, made);
+});
+
+test('the build gate reads the floors that are set, and the higher one wins', async () => {
+  await inTenant(admin, P.id, (db) =>
+    db.query(
+      "INSERT INTO app_build_floor (tenant_id, flavor, minimum_build, store_url) VALUES ($1, 'parent', 50, 'https://example.test/store')",
+      [P.id],
+    ),
+  );
+  await inTenant(admin, B.id, (db) =>
+    db.query("INSERT INTO app_build_floor (tenant_id, flavor, minimum_build) VALUES ($1, 'parent', 60)", [B.id]),
+  );
+  const floor = (school) => app.query('SELECT * FROM app_build_floor_for($1, $2)', ['parent', school]).then((r) => r.rows[0]);
+  assert.deepEqual(await floor(B.id), { minimum_build: 60, store_url: 'https://example.test/store' });
+  assert.deepEqual(await floor(A.id), { minimum_build: 50, store_url: 'https://example.test/store' });
+});
+
+test('the schema version answers with the newest migration on disk', async () => {
+  const { rows } = await app.query('SELECT app_schema_version() AS version');
+  assert.equal(rows[0].version, files.at(-1).slice(0, 4));
 });
 
 /*

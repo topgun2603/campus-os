@@ -3622,6 +3622,17 @@
       "notes": "Found by S3-API-26 (2026-10-23). Uploads never sent are kept forever - sweep them after a retention period (owner's question list: 7 days recommended); measure a voice note's duration on the server from the file rather than trusting the phone; scan PDF and Office uploads for malware and macros before they can be attached."
     },
     {
+      "id": "S1-DAT-17",
+      "slice": 1,
+      "area": "DAT",
+      "days": 1,
+      "title": "The owner reads across schools only for the platform, and every definer is proven as a non-superuser owner",
+      "deps": [
+        "S1-DAT-12"
+      ],
+      "notes": "Found 2026-11-06 running db/test/owner-not-superuser.test.mjs, which fails 5 of 34 on main. The platform panels (0220-0265) added owner policies USING (true) on student, staff, invoice, app_user, audit_event and more, and 0213 let the owner insert a school with no platform session. Every definer still checks its caller and API sessions run as ai_school_app, so no leak was found, but one definer's check was all that stood in the way. Narrow those policies to a session acting for the platform. 22 definers had never been run in that file, the list having gone stale, so exercise each as a non-superuser owner, for the platform and for a school. Fix the test's stale product module list."
+    },
+    {
       "id": "S1-DAT-12",
       "slice": 1,
       "area": "DAT",
