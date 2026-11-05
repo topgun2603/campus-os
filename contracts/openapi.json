@@ -33838,6 +33838,17 @@
         ],
         "type": "object"
       },
+      "ResetTwoFactor": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "ReturnLoan": {
         "properties": {
           "lost": {
@@ -36026,6 +36037,75 @@
           "classTeacherId",
           "active",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "SecurityAlert": {
+        "properties": {
+          "country": {
+            "description": "The country, on a new-country alert.",
+            "nullable": true,
+            "type": "string"
+          },
+          "events": {
+            "description": "Failed attempts, new-country sessions or addresses, by kind.",
+            "type": "number"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SecurityAlertKind"
+              }
+            ]
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "person": {
+            "description": "The account, where the alert is about one.",
+            "nullable": true,
+            "type": "string"
+          },
+          "school": {
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "schoolId",
+          "school",
+          "person",
+          "events",
+          "country",
+          "lastAt"
+        ],
+        "type": "object"
+      },
+      "SecurityAlertKind": {
+        "enum": [
+          "account_failures",
+          "school_failures",
+          "new_country",
+          "many_devices"
+        ],
+        "type": "string"
+      },
+      "SecurityAlerts": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityAlert"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -41611,6 +41691,10 @@
               "disabled"
             ],
             "type": "string"
+          },
+          "twoFactor": {
+            "description": "An authenticator app is set up (S4-PLT-46).",
+            "type": "boolean"
           }
         },
         "required": [
@@ -41620,6 +41704,7 @@
           "phone",
           "status",
           "roles",
+          "twoFactor",
           "lastSignInAt",
           "joinedAt",
           "isYou"
@@ -42961,6 +43046,89 @@
           "serviceDate",
           "startedAt",
           "endedAt"
+        ],
+        "type": "object"
+      },
+      "TwoFactorChallengeDto": {
+        "properties": {
+          "challenge": {
+            "description": "From the 401 of the first step. Lasts ten minutes and five attempts.",
+            "maxLength": 200,
+            "minLength": 20,
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge"
+        ],
+        "type": "object"
+      },
+      "TwoFactorCodeDto": {
+        "properties": {
+          "challenge": {
+            "description": "From the 401 of the first step. Lasts ten minutes and five attempts.",
+            "maxLength": 200,
+            "minLength": 20,
+            "type": "string"
+          },
+          "code": {
+            "description": "Six digits from the authenticator app, or a recovery code.",
+            "maxLength": 40,
+            "minLength": 6,
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge",
+          "code"
+        ],
+        "type": "object"
+      },
+      "TwoFactorEnrolledDto": {
+        "properties": {
+          "accessToken": {
+            "description": "Bearer token. Short-lived; refresh rather than storing it long.",
+            "type": "string"
+          },
+          "expiresIn": {
+            "description": "Seconds until the access token expires.",
+            "example": 1800,
+            "type": "number"
+          },
+          "recoveryCodes": {
+            "description": "Shown once, never again. Each works once.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "refreshToken": {
+            "description": "Single use. Each refresh returns a new one and revokes this one.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "recoveryCodes"
+        ],
+        "type": "object"
+      },
+      "TwoFactorSetupDto": {
+        "properties": {
+          "otpauthUrl": {
+            "description": "The same, as the address a QR code carries.",
+            "type": "string"
+          },
+          "secret": {
+            "description": "Base32, for typing into the app by hand.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "otpauthUrl"
         ],
         "type": "object"
       },
@@ -48520,6 +48688,111 @@
           }
         },
         "summary": "Exchange a refresh token for a new pair",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/two-factor/confirm": {
+      "post": {
+        "operationId": "confirmTwoFactorSetup",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorEnrolledDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Wrong code, or the sign-in has expired."
+          }
+        },
+        "summary": "The first code proves the app is set up: a session, and recovery codes shown once",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/two-factor/setup": {
+      "post": {
+        "operationId": "startTwoFactorSetup",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorChallengeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorSetupDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "The sign-in has expired."
+          }
+        },
+        "summary": "The secret for an authenticator app, the first time a platform operator signs in (S4-PLT-46)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/two-factor/verify": {
+      "post": {
+        "operationId": "verifyTwoFactor",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Wrong code, or the sign-in has expired."
+          }
+        },
+        "summary": "Finish a platform operator’s sign-in with a code from the app or a recovery code",
         "tags": [
           "auth"
         ]
@@ -71964,6 +72237,36 @@
         ]
       }
     },
+    "/v1/platform/security/alerts": {
+      "get": {
+        "operationId": "getPlatformSecurityAlerts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityAlerts"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Suspicious sign-ins across every school, with the evidence.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/seller-charges": {
       "get": {
         "operationId": "listSellerCharges",
@@ -73201,6 +73504,58 @@
           }
         ],
         "summary": "Disable a member (their sessions end now) or re-enable them, with a reason. Not yourself.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/team/{id}/two-factor/reset": {
+      "post": {
+        "operationId": "resetPlatformMemberTwoFactor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetTwoFactor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMember"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "They have none set up."
+          },
+          "422": {
+            "description": "Yourself."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Clear a member’s authenticator app after a lost phone, with a reason: their sessions end now. Not your own.",
         "tags": [
           "platform"
         ]

@@ -604,6 +604,28 @@ export interface Strings {
     /** Above the form when the session ran out under somebody's hands (S4-WEB-31). */
     sessionEnded: string;
     sessionEndedLead: string;
+    twoFactor: {
+      enrolTitle: string;
+      enrolLead: string;
+      enterTitle: string;
+      enterLead: string;
+      qrLabel: string;
+      manual: string;
+      codeLabel: string;
+      codeOrRecovery: string;
+      needCode: string;
+      wrong: string;
+      expired: string;
+      failed: string;
+      setupFailed: string;
+      submit: string;
+      back: string;
+      savedTitle: string;
+      savedLead: string;
+      copy: string;
+      copied: string;
+      savedDone: string;
+    };
   };
   shell: {
     campus: string;
@@ -2470,6 +2492,10 @@ export interface Strings {
       suspended: (school: string) => string;
       noPlan: (n: number) => string;
       capReached: (school: string) => string;
+      accountFailures: (person: string, school: string, n: number) => string;
+      schoolFailures: (school: string, n: number) => string;
+      newCountry: (person: string, school: string, country: string) => string;
+      manyDevices: (person: string, school: string, n: number) => string;
       openTickets: (n: number) => string;
     };
     quick: string;
@@ -2544,6 +2570,11 @@ export interface Strings {
     offline: string;
     saved: (name: string) => string;
     disabledSaid: (name: string) => string;
+    twoFactorOn: string;
+    twoFactorOff: string;
+    resetTwoFactor: string;
+    resetTwoFactorLead: string;
+    resetTwoFactorSaid: (name: string) => string;
     enabledSaid: (name: string) => string;
     counts: (active: number, disabled: number) => string;
     module: string;
@@ -5664,6 +5695,28 @@ const en: Strings = {
     sessionEnded: 'Your session has ended',
     sessionEndedLead:
       'For safety, the console signs you out after a while. Sign in again and you will come straight back to where you were.',
+    twoFactor: {
+      enrolTitle: 'Protect your account',
+      enrolLead: 'A platform account reaches every school, so it needs a second step. Scan this with an authenticator app such as Google Authenticator, then enter the code it shows.',
+      enterTitle: 'Enter your code',
+      enterLead: 'Open your authenticator app and enter the six digits it shows for Campus OS.',
+      qrLabel: 'QR code to scan with an authenticator app',
+      manual: 'Cannot scan it? Type this into the app:',
+      codeLabel: 'Six-digit code',
+      codeOrRecovery: 'Six-digit code, or a recovery code',
+      needCode: 'Enter the code first.',
+      wrong: 'That code is not right. Check the time on your phone and try the next one.',
+      expired: 'That sign-in has expired. Go back and sign in again.',
+      failed: 'That did not work, and nothing changed. Try again.',
+      setupFailed: 'The setup could not be started. Go back and sign in again.',
+      submit: 'Continue',
+      back: 'Back to sign in',
+      savedTitle: 'Save your recovery codes',
+      savedLead: 'If you lose your phone, each of these signs you in once. They will not be shown again, so keep them somewhere safe.',
+      copy: 'Copy the codes',
+      copied: 'Copied',
+      savedDone: 'I have saved them',
+    },
   },
   shell: {
     campus: 'Campus',
@@ -8251,6 +8304,10 @@ const en: Strings = {
       suspended: (school) => `${school} is suspended: nobody can sign in.`,
       noPlan: (n) => `${n} ${n === 1 ? 'school is' : 'schools are'} on no plan, counted at nothing.`,
       capReached: (school) => `${school} has reached its Claude cap for the month.`,
+      accountFailures: (person, school, n) => `${person} at ${school}: ${n} failed sign-ins in the last hour.`,
+      schoolFailures: (school, n) => `${school}: ${n} failed sign-ins in the last hour, across accounts.`,
+      newCountry: (person, school, country) => `${person} at ${school} signed in from ${country}, a country new to this account.`,
+      manyDevices: (person, school, n) => `${person}, principal at ${school}: signed in from ${n} addresses in a day.`,
       openTickets: (n) => `${n} support ${n === 1 ? 'ticket is' : 'tickets are'} open.`,
     },
     quick: 'Quick actions',
@@ -8325,6 +8382,11 @@ const en: Strings = {
     failed: 'That did not go through. Nothing was changed.',
     offline: 'You are offline. Nothing was sent.',
     saved: (name) => `Roles saved for ${name}.`,
+    twoFactorOn: 'Two-factor on',
+    twoFactorOff: 'Two-factor not set up',
+    resetTwoFactor: 'Reset two-factor',
+    resetTwoFactorLead: 'For a lost phone. Their authenticator app and recovery codes are cleared, they are signed out everywhere, and their next sign-in sets up an app again.',
+    resetTwoFactorSaid: (name) => `${name}’s two-factor is reset and they are signed out everywhere.`,
     disabledSaid: (name) => `${name} is disabled and signed out everywhere.`,
     enabledSaid: (name) => `${name} can sign in again.`,
     counts: (active, disabled) => `${active} active, ${disabled} disabled`,
@@ -11735,6 +11797,28 @@ const hi: Strings = {
     sessionEnded: 'आपका सत्र समाप्त हो गया है',
     sessionEndedLead:
       'सुरक्षा के लिए, कंसोल कुछ समय बाद आपको साइन आउट कर देता है। फिर से साइन इन करें और आप सीधे वहीं लौट आएँगे जहाँ आप थे।',
+    twoFactor: {
+      enrolTitle: 'अपना खाता सुरक्षित करें',
+      enrolLead: 'प्लेटफ़ॉर्म खाते से हर स्कूल तक पहुँचा जा सकता है, इसलिए एक दूसरा चरण ज़रूरी है। इसे Google Authenticator जैसे ऑथेंटिकेटर ऐप से स्कैन करें, फिर दिखाया गया कोड डालें।',
+      enterTitle: 'अपना कोड डालें',
+      enterLead: 'अपना ऑथेंटिकेटर ऐप खोलें और Campus OS के लिए दिखाए गए छह अंक डालें।',
+      qrLabel: 'ऑथेंटिकेटर ऐप से स्कैन करने का QR कोड',
+      manual: 'स्कैन नहीं हो रहा? इसे ऐप में टाइप करें:',
+      codeLabel: 'छह अंकों का कोड',
+      codeOrRecovery: 'छह अंकों का कोड या रिकवरी कोड',
+      needCode: 'पहले कोड डालें।',
+      wrong: 'यह कोड सही नहीं है। अपने फ़ोन का समय जाँचें और अगला कोड आज़माएँ।',
+      expired: 'यह साइन-इन समाप्त हो गया है। वापस जाकर फिर से साइन इन करें।',
+      failed: 'यह नहीं हो सका और कुछ नहीं बदला। फिर कोशिश करें।',
+      setupFailed: 'सेटअप शुरू नहीं हो सका। वापस जाकर फिर से साइन इन करें।',
+      submit: 'जारी रखें',
+      back: 'साइन इन पर वापस जाएँ',
+      savedTitle: 'अपने रिकवरी कोड सहेजें',
+      savedLead: 'फ़ोन खो जाने पर इनमें से हर कोड एक बार साइन इन कराता है। ये दोबारा नहीं दिखेंगे, इसलिए इन्हें सुरक्षित रखें।',
+      copy: 'कोड कॉपी करें',
+      copied: 'कॉपी हो गया',
+      savedDone: 'मैंने इन्हें सहेज लिया',
+    },
   },
   shell: {
     campus: 'कैंपस',
@@ -14347,6 +14431,10 @@ const hi: Strings = {
       suspended: (school) => `${school} निलंबित है: कोई साइन इन नहीं कर सकता।`,
       noPlan: (n) => `${n} स्कूल किसी योजना पर नहीं, शून्य गिने गए।`,
       capReached: (school) => `${school} इस माह अपनी Claude सीमा तक पहुँच गया है।`,
+      accountFailures: (person, school, n) => `${school} में ${person}: पिछले एक घंटे में ${n} असफल साइन-इन।`,
+      schoolFailures: (school, n) => `${school}: पिछले एक घंटे में अलग-अलग खातों पर ${n} असफल साइन-इन।`,
+      newCountry: (person, school, country) => `${school} में ${person} ने ${country} से साइन इन किया, जो इस खाते के लिए नया देश है।`,
+      manyDevices: (person, school, n) => `${school} की प्रिंसिपल ${person}: एक दिन में ${n} पतों से साइन इन।`,
       openTickets: (n) => `${n} सहायता टिकट खुले हैं।`,
     },
     quick: 'त्वरित कार्य',
@@ -14421,6 +14509,11 @@ const hi: Strings = {
     failed: 'यह नहीं हो सका। कुछ बदला नहीं गया।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     saved: (name) => `${name} की भूमिकाएँ सहेजी गईं।`,
+    twoFactorOn: 'टू-फ़ैक्टर चालू',
+    twoFactorOff: 'टू-फ़ैक्टर सेट नहीं',
+    resetTwoFactor: 'टू-फ़ैक्टर रीसेट करें',
+    resetTwoFactorLead: 'फ़ोन खो जाने पर। उनका ऑथेंटिकेटर ऐप और रिकवरी कोड हटा दिए जाएँगे, वे हर जगह से साइन आउट होंगे और अगले साइन-इन पर ऐप फिर सेट करेंगे।',
+    resetTwoFactorSaid: (name) => `${name} का टू-फ़ैक्टर रीसेट हो गया और वे हर जगह से साइन आउट हो गए।`,
     disabledSaid: (name) => `${name} निष्क्रिय हैं और हर जगह से साइन आउट हो गए।`,
     enabledSaid: (name) => `${name} फिर से साइन इन कर सकते हैं।`,
     counts: (active, disabled) => `${active} सक्रिय, ${disabled} निष्क्रिय`,

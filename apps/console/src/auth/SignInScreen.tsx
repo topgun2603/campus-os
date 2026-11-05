@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { TwoFactorStep, twoFactorAsked, type TokenPair, type TwoFactorChallenge } from './TwoFactorStep.js';
 import { motion } from 'framer-motion';
 import {
   BarChart3,
@@ -166,6 +167,7 @@ export function SignInScreen({
   const [problem, setProblem] = useState<Problem | null>(null);
   const [remember, setRemember] = useState(true);
   const [forgotOpen, setForgotOpen] = useState(false);
+  const [twoFactor, setTwoFactor] = useState<TwoFactorChallenge | null>(null);
   const offline = useOffline();
 
   const fail = (text: string) => setProblem({ tone: 'error', text });
@@ -179,34 +181,36 @@ export function SignInScreen({
    * across three handlers.
    */
   const settle = async (step: Step, response: Response) => {
+    const asked = await twoFactorAsked(response);
+    if (asked) return setTwoFactor(asked);
     const outcome = outcomeFor(step, response.status, t);
     if (outcome.kind === 'problem') return setProblem({ tone: outcome.tone, text: outcome.text });
     if (outcome.kind === 'sent') return setSent(true);
     await finish(response);
   };
 
-  const post = async (path: string, body: unknown): Promise<Response | null> => {
-    try {
-      return await fetch(`${baseUrl()}${path}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-    } catch {
-      // Never "check your connection": it is usually our fault and it teaches
-      // people the software is unreliable. What matters to somebody standing
-      // at a login box is that their password did not go anywhere.
-      fail(t.signIn.unreachable);
-      return null;
-    }
-  };
+  const post = useCallback(
+    async (path: string, body: unknown): Promise<Response | null> => {
+      try {
+        return await fetch(`${baseUrl()}${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      } catch {
+        // Never "check your connection": it is usually our fault and it teaches
+        // people the software is unreliable. What matters to somebody standing
+        // at a login box is that their password did not go anywhere.
+        setProblem({ tone: 'error', text: t.signIn.unreachable });
+        return null;
+      }
+    },
+    [t],
+  );
 
-  const finish = async (response: Response) => {
-    const pair = (await response.json()) as {
-      accessToken: string;
-      refreshToken: string;
-      expiresIn: number;
-    };
+  const finish = async (response: Response) => signedIn((await response.json()) as TokenPair);
+
+  const signedIn = (pair: TokenPair) => {
     setSession(
       {
         accessToken: pair.accessToken,
@@ -285,6 +289,8 @@ export function SignInScreen({
     const response = await post('/v1/auth/firebase', { tenantSlug: slug.trim(), idToken });
     setBusy(false);
     if (!response) return;
+    const asked = await twoFactorAsked(response);
+    if (asked) return setTwoFactor(asked);
     if (response.status === 401) return fail(t.signIn.googleNotHere);
     await settle('password', response);
   };
@@ -427,6 +433,21 @@ export function SignInScreen({
             </SelectRoot>
           </div>
 
+          {twoFactor ? (
+            <TwoFactorStep
+              t={t}
+              step={twoFactor}
+              post={post}
+              offline={offline}
+              onDone={signedIn}
+              onBack={() => {
+                setTwoFactor(null);
+                setPassword('');
+                setProblem(null);
+              }}
+            />
+          ) : (
+            <>
           <div>
             <h1 className="m-0 font-display text-[30px] font-extrabold tracking-tight">{t.signIn.title}</h1>
             <p className="mx-0 mb-0 mt-1 text-[14px] text-[#475569]">{t.signIn.lead}</p>
@@ -612,6 +633,8 @@ export function SignInScreen({
               {t.signIn.ssoGoogle}
             </Button>
           </section>
+            </>
+          )}
         </motion.main>
       </div>
 

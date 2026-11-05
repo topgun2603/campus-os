@@ -1,3 +1,4 @@
+import { PLATFORM_TEAM_ROLES } from '../auth/two-factor';
 import {
   Body,
   ConflictException,
@@ -47,7 +48,7 @@ import { temporaryPassword } from './schools.service';
  */
 
 /** The roles the platform staffs with. 'vendor' is a marketplace vendor's, not the platform's. */
-export const TEAM_ROLES = ['platform_operator', 'lms_operator'] as const;
+export const TEAM_ROLES = PLATFORM_TEAM_ROLES;
 
 export class TeamRole {
   @ApiProperty() key!: string;
@@ -61,6 +62,7 @@ export class TeamMember {
   @ApiProperty({ nullable: true, type: String }) phone!: string | null;
   @ApiProperty({ enum: ['invited', 'active', 'disabled'] }) status!: 'invited' | 'active' | 'disabled';
   @ApiProperty({ type: [String] }) roles!: string[];
+  @ApiProperty({ description: 'An authenticator app is set up (S4-PLT-46).' }) twoFactor!: boolean;
   @ApiProperty({ nullable: true, type: String, format: 'date-time' }) lastSignInAt!: string | null;
   @ApiProperty({ format: 'date-time' }) joinedAt!: string;
   @ApiProperty({ description: 'The caller themself: their own roles and status cannot be changed here.' }) isYou!: boolean;
@@ -81,6 +83,10 @@ export class InviteMember {
   @ArrayMaxSize(TEAM_ROLES.length)
   @IsIn(TEAM_ROLES, { each: true })
   roles!: (typeof TEAM_ROLES)[number][];
+}
+
+export class ResetTwoFactor {
+  @ApiProperty() @IsString() @MinLength(3) @MaxLength(500) reason!: string;
 }
 
 export class InvitedMember {
@@ -111,6 +117,7 @@ interface MemberRow {
   last_login_at: Date | null;
   created_at: Date;
   roles: string[] | null;
+  two_factor: boolean;
 }
 
 @Injectable()
@@ -124,6 +131,7 @@ export class TeamService {
         `SELECT u.id, u.full_name, u.email, u.phone, u.status, u.created_at,
                 -- Sign-in writes a session, not always last_login_at: the later of the two.
                 greatest(u.last_login_at, (SELECT max(s.issued_at) FROM auth_session s WHERE s.user_id = u.id)) AS last_login_at,
+                EXISTS (SELECT 1 FROM operator_two_factor f WHERE f.user_id = u.id AND f.confirmed_at IS NOT NULL) AS two_factor,
                 array_remove(array_agg(r.key ORDER BY r.key), NULL) AS roles
            FROM app_user u
            LEFT JOIN role_grant g ON g.user_id = u.id
@@ -227,6 +235,35 @@ export class TeamService {
     return this.member(userId);
   }
 
+  /**
+   * A lost phone (S4-PLT-46): someone else on the team clears it, with a reason,
+   * and every session goes with it. Their next sign-in sets up an app again. Not
+   * your own: a stolen session must not be able to take the second factor off.
+   */
+  async resetTwoFactor(userId: string, body: ResetTwoFactor): Promise<TeamMember> {
+    const me = caller();
+    if (userId === me.userId) throw new UnprocessableEntityException('Someone else on the team has to reset yours.');
+    await this.db.mutate(async (client, audit) => {
+      const before = await read(client, userId);
+      const { rowCount } = await client.query('DELETE FROM operator_two_factor WHERE user_id = $1', [userId]);
+      if (!rowCount) throw new ConflictException('They have no authenticator app set up.');
+      await client.query('DELETE FROM operator_recovery_code WHERE user_id = $1', [userId]);
+      await client.query(
+        `UPDATE auth_session SET revoked_at = now(), revoked_reason = 'two-factor reset by the platform'
+          WHERE user_id = $1 AND revoked_at IS NULL`,
+        [userId],
+      );
+      audit({
+        action: 'platform_team.two_factor_reset',
+        entityType: 'app_user',
+        entityId: userId,
+        summary: `Cleared ${before.full_name}\u2019s authenticator app and ended their sessions`,
+        reason: body.reason.trim(),
+      });
+    });
+    return this.member(userId);
+  }
+
   private async member(id: string): Promise<TeamMember> {
     const found = (await this.team()).members.find((m) => m.id === id);
     if (!found) throw new NotFoundException('No such member.');
@@ -266,6 +303,7 @@ function toMember(r: MemberRow, me: string): TeamMember {
     phone: r.phone,
     status: r.status,
     roles: (r.roles ?? []).filter((k) => (TEAM_ROLES as readonly string[]).includes(k)),
+    twoFactor: r.two_factor === true,
     lastSignInAt: r.last_login_at?.toISOString() ?? null,
     joinedAt: r.created_at.toISOString(),
     isYou: r.id === me,
@@ -327,5 +365,19 @@ export class TeamController {
   @ApiUnprocessableEntityResponse({ description: 'Yourself.' })
   status(@Param('id', ParseUUIDPipe) id: string, @Body() body: SetMemberStatus): Promise<TeamMember> {
     return this.team.setStatus(id, body);
+  }
+
+  @Post(':id/two-factor/reset')
+  @HttpCode(HttpStatus.OK)
+  @RequirePlatformPermission({ module: TENANTS_MODULE, level: 'A' })
+  @ApiOperation({
+    operationId: 'resetPlatformMemberTwoFactor',
+    summary: 'Clear a member\u2019s authenticator app after a lost phone, with a reason: their sessions end now. Not your own.',
+  })
+  @ApiOkResponse({ type: TeamMember })
+  @ApiConflictResponse({ description: 'They have none set up.' })
+  @ApiUnprocessableEntityResponse({ description: 'Yourself.' })
+  resetTwoFactor(@Param('id', ParseUUIDPipe) id: string, @Body() body: ResetTwoFactor): Promise<TeamMember> {
+    return this.team.resetTwoFactor(id, body);
   }
 }

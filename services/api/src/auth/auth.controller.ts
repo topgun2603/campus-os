@@ -7,6 +7,7 @@ import type { DeviceInfo } from './auth.service';
 import type { AccessTokenClaims } from './tokens.service';
 import { OTP_TTL_SECONDS } from './otp';
 import { Public } from './public.decorator';
+import { TwoFactorService } from './two-factor.service';
 import { AllowWhileActingAs } from '../authz/acting-as.policy';
 import {
   MeDto,
@@ -15,6 +16,10 @@ import {
   RefreshDto,
   RequestOtpDto,
   TokenPairDto,
+  TwoFactorChallengeDto,
+  TwoFactorCodeDto,
+  TwoFactorEnrolledDto,
+  TwoFactorSetupDto,
   VerifyOtpDto,
   FirebaseSignInDto,
 } from './auth.dto';
@@ -22,13 +27,16 @@ import {
 @ApiTags('auth')
 @Controller({ path: 'auth', version: '1' })
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(private readonly auth: AuthService,
+    private readonly twoFactor: TwoFactorService) {}
 
   /** Recorded on the session so a person can recognise their own devices. */
   private device(request: Request): DeviceInfo {
     return {
       userAgent: request.header('user-agent') ?? undefined,
       ip: request.ip ?? undefined,
+      // Whichever CDN is in front says this; a request with neither header has no country.
+      country: request.header('cloudfront-viewer-country') ?? request.header('cf-ipcountry') ?? undefined,
     };
   }
 
@@ -92,6 +100,36 @@ export class AuthController {
       body.password,
       this.device(request),
     );
+  }
+
+  @Public()
+  @Post('two-factor/setup')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ operationId: 'startTwoFactorSetup', summary: 'The secret for an authenticator app, the first time a platform operator signs in (S4-PLT-46)' })
+  @ApiOkResponse({ type: TwoFactorSetupDto })
+  @ApiUnauthorizedResponse({ description: 'The sign-in has expired.' })
+  startTwoFactorSetup(@Body() body: TwoFactorChallengeDto): Promise<TwoFactorSetupDto> {
+    return this.twoFactor.enrol(body.challenge);
+  }
+
+  @Public()
+  @Post('two-factor/confirm')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ operationId: 'confirmTwoFactorSetup', summary: 'The first code proves the app is set up: a session, and recovery codes shown once' })
+  @ApiOkResponse({ type: TwoFactorEnrolledDto })
+  @ApiUnauthorizedResponse({ description: 'Wrong code, or the sign-in has expired.' })
+  confirmTwoFactorSetup(@Body() body: TwoFactorCodeDto, @Req() request: Request): Promise<TwoFactorEnrolledDto> {
+    return this.twoFactor.confirm(body.challenge, body.code, this.device(request));
+  }
+
+  @Public()
+  @Post('two-factor/verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ operationId: 'verifyTwoFactor', summary: 'Finish a platform operator\u2019s sign-in with a code from the app or a recovery code' })
+  @ApiOkResponse({ type: TokenPairDto })
+  @ApiUnauthorizedResponse({ description: 'Wrong code, or the sign-in has expired.' })
+  verifyTwoFactor(@Body() body: TwoFactorCodeDto, @Req() request: Request): Promise<TokenPairDto> {
+    return this.twoFactor.verify(body.challenge, body.code, this.device(request));
   }
 
   @Public()

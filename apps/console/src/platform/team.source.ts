@@ -12,6 +12,7 @@ export interface TeamSource {
   invite(body: InviteMember): Promise<InvitedMember>;
   setRoles(id: string, roles: TeamRoleKey[]): Promise<TeamMember>;
   setStatus(id: string, status: 'active' | 'disabled', reason: string): Promise<TeamMember>;
+  resetTwoFactor(id: string, reason: string): Promise<TeamMember>;
 }
 
 /** 0 never reached the server; 409 an email already on the team or an unchanged status; 422 yourself. */
@@ -44,6 +45,8 @@ export function apiTeamSource(client: ApiClient): TeamSource {
     list: () => call(() => client.GET('/v1/platform/team')),
     invite: (body) => call(() => client.POST('/v1/platform/team', { body })),
     setRoles: (id, roles) => call(() => client.PUT('/v1/platform/team/{id}/roles', { params: { path: { id } }, body: { roles } })),
+    resetTwoFactor: (id, reason) =>
+      call(() => client.POST('/v1/platform/team/{id}/two-factor/reset', { params: { path: { id } }, body: { reason } })),
     setStatus: (id, status, reason) =>
       call(() => client.POST('/v1/platform/team/{id}/status', { params: { path: { id } }, body: { status, reason } })),
   };

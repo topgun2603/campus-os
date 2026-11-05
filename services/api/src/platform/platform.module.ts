@@ -17,6 +17,7 @@ import { PlatformService } from './platform.service';
 import { SchoolsController } from './schools.controller';
 import { SchoolsService } from './schools.service';
 import { TeamController, TeamService } from './team';
+import { SecurityController, SecurityService } from './security';
 import { AnnouncementsController, AnnouncementsService, LiveAnnouncementsController } from './announcements';
 import { SupportModule } from '../support/support.module';
 import { StudentsModule } from '../students/students.module';
@@ -66,6 +67,7 @@ import {
     ImpersonationPolicyController,
     SchoolsController,
     TeamController,
+    SecurityController,
     AnnouncementsController,
     LiveAnnouncementsController,
     SystemController,
@@ -89,7 +91,7 @@ import {
     SchoolDataRequestsController,
     PlatformDataRequestsController,
   ],
-  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ProductsService, ModuleSwitchesService, MyModulesService, QuotesService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, SupportTimesService, DunningService, PeopleService, MessagesService, ImportsService, RolloverService, RenewalsService, SalesService, TemplatesService, NpsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
+  providers: [SecurityService, PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ProductsService, ModuleSwitchesService, MyModulesService, QuotesService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, SupportTimesService, DunningService, PeopleService, MessagesService, ImportsService, RolloverService, RenewalsService, SalesService, TemplatesService, NpsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
   exports: [PlatformService],
 })
 export class PlatformModule {}

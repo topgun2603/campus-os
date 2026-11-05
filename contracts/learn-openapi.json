@@ -10398,6 +10398,89 @@
         ],
         "type": "object"
       },
+      "TwoFactorChallengeDto": {
+        "properties": {
+          "challenge": {
+            "description": "From the 401 of the first step. Lasts ten minutes and five attempts.",
+            "maxLength": 200,
+            "minLength": 20,
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge"
+        ],
+        "type": "object"
+      },
+      "TwoFactorCodeDto": {
+        "properties": {
+          "challenge": {
+            "description": "From the 401 of the first step. Lasts ten minutes and five attempts.",
+            "maxLength": 200,
+            "minLength": 20,
+            "type": "string"
+          },
+          "code": {
+            "description": "Six digits from the authenticator app, or a recovery code.",
+            "maxLength": 40,
+            "minLength": 6,
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge",
+          "code"
+        ],
+        "type": "object"
+      },
+      "TwoFactorEnrolledDto": {
+        "properties": {
+          "accessToken": {
+            "description": "Bearer token. Short-lived; refresh rather than storing it long.",
+            "type": "string"
+          },
+          "expiresIn": {
+            "description": "Seconds until the access token expires.",
+            "example": 1800,
+            "type": "number"
+          },
+          "recoveryCodes": {
+            "description": "Shown once, never again. Each works once.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "refreshToken": {
+            "description": "Single use. Each refresh returns a new one and revokes this one.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "recoveryCodes"
+        ],
+        "type": "object"
+      },
+      "TwoFactorSetupDto": {
+        "properties": {
+          "otpauthUrl": {
+            "description": "The same, as the address a QR code carries.",
+            "type": "string"
+          },
+          "secret": {
+            "description": "Base32, for typing into the app by hand.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "otpauthUrl"
+        ],
+        "type": "object"
+      },
       "UnlinkDto": {
         "properties": {
           "reason": {
@@ -10941,6 +11024,111 @@
           }
         },
         "summary": "Exchange a refresh token for a new pair",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/two-factor/confirm": {
+      "post": {
+        "operationId": "confirmTwoFactorSetup",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorEnrolledDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Wrong code, or the sign-in has expired."
+          }
+        },
+        "summary": "The first code proves the app is set up: a session, and recovery codes shown once",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/two-factor/setup": {
+      "post": {
+        "operationId": "startTwoFactorSetup",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorChallengeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorSetupDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "The sign-in has expired."
+          }
+        },
+        "summary": "The secret for an authenticator app, the first time a platform operator signs in (S4-PLT-46)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/two-factor/verify": {
+      "post": {
+        "operationId": "verifyTwoFactor",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Wrong code, or the sign-in has expired."
+          }
+        },
+        "summary": "Finish a platform operator’s sign-in with a code from the app or a recovery code",
         "tags": [
           "auth"
         ]

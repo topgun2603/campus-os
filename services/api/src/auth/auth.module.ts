@@ -1,3 +1,4 @@
+import { TwoFactorService } from './two-factor.service';
 import { Module } from '@nestjs/common';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
@@ -22,6 +23,7 @@ import { FirebaseVerifier } from './firebase';
   controllers: [AuthController],
   providers: [
     AuthService,
+    TwoFactorService,
     TokensService,
     FirebaseVerifier,
     { provide: OtpSender, useClass: LoggingOtpSender },

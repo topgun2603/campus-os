@@ -103,3 +103,29 @@ export class MeDto {
   @ApiProperty({ type: [String], description: 'Role keys held at sign-in.' })
   roles!: string[];
 }
+
+/** S4-PLT-46: the second step of a platform operator's sign-in. */
+export class TwoFactorChallengeDto {
+  @ApiProperty({ description: 'From the 401 of the first step. Lasts ten minutes and five attempts.' })
+  @IsString()
+  @MinLength(20)
+  @MaxLength(200)
+  challenge!: string;
+}
+
+export class TwoFactorCodeDto extends TwoFactorChallengeDto {
+  @ApiProperty({ description: 'Six digits from the authenticator app, or a recovery code.' })
+  @IsString()
+  @MinLength(6)
+  @MaxLength(40)
+  code!: string;
+}
+
+export class TwoFactorSetupDto {
+  @ApiProperty({ description: 'Base32, for typing into the app by hand.' }) secret!: string;
+  @ApiProperty({ description: 'The same, as the address a QR code carries.' }) otpauthUrl!: string;
+}
+
+export class TwoFactorEnrolledDto extends TokenPairDto {
+  @ApiProperty({ type: [String], description: 'Shown once, never again. Each works once.' }) recoveryCodes!: string[];
+}

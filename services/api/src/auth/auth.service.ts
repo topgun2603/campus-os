@@ -4,6 +4,7 @@ import { DatabaseService } from '../database/database.service';
 import type { AuditRecorder } from '../database/audit';
 import { currentContext } from '../database/tenant-context';
 import { firebaseProject, verifyFirebaseToken } from './firebase';
+import { twoFactorGate, twoFactorNeeded, type TwoFactorStep } from './two-factor';
 import { hashPassword, needsRehash, verifyPassword } from './password';
 import { ACCESS_TOKEN_SECONDS, TokensService, REFRESH_TOKEN_DAYS, hashRefreshToken } from './tokens.service';
 import type { AccessTokenClaims } from './tokens.service';
@@ -145,11 +146,11 @@ export class AuthService {
         return null;
       }
 
-      return this.startSession(client, audit, tenantId, user.rows[0], 'otp', device);
+      return this.firstProof(client, audit, tenantId, user.rows[0], 'otp', device);
     });
 
     if (!outcome) throw new UnauthorizedException('That code is not valid.');
-    return outcome;
+    return this.tokensOr401(outcome);
   }
 
   /**
@@ -268,11 +269,11 @@ export class AuthService {
         });
         return null;
       }
-      return this.startSession(client, audit, tenantId, user, 'firebase', device);
+      return this.firstProof(client, audit, tenantId, user, 'firebase', device);
     });
 
     if (!outcome) throw new UnauthorizedException('Sign-in failed.');
-    return outcome;
+    return this.tokensOr401(outcome);
   }
 
   // -------------------------------------------------------------- password
@@ -360,7 +361,7 @@ export class AuthService {
         [account.id, rehash],
       );
 
-      return this.startSession(
+      return this.firstProof(
         client,
         audit,
         tenantId,
@@ -371,7 +372,7 @@ export class AuthService {
     });
 
     if (!outcome) throw new UnauthorizedException('Sign-in failed.');
-    return outcome;
+    return this.tokensOr401(outcome);
   }
 
   // --------------------------------------------------------------- refresh
@@ -512,6 +513,24 @@ export class AuthService {
 
   // ---------------------------------------------------------------- shared
 
+  /** A session, or for the platform team the second factor they owe first (S4-PLT-46). */
+  private async firstProof(
+    client: PoolClient,
+    audit: AuditRecorder,
+    tenantId: string,
+    user: { id: string; full_name: string },
+    method: 'otp' | 'password' | 'firebase',
+    device: DeviceInfo,
+  ): Promise<TokenPair | TwoFactorStep> {
+    return (await twoFactorGate(client, audit, tenantId, user.id, method)) ?? this.startSession(client, audit, tenantId, user, method, device);
+  }
+
+  /** Thrown after the transaction, so the challenge it wrote is committed. */
+  private tokensOr401(outcome: TokenPair | TwoFactorStep): TokenPair {
+    if ('challenge' in outcome) throw twoFactorNeeded(outcome);
+    return outcome;
+  }
+
   private async tenantName(tenantId: string): Promise<string> {
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ name: string }>('SELECT name FROM tenant');
@@ -545,8 +564,8 @@ export class AuthService {
 
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO auth_session
-         (tenant_id, user_id, refresh_hash, expires_at, method, user_agent, ip)
-       VALUES ($1, $2, $3, now() + ($4::int || ' days')::interval, $5, $6, $7)
+         (tenant_id, user_id, refresh_hash, expires_at, method, user_agent, ip, country)
+       VALUES ($1, $2, $3, now() + ($4::int || ' days')::interval, $5, $6, $7, $8)
        RETURNING id`,
       [
         tenantId,
@@ -556,6 +575,7 @@ export class AuthService {
         method,
         device.userAgent ?? null,
         device.ip ?? null,
+        device.country ?? null,
       ],
     );
 
@@ -648,4 +668,6 @@ export class AuthService {
 export interface DeviceInfo {
   readonly userAgent?: string | undefined;
   readonly ip?: string | undefined;
+  /** The viewer's country as the CDN in front of the API says it (S4-PLT-46). */
+  readonly country?: string | undefined;
 }

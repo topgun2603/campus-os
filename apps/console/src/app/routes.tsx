@@ -1156,11 +1156,20 @@ function PlatformHome() {
         schools={schoolsSource}
         usage={claudeUsageSource}
         support={apiPlatformSupportSource(api)}
+        security={securityAlertsSource}
         onGo={(path) => void navigate({ to: path })}
       />
     </Gated>
   );
 }
+
+const securityAlertsSource = {
+  async alerts() {
+    const { data, response } = await api.GET('/v1/platform/security/alerts');
+    if (!response.ok || !data) throw new Error(`alerts ${response.status}`);
+    return data.items;
+  },
+};
 
 const platformHomeRoute = createRoute({
   getParentRoute: () => rootRoute,

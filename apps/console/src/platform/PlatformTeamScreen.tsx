@@ -1,3 +1,4 @@
+import { ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Screen, type ScreenStatus } from '../components/index.js';
@@ -313,7 +314,7 @@ function MemberCard({
 }) {
   const locale = useLanguage()?.locale ?? 'en';
   const s = t.platformTeam;
-  const [mode, setMode] = useState<'view' | 'roles' | 'status'>('view');
+  const [mode, setMode] = useState<'view' | 'roles' | 'status' | 'twoFactor'>('view');
   const [picked, setPicked] = useState<TeamRoleKey[]>(member.roles as TeamRoleKey[]);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -373,6 +374,17 @@ function MemberCard({
           {s.status[member.status]}
         </span>
       </header>
+
+      <span
+        className={cn(
+          'inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-meta font-semibold',
+          member.twoFactor ? 'bg-[var(--ais-tint-green-bg)] text-[var(--ais-tint-green-ink)]' : 'bg-[var(--ais-tint-amber-bg)] text-[var(--ais-tint-amber-ink)]',
+        )}
+        data-part="member-two-factor"
+      >
+        <ShieldCheck className="size-3.5" aria-hidden="true" />
+        {member.twoFactor ? s.twoFactorOn : s.twoFactorOff}
+      </span>
 
       <span className="flex flex-wrap gap-1.5" data-part="member-roles">
         {member.roles.map((r) => (
@@ -437,6 +449,31 @@ function MemberCard({
             </Button>
           </span>
         </div>
+      ) : mode === 'twoFactor' ? (
+        <div className="flex flex-col gap-3">
+          <p className="m-0 text-meta text-muted-foreground">{s.resetTwoFactorLead}</p>
+          <Field label={s.reason}>
+            <Textarea rows={2} maxLength={500} value={reason} data-field="reset-reason" onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <span className="flex justify-end gap-2">
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => setMode('view')}>
+              {s.cancel}
+            </Button>
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={busy}
+              data-part="confirm-reset"
+              onClick={() =>
+                reason.trim().length < 3
+                  ? setRefused(s.reasonShort)
+                  : void run(() => source.resetTwoFactor(member.id, reason.trim()), s.resetTwoFactorSaid(member.name))
+              }
+            >
+              {s.resetTwoFactor}
+            </Button>
+          </span>
+        </div>
       ) : member.isYou ? null : (
         <span className="mt-auto flex flex-wrap gap-2 border-t border-dashed border-border pt-4">
           {!disabled ? (
@@ -447,6 +484,11 @@ function MemberCard({
           <Button size="sm" variant={disabled ? 'default' : 'ghost'} data-part="toggle-status" onClick={() => setMode('status')}>
             {disabled ? s.enable : s.disable}
           </Button>
+          {member.twoFactor ? (
+            <Button size="sm" variant="ghost" data-part="reset-two-factor" onClick={() => setMode('twoFactor')}>
+              {s.resetTwoFactor}
+            </Button>
+          ) : null}
         </span>
       )}
       {refused ? (

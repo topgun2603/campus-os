@@ -34,13 +34,26 @@ export interface PlatformHomeScreenProps {
   schools: SchoolsSource;
   usage?: ClaudeUsageSource;
   support?: { queue(): Promise<{ counts: SupportCounts }> };
+  security?: { alerts(): Promise<SecurityAlert[]> };
   /** Goes to a console path: '/platform/tenants', '/platform/schools/<id>'. */
   onGo?: (path: string) => void;
   /** Fixed in tests; the clock otherwise. */
   now?: number;
 }
 
+/** Suspicious sign-ins with their evidence (S4-PLT-46), from GET /v1/platform/security/alerts. */
+export interface SecurityAlert {
+  kind: 'account_failures' | 'school_failures' | 'new_country' | 'many_devices';
+  schoolId: string;
+  school: string;
+  person: string | null;
+  events: number;
+  country: string | null;
+  lastAt: string;
+}
+
 interface Loaded {
+  security?: SecurityAlert[] | null;
   overview: TenantOverview | null;
   states: SchoolState[];
   usage: ClaudeUsage | null;
@@ -61,6 +74,18 @@ const DAY_MS = 86_400_000;
 export function homeAlerts(loaded: Loaded, t: Strings, now: number): HomeAlert[] {
   const a = t.platformHome.alert;
   const out: HomeAlert[] = [];
+  for (const x of loaded.security ?? []) {
+    const person = x.person ?? '';
+    const text =
+      x.kind === 'account_failures'
+        ? a.accountFailures(person, x.school, x.events)
+        : x.kind === 'school_failures'
+          ? a.schoolFailures(x.school, x.events)
+          : x.kind === 'new_country'
+            ? a.newCountry(person, x.school, x.country ?? '')
+            : a.manyDevices(person, x.school, x.events);
+    out.push({ key: `sec-${x.kind}-${x.schoolId}-${person}-${x.country ?? ''}`, tone: 'bad', text, go: '/platform/audit' });
+  }
   const onPlan = new Set((loaded.overview?.items ?? []).filter((r) => r.plan).map((r) => r.id));
   for (const s of loaded.states) {
     if (s.status === 'suspended') out.push({ key: `sus-${s.id}`, tone: 'bad', text: a.suspended(s.name), go: `/platform/schools/${s.id}` });
@@ -84,7 +109,7 @@ export function homeAlerts(loaded: Loaded, t: Strings, now: number): HomeAlert[]
   return out;
 }
 
-export function PlatformHomeScreen({ plans, schools, usage, support, onGo, now = Date.now() }: PlatformHomeScreenProps) {
+export function PlatformHomeScreen({ plans, schools, usage, support, security, onGo, now = Date.now() }: PlatformHomeScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -100,14 +125,15 @@ export function PlatformHomeScreen({ plans, schools, usage, support, onGo, now =
       schools.states ? schools.states() : Promise.resolve([]),
       usage ? usage.usage({ days: 30 }).catch(() => null) : Promise.resolve(null),
       support ? support.queue().then((q) => q.counts).catch(() => null) : Promise.resolve(null),
+      security ? security.alerts().catch(() => null) : Promise.resolve(null),
     ])
-      .then(([overview, states, u, counts]) => {
-        if (mine === token.current) setLoaded({ overview, states, usage: u, support: counts });
+      .then(([overview, states, u, counts, alerts]) => {
+        if (mine === token.current) setLoaded({ overview, states, usage: u, support: counts, security: alerts });
       })
       .catch((error: unknown) => {
         if (mine === token.current) setFailure((error as { status?: number }).status ?? 0);
       });
-  }, [plans, schools, usage, support]);
+  }, [plans, schools, usage, support, security]);
 
   useEffect(() => load(), [load]);
 
