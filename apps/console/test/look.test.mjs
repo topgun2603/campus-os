@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -200,4 +201,21 @@ test('the whole-screen empty state offers exactly one action', () => {
   );
   assert.equal(html.split('<button').length - 1, 1);
   assert.match(html, /New course/);
+});
+
+// S4-WEB-56: the owner chose a colour and the rail, the biggest colour there is, stayed navy.
+test('the rail and its pill wear the chosen colour, and navy keeps its own look', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const rail = css.slice(css.indexOf('\n.rail {'), css.indexOf("[data-accent='navy'] .rail {"));
+  assert.match(rail, /--rail-top: [^;]*var\(--ais-color-surface-ink\)/);
+  assert.match(rail, /--rail-pill-mid: var\(--ais-color-accent-indigo\)/);
+  assert.match(rail, /--rail-pill-ink: var\(--ais-color-text-on-accent\)/);
+  const background = rail.slice(rail.indexOf('background:'));
+  assert.doesNotMatch(background.slice(0, background.indexOf('color: #fff')), /#[0-9a-f]{3,6}|rgb\(/i, 'the rail holds a colour of its own again');
+
+  const navy = css.slice(css.indexOf("[data-accent='navy'] .rail {"));
+  assert.match(navy.slice(0, navy.indexOf('}')), /--rail-top: #0b1b3b/);
+
+  const marker = css.slice(css.indexOf('.rail-item-marker {'));
+  assert.match(marker.slice(0, marker.indexOf('}')), /var\(--rail-pill-mid\)/);
 });

@@ -184,12 +184,25 @@ body {
  * the rail is a short column of icons with their names, always the one width.
  */
 .rail {
-  /* Campus OS (owner's reference, 2026-11-01): the navy night, a blue wave
-     rising at the foot. */
+  /*
+   * The school's or the person's colour (S4-WEB-56): the night is the accent's
+   * ink and the wave and the pill are the accent, so a colour choice reaches the
+   * biggest colour on the screen. Navy's own values are below.
+   */
+  --rail-top: color-mix(in srgb, var(--ais-color-surface-ink) 85%, black);
+  --rail-mid: color-mix(in srgb, var(--ais-color-surface-ink) 72%, black);
+  --rail-foot: color-mix(in srgb, var(--ais-color-surface-ink) 55%, black);
+  --rail-wave: color-mix(in srgb, var(--ais-color-accent-indigo) 55%, transparent);
+  --rail-wave-far: color-mix(in srgb, var(--ais-color-accent-indigo) 35%, transparent);
+  --rail-pill-from: color-mix(in srgb, var(--ais-color-accent-indigo) 85%, black);
+  --rail-pill-mid: var(--ais-color-accent-indigo);
+  --rail-pill-to: color-mix(in srgb, var(--ais-color-accent-indigo) 80%, white);
+  --rail-pill-glow: color-mix(in srgb, var(--ais-color-accent-indigo) 75%, transparent);
+  --rail-pill-ink: var(--ais-color-text-on-accent);
   background:
-    radial-gradient(160% 30% at 0% 100%, rgb(10 102 255 / 0.55) 0%, transparent 60%),
-    radial-gradient(120% 18% at 100% 100%, rgb(0 212 255 / 0.35) 0%, transparent 70%),
-    linear-gradient(180deg, #0b1b3b 0%, #0a1838 60%, #081233 100%);
+    radial-gradient(160% 30% at 0% 100%, var(--rail-wave) 0%, transparent 60%),
+    radial-gradient(120% 18% at 100% 100%, var(--rail-wave-far) 0%, transparent 70%),
+    linear-gradient(180deg, var(--rail-top) 0%, var(--rail-mid) 60%, var(--rail-foot) 100%);
   color: #fff;
   --ais-color-text-on-ink: #fff;
   --ais-color-text-on-ink-soft: rgb(255 255 255 / 0.86);
@@ -210,6 +223,21 @@ body {
   position: relative;
   z-index: 2;
   box-shadow: 4px 0 24px rgb(15 18 24 / 6%);
+}
+
+/* Campus OS (owner's reference, 2026-11-01): the navy night, a blue wave rising
+   at the foot, and a bright blue pill, kept exactly in both themes. */
+[data-accent='navy'] .rail {
+  --rail-top: #0b1b3b;
+  --rail-mid: #0a1838;
+  --rail-foot: #081233;
+  --rail-wave: rgb(10 102 255 / 0.55);
+  --rail-wave-far: rgb(0 212 255 / 0.35);
+  --rail-pill-from: #0a66ff;
+  --rail-pill-mid: #1e88ff;
+  --rail-pill-to: #3ba7ff;
+  --rail-pill-glow: rgb(10 102 255 / 0.75);
+  --rail-pill-ink: #fff;
 }
 
 .rail-brand {
@@ -265,9 +293,9 @@ body {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  /* Campus OS: the current pillar is a bright blue pill that glows. */
-  background: linear-gradient(135deg, #0a66ff, #1e88ff 60%, #3ba7ff);
-  box-shadow: 0 8px 22px -6px rgb(10 102 255 / 0.75);
+  /* The current pillar is a bright pill that glows. */
+  background: linear-gradient(135deg, var(--rail-pill-from), var(--rail-pill-mid) 60%, var(--rail-pill-to));
+  box-shadow: 0 8px 22px -6px var(--rail-pill-glow);
   z-index: 0;
 }
 
@@ -277,7 +305,7 @@ body {
 }
 
 .rail-item--current {
-  color: #fff;
+  color: var(--rail-pill-ink);
 }
 
 /* On the pill the glyph goes the pill's text colour: a blue icon on a blue

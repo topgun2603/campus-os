@@ -6455,6 +6455,15 @@
       "notes": "The owner, 2026-11-05: redesign the school and platform panels so the rail is minimum. The rail is 88px and lists pillars only; the sections of the current pillar are tabs under the top bar. The menu search moved to the top bar. Language, theme and colour moved into the profile menu. The platform's one pillar of thirty sections became five. The rail no longer collapses or folds, because there is nothing left to fold."
     },
     {
+      "id": "S4-WEB-56",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "A colour theme reaches the rail",
+      "deps": [],
+      "notes": "The owner chose a colour and said it was not applying. The buttons and the avatar did change, but the Campus OS rail had its navy and its blue pill written into the stylesheet, so the biggest colour on the screen ignored every choice. The rail now reads the accent's tokens, and navy, the default, keeps the Campus OS values exactly."
+    },
+    {
       "id": "S4-TRA-11",
       "slice": 4,
       "area": "TRA",
