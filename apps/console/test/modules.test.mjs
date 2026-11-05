@@ -8,7 +8,7 @@ import {
   createRootRoute,
   createRouter,
 } from '@tanstack/react-router';
-import { tenant } from './fixture.mjs';
+import { renderAll, tenant } from './fixture.mjs';
 
 /**
  * The rail shows only what this person may open.
@@ -56,7 +56,8 @@ const render = async (modules, context = {}) => {
 const at = async (path, modules, context = {}) => {
   const router = makeRouter(path);
   await router.load();
-  return renderToStaticMarkup(
+  // All the way through: each screen arrives in its module's chunk (S4-WEB-34).
+  return renderAll(
     h(
       TenantProvider,
       { value: tenant(context) },

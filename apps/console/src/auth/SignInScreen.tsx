@@ -20,16 +20,9 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import {
-  Button,
-  Field,
-  Input,
-  SelectContent,
-  SelectItem,
-  SelectRoot,
-  SelectTrigger,
-  SelectValue,
-} from '../ui/index.js';
+import { Button } from '../ui/button.js';
+import { Field, Input } from '../ui/input.js';
+import { SelectContent, SelectItem, SelectRoot, SelectTrigger, SelectValue } from '../ui/select.js';
 import { baseUrl, forgetSchool, setSession, storedSlug } from './session.js';
 import { outcomeFor } from './outcome.js';
 import type { Step } from './outcome.js';

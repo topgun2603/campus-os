@@ -652,6 +652,8 @@ export interface Strings {
     /** The rail's search box (Campus OS rail, 2026-11-01). */
     searchMenu: string;
     searchNone: string;
+    /** A module's screens did not arrive (S4-WEB-34). */
+    moduleFailed: string;
     /** Folding a group of the rail. */
     theme: string;
     themeSystem: string;
@@ -5736,6 +5738,7 @@ const en: Strings = {
     supportBand: (school) => `Support session — you are inside ${school}, and everything you do is in their audit trail.`,
     searchMenu: 'Search menu...',
     searchNone: 'Nothing in the menu matches.',
+    moduleFailed: 'This page could not be loaded.',
     theme: 'Theme',
     // "System" rather than "Auto": it names what it follows, so somebody who
     // does not want it knows what to change instead.
@@ -11840,6 +11843,7 @@ const hi: Strings = {
     supportBand: (school) => `सहायता सत्र — आप ${school} के अंदर हैं, और आपका हर कार्य उनके ऑडिट रिकॉर्ड में दर्ज है।`,
     searchMenu: 'मेन्यू खोजें...',
     searchNone: 'मेन्यू में कुछ नहीं मिला।',
+    moduleFailed: 'यह पेज लोड नहीं हो सका।',
     theme: 'थीम',
     themeSystem: 'सिस्टम',
     themeLight: 'उजला',

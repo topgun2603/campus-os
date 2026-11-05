@@ -16,7 +16,7 @@ import { RouterProvider } from '@tanstack/react-router';
 const { makeRouter } = await import('../dist-test/app/router.js');
 const { NAV_PATHS } = await import('../dist-test/app/routes.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
-import { tenant } from './fixture.mjs';
+import { renderAll, tenant } from './fixture.mjs';
 
 /** The href of the one rail link marked current. Attribute order is the router's business. */
 function currentHref(html) {
@@ -27,9 +27,8 @@ function currentHref(html) {
 async function at(path) {
   const router = makeRouter(path);
   await router.load();
-  return renderToStaticMarkup(
-    h(TenantProvider, { value: tenant() }, h(RouterProvider, { router })),
-  );
+  // All the way through: each screen arrives in its module's chunk (S4-WEB-34).
+  return renderAll(h(TenantProvider, { value: tenant() }, h(RouterProvider, { router })));
 }
 
 // ------------------------------------------------------------- every link
@@ -70,7 +69,8 @@ test('every link in the nav rail resolves to a route', async () => {
   // requests (and the school's own), Integrations and System health.
   // Fifty-eight since Campuses joined Governance (owner, 2026-11-02).
   // Seventy-three since Sellers and pricing joined the Platform (S4-PLT-51).
-  assert.equal(NAV_PATHS.length, 74, 'every destination in the rail');
+  // Seventy-five since Promote a class joined People (S4-WEB-46).
+  assert.equal(NAV_PATHS.length, 75, 'every destination in the rail');
   for (const path of NAV_PATHS) {
     const html = await at(path);
     assert.ok(!html.includes('No such page'), `${path} has no route`);

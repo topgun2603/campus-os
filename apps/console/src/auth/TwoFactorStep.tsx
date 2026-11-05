@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Copy, KeyRound, ShieldCheck } from 'lucide-react';
-import QRCode from 'qrcode';
-import { Button, Input } from '../ui/index.js';
+import { Button } from '../ui/button.js';
+import { Input } from '../ui/input.js';
 import type { Strings } from '../i18n/strings.js';
 
 /**
@@ -69,6 +69,8 @@ export function TwoFactorStep({
       if (!alive) return;
       if (!response?.ok) return setSetupFailed(true);
       const body = (await response.json()) as { secret: string; otpauthUrl: string };
+      // Only an operator setting up an authenticator ever draws one (S4-WEB-34).
+      const { default: QRCode } = await import('qrcode');
       const qr = await QRCode.toString(body.otpauthUrl, { type: 'svg', margin: 1, width: 176 });
       if (alive) setSetup({ secret: body.secret, qr });
     })().catch(() => {

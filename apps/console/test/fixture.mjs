@@ -1,3 +1,5 @@
+import { prerenderToNodeStream } from 'react-dom/static';
+
 /**
  * A school to render tests against.
  *
@@ -110,3 +112,14 @@ export function studentSource() {
 }
 
 export const rollSize = ROLL.length;
+
+/**
+ * To a string, once everything suspended has arrived: the console's screens are
+ * lazy (S4-WEB-34), and renderToStaticMarkup stops at the first fallback.
+ */
+export async function renderAll(element) {
+  const { prelude } = await prerenderToNodeStream(element);
+  let html = '';
+  for await (const chunk of prelude) html += chunk;
+  return html;
+}

@@ -8,7 +8,8 @@ import { Icon } from './icons.js';
 import { CampusMark } from '../auth/CampusMark.js';
 import { TopLoader } from './AppLoader.js';
 import { AnnouncementBanner } from './AnnouncementBanner.js';
-import { NpsPrompt } from '../platform/NpsScreen.js';
+import { NpsPrompt } from '../platform/NpsPrompt.js';
+import { prefetch } from '../app/chunks.js';
 import { Bell, CalendarDays, ChevronDown, MapPin, Search } from 'lucide-react';
 import { tintRail } from '../ui/tint.js';
 import { Select } from '../ui/select.js';
@@ -257,6 +258,9 @@ function RailPillar({ group, current, count }: { group: NavGroup; current: boole
     // and the tab under the top bar is the one that says which page this is.
     <GoLink
       to={group.items[0]?.to ?? '/'}
+      // Where a press would go, fetched before the press (S4-WEB-34).
+      onMouseEnter={() => prefetch(group.items[0]?.to ?? '/')}
+      onFocus={() => prefetch(group.items[0]?.to ?? '/')}
       // The pillar's own colour, by tint name (S4-WEB-20). CSS paints the glyph
       // with it; the current pillar's glyph goes white on the pill.
       className={cn('rail-item', tintRail({ tint: group.hue }), current && 'rail-item--current')}
@@ -327,6 +331,8 @@ function SectionTabs({ awaiting }: { awaiting: Readonly<Record<string, number>> 
             <Link
               key={item.to}
               to={item.to}
+              onMouseEnter={() => prefetch(item.to)}
+              onFocus={() => prefetch(item.to)}
               className="section-tab"
               style={SECTION_HUES[item.hue]}
               // The router decides what is current, not window.location read
