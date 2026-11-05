@@ -30,6 +30,7 @@ import { PeopleController, PeopleService } from './people';
 import { MessagesController, MessagesService } from './messages';
 import { ImportsController, ImportsService } from './imports';
 import { RolloverController, RolloverService } from './rollover';
+import { RestoresController, RestoresService } from './restores';
 import { RenewalsController, RenewalsService } from './renewals';
 import { SalesController, SalesService } from './sales';
 import { TemplatesController, TemplatesService } from './templates';
@@ -77,7 +78,7 @@ import {
     PeopleController,
     MessagesController,
     ImportsController,
-    RolloverController,
+    RolloverController, RestoresController,
     RenewalsController,
     SalesController,
     TemplatesController,
@@ -91,7 +92,7 @@ import {
     SchoolDataRequestsController,
     PlatformDataRequestsController,
   ],
-  providers: [SecurityService, PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ProductsService, ModuleSwitchesService, MyModulesService, QuotesService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, SupportTimesService, DunningService, PeopleService, MessagesService, ImportsService, RolloverService, RenewalsService, SalesService, TemplatesService, NpsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
+  providers: [SecurityService, PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ProductsService, ModuleSwitchesService, MyModulesService, QuotesService, ImpersonationService, SchoolsService, TeamService, AnnouncementsService, SystemService, HealthService, SupportTimesService, DunningService, PeopleService, MessagesService, ImportsService, RolloverService, RestoresService, RenewalsService, SalesService, TemplatesService, NpsService, OnboardingService, IntegrationsService, BillingService, FlagsService, DataRequestsService],
   exports: [PlatformService],
 })
 export class PlatformModule {}

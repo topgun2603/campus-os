@@ -54,6 +54,8 @@ export const PLATFORM_MODULES = {
     'Marketplace analytics: R reads sales, commission, refunds, signups, top courses, completion and creators\' sales, from copies in the open tenant (S4-API-18, migration 0204)',
   creator_payouts:
     'Creators’ payouts: R reads every creator’s payout lines, copied into the open tenant; A flags a line for follow-up (S4-PAY-03, migration 0172)',
+  platform_restore:
+    'Restoring one school: R reads requests and rehearsals, W asks for a restore and records a rehearsal, A approves one another operator asked for, or rejects it (S4-PLT-45, migration 0280)',
   white_label:
     'White-label LMS brands: R reads them, A creates and changes one and checks its domain (S4-PUB-24, migration 0210)',
 } as const;
