@@ -60,6 +60,7 @@ export class ChatFileRetention implements OnApplicationBootstrap, BeforeApplicat
     if (this.timer) clearInterval(this.timer);
   }
 
+  /** Every school, whatever it holds: a retention rule outlives the module being switched off (ADR-0029). */
   async sweepUnsent(retentionDays = UNSENT_RETENTION_DAYS): Promise<SweepOutcome> {
     const outcome: SweepOutcome = { deleted: 0, failedSchools: 0 };
     if (this.running) return outcome;

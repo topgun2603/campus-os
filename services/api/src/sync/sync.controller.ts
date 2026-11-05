@@ -10,6 +10,8 @@ import {
 import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
+import { DatabaseService } from '../database/database.service';
+import { readHeldModules } from '../platform/held-modules';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { SyncService } from './sync.service';
 import {
@@ -23,6 +25,8 @@ import {
   SchoolEventSyncPage,
   SectionSyncPage,
   StudentSyncPage,
+  SYNC_FEEDS,
+  SyncFeeds,
   SyncQuery,
   TimetableEntrySyncPage,
 } from './sync.dto';
@@ -50,7 +54,28 @@ const FEED =
 @ApiTags('sync')
 @Controller({ path: 'sync', version: '1' })
 export class SyncController {
-  constructor(private readonly sync: SyncService) {}
+  constructor(
+    private readonly sync: SyncService,
+    private readonly db: DatabaseService,
+  ) {}
+
+  // No @RequirePermission: it says which modules the caller's school holds, and
+  // somebody with none of them still has to be told. ADR-0029.
+  @Get('feeds')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'syncFeeds',
+    summary: 'Which feeds are worth asking for at this school',
+    description:
+      'The change feeds of the modules this school holds (ADR-0029), so a phone at a school without ' +
+      'a module does not spend a refused request on its feed at every sync. It decides nothing: ' +
+      'every feed still answers for itself.',
+  })
+  @ApiOkResponse({ type: SyncFeeds })
+  async feeds(@Req() request: Request): Promise<SyncFeeds> {
+    const held = await readHeldModules(this.db, this.caller(request).tenantId);
+    return { feeds: SYNC_FEEDS.filter((f) => held.holds(f.module)).map((f) => f.feed) };
+  }
 
   @Get('students')
   @RequirePermission({ module: 'student_records', level: 'R' })

@@ -3,6 +3,8 @@ import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService, type StaffScope } from '../authz/scope.service';
 import { FEES_READ, rupees } from '../finance/finance.service';
+import { readHeldModules } from '../platform/held-modules';
+import type { SchoolModule } from '../platform/school-modules';
 import type { AttendancePoint, DashQuery, DashSummary, Kpi, UnavailablePanel } from './dash.dto';
 
 const DEFAULT_DAYS = 14;
@@ -31,7 +33,7 @@ export const SCHOOL_TIMEZONE = 'Asia/Kolkata';
  * the only version a person can act on - and the same field carries "you may
  * not see this", which is a different reason altogether.
  */
-const PLANNED: readonly { key: string; label: string; module: string; item: string }[] = [
+const PLANNED: readonly { key: string; label: string; module: SchoolModule; item: string }[] = [
   { key: 'at_risk_students', label: 'At-risk students', module: 'ai_student_insights', item: 'S4-AI-03' },
 ];
 
@@ -82,12 +84,20 @@ export class DashService {
   async summary(tenantId: string, userId: string, query: DashQuery): Promise<DashSummary> {
     const days = query.days ?? DEFAULT_DAYS;
     const today = this.today();
+    /*
+     * A module the school does not hold has no tile and asks nothing (ADR-0029).
+     * Not "you may not see this", which is a sentence about a person's role and
+     * sends them to the wrong office; there is simply no such thing here.
+     */
+    const held = await readHeldModules(this.db, tenantId);
+    const accessTo = (module: SchoolModule) =>
+      held.holds(module) ? this.permissions.accessTo({ tenantId, userId, module }) : Promise.resolve(null);
     const [attendanceAccess, studentAccess, feesAccess, staffAccess, studentScope] =
       await Promise.all([
-        this.permissions.accessTo({ tenantId, userId, module: 'attendance' }),
-        this.permissions.accessTo({ tenantId, userId, module: 'student_records' }),
-        this.permissions.accessTo({ tenantId, userId, module: 'invoicing_payments' }),
-        this.permissions.accessTo({ tenantId, userId, module: 'staff_hr_payroll' }),
+        accessTo('attendance'),
+        accessTo('student_records'),
+        accessTo('invoicing_payments'),
+        accessTo('staff_hr_payroll'),
         this.scope.studentScope(tenantId, userId),
       ]);
 
@@ -139,7 +149,7 @@ export class DashService {
           item: null,
         });
       }
-    } else {
+    } else if (held.holds('attendance')) {
       unavailable.push({
         key: 'attendance_today',
         label: 'Attendance today',
@@ -178,7 +188,7 @@ export class DashService {
           deltaTone: 'neutral',
         });
       }
-    } else {
+    } else if (held.holds('student_records')) {
       unavailable.push({
         key: 'students_enrolled',
         label: 'Students on the roll',
@@ -194,7 +204,7 @@ export class DashService {
       const fees = await this.scope.studentScope(tenantId, userId, FEES_READ);
       const feesFilter = this.scope.studentFilter(fees, userId, 's');
       kpis.push(await this.feesCollected(tenantId, feesFilter, query.branchId, today));
-    } else {
+    } else if (held.holds('invoicing_payments')) {
       unavailable.push({
         key: 'fees_collected',
         label: 'Fees collected',
@@ -206,7 +216,7 @@ export class DashService {
     if (staffAccess) {
       const reach = await this.scope.staffScope(tenantId, userId);
       kpis.push(await this.staffOnLeave(tenantId, reach, query.branchId, today));
-    } else {
+    } else if (held.holds('staff_hr_payroll')) {
       unavailable.push({
         key: 'staff_on_leave',
         label: 'Staff on leave',
@@ -216,6 +226,7 @@ export class DashService {
     }
 
     for (const panel of PLANNED) {
+      if (!held.holds(panel.module)) continue;
       const access = await this.permissions.accessTo({ tenantId, userId, module: panel.module });
       unavailable.push({
         key: panel.key,

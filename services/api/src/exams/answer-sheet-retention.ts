@@ -119,7 +119,11 @@ export class AnswerSheetRetention implements OnApplicationBootstrap, BeforeAppli
     if (this.timer) clearInterval(this.timer);
   }
 
-  /** Every school, one after another; a school that fails does not stop the rest. */
+  /**
+   * Every school, one after another; a school that fails does not stop the rest.
+   * Whatever it holds: a retention rule outlives the module being switched off
+   * (ADR-0029), and these are children's scans.
+   */
   async sweep(options: SweepOptions = {}): Promise<SweepOutcome> {
     const outcome: SweepOutcome = { purged: 0, failed: 0, failedSchools: 0 };
     if (this.running) return outcome;

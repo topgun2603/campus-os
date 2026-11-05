@@ -2,9 +2,39 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { ChatMessageRecord } from '../chat/chat.dto';
+import type { SchoolModule } from '../platform/school-modules';
 
 export const DEFAULT_SYNC_LIMIT = 200;
 export const MAX_SYNC_LIMIT = 1000;
+
+/**
+ * Each feed and the module its route declares (held-modules test holds this to
+ * the controller's decorators). What GET /v1/sync/feeds answers from.
+ */
+export const SYNC_FEEDS: readonly { readonly feed: string; readonly module: SchoolModule }[] = [
+  { feed: 'students', module: 'student_records' },
+  { feed: 'sections', module: 'student_records' },
+  { feed: 'classes', module: 'student_records' },
+  { feed: 'attendance-marks', module: 'attendance' },
+  { feed: 'timetable-entries', module: 'student_records' },
+  { feed: 'exam-results', module: 'exams_grading' },
+  { feed: 'chat-channels', module: 'smart_lms' },
+  { feed: 'chat-messages', module: 'smart_lms' },
+  { feed: 'content-items', module: 'smart_lms' },
+  { feed: 'events', module: 'events' },
+  { feed: 'content-progress', module: 'learning_progress' },
+];
+
+export class SyncFeeds {
+  @ApiProperty({
+    type: [String],
+    description:
+      'The feeds this school holds a module for. A feed not listed would answer 403, so a phone drops ' +
+      "that table's rows as it does on a 403 and does not ask. Listed is not a promise: this person's " +
+      'own grants can still refuse one.',
+  })
+  feeds!: string[];
+}
 
 export class SyncQuery {
   @ApiPropertyOptional({

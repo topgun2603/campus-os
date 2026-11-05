@@ -39,6 +39,7 @@ import type {
   WhatsAppTemplateView,
 } from './notifications.dto';
 import { registerJob, runJob } from '../common/job-runs';
+import { heldModulesForJob } from '../platform/held-modules';
 
 /** Tries before a message is given up on: the first plus four retries. */
 export const MAX_ATTEMPTS = 5;
@@ -893,8 +894,12 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       const dueForFees = Date.now() - this.lastFeeSweep > 60 * 60_000;
       for (const school of await this.db.listSchools()) {
         try {
-          if (dueForFees) await this.feeDue(school.id);
-          if (dueForFees) await this.transportPapersDue(school.id);
+          // Only the modules it holds (ADR-0029). What is already queued is sent either way.
+          if (dueForFees) {
+            const held = await heldModulesForJob(this.db, school.id, this.logger);
+            if (held.holds('invoicing_payments')) await this.feeDue(school.id);
+            if (held.holds('transport')) await this.transportPapersDue(school.id);
+          }
           await this.dispatchDue(school.id);
         } catch (error) {
           this.logger.warn(`Notification sweep failed for one school: ${(error as Error).message}`);

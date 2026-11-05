@@ -454,6 +454,8 @@ test('every change-feed route reads under the module its console screen does', (
     'GET /v1/sync/content-progress learning_progress:R',
     'GET /v1/sync/events events:R',
     'GET /v1/sync/exam-results exams_grading:R',
+    // Not a feed: which feeds this school holds (S4-API-44), asked of no module.
+    'GET /v1/sync/feeds undefined:undefined',
     'GET /v1/sync/sections student_records:R',
     'GET /v1/sync/students student_records:R',
     'GET /v1/sync/timetable-entries student_records:R',

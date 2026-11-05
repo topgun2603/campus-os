@@ -41418,6 +41418,21 @@
         ],
         "type": "object"
       },
+      "SyncFeeds": {
+        "properties": {
+          "feeds": {
+            "description": "The feeds this school holds a module for. A feed not listed would answer 403, so a phone drops that table's rows as it does on a 403 and does not ask. Listed is not a promise: this person's own grants can still refuse one.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "feeds"
+        ],
+        "type": "object"
+      },
       "SyncProgress": {
         "properties": {
           "packets": {
@@ -79817,6 +79832,34 @@
           }
         ],
         "summary": "Published results changed since a cursor",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/v1/sync/feeds": {
+      "get": {
+        "description": "The change feeds of the modules this school holds (ADR-0029), so a phone at a school without a module does not spend a refused request on its feed at every sync. It decides nothing: every feed still answers for itself.",
+        "operationId": "syncFeeds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncFeeds"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Which feeds are worth asking for at this school",
         "tags": [
           "sync"
         ]
