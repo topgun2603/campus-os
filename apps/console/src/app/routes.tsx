@@ -44,6 +44,8 @@ import { useMemo } from 'react';
 import { apiNetworkSource } from '../lms/network.source.js';
 import { apiSalesSource } from '../lms/sales.source.js';
 import { FeeRiskScreen } from '../fee-risk/FeeRiskScreen.js';
+import { PromoteScreen } from '../promote/PromoteScreen.js';
+import { apiPromoteSource } from '../promote/promote.source.js';
 import { apiFeeRiskSource } from '../fee-risk/fee-risk.source.js';
 import { BenchmarkScreen } from '../group/BenchmarkScreen.js';
 import { apiBenchmarkSource } from '../group/benchmark.source.js';
@@ -274,6 +276,7 @@ const inlineAppraisalSource = apiAppraisalSource(api);
 const inlineBenchmarkSource = apiBenchmarkSource(api);
 const inlineGroupFinanceSource = apiGroupFinanceSource(api);
 const inlineFeeRiskSource = apiFeeRiskSource(api);
+const inlinePromoteSource = apiPromoteSource(api);
 const inlineConsentSource = apiConsentSource(api);
 const inlineFacilitiesSource = apiFacilitiesSource(api);
 const inlineTransportSource = apiTransportSource(api);
@@ -615,6 +618,16 @@ const groupFinanceRoute = createRoute({
 });
 
 /** Fee-default risk (S4-WEB-10): a model's reminders to review. invoicing_payments W confirms or rejects each; a parent never reaches it. */
+const promoteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/promote',
+  component: () => (
+    <Gated path="/promote">
+      <PromoteScreen source={inlinePromoteSource} />
+    </Gated>
+  ),
+});
+
 const feeRiskRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/fee-risk',
@@ -1747,6 +1760,7 @@ export const routeTree = rootRoute.addChildren([
   transportLiveRoute,
   consentRoute,
   feeRiskRoute,
+  promoteRoute,
   groupBenchmarkRoute,
   groupFinanceRoute,
   appraisalRoute,

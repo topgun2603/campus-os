@@ -18844,6 +18844,27 @@
         ],
         "type": "object"
       },
+      "HeldChild": {
+        "properties": {
+          "reason": {
+            "enum": [
+              "fees_owing",
+              "detained",
+              "other"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "reason"
+        ],
+        "type": "object"
+      },
       "HeldProduct": {
         "properties": {
           "key": {
@@ -31167,6 +31188,514 @@
         ],
         "type": "object"
       },
+      "PromotionBoard": {
+        "properties": {
+          "classes": {
+            "description": "The year closing, in the school’s own order.",
+            "items": {
+              "$ref": "#/components/schemas/PromotionClass"
+            },
+            "type": "array"
+          },
+          "moved": {
+            "description": "Enrolled children already in sections of next year.",
+            "type": "number"
+          },
+          "nextClasses": {
+            "description": "Next year’s classes and their sections.",
+            "items": {
+              "$ref": "#/components/schemas/PromotionClass"
+            },
+            "type": "array"
+          },
+          "nextYear": {
+            "example": "2027-28",
+            "type": "string"
+          },
+          "owing": {
+            "description": "Children who owe fees for the year closing. Null when this person may not read fees.",
+            "nullable": true,
+            "type": "number"
+          },
+          "waiting": {
+            "description": "Enrolled children in sections of the year closing.",
+            "type": "number"
+          },
+          "year": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "years": {
+            "description": "Years the school has classes for, and the one asked about.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "year",
+          "nextYear",
+          "years",
+          "waiting",
+          "moved",
+          "owing",
+          "classes",
+          "nextClasses"
+        ],
+        "type": "object"
+      },
+      "PromotionChild": {
+        "properties": {
+          "admissionNo": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "owingPaise": {
+            "description": "Outstanding for this year, in paise. Null when this person may not read fees.",
+            "nullable": true,
+            "type": "number"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionLabel": {
+            "example": "Grade 8 A",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "admissionNo",
+          "fullName",
+          "sectionId",
+          "sectionLabel",
+          "owingPaise"
+        ],
+        "type": "object"
+      },
+      "PromotionChildrenPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PromotionChild"
+            },
+            "type": "array"
+          },
+          "owingIds": {
+            "description": "Every child of the class who owes fees, whatever the filters: what \"hold back all who owe\" acts on.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "description": "Children matching the filters.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "owingIds"
+        ],
+        "type": "object"
+      },
+      "PromotionClass": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "branchName": {
+            "example": "Main campus",
+            "type": "string"
+          },
+          "children": {
+            "description": "Enrolled children still in this class.",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Grade 8",
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "number"
+          },
+          "owing": {
+            "description": "Of them, how many owe fees for this year. Null when this person may not read fees.",
+            "nullable": true,
+            "type": "number"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/PromotionSection"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ordinal",
+          "branchId",
+          "branchName",
+          "children",
+          "owing",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "PromotionMoveBody": {
+        "properties": {
+          "classId": {
+            "description": "This year’s class.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "fingerprint": {
+            "description": "The fingerprint the preview returned. If the children who would move are no longer the ones previewed, the move is refused rather than moving somebody nobody looked at.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "holdBack": {
+            "description": "Named children who stay, and why.",
+            "items": {
+              "$ref": "#/components/schemas/HeldChild"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          },
+          "mappings": {
+            "description": "Where each section goes. A section left out stays where it is, and the preview says so.",
+            "items": {
+              "$ref": "#/components/schemas/SectionMapping"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "classId",
+          "mappings",
+          "holdBack",
+          "fingerprint"
+        ],
+        "type": "object"
+      },
+      "PromotionPlanBody": {
+        "properties": {
+          "classId": {
+            "description": "This year’s class.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "holdBack": {
+            "description": "Named children who stay, and why.",
+            "items": {
+              "$ref": "#/components/schemas/HeldChild"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          },
+          "mappings": {
+            "description": "Where each section goes. A section left out stays where it is, and the preview says so.",
+            "items": {
+              "$ref": "#/components/schemas/SectionMapping"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "classId",
+          "mappings",
+          "holdBack"
+        ],
+        "type": "object"
+      },
+      "PromotionPreview": {
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/PromotionPreviewChild"
+            },
+            "type": "array"
+          },
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 8",
+            "type": "string"
+          },
+          "fingerprint": {
+            "description": "Send this back with the move.",
+            "type": "string"
+          },
+          "held": {
+            "type": "number"
+          },
+          "moving": {
+            "type": "number"
+          },
+          "nextYear": {
+            "example": "2027-28",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PromotionPreviewRow"
+            },
+            "type": "array"
+          },
+          "staying": {
+            "description": "In a section nobody mapped.",
+            "type": "number"
+          },
+          "suspended": {
+            "description": "Suspended children: not enrolled, so not moved. They stay where they are.",
+            "type": "number"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/PromotionTarget"
+            },
+            "type": "array"
+          },
+          "year": {
+            "example": "2026-27",
+            "type": "string"
+          }
+        },
+        "required": [
+          "classId",
+          "className",
+          "year",
+          "nextYear",
+          "moving",
+          "held",
+          "staying",
+          "suspended",
+          "rows",
+          "targets",
+          "children",
+          "fingerprint"
+        ],
+        "type": "object"
+      },
+      "PromotionPreviewChild": {
+        "properties": {
+          "admissionNo": {
+            "type": "string"
+          },
+          "fromLabel": {
+            "example": "Grade 8 A",
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "outcome": {
+            "description": "stays: their section was not mapped.",
+            "enum": [
+              "moves",
+              "held",
+              "stays"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "fees_owing",
+              "detained",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "toLabel": {
+            "example": "Grade 9 A",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "admissionNo",
+          "fullName",
+          "fromLabel",
+          "toLabel",
+          "outcome",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "PromotionPreviewRow": {
+        "properties": {
+          "fromLabel": {
+            "example": "Grade 8 A",
+            "type": "string"
+          },
+          "fromSectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "held": {
+            "type": "number"
+          },
+          "moving": {
+            "type": "number"
+          },
+          "toLabel": {
+            "example": "Grade 9 A",
+            "type": "string"
+          },
+          "toSectionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromSectionId",
+          "fromLabel",
+          "toSectionId",
+          "toLabel",
+          "moving",
+          "held"
+        ],
+        "type": "object"
+      },
+      "PromotionResult": {
+        "properties": {
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 8",
+            "type": "string"
+          },
+          "held": {
+            "type": "number"
+          },
+          "moved": {
+            "type": "number"
+          },
+          "nextYear": {
+            "example": "2027-28",
+            "type": "string"
+          },
+          "staying": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "classId",
+          "className",
+          "nextYear",
+          "moved",
+          "held",
+          "staying"
+        ],
+        "type": "object"
+      },
+      "PromotionSection": {
+        "properties": {
+          "capacity": {
+            "description": "Seats; null when the school set no cap.",
+            "nullable": true,
+            "type": "number"
+          },
+          "children": {
+            "description": "Enrolled children sitting in it now.",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "example": "Grade 8 A",
+            "type": "string"
+          },
+          "name": {
+            "example": "A",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "label",
+          "children",
+          "capacity"
+        ],
+        "type": "object"
+      },
+      "PromotionTarget": {
+        "properties": {
+          "already": {
+            "description": "Enrolled children there already.",
+            "type": "number"
+          },
+          "arriving": {
+            "description": "How many this promotion would add.",
+            "type": "number"
+          },
+          "capacity": {
+            "nullable": true,
+            "type": "number"
+          },
+          "label": {
+            "example": "Grade 9 A",
+            "type": "string"
+          },
+          "over": {
+            "description": "More children than seats: the move is refused until this is settled.",
+            "type": "boolean"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId",
+          "label",
+          "already",
+          "arriving",
+          "capacity",
+          "over"
+        ],
+        "type": "object"
+      },
       "ProposalList": {
         "properties": {
           "items": {
@@ -35922,6 +36451,25 @@
           "comment",
           "scoredBy",
           "scoredAt"
+        ],
+        "type": "object"
+      },
+      "SectionMapping": {
+        "properties": {
+          "fromSectionId": {
+            "description": "A section of the class being promoted.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "toSectionId": {
+            "description": "A section of next year, on the same campus.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromSectionId",
+          "toSectionId"
         ],
         "type": "object"
       },
@@ -75314,6 +75862,238 @@
         "summary": "Stop a vendor selling at a school",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/v1/promotions": {
+      "get": {
+        "description": "Only the sections this person reaches. year is the one closing, as 2026-27.",
+        "operationId": "getPromotionBoard",
+        "parameters": [
+          {
+            "description": "The year closing. The current academic year (April to March, India) when left out.",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "pattern": "^\\d{4}-\\d{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionBoard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to student records."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "This year’s classes and sections, next year’s, and how many children have moved",
+        "tags": [
+          "promotions"
+        ]
+      },
+      "post": {
+        "operationId": "promoteClass",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionMoveBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a section is outside this person’s reach."
+          },
+          "404": {
+            "description": "No such class within reach."
+          },
+          "409": {
+            "description": "The children who would move are not the ones previewed. Nothing was moved."
+          },
+          "422": {
+            "description": "As the preview; also a target with too few seats, or nobody to move. Nothing was moved."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Move the class in one transaction, with the trail, or move nobody",
+        "tags": [
+          "promotions"
+        ]
+      }
+    },
+    "/v1/promotions/classes/{classId}/children": {
+      "get": {
+        "description": "Fee figures only for someone who may read fees; everyone else gets null.",
+        "operationId": "listPromotionChildren",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "A name or an admission number.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "One section of this class.",
+            "in": "query",
+            "name": "sectionId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the children who owe fees for this year.",
+            "in": "query",
+            "name": "owing",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "example": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionChildrenPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to student records."
+          },
+          "404": {
+            "description": "No such class within reach. Another school’s class is answered the same way."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The enrolled children of one class, a page at a time, with what each owes",
+        "tags": [
+          "promotions"
+        ]
+      }
+    },
+    "/v1/promotions/preview": {
+      "post": {
+        "description": "Writes nothing. The fingerprint it returns goes back with the move.",
+        "operationId": "previewPromotion",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionPlanBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionPreview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a section is outside this person’s reach."
+          },
+          "404": {
+            "description": "No such class within reach."
+          },
+          "422": {
+            "description": "A target that is not of next year, on another campus or retired; a child held back who is not in the class."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Who would move where, who stays and why, and whether the seats are there",
+        "tags": [
+          "promotions"
         ]
       }
     },

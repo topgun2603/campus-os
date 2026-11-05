@@ -213,7 +213,10 @@ export function SupportBand() {
  */
 function useNavGroups(): NavGroup[] {
   const modules = useModules();
-  return reachableNav(modules ? new Set(modules.modules.map((m) => m.key)) : null);
+  return reachableNav(
+    modules ? new Set(modules.modules.map((m) => m.key)) : null,
+    modules ? new Set(modules.modules.filter((m) => m.level !== 'R').map((m) => m.key)) : null,
+  );
 }
 
 /** How many things in these sections are waiting on a human. */

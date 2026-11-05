@@ -45,6 +45,11 @@ export interface NavItem {
    * `facilities`, and both must see the section in the rail.
    */
   readonly alsoModule?: string;
+  /**
+   * A section that is nothing but writes on its module: holding it read-only
+   * opens a page that can only refuse, so the rail does not offer it.
+   */
+  readonly writes?: true;
 }
 
 /**
@@ -118,6 +123,12 @@ export const NAV: readonly NavGroup[] = [
         canAwait: true,
       },
       { label: 'Students', to: '/students', module: 'student_records', icon: 'students', hue: 'blue' },
+      /*
+       * Beside the roster because it is the roster changing: moving a class is
+       * many moves of the kind a student's own record allows one at a time,
+       * under the same grant (S4-WEB-46).
+       */
+      { label: 'Promote a class', to: '/promote', module: 'student_records', icon: 'rollover', hue: 'green', writes: true },
       /*
        * Under People rather than under Money, although payroll is money
        * going out.
@@ -521,11 +532,17 @@ export const NAV: readonly NavGroup[] = [
  * answer is not the answer "nothing", and treating it as one would empty the
  * rail on the first request that failed.
  */
-export function reachableNav(modules: ReadonlySet<string> | null): NavGroup[] {
+export function reachableNav(
+  modules: ReadonlySet<string> | null,
+  writable: ReadonlySet<string> | null = modules,
+): NavGroup[] {
   return NAV.map((group) => ({
     ...group,
     items: group.items.filter(
-      (item) => !modules || modules.has(item.module) || (item.alsoModule !== undefined && modules.has(item.alsoModule)),
+      (item) =>
+        !modules ||
+        (item.writes ? writable?.has(item.module) === true : modules.has(item.module)) ||
+        (item.alsoModule !== undefined && modules.has(item.alsoModule)),
     ),
   })).filter((group) => group.items.length > 0);
 }

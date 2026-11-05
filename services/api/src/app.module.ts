@@ -20,6 +20,7 @@ import { AuthzModule } from './authz/authz.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { ChatModule, ChatRoutesModule } from './chat/chat.module';
 import { ClassesModule } from './classes/classes.module';
+import { PromotionsModule } from './promotions/promotions.module';
 import { ConsentModule } from './consent/consent.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { DashModule } from './dash/dash.module';
@@ -100,6 +101,8 @@ const SCHOOL_IMPORTS = (lmsMoved: boolean) => [
   ChatModule,
   ChatRoutesModule,
   ClassesModule,
+  // Moving a whole class into next year (S4-WEB-46).
+  PromotionsModule,
   // Consent evidence the school supplies, and the check processing asks of it (S4-API-06).
   ConsentModule,
   // The opt-in alumni register, campaigns, donations and 80G receipts (S4-API-10).
