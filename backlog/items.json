@@ -3201,6 +3201,15 @@
       "notes": "Found by S2-PAY-05 (2026-10-22). Handle Razorpay's transfer.processed and transfer.failed webhooks so a failed transfer to a school's linked account is noticed before settlement; detect a refund issued from Razorpay's dashboard that left its transfer standing (amount_reversed); make ImportResult.misdirected a daily alert like unreconciled settlements; and make a mandate debit write its pending row before charging, so a failure after chargeToken cannot lose the record of a real charge."
     },
     {
+      "id": "S1-INF-14",
+      "slice": 1,
+      "area": "INF",
+      "days": 0.5,
+      "title": "The known holes in our dependencies are closed: Next.js, pnpm and the transitive packages",
+      "deps": [],
+      "notes": "GitHub reported 110 vulnerabilities on main, 4 of them critical, three of those remote code execution in the Next.js the public sites run. Next moves to 16.4.5 and pnpm to 10, and the transitive packages are patched by overrides that stay within a major, because the ones pnpm audit --fix writes jump old packages to a new major. What is left and why is in the commit."
+    },
+    {
       "id": "S1-INF-13",
       "slice": 1,
       "area": "INF",

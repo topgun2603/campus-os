@@ -28,7 +28,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 99 items, 190.5 engineer-days
+Weeks 0-4 - 100 items, 191 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -127,6 +127,7 @@ Weeks 0-4 - 99 items, 190.5 engineer-days
 | `S1-API-29` | API | 1 | Security sweep of #116–#156: one person could make the payout account active, a donation reached another campus, receipts collided | S2-PAY-13, S3-API-16 |
 | `S1-INF-12` | INF | 0.5 | Every checkout has LF line endings: .gitattributes, and the files already committed with CRLF | - |
 | `S1-DAT-11` | DAT | 1 | The app role holds exactly what the migrations grant | S1-DAT-01 |
+| `S1-INF-14` | INF | 0.5 | The known holes in our dependencies are closed: Next.js, pnpm and the transitive packages | - |
 | `S1-INF-13` | INF | 0.5 | Apply infra/dev for the new repository and see one green image run on main **(parked: GitHub Actions starts no job on the SRI-REAL-TIME account until its billing hold is cleared, and the owner asked (2026-10-19) to keep cloud work for later.)** | S1-INF-11 |
 | `S1-DAT-13` | DAT | 1 | A fresh database migrates as an owner bound by RLS | - |
 | `S1-DAT-14` | DAT | 1 | Row-level security holds on every partition, not only the parent table | - |

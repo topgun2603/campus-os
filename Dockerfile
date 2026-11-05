@@ -64,8 +64,8 @@ RUN pnpm --filter @ai-school/migrate build \
 # with a real node_modules rather than the symlink farm pnpm normally uses -
 # which is exactly what is needed to copy a tree into another image. --prod
 # drops the dev dependencies, which here is the whole Nest CLI and TypeScript.
-RUN pnpm --filter @ai-school/api --prod deploy /out/api \
- && pnpm --filter @ai-school/migrate --prod deploy /out/migrate
+RUN pnpm --filter @ai-school/api --prod deploy --legacy /out/api \
+ && pnpm --filter @ai-school/migrate --prod deploy --legacy /out/migrate
 
 # The RDS certificate authority.
 #
