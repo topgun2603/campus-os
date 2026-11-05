@@ -219,3 +219,21 @@ test('the rail and its pill wear the chosen colour, and navy keeps its own look'
   const marker = css.slice(css.indexOf('.rail-item-marker {'));
   assert.match(marker.slice(0, marker.indexOf('}')), /var\(--rail-pill-mid\)/);
 });
+
+// S4-WEB-57: in Hindi, the tabs read Admissions, Staff & payroll and Certificates in English.
+test('every section and pillar has its Hindi name', async () => {
+  const { stringsFor } = await import('../dist-test/i18n/strings.js');
+  const { NAV } = await import('../dist-test/shell/nav.js');
+  const hi = stringsFor('hi').nav;
+  for (const group of NAV) {
+    assert.ok(hi.pillars[group.pillar], `no Hindi for the pillar ${group.pillar}`);
+    for (const item of group.items) assert.ok(hi.items[item.label], `no Hindi for ${item.label}`);
+  }
+});
+
+test('news banners wear the chosen colour; a maintenance warning stays amber', () => {
+  const src = readFileSync(new URL('../src/shell/AnnouncementBanner.tsx', import.meta.url), 'utf8');
+  assert.match(src, /info: \{ icon: 'support', tone: ACCENT_TONE \}/);
+  assert.match(src, /feature: \{ icon: 'sparkle', tone: ACCENT_TONE \}/);
+  assert.match(src, /maintenance: \{ icon: 'settings', tone: 'from-\[#F59E0B\]/);
+});

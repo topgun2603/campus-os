@@ -14,10 +14,16 @@ import type { LiveAnnouncement } from '../platform/announcements.source.js';
  */
 const DISMISSED = 'ais.dismissed-announcements';
 
+/*
+ * News wears the chosen colour (S4-WEB-57), darkened so white reads on it in both
+ * themes, where the accent itself is pale in dark. Maintenance stays amber: it is
+ * a warning, and a warning that changes colour with the school stops being one.
+ */
+const ACCENT_TONE = 'from-[color-mix(in_srgb,var(--ais-color-accent-indigo)_72%,black)] to-[color-mix(in_srgb,var(--ais-color-accent-indigo)_50%,black)]';
 const LOOK: Record<LiveAnnouncement['tone'], { icon: IconName; tone: string }> = {
-  info: { icon: 'support', tone: 'from-[#2563EB] to-[#1E40AF]' },
+  info: { icon: 'support', tone: ACCENT_TONE },
   maintenance: { icon: 'settings', tone: 'from-[#F59E0B] to-[#C2410C]' },
-  feature: { icon: 'sparkle', tone: 'from-[#8B5CF6] to-[#4F46E5]' },
+  feature: { icon: 'sparkle', tone: ACCENT_TONE },
 };
 
 function dismissed(): string[] {

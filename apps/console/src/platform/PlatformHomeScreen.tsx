@@ -324,7 +324,7 @@ function Home({
                 key={path + label}
                 type="button"
                 disabled={!onGo}
-                className="flex cursor-pointer flex-col items-start gap-2 rounded-2xl border border-border bg-[#F8FAFC] p-3 text-left text-body font-semibold text-foreground hover:border-[#93C5FD]"
+                className="flex cursor-pointer flex-col items-start gap-2 rounded-2xl border border-border bg-background p-3 text-left text-body font-semibold text-foreground hover:border-[#93C5FD]"
                 onClick={() => onGo?.(path)}
               >
                 <span

@@ -655,7 +655,7 @@ function Schools({ usage, t, locale }: { usage: ClaudeUsage; t: Strings; locale:
             const decided = s.accepted + s.rejected;
             const share = s.monthlyCapUsd ? Math.min(1, s.spentThisMonthUsd / s.monthlyCapUsd) : null;
             return (
-              <tr key={s.id} className="bg-[#F8FAFC]" data-school={s.id}>
+              <tr key={s.id} className="bg-background" data-school={s.id}>
                 <td className="rounded-l-2xl px-3 py-3">
                   <span className="flex flex-col">
                     <span className="font-semibold text-foreground">{s.name}</span>

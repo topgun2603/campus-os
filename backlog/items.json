@@ -6464,6 +6464,15 @@
       "notes": "The owner chose a colour and said it was not applying. The buttons and the avatar did change, but the Campus OS rail had its navy and its blue pill written into the stylesheet, so the biggest colour on the screen ignored every choice. The rail now reads the accent's tokens, and navy, the default, keeps the Campus OS values exactly."
     },
     {
+      "id": "S4-WEB-57",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "Four things seen on the new shell: pale cards in dark, English tabs in Hindi, a card wider than a phone, banners deaf to the colour",
+      "deps": [],
+      "notes": "Found looking at S4-WEB-55. Two hard-coded pale surfaces on the platform screens made labels vanish in dark; eighteen sections had no Hindi name, now a test; the invoices collection card pushed past a phone; news banners ignored the colour theme, while a maintenance warning stays amber on purpose."
+    },
+    {
       "id": "S4-TRA-11",
       "slice": 4,
       "area": "TRA",

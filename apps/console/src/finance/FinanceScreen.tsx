@@ -214,7 +214,7 @@ function Collection({
  */
 /** The ring beside its figures; the skeleton draws the same frame. */
 const DONUT = "flex flex-wrap items-center gap-[var(--ais-space-loose)]";
-const LEGEND = "m-0 flex min-w-0 flex-1 flex-col gap-1.5";
+const LEGEND = "m-0 flex min-w-0 flex-1 basis-[220px] flex-col gap-1.5";
 
 export function CollectionDonut({
   summary,
