@@ -4,7 +4,6 @@ import { signInMethods } from '../../src/auth/bff';
 import { safeNext } from '../../src/auth/session';
 import { AuthShell } from '../../src/auth/shell';
 import { SignInFlow } from '../../src/auth/sign-in';
-import { isDemo } from '../../src/careers-api';
 import { Button } from '../../src/ui/button';
 import { currentWho } from '../session';
 
@@ -27,7 +26,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           </Button>
         </div>
       ) : (
-        <SignInFlow next={next} methods={methods} demo={isDemo()} expired={params['reason'] === 'expired'} />
+        <SignInFlow next={next} methods={methods} expired={params['reason'] === 'expired'} />
       )}
     </AuthShell>
   );

@@ -1,21 +1,16 @@
 /**
- * The careers portal's data, as the site reads it (S4-PUB-29).
+ * The careers portal's data, as the site reads it (S4-PUB-29, S4-API-49).
  *
- * Shaped like the `/v1/careers/*` API that S4-API-49 will build: the job
- * board with its facets, a job by slug, a school by slug, and the signed-in
- * candidate's profile and applications. Until that API exists, setting
- * `CAREERS_DEMO=1` answers every read from the typed fixture in
- * ./fixtures, and the layout shows a "Demo data" badge. Without it, every read
- * goes to API_URL and the pages draw their honest error and empty states.
- * S4-API-49 deletes the fixture and the demo switch; nothing above this file
- * changes.
+ * Shaped like the `/v1/careers/*` API: the job board with its facets, a job
+ * by slug, a school by slug, and the signed-in candidate's profile and
+ * applications. Every read goes to API_URL and the pages draw their honest
+ * error and empty states.
  *
  * Every read goes from this site's own server to the API (the API has no
  * CORS, the browser never holds a token). A read never throws: it returns
  * one of the states a screen draws, so a page cannot forget the API being
  * down - the type makes it handle `error` the same way it handles `ok`.
  */
-import { fixtureJobs, fixtureSchools } from './fixtures/index.ts';
 
 // ------------------------------------------------------------------ types
 
@@ -147,9 +142,10 @@ export interface JobPage {
 export interface School extends SchoolRef {
   tagline: string;
   about: string[];
-  founded: number;
-  students: number;
-  staff: number;
+  founded: number | null;
+  /** As the school states it; null where it does not say. */
+  students: number | null;
+  staff: number | null;
   classes: string;
   address: string;
   facts: { label: string; value: string }[];
@@ -252,16 +248,11 @@ export interface ApiOptions {
   /** Seconds the server may reuse a public read. */
   revalidate?: number;
   timeoutMs?: number;
-  /** Answer from the fixture. Defaults to CAREERS_DEMO=1. */
-  demo?: boolean;
-  /** The clock, for the fixture's "posted 2 hours ago". */
+  /** The clock, for "posted 2 hours ago". Read by the page loaders. */
   now?: number;
 }
 
 export const apiBase = (): string => process.env['API_URL'] ?? 'http://127.0.0.1:3000';
-
-/** Whether this server answers from the demo fixture instead of the API. */
-export const isDemo = (opts: ApiOptions = {}): boolean => opts.demo ?? process.env['CAREERS_DEMO'] === '1';
 
 /** An HTTP status as the screen state it draws. */
 export function stateOf<T>(status: number): Loaded<T> | null {
@@ -391,45 +382,23 @@ export const activeFilterCount = (q: JobQuery): number =>
 
 // ------------------------------------------------------------------ reads
 
-export function listJobs(query: JobQuery, opts: ApiOptions = {}, limit = 20): Promise<Loaded<JobPage>> {
-  if (isDemo(opts)) return Promise.resolve({ kind: 'ok', data: searchFixture(query, opts.now ?? Date.now(), limit) });
-  return read<JobPage>(`/v1/careers/jobs?${apiJobParams(query, limit).toString()}`, opts);
-}
+export const listJobs = (query: JobQuery, opts: ApiOptions = {}, limit = 20) =>
+  read<JobPage>(`/v1/careers/jobs?${apiJobParams(query, limit).toString()}`, opts);
 
 export function getJob(slug: string, opts: ApiOptions = {}): Promise<Loaded<Job>> {
   if (!SLUG_RE.test(slug) || slug.length > 120) return Promise.resolve({ kind: 'notFound' });
-  if (isDemo(opts)) {
-    const job = fixtureJobs(opts.now ?? Date.now()).find((j) => j.slug === slug);
-    return Promise.resolve(job ? { kind: 'ok', data: job } : { kind: 'notFound' });
-  }
   return read<Job>(`/v1/careers/jobs/${encodeURIComponent(slug)}`, opts);
 }
 
 export function getSchool(slug: string, opts: ApiOptions = {}): Promise<Loaded<School>> {
   if (!SLUG_RE.test(slug) || slug.length > 120) return Promise.resolve({ kind: 'notFound' });
-  if (isDemo(opts)) {
-    const now = opts.now ?? Date.now();
-    const school = fixtureSchools().find((s) => s.slug === slug);
-    if (!school) return Promise.resolve({ kind: 'notFound' });
-    const jobs = newestFirst(fixtureJobs(now).filter((j) => j.school.slug === slug)).map(summaryOf);
-    return Promise.resolve({ kind: 'ok', data: { ...school, jobs } });
-  }
   return read<School>(`/v1/careers/schools/${encodeURIComponent(slug)}`, opts);
 }
 
-export function listSchools(opts: ApiOptions = {}): Promise<Loaded<{ items: (SchoolRef & { openJobs: number })[] }>> {
-  if (isDemo(opts)) {
-    const jobs = fixtureJobs(opts.now ?? Date.now());
-    const items = fixtureSchools().map((s) => ({ ...refOf(s), openJobs: jobs.filter((j) => j.school.slug === s.slug).length }));
-    return Promise.resolve({ kind: 'ok', data: { items } });
-  }
-  return read(`/v1/careers/schools`, opts);
-}
+export const listSchools = (opts: ApiOptions = {}) =>
+  read<{ items: (SchoolRef & { openJobs: number })[] }>('/v1/careers/schools', opts);
 
-export function getStats(opts: ApiOptions = {}): Promise<Loaded<CareersStats>> {
-  if (isDemo(opts)) return Promise.resolve({ kind: 'ok', data: statsOf(fixtureJobs(opts.now ?? Date.now()), opts.now ?? Date.now()) });
-  return read<CareersStats>('/v1/careers/stats', { revalidate: 300, ...opts });
-}
+export const getStats = (opts: ApiOptions = {}) => read<CareersStats>('/v1/careers/stats', { revalidate: 300, ...opts });
 
 // ---------------------------------------------------- the candidate's own
 
@@ -517,114 +486,6 @@ export function checkProfile(raw: unknown): ProfileInput | InputError {
 }
 
 export const isInputError = (v: unknown): v is InputError => typeof v === 'object' && v !== null && 'field' in v && Object.keys(v).length === 1;
-
-// ------------------------------------------------------ the fixture's search
-
-export const summaryOf = (j: Job): JobSummary => ({
-  id: j.id,
-  slug: j.slug,
-  title: j.title,
-  role: j.role,
-  family: j.family,
-  subject: j.subject,
-  level: j.level,
-  school: j.school,
-  type: j.type,
-  salary: j.salary,
-  experience: j.experience,
-  openings: j.openings,
-  postedAt: j.postedAt,
-  closesAt: j.closesAt,
-  perks: j.perks,
-  urgent: j.urgent,
-});
-
-const refOf = (s: SchoolRef): SchoolRef => ({ slug: s.slug, name: s.name, city: s.city, state: s.state, board: s.board, crest: s.crest });
-
-const newestFirst = <T extends { postedAt: string }>(list: T[]): T[] => [...list].sort((a, b) => b.postedAt.localeCompare(a.postedAt));
-
-/** Whether a job's experience range meets a band at all. */
-export function inBand(exp: { minYears: number; maxYears: number | null }, band: ExperienceBand): boolean {
-  const b = EXPERIENCE_BANDS[band];
-  const max = exp.maxYears ?? 99;
-  return exp.minYears < b.max && max >= b.min;
-}
-
-const fold = (s: string): string => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, ' ');
-
-function matchesText(j: Job, q: string): boolean {
-  if (!q) return true;
-  const hay = fold([j.title, j.subject ?? '', j.level ?? '', j.school.name, j.school.city, j.school.state, j.role, j.summary].join(' '));
-  return fold(q)
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((w) => hay.includes(w));
-}
-
-type FacetKey = 'role' | 'subject' | 'board' | 'city' | 'experience' | 'type';
-
-function matches(j: Job, q: JobQuery, skip?: FacetKey): boolean {
-  if (!matchesText(j, q.q)) return false;
-  if (skip !== 'role' && q.role && j.role !== q.role) return false;
-  if (skip !== 'subject' && q.subject && j.subject?.toLowerCase() !== q.subject.toLowerCase()) return false;
-  if (skip !== 'board' && q.board && j.school.board !== q.board) return false;
-  if (skip !== 'city' && q.city && j.school.city.toLowerCase() !== q.city.toLowerCase()) return false;
-  if (skip !== 'experience' && q.experience && !inBand(j.experience, q.experience)) return false;
-  if (skip !== 'type' && q.type && j.type !== q.type) return false;
-  if (q.minSalary && j.salary.maxMonthly < q.minSalary) return false;
-  return true;
-}
-
-function count(values: string[]): Facet[] {
-  const m = new Map<string, number>();
-  for (const v of values) m.set(v, (m.get(v) ?? 0) + 1);
-  return [...m.entries()].map(([value, n]) => ({ value, count: n })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
-}
-
-/**
- * The board, answered from the fixture the way the API will: filters
- * applied, newest or best-paid first, twenty a page behind an opaque cursor,
- * and each facet counted with every other filter applied but its own - so a
- * visitor sees how many PGT jobs there are in Pune before choosing Pune.
- */
-export function searchFixture(query: JobQuery, now: number, limit = 20): JobPage {
-  const all = fixtureJobs(now);
-  const hits = all.filter((j) => matches(j, query));
-  const sorted =
-    query.sort === 'salary'
-      ? [...hits].sort((a, b) => b.salary.maxMonthly - a.salary.maxMonthly || b.postedAt.localeCompare(a.postedAt))
-      : newestFirst(hits);
-  const offset = query.cursor && /^o[0-9]{1,4}$/.test(query.cursor) ? Number(query.cursor.slice(1)) : 0;
-  const page = sorted.slice(offset, offset + limit);
-  const facetOf = (key: FacetKey, value: (j: Job) => string[]) => count(all.filter((j) => matches(j, query, key)).flatMap(value));
-  const salaries = all.flatMap((j) => [j.salary.minMonthly, j.salary.maxMonthly]);
-  return {
-    items: page.map(summaryOf),
-    total: hits.length,
-    nextCursor: offset + limit < sorted.length ? `o${offset + limit}` : null,
-    facets: {
-      role: facetOf('role', (j) => [j.role]),
-      subject: facetOf('subject', (j) => (j.subject ? [j.subject] : [])),
-      board: facetOf('board', (j) => [j.school.board]),
-      city: facetOf('city', (j) => [j.school.city]),
-      experience: facetOf('experience', (j) =>
-        (Object.keys(EXPERIENCE_BANDS) as ExperienceBand[]).filter((b) => inBand(j.experience, b)),
-      ),
-      type: facetOf('type', (j) => [j.type]),
-      salary: { min: Math.min(...salaries), max: Math.max(...salaries) },
-    },
-  };
-}
-
-export function statsOf(jobs: JobSummary[], now: number): CareersStats {
-  const week = now - 7 * 24 * 3600 * 1000;
-  return {
-    openJobs: jobs.reduce((n, j) => n + j.openings, 0),
-    schools: new Set(jobs.map((j) => j.school.slug)).size,
-    cities: new Set(jobs.map((j) => j.school.city)).size,
-    newThisWeek: jobs.filter((j) => Date.parse(j.postedAt) >= week).length,
-  };
-}
 
 // ------------------------------------------------------------- formatting
 

@@ -103,3 +103,12 @@ Vendors (ADR-0022) and the careers network live in the platform's tenants. A sch
 - **Vendors sign themselves up** (S4-API-48) and pass KYC review before they sell. They are no longer created only by an operator.
 - **Careers is no longer last.** Candidates are teachers and school staff. Only schools holding the Careers product post jobs. Students and graduates are out of scope, which keeps minors' data out of the network.
 - The rejected alternative, keeping both in the console, was faster to build. It was rejected because a portal sold on its own needs a front door of its own.
+
+## Amendment (S4-API-49, owner 2026-11-05)
+
+Where the careers network's rows live, decided while building it:
+
+- **Candidates live in the open learning tenant, not the platform tenant.** The platform tenant holds our operators, and a stranger who signs up should not share a tenant with the people who run the platform. The open tenant already holds the LMS identity, so a teacher with an LMS account is one person on both, which is what META-90 asked for.
+- **A school never reads a candidate's profile.** An application copies what the candidate chose to send, and the school reads that copy. It keeps the copy after a withdrawal or a later profile edit. How long a school may keep it is not decided: a retention rule is still owed.
+- **A posting stays in the school's own tenant and campus,** and the public board reads across schools through one definer that returns only public columns of what is on the network now. Letting the product go takes a school's jobs off the board with no write to them.
+- Rejected: a copy of each posting in a platform-owned table. It would be simpler to query, and a second place for a closed job to go on showing.

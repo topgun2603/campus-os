@@ -77,7 +77,9 @@ export type RowKind =
   | 'period'
   | 'timetable_entry'
   | 'substitution'
-  | 'timetable_proposal';
+  | 'timetable_proposal'
+  | 'careers_posting'
+  | 'careers_application';
 
 /** One row a call acts on, and where in the request its id is. */
 export interface RowCheck {

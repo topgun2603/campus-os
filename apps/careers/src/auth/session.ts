@@ -87,15 +87,6 @@ export function clearedCookies(): CookieWrite[] {
   ];
 }
 
-/**
- * The refresh token a demo sign-in writes (CAREERS_DEMO=1 only). The prefix is
- * what marks it; the rest keys this browser's demo store. S4-API-49 removes it.
- */
-export const DEMO_PREFIX = 'demo.';
-
-export const isDemoSession = (refresh: string | undefined): boolean =>
-  typeof refresh === 'string' && /^demo\.[A-Za-z0-9_-]{16,64}$/.test(refresh);
-
 export function encodeWho(who: Who): string {
   return Buffer.from(JSON.stringify({ n: who.name.slice(0, 60), k: who.kind }), 'utf8').toString('base64url');
 }

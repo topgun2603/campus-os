@@ -286,6 +286,7 @@
     "group_benchmarking": "Group benchmarking: compare the campuses a grant reaches whole on attendance, fee collection and marks, as aggregates only",
     "marketplace_purchase": "Marketplace purchase: a school buying for itself from the marketplace. R reads the school's own orders; W also places, pays and cancels them (money)",
     "school_store": "School store: the catalogue a school offers its parents from platform-approved vendors, and their orders",
+    "careers": "Careers: the school's job postings on the careers network and the people who apply to them. R reads postings and applicants; W writes and publishes postings and moves applicants (applicants' personal data)",
     "group_finance": "Group finance: income, expenses, net and receivables ageing per campus and consolidated, by month, for the campuses a grant reaches (money)",
     "support": "Support: raise a ticket with the platform and follow the thread; R reads the school's own tickets, W raises and replies",
     "roles_audit": "Roles, permissions and the audit trail"
@@ -324,6 +325,7 @@
       "events": "W",
       "consent": "R",
       "alumni": "R",
+      "careers": "R",
       "staff_hr_payroll": "R"
     },
     "accounts": {
@@ -376,6 +378,7 @@
       "group_finance": "R",
       "marketplace_purchase": "W",
       "school_store": "W",
+      "careers": "W",
       "support": "W",
       "transport": "W",
       "roles_audit": "W",

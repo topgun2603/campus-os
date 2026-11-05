@@ -52,7 +52,7 @@ export function schoolJsonLd(school: School): Json {
     '@type': 'School',
     name: school.name,
     url: absolute(`/schools/${school.slug}`),
-    foundingDate: String(school.founded),
+    ...(school.founded === null ? {} : { foundingDate: String(school.founded) }),
     address: { '@type': 'PostalAddress', streetAddress: school.address, addressLocality: school.city, addressRegion: school.state, addressCountry: 'IN' },
   };
 }

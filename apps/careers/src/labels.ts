@@ -1,7 +1,7 @@
 /**
  * The words for the API's keys: roles, boards, job types, experience bands
  * and application statuses. English for now; the LMS's three-language
- * switch arrives with S4-API-49's real data.
+ * switch is not here yet.
  */
 import type { ApplicationStatus, Board, ExperienceBand, JobType, Role, RoleFamily } from './careers-api.ts';
 

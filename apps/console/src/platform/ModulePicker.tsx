@@ -75,6 +75,7 @@ const GROUPS: Group[] = [
     modules: [
       { key: 'alumni', icon: 'alumni' },
       { key: 'donations', icon: 'community' },
+      { key: 'careers', icon: 'community' },
       { key: 'support', icon: 'support' },
     ],
   },

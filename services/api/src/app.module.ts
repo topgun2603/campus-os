@@ -3,6 +3,7 @@ import type { DynamicModule } from '@nestjs/common';
 import { AcademicModule } from './academic/academic.module';
 import { AiModule, AiRoutesModule } from './ai/ai.module';
 import { AiAddonModule } from './ai-addon/ai-addon.module';
+import { CareersModule } from './careers/careers.module';
 import { CampusesModule } from './campuses/campuses';
 import { SupportModule } from './support/support.module';
 import { AdmissionsModule } from './admissions/admissions.module';
@@ -94,6 +95,8 @@ const SCHOOL_IMPORTS = (lmsMoved: boolean) => [
   EventsModule,
   // The paid Claude add-on: switched on by the platform, chosen by the school (S4-API-03).
   AiAddonModule,
+  // The careers network: the public board, candidates, and a school's postings (S4-API-49).
+  CareersModule,
   CampusesModule,
   SupportModule,
   AuditModule,

@@ -22,7 +22,7 @@ const nextConfig = {
   poweredByHeader: false,
   // next dev would otherwise write AGENTS.md and CLAUDE.md into the app; the repository has its own.
   agentRules: false,
-  // The dev overlay's badge sits where the demo badge does; errors still show.
+  // The dev overlay's badge is off; errors still show.
   devIndicators: false,
   async headers() {
     return [

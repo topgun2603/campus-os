@@ -67,6 +67,10 @@ const REFUSED_FOR: Record<RowKind, string> = {
   timetable_entry: 'Not permitted at this campus.',
   substitution: 'Not permitted at this campus.',
   timetable_proposal: 'Not permitted at this campus.',
+  // A posting and an application alike, so an id cannot be used to ask which
+  // of the two exists at another campus.
+  careers_posting: 'Not permitted at this campus.',
+  careers_application: 'Not permitted at this campus.',
 };
 
 const isRowList = (row: RowCheck | readonly RowCheck[]): row is readonly RowCheck[] =>

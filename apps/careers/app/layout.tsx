@@ -2,20 +2,18 @@ import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { Briefcase, FileText, UserRound } from 'lucide-react';
 import { tokens } from '@ai-school/tokens';
-import { isDemo } from '../src/careers-api';
 import { siteName, siteOrigin } from '../src/site';
 import { Button } from '../src/ui/button';
 import { QueryProvider } from '../src/data/query-provider';
 import { MotionProvider, OfflineBanner } from '../src/ui/motion';
-import { DemoBadge, Logo } from '../src/ui/parts';
+import { Logo } from '../src/ui/parts';
 import { SignOutButton } from '../src/auth/sign-in';
 import { currentWho } from './session';
 import './globals.css';
 
 /**
  * The careers shell: a dark header that sits on every page's opening band,
- * the offline banner, the footer, the demo badge when the fixture is in use,
- * and the one MotionConfig every animation runs under.
+ * the offline banner, the footer, and the one MotionConfig every animation runs under.
  */
 export function generateMetadata(): Metadata {
   const name = siteName();
@@ -44,7 +42,6 @@ const footerLink = 'transition-colors hover:text-white';
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const who = await currentWho();
   const name = siteName();
-  const demo = isDemo();
   return (
     <html lang="en-IN" data-theme="light">
       <head>
@@ -160,7 +157,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 </p>
               </div>
             </footer>
-            {demo ? <DemoBadge /> : null}
           </MotionProvider>
         </QueryProvider>
       </body>

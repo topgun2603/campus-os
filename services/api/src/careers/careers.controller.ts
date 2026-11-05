@@ -1,0 +1,447 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Patch,
+  Put,
+  Query,
+  Req,
+  Res,
+  UnauthorizedException,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  ApiAcceptedResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiConsumes,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProduces,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
+  ApiUnsupportedMediaTypeResponse,
+} from '@nestjs/swagger';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
+import { memoryStorage } from 'multer';
+import { ENQUIRY_LIMIT, ENQUIRY_WINDOW_MS } from '../admissions/enquiry-limit';
+import { OtpRequestedDto } from '../auth/auth.dto';
+import { Public } from '../auth/public.decorator';
+import type { DeviceInfo } from '../auth/auth.service';
+import { FirebaseVerifier } from '../auth/firebase';
+import { PermissionService } from '../authz/permission.service';
+import { RequirePermission } from '../authz/permission.decorator';
+import { currentContext } from '../database/tenant-context';
+import { OpenLearningGuard, RequireOpenCell } from '../open/open.guard';
+import { SignInMethodsDto } from '../creator/creator.dto';
+import { CareersCandidateService, RESUME_MAX_BYTES } from './careers-candidate.service';
+import { CareersNetworkService } from './careers-network.service';
+import { CareersSchoolService } from './careers-school.service';
+import {
+  ApplicantDto,
+  ApplicantListDto,
+  ApplicationDto,
+  ApplicationListDto,
+  ApplyDto,
+  CandidateDto,
+  CareersCodeDto,
+  CareersFirebaseSignInDto,
+  CareersSignInDto,
+  CareersSignInResultDto,
+  CareersStatsDto,
+  IdParams,
+  JobDto,
+  JobPageDto,
+  JobSearchQuery,
+  MoveApplicationDto,
+  PostingDto,
+  PostingListDto,
+  SavePostingDto,
+  SaveProfileDto,
+  SaveSchoolProfileDto,
+  SchoolDto,
+  SchoolListDto,
+  SchoolProfileDto,
+  SlugParams,
+} from './careers.dto';
+
+const device = (request: Request): DeviceInfo => ({
+  userAgent: request.header('user-agent') ?? undefined,
+  ip: request.ip ?? undefined,
+});
+
+function caller(): { tenantId: string; userId: string } {
+  const context = currentContext();
+  if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
+  return { tenantId: context.tenantId, userId: context.userId };
+}
+
+/** The board: open to anybody, and read by the portal's own server on every page. */
+@ApiTags('careers')
+@Controller({ path: 'careers', version: '1' })
+export class CareersBoardController {
+  constructor(private readonly network: CareersNetworkService) {}
+
+  @Get('jobs')
+  @Public()
+  @SkipThrottle()
+  @ApiOperation({
+    operationId: 'searchCareersJobs',
+    summary: 'The job board: search, filters and facets',
+    description: 'Only published, unexpired postings of schools holding the Careers product right now.',
+  })
+  @ApiOkResponse({ type: JobPageDto })
+  jobs(@Query() query: JobSearchQuery): Promise<JobPageDto> {
+    const { limit, ...filter } = query;
+    return this.network.search(filter, limit ?? 20);
+  }
+
+  @Get('jobs/:slug')
+  @Public()
+  @SkipThrottle()
+  @ApiOperation({ operationId: 'getCareersJob', summary: 'One open job' })
+  @ApiOkResponse({ type: JobDto })
+  @ApiNotFoundResponse({ description: 'No such job, or it is not on the board now.' })
+  job(@Param() params: SlugParams): Promise<JobDto> {
+    return this.network.job(params.slug);
+  }
+
+  @Get('schools')
+  @Public()
+  @SkipThrottle()
+  @ApiOperation({ operationId: 'listCareersSchools', summary: 'The schools on the network, with how many jobs each has open' })
+  @ApiOkResponse({ type: SchoolListDto })
+  schools(): Promise<SchoolListDto> {
+    return this.network.schools();
+  }
+
+  @Get('schools/:slug')
+  @Public()
+  @SkipThrottle()
+  @ApiOperation({ operationId: 'getCareersSchool', summary: 'A school on the network and its open jobs' })
+  @ApiOkResponse({ type: SchoolDto })
+  @ApiNotFoundResponse({ description: 'No such school on the network.' })
+  school(@Param() params: SlugParams): Promise<SchoolDto> {
+    return this.network.school(params.slug);
+  }
+
+  @Get('stats')
+  @Public()
+  @SkipThrottle()
+  @ApiOperation({ operationId: 'getCareersStats', summary: 'How big the board is, for the home page' })
+  @ApiOkResponse({ type: CareersStatsDto })
+  stats(): Promise<CareersStatsDto> {
+    return this.network.stats();
+  }
+}
+
+/**
+ * A candidate's way in. Rate limited by address at the enquiry form's limit, as
+ * every public route that writes is; the code is limited per number as well.
+ */
+@ApiTags('careers')
+@Controller({ path: 'careers/auth', version: '1' })
+@UseGuards(ThrottlerGuard)
+export class CareersAuthController {
+  constructor(
+    private readonly candidates: CareersCandidateService,
+    private readonly firebase: FirebaseVerifier,
+  ) {}
+
+  @Get('methods')
+  @Public()
+  @SkipThrottle()
+  @ApiOperation({ operationId: 'getCareersSignInMethods', summary: 'Which ways in this server offers' })
+  @ApiOkResponse({ type: SignInMethodsDto })
+  methods(): SignInMethodsDto {
+    const on = this.firebase.enabled();
+    return { phone: true, google: on, emailLink: on };
+  }
+
+  @Post('otp')
+  @Public()
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
+  @ApiOperation({
+    operationId: 'requestCareersCode',
+    summary: 'Send a sign-in code to a phone',
+    description: 'Accepted whether or not the number already has an account.',
+  })
+  @ApiAcceptedResponse({ type: OtpRequestedDto })
+  @ApiTooManyRequestsResponse({ description: 'Too many requests from this address or for this number.' })
+  requestCode(@Body() body: CareersCodeDto): Promise<OtpRequestedDto> {
+    return this.candidates.requestCode(body.phone);
+  }
+
+  @Post('signin')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
+  @ApiOperation({
+    operationId: 'signInToCareers',
+    summary: 'A phone code signs in, or makes the account the first time',
+    description: 'The same account as the LMS: a person with one already is signed in to it.',
+  })
+  @ApiOkResponse({ type: CareersSignInResultDto })
+  @ApiUnauthorizedResponse({ description: 'A wrong, expired or used code.' })
+  @ApiUnprocessableEntityResponse({ description: 'adultConfirmed is not true.' })
+  @ApiTooManyRequestsResponse({ description: 'Too many attempts from this address.' })
+  signIn(@Body() body: CareersSignInDto, @Req() request: Request): Promise<CareersSignInResultDto> {
+    return this.candidates.signIn(body, device(request));
+  }
+
+  @Post('signin/firebase')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
+  @ApiOperation({
+    operationId: 'signInToCareersWithFirebase',
+    summary: 'A Google account or an email link signs in, or makes the account the first time',
+    description: 'Refusals carry a reason: firebase_off (503), firebase_token (401), disabled (403).',
+  })
+  @ApiOkResponse({ type: CareersSignInResultDto })
+  @ApiUnauthorizedResponse({ description: 'A token that proves no verified email.' })
+  @ApiForbiddenResponse({ description: 'This account has been closed.' })
+  @ApiUnprocessableEntityResponse({ description: 'adultConfirmed is not true.' })
+  @ApiServiceUnavailableResponse({ description: 'Firebase is not set up on this server. Use a phone code.' })
+  signInWithFirebase(@Body() body: CareersFirebaseSignInDto, @Req() request: Request): Promise<CareersSignInResultDto> {
+    return this.candidates.signInWithFirebase(body, device(request));
+  }
+}
+
+/**
+ * A candidate's own profile and applications. A school's token is refused
+ * whatever its roles (OpenLearningGuard): the open tenant is the only way here.
+ */
+@ApiTags('careers')
+@ApiBearerAuth('tenant-jwt')
+@Controller({ path: 'careers', version: '1' })
+@UseGuards(OpenLearningGuard)
+export class CareersCandidateController {
+  constructor(private readonly candidates: CareersCandidateService) {}
+
+  @RequireOpenCell({ module: 'open_careers', level: 'R' })
+  @Get('me')
+  @ApiOperation({ operationId: 'getCareersMe', summary: 'This candidate’s profile' })
+  @ApiOkResponse({ type: CandidateDto })
+  me(): Promise<CandidateDto> {
+    return this.candidates.me(caller().userId);
+  }
+
+  @RequireOpenCell({ module: 'open_careers', level: 'W' })
+  @Put('me/profile')
+  @ApiOperation({ operationId: 'saveCareersProfile', summary: 'Save this candidate’s profile' })
+  @ApiOkResponse({ type: CandidateDto })
+  saveProfile(@Body() body: SaveProfileDto): Promise<CandidateDto> {
+    return this.candidates.saveProfile(caller().userId, body);
+  }
+
+  @RequireOpenCell({ module: 'open_careers', level: 'W' })
+  @Post('me/resume')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: RESUME_MAX_BYTES, files: 1, fields: 1 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ operationId: 'uploadCareersResume', summary: 'A resume, PDF or Word, up to 5 MB' })
+  @ApiOkResponse({ type: CandidateDto })
+  @ApiUnsupportedMediaTypeResponse({ description: 'The bytes are not a PDF or Word document.' })
+  @ApiUnprocessableEntityResponse({ description: 'No file, or a document with a macro or script in it.' })
+  uploadResume(@UploadedFile() file: Express.Multer.File | undefined): Promise<CandidateDto> {
+    return this.candidates.uploadResume(caller().userId, file);
+  }
+
+  @RequireOpenCell({ module: 'open_careers', level: 'R' })
+  @Get('me/applications')
+  @ApiOperation({ operationId: 'listCareersApplications', summary: 'This candidate’s applications, newest first' })
+  @ApiOkResponse({ type: ApplicationListDto })
+  applications(): Promise<ApplicationListDto> {
+    return this.candidates.applications(caller().userId);
+  }
+
+  @RequireOpenCell({ module: 'open_careers', level: 'W' })
+  @Post('jobs/:slug/applications')
+  @ApiOperation({
+    operationId: 'applyToCareersJob',
+    summary: 'Apply to an open job',
+    description: 'The same idempotencyKey twice is one application. What is sent is copied onto the application; the school reads that, and never the profile.',
+  })
+  @ApiCreatedResponse({ type: ApplicationDto })
+  @ApiNotFoundResponse({ description: 'That job is not open.' })
+  @ApiConflictResponse({ description: 'Already applied (applicationId names it), or the job closed under the form.' })
+  @ApiUnprocessableEntityResponse({ description: 'reason profile_incomplete: finish the profile first. Or an answer is missing or not one of its choices.' })
+  apply(@Param() params: SlugParams, @Body() body: ApplyDto): Promise<ApplicationDto> {
+    return this.candidates.apply(caller().userId, params.slug, body);
+  }
+
+  @RequireOpenCell({ module: 'open_careers', level: 'W' })
+  @Post('me/applications/:id/withdraw')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ operationId: 'withdrawCareersApplication', summary: 'Withdraw an application still in progress' })
+  @ApiOkResponse({ type: ApplicationDto })
+  @ApiNotFoundResponse({ description: 'No such application of this candidate’s.' })
+  @ApiConflictResponse({ description: 'Past the point of withdrawing.' })
+  withdraw(@Param() params: IdParams): Promise<ApplicationDto> {
+    return this.candidates.withdraw(caller().userId, params.id);
+  }
+}
+
+const POSTING_ROW = { kind: 'careers_posting', from: 'params', key: 'id' } as const;
+const APPLICATION_ROW = { kind: 'careers_application', from: 'params', key: 'id' } as const;
+
+/**
+ * A school's postings and applicants. The module is closed to a school that does
+ * not hold the Careers product, and each row is walked back to its campus.
+ */
+@ApiTags('careers')
+@ApiBearerAuth('tenant-jwt')
+@Controller({ path: 'careers', version: '1' })
+export class CareersSchoolController {
+  constructor(
+    private readonly school: CareersSchoolService,
+    private readonly permissions: PermissionService,
+  ) {}
+
+  @Get('postings')
+  @RequirePermission({ module: 'careers', level: 'R' })
+  @ApiOperation({ operationId: 'listCareersPostings', summary: 'This school’s postings, for the campuses the caller reaches' })
+  @ApiOkResponse({ type: PostingListDto })
+  listPostings(): Promise<PostingListDto> {
+    const { tenantId, userId } = caller();
+    return this.school.listPostings(tenantId, userId);
+  }
+
+  @Post('postings')
+  @RequirePermission({ module: 'careers', level: 'W', row: { kind: 'branch', from: 'body', key: 'branchId' } })
+  @ApiOperation({ operationId: 'draftCareersPosting', summary: 'Draft a posting at a campus' })
+  @ApiCreatedResponse({ type: PostingDto })
+  createPosting(@Body() body: SavePostingDto): Promise<PostingDto> {
+    const { tenantId, userId } = caller();
+    return this.school.createPosting(tenantId, userId, body);
+  }
+
+  @Get('postings/:id')
+  @RequirePermission({ module: 'careers', level: 'R', row: POSTING_ROW })
+  @ApiOperation({ operationId: 'getCareersPosting', summary: 'One posting of this school’s' })
+  @ApiOkResponse({ type: PostingDto })
+  getPosting(@Param() params: IdParams): Promise<PostingDto> {
+    return this.school.getPosting(params.id);
+  }
+
+  @Put('postings/:id')
+  @RequirePermission({ module: 'careers', level: 'W', row: POSTING_ROW })
+  @ApiOperation({ operationId: 'updateCareersPosting', summary: 'Change a posting that is not closed' })
+  @ApiOkResponse({ type: PostingDto })
+  @ApiConflictResponse({ description: 'It is closed, or the campus would change.' })
+  updatePosting(@Param() params: IdParams, @Body() body: SavePostingDto): Promise<PostingDto> {
+    return this.school.updatePosting(params.id, body);
+  }
+
+  @Post('postings/:id/publish')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'careers', level: 'W', row: POSTING_ROW })
+  @ApiOperation({
+    operationId: 'publishCareersPosting',
+    summary: 'Publish a draft, or reopen a closed posting',
+    description: 'It reaches the board while the school holds the Careers product.',
+  })
+  @ApiOkResponse({ type: PostingDto })
+  @ApiConflictResponse({ description: 'Its closing date has passed.' })
+  publishPosting(@Param() params: IdParams): Promise<PostingDto> {
+    return this.school.publishPosting(params.id);
+  }
+
+  @Post('postings/:id/close')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'careers', level: 'W', row: POSTING_ROW })
+  @ApiOperation({ operationId: 'closeCareersPosting', summary: 'Close a posting: it leaves the board and takes no more applications' })
+  @ApiOkResponse({ type: PostingDto })
+  closePosting(@Param() params: IdParams): Promise<PostingDto> {
+    return this.school.closePosting(params.id);
+  }
+
+  @Get('postings/:id/applications')
+  @RequirePermission({ module: 'careers', level: 'R', row: POSTING_ROW })
+  @ApiOperation({ operationId: 'listCareersApplicants', summary: 'Who applied to a posting' })
+  @ApiOkResponse({ type: ApplicantListDto })
+  listApplicants(@Param() params: IdParams): Promise<ApplicantListDto> {
+    return this.school.listApplicants(params.id);
+  }
+
+  @Get('applications/:id')
+  @RequirePermission({ module: 'careers', level: 'R', row: APPLICATION_ROW })
+  @ApiOperation({
+    operationId: 'getCareersApplicant',
+    summary: 'One applicant',
+    description: 'Opened by somebody who can act on it, a submitted application becomes viewed, and the candidate sees that.',
+  })
+  @ApiOkResponse({ type: ApplicantDto })
+  async getApplicant(@Param() params: IdParams): Promise<ApplicantDto> {
+    const { tenantId, userId } = caller();
+    const canWrite = await this.permissions.isAllowed({ tenantId, userId, module: 'careers', level: 'W' });
+    return this.school.getApplicant(params.id, { canWrite });
+  }
+
+  @Patch('applications/:id')
+  @RequirePermission({ module: 'careers', level: 'W', row: APPLICATION_ROW })
+  @ApiOperation({
+    operationId: 'moveCareersApplicant',
+    summary: 'Move an applicant: shortlisted, interview, offered, hired or not selected',
+    description: 'The note goes on the candidate’s timeline. Only the candidate withdraws.',
+  })
+  @ApiOkResponse({ type: ApplicantDto })
+  @ApiConflictResponse({ description: 'Hired or withdrawn: it does not move.' })
+  moveApplicant(@Param() params: IdParams, @Body() body: MoveApplicationDto): Promise<ApplicantDto> {
+    return this.school.moveApplicant(params.id, body);
+  }
+
+  @Get('applications/:id/resume')
+  @RequirePermission({ module: 'careers', level: 'R', row: APPLICATION_ROW })
+  @ApiProduces('application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+  @ApiOperation({ operationId: 'getCareersApplicantResume', summary: 'The resume that went with an application. Each download is recorded.' })
+  @ApiOkResponse({ description: 'The bytes.' })
+  @ApiNotFoundResponse({ description: 'No resume came with it, or no such application.' })
+  async resume(@Param() params: IdParams, @Res() response: Response): Promise<void> {
+    const { fileName, contentType, object } = await this.school.openResume(params.id);
+    response.setHeader('content-type', contentType);
+    response.setHeader('content-length', String(object.size));
+    response.setHeader('cache-control', 'private, no-store');
+    response.setHeader('x-content-type-options', 'nosniff');
+    response.setHeader('referrer-policy', 'no-referrer');
+    response.setHeader('content-security-policy', "default-src 'none'; sandbox");
+    response.setHeader(
+      'content-disposition',
+      `attachment; filename="${fileName.replace(/[^\x20-\x7e]|"/g, '_')}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+    );
+    object.body.on('error', () => response.destroy());
+    object.body.pipe(response);
+  }
+
+  @Get('school-profile')
+  @RequirePermission({ module: 'careers', level: 'R' })
+  @ApiOperation({ operationId: 'getCareersSchoolProfile', summary: 'What this school says about itself on the network' })
+  @ApiOkResponse({ type: SchoolProfileDto })
+  getProfile(): Promise<SchoolProfileDto> {
+    return this.school.getProfile(caller().tenantId);
+  }
+
+  @Put('school-profile')
+  @RequirePermission({ module: 'careers', level: 'W' })
+  @ApiOperation({ operationId: 'saveCareersSchoolProfile', summary: 'Change what this school says about itself. It is public.' })
+  @ApiOkResponse({ type: SchoolProfileDto })
+  saveProfile(@Body() body: SaveSchoolProfileDto): Promise<SchoolProfileDto> {
+    return this.school.saveProfile(caller().tenantId, body);
+  }
+}

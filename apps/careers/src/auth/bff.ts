@@ -13,19 +13,21 @@
  * fake API and no Next runtime. The errors are a closed set; the API's own
  * words are never passed through.
  *
- * S4-API-49 builds the endpoints named here (`/v1/careers/auth/*`).
+ * Only adults sign up (ADR-0020): every way in carries the candidate's own
+ * `adultConfirmed: true`, and anything else is refused here before the API is
+ * asked.
  */
-import { randomBytes } from 'node:crypto';
 import type { FetchLike } from '../careers-api.ts';
-import { apiBase, isDemo } from '../careers-api.ts';
+import { apiBase } from '../careers-api.ts';
 import { toE164 } from './phone.ts';
 import type { CookieWrite, TokenPair, Who } from './session.ts';
-import { DEMO_PREFIX, accessExpired, clearedCookies, firstName, isDemoSession, peekClaims, sessionCookies } from './session.ts';
+import { accessExpired, clearedCookies, firstName, peekClaims, sessionCookies } from './session.ts';
 
 export type AuthError =
   | 'phone' // not an Indian mobile number
   | 'code' // wrong, expired or used code
-  | 'fields' // something is missing or malformed
+  | 'fields' // something is missing or malformed, or the 18+ confirmation is not true
+  | 'profileIncomplete' // applying before a name is saved: finish the profile first
   | 'busy' // rate limited
   | 'expired' // the session is over; sign in again
   | 'forbidden' // signed in, but this account cannot do that
@@ -49,8 +51,6 @@ export interface BffContext {
   forwardedFor?: string | null;
   userAgent?: string | null;
   timeoutMs?: number;
-  /** Answer from the demo fixture. Defaults to CAREERS_DEMO=1. */
-  demo?: boolean;
 }
 
 export const fail = (status: number, error: AuthError, cookies: CookieWrite[] = [], extra: Record<string, unknown> = {}): BffResult => ({
@@ -109,14 +109,18 @@ export function refusal(response: Response | null, cookies: CookieWrite[] = []):
   }
 }
 
+/** The `reason` an API refusal carries, if its body has one. */
+export async function reasonOf(response: Response): Promise<unknown> {
+  try {
+    return ((await response.clone().json()) as { reason?: unknown }).reason;
+  } catch {
+    return undefined; // No body: the status says enough.
+  }
+}
+
 async function refusalWithReason(response: Response | null): Promise<BffResult> {
   if (!response) return fail(502, 'unreachable');
-  let reason: unknown;
-  try {
-    reason = ((await response.clone().json()) as { reason?: unknown }).reason;
-  } catch {
-    // No body: the status says enough.
-  }
+  const reason = await reasonOf(response);
   if (reason === 'firebase_off') return fail(503, 'firebaseOff');
   if (reason === 'firebase_token') return fail(401, 'proof');
   if (reason === 'disabled') return fail(403, 'disabled');
@@ -158,7 +162,6 @@ export async function requestCode(input: unknown, ctx: BffContext): Promise<BffR
   const raw = (input ?? {}) as Record<string, unknown>;
   const phone = typeof raw['phone'] === 'string' ? toE164(raw['phone']) : null;
   if (!phone) return fail(422, 'phone');
-  if (isDemo(ctx)) return { status: 200, body: { sent: true, phone, expiresInSeconds: 300, resendInSeconds: RESEND_AFTER_SECONDS, demo: true }, cookies: [] };
   const response = await call(ctx, 'POST', AUTH_PATHS.code, { phone });
   if (!response || !response.ok) return refusal(response);
   let expiresInSeconds = 300;
@@ -178,8 +181,8 @@ export async function signIn(input: unknown, ctx: BffContext): Promise<BffResult
   if (!phone) return fail(422, 'phone');
   const otp = code(raw['code']);
   if (!otp) return fail(422, 'code');
-  if (isDemo(ctx)) return demoSignIn();
-  const response = await call(ctx, 'POST', AUTH_PATHS.signIn, { phone, code: otp });
+  if (raw['adultConfirmed'] !== true) return fail(422, 'fields', [], { field: 'adultConfirmed' });
+  const response = await call(ctx, 'POST', AUTH_PATHS.signIn, { phone, code: otp, adultConfirmed: true });
   if (!response || !response.ok) return refusal(response);
   const tokens = await tokensFrom(response);
   return tokens ? signedIn(tokens) : fail(502, 'server');
@@ -190,27 +193,11 @@ export async function signInWithFirebase(input: unknown, ctx: BffContext): Promi
   const raw = (input ?? {}) as Record<string, unknown>;
   const token = idToken(raw['idToken']);
   if (!token) return fail(401, 'proof');
-  if (isDemo(ctx)) return demoSignIn();
-  const response = await call(ctx, 'POST', AUTH_PATHS.firebase, { idToken: token });
+  if (raw['adultConfirmed'] !== true) return fail(422, 'fields', [], { field: 'adultConfirmed' });
+  const response = await call(ctx, 'POST', AUTH_PATHS.firebase, { idToken: token, adultConfirmed: true });
   if (!response || !response.ok) return refusalWithReason(response);
   const tokens = await tokensFrom(response);
   return tokens ? signedIn(tokens) : fail(502, 'server');
-}
-
-/**
- * The demo candidate's session (CAREERS_DEMO=1 only): a refresh cookie that
- * keys this browser's demo store, so the profile, apply and applications
- * screens can be seen before S4-API-49. Refused outright otherwise.
- */
-export function demoSignIn(ctx: BffContext = {}): BffResult {
-  if (!isDemo(ctx)) return fail(404, 'notFound');
-  const refresh = `${DEMO_PREFIX}${randomBytes(18).toString('base64url')}`;
-  const access = `demo.${Buffer.from(JSON.stringify({ name: 'Ananya Krishnan' })).toString('base64url')}.demo`;
-  return {
-    status: 200,
-    body: { signedIn: true, name: 'Ananya', demo: true },
-    cookies: sessionCookies({ accessToken: access, refreshToken: refresh, expiresIn: 60 * 60 * 24 * 30 }, { name: 'Ananya', kind: 'candidate' }),
-  };
 }
 
 export interface SignInMethods {
@@ -220,7 +207,6 @@ export interface SignInMethods {
 
 /** Which ways in the API offers. Unknown: draw them all, and a press says what went wrong. */
 export async function signInMethods(ctx: BffContext): Promise<SignInMethods> {
-  if (isDemo(ctx)) return { google: true, emailLink: true };
   const response = await call(ctx, 'GET', AUTH_PATHS.methods);
   if (!response || !response.ok) return { google: true, emailLink: true };
   try {
@@ -250,7 +236,7 @@ export async function withSession(
   ctx: BffContext,
   run: (accessToken: string) => Promise<Response | null>,
 ): Promise<{ response: Response | null; cookies: CookieWrite[] } | BffResult> {
-  if (!session.refresh || isDemoSession(session.refresh)) return fail(401, 'expired', clearedCookies());
+  if (!session.refresh) return fail(401, 'expired', clearedCookies());
   const who: Who = session.who ?? { name: '', kind: 'candidate' };
   const writes: CookieWrite[] = [];
   let access = session.access;
@@ -288,7 +274,7 @@ export const isResult = (v: unknown): v is BffResult => typeof v === 'object' &&
 
 /** Signing out: the API revokes the session, and the cookies go whatever it says. */
 export async function signOut(session: SessionCookies, ctx: BffContext): Promise<BffResult> {
-  if (session.refresh && !isDemoSession(session.refresh)) {
+  if (session.refresh) {
     await withSession(session, ctx, (token) => call(ctx, 'POST', AUTH_PATHS.logout, undefined, token));
   }
   return { status: 200, body: { signedOut: true }, cookies: clearedCookies() };

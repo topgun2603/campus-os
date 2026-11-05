@@ -14,9 +14,6 @@ import type { SchoolModule } from './school-modules';
  * something new. The same lists are written once more in SQL, as
  * app_product_modules (0235), because the gate is in the database; the test
  * asserts the two are equal.
- *
- * Careers holds no module yet: its network (S4-PLT-04) is built last
- * (META-79), and a product with nothing in it opens nothing.
  */
 export const PRODUCTS = {
   school_erp: {
@@ -48,7 +45,7 @@ export const PRODUCTS = {
   lms: { name: 'LMS', modules: ['smart_lms', 'learning_progress', 'course_purchases'] },
   transport: { name: 'Transport', modules: ['transport', 'transport_requests'] },
   marketplace: { name: 'Marketplace', modules: ['school_store', 'marketplace_purchase'] },
-  careers: { name: 'Careers', modules: [] },
+  careers: { name: 'Careers', modules: ['careers'] },
 } as const satisfies Record<string, { name: string; modules: readonly SchoolModule[] }>;
 
 export type ProductKey = keyof typeof PRODUCTS;

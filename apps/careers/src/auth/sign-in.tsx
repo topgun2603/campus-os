@@ -8,20 +8,23 @@
  *
  * Every state is drawn: the Google window closed or blocked, the link sent,
  * the code sent and resent, a wrong code, no network, the API down, and
- * Google or email switched off on the server. With CAREERS_DEMO=1 a demo
- * candidate is one press away.
+ * Google or email switched off on the server.
+ *
+ * Only adults sign up (ADR-0020): one box, "I am 18 or older.", must be ticked
+ * before any way in goes ahead, and the answer travels with the proof.
  */
-import { ArrowLeft, ArrowRight, Mail, MailCheck, Smartphone, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Mail, MailCheck, Smartphone } from 'lucide-react';
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
+import { Checkbox } from '../ui/checkbox.tsx';
 import { Input } from '../ui/input.tsx';
 import { Appear, Shake, Spinner, StepSwap, useOnline } from '../ui/motion.tsx';
 import { OtpInput } from '../ui/otp-input.tsx';
 import type { ClientError } from './client.ts';
 import { postJson } from './client.ts';
 import type { FirebaseFailure, Proof } from './firebase.ts';
-import { completeEmailLink, continueUrlFor, looksLikeEmail, proveWithGoogle, sendEmailLink, warmFirebase } from './firebase.ts';
+import { completeEmailLink, continueUrlFor, looksLikeEmail, pendingAdult, proveWithGoogle, sendEmailLink, warmFirebase } from './firebase.ts';
 import { displayPhone, phoneDigits, toE164 } from './phone.ts';
 
 export interface Methods {
@@ -45,6 +48,8 @@ export function errorText(error: ClientError | FirebaseFailure): string {
   switch (error) {
     case 'offline':
       return 'You are offline. Check your connection and try again.';
+    case 'fields':
+      return 'Something in that was not accepted. Tick the 18+ box, check what you typed and try again.';
     case 'phone':
       return 'Enter a 10-digit Indian mobile number.';
     case 'code':
@@ -73,6 +78,36 @@ export function errorText(error: ClientError | FirebaseFailure): string {
     default:
       return 'Something went wrong on our side. Try again in a moment.';
   }
+}
+
+/** The one 18+ confirmation, with its words fixed: only adults sign up. */
+export const ADULT_LABEL = 'I am 18 or older.';
+const ADULT_ERROR = 'Only adults can sign up. Tick the box to confirm you are 18 or older.';
+
+function AdultBox({ id, checked, onChange, invalid }: { id: string; checked: boolean; onChange: (v: boolean) => void; invalid: boolean }) {
+  const errorId = `${id}-error`;
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <Checkbox
+          id={id}
+          name="adultConfirmed"
+          checked={checked}
+          onCheckedChange={(v) => onChange(v === true)}
+          required
+          aria-required="true"
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? errorId : undefined}
+        />
+        <label htmlFor={id} className="cursor-pointer text-[15px] font-semibold">
+          {ADULT_LABEL}
+        </label>
+      </div>
+      <Appear show={invalid} id={errorId}>
+        <p className="mt-2 text-[13px] font-medium text-destructive">{ADULT_ERROR}</p>
+      </Appear>
+    </div>
+  );
 }
 
 function Problem({ text, id }: { text: string | null; id?: string }) {
@@ -109,7 +144,7 @@ async function finish(path: string, body: unknown, next: string): Promise<string
   return errorText(outcome.error);
 }
 
-export function SignInFlow({ next, methods, demo, expired = false }: { next: string; methods: Methods; demo: boolean; expired?: boolean }) {
+export function SignInFlow({ next, methods, expired = false }: { next: string; methods: Methods; expired?: boolean }) {
   const [step, setStep] = useState<Step>({ kind: 'choose' });
   const [problem, setProblem] = useState<string | null>(expired ? 'Your session ended. Sign in again to carry on.' : null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -117,30 +152,37 @@ export function SignInFlow({ next, methods, demo, expired = false }: { next: str
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [shake, setShake] = useState(0);
+  const [adult, setAdult] = useState(false);
+  const [adultMissing, setAdultMissing] = useState(false);
   const online = useOnline();
+  const adultId = useId();
   const phoneId = useId();
   const emailId = useId();
   const anyWay = methods.google || methods.emailLink;
 
   useEffect(() => {
-    if (anyWay && !demo) warmFirebase();
-  }, [anyWay, demo]);
+    if (anyWay) warmFirebase();
+  }, [anyWay]);
+
+  /** Whether the 18+ box is ticked; if not, say so and put the focus on it. */
+  const confirmed = (): boolean => {
+    if (adult) return true;
+    setAdultMissing(true);
+    document.getElementById(adultId)?.focus();
+    return false;
+  };
 
   const google = async () => {
     setProblem(null);
+    if (!confirmed()) return;
     setBusy('google');
-    if (demo) {
-      setProblem(await finish('/api/auth/demo', {}, next));
-      setBusy(null);
-      return;
-    }
     const proof = await proveWithGoogle();
     if (!proof.ok) {
       setProblem(errorText(proof.reason));
       setBusy(null);
       return;
     }
-    setProblem(await finish('/api/auth/firebase', { idToken: proof.proof.idToken }, next));
+    setProblem(await finish('/api/auth/firebase', { idToken: proof.proof.idToken, adultConfirmed: true }, next));
     setBusy(null);
   };
 
@@ -151,13 +193,9 @@ export function SignInFlow({ next, methods, demo, expired = false }: { next: str
       setProblem(errorText('invalidEmail'));
       return;
     }
+    if (!confirmed()) return;
     setBusy('email');
-    if (demo) {
-      setStep({ kind: 'sent', email: email.trim() });
-      setBusy(null);
-      return;
-    }
-    const sent = await sendEmailLink(email, continueUrlFor(window.location.origin, next));
+    const sent = await sendEmailLink(email, continueUrlFor(window.location.origin, next), true);
     setBusy(null);
     if (!sent.ok) setProblem(errorText(sent.reason));
     else setStep({ kind: 'sent', email: email.trim() });
@@ -166,6 +204,7 @@ export function SignInFlow({ next, methods, demo, expired = false }: { next: str
   const sendCode = async (e?: FormEvent) => {
     e?.preventDefault();
     setProblem(null);
+    if (!confirmed()) return;
     const phone = toE164(digits);
     if (!phone) {
       setProblem(errorText('phone'));
@@ -187,7 +226,7 @@ export function SignInFlow({ next, methods, demo, expired = false }: { next: str
     if (step.kind !== 'code') return;
     setProblem(null);
     setBusy('verify');
-    const text = await finish('/api/auth/sign-in', { phone: step.phone, code: value }, next);
+    const text = await finish('/api/auth/sign-in', { phone: step.phone, code: value, adultConfirmed: adult }, next);
     setBusy(null);
     if (text) {
       setProblem(text);
@@ -214,18 +253,17 @@ export function SignInFlow({ next, methods, demo, expired = false }: { next: str
               }
               body="One profile for every school on the network. New here? Signing in creates it – no forms to fill first."
             />
-            {demo ? (
-              <div className="mb-6 rounded-card border border-primary/20 bg-accent p-4">
-                <p className="flex items-center gap-2 text-sm font-bold text-accent-foreground">
-                  <Sparkles className="size-4" aria-hidden="true" /> Demo mode
-                </p>
-                <p className="mt-1 text-sm text-accent-foreground/85">Any way in signs you in as Ananya, a sample PGT Physics candidate with four applications.</p>
-                <Button type="button" variant="default" className="mt-3 w-full" disabled={busy !== null} onClick={() => void google()} data-demo-sign-in="">
-                  {busy === 'google' ? <Spinner className="size-4" /> : null}
-                  Continue as the demo candidate <ArrowRight aria-hidden="true" />
-                </Button>
-              </div>
-            ) : null}
+            <div className="mb-6 rounded-card border bg-card p-4">
+              <AdultBox
+                id={adultId}
+                checked={adult}
+                onChange={(v) => {
+                  setAdult(v);
+                  if (v) setAdultMissing(false);
+                }}
+                invalid={adultMissing && !adult}
+              />
+            </div>
             {anyWay ? (
               <div className="space-y-3">
                 {methods.google ? (
@@ -235,7 +273,7 @@ export function SignInFlow({ next, methods, demo, expired = false }: { next: str
                   </Button>
                 ) : null}
                 {methods.emailLink ? (
-                  <Button type="button" variant="outline" className={way} disabled={busy !== null || !online} onClick={() => setStep({ kind: 'email' })}>
+                  <Button type="button" variant="outline" className={way} disabled={busy !== null || !online} onClick={() => confirmed() && setStep({ kind: 'email' })}>
                     <Mail className="size-5 text-primary" aria-hidden="true" /> Email me a sign-in link
                   </Button>
                 ) : null}
@@ -296,11 +334,6 @@ export function SignInFlow({ next, methods, demo, expired = false }: { next: str
               <MailCheck className="size-8" aria-hidden="true" />
             </span>
             <Heading title="Check your inbox" body={<>We sent a sign-in link to <strong className="text-foreground">{step.email}</strong>. It works once, for the next hour.</>} />
-            {demo ? (
-              <Button type="button" className="w-full" onClick={() => void google()}>
-                Demo: open the link <ArrowRight aria-hidden="true" />
-              </Button>
-            ) : null}
             <Button type="button" variant="ghost" className="mt-2 w-full" onClick={() => setStep({ kind: 'email' })}>
               Use a different address
             </Button>
@@ -309,7 +342,7 @@ export function SignInFlow({ next, methods, demo, expired = false }: { next: str
         ) : step.kind === 'code' ? (
           <div>
             <BackLink onClick={() => setStep({ kind: 'choose' })} />
-            <Heading title="Enter the code" body={<>We sent six digits to <strong className="text-foreground">{displayPhone(step.phone)}</strong>.{demo ? ' Demo: any six digits work.' : ''}</>} />
+            <Heading title="Enter the code" body={<>We sent six digits to <strong className="text-foreground">{displayPhone(step.phone)}</strong>.</>} />
             <Shake nonce={shake}>
               <OtpInput id="code" label="Six-digit code" value={code} onChange={setCode} onComplete={(v) => void verify(v)} disabled={busy !== null} autoFocus />
             </Shake>
@@ -360,8 +393,12 @@ function Resend({ at, onResend }: { at: number; onResend: () => void }) {
 export function EmailLanding({ next }: { next: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [needEmail, setNeedEmail] = useState(false);
+  const [needAdult, setNeedAdult] = useState(false);
+  const [adult, setAdult] = useState(false);
+  const [adultMissing, setAdultMissing] = useState(false);
   const [email, setEmail] = useState('');
-  const run = async (address?: string) => {
+  const adultId = useId();
+  const run = async (address?: string, confirmedAdult = adult) => {
     setProblem(null);
     const outcome: { ok: true; proof: Proof } | { ok: false; reason: FirebaseFailure } = await completeEmailLink(window.location.href, address);
     if (!outcome.ok) {
@@ -369,17 +406,42 @@ export function EmailLanding({ next }: { next: string }) {
       else setProblem(errorText(outcome.reason));
       return;
     }
-    setProblem(await finish('/api/auth/firebase', { idToken: outcome.proof.idToken }, next));
+    setProblem(await finish('/api/auth/firebase', { idToken: outcome.proof.idToken, adultConfirmed: confirmedAdult }, next));
   };
   useEffect(() => {
-    void run();
+    // The box was ticked where the link was asked for; a link opened on another device asks again.
+    if (pendingAdult()) {
+      setAdult(true);
+      void run(undefined, true);
+    } else setNeedAdult(true);
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const title = needAdult ? 'One thing before you go in' : needEmail ? 'Confirm your email' : 'Signing you in…';
+  const body = needAdult ? 'Only adults sign up. Confirm it, and we will check your link.' : needEmail ? 'You opened the link on another device. Type the address it was sent to.' : 'One moment while we check your link.';
   return (
     <div>
-      <Heading title={needEmail ? 'Confirm your email' : 'Signing you in…'} body={needEmail ? 'You opened the link on another device. Type the address it was sent to.' : 'One moment while we check your link.'} />
-      {needEmail ? (
+      <Heading title={title} body={body} />
+      {needAdult ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!adult) {
+              setAdultMissing(true);
+              document.getElementById(adultId)?.focus();
+              return;
+            }
+            setNeedAdult(false);
+            void run(undefined, true);
+          }}
+          noValidate
+        >
+          <AdultBox id={adultId} checked={adult} onChange={(v) => { setAdult(v); if (v) setAdultMissing(false); }} invalid={adultMissing && !adult} />
+          <Button type="submit" variant="cta" size="lg" className="mt-4 w-full">
+            Continue
+          </Button>
+        </form>
+      ) : needEmail ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();

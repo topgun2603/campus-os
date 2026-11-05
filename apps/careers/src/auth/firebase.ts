@@ -133,11 +133,13 @@ export const PENDING_KEY = 'careers.emailLink';
 export interface PendingLink {
   email: string;
   at: number;
+  /** The 18+ box was ticked in this browser when the link was asked for. */
+  adult?: true;
 }
 
-export function rememberPending(email: string, store: Pick<Storage, 'setItem'> | null = safeStorage()): void {
+export function rememberPending(email: string, adult = false, store: Pick<Storage, 'setItem'> | null = safeStorage()): void {
   try {
-    store?.setItem(PENDING_KEY, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now() } satisfies PendingLink));
+    store?.setItem(PENDING_KEY, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now(), ...(adult ? { adult: true } : {}) } satisfies PendingLink));
   } catch {
     // A private window: the landing page asks for the address instead.
   }
@@ -151,6 +153,16 @@ export function pendingEmail(store: Pick<Storage, 'getItem'> | null = safeStorag
     return typeof data.email === 'string' && looksLikeEmail(data.email) ? data.email : null;
   } catch {
     return null;
+  }
+}
+
+/** Whether this browser already took the 18+ confirmation when it asked for the link. */
+export function pendingAdult(store: Pick<Storage, 'getItem'> | null = safeStorage()): boolean {
+  try {
+    const raw = store?.getItem(PENDING_KEY);
+    return raw ? (JSON.parse(raw) as Partial<PendingLink>).adult === true : false;
+  } catch {
+    return false;
   }
 }
 
@@ -174,13 +186,13 @@ function safeStorage(): Storage | null {
  * The sign-in link Firebase emails. `continueUrl` is where it brings the
  * visitor back: this site's /sign-in/email, carrying what they came for.
  */
-export async function sendEmailLink(email: string, continueUrl: string): Promise<{ ok: true } | { ok: false; reason: FirebaseFailure }> {
+export async function sendEmailLink(email: string, continueUrl: string, adult = false): Promise<{ ok: true } | { ok: false; reason: FirebaseFailure }> {
   if (!looksLikeEmail(email)) return { ok: false, reason: 'invalidEmail' };
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, reason: 'offline' };
   try {
     const { auth, authMod } = await firebase();
     await authMod.sendSignInLinkToEmail(auth, email.trim(), { url: continueUrl, handleCodeInApp: true });
-    rememberPending(email);
+    rememberPending(email, adult);
     return { ok: true };
   } catch (e) {
     return { ok: false, reason: failureOf(codeOf(e), 'send') };

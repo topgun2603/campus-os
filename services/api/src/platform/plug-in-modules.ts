@@ -165,7 +165,7 @@ export const PLUG_IN_MODULES: readonly PlugInModule[] = [
       { module: 'accounts', when: 'fees_collected_through_us', why: 'Orders are paid and settled through Accounts.' },
     ],
   }),
-  define({ key: 'careers', name: 'Careers', product: 'careers', core: true, permissionKeys: [], plannedKeys: ['careers'] }),
+  define({ key: 'careers', name: 'Careers', product: 'careers', core: true, permissionKeys: ['careers'] }),
 ];
 
 export const isPlugInModuleKey = (key: string): key is PlugInModuleKey =>

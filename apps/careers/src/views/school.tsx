@@ -4,11 +4,27 @@
  */
 import { ArrowLeft, Building2, CalendarClock, MapPin, Users } from 'lucide-react';
 import { BOARD_LABEL } from '../labels.ts';
+import type { School } from '../careers-api.ts';
 import type { SchoolData } from '../load.ts';
 import { jsonLdText, schoolJsonLd } from '../seo.ts';
 import { FadeIn, Reveal, StaggerGrid, StaggerItem } from '../ui/motion.tsx';
 import { Band, Crest, JobCard, PageWrap, StateView, stateForReason } from '../ui/parts.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
+
+type Tile = [typeof Users, string, string];
+
+/** Literal class names, so Tailwind sees them: the strip is as wide as the facts the school states. */
+const TILE_COLUMNS: Record<number, string> = { 1: 'lg:grid-cols-1', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4' };
+
+/** The headline facts a school states. One it left out gets no tile: no "null", no "0". */
+function tilesOf(s: School): Tile[] {
+  const tiles: Tile[] = [];
+  if (s.students !== null) tiles.push([Users, 'Students', s.students.toLocaleString('en-IN')]);
+  if (s.staff !== null) tiles.push([Building2, 'Staff', s.staff.toLocaleString('en-IN')]);
+  if (s.founded !== null) tiles.push([CalendarClock, 'Founded', String(s.founded)]);
+  if (s.classes.trim()) tiles.push([MapPin, 'Classes', s.classes]);
+  return tiles;
+}
 
 export function SchoolView({ data }: { data: SchoolData }) {
   const { school: loaded, now } = data;
@@ -29,6 +45,7 @@ export function SchoolView({ data }: { data: SchoolData }) {
     );
   }
   const s = loaded.data;
+  const tiles = tilesOf(s);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(schoolJsonLd(s)) }} />
@@ -55,26 +72,20 @@ export function SchoolView({ data }: { data: SchoolData }) {
         </PageWrap>
       </section>
 
-      <PageWrap className="-mt-8 sm:-mt-10">
-        <dl className="relative grid grid-cols-2 gap-px overflow-hidden rounded-card border bg-border shadow-card lg:grid-cols-4">
-          {[
-            [Users, 'Students', s.students.toLocaleString('en-IN')],
-            [Building2, 'Staff', String(s.staff)],
-            [CalendarClock, 'Founded', String(s.founded)],
-            [MapPin, 'Classes', s.classes],
-          ].map(([Icon, k, v]) => {
-            const I = Icon as typeof Users;
-            return (
-              <div key={k as string} className="bg-card p-5 sm:p-6">
+      {tiles.length > 0 ? (
+        <PageWrap className="-mt-8 sm:-mt-10">
+          <dl className={`relative grid grid-cols-2 gap-px overflow-hidden rounded-card border bg-border shadow-card ${TILE_COLUMNS[tiles.length]}`}>
+            {tiles.map(([Icon, k, v], i) => (
+              <div key={k} className={`bg-card p-5 sm:p-6 ${tiles.length % 2 === 1 && i === tiles.length - 1 ? 'col-span-2 lg:col-span-1' : ''}`}>
                 <dt className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  <I className="size-4 text-primary" aria-hidden="true" /> {k as string}
+                  <Icon className="size-4 text-primary" aria-hidden="true" /> {k}
                 </dt>
-                <dd className="display mt-2 text-[22px] font-semibold leading-tight sm:text-[28px]">{v as string}</dd>
+                <dd className="display mt-2 text-[22px] font-semibold leading-tight sm:text-[28px]">{v}</dd>
               </div>
-            );
-          })}
-        </dl>
-      </PageWrap>
+            ))}
+          </dl>
+        </PageWrap>
+      ) : null}
 
       <PageWrap className="grid-cols-[minmax(0,1fr)] grid gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Reveal>

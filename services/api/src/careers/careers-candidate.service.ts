@@ -1,0 +1,431 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  PayloadTooLargeException,
+  UnprocessableEntityException,
+  UnsupportedMediaTypeException,
+} from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import type { DeviceInfo } from '../auth/auth.service';
+import { OTP_TTL_SECONDS } from '../auth/otp';
+import { cleanFileName, detectType } from '../chat/media';
+import { UploadScanner } from '../chat/files/scanner';
+import { DatabaseService } from '../database/database.service';
+import { OpenLearningService } from '../open/open.service';
+import { OpenTenant } from '../open/open-tenant';
+import { FileStore, objectKey } from '../storage/storage.service';
+import { checkAnswers, summaryOf } from './careers-board';
+import type { JobSummary } from './careers-board';
+import { CareersNetworkService } from './careers-network.service';
+import type { ApplicationDto, ApplicationListDto, ApplyDto, CandidateDto, CareersFirebaseSignInDto, CareersSignInDto, CareersSignInResultDto, SaveProfileDto } from './careers.dto';
+
+/**
+ * What an account is called until its owner says. A phone code proves a number
+ * and not a name; a person who has not given one has not finished a profile, and
+ * applies to nobody under this.
+ */
+const UNNAMED = 'New candidate';
+const NO_FAMILY_NAME = 'My family';
+
+export const RESUME_MAX_BYTES = 5 * 1024 * 1024;
+
+const RESUME_TYPES: readonly string[] = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+];
+
+interface PersonRow {
+  id: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+}
+
+interface CandidateRow {
+  id: string;
+  headline: string;
+  city: string;
+  experience_years: number;
+  subjects: string[];
+  boards: string[];
+  qualifications: string[];
+  about: string;
+  expected_monthly: number | null;
+  notice_days: number;
+  resume_key: string | null;
+  resume_file_name: string | null;
+  resume_type: string | null;
+  resume_size_bytes: number | null;
+  resume_uploaded_at: Date | null;
+}
+
+interface ApplicationRow {
+  id: string;
+  job: JobSummary;
+  status: string;
+  submitted_at: Date;
+  interview_at: Date | null;
+  cover_note: string;
+}
+
+const APPLICATION_COLUMNS = 'id, job, status, submitted_at, interview_at, cover_note';
+
+/**
+ * A candidate's own account, profile and applications (S4-API-49).
+ *
+ * Runs inside the open learning tenant, so no query here can name a school's
+ * row. Row level security stops at the tenant; inside it every statement names
+ * the candidate, as every open learning service does, because two strangers
+ * share this tenant.
+ *
+ * Signing in is the open learning sign-up, not a copy of it: a teacher with an
+ * LMS account is the same person here, and the code, the adult confirmation, the
+ * preset and the audit trail are one implementation.
+ */
+@Injectable()
+export class CareersCandidateService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly open: OpenTenant,
+    private readonly openLearning: OpenLearningService,
+    private readonly network: CareersNetworkService,
+    private readonly store: FileStore,
+    private readonly scanner: UploadScanner,
+  ) {}
+
+  // --------------------------------------------------------------- sign-in
+
+  async requestCode(phone: string): Promise<{ accepted: boolean; expiresInSeconds: number }> {
+    await this.openLearning.requestCode(phone);
+    return { accepted: true, expiresInSeconds: OTP_TTL_SECONDS };
+  }
+
+  signIn(body: CareersSignInDto, device: DeviceInfo): Promise<CareersSignInResultDto> {
+    return this.openLearning.signUp({ ...body, fullName: UNNAMED, familyName: NO_FAMILY_NAME }, device);
+  }
+
+  signInWithFirebase(body: CareersFirebaseSignInDto, device: DeviceInfo): Promise<CareersSignInResultDto> {
+    return this.openLearning.signUpWithFirebase({ ...body, fullName: UNNAMED, familyName: NO_FAMILY_NAME }, device);
+  }
+
+  // --------------------------------------------------------------- profile
+
+  private async person(client: PoolClient, userId: string): Promise<PersonRow> {
+    const { rows } = await client.query<PersonRow>('SELECT id, full_name, email, phone FROM app_user WHERE id = $1', [userId]);
+    if (!rows[0]) throw new NotFoundException('No such account.');
+    return rows[0];
+  }
+
+  private async candidateOf(client: PoolClient, userId: string): Promise<CandidateRow | undefined> {
+    const { rows } = await client.query<CandidateRow>('SELECT * FROM careers_candidate WHERE user_id = $1', [userId]);
+    return rows[0];
+  }
+
+  private view(person: PersonRow, row: CandidateRow | undefined): CandidateDto {
+    return {
+      id: person.id,
+      fullName: person.full_name === UNNAMED ? '' : person.full_name,
+      email: person.email,
+      phone: person.phone,
+      headline: row?.headline ?? '',
+      city: row?.city ?? '',
+      experienceYears: row?.experience_years ?? 0,
+      subjects: row?.subjects ?? [],
+      boards: row?.boards ?? [],
+      qualifications: row?.qualifications ?? [],
+      about: row?.about ?? '',
+      expectedMonthly: row?.expected_monthly ?? null,
+      noticeDays: row?.notice_days ?? 0,
+      resume:
+        row?.resume_key && row.resume_file_name && row.resume_uploaded_at
+          ? { fileName: row.resume_file_name, sizeBytes: row.resume_size_bytes ?? 0, uploadedAt: row.resume_uploaded_at.toISOString() }
+          : null,
+    };
+  }
+
+  me(userId: string): Promise<CandidateDto> {
+    return this.db.withCurrentTenant(async (client) => this.view(await this.person(client, userId), await this.candidateOf(client, userId)));
+  }
+
+  async saveProfile(userId: string, body: SaveProfileDto): Promise<CandidateDto> {
+    const { tenantId, branchId } = await this.open.ids();
+    return this.db.mutate(async (client, audit) => {
+      const before = await this.person(client, userId);
+      const named = await client.query<PersonRow>(
+        `UPDATE app_user SET full_name = $2, updated_at = now() WHERE id = $1
+         RETURNING id, full_name, email, phone`,
+        [userId, body.fullName],
+      );
+      const { rows } = await client.query<CandidateRow>(
+        `INSERT INTO careers_candidate
+           (tenant_id, branch_id, user_id, headline, city, experience_years, subjects, boards,
+            qualifications, about, expected_monthly, notice_days)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         ON CONFLICT (tenant_id, user_id) DO UPDATE
+           SET headline = EXCLUDED.headline, city = EXCLUDED.city,
+               experience_years = EXCLUDED.experience_years, subjects = EXCLUDED.subjects,
+               boards = EXCLUDED.boards, qualifications = EXCLUDED.qualifications,
+               about = EXCLUDED.about, expected_monthly = EXCLUDED.expected_monthly,
+               notice_days = EXCLUDED.notice_days, updated_at = now()
+         RETURNING *`,
+        [
+          tenantId,
+          branchId,
+          userId,
+          body.headline,
+          body.city,
+          body.experienceYears,
+          body.subjects,
+          body.boards,
+          body.qualifications,
+          body.about,
+          body.expectedMonthly ?? null,
+          body.noticeDays,
+        ],
+      );
+      const row = rows[0] as CandidateRow;
+      // That it changed, and not what to: a profile is personal data, and the
+      // audit trail has no need of a second copy of it.
+      audit({
+        action: 'careers_candidate.saved',
+        entityType: 'careers_candidate',
+        entityId: row.id,
+        branchId,
+        summary: 'Saved their careers profile',
+        ...(before.full_name !== body.fullName ? { after: { nameChanged: true } } : {}),
+      });
+      return this.view(named.rows[0] as PersonRow, row);
+    });
+  }
+
+  /**
+   * A resume, PDF or Word, up to 5 MB. The bytes decide the type, and a document
+   * with a macro or script in it is refused: this is a file a stranger hands to
+   * a school's office, who will open it.
+   *
+   * A new upload writes a new object. Schools already applied to keep the resume
+   * that went with their application; only later applications send this one.
+   */
+  async uploadResume(
+    userId: string,
+    file: { buffer: Buffer; originalname: string; mimetype: string; size: number } | undefined,
+  ): Promise<CandidateDto> {
+    if (!file || file.size === 0) throw new UnprocessableEntityException('A resume file is required.');
+    if (file.size > RESUME_MAX_BYTES) throw new PayloadTooLargeException('A resume can be at most 5 MB.');
+    const contentType = detectType('document', file.buffer, file.mimetype, file.originalname);
+    if (!contentType || !RESUME_TYPES.includes(contentType)) {
+      throw new UnsupportedMediaTypeException('A resume is a PDF or Word document.');
+    }
+    const scan = await this.scanner.scan({ bytes: file.buffer, contentType, fileName: file.originalname });
+    if (scan.verdict !== 'clean') {
+      throw new UnprocessableEntityException('This document could not be accepted. Save it as a plain PDF and try again.');
+    }
+
+    const { tenantId, branchId } = await this.open.ids();
+    const fileName = cleanFileName(file.originalname, 'document', contentType);
+    const key = objectKey(tenantId, 'careers-resume', userId);
+    await this.store.put(key, file.buffer, contentType);
+
+    return this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<CandidateRow>(
+        `INSERT INTO careers_candidate
+           (tenant_id, branch_id, user_id, resume_key, resume_file_name, resume_type, resume_size_bytes, resume_uploaded_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+         ON CONFLICT (tenant_id, user_id) DO UPDATE
+           SET resume_key = EXCLUDED.resume_key, resume_file_name = EXCLUDED.resume_file_name,
+               resume_type = EXCLUDED.resume_type, resume_size_bytes = EXCLUDED.resume_size_bytes,
+               resume_uploaded_at = now(), updated_at = now()
+         RETURNING *`,
+        [tenantId, branchId, userId, key, fileName, contentType, file.size],
+      );
+      const row = rows[0] as CandidateRow;
+      audit({
+        action: 'careers_candidate.resume_uploaded',
+        entityType: 'careers_candidate',
+        entityId: row.id,
+        branchId,
+        summary: 'Uploaded a resume',
+        after: { contentType, sizeBytes: file.size },
+      });
+      return this.view(await this.person(client, userId), row);
+    });
+  }
+
+  // ---------------------------------------------------------- applications
+
+  private async toApplication(client: PoolClient, row: ApplicationRow): Promise<ApplicationDto> {
+    const { rows } = await client.query<{ status: string; at: Date; note: string | null }>(
+      'SELECT status, at, note FROM careers_application_step WHERE application_id = $1 ORDER BY at, id',
+      [row.id],
+    );
+    return {
+      id: row.id,
+      job: row.job,
+      status: row.status,
+      submittedAt: row.submitted_at.toISOString(),
+      timeline: rows.map((s) => ({ status: s.status, at: s.at.toISOString(), note: s.note })),
+      interviewAt: row.interview_at?.toISOString() ?? null,
+      coverNote: row.cover_note,
+    };
+  }
+
+  applications(userId: string): Promise<ApplicationListDto> {
+    return this.db.withCurrentTenant(async (client) => {
+      const candidate = await this.candidateOf(client, userId);
+      if (!candidate) return { items: [] };
+      const { rows } = await client.query<ApplicationRow>(
+        `SELECT ${APPLICATION_COLUMNS} FROM careers_application
+          WHERE candidate_id = $1 ORDER BY submitted_at DESC`,
+        [candidate.id],
+      );
+      const items: ApplicationDto[] = [];
+      for (const row of rows) items.push(await this.toApplication(client, row));
+      return { items };
+    });
+  }
+
+  /**
+   * Applying. The same idempotency key twice is one application; a second
+   * application to the same job, on a new key, is a 409 naming the first.
+   *
+   * What is sent is copied onto the application: from then on the school reads
+   * that copy, and never this person's profile.
+   */
+  async apply(userId: string, slug: string, body: ApplyDto): Promise<ApplicationDto> {
+    const replay = await this.db.withCurrentTenant(async (client) => {
+      const candidate = await this.candidateOf(client, userId);
+      if (!candidate) return null;
+      const { rows } = await client.query<ApplicationRow>(
+        `SELECT ${APPLICATION_COLUMNS} FROM careers_application WHERE candidate_id = $1 AND idempotency_key = $2`,
+        [candidate.id, body.idempotencyKey],
+      );
+      return rows[0] ? { ...(await this.toApplication(client, rows[0])), replayed: true } : null;
+    });
+    if (replay) return replay;
+
+    const job = await this.network.findOpen(slug);
+    if (!job) throw new NotFoundException('That job is not open.');
+    const answers = checkAnswers(job.questions, body.answers);
+    if ('wrong' in answers) throw new UnprocessableEntityException(`The answer to question ${answers.wrong} is missing or not one of its choices.`);
+
+    const { tenantId: openTenant } = await this.open.ids();
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const person = await this.person(client, userId);
+        const candidate = await this.candidateOf(client, userId);
+        if (!candidate || person.full_name === UNNAMED) {
+          throw new UnprocessableEntityException({ statusCode: 422, message: 'Finish your profile before applying.', reason: 'profile_incomplete' });
+        }
+        const inserted = await this.insertUnlessTaken(client, [
+          job.tenantId,
+          job.branchId,
+          job.id,
+          openTenant,
+          candidate.id,
+          body.idempotencyKey,
+          body.coverNote,
+          body.expectedMonthly ?? null,
+          body.noticeDays,
+          JSON.stringify(answers.ok),
+          person.full_name,
+          person.email,
+          person.phone,
+          candidate.headline,
+          candidate.city,
+          candidate.experience_years,
+          candidate.subjects,
+          candidate.boards,
+          candidate.qualifications,
+          candidate.about,
+          JSON.stringify(summaryOf(job)),
+          candidate.resume_key,
+          candidate.resume_file_name,
+          candidate.resume_type,
+        ]);
+        if (!inserted) {
+          const live = await client.query<{ id: string }>(
+            `SELECT id FROM careers_application WHERE posting_id = $1 AND candidate_id = $2 AND status <> 'withdrawn'`,
+            [job.id, candidate.id],
+          );
+          throw new ConflictException({ statusCode: 409, message: 'You have already applied to this job.', applicationId: live.rows[0]?.id });
+        }
+        audit({
+          action: 'careers_application.submitted',
+          entityType: 'careers_application',
+          entityId: inserted.id,
+          summary: `Applied to posting ${job.id}`,
+          after: { postingId: job.id, school: job.school.slug },
+        });
+        return this.toApplication(client, inserted);
+      });
+    } catch (error) {
+      // The guard's own word that the posting closed under the form.
+      if ((error as { code?: string }).code === '23514') throw new ConflictException('That job is no longer open.');
+      throw error;
+    }
+  }
+
+  private async insertUnlessTaken(client: PoolClient, values: unknown[]): Promise<ApplicationRow | null> {
+    await client.query('SAVEPOINT careers_apply');
+    try {
+      const { rows } = await client.query<ApplicationRow>(
+        `INSERT INTO careers_application
+           (tenant_id, branch_id, posting_id, candidate_tenant_id, candidate_id, idempotency_key,
+            cover_note, expected_monthly, notice_days, answers, applicant_name, applicant_email,
+            applicant_phone, applicant_headline, applicant_city, applicant_experience,
+            applicant_subjects, applicant_boards, applicant_qualifications, applicant_about, job,
+            resume_key, resume_file_name, resume_type)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16, $17, $18,
+                 $19, $20, $21::jsonb, $22, $23, $24)
+         RETURNING ${APPLICATION_COLUMNS}`,
+        values,
+      );
+      await client.query('RELEASE SAVEPOINT careers_apply');
+      return rows[0] ?? null;
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505') {
+        await client.query('ROLLBACK TO SAVEPOINT careers_apply');
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /** Withdrawing twice is one withdrawal. Past an offer it is a conversation, not a button. */
+  async withdraw(userId: string, id: string): Promise<ApplicationDto> {
+    const notYours = () => new NotFoundException('No such application.');
+    const current = await this.db.withCurrentTenant(async (client) => {
+      const candidate = await this.candidateOf(client, userId);
+      if (!candidate) throw notYours();
+      const { rows } = await client.query<ApplicationRow>(
+        `SELECT ${APPLICATION_COLUMNS} FROM careers_application WHERE id = $1 AND candidate_id = $2`,
+        [id, candidate.id],
+      );
+      if (!rows[0]) throw notYours();
+      return rows[0].status === 'withdrawn' ? this.toApplication(client, rows[0]) : null;
+    });
+    if (current) return current;
+
+    return this.db.mutate(async (client, audit) => {
+      const candidate = await this.candidateOf(client, userId);
+      if (!candidate) throw notYours();
+      const { rows } = await client.query<ApplicationRow>(
+        `UPDATE careers_application
+            SET status = 'withdrawn', status_note = NULL, interview_at = NULL, updated_at = now()
+          WHERE id = $1 AND candidate_id = $2 AND status IN ('submitted', 'viewed', 'shortlisted', 'interview')
+          RETURNING ${APPLICATION_COLUMNS}`,
+        [id, candidate.id],
+      );
+      if (!rows[0]) throw new ConflictException('This application can no longer be withdrawn.');
+      audit({
+        action: 'careers_application.withdrawn',
+        entityType: 'careers_application',
+        entityId: rows[0].id,
+        summary: 'Withdrew an application',
+      });
+      return this.toApplication(client, rows[0]);
+    });
+  }
+}

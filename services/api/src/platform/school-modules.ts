@@ -37,6 +37,7 @@ export const SCHOOL_MODULES = [
   'group_benchmarking',
   'school_store',
   'marketplace_purchase',
+  'careers',
   'support',
   'group_finance',
   'roles_audit',

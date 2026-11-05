@@ -220,6 +220,22 @@ Components are `S1-WEB-02`, the five screen states `S1-WEB-03`, sign-in
 `S1-WEB-04`. Until then the header renders against `src/dev-fixture.ts`, because
 the API has no endpoint that answers what a header needs — that is `S1-API-11`.
 
+## The careers portal
+
+```bash
+corepack pnpm platform:bootstrap   # once: the tenant product holdings are filed under
+corepack pnpm seed:careers         # puts Greenwood on the network, with invented jobs
+corepack pnpm authz:sync           # so the principal holds careers W
+corepack pnpm --filter @ai-school/careers dev     # http://localhost:3400
+```
+
+The board is public and shows only published postings of schools holding the
+Careers product right now. Candidates sign in beside the LMS, in the open learning
+tenant, as the same person. A school reads an applicant from the application,
+which holds what was sent, and can never read the profile. A sandbox school is
+hidden from a production board. Reasoning in ADR-0026's last amendment and
+migration `0267`.
+
 ## The mobile apps
 
 ```bash

@@ -3,11 +3,9 @@ import assert from 'node:assert/strict';
 
 /**
  * The careers data layer (S4-PUB-29): the query a URL makes, the reads against
- * the API and every way they can fail, the demo fixture's search and facets,
- * the input checks, and the formatting a card relies on.
+ * the API and every way they can fail, the input checks, and the formatting a card relies on.
  */
 const api = await import('../dist-test/careers-api.js');
-const { fixtureJobs, fixtureSchools } = await import('../dist-test/fixtures/index.js');
 
 const NOW = Date.parse('2026-11-03T06:00:00.000Z');
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -18,7 +16,7 @@ function fakeApi(respond) {
     calls.push({ url, init });
     return respond(new URL(url));
   };
-  return { opts: { baseUrl: 'http://api.test', fetch, demo: false }, calls };
+  return { opts: { baseUrl: 'http://api.test', fetch }, calls };
 }
 
 // ------------------------------------------------------------------ query
@@ -88,9 +86,9 @@ test('every failure is a state, never a throw', async () => {
     const { opts } = fakeApi(() => json({ message: 'no' }, status));
     assert.deepEqual(await api.getJob('pgt-physics-lucknow-1', opts), want, `status ${status}`);
   }
-  const down = { baseUrl: 'http://api.test', demo: false, fetch: async () => { throw new TypeError('fetch failed'); } };
+  const down = { baseUrl: 'http://api.test', fetch: async () => { throw new TypeError('fetch failed'); } };
   assert.deepEqual(await api.listJobs(api.EMPTY_QUERY, down), { kind: 'error', reason: 'unreachable' });
-  const html = { baseUrl: 'http://api.test', demo: false, fetch: async () => new Response('<html>bad gateway</html>', { status: 200 }) };
+  const html = { baseUrl: 'http://api.test', fetch: async () => new Response('<html>bad gateway</html>', { status: 200 }) };
   assert.deepEqual(await api.getSchool('kaveri-international-bengaluru', html), { kind: 'error', reason: 'server' });
 });
 
@@ -109,81 +107,18 @@ test('the candidate reads carry the bearer and are never cached', async () => {
   assert.equal(new URL(calls[0].url).pathname, '/v1/careers/me/applications');
 });
 
-// ----------------------------------------------------------- the fixture
-
-test('the fixture: forty jobs at twelve schools, three boards, every job at a real school', () => {
-  const jobs = fixtureJobs(NOW);
-  const schools = fixtureSchools();
-  assert.equal(jobs.length, 40);
-  assert.equal(schools.length, 12);
-  assert.deepEqual(new Set(schools.map((s) => s.board)), new Set(['cbse', 'icse', 'state']));
-  assert.equal(new Set(jobs.map((j) => j.slug)).size, 40, 'slugs are unique');
-  assert.equal(new Set(jobs.map((j) => j.id)).size, 40, 'ids are unique');
-  for (const j of jobs) {
-    assert.ok(schools.some((s) => s.slug === j.school.slug), j.slug);
-    assert.ok(j.salary.minMonthly <= j.salary.maxMonthly, j.slug);
-    assert.ok(Date.parse(j.postedAt) <= NOW, `${j.slug} is not posted in the future`);
-    assert.ok(j.questions.length > 0);
-  }
-});
-
-test('demo mode answers from the fixture without touching the network', async () => {
-  const opts = { demo: true, now: NOW, fetch: async () => assert.fail('no network in demo mode') };
-  const page = await api.listJobs(api.EMPTY_QUERY, opts);
-  assert.equal(page.kind, 'ok');
-  assert.equal(page.data.total, 40);
-  assert.equal(page.data.items.length, 20);
-  assert.equal(page.data.nextCursor, 'o20');
-  const next = await api.listJobs({ ...api.EMPTY_QUERY, cursor: 'o20' }, opts);
-  assert.equal(next.data.items.length, 20);
-  assert.equal(next.data.nextCursor, null);
-  assert.equal(new Set([...page.data.items, ...next.data.items].map((j) => j.id)).size, 40);
-  const school = await api.getSchool('kaveri-international-bengaluru', opts);
-  assert.equal(school.kind, 'ok');
-  assert.equal(school.data.jobs.length, 4);
-  assert.deepEqual(await api.getJob('no-such-job', opts), { kind: 'notFound' });
-});
-
-test('the fixture search filters, sorts and counts facets without their own filter', () => {
-  const pune = api.searchFixture({ ...api.EMPTY_QUERY, city: 'pune' }, NOW);
-  assert.ok(pune.total > 0);
-  assert.ok(pune.items.every((j) => j.school.city === 'Pune'));
-  // The city facet ignores the city filter, so every other city still shows its count.
-  assert.ok(pune.facets.city.length > 1);
-  assert.equal(pune.facets.city.find((f) => f.value === 'Pune').count, pune.total);
-
-  const pgt = api.searchFixture({ ...api.EMPTY_QUERY, role: 'pgt', board: 'icse' }, NOW);
-  assert.ok(pgt.items.every((j) => j.role === 'pgt' && j.school.board === 'icse'));
-
-  const rich = api.searchFixture({ ...api.EMPTY_QUERY, minSalary: 80000, sort: 'salary' }, NOW);
-  assert.ok(rich.items.every((j) => j.salary.maxMonthly >= 80000));
-  for (let i = 1; i < rich.items.length; i++) assert.ok(rich.items[i - 1].salary.maxMonthly >= rich.items[i].salary.maxMonthly);
-
-  const text = api.searchFixture({ ...api.EMPTY_QUERY, q: 'pgt physics' }, NOW);
-  assert.ok(text.total >= 2);
-  assert.ok(text.items.every((j) => /physics/i.test(j.title + j.subject)));
-
-  const none = api.searchFixture({ ...api.EMPTY_QUERY, q: 'astronaut' }, NOW);
-  assert.equal(none.total, 0);
-  assert.deepEqual(none.items, []);
-
-  const newest = api.searchFixture(api.EMPTY_QUERY, NOW);
-  for (let i = 1; i < newest.items.length; i++) assert.ok(newest.items[i - 1].postedAt >= newest.items[i].postedAt);
-});
-
-test('experience bands overlap the way a candidate expects', () => {
-  assert.equal(api.inBand({ minYears: 2, maxYears: 6 }, '3-6'), true);
-  assert.equal(api.inBand({ minYears: 10, maxYears: null }, '10+'), true);
-  assert.equal(api.inBand({ minYears: 10, maxYears: null }, 'fresher'), false);
-  assert.equal(api.inBand({ minYears: 0, maxYears: 3 }, 'fresher'), true);
-});
-
-test('stats count openings, schools, cities and the week', () => {
-  const s = api.statsOf(fixtureJobs(NOW), NOW);
-  assert.equal(s.schools, 12);
-  assert.equal(s.cities, 12);
-  assert.ok(s.openJobs >= 40);
-  assert.ok(s.newThisWeek > 0 && s.newThisWeek <= 40);
+test('the read shapes pass through as the API sent them, nulls and all', async () => {
+  const school = { slug: 'kaveri', name: 'Kaveri', founded: null, students: null, staff: null, classes: '', jobs: [] };
+  const { opts, calls } = fakeApi(() => json(school));
+  const r = await api.getSchool('kaveri', opts);
+  assert.deepEqual(r, { kind: 'ok', data: school });
+  assert.equal(new URL(calls[0].url).pathname, '/v1/careers/schools/kaveri');
+  const stats = fakeApi(() => json({ openJobs: 3, schools: 1, cities: 1, newThisWeek: 2 }));
+  assert.equal((await api.getStats(stats.opts)).kind, 'ok');
+  assert.equal(new URL(stats.calls[0].url).pathname, '/v1/careers/stats');
+  const list = fakeApi(() => json({ items: [] }));
+  await api.listSchools(list.opts);
+  assert.equal(new URL(list.calls[0].url).pathname, '/v1/careers/schools');
 });
 
 // --------------------------------------------------------------- inputs

@@ -2178,6 +2178,324 @@
         ],
         "type": "object"
       },
+      "ApplicantDto": {
+        "properties": {
+          "about": {
+            "type": "string"
+          },
+          "answers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "boards": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "city": {
+            "type": "string"
+          },
+          "coverNote": {
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "expectedMonthly": {
+            "nullable": true,
+            "type": "number"
+          },
+          "experienceYears": {
+            "type": "number"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "id": {
+            "description": "The application’s id. A school is given no candidate id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "interviewAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "noticeDays": {
+            "type": "number"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "postingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "qualifications": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "resumeFileName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "submitted",
+              "viewed",
+              "shortlisted",
+              "interview",
+              "offered",
+              "hired",
+              "not_selected",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "subjects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "submittedAt": {
+            "type": "string"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationStepDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "postingId",
+          "status",
+          "submittedAt",
+          "interviewAt",
+          "fullName",
+          "email",
+          "phone",
+          "headline",
+          "city",
+          "experienceYears",
+          "subjects",
+          "boards",
+          "qualifications",
+          "about",
+          "coverNote",
+          "expectedMonthly",
+          "noticeDays",
+          "answers",
+          "resumeFileName",
+          "timeline"
+        ],
+        "type": "object"
+      },
+      "ApplicantListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicantDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ApplicationDto": {
+        "properties": {
+          "coverNote": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "interviewAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "job": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JobSummaryDto"
+              }
+            ],
+            "description": "The job as it was when they applied."
+          },
+          "replayed": {
+            "description": "This key had already made this application.",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "submitted",
+              "viewed",
+              "shortlisted",
+              "interview",
+              "offered",
+              "hired",
+              "not_selected",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationStepDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "job",
+          "status",
+          "submittedAt",
+          "timeline",
+          "interviewAt",
+          "coverNote"
+        ],
+        "type": "object"
+      },
+      "ApplicationListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ApplicationStepDto": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "submitted",
+              "viewed",
+              "shortlisted",
+              "interview",
+              "offered",
+              "hired",
+              "not_selected",
+              "withdrawn"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "at",
+          "note"
+        ],
+        "type": "object"
+      },
+      "ApplyDto": {
+        "properties": {
+          "answers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "By question id.",
+            "type": "object"
+          },
+          "coverNote": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "expectedMonthly": {
+            "maximum": 1000000,
+            "minimum": 5000,
+            "nullable": true,
+            "type": "number"
+          },
+          "idempotencyKey": {
+            "description": "The same key twice is one application.",
+            "pattern": "^[A-Za-z0-9-]{8,100}$",
+            "type": "string"
+          },
+          "noticeDays": {
+            "maximum": 180,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "coverNote",
+          "expectedMonthly",
+          "noticeDays",
+          "answers",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "ApplyQuestionDto": {
+        "properties": {
+          "id": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "choice"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "maxLength": 100,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "required"
+        ],
+        "type": "object"
+      },
       "ApplyTemplate": {
         "properties": {
           "academicYear": {
@@ -5014,6 +5332,197 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "CandidateDto": {
+        "properties": {
+          "about": {
+            "type": "string"
+          },
+          "boards": {
+            "items": {
+              "enum": [
+                "cbse",
+                "icse",
+                "state"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "city": {
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "expectedMonthly": {
+            "nullable": true,
+            "type": "number"
+          },
+          "experienceYears": {
+            "type": "number"
+          },
+          "fullName": {
+            "description": "Empty until the candidate says it.",
+            "type": "string"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "id": {
+            "description": "The account’s id: a profile may not have been saved yet.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "noticeDays": {
+            "type": "number"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "qualifications": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "resume": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResumeDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "subjects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "email",
+          "phone",
+          "headline",
+          "city",
+          "experienceYears",
+          "subjects",
+          "boards",
+          "qualifications",
+          "about",
+          "expectedMonthly",
+          "noticeDays",
+          "resume"
+        ],
+        "type": "object"
+      },
+      "CareersCodeDto": {
+        "properties": {
+          "phone": {
+            "example": "+919876543210",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "type": "object"
+      },
+      "CareersFirebaseSignInDto": {
+        "properties": {
+          "adultConfirmed": {
+            "description": "As for a phone code.",
+            "type": "boolean"
+          },
+          "idToken": {
+            "description": "A Firebase ID token from the browser.",
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "idToken",
+          "adultConfirmed"
+        ],
+        "type": "object"
+      },
+      "CareersSignInDto": {
+        "properties": {
+          "adultConfirmed": {
+            "description": "The candidate’s own word that they are 18 or older. Anything but true is refused (422) before the code is spent.",
+            "type": "boolean"
+          },
+          "code": {
+            "example": "123456",
+            "maxLength": 6,
+            "minLength": 6,
+            "type": "string"
+          },
+          "phone": {
+            "example": "+919876543210",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "code",
+          "adultConfirmed"
+        ],
+        "type": "object"
+      },
+      "CareersSignInResultDto": {
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "created": {
+            "description": "This proof opened a new account.",
+            "type": "boolean"
+          },
+          "expiresIn": {
+            "type": "number"
+          },
+          "refreshToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "created"
+        ],
+        "type": "object"
+      },
+      "CareersStatsDto": {
+        "properties": {
+          "cities": {
+            "type": "number"
+          },
+          "newThisWeek": {
+            "type": "number"
+          },
+          "openJobs": {
+            "type": "number"
+          },
+          "schools": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "openJobs",
+          "schools",
+          "cities",
+          "newThisWeek"
+        ],
         "type": "object"
       },
       "CatalogueEntry": {
@@ -14307,6 +14816,23 @@
         ],
         "type": "object"
       },
+      "CrestDto": {
+        "properties": {
+          "initials": {
+            "type": "string"
+          },
+          "palette": {
+            "maximum": 5,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "initials",
+          "palette"
+        ],
+        "type": "object"
+      },
       "CrewList": {
         "properties": {
           "items": {
@@ -16677,6 +17203,37 @@
           "endsOn",
           "marksPostedAt",
           "marksPostedBy"
+        ],
+        "type": "object"
+      },
+      "ExperienceDto": {
+        "properties": {
+          "maxYears": {
+            "nullable": true,
+            "type": "number"
+          },
+          "minYears": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "minYears",
+          "maxYears"
+        ],
+        "type": "object"
+      },
+      "FacetDto": {
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "count"
         ],
         "type": "object"
       },
@@ -20443,6 +21000,238 @@
         },
         "type": "object"
       },
+      "JobDto": {
+        "properties": {
+          "about": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "benefits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "closesAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "experience": {
+            "$ref": "#/components/schemas/ExperienceDto"
+          },
+          "family": {
+            "enum": [
+              "teaching",
+              "leadership",
+              "support",
+              "operations"
+            ],
+            "type": "string"
+          },
+          "hours": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "level": {
+            "nullable": true,
+            "type": "string"
+          },
+          "openings": {
+            "type": "number"
+          },
+          "perks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "postedAt": {
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/ApplyQuestionDto"
+            },
+            "type": "array"
+          },
+          "requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "responsibilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "pgt",
+              "tgt",
+              "prt",
+              "pre-primary",
+              "special-educator",
+              "sports-coach",
+              "coordinator",
+              "vice-principal",
+              "counsellor",
+              "librarian",
+              "lab-assistant",
+              "accountant",
+              "transport-manager",
+              "front-office"
+            ],
+            "type": "string"
+          },
+          "salary": {
+            "$ref": "#/components/schemas/SalaryBandDto"
+          },
+          "school": {
+            "$ref": "#/components/schemas/SchoolRefDto"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "full_time",
+              "part_time",
+              "contract"
+            ],
+            "type": "string"
+          },
+          "urgent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "role",
+          "family",
+          "subject",
+          "level",
+          "school",
+          "type",
+          "salary",
+          "experience",
+          "openings",
+          "postedAt",
+          "closesAt",
+          "perks",
+          "urgent",
+          "summary",
+          "about",
+          "responsibilities",
+          "requirements",
+          "benefits",
+          "hours",
+          "startDate",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "JobFacetsDto": {
+        "properties": {
+          "board": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
+          "city": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
+          "experience": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
+          "role": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
+          "salary": {
+            "$ref": "#/components/schemas/SalaryRangeDto"
+          },
+          "subject": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
+          "type": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "role",
+          "subject",
+          "board",
+          "city",
+          "experience",
+          "type",
+          "salary"
+        ],
+        "type": "object"
+      },
+      "JobPageDto": {
+        "properties": {
+          "facets": {
+            "$ref": "#/components/schemas/JobFacetsDto"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/JobSummaryDto"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "facets",
+          "nextCursor"
+        ],
+        "type": "object"
+      },
       "JobStatus": {
         "properties": {
           "everyMs": {
@@ -20493,6 +21282,111 @@
           "lastError",
           "runs",
           "failures"
+        ],
+        "type": "object"
+      },
+      "JobSummaryDto": {
+        "properties": {
+          "closesAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "experience": {
+            "$ref": "#/components/schemas/ExperienceDto"
+          },
+          "family": {
+            "enum": [
+              "teaching",
+              "leadership",
+              "support",
+              "operations"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "level": {
+            "nullable": true,
+            "type": "string"
+          },
+          "openings": {
+            "type": "number"
+          },
+          "perks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "postedAt": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "pgt",
+              "tgt",
+              "prt",
+              "pre-primary",
+              "special-educator",
+              "sports-coach",
+              "coordinator",
+              "vice-principal",
+              "counsellor",
+              "librarian",
+              "lab-assistant",
+              "accountant",
+              "transport-manager",
+              "front-office"
+            ],
+            "type": "string"
+          },
+          "salary": {
+            "$ref": "#/components/schemas/SalaryBandDto"
+          },
+          "school": {
+            "$ref": "#/components/schemas/SchoolRefDto"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "full_time",
+              "part_time",
+              "contract"
+            ],
+            "type": "string"
+          },
+          "urgent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "role",
+          "family",
+          "subject",
+          "level",
+          "school",
+          "type",
+          "salary",
+          "experience",
+          "openings",
+          "postedAt",
+          "closesAt",
+          "perks",
+          "urgent"
         ],
         "type": "object"
       },
@@ -24203,6 +25097,35 @@
         "required": [
           "paise",
           "display"
+        ],
+        "type": "object"
+      },
+      "MoveApplicationDto": {
+        "properties": {
+          "interviewAt": {
+            "description": "Required when the status is interview.",
+            "nullable": true,
+            "type": "string"
+          },
+          "note": {
+            "description": "The candidate reads this on their timeline.",
+            "maxLength": 500,
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "shortlisted",
+              "interview",
+              "offered",
+              "hired",
+              "not_selected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
         ],
         "type": "object"
       },
@@ -29762,6 +30685,191 @@
         ],
         "type": "object"
       },
+      "PostingDto": {
+        "properties": {
+          "about": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "applicants": {
+            "description": "Applications, withdrawn ones not counted.",
+            "type": "number"
+          },
+          "benefits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "closesAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "experience": {
+            "$ref": "#/components/schemas/ExperienceDto"
+          },
+          "family": {
+            "enum": [
+              "teaching",
+              "leadership",
+              "support",
+              "operations"
+            ],
+            "type": "string"
+          },
+          "hours": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "level": {
+            "nullable": true,
+            "type": "string"
+          },
+          "openings": {
+            "type": "number"
+          },
+          "perks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "postedAt": {
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/ApplyQuestionDto"
+            },
+            "type": "array"
+          },
+          "requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "responsibilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "pgt",
+              "tgt",
+              "prt",
+              "pre-primary",
+              "special-educator",
+              "sports-coach",
+              "coordinator",
+              "vice-principal",
+              "counsellor",
+              "librarian",
+              "lab-assistant",
+              "accountant",
+              "transport-manager",
+              "front-office"
+            ],
+            "type": "string"
+          },
+          "salary": {
+            "$ref": "#/components/schemas/SalaryBandDto"
+          },
+          "school": {
+            "$ref": "#/components/schemas/SchoolRefDto"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "full_time",
+              "part_time",
+              "contract"
+            ],
+            "type": "string"
+          },
+          "urgent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "role",
+          "family",
+          "subject",
+          "level",
+          "school",
+          "type",
+          "salary",
+          "experience",
+          "openings",
+          "postedAt",
+          "closesAt",
+          "perks",
+          "urgent",
+          "summary",
+          "about",
+          "responsibilities",
+          "requirements",
+          "benefits",
+          "hours",
+          "startDate",
+          "questions",
+          "branchId",
+          "status",
+          "applicants"
+        ],
+        "type": "object"
+      },
+      "PostingListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostingDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "PracticeAttemptRecord": {
         "properties": {
           "answered": {
@@ -34392,6 +35500,25 @@
         ],
         "type": "object"
       },
+      "ResumeDto": {
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "uploadedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileName",
+          "sizeBytes",
+          "uploadedAt"
+        ],
+        "type": "object"
+      },
       "ReturnLoan": {
         "properties": {
           "lost": {
@@ -35096,6 +36223,23 @@
         },
         "type": "object"
       },
+      "SalaryBandDto": {
+        "properties": {
+          "maxMonthly": {
+            "description": "Whole rupees a month.",
+            "type": "number"
+          },
+          "minMonthly": {
+            "description": "Whole rupees a month.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "minMonthly",
+          "maxMonthly"
+        ],
+        "type": "object"
+      },
       "SalaryComponent": {
         "properties": {
           "id": {
@@ -35218,6 +36362,21 @@
         ],
         "type": "object"
       },
+      "SalaryRangeDto": {
+        "properties": {
+          "max": {
+            "type": "number"
+          },
+          "min": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "min",
+          "max"
+        ],
+        "type": "object"
+      },
       "SandboxReset": {
         "properties": {
           "restored": {
@@ -35249,6 +36408,254 @@
         ],
         "type": "object"
       },
+      "SavePostingDto": {
+        "properties": {
+          "about": {
+            "items": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "benefits": {
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "branchId": {
+            "description": "The campus the job is at.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "closesAt": {
+            "description": "After this moment it leaves the board and takes no more applications.",
+            "nullable": true,
+            "type": "string"
+          },
+          "experienceMax": {
+            "maximum": 50,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "experienceMin": {
+            "maximum": 50,
+            "minimum": 0,
+            "type": "number"
+          },
+          "family": {
+            "enum": [
+              "teaching",
+              "leadership",
+              "support",
+              "operations"
+            ],
+            "type": "string"
+          },
+          "hours": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "level": {
+            "maxLength": 60,
+            "nullable": true,
+            "type": "string"
+          },
+          "openings": {
+            "maximum": 500,
+            "minimum": 1,
+            "type": "number"
+          },
+          "perks": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 6,
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/ApplyQuestionDto"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "requirements": {
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "responsibilities": {
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "pgt",
+              "tgt",
+              "prt",
+              "pre-primary",
+              "special-educator",
+              "sports-coach",
+              "coordinator",
+              "vice-principal",
+              "counsellor",
+              "librarian",
+              "lab-assistant",
+              "accountant",
+              "transport-manager",
+              "front-office"
+            ],
+            "type": "string"
+          },
+          "salaryMax": {
+            "description": "Whole rupees a month. At least salaryMin.",
+            "maximum": 1000000,
+            "minimum": 5000,
+            "type": "number"
+          },
+          "salaryMin": {
+            "description": "Whole rupees a month. Required: every salary is on show.",
+            "maximum": 1000000,
+            "minimum": 5000,
+            "type": "number"
+          },
+          "startDate": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 60,
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 140,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "full_time",
+              "part_time",
+              "contract"
+            ],
+            "type": "string"
+          },
+          "urgent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "branchId",
+          "title",
+          "role",
+          "family",
+          "type",
+          "salaryMin",
+          "salaryMax",
+          "experienceMin",
+          "openings"
+        ],
+        "type": "object"
+      },
+      "SaveProfileDto": {
+        "properties": {
+          "about": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "boards": {
+            "items": {
+              "enum": [
+                "cbse",
+                "icse",
+                "state"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "city": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "expectedMonthly": {
+            "maximum": 1000000,
+            "minimum": 5000,
+            "nullable": true,
+            "type": "number"
+          },
+          "experienceYears": {
+            "maximum": 50,
+            "minimum": 0,
+            "type": "number"
+          },
+          "fullName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "headline": {
+            "maxLength": 140,
+            "type": "string"
+          },
+          "noticeDays": {
+            "maximum": 180,
+            "minimum": 0,
+            "type": "number"
+          },
+          "qualifications": {
+            "items": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "subjects": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          }
+        },
+        "required": [
+          "fullName",
+          "headline",
+          "city",
+          "experienceYears",
+          "subjects",
+          "boards",
+          "qualifications",
+          "about",
+          "expectedMonthly",
+          "noticeDays"
+        ],
+        "type": "object"
+      },
       "SaveReply": {
         "properties": {
           "body": {
@@ -35265,6 +36672,71 @@
         "required": [
           "title",
           "body"
+        ],
+        "type": "object"
+      },
+      "SaveSchoolProfileDto": {
+        "properties": {
+          "about": {
+            "items": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "address": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "classes": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/SchoolFactDto"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "founded": {
+            "maximum": 2100,
+            "minimum": 1700,
+            "nullable": true,
+            "type": "number"
+          },
+          "staff": {
+            "description": "As the school states it; never counted from its records.",
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "students": {
+            "description": "As the school states it; never counted from its records.",
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "tagline": {
+            "maxLength": 160,
+            "type": "string"
+          }
+        },
+        "required": [
+          "tagline",
+          "about",
+          "founded",
+          "students",
+          "staff",
+          "classes",
+          "address",
+          "state",
+          "facts"
         ],
         "type": "object"
       },
@@ -35624,6 +37096,92 @@
         ],
         "type": "object"
       },
+      "SchoolDto": {
+        "properties": {
+          "about": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "address": {
+            "type": "string"
+          },
+          "board": {
+            "enum": [
+              "cbse",
+              "icse",
+              "state"
+            ],
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "classes": {
+            "type": "string"
+          },
+          "crest": {
+            "$ref": "#/components/schemas/CrestDto"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/SchoolFactDto"
+            },
+            "type": "array"
+          },
+          "founded": {
+            "nullable": true,
+            "type": "number"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobSummaryDto"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "staff": {
+            "description": "As the school states it.",
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "type": "string"
+          },
+          "students": {
+            "description": "As the school states it.",
+            "nullable": true,
+            "type": "number"
+          },
+          "tagline": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "city",
+          "state",
+          "board",
+          "crest",
+          "tagline",
+          "about",
+          "founded",
+          "students",
+          "staff",
+          "classes",
+          "address",
+          "facts",
+          "jobs"
+        ],
+        "type": "object"
+      },
       "SchoolEvent": {
         "properties": {
           "audience": {
@@ -35848,6 +37406,25 @@
         ],
         "type": "object"
       },
+      "SchoolFactDto": {
+        "properties": {
+          "label": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "type": "object"
+      },
       "SchoolFlag": {
         "properties": {
           "enabled": {
@@ -35924,6 +37501,60 @@
           "schoolSlug",
           "studentName",
           "linkedAt"
+        ],
+        "type": "object"
+      },
+      "SchoolListDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SchoolListItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "SchoolListItemDto": {
+        "properties": {
+          "board": {
+            "enum": [
+              "cbse",
+              "icse",
+              "state"
+            ],
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "crest": {
+            "$ref": "#/components/schemas/CrestDto"
+          },
+          "name": {
+            "type": "string"
+          },
+          "openJobs": {
+            "type": "number"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "city",
+          "state",
+          "board",
+          "crest",
+          "openJobs"
         ],
         "type": "object"
       },
@@ -36357,6 +37988,107 @@
           "counts",
           "admins",
           "lastActivityAt"
+        ],
+        "type": "object"
+      },
+      "SchoolProfileDto": {
+        "properties": {
+          "about": {
+            "items": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "address": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "classes": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/SchoolFactDto"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "founded": {
+            "maximum": 2100,
+            "minimum": 1700,
+            "nullable": true,
+            "type": "number"
+          },
+          "staff": {
+            "description": "As the school states it; never counted from its records.",
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "state": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "students": {
+            "description": "As the school states it; never counted from its records.",
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "tagline": {
+            "maxLength": 160,
+            "type": "string"
+          }
+        },
+        "required": [
+          "tagline",
+          "about",
+          "founded",
+          "students",
+          "staff",
+          "classes",
+          "address",
+          "state",
+          "facts"
+        ],
+        "type": "object"
+      },
+      "SchoolRefDto": {
+        "properties": {
+          "board": {
+            "enum": [
+              "cbse",
+              "icse",
+              "state"
+            ],
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "crest": {
+            "$ref": "#/components/schemas/CrestDto"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "city",
+          "state",
+          "board",
+          "crest"
         ],
         "type": "object"
       },
@@ -49803,6 +51535,1097 @@
         "summary": "Rename a campus, change its address, or close or reopen it",
         "tags": [
           "settings"
+        ]
+      }
+    },
+    "/v1/careers/applications/{id}": {
+      "get": {
+        "description": "Opened by somebody who can act on it, a submitted application becomes viewed, and the candidate sees that.",
+        "operationId": "getCareersApplicant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One applicant",
+        "tags": [
+          "careers"
+        ]
+      },
+      "patch": {
+        "description": "The note goes on the candidate’s timeline. Only the candidate withdraws.",
+        "operationId": "moveCareersApplicant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveApplicationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Hired or withdrawn: it does not move."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Move an applicant: shortlisted, interview, offered, hired or not selected",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/applications/{id}/resume": {
+      "get": {
+        "operationId": "getCareersApplicantResume",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bytes."
+          },
+          "404": {
+            "description": "No resume came with it, or no such application."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The resume that went with an application. Each download is recorded.",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/auth/methods": {
+      "get": {
+        "operationId": "getCareersSignInMethods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethodsDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Which ways in this server offers",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/auth/otp": {
+      "post": {
+        "description": "Accepted whether or not the number already has an account.",
+        "operationId": "requestCareersCode",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareersCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestedDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "description": "Too many requests from this address or for this number."
+          }
+        },
+        "summary": "Send a sign-in code to a phone",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/auth/signin": {
+      "post": {
+        "description": "The same account as the LMS: a person with one already is signed in to it.",
+        "operationId": "signInToCareers",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareersSignInDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareersSignInResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "A wrong, expired or used code."
+          },
+          "422": {
+            "description": "adultConfirmed is not true."
+          },
+          "429": {
+            "description": "Too many attempts from this address."
+          }
+        },
+        "summary": "A phone code signs in, or makes the account the first time",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/auth/signin/firebase": {
+      "post": {
+        "description": "Refusals carry a reason: firebase_off (503), firebase_token (401), disabled (403).",
+        "operationId": "signInToCareersWithFirebase",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareersFirebaseSignInDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareersSignInResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "A token that proves no verified email."
+          },
+          "403": {
+            "description": "This account has been closed."
+          },
+          "422": {
+            "description": "adultConfirmed is not true."
+          },
+          "503": {
+            "description": "Firebase is not set up on this server. Use a phone code."
+          }
+        },
+        "summary": "A Google account or an email link signs in, or makes the account the first time",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/jobs": {
+      "get": {
+        "description": "Only published, unexpired postings of schools holding the Careers product right now.",
+        "operationId": "searchCareersJobs",
+        "parameters": [
+          {
+            "description": "Words, all of which must appear.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pgt",
+                "tgt",
+                "prt",
+                "pre-primary",
+                "special-educator",
+                "sports-coach",
+                "coordinator",
+                "vice-principal",
+                "counsellor",
+                "librarian",
+                "lab-assistant",
+                "accountant",
+                "transport-manager",
+                "front-office"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject",
+            "required": false,
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "board",
+            "required": false,
+            "schema": {
+              "enum": [
+                "cbse",
+                "icse",
+                "state"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "city",
+            "required": false,
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "experience",
+            "required": false,
+            "schema": {
+              "enum": [
+                "fresher",
+                "1-3",
+                "3-6",
+                "6-10",
+                "10+"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "enum": [
+                "full_time",
+                "part_time",
+                "contract"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Monthly rupees: jobs whose band reaches at least this.",
+            "in": "query",
+            "name": "minSalary",
+            "required": false,
+            "schema": {
+              "maximum": 1000000,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "salary"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Opaque: nextCursor from the page before.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,100}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPageDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The job board: search, filters and facets",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/jobs/{slug}": {
+      "get": {
+        "operationId": "getCareersJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "example": "pgt-physics-greenwood-3f9a1c",
+              "maxLength": 120,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such job, or it is not on the board now."
+          }
+        },
+        "summary": "One open job",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/jobs/{slug}/applications": {
+      "post": {
+        "description": "The same idempotencyKey twice is one application. What is sent is copied onto the application; the school reads that, and never the profile.",
+        "operationId": "applyToCareersJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "example": "pgt-physics-greenwood-3f9a1c",
+              "maxLength": 120,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "That job is not open."
+          },
+          "409": {
+            "description": "Already applied (applicationId names it), or the job closed under the form."
+          },
+          "422": {
+            "description": "reason profile_incomplete: finish the profile first. Or an answer is missing or not one of its choices."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Apply to an open job",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/me": {
+      "get": {
+        "operationId": "getCareersMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "This candidate’s profile",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/me/applications": {
+      "get": {
+        "operationId": "listCareersApplications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationListDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "This candidate’s applications, newest first",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/me/applications/{id}/withdraw": {
+      "post": {
+        "operationId": "withdrawCareersApplication",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such application of this candidate’s."
+          },
+          "409": {
+            "description": "Past the point of withdrawing."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Withdraw an application still in progress",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/me/profile": {
+      "put": {
+        "operationId": "saveCareersProfile",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Save this candidate’s profile",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/me/resume": {
+      "post": {
+        "operationId": "uploadCareersResume",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "description": "The bytes are not a PDF or Word document."
+          },
+          "422": {
+            "description": "No file, or a document with a macro or script in it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A resume, PDF or Word, up to 5 MB",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/postings": {
+      "get": {
+        "operationId": "listCareersPostings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostingListDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "This school’s postings, for the campuses the caller reaches",
+        "tags": [
+          "careers"
+        ]
+      },
+      "post": {
+        "operationId": "draftCareersPosting",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePostingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostingDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Draft a posting at a campus",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/postings/{id}": {
+      "get": {
+        "operationId": "getCareersPosting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostingDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One posting of this school’s",
+        "tags": [
+          "careers"
+        ]
+      },
+      "put": {
+        "operationId": "updateCareersPosting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePostingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostingDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "It is closed, or the campus would change."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change a posting that is not closed",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/postings/{id}/applications": {
+      "get": {
+        "operationId": "listCareersApplicants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantListDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Who applied to a posting",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/postings/{id}/close": {
+      "post": {
+        "operationId": "closeCareersPosting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostingDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Close a posting: it leaves the board and takes no more applications",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/postings/{id}/publish": {
+      "post": {
+        "description": "It reaches the board while the school holds the Careers product.",
+        "operationId": "publishCareersPosting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostingDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Its closing date has passed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Publish a draft, or reopen a closed posting",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/school-profile": {
+      "get": {
+        "operationId": "getCareersSchoolProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolProfileDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What this school says about itself on the network",
+        "tags": [
+          "careers"
+        ]
+      },
+      "put": {
+        "operationId": "saveCareersSchoolProfile",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSchoolProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolProfileDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change what this school says about itself. It is public.",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/schools": {
+      "get": {
+        "operationId": "listCareersSchools",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolListDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The schools on the network, with how many jobs each has open",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/schools/{slug}": {
+      "get": {
+        "operationId": "getCareersSchool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "example": "pgt-physics-greenwood-3f9a1c",
+              "maxLength": 120,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such school on the network."
+          }
+        },
+        "summary": "A school on the network and its open jobs",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/stats": {
+      "get": {
+        "operationId": "getCareersStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareersStatsDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "How big the board is, for the home page",
+        "tags": [
+          "careers"
         ]
       }
     },

@@ -90,7 +90,7 @@ function ApplyFlow({ job, candidate }: { job: Job; candidate: Candidate }) {
   const [note, setNote] = useState('');
   const [expected, setExpected] = useState(candidate.expectedMonthly === null ? '' : String(candidate.expectedMonthly));
   const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState<{ text: string; conflict?: boolean } | null>(null);
+  const [problem, setProblem] = useState<{ text: string; conflict?: boolean; profile?: boolean } | null>(null);
   const [sent, setSent] = useState<Application | null>(null);
   const noteId = useId();
   const payId = useId();
@@ -117,11 +117,13 @@ function ApplyFlow({ job, candidate }: { job: Job; candidate: Candidate }) {
       setProblem(
         outcome.error === 'conflict'
           ? { text: 'You have already applied for this job. Its progress is on your applications page.', conflict: true }
-          : outcome.error === 'expired'
-            ? { text: 'Your session ended. Sign in again – your answers are kept on this page.' }
-            : outcome.error === 'fields'
-              ? { text: 'One of the answers needs another look. Go back and check the questions.' }
-              : { text: errorText(outcome.error) },
+          : outcome.error === 'profileIncomplete'
+            ? { text: 'Schools need to know who is applying. Add your name and a few details to your profile, then apply again.', profile: true }
+            : outcome.error === 'expired'
+              ? { text: 'Your session ended. Sign in again – your answers are kept on this page.' }
+              : outcome.error === 'fields'
+                ? { text: 'One of the answers needs another look. Go back and check the questions.' }
+                : { text: errorText(outcome.error) },
       );
       return;
     }
@@ -141,7 +143,7 @@ function ApplyFlow({ job, candidate }: { job: Job; candidate: Candidate }) {
             <h2 className="display text-[28px] font-semibold leading-tight">This is what {job.school.name} will see</h2>
             <p className="mt-2 text-[15px] text-muted-foreground">Your profile goes with the application. Change anything first, if you like.</p>
             <div className="mt-6 rounded-[20px] border bg-muted/60 p-5">
-              <p className="text-lg font-bold">{candidate.fullName}</p>
+              <p className="text-lg font-bold">{candidate.fullName || 'No name yet'}</p>
               <p className="text-sm text-muted-foreground">
                 {candidate.headline} · {candidate.city}
               </p>
@@ -173,13 +175,18 @@ function ApplyFlow({ job, candidate }: { job: Job; candidate: Candidate }) {
                 </p>
               )}
             </div>
+            {!candidate.fullName ? (
+              <p role="alert" className="mt-5 flex items-center gap-2 rounded-control bg-highlight px-3 py-2 text-sm font-semibold text-highlight-foreground">
+                <TriangleAlert className="size-4 flex-none" aria-hidden="true" /> Add your name to your profile before you apply. Schools need to know who is applying.
+              </p>
+            ) : null}
             <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
               <Button asChild variant="ghost">
                 <a href="/me">
                   <PencilLine aria-hidden="true" /> Edit profile
                 </a>
               </Button>
-              <Button type="button" variant="cta" size="lg" onClick={() => setStep('questions')}>
+              <Button type="button" variant="cta" size="lg" onClick={() => setStep('questions')} disabled={!candidate.fullName}>
                 Looks right <ArrowRight aria-hidden="true" />
               </Button>
             </div>
@@ -259,6 +266,11 @@ function ApplyFlow({ job, candidate }: { job: Job; candidate: Candidate }) {
             <Appear show={problem !== null}>
               <div role="alert" className="mt-5 rounded-control bg-highlight px-4 py-3 text-sm font-medium text-highlight-foreground">
                 {problem?.text}{' '}
+                {problem?.profile ? (
+                  <a href="/me" className="font-bold underline">
+                    Finish your profile
+                  </a>
+                ) : null}
                 {problem?.conflict ? (
                   <a href="/me/applications" className="font-bold underline">
                     See your applications

@@ -1,7 +1,6 @@
 /**
  * What each public page fetches. Separate from the route files so the tests
- * run the same loading with a fake fetch - including one that is down - and
- * with the fixture.
+ * run the same loading with a fake fetch, including one that is down.
  */
 import type { ApiOptions, CareersStats, Job, JobPage, JobQuery, JobSummary, Loaded, School, SchoolRef } from './careers-api.ts';
 import { EMPTY_QUERY, getJob, getSchool, getStats, listJobs, listSchools, parseJobQuery } from './careers-api.ts';

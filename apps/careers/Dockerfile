@@ -11,8 +11,6 @@
 #   CAREERS_ORIGIN  the site's own origin; without it robots.txt refuses all crawling
 #   API_URL         the API, reached from this server (the browser never calls it)
 #   CAREERS_NAME    the display name, until the owner picks one (default "Campus Careers")
-#
-# Never set CAREERS_DEMO in production: it swaps the API for the demo fixture.
 
 ARG NODE_VERSION=22-alpine
 

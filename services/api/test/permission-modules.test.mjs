@@ -115,10 +115,11 @@ test('the matrix has the ten modules the handoff names, and the eleven it does n
   // screen, likewise. The eighteenth, marketplace_purchase (S4-MKT-06), is a
   // school buying for itself. The nineteenth, transport_requests (S4-TRA-07), is a
   // guardian telling the bus about their own child. All nineteen are recorded as
-  // deviations from the handoff in docs/design/README.md.
+  // deviations from the handoff in docs/design/README.md. The twentieth, careers
+  // (S4-API-49), is a school's side of the careers network, which the handoff predates.
   // Another module is a decision of the same weight, and should have to change
   // this number to land.
-  assert.equal(known.size, 29);
+  assert.equal(known.size, 30);
   assert.ok(known.has('roles_audit'));
   assert.ok(known.has('learning_progress'));
   assert.ok(known.has('course_purchases'));

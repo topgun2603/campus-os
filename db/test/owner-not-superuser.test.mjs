@@ -57,6 +57,8 @@ const DEFINERS = [
   'ai_proposal_needs_consent()',
   'ai_proposal_proposed()',
   'app_build_floor_for(text,uuid)',
+  'app_careers_open_postings(boolean)',
+  'app_careers_schools(boolean)',
   'app_creator_tenant_for_spent_code(text)',
   'app_list_schools()',
   'app_open_creator_tenant(text,text,text)',
@@ -69,6 +71,7 @@ const DEFINERS = [
   'app_resolve_video(text,text,text)',
   'app_school_holds_data(uuid,text)',
   'app_tenant_plan_modules(uuid)',
+  'careers_application_guard()',
   'exam_mark_lock_guard()',
   'exam_paper_item_seal_guard()',
   'exam_paper_seal_guard()',
@@ -1140,4 +1143,100 @@ test('nor does it by naming a partition: each holds its parent’s policies (S1-
       });
     }
   }
+});
+
+/*
+ * The careers network (S4-API-49). The board reads across schools as the owner,
+ * and the guard reads a school's posting for a session that cannot. On a real
+ * database both go through the narrow policies of 0267, or they find nothing.
+ */
+test('the careers board and application guard work for an owner that is not a superuser', async () => {
+  const P = { id: (await admin.query("SELECT id FROM tenant WHERE kind = 'platform'")).rows[0]?.id };
+  if (!P.id) P.id = (await admin.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform-careers', 'Us', 'platform') RETURNING id")).rows[0].id;
+  await admin.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'HQ') ON CONFLICT (tenant_id, code) DO NOTHING", [P.id]);
+  const hq = (await admin.query("SELECT id FROM branch WHERE tenant_id = $1 AND code = 'HQ'", [P.id])).rows[0].id;
+
+  const onNetwork = {};
+  const offNetwork = {};
+  await school(onNetwork, 'careers-on');
+  await school(offNetwork, 'careers-off');
+  await admin.query(
+    `INSERT INTO tenant_product_change
+       (tenant_id, branch_id, school_id, product_key, held, effective_from, reason, assigned_by, assigned_by_label)
+     VALUES ($1, $2, $3, 'careers', true, now() - interval '1 minute', 'Signed up', $4, 'Ops')`,
+    [P.id, hq, onNetwork.id, randomUUID()],
+  );
+  const posting = async (t, status) =>
+    (
+      await inTenant(admin, t.id, (db) =>
+        db.query(
+          `INSERT INTO careers_posting
+             (tenant_id, branch_id, slug, status, title, role, family, job_type, salary_min, salary_max, published_at)
+           VALUES ($1, $2, $3, $4, 'PGT Physics', 'pgt', 'teaching', 'full_time', 40000, 50000, now())
+           RETURNING id, slug`,
+          [t.id, t.branch, `job-${randomUUID()}`, status],
+        ),
+      )
+    ).rows[0];
+  const live = await posting(onNetwork, 'published');
+  const draft = await posting(onNetwork, 'draft');
+  const offBoard = await posting(offNetwork, 'published');
+
+  const openTenant = (await admin.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
+  const openBranch = (await admin.query("SELECT id FROM branch WHERE tenant_id = $1 AND code = 'OPEN'", [openTenant])).rows[0].id;
+
+  const schools = await trying(app, openTenant, (db) => db.query('SELECT tenant_id, slug FROM app_careers_schools(true)'));
+  const onBoard = schools.rows.map((r) => r.tenant_id);
+  assert.ok(onBoard.includes(onNetwork.id), 'the owner reads who holds Careers');
+  assert.ok(!onBoard.includes(offNetwork.id));
+
+  const postings = await trying(app, openTenant, (db) => db.query('SELECT id FROM app_careers_open_postings(true)'));
+  const ids = postings.rows.map((r) => r.id);
+  assert.ok(ids.includes(live.id), 'the owner reads a published posting');
+  assert.ok(!ids.includes(draft.id), 'and never a draft');
+  assert.ok(!ids.includes(offBoard.id), 'and nothing of a school without the product');
+
+  // The owner's policy on postings is published only, whoever asks.
+  await trying(owner, onNetwork.id, async (db) => {
+    assert.equal((await db.query('SELECT 1 FROM careers_posting WHERE id = $1', [draft.id])).rows.length, 0);
+    assert.equal((await db.query('SELECT 1 FROM careers_posting WHERE id = $1', [live.id])).rows.length, 1);
+  });
+
+  // The migration wrote to the FORCEd tenant and role tables as this owner.
+  const cell = await admin.query(
+    `SELECT t.modules_enabled ? 'open_careers' AS enabled,
+            EXISTS (SELECT 1 FROM role_permission p JOIN role r ON r.id = p.role_id
+                     WHERE r.tenant_id = t.id AND r.key = 'open_adult' AND p.module = 'open_careers') AS held
+       FROM tenant t WHERE t.id = $1`,
+    [openTenant],
+  );
+  assert.deepEqual(cell.rows[0], { enabled: true, held: true });
+
+  const person = (
+    await inTenant(admin, openTenant, (db) =>
+      db.query(`INSERT INTO app_user (tenant_id, full_name, phone, status) VALUES ($1, 'A Teacher', $2, 'active') RETURNING id`, [
+        openTenant,
+        `+9197${Math.floor(10000000 + Math.random() * 89999999)}`,
+      ]),
+    )
+  ).rows[0].id;
+  const candidate = (
+    await inTenant(admin, openTenant, (db) =>
+      db.query('INSERT INTO careers_candidate (tenant_id, branch_id, user_id) VALUES ($1, $2, $3) RETURNING id', [openTenant, openBranch, person]),
+    )
+  ).rows[0].id;
+  const filing = (postingId, t, tenantSession) =>
+    trying(app, tenantSession, (db) =>
+      db.query(
+        `INSERT INTO careers_application
+           (tenant_id, branch_id, posting_id, candidate_tenant_id, candidate_id, idempotency_key, applicant_name, job)
+         VALUES ($1, $2, $3, $4, $5, $6, 'A Teacher', '{}'::jsonb) RETURNING id`,
+        [t.id, t.branch, postingId, openTenant, candidate, randomUUID()],
+      ),
+    );
+
+  // The guard reads the school's posting from a session that cannot see it.
+  assert.equal((await filing(live.id, onNetwork, openTenant)).rows.length, 1);
+  await assert.rejects(filing(draft.id, onNetwork, openTenant), (e) => e.code === '23514', 'a draft is not open');
+  await assert.rejects(filing(live.id, onNetwork, onNetwork.id), (e) => e.code === '42501', 'a school files nothing');
 });

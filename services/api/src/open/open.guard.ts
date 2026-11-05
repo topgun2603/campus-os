@@ -30,6 +30,7 @@ export const OPEN_MODULES = {
   open_reports: 'Report a course in the marketplace (W)',
   open_likes: 'Like a short on the feed (W)',
   open_family: 'The family, its children and its school links: R reads, W changes',
+  open_careers: 'This account’s careers profile, resume and applications: R reads, W changes and applies',
 } as const;
 
 export type OpenModule = keyof typeof OPEN_MODULES;

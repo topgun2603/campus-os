@@ -5,121 +5,140 @@ import { renderToString } from 'react-dom/server';
 
 /**
  * The candidate's half and the pages around it: signed out is refused,
- * the demo session is only honoured in demo mode, applying is idempotent and
- * refuses a second live application, withdrawing follows the rules, and the
- * BFF maps the API's refusals to the page's own words. Then the structured
- * data, robots, and the job page's states rendered as HTML.
+ * applying checks the job's own questions and sends the API what it expects,
+ * a profile that is not finished is sent to finish it, only adults sign in,
+ * and the BFF maps the API's refusals to the page's own words. Then the
+ * structured data, robots, and the job and school pages' states rendered as
+ * HTML. The API is a fake fetch throughout.
  */
 const bff = await import('../dist-test/candidate-bff.js');
 const auth = await import('../dist-test/auth/bff.js');
-const { COOKIE } = await import('../dist-test/auth/session.js');
 const seo = await import('../dist-test/seo.js');
 const { robotsFor } = await import('../dist-test/sitemap.js');
 const { loadJob } = await import('../dist-test/load.js');
 const { JobView } = await import('../dist-test/views/job.js');
+const { SchoolView } = await import('../dist-test/views/school.js');
 
-const demo = { demo: true };
-const live = { demo: false, baseUrl: 'http://api.test' };
+const live = { baseUrl: 'http://api.test' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-function demoSession() {
-  const r = auth.demoSignIn(demo);
-  const refresh = r.cookies.find((c) => c.name === COOKIE.refresh).value;
-  return { refresh, access: r.cookies.find((c) => c.name === COOKIE.access).value, who: { name: 'Ananya', kind: 'candidate' } };
+const school = { slug: 'kaveri-international-bengaluru', name: 'Kaveri International', city: 'Bengaluru', state: 'Karnataka', board: 'cbse', crest: { initials: 'KI', palette: 2 } };
+const JOB_SLUG = 'pgt-physics-kaveri-3f9a1c';
+const job = {
+  id: '00000000-0000-4000-a000-000000000001',
+  slug: JOB_SLUG,
+  title: 'PGT Physics',
+  role: 'pgt',
+  family: 'teaching',
+  subject: 'Physics',
+  level: 'Classes 11-12',
+  school,
+  type: 'full_time',
+  salary: { minMonthly: 52000, maxMonthly: 68000 },
+  experience: { minYears: 3, maxYears: 8 },
+  openings: 1,
+  postedAt: '2026-11-02T06:00:00.000Z',
+  closesAt: null,
+  perks: ['PF'],
+  urgent: false,
+  summary: 'Teach physics to Classes 11 and 12.',
+  about: ['A school.'],
+  responsibilities: ['Teach.'],
+  requirements: ['M.Sc.'],
+  benefits: ['PF'],
+  hours: '8am to 3pm',
+  startDate: 'January',
+  questions: [
+    { id: 'demo', label: 'Pick a topic for a demo class', kind: 'text', required: true },
+    { id: 'notice', label: 'When can you join?', kind: 'choice', options: ['Immediately', 'Within 30 days'], required: true },
+  ],
+};
+
+const exp = Math.floor(Date.now() / 1000) + 600;
+const access = `x.${Buffer.from(JSON.stringify({ exp, name: 'Ravi' })).toString('base64url')}.y`;
+const session = { refresh: 'r1', access, who: { name: 'Ravi', kind: 'candidate' } };
+
+/** A fake API: serves the job, and answers an application, a withdrawal or anything else as told. */
+function fakeApi({ apply = () => json({ id: 'a1', status: 'submitted' }), other = () => json({ id: 'c1', fullName: 'Ravi' }) } = {}) {
+  const calls = [];
+  const fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    calls.push({ path: u.pathname, method: init.method ?? 'GET', init });
+    if (u.pathname === `/v1/careers/jobs/${JOB_SLUG}`) return json(job);
+    if (u.pathname.endsWith('/applications') && init.method === 'POST') return apply(init);
+    if (u.pathname.startsWith('/v1/careers/jobs/')) return json({}, 404);
+    return other(init);
+  };
+  return { ctx: { ...live, fetch }, calls };
 }
 
 const key = () => `k-${Math.random().toString(36).slice(2, 14)}`;
 const body = (over = {}) => ({ coverNote: 'Hello', expectedMonthly: 70000, noticeDays: 30, answers: { demo: 'Equilibrium', notice: 'Within 30 days' }, idempotencyKey: key(), ...over });
 
 test('signed out: every candidate read and write is refused with the cookies cleared', async () => {
+  const { ctx, calls } = fakeApi();
   for (const r of [
-    await bff.readMe({}, demo),
-    await bff.readApplications({}, demo),
-    await bff.apply('pgt-chemistry-jee-neet-jaipur-9', body(), {}, demo),
-    await bff.withdraw('00000000-0000-4000-b000-000000000001', {}, demo),
+    await bff.readMe({}, ctx),
+    await bff.readApplications({}, ctx),
+    await bff.apply(JOB_SLUG, body(), {}, ctx),
+    await bff.withdraw('00000000-0000-4000-b000-000000000001', {}, ctx),
   ]) {
     assert.equal(r.status, 401);
     assert.equal(r.body.error, 'expired');
     assert.ok(r.cookies.every((c) => c.options.maxAge === 0));
   }
+  assert.equal(calls.length, 0, 'the API is never asked for a visitor with no session');
 });
 
-test('a demo sign-in is refused outright unless the server is in demo mode', () => {
-  assert.equal(auth.demoSignIn(live).status, 404);
-  const r = auth.demoSignIn(demo);
-  assert.equal(r.status, 200);
-  assert.deepEqual(r.cookies.map((c) => c.name).sort(), [COOKIE.access, COOKIE.refresh, COOKIE.who].sort());
-  assert.ok(r.cookies.every((c) => c.options.httpOnly && c.options.secure));
-});
-
-test('a demo cookie on a live server is no session, and never reaches the API', async () => {
-  const s = demoSession();
-  const r = await bff.readMe(s, { ...live, fetch: async () => assert.fail('must not call the API') });
-  assert.equal(r.status, 401);
-});
-
-test('the demo candidate has a profile and four applications at four stages', async () => {
-  const s = demoSession();
-  const me = await bff.readMe(s, demo);
-  assert.equal(me.status, 200);
-  assert.equal(me.body.fullName, 'Ananya Krishnan');
-  const apps = await bff.readApplications(s, demo);
-  assert.equal(apps.body.items.length, 4);
-  assert.deepEqual(new Set(apps.body.items.map((a) => a.status)), new Set(['interview', 'viewed', 'submitted', 'not_selected']));
-});
-
-test('applying: one application per key, a second live one refused, the questions enforced', async () => {
-  const s = demoSession();
-  const slug = 'pgt-chemistry-jee-neet-jaipur-9';
+test('applying: the job’s questions are enforced, then the API gets the application', async () => {
+  const { ctx, calls } = fakeApi();
   const b = body();
-  const first = await bff.apply(slug, b, s, demo);
-  assert.equal(first.status, 200);
-  assert.equal(first.body.status, 'submitted');
-  const replay = await bff.apply(slug, b, s, demo);
-  assert.equal(replay.status, 200, 'the same key again is the same application');
-  assert.equal(replay.body.id, first.body.id);
-  assert.equal(replay.body.replayed, true);
-  const again = await bff.apply(slug, body(), s, demo);
-  assert.equal(again.status, 409);
-  assert.equal(again.body.error, 'conflict');
-  const missing = await bff.apply(slug, body({ answers: { notice: 'Within 30 days' } }), s, demo);
+  const sent = await bff.apply(JOB_SLUG, b, session, ctx);
+  assert.equal(sent.status, 200);
+  const post = calls.find((c) => c.method === 'POST');
+  assert.equal(post.path, `/v1/careers/jobs/${JOB_SLUG}/applications`);
+  assert.deepEqual(JSON.parse(post.init.body), b, 'the idempotency key goes to the API');
+  const missing = await bff.apply(JOB_SLUG, body({ answers: { notice: 'Within 30 days' } }), session, ctx);
   assert.equal(missing.status, 422);
   assert.equal(missing.body.field, 'answers.demo');
-  const gone = await bff.apply('no-such-job', body(), s, demo);
-  assert.equal(gone.status, 404);
-  const apps = await bff.readApplications(s, demo);
-  assert.equal(apps.body.items.length, 5);
+  assert.equal((await bff.apply('no-such-job', body(), session, ctx)).status, 404);
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 1, 'a refused application never reaches the API');
+  const taken = fakeApi({ apply: () => json({ message: 'already' }, 409) });
+  const again = await bff.apply(JOB_SLUG, body(), session, taken.ctx);
+  assert.equal(again.status, 409);
+  assert.equal(again.body.error, 'conflict');
 });
 
-test('withdrawing: while undecided only, once, and never someone else’s id', async () => {
-  const s = demoSession();
-  const apps = (await bff.readApplications(s, demo)).body.items;
-  const open = apps.find((a) => a.status === 'interview');
-  const closed = apps.find((a) => a.status === 'not_selected');
-  const w = await bff.withdraw(open.id, s, demo);
-  assert.equal(w.status, 200);
-  assert.equal(w.body.status, 'withdrawn');
-  assert.equal(w.body.interviewAt, null);
-  assert.equal(w.body.timeline.at(-1).status, 'withdrawn');
-  assert.equal((await bff.withdraw(open.id, s, demo)).status, 200, 'withdrawing twice is still withdrawn');
-  assert.equal((await bff.withdraw(closed.id, s, demo)).status, 409);
-  assert.equal((await bff.withdraw('00000000-0000-4000-b000-999999999999', s, demo)).status, 404);
-  assert.equal((await bff.withdraw('../me', s, demo)).status, 404);
-  // Another browser's demo store is its own.
-  const other = demoSession();
-  const theirs = (await bff.readApplications(other, demo)).body.items.find((a) => a.id === open.id);
-  assert.equal(theirs.status, 'interview');
+test('applying before a profile is finished: profile_incomplete is its own message, not a generic error', async () => {
+  const { ctx } = fakeApi({ apply: () => json({ statusCode: 422, reason: 'profile_incomplete' }, 422) });
+  const r = await bff.apply(JOB_SLUG, body(), session, ctx);
+  assert.equal(r.status, 422);
+  assert.equal(r.body.error, 'profileIncomplete');
+  // A 422 for another reason is still the plain 'fields' refusal.
+  const other = fakeApi({ apply: () => json({ statusCode: 422, message: 'not one of its choices' }, 422) });
+  assert.equal((await bff.apply(JOB_SLUG, body(), session, other.ctx)).body.error, 'fields');
 });
 
-test('a profile save is checked before it is stored', async () => {
-  const s = demoSession();
-  const me = (await bff.readMe(s, demo)).body;
-  const bad = await bff.saveProfile({ ...me, boards: ['ib'] }, s, demo);
+test('withdrawing goes to the API by id, and never by a path that is not one', async () => {
+  const { ctx, calls } = fakeApi();
+  const id = '00000000-0000-4000-b000-000000000001';
+  assert.equal((await bff.withdraw(id, session, ctx)).status, 200);
+  assert.equal(calls[0].path, `/v1/careers/me/applications/${id}/withdraw`);
+  assert.equal((await bff.withdraw('../me', session, ctx)).status, 404);
+  const closed = fakeApi({ other: () => json({}, 409) });
+  assert.equal((await bff.withdraw(id, session, closed.ctx)).status, 409);
+});
+
+test('a profile save is checked before the API is asked', async () => {
+  const { ctx, calls } = fakeApi();
+  const good = { fullName: 'Ravi', headline: 'TGT English', city: 'Pune', experienceYears: 4, subjects: ['English'], boards: ['cbse'], qualifications: ['B.Ed.'], about: '', expectedMonthly: null, noticeDays: 30 };
+  const bad = await bff.saveProfile({ ...good, boards: ['ib'] }, session, ctx);
   assert.equal(bad.status, 422);
   assert.equal(bad.body.field, 'boards');
-  const good = await bff.saveProfile({ ...me, headline: 'TGT English' }, s, demo);
-  assert.equal(good.body.headline, 'TGT English');
-  assert.equal((await bff.readMe(s, demo)).body.headline, 'TGT English');
+  assert.equal(calls.length, 0);
+  assert.equal((await bff.saveProfile(good, session, ctx)).status, 200);
+  assert.equal(calls[0].method, 'PUT');
+  assert.equal(calls[0].path, '/v1/careers/me/profile');
 });
 
 test('a resume must be a PDF or Word file under 5 MB', () => {
@@ -130,10 +149,7 @@ test('a resume must be a PDF or Word file under 5 MB', () => {
   assert.deepEqual(bff.checkResume({ name: 'CV.PDF', type: 'application/pdf', size: 200_000 }), { ok: true });
 });
 
-test('live mode: the API is asked with the bearer, and its refusals become the page’s words', async () => {
-  const exp = Math.floor(Date.now() / 1000) + 600;
-  const access = `x.${Buffer.from(JSON.stringify({ exp, name: 'Ravi' })).toString('base64url')}.y`;
-  const session = { refresh: 'r1', access, who: { name: 'Ravi', kind: 'candidate' } };
+test('the API is asked with the bearer, and its refusals become the page’s words', async () => {
   const calls = [];
   const fetch = async (url, init) => {
     calls.push({ url, init });
@@ -150,7 +166,7 @@ test('live mode: the API is asked with the bearer, and its refusals become the p
   const down = await bff.readMe(session, { ...live, fetch: async () => { throw new Error('down'); } });
   assert.equal(down.body.error, 'unreachable');
   // A 401 gets one refresh; a refused refresh ends the session.
-  const ended = await bff.readMe(session, { ...live, fetch: async (url) => (url.endsWith('/v1/auth/refresh') ? json({}, 401) : json({}, 401)) });
+  const ended = await bff.readMe(session, { ...live, fetch: async () => json({}, 401) });
   assert.equal(ended.status, 401);
   assert.equal(ended.body.error, 'expired');
 });
@@ -158,17 +174,49 @@ test('live mode: the API is asked with the bearer, and its refusals become the p
 test('sign-in refuses a bad phone or code before the API is asked', async () => {
   const fetch = async () => assert.fail('no API call');
   assert.equal((await auth.requestCode({ phone: '12345' }, { ...live, fetch })).body.error, 'phone');
-  assert.equal((await auth.signIn({ phone: '9876543210', code: '12' }, { ...live, fetch })).body.error, 'code');
-  assert.equal((await auth.signInWithFirebase({ idToken: 'not-a-jwt' }, { ...live, fetch })).body.error, 'proof');
-  const r = await auth.signInWithFirebase({ idToken: 'a.b.c' }, { ...live, fetch: async () => json({ reason: 'firebase_off' }, 503) });
+  assert.equal((await auth.signIn({ phone: '9876543210', code: '12', adultConfirmed: true }, { ...live, fetch })).body.error, 'code');
+  assert.equal((await auth.signInWithFirebase({ idToken: 'not-a-jwt', adultConfirmed: true }, { ...live, fetch })).body.error, 'proof');
+  const r = await auth.signInWithFirebase({ idToken: 'a.b.c', adultConfirmed: true }, { ...live, fetch: async () => json({ reason: 'firebase_off' }, 503) });
   assert.equal(r.body.error, 'firebaseOff');
+});
+
+test('only adults sign in: anything but adultConfirmed true is refused before the API is asked', async () => {
+  const fetch = async () => assert.fail('no API call');
+  const phone = { phone: '9876543210', code: '123456' };
+  const proof = { idToken: 'a.b.c' };
+  for (const adult of [undefined, false, 'true', 1, null]) {
+    const extra = adult === undefined ? {} : { adultConfirmed: adult };
+    for (const r of [await auth.signIn({ ...phone, ...extra }, { ...live, fetch }), await auth.signInWithFirebase({ ...proof, ...extra }, { ...live, fetch })]) {
+      assert.equal(r.status, 422, String(adult));
+      assert.equal(r.body.error, 'fields');
+      assert.equal(r.body.field, 'adultConfirmed');
+      assert.deepEqual(r.cookies, []);
+    }
+  }
+});
+
+test('with the confirmation, both ways in send it to the API and start a session', async () => {
+  const seen = [];
+  const tokens = { accessToken: access, refreshToken: 'r9', expiresIn: 900, created: true };
+  const fetch = async (url, init) => {
+    seen.push({ path: new URL(url).pathname, body: JSON.parse(init.body) });
+    return json(tokens);
+  };
+  const byPhone = await auth.signIn({ phone: '9876543210', code: '123456', adultConfirmed: true }, { ...live, fetch });
+  const byProof = await auth.signInWithFirebase({ idToken: 'a.b.c', adultConfirmed: true }, { ...live, fetch });
+  for (const r of [byPhone, byProof]) {
+    assert.equal(r.status, 200);
+    assert.equal(r.body.created, true);
+    assert.equal(r.cookies.length, 3);
+  }
+  assert.deepEqual(seen[0], { path: '/v1/careers/auth/signin', body: { phone: '+919876543210', code: '123456', adultConfirmed: true } });
+  assert.deepEqual(seen[1], { path: '/v1/careers/auth/signin/firebase', body: { idToken: 'a.b.c', adultConfirmed: true } });
 });
 
 // --------------------------------------------------------- seo and pages
 
-test('JobPosting carries the required fields, the salary band, and no script injection', async () => {
-  const { job } = await loadJob('pgt-physics-lucknow-1', { demo: true });
-  const ld = seo.jobPostingJsonLd(job.data);
+test('JobPosting carries the required fields, the salary band, and no script injection', () => {
+  const ld = seo.jobPostingJsonLd(job);
   assert.equal(ld['@type'], 'JobPosting');
   for (const k of ['title', 'description', 'datePosted', 'hiringOrganization', 'jobLocation', 'baseSalary', 'employmentType']) assert.ok(ld[k], k);
   assert.equal(ld.baseSalary.currency, 'INR');
@@ -188,7 +236,8 @@ test('robots: nothing without an origin; never the candidate’s own pages', () 
 
 test('the job page draws each state', async () => {
   const html = (data) => renderToString(createElement(JobView, { data }));
-  const ok = html(await loadJob('pgt-physics-lucknow-1', { demo: true }));
+  const { ctx } = fakeApi({ other: () => json({ ...school, jobs: [] }) });
+  const ok = html(await loadJob(JOB_SLUG, ctx));
   assert.match(ok, /PGT Physics/);
   assert.match(ok, /application\/ld\+json/);
   assert.match(ok, /Apply now/);
@@ -197,6 +246,25 @@ test('the job page draws each state', async () => {
   assert.match(html({ job: { kind: 'noPermission' }, more: [], now }), /data-state="noPermission"/);
   assert.match(html({ job: { kind: 'error', reason: 'unreachable' }, more: [], now }), /data-state="error"/);
   assert.match(html({ job: { kind: 'error', reason: 'busy' }, more: [], now }), /data-state="busy"/);
-  const down = await loadJob('pgt-physics-lucknow-1', { demo: false, baseUrl: 'http://api.test', fetch: async () => { throw new Error('down'); } });
+  const down = await loadJob(JOB_SLUG, { ...live, fetch: async () => { throw new Error('down'); } });
   assert.equal(down.job.kind, 'error');
+});
+
+test('the school page draws what the school states, and no "null" for what it left out', () => {
+  const html = (over) => renderToString(createElement(SchoolView, { data: { school: { kind: 'ok', data: { ...school, tagline: 'Learning', about: ['About us.'], classes: '1-12', address: '1 Lake Road', facts: [], jobs: [], founded: 1987, students: 1200, staff: 80, ...over } }, now: Date.now() } }));
+  const full = html({});
+  assert.match(full, /1,200/);
+  assert.match(full, />Founded</);
+  assert.match(full, /1987/);
+  const none = html({ founded: null, students: null, staff: null });
+  assert.doesNotMatch(none, /null/);
+  assert.doesNotMatch(none, />Students</);
+  assert.doesNotMatch(none, />Staff</);
+  assert.doesNotMatch(none, />Founded</);
+  assert.doesNotMatch(none, /NaN|undefined/);
+  assert.match(none, />Classes</, 'what it did state is still there');
+  const some = html({ founded: null, students: 0 });
+  assert.match(some, />Students</, 'a stated zero is a fact, not a gap');
+  assert.doesNotMatch(some, />Founded</);
+  assert.doesNotMatch(renderToString(createElement('div', null, JSON.stringify(seo.schoolJsonLd({ ...school, founded: null, address: 'x' })))), /foundingDate/);
 });

@@ -266,21 +266,3 @@ export function Band({ children, className }: { children?: ReactNode; className?
     </section>
   );
 }
-
-/** The fixture is in use: a small, honest badge in the corner. */
-export function DemoBadge() {
-  return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-[45] max-lg:bottom-auto max-lg:right-3 max-lg:top-[4.6rem]">
-      <p
-        className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-white/15 bg-ink/90 px-3.5 py-2 text-xs max-lg:px-2.5 max-lg:py-1 max-lg:text-[11px] font-semibold text-white shadow-card backdrop-blur"
-        title="Sample schools, jobs and a sample candidate, until the careers API is live (S4-API-49)."
-      >
-        <span className="relative flex size-2">
-          <span className="absolute inset-0 rounded-full bg-cta opacity-60" />
-          <span className="relative size-2 rounded-full bg-cta" />
-        </span>
-        Demo data
-      </p>
-    </div>
-  );
-}

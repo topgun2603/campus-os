@@ -323,7 +323,9 @@ export type CampusRowKind =
   | 'period'
   | 'timetable_entry'
   | 'substitution'
-  | 'timetable_proposal';
+  | 'timetable_proposal'
+  | 'careers_posting'
+  | 'careers_application';
 
 /**
  * How each kind of campus row is walked back to its campus. Constant SQL, as
@@ -349,6 +351,9 @@ const CAMPUS_ROW_CAMPUS: Record<CampusRowKind, string> = {
   timetable_entry: 'SELECT branch_id FROM timetable_entry WHERE id = $1',
   substitution: 'SELECT branch_id FROM substitution WHERE id = $1',
   timetable_proposal: 'SELECT branch_id FROM timetable_proposal WHERE id = $1',
+  // A job is offered at one campus, and an application is to that job (S4-API-49).
+  careers_posting: 'SELECT branch_id FROM careers_posting WHERE id = $1',
+  careers_application: 'SELECT branch_id FROM careers_application WHERE id = $1 AND tenant_id = app_current_tenant_id()',
 };
 
 /** Whether a row kind is answered by the campus rule. */

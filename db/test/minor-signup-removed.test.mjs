@@ -179,7 +179,7 @@ test('the minor presets and their cells are gone; the open modules and open_adul
   );
   // Named rather than counted: later items add open cells (open_reports in
   // S4-API-19, open_likes in S4-API-36), and a count only said one changed.
-  const OPEN = ['open_catalogue', 'open_discussion', 'open_family', 'open_likes', 'open_progress', 'open_purchases', 'open_reports'];
+  const OPEN = ['open_careers', 'open_catalogue', 'open_discussion', 'open_family', 'open_likes', 'open_progress', 'open_purchases', 'open_reports'];
   assert.deepEqual(cells.rows.map((r) => r.module), OPEN);
   const modules = await db.query('SELECT modules_enabled FROM tenant WHERE id = $1', [id.open]);
   assert.deepEqual([...modules.rows[0].modules_enabled].sort(), OPEN);
