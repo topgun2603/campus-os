@@ -85,9 +85,10 @@ test('every nav section has its own icon, and a colour from the tint set', () =>
   // add-on and the platform's switch for it), the lifebuoy (support and the
   // support desk), the privacy shield (a school's data requests and the
   // platform's queue of them), and the commission mark (the network's rate and
-  // the seller's) - the same thing seen from two sides.
+  // the seller's) - the same thing seen from two sides - and the rollover
+  // calendar (Promote a class beside the platform's year rollover, S4-WEB-46).
   const shared = [...icons].filter(([, labels]) => labels.length > 1).map(([icon]) => icon).sort();
-  assert.deepEqual(shared, ['commission', 'privacy', 'sparkle', 'support']);
+  assert.deepEqual(shared, ['commission', 'privacy', 'rollover', 'sparkle', 'support']);
 });
 
 test('the rail paints each glyph with its section colour, by token', async () => {

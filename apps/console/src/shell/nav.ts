@@ -130,6 +130,11 @@ export const NAV: readonly NavGroup[] = [
        */
       { label: 'Promote a class', to: '/promote', module: 'student_records', icon: 'rollover', hue: 'green', writes: true },
       /*
+       * Hiring for the school (S4-WEB-50): postings and the pipeline of applicants. Read-only
+       * holders of careers still see everything, so it is not `writes`.
+       */
+      { label: 'Careers', to: '/careers', module: 'careers', icon: 'briefcase', hue: 'amber' },
+      /*
        * Under People rather than under Money, although payroll is money
        * going out.
        *

@@ -508,6 +508,7 @@ export interface ModuleUsageStrings {
 
 import { vendorReviewEn, vendorReviewHi, type VendorReviewStrings } from './vendor-review.strings.js';
 import { promoteEn, promoteHi, type PromoteStrings } from './promote.strings.js';
+import { careersEn, careersHi, type CareersStrings } from './careers.strings.js';
 
 export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -522,6 +523,7 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 export interface Strings {
   vendorReview: VendorReviewStrings;
   promote: PromoteStrings;
+  careers: CareersStrings;
   signIn: {
     title: string;
     lead: string;
@@ -5627,6 +5629,7 @@ export interface Strings {
 const en: Strings = {
   vendorReview: vendorReviewEn,
   promote: promoteEn,
+  careers: careersEn,
   signIn: {
     title: 'Sign in',
     lead: 'Your campus, connected. Use your account to access Campus OS.',
@@ -5811,6 +5814,7 @@ const en: Strings = {
       'Import centre': 'Import centre',
       'Year rollover': 'Year rollover',
       'Promote a class': 'Promote a class',
+      Careers: 'Careers',
       Renewals: 'Renewals',
       Onboarding: 'Onboarding',
       'App versions': 'App versions',
@@ -11732,6 +11736,7 @@ const en: Strings = {
 const hi: Strings = {
   vendorReview: vendorReviewHi,
   promote: promoteHi,
+  careers: careersHi,
   signIn: {
     title: 'साइन इन करें',
     lead: 'आपका कैंपस, जुड़ा हुआ। Campus OS खोलने के लिए अपने खाते का इस्तेमाल करें।',
@@ -11932,6 +11937,7 @@ const hi: Strings = {
       'Import centre': 'आयात केंद्र',
       'Year rollover': 'वर्ष परिवर्तन',
       'Promote a class': 'कक्षा को आगे बढ़ाएँ',
+      Careers: 'करियर',
       Renewals: 'नवीनीकरण',
       Onboarding: 'ऑनबोर्डिंग',
       'App versions': 'ऐप संस्करण',

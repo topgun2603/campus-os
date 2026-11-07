@@ -1,0 +1,443 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { act, click, h, mount as mountIn, settle, type, window } from './platform-harness.mjs';
+
+/**
+ * Careers in the console (S4-WEB-50): postings as a table with search, status
+ * and a day range; the posting form's checks; the pipeline board and how the
+ * API's eight statuses sit in its six columns; read-only holders seeing no
+ * actions; and the API's own words when it says 409.
+ */
+const { CareersScreen } = await import('../dist-test/careers/CareersScreen.js');
+const careers = await import('../dist-test/careers/careers.source.js');
+const { CareersError, validateDraft, blankDraft, bodyFrom, visiblePostings, groupApplicants, columnOf, moveTargets, isFinal } = careers;
+const { stringsFor, LOCALES } = await import('../dist-test/i18n/strings.js');
+const { reachableNav, NAV } = await import('../dist-test/shell/nav.js');
+const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
+
+const en = stringsFor('en').careers;
+const $ = (m, css) => m.container.querySelector(css);
+const $$ = (m, css) => [...m.container.querySelectorAll(css)];
+const body$ = (css) => window.document.body.querySelector(css);
+
+const posting = (id, over = {}) => ({
+  id, slug: id, title: `Job ${id}`, role: 'tgt', family: 'teaching', subject: 'Maths', level: null,
+  school: { slug: 'greenwood', name: 'Greenwood', city: 'Chennai', state: 'TN', board: 'cbse', crest: { initials: 'G', palette: 0 } },
+  type: 'full_time', salary: { minMonthly: 30000, maxMonthly: 45000 }, experience: { minYears: 1, maxYears: null },
+  openings: 2, postedAt: '2026-10-20T06:00:00.000Z', closesAt: null, perks: [], urgent: false, summary: '', about: [],
+  responsibilities: [], requirements: [], benefits: [], hours: '', startDate: '', questions: [],
+  branchId: 'branch-main', status: 'published', applicants: 0, ...over,
+});
+const POSTINGS = [
+  posting('p1', { title: 'Maths teacher', subject: 'Maths', postedAt: '2026-10-01T06:00:00.000Z', applicants: 4 }),
+  posting('p2', { title: 'Physics PGT', role: 'pgt', subject: 'Physics', status: 'draft', postedAt: '2026-10-20T06:00:00.000Z' }),
+  posting('p3', { title: 'Librarian', role: 'librarian', subject: null, status: 'closed', postedAt: '2026-11-03T06:00:00.000Z', applicants: 1 }),
+];
+
+const applicant = (id, status, over = {}) => ({
+  id, postingId: 'p1', status, submittedAt: '2026-10-05T06:00:00.000Z', interviewAt: null, fullName: `Cand ${id}`,
+  email: `${id}@x.in`, phone: '+919800000000', headline: 'Teacher', city: 'Chennai', experienceYears: 3, subjects: ['Maths'],
+  boards: ['cbse'], qualifications: ['B.Ed'], about: 'About me', coverNote: 'Please consider', expectedMonthly: 40000,
+  noticeDays: 30, answers: { Why: 'Love teaching' }, resumeFileName: `${id}.pdf`,
+  timeline: [{ status: 'submitted', at: '2026-10-05T06:00:00.000Z', note: null }], ...over,
+});
+const APPLICANTS = [
+  applicant('a1', 'submitted'),
+  applicant('a2', 'viewed'),
+  applicant('a3', 'shortlisted'),
+  applicant('a4', 'interview', { interviewAt: '2026-11-20T05:00:00.000Z' }),
+  applicant('a5', 'offered'),
+  applicant('a6', 'hired'),
+  applicant('a7', 'not_selected'),
+  applicant('a8', 'withdrawn', { resumeFileName: null }),
+];
+
+const source = (over = {}) => {
+  const calls = { saves: [], publishes: [], closes: [], moves: [], resumes: [], opened: [] };
+  return {
+    calls,
+    postings: over.postings ?? (async () => POSTINGS),
+    save: over.save ?? (async (id, b) => (calls.saves.push({ id, b }), posting(id ?? 'new', { title: b.title }))),
+    publish: over.publish ?? (async (id) => (calls.publishes.push(id), posting(id, { status: 'published', title: 'Physics PGT' }))),
+    close: over.close ?? (async (id) => (calls.closes.push(id), posting(id, { status: 'closed', title: 'Maths teacher' }))),
+    applicants: over.applicants ?? (async () => APPLICANTS),
+    applicant: over.applicant ?? (async (id) => (calls.opened.push(id), APPLICANTS.find((a) => a.id === id))),
+    move: over.move ?? (async (id, b) => (calls.moves.push({ id, b }), { ...APPLICANTS.find((a) => a.id === id), status: b.status })),
+    resume: over.resume ?? (async (id, fileName) => (calls.resumes.push(id), { blob: new Blob(['%PDF']), fileName })),
+  };
+};
+
+const mount = (s, level) =>
+  mountIn(
+    level
+      ? h(ModulesProvider, { value: { modules: [{ key: 'careers', level }], signOut() {} } }, h(CareersScreen, { source: s }))
+      : h(CareersScreen, { source: s }),
+  );
+const board = async (m, id) => {
+  await click($(m, `[data-posting="${id}"] [data-action="applicants"]`));
+  await settle();
+};
+
+test('the board: eight API statuses in six columns, withdrawn apart and never dropped', () => {
+  assert.deepEqual(
+    Object.fromEntries(['submitted', 'viewed', 'shortlisted', 'interview', 'offered', 'hired', 'not_selected', 'withdrawn'].map((s) => [s, columnOf(s)])),
+    { submitted: 'applied', viewed: 'applied', shortlisted: 'shortlisted', interview: 'interview', offered: 'offer', hired: 'hired', not_selected: 'rejected', withdrawn: 'withdrawn' },
+  );
+  const lanes = groupApplicants(APPLICANTS);
+  assert.deepEqual(Object.fromEntries(Object.entries(lanes).map(([k, v]) => [k, v.length])), {
+    applied: 2, shortlisted: 1, interview: 1, offer: 1, hired: 1, rejected: 1, withdrawn: 1,
+  });
+  assert.equal(Object.values(lanes).flat().length, APPLICANTS.length, 'nobody is dropped');
+  assert.deepEqual(moveTargets('hired'), []);
+  assert.deepEqual(moveTargets('withdrawn'), []);
+  assert.ok(!moveTargets('submitted').includes('submitted'), 'an application never moves back to applied');
+  assert.ok(!moveTargets('interview').includes('interview'));
+  assert.ok(isFinal('hired') && isFinal('withdrawn') && !isFinal('not_selected'));
+});
+
+test('the data state: stat cards, a table of postings, the status of each', async () => {
+  const m = await mount(source());
+  assert.equal($$(m, '[data-part="stat-card"]').length, 4);
+  assert.equal($$(m, '[data-posting]').length, 3);
+  assert.match($(m, '[data-posting="p2"]').textContent, /Draft/);
+  assert.match($(m, '[data-posting="p3"]').textContent, /Closed/);
+  assert.ok($(m, '[data-part="day-range"]'), 'a From and a To');
+  assert.equal($$(m, '[data-part="day-range"] button').length >= 2, true);
+  await m.unmount();
+});
+
+test('search and the status filter narrow the table', async () => {
+  const m = await mount(source());
+  await type($(m, '[data-part="search"]'), 'physics');
+  assert.deepEqual($$(m, '[data-posting]').map((r) => r.dataset.posting), ['p2']);
+  await type($(m, '[data-part="search"]'), 'zzz');
+  assert.ok($(m, '[data-part="no-match"]'));
+  await type($(m, '[data-part="search"]'), '');
+  await click($(m, '[data-filter="closed"]'));
+  assert.deepEqual($$(m, '[data-posting]').map((r) => r.dataset.posting), ['p3']);
+  await click($(m, '[data-filter="published"]'));
+  assert.deepEqual($$(m, '[data-posting]').map((r) => r.dataset.posting), ['p1']);
+  await click($(m, '[data-filter="all"]'));
+  assert.equal($$(m, '[data-posting]').length, 3);
+  await m.unmount();
+});
+
+test('the date range is inclusive, either end open, by the day posted in India', () => {
+  const ids = (f) => visiblePostings(POSTINGS, { search: '', status: 'all', from: '', to: '', ...f }).map((p) => p.id);
+  assert.deepEqual(ids({}), ['p1', 'p2', 'p3']);
+  assert.deepEqual(ids({ from: '2026-10-20' }), ['p2', 'p3']);
+  assert.deepEqual(ids({ to: '2026-10-20' }), ['p1', 'p2']);
+  assert.deepEqual(ids({ from: '2026-10-02', to: '2026-11-02' }), ['p2']);
+  assert.deepEqual(ids({ from: '2026-10-20', to: '2026-10-20' }), ['p2']);
+  assert.deepEqual(ids({ from: '2026-12-01' }), []);
+  // 23:00 UTC is already the next morning in India.
+  const late = posting('late', { postedAt: '2026-10-09T23:00:00.000Z' });
+  assert.deepEqual(visiblePostings([late], { search: '', status: 'all', from: '2026-10-10', to: '2026-10-10' }).map((p) => p.id), ['late']);
+});
+
+test('the pipeline: six columns with their cards, withdrawn in a lane of its own, each card as its API status', async () => {
+  const m = await mount(source());
+  await board(m, 'p1');
+  for (const lane of ['applied', 'shortlisted', 'interview', 'offer', 'hired', 'rejected', 'withdrawn']) assert.ok($(m, `[data-lane="${lane}"]`), lane);
+  assert.equal($$(m, '[data-lane="applied"] [data-applicant]').length, 2);
+  assert.equal($(m, '[data-lane="offer"] [data-applicant]').dataset.status, 'offered');
+  assert.equal($(m, '[data-lane="rejected"] [data-applicant]').dataset.status, 'not_selected');
+  assert.equal($(m, '[data-lane="withdrawn"] [data-applicant]').dataset.applicant, 'a8');
+  assert.match($(m, '[data-lane="withdrawn"]').textContent, /withdrew/);
+  await m.unmount();
+});
+
+test('a hired or withdrawn card offers no move; the others do', async () => {
+  const m = await mount(source());
+  await board(m, 'p1');
+  assert.equal($(m, '[data-applicant="a6"] [data-action="move"]'), null, 'hired');
+  assert.equal($(m, '[data-applicant="a8"] [data-action="move"]'), null, 'withdrawn');
+  assert.ok($(m, '[data-applicant="a6"] [data-part="no-move"]'));
+  assert.ok($(m, '[data-applicant="a8"] [data-part="no-move"]'));
+  for (const id of ['a1', 'a3', 'a4', 'a5', 'a7']) assert.ok($(m, `[data-applicant="${id}"] [data-action="move"]`), id);
+  // Even opened, a hired applicant has no move form.
+  await click($(m, '[data-applicant="a6"] [data-action="open"]'));
+  await settle();
+  assert.ok(body$('[data-part="profile"]'));
+  assert.equal(body$('[data-part="move-form"]'), null);
+  await m.unmount();
+});
+
+test('opening an applicant reads them; moving sends the status, the note and an interview time', async () => {
+  const s = source();
+  const m = await mount(s);
+  await board(m, 'p1');
+  await click($(m, '[data-applicant="a1"] [data-action="move"]'));
+  await settle();
+  assert.deepEqual(s.calls.opened, ['a1']);
+  assert.match(body$('[data-part="profile"]').textContent, /Please consider/);
+  assert.match(body$('[data-part="move-form"]').textContent, /visible to the candidate/);
+
+  // Nothing chosen: refused here, nothing sent.
+  await click(body$('[data-action="send-move"]'));
+  assert.ok(body$('[data-error="target"]'));
+  assert.equal(s.calls.moves.length, 0);
+
+  // An interview needs its time.
+  await click(body$('[data-move-to="interview"]'));
+  await click(body$('[data-action="send-move"]'));
+  assert.ok(body$('[data-error="interviewAt"]'));
+  assert.equal(s.calls.moves.length, 0);
+
+  await click(body$('[data-move-to="shortlisted"]'));
+  await type(body$('[data-field="note"]'), '  Well done  ');
+  await click(body$('[data-action="send-move"]'));
+  await settle();
+  assert.deepEqual(s.calls.moves, [{ id: 'a1', b: { status: 'shortlisted', note: 'Well done' } }]);
+  assert.match($(m, '[data-part="moved"]').textContent, /Cand a1 is now: Shortlisted/);
+  assert.equal($(m, '[data-applicant="a1"]').closest('[data-lane]').dataset.lane, 'shortlisted');
+  await m.unmount();
+});
+
+test('a 409 on a move shows the API’s own words and moves nothing', async () => {
+  const said = 'This application can no longer move.';
+  const s = source({ move: async () => { throw new CareersError(409, said); } });
+  const m = await mount(s);
+  await board(m, 'p1');
+  await click($(m, '[data-applicant="a3"] [data-action="move"]'));
+  await settle();
+  await click(body$('[data-move-to="offered"]'));
+  await click(body$('[data-action="send-move"]'));
+  await settle();
+  assert.ok(body$('[data-part="problem"]').textContent.includes(said));
+  assert.equal($(m, '[data-applicant="a3"]').closest('[data-lane]').dataset.lane, 'shortlisted');
+  assert.equal($(m, '[data-part="moved"]'), null);
+  await m.unmount();
+});
+
+test('the form holds the API’s limits on the long fields, line by line', () => {
+  const ok = { ...blankDraft('b'), title: 'T', salaryMin: '40000', salaryMax: '50000' };
+  assert.deepEqual(validateDraft({ ...ok, responsibilities: 'one\ntwo', hours: 'x'.repeat(120), startDate: 'y'.repeat(120) }), {});
+  assert.equal(validateDraft({ ...ok, hours: 'x'.repeat(121) }).hours, 'hours');
+  assert.equal(validateDraft({ ...ok, startDate: 'x'.repeat(121) }).startDate, 'startDate');
+  for (const field of ['responsibilities', 'requirements', 'benefits']) {
+    assert.equal(validateDraft({ ...ok, [field]: 'x'.repeat(301) })[field], 'lines', `${field}: a long line`);
+    assert.equal(validateDraft({ ...ok, [field]: Array(21).fill('x').join('\n') })[field], 'lines', `${field}: too many lines`);
+  }
+});
+
+test('a closed posting past its closing date offers no way to reopen, and says to post again', async () => {
+  const past = posting('p9', { status: 'closed', closesAt: '2020-01-01T00:00:00.000Z' });
+  const later = posting('p8', { status: 'closed', closesAt: '2999-01-01T00:00:00.000Z' });
+  const m = await mount(source({ postings: async () => [past, later] }));
+  assert.equal($(m, '[data-posting="p9"] [data-action="publish"]'), null);
+  assert.equal($(m, '[data-posting="p9"] [data-action="edit"]'), null);
+  assert.match($(m, '[data-posting="p9"] [data-part="cannot-reopen"]').textContent, /Post the job again/);
+  assert.ok($(m, '[data-posting="p8"] [data-action="publish"]'), 'still before its date: it reopens');
+  assert.equal($(m, '[data-posting="p8"] [data-part="cannot-reopen"]'), null);
+  await m.unmount();
+});
+
+test('a 409 on publish (closing date passed) shows its words', async () => {
+  const said = 'This posting’s closing date has passed. Change it first.';
+  const m = await mount(source({ publish: async () => { throw new CareersError(409, said); } }));
+  await click($(m, '[data-posting="p2"] [data-action="publish"]'));
+  await settle();
+  assert.ok($(m, '[data-part="problem"]').textContent.includes(said));
+  assert.match($(m, '[data-posting="p2"]').textContent, /Draft/);
+  await m.unmount();
+});
+
+test('publish, close and reopen call the API and update the row', async () => {
+  const s = source();
+  const m = await mount(s);
+  await click($(m, '[data-posting="p2"] [data-action="publish"]'));
+  await settle();
+  assert.deepEqual(s.calls.publishes, ['p2']);
+  assert.match($(m, '[data-posting="p2"]').textContent, /Published/);
+  await click($(m, '[data-posting="p1"] [data-action="close"]'));
+  await settle();
+  assert.deepEqual(s.calls.closes, ['p1']);
+  assert.match($(m, '[data-posting="p1"]').textContent, /Closed/);
+  // A closed posting is reopened, not edited.
+  assert.equal($(m, '[data-posting="p3"] [data-action="edit"]'), null);
+  assert.match($(m, '[data-posting="p3"] [data-action="publish"]').textContent, /Reopen/);
+  await m.unmount();
+});
+
+test('the resume comes through the client, never a bare link', async () => {
+  const s = source();
+  const m = await mount(s);
+  await board(m, 'p1');
+  await click($(m, '[data-applicant="a3"] [data-action="open"]'));
+  await settle();
+  assert.equal(body$('[data-part="resume"] a'), null, 'no link to the route');
+  await click(body$('[data-action="resume"]'));
+  await settle();
+  assert.deepEqual(s.calls.resumes, ['a3']);
+  await click(body$('[role="dialog"] button.absolute'));
+  await click($(m, '[data-applicant="a8"] [data-action="open"]'));
+  await settle();
+  assert.equal(body$('[data-action="resume"]'), null);
+  assert.match(body$('[data-part="resume"]').textContent, /No resume/);
+  await m.unmount();
+});
+
+test('the form: every rule is checked before anything is sent, and a good one saves a draft', async () => {
+  const bad = validateDraft(blankDraft('branch-main'));
+  assert.deepEqual(Object.keys(bad).sort(), ['salaryMax', 'salaryMin', 'title']);
+  assert.equal(validateDraft({ ...blankDraft('b'), title: 'T', salaryMin: '4999', salaryMax: '9000' }).salaryMin, 'salary');
+  assert.equal(validateDraft({ ...blankDraft('b'), title: 'T', salaryMin: '40000', salaryMax: '30000' }).salaryMax, 'salaryOrder');
+  assert.equal(validateDraft({ ...blankDraft('b'), title: 'T', salaryMin: '40000', salaryMax: '50000', experienceMin: '5', experienceMax: '2' }).experienceMax, 'experienceOrder');
+  assert.equal(validateDraft({ ...blankDraft('b'), title: 'T', salaryMin: '40000', salaryMax: '50000', openings: '0' }).openings, 'openings');
+  assert.equal(validateDraft({ ...blankDraft('b'), title: 'T', salaryMin: '40000', salaryMax: '50000', perks: 'a,b,c,d,e,f,g' }).perks, 'perks');
+  assert.equal(validateDraft({ ...blankDraft(''), title: 'T', salaryMin: '40000', salaryMax: '50000' }).branchId, 'branch');
+
+  const s = source();
+  const m = await mount(s);
+  await click($(m, '[data-action="new"]'));
+  await click($(m, '[data-action="save"]'));
+  assert.ok($(m, '[data-error="title"]'));
+  assert.ok($(m, '[data-error="salaryMin"]'));
+  assert.ok($(m, '[data-part="fix-these"]'));
+  assert.equal(s.calls.saves.length, 0, 'nothing sent');
+
+  await type($(m, '[data-field="title"]'), '  Chemistry teacher ');
+  await type($(m, '[data-field="salaryMin"]'), '35000');
+  await type($(m, '[data-field="salaryMax"]'), '30000');
+  await click($(m, '[data-action="save"]'));
+  assert.ok($(m, '[data-error="salaryMax"]'));
+  assert.equal(s.calls.saves.length, 0);
+
+  await type($(m, '[data-field="salaryMax"]'), '50000');
+  await click($(m, '[data-action="save"]'));
+  await settle();
+  assert.equal(s.calls.saves.length, 1);
+  const { id, b } = s.calls.saves[0];
+  assert.equal(id, null);
+  assert.equal(b.title, 'Chemistry teacher');
+  assert.equal(b.salaryMin, 35000);
+  assert.equal(b.salaryMax, 50000);
+  assert.equal(b.family, 'teaching');
+  assert.equal(b.experienceMax, null);
+  assert.equal(b.closesAt, null);
+  assert.match($(m, '[data-part="notice"]').textContent, /Chemistry teacher is saved/);
+  assert.ok($(m, '[data-posting="new"]'), 'back on the list with the new draft');
+  await m.unmount();
+});
+
+test('editing keeps the campus fixed and what the form does not edit; a 409 on save shows its words', async () => {
+  const said = 'A posting stays at its campus. Close it and post again.';
+  const kept = posting('p9', { title: 'Kept', about: ['Who we are'], questions: [{ id: 'q1', label: 'Why?', kind: 'text', required: true }], closesAt: '2026-12-31T18:29:59.000Z' });
+  const body = bodyFrom(careers.draftFrom(kept), kept);
+  assert.deepEqual(body.about, ['Who we are']);
+  assert.equal(body.questions.length, 1);
+  assert.equal(body.closesAt, '2026-12-31T23:59:59+05:30', 'the closing day, read in India');
+  const s = source({ postings: async () => [kept], save: async () => { throw new CareersError(409, said); } });
+  const m = await mount(s);
+  await click($(m, '[data-posting="p9"] [data-action="edit"]'));
+  assert.equal($(m, '[role="combobox"][aria-label="Campus"]').disabled, true);
+  await click($(m, '[data-action="save"]'));
+  await settle();
+  assert.ok($(m, '[data-part="problem"]').textContent.includes(said));
+  await m.unmount();
+});
+
+test('read-only (careers R): everything is shown and no action is', async () => {
+  const m = await mount(source(), 'R');
+  assert.equal($$(m, '[data-posting]').length, 3);
+  assert.ok($(m, '[data-part="read-only"]'));
+  for (const a of ['new', 'edit', 'publish', 'close']) assert.equal($(m, `[data-action="${a}"]`), null, a);
+  assert.ok($(m, '[data-action="applicants"]'), 'the pipeline can be read');
+  await board(m, 'p1');
+  assert.equal($$(m, '[data-applicant]').length, 8);
+  assert.equal($(m, '[data-action="move"]'), null);
+  assert.equal($(m, '[data-action="edit-posting"]'), null);
+  await click($(m, '[data-applicant="a1"] [data-action="open"]'));
+  await settle();
+  assert.ok(body$('[data-part="profile"]'));
+  assert.equal(body$('[data-part="move-form"]'), null);
+  assert.ok(body$('[data-action="resume"]'), 'the resume is still readable');
+  await m.unmount();
+});
+
+test('the five states', async () => {
+  const loading = await mount(source({ postings: () => new Promise(() => {}) }));
+  assert.ok($(loading, '[data-skeleton="careers"]'));
+  await loading.unmount();
+
+  const empty = await mount(source({ postings: async () => [] }));
+  assert.ok(empty.container.textContent.includes(en.empty));
+  assert.ok(empty.container.textContent.includes(en.emptyAction));
+  await empty.unmount();
+
+  const emptyRead = await mount(source({ postings: async () => [] }), 'R');
+  assert.equal(emptyRead.container.textContent.includes(en.emptyAction), false, 'a reader is not offered to post');
+  await emptyRead.unmount();
+
+  const denied = await mount(source({ postings: async () => { throw new CareersError(403); } }));
+  assert.ok(denied.container.textContent.includes(en.module));
+  assert.equal($(denied, '[data-part="stats"]'), null);
+  await denied.unmount();
+
+  const broken = await mount(source({ postings: async () => { throw new CareersError(500); } }));
+  assert.ok(broken.container.textContent.includes(en.failed));
+  await broken.unmount();
+
+  const gone = await mount(source({ postings: async () => { throw new CareersError(0); } }));
+  assert.ok(gone.container.textContent.includes(en.offline));
+  await gone.unmount();
+
+  // The board has its own five.
+  const bl = await mount(source({ applicants: () => new Promise(() => {}) }));
+  await click($(bl, '[data-posting="p1"] [data-action="applicants"]'));
+  assert.ok($(bl, '[data-skeleton="careers-board"]'));
+  await bl.unmount();
+  const be = await mount(source({ applicants: async () => [] }));
+  await board(be, 'p1');
+  assert.ok(be.container.textContent.includes(en.board.none));
+  await be.unmount();
+  const bx = await mount(source({ applicants: async () => { throw new CareersError(500); } }));
+  await board(bx, 'p1');
+  assert.ok(bx.container.textContent.includes(en.board.loadFailed));
+  await bx.unmount();
+  const bf = await mount(source({ applicants: async () => { throw new CareersError(403); } }));
+  await board(bf, 'p1');
+  assert.ok(bf.container.textContent.includes(en.module));
+  await bf.unmount();
+
+  // Offline with the page loaded: the page stays, the writes do not.
+  const m = await mount(source());
+  await act(async () => {
+    window.dispatchEvent(new window.Event('offline'));
+  });
+  await settle();
+  assert.ok($(m, '[data-part="offline-note"]'));
+  assert.equal($(m, '[data-action="new"]').disabled, true);
+  assert.equal($(m, '[data-posting="p2"] [data-action="publish"]').disabled, true);
+  await act(async () => {
+    window.dispatchEvent(new window.Event('online'));
+  });
+  await m.unmount();
+});
+
+test('the rail offers Careers to a holder of careers, read-only included', () => {
+  const has = (nav) => nav.flatMap((g) => g.items).some((i) => i.to === '/careers');
+  assert.equal(has(reachableNav(new Set(['careers']), new Set())), true, 'read only still reads');
+  assert.equal(has(reachableNav(new Set(['student_records']))), false);
+  assert.equal(NAV.flatMap((g) => g.items).find((i) => i.to === '/careers').module, 'careers');
+  for (const group of NAV) assert.ok(group.items.length <= 10, `${group.pillar} holds at most 10`);
+});
+
+test('every word exists in both languages', () => {
+  const walk = (a, b, at = '') => {
+    for (const key of Object.keys(a)) {
+      if (typeof a[key] === 'object') walk(a[key], b[key], `${at}${key}.`);
+      else assert.equal(typeof b[key], typeof a[key], `${at}${key}`);
+    }
+  };
+  for (const locale of LOCALES) walk(en, stringsFor(locale).careers);
+  const hi = stringsFor('hi').careers;
+  assert.notEqual(hi.title, en.title);
+  assert.match(hi.lead, /[ऀ-ॿ]/);
+  assert.match(hi.board.columns.shortlisted, /[ऀ-ॿ]/);
+  assert.match(stringsFor('hi').nav.items.Careers, /[ऀ-ॿ]/);
+  assert.equal(stringsFor('en').nav.items.Careers, 'Careers');
+  assert.match(en.moveForm.note, /visible to the candidate/);
+  assert.match(hi.moveForm.note, /उम्मीदवार/);
+});

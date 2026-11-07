@@ -46,6 +46,8 @@ import { apiSalesSource } from '../lms/sales.source.js';
 import { FeeRiskScreen } from '../fee-risk/FeeRiskScreen.js';
 import { PromoteScreen } from '../promote/PromoteScreen.js';
 import { apiPromoteSource } from '../promote/promote.source.js';
+import { CareersScreen } from '../careers/CareersScreen.js';
+import { apiCareersSource } from '../careers/careers.source.js';
 import { apiFeeRiskSource } from '../fee-risk/fee-risk.source.js';
 import { BenchmarkScreen } from '../group/BenchmarkScreen.js';
 import { apiBenchmarkSource } from '../group/benchmark.source.js';
@@ -277,6 +279,7 @@ const inlineBenchmarkSource = apiBenchmarkSource(api);
 const inlineGroupFinanceSource = apiGroupFinanceSource(api);
 const inlineFeeRiskSource = apiFeeRiskSource(api);
 const inlinePromoteSource = apiPromoteSource(api);
+const inlineCareersSource = apiCareersSource(api);
 const inlineConsentSource = apiConsentSource(api);
 const inlineFacilitiesSource = apiFacilitiesSource(api);
 const inlineTransportSource = apiTransportSource(api);
@@ -624,6 +627,17 @@ const promoteRoute = createRoute({
   component: () => (
     <Gated path="/promote">
       <PromoteScreen source={inlinePromoteSource} />
+    </Gated>
+  ),
+});
+
+/** Careers (S4-WEB-50): a school's postings and its applicants' pipeline. careers R reads; W posts and moves. */
+const careersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/careers',
+  component: () => (
+    <Gated path="/careers">
+      <CareersScreen source={inlineCareersSource} />
     </Gated>
   ),
 });
@@ -1761,6 +1775,7 @@ export const routeTree = rootRoute.addChildren([
   consentRoute,
   feeRiskRoute,
   promoteRoute,
+  careersRoute,
   groupBenchmarkRoute,
   groupFinanceRoute,
   appraisalRoute,

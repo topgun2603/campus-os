@@ -1,0 +1,529 @@
+/** Careers in the console (S4-WEB-50). Its own file, so these words sit together. */
+export interface CareersStrings {
+  title: string;
+  lead: string;
+  module: string;
+  failed: string;
+  offline: string;
+  offlineNote: string;
+  offlineWrite: string;
+  empty: string;
+  emptyAction: string;
+  refresh: string;
+  newPosting: string;
+  back: string;
+  stats: {
+    open: string;
+    openNote: string;
+    drafts: string;
+    draftsNote: string;
+    closed: string;
+    closedNote: string;
+    applicants: string;
+    applicantsNote: string;
+  };
+  search: string;
+  statusLabel: string;
+  filters: Record<'all' | 'draft' | 'published' | 'closed', string>;
+  from: string;
+  to: string;
+  noMatch: string;
+  tableLabel: string;
+  col: { posting: string; campus: string; status: string; pay: string; applicants: string; closes: string; posted: string; actions: string };
+  status: Record<'draft' | 'published' | 'closed', string>;
+  noClosing: string;
+  closingPassed: string;
+  closedExpired: string;
+  pay: (min: string, max: string) => string;
+  roles: Record<string, string>;
+  types: Record<'full_time' | 'part_time' | 'contract', string>;
+  actions: { applicants: string; edit: string; publish: string; reopen: string; close: string };
+  readOnly: string;
+  published: (title: string) => string;
+  closedDone: (title: string) => string;
+  refused: string;
+  conflict: string;
+  actionFailed: string;
+  form: {
+    titleNew: string;
+    titleEdit: string;
+    lead: string;
+    closedNote: string;
+    campusFixed: string;
+    fields: {
+      title: string;
+      campus: string;
+      role: string;
+      type: string;
+      subject: string;
+      level: string;
+      salaryMin: string;
+      salaryMax: string;
+      experienceMin: string;
+      experienceMax: string;
+      openings: string;
+      closesOn: string;
+      urgent: string;
+      summary: string;
+      perks: string;
+      responsibilities: string;
+      requirements: string;
+      benefits: string;
+      hours: string;
+      startDate: string;
+    };
+    hints: { salary: string; experienceMax: string; closesOn: string; perks: string; lines: string };
+    errors: Record<
+      | 'title' | 'titleLong' | 'branch' | 'salary' | 'salaryOrder' | 'experience' | 'experienceOrder' | 'openings' | 'summary'
+      | 'subject' | 'level' | 'perks' | 'hours' | 'startDate' | 'lines',
+      string
+    >;
+    fixThese: string;
+    save: string;
+    saveDraft: string;
+    saving: string;
+    cancel: string;
+    saved: (title: string) => string;
+  };
+  board: {
+    title: (posting: string) => string;
+    lead: string;
+    columns: Record<'applied' | 'shortlisted' | 'interview' | 'offer' | 'hired' | 'rejected' | 'withdrawn', string>;
+    columnEmpty: string;
+    withdrawnNote: string;
+    none: string;
+    loadFailed: string;
+    retry: string;
+    applied: (date: string) => string;
+    years: (n: number) => string;
+    interviewOn: (when: string) => string;
+    profile: string;
+    move: string;
+    hiredNote: string;
+    withdrawnCard: string;
+  };
+  statuses: Record<'submitted' | 'viewed' | 'shortlisted' | 'interview' | 'offered' | 'hired' | 'not_selected' | 'withdrawn', string>;
+  person: {
+    contact: string;
+    headline: string;
+    city: string;
+    experience: string;
+    subjects: string;
+    boards: string;
+    qualifications: string;
+    about: string;
+    coverNote: string;
+    expected: string;
+    notice: string;
+    noticeDays: (n: number) => string;
+    answers: string;
+    timeline: string;
+    none: string;
+    loading: string;
+    failed: string;
+  };
+  resume: { download: string; downloading: string; none: string; note: string; failed: string };
+  moveForm: {
+    title: string;
+    to: string;
+    note: string;
+    noteHint: string;
+    interviewAt: string;
+    interviewNeeded: string;
+    pick: string;
+    send: string;
+    sending: string;
+    done: (name: string, status: string) => string;
+    close: string;
+  };
+}
+
+export const careersEn: CareersStrings = {
+  title: 'Careers',
+  lead: 'Post jobs, and move each applicant through shortlist, interview and offer. What you write on a move goes on the candidate’s own timeline.',
+  module: 'careers',
+  failed: 'The postings could not be loaded.',
+  offline: 'You are offline, so the postings could not be loaded.',
+  offlineNote: 'You are offline. What is on screen is as it was; nothing can be changed until you are back.',
+  offlineWrite: 'You are offline. Nothing was changed.',
+  empty: 'No jobs posted yet.',
+  emptyAction: 'Post your first job',
+  refresh: 'Refresh',
+  newPosting: 'New posting',
+  back: 'All postings',
+  stats: {
+    open: 'Open now',
+    openNote: 'Published and taking applications',
+    drafts: 'Drafts',
+    draftsNote: 'Not on the board yet',
+    closed: 'Closed',
+    closedNote: 'No longer taking applications',
+    applicants: 'Applicants',
+    applicantsNote: 'Across all postings, withdrawn not counted',
+  },
+  search: 'Search title, subject or role',
+  statusLabel: 'Status',
+  filters: { all: 'All', draft: 'Drafts', published: 'Published', closed: 'Closed' },
+  from: 'Posted from',
+  to: 'Posted to',
+  noMatch: 'No posting matches these filters.',
+  tableLabel: 'Postings',
+  col: { posting: 'Posting', campus: 'Campus', status: 'Status', pay: 'Pay', applicants: 'Applicants', closes: 'Closes', posted: 'Posted', actions: 'Actions' },
+  status: { draft: 'Draft', published: 'Published', closed: 'Closed' },
+  noClosing: 'No closing date',
+  closingPassed: 'Closing date has passed',
+  closedExpired: 'Its closing date has passed, so it cannot be reopened. Post the job again.',
+  pay: (min, max) => `${min} to ${max} a month`,
+  roles: {
+    pgt: 'PGT',
+    tgt: 'TGT',
+    prt: 'PRT',
+    'pre-primary': 'Pre-primary teacher',
+    'special-educator': 'Special educator',
+    'sports-coach': 'Sports coach',
+    coordinator: 'Coordinator',
+    'vice-principal': 'Vice principal',
+    counsellor: 'Counsellor',
+    librarian: 'Librarian',
+    'lab-assistant': 'Lab assistant',
+    accountant: 'Accountant',
+    'transport-manager': 'Transport manager',
+    'front-office': 'Front office',
+  },
+  types: { full_time: 'Full time', part_time: 'Part time', contract: 'Contract' },
+  actions: { applicants: 'Applicants', edit: 'Edit', publish: 'Publish', reopen: 'Reopen', close: 'Close' },
+  readOnly: 'You can read postings and applicants here. Changing them needs write access to Careers.',
+  published: (title) => `${title} is published.`,
+  closedDone: (title) => `${title} is closed.`,
+  refused: 'The school’s rules refused this:',
+  conflict: 'This cannot be done in the posting’s current state.',
+  actionFailed: 'That did not go through. Nothing was changed.',
+  form: {
+    titleNew: 'New posting',
+    titleEdit: 'Edit posting',
+    lead: 'It is saved as a draft. Publish it from the list when it is ready.',
+    closedNote: 'A closed posting is reopened before it is changed.',
+    campusFixed: 'A posting stays at its campus. Close it and post again to move it.',
+    fields: {
+      title: 'Job title',
+      campus: 'Campus',
+      role: 'Role',
+      type: 'Type',
+      subject: 'Subject',
+      level: 'Level or classes',
+      salaryMin: 'Pay from (₹ a month)',
+      salaryMax: 'Pay up to (₹ a month)',
+      experienceMin: 'Experience from (years)',
+      experienceMax: 'Experience up to (years)',
+      openings: 'Openings',
+      closesOn: 'Last day to apply',
+      urgent: 'Mark as urgent',
+      summary: 'Summary',
+      perks: 'Perks',
+      responsibilities: 'Responsibilities',
+      requirements: 'Requirements',
+      benefits: 'Benefits',
+      hours: 'Hours',
+      startDate: 'Start date',
+    },
+    hints: {
+      salary: 'Whole rupees, from 5,000 to 10,00,000. Every salary is shown on the board.',
+      experienceMax: 'Leave empty for no upper limit.',
+      closesOn: 'After this day it leaves the board and takes no more applications.',
+      perks: 'Up to six, separated by commas.',
+      lines: 'One to a line.',
+    },
+    errors: {
+      title: 'Give the job a title.',
+      titleLong: 'The title can be at most 140 characters.',
+      branch: 'Choose the campus the job is at.',
+      salary: 'Pay must be a whole number of rupees between 5,000 and 10,00,000.',
+      salaryOrder: 'The top of the pay range cannot be below the bottom.',
+      experience: 'Experience must be a whole number of years, 0 to 50.',
+      experienceOrder: 'The upper experience cannot be below the lower.',
+      openings: 'Openings must be a whole number from 1 to 500.',
+      summary: 'The summary can be at most 400 characters.',
+      subject: 'The subject can be at most 60 characters.',
+      level: 'The level can be at most 60 characters.',
+      perks: 'At most six perks, each up to 40 characters.',
+      hours: 'The hours can be at most 120 characters.',
+      startDate: 'The start date can be at most 120 characters.',
+      lines: 'At most 20 lines, each up to 300 characters.',
+    },
+    fixThese: 'Fix the marked fields to save.',
+    save: 'Save changes',
+    saveDraft: 'Save as draft',
+    saving: 'Saving…',
+    cancel: 'Cancel',
+    saved: (title) => `${title} is saved.`,
+  },
+  board: {
+    title: (posting) => `Applicants for ${posting}`,
+    lead: 'Applied, shortlisted, interview, offer, hired, rejected. Applicants who withdrew are shown apart, because only the candidate withdraws.',
+    columns: {
+      applied: 'Applied',
+      shortlisted: 'Shortlisted',
+      interview: 'Interview',
+      offer: 'Offer',
+      hired: 'Hired',
+      rejected: 'Rejected',
+      withdrawn: 'Withdrawn',
+    },
+    columnEmpty: 'Nobody here',
+    withdrawnNote: 'The candidate withdrew. These cannot be moved.',
+    none: 'Nobody has applied to this posting yet.',
+    loadFailed: 'The applicants could not be loaded.',
+    retry: 'Try again',
+    applied: (date) => `Applied ${date}`,
+    years: (n) => (n === 1 ? '1 year' : `${n} years`),
+    interviewOn: (when) => `Interview ${when}`,
+    profile: 'Profile',
+    move: 'Move',
+    hiredNote: 'Hired: this applicant does not move.',
+    withdrawnCard: 'Withdrawn: this applicant does not move.',
+  },
+  statuses: {
+    submitted: 'Applied',
+    viewed: 'Applied, viewed',
+    shortlisted: 'Shortlisted',
+    interview: 'Interview',
+    offered: 'Offer made',
+    hired: 'Hired',
+    not_selected: 'Rejected',
+    withdrawn: 'Withdrawn',
+  },
+  person: {
+    contact: 'Contact',
+    headline: 'Headline',
+    city: 'City',
+    experience: 'Experience',
+    subjects: 'Subjects',
+    boards: 'Boards',
+    qualifications: 'Qualifications',
+    about: 'About',
+    coverNote: 'Cover note',
+    expected: 'Expected pay',
+    notice: 'Notice period',
+    noticeDays: (n) => (n === 0 ? 'Can join at once' : `${n} days`),
+    answers: 'Answers to your questions',
+    timeline: 'Timeline',
+    none: 'Not given',
+    loading: 'Opening the profile…',
+    failed: 'The profile could not be opened.',
+  },
+  resume: {
+    download: 'Download resume',
+    downloading: 'Downloading…',
+    none: 'No resume came with this application.',
+    note: 'Each download is recorded.',
+    failed: 'The resume could not be downloaded.',
+  },
+  moveForm: {
+    title: 'Move this applicant',
+    to: 'Move to',
+    note: 'Note (visible to the candidate)',
+    noteHint: 'The candidate reads this on their own timeline. Up to 500 characters.',
+    interviewAt: 'Interview date and time',
+    interviewNeeded: 'An interview needs a date and time.',
+    pick: 'Choose where to move this applicant.',
+    send: 'Move applicant',
+    sending: 'Moving…',
+    done: (name, status) => `${name} is now: ${status}.`,
+    close: 'Close',
+  },
+};
+
+export const careersHi: CareersStrings = {
+  title: 'करियर',
+  lead: 'नौकरियाँ पोस्ट करें और हर आवेदक को शॉर्टलिस्ट, इंटरव्यू और ऑफ़र तक आगे बढ़ाएँ। आगे बढ़ाते समय आप जो लिखते हैं, वह उम्मीदवार की अपनी टाइमलाइन पर दिखता है।',
+  module: 'करियर',
+  failed: 'पद लोड नहीं हो सके।',
+  offline: 'आप ऑफ़लाइन हैं, इसलिए पद लोड नहीं हो सके।',
+  offlineNote: 'आप ऑफ़लाइन हैं। स्क्रीन पर वही है जो पहले था; वापस जुड़ने तक कुछ बदला नहीं जा सकता।',
+  offlineWrite: 'आप ऑफ़लाइन हैं। कुछ नहीं बदला गया।',
+  empty: 'अभी कोई नौकरी पोस्ट नहीं की गई।',
+  emptyAction: 'पहली नौकरी पोस्ट करें',
+  refresh: 'ताज़ा करें',
+  newPosting: 'नया पद',
+  back: 'सभी पद',
+  stats: {
+    open: 'अभी खुले',
+    openNote: 'प्रकाशित और आवेदन ले रहे हैं',
+    drafts: 'ड्राफ़्ट',
+    draftsNote: 'अभी बोर्ड पर नहीं',
+    closed: 'बंद',
+    closedNote: 'अब आवेदन नहीं ले रहे',
+    applicants: 'आवेदक',
+    applicantsNote: 'सभी पदों पर, वापस लिए गए नहीं गिने',
+  },
+  search: 'शीर्षक, विषय या भूमिका खोजें',
+  statusLabel: 'स्थिति',
+  filters: { all: 'सभी', draft: 'ड्राफ़्ट', published: 'प्रकाशित', closed: 'बंद' },
+  from: 'पोस्ट की तारीख से',
+  to: 'पोस्ट की तारीख तक',
+  noMatch: 'इन फ़िल्टरों से कोई पद मेल नहीं खाता।',
+  tableLabel: 'पद',
+  col: { posting: 'पद', campus: 'कैंपस', status: 'स्थिति', pay: 'वेतन', applicants: 'आवेदक', closes: 'अंतिम तिथि', posted: 'पोस्ट किया', actions: 'कार्रवाई' },
+  status: { draft: 'ड्राफ़्ट', published: 'प्रकाशित', closed: 'बंद' },
+  noClosing: 'कोई अंतिम तिथि नहीं',
+  closingPassed: 'अंतिम तिथि बीत चुकी है',
+  closedExpired: 'अंतिम तिथि बीत चुकी है, इसलिए इसे दोबारा नहीं खोला जा सकता। नौकरी फिर से पोस्ट करें।',
+  pay: (min, max) => `${min} से ${max} प्रति माह`,
+  roles: {
+    pgt: 'पीजीटी',
+    tgt: 'टीजीटी',
+    prt: 'पीआरटी',
+    'pre-primary': 'प्री-प्राइमरी शिक्षक',
+    'special-educator': 'विशेष शिक्षक',
+    'sports-coach': 'खेल प्रशिक्षक',
+    coordinator: 'समन्वयक',
+    'vice-principal': 'उप-प्रधानाचार्य',
+    counsellor: 'काउंसलर',
+    librarian: 'पुस्तकालयाध्यक्ष',
+    'lab-assistant': 'प्रयोगशाला सहायक',
+    accountant: 'लेखाकार',
+    'transport-manager': 'परिवहन प्रबंधक',
+    'front-office': 'फ़्रंट ऑफ़िस',
+  },
+  types: { full_time: 'पूर्णकालिक', part_time: 'अंशकालिक', contract: 'अनुबंध' },
+  actions: { applicants: 'आवेदक', edit: 'बदलें', publish: 'प्रकाशित करें', reopen: 'फिर खोलें', close: 'बंद करें' },
+  readOnly: 'यहाँ आप पद और आवेदक देख सकते हैं। उन्हें बदलने के लिए करियर में लिखने की अनुमति चाहिए।',
+  published: (title) => `${title} प्रकाशित हो गया।`,
+  closedDone: (title) => `${title} बंद हो गया।`,
+  refused: 'स्कूल के नियमों ने इसे मना कर दिया:',
+  conflict: 'पद की मौजूदा स्थिति में यह नहीं हो सकता।',
+  actionFailed: 'यह पूरा नहीं हुआ। कुछ नहीं बदला गया।',
+  form: {
+    titleNew: 'नया पद',
+    titleEdit: 'पद बदलें',
+    lead: 'यह ड्राफ़्ट के रूप में सहेजा जाता है। तैयार होने पर सूची से प्रकाशित करें।',
+    closedNote: 'बंद पद को बदलने से पहले फिर खोलना होता है।',
+    campusFixed: 'पद अपने कैंपस पर ही रहता है। उसे बदलने के लिए इसे बंद करके दोबारा पोस्ट करें।',
+    fields: {
+      title: 'नौकरी का शीर्षक',
+      campus: 'कैंपस',
+      role: 'भूमिका',
+      type: 'प्रकार',
+      subject: 'विषय',
+      level: 'स्तर या कक्षाएँ',
+      salaryMin: 'वेतन से (₹ प्रति माह)',
+      salaryMax: 'वेतन तक (₹ प्रति माह)',
+      experienceMin: 'अनुभव से (वर्ष)',
+      experienceMax: 'अनुभव तक (वर्ष)',
+      openings: 'रिक्तियाँ',
+      closesOn: 'आवेदन की अंतिम तिथि',
+      urgent: 'तत्काल के रूप में चिह्नित करें',
+      summary: 'सारांश',
+      perks: 'सुविधाएँ',
+      responsibilities: 'ज़िम्मेदारियाँ',
+      requirements: 'आवश्यकताएँ',
+      benefits: 'लाभ',
+      hours: 'समय',
+      startDate: 'शुरू होने की तारीख',
+    },
+    hints: {
+      salary: 'पूरे रुपये, 5,000 से 10,00,000 तक। हर वेतन बोर्ड पर दिखता है।',
+      experienceMax: 'ऊपरी सीमा न हो तो खाली छोड़ें।',
+      closesOn: 'इस दिन के बाद यह बोर्ड से हट जाता है और आवेदन नहीं लेता।',
+      perks: 'अधिकतम छह, अल्पविराम से अलग।',
+      lines: 'हर पंक्ति में एक।',
+    },
+    errors: {
+      title: 'नौकरी को एक शीर्षक दें।',
+      titleLong: 'शीर्षक अधिकतम 140 अक्षरों का हो सकता है।',
+      branch: 'वह कैंपस चुनें जहाँ नौकरी है।',
+      salary: 'वेतन 5,000 से 10,00,000 के बीच पूरे रुपयों में होना चाहिए।',
+      salaryOrder: 'वेतन की ऊपरी सीमा निचली से कम नहीं हो सकती।',
+      experience: 'अनुभव 0 से 50 के बीच पूरे वर्षों में होना चाहिए।',
+      experienceOrder: 'ऊपरी अनुभव निचले से कम नहीं हो सकता।',
+      openings: 'रिक्तियाँ 1 से 500 के बीच पूरी संख्या में होनी चाहिए।',
+      summary: 'सारांश अधिकतम 400 अक्षरों का हो सकता है।',
+      subject: 'विषय अधिकतम 60 अक्षरों का हो सकता है।',
+      level: 'स्तर अधिकतम 60 अक्षरों का हो सकता है।',
+      perks: 'अधिकतम छह सुविधाएँ, हर एक 40 अक्षरों तक।',
+      hours: 'समय अधिकतम 120 अक्षरों का हो सकता है।',
+      startDate: 'शुरू होने की तिथि अधिकतम 120 अक्षरों की हो सकती है।',
+      lines: 'अधिकतम 20 पंक्तियाँ, हर एक 300 अक्षरों तक।',
+    },
+    fixThese: 'सहेजने के लिए चिह्नित खाने ठीक करें।',
+    save: 'बदलाव सहेजें',
+    saveDraft: 'ड्राफ़्ट के रूप में सहेजें',
+    saving: 'सहेज रहे हैं…',
+    cancel: 'रद्द करें',
+    saved: (title) => `${title} सहेज लिया गया।`,
+  },
+  board: {
+    title: (posting) => `${posting} के आवेदक`,
+    lead: 'आवेदन, शॉर्टलिस्ट, इंटरव्यू, ऑफ़र, चयनित, अस्वीकृत। वापस लेने वाले आवेदक अलग दिखते हैं, क्योंकि वापस केवल उम्मीदवार ही लेता है।',
+    columns: {
+      applied: 'आवेदन',
+      shortlisted: 'शॉर्टलिस्ट',
+      interview: 'इंटरव्यू',
+      offer: 'ऑफ़र',
+      hired: 'चयनित',
+      rejected: 'अस्वीकृत',
+      withdrawn: 'वापस लिया',
+    },
+    columnEmpty: 'यहाँ कोई नहीं',
+    withdrawnNote: 'उम्मीदवार ने आवेदन वापस ले लिया। इन्हें आगे नहीं बढ़ाया जा सकता।',
+    none: 'इस पद पर अभी किसी ने आवेदन नहीं किया।',
+    loadFailed: 'आवेदक लोड नहीं हो सके।',
+    retry: 'फिर कोशिश करें',
+    applied: (date) => `${date} को आवेदन`,
+    years: (n) => `${n} वर्ष`,
+    interviewOn: (when) => `इंटरव्यू ${when}`,
+    profile: 'प्रोफ़ाइल',
+    move: 'आगे बढ़ाएँ',
+    hiredNote: 'चयनित: यह आवेदक आगे नहीं बढ़ता।',
+    withdrawnCard: 'वापस लिया: यह आवेदक आगे नहीं बढ़ता।',
+  },
+  statuses: {
+    submitted: 'आवेदन किया',
+    viewed: 'आवेदन, देखा गया',
+    shortlisted: 'शॉर्टलिस्ट',
+    interview: 'इंटरव्यू',
+    offered: 'ऑफ़र दिया',
+    hired: 'चयनित',
+    not_selected: 'अस्वीकृत',
+    withdrawn: 'वापस लिया',
+  },
+  person: {
+    contact: 'संपर्क',
+    headline: 'परिचय',
+    city: 'शहर',
+    experience: 'अनुभव',
+    subjects: 'विषय',
+    boards: 'बोर्ड',
+    qualifications: 'योग्यताएँ',
+    about: 'परिचय विस्तार से',
+    coverNote: 'कवर नोट',
+    expected: 'अपेक्षित वेतन',
+    notice: 'नोटिस अवधि',
+    noticeDays: (n) => (n === 0 ? 'तुरंत जुड़ सकते हैं' : `${n} दिन`),
+    answers: 'आपके सवालों के जवाब',
+    timeline: 'टाइमलाइन',
+    none: 'नहीं दिया',
+    loading: 'प्रोफ़ाइल खोल रहे हैं…',
+    failed: 'प्रोफ़ाइल नहीं खुल सकी।',
+  },
+  resume: {
+    download: 'रिज़्यूमे डाउनलोड करें',
+    downloading: 'डाउनलोड हो रहा है…',
+    none: 'इस आवेदन के साथ कोई रिज़्यूमे नहीं आया।',
+    note: 'हर डाउनलोड दर्ज होता है।',
+    failed: 'रिज़्यूमे डाउनलोड नहीं हो सका।',
+  },
+  moveForm: {
+    title: 'इस आवेदक को आगे बढ़ाएँ',
+    to: 'यहाँ भेजें',
+    note: 'नोट (उम्मीदवार को दिखेगा)',
+    noteHint: 'उम्मीदवार इसे अपनी टाइमलाइन पर पढ़ता है। अधिकतम 500 अक्षर।',
+    interviewAt: 'इंटरव्यू की तारीख और समय',
+    interviewNeeded: 'इंटरव्यू के लिए तारीख और समय चाहिए।',
+    pick: 'चुनें कि इस आवेदक को कहाँ भेजना है।',
+    send: 'आवेदक को आगे बढ़ाएँ',
+    sending: 'आगे बढ़ा रहे हैं…',
+    done: (name, status) => `${name} अब: ${status}।`,
+    close: 'बंद करें',
+  },
+};

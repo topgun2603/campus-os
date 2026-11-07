@@ -545,6 +545,15 @@ const PATHS = {
     </>
   ),
 
+  /* A briefcase: a job, for the school's postings (S4-WEB-50). */
+  briefcase: (
+    <>
+      <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
+      <path d="M9 7.5V6a1.6 1.6 0 0 1 1.6-1.6h2.8A1.6 1.6 0 0 1 15 6v1.5" />
+      <path d="M3.5 12.5h17M10.5 12.5v1.6h3v-1.6" />
+    </>
+  ),
+
   /* A sheet with an arrow going into it: a spreadsheet brought in. */
   upload: (
     <>
