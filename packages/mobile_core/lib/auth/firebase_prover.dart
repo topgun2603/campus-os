@@ -253,7 +253,7 @@ final firebaseProverProvider = Provider<FirebaseProver>(
   (ref) => FirebaseDefines.configured
       ? FirebaseAuthProver(
           continueUrl: _portal.isEmpty ? '' : '$_portal/sign-in/email?intent=sign-in',
-          packageName: 'in.aischool.learn',
+          packageName: 'in.campusos.learn',
         )
       : const NoFirebaseProver(),
 );

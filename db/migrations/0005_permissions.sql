@@ -89,11 +89,11 @@ ALTER TABLE role_permission ENABLE ROW LEVEL SECURITY;
 ALTER TABLE role_permission FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY role_permission_isolation ON role_permission
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- The application reads the matrix on every request and writes it from the
 -- permission designer, so it needs all four. Row level security and the
 -- composite foreign key are what keep one school out of another's.
-GRANT SELECT, INSERT, UPDATE, DELETE ON role_permission TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON role_permission TO campus_os_app;

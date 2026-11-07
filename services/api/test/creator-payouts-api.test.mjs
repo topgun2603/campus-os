@@ -27,14 +27,14 @@ const REPO = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(REPO, 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_cpay_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_cpay_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const WEBHOOK_SECRET = 'a-webhook-secret';
@@ -137,7 +137,7 @@ test.before(async () => {
   id.openBranch = (await owner.query("SELECT id FROM branch WHERE tenant_id = $1 AND code = 'OPEN'", [id.open])).rows[0]
     .id;
   id.platform = (
-    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
   await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform')", [id.platform]);
   await applyPlatformPreset(owner, id.platform, readPlatformPreset());
@@ -156,7 +156,7 @@ test.before(async () => {
       roleId,
     ]);
   };
-  await person('ops@aischool.example', operatorRole);
+  await person('ops@campusos.example', operatorRole);
   // A platform user whose role holds something, but not creator_payouts.
   const support = (
     await owner.query("INSERT INTO role (tenant_id, key, name) VALUES ($1, 'support_only', 'Support') RETURNING id", [
@@ -167,7 +167,7 @@ test.before(async () => {
     "INSERT INTO role_permission (tenant_id, role_id, module, level) VALUES ($1, $2, 'platform_support', 'A')",
     [id.platform, support],
   );
-  await person('nocell@aischool.example', support);
+  await person('nocell@campusos.example', support);
 
   // The creators' default: the owner's 30%, as the first approved proposal leaves it.
   await owner.query(
@@ -183,8 +183,8 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  token.operator = await passwordSignIn('ops@aischool.example');
-  token.nocell = await passwordSignIn('nocell@aischool.example');
+  token.operator = await passwordSignIn('ops@campusos.example');
+  token.nocell = await passwordSignIn('nocell@campusos.example');
   for (const [who, phone] of [
     ['asha', '+919855000001'],
     ['bala', '+919855000002'],

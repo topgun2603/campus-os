@@ -18,14 +18,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_export_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_export_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 
@@ -197,7 +197,7 @@ test('the first line says what the file is', async () => {
   // who was not here when it was made.
   const { text } = await download('principal');
   const manifest = lines(text)[0];
-  assert.equal(manifest.kind, 'ai-school.export');
+  assert.equal(manifest.kind, 'campus-os.export');
   assert.equal(manifest.version, 1);
   assert.match(manifest.takenAt, /^\d{4}-\d{2}-\d{2}T/);
   assert.ok(manifest.tables.includes('student'));
@@ -301,7 +301,7 @@ async function exports_() {
 test('it arrives as a file, not as a page', async () => {
   const { headers } = await download('principal');
   assert.match(headers.get('content-type') ?? '', /application\/x-ndjson/);
-  assert.match(headers.get('content-disposition') ?? '', /attachment; filename="ai-school-export-/);
+  assert.match(headers.get('content-disposition') ?? '', /attachment; filename="campus-os-export-/);
   // Never cached: it is the whole school.
   assert.match(headers.get('cache-control') ?? '', /no-store/);
 });

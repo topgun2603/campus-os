@@ -34,12 +34,12 @@ resource "random_password" "db" {
  * The application's own password, which is not the master's.
  *
  * This existed locally from the first day - docker/postgres/init/01-roles.sql
- * creates ai_school_app, and the README says plainly that the API connects as
+ * creates campus_os_app, and the README says plainly that the API connects as
  * it "which is subject to row level security", because "connecting as
  * postgres would silently bypass every tenant policy".
  *
  * On AWS it did not exist at all. The task definition injected the master URL
- * as DATABASE_URL, so a running API would have connected as ai_school_root -
+ * as DATABASE_URL, so a running API would have connected as campus_os_root -
  * the owner of every table, and a member of rds_superuser. Postgres exempts
  * both from row level security. The API would have passed every
  * tenant-isolation test in this repository while enforcing nothing, and the
@@ -133,20 +133,20 @@ resource "aws_secretsmanager_secret_version" "db" {
      * rds_superuser, which Postgres exempts from row level security. It is
      * for migrations, which need DDL, and for nothing else.
      *
-     * `app_url` is ai_school_app, which owns nothing and is subject to every
+     * `app_url` is campus_os_app, which owns nothing and is subject to every
      * policy. The API gets this one. Handing it `url` - which is what the
      * task definition did until S1-INF-08 was verified - would mean an API
      * that passes every tenant-isolation test in this repository while
      * enforcing none of them.
      *
-     * The password here is the one `ai-school-migrate bootstrap` sets on the
+     * The password here is the one `campus-os-migrate bootstrap` sets on the
      * role, from app_password below, so the two cannot disagree.
      */
-    app_username = "ai_school_app"
+    app_username = "campus_os_app"
     app_password = random_password.app.result
     app_url = format(
       "postgresql://%s:%s@%s:%d/%s?%s",
-      "ai_school_app",
+      "campus_os_app",
       urlencode(random_password.app.result),
       aws_db_instance.main.address,
       aws_db_instance.main.port,
@@ -174,8 +174,8 @@ resource "aws_db_instance" "main" {
   engine_version = "16"
   instance_class = var.db_instance_class
 
-  db_name  = "ai_school"
-  username = "ai_school_root"
+  db_name  = "campus_os"
+  username = "campus_os_root"
   password = random_password.db.result
 
   allocated_storage = var.db_allocated_gb

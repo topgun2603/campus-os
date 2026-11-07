@@ -1,17 +1,17 @@
 import 'dart:convert';
 
-import 'package:ai_school_api/ai_school_api.dart' show AiSchoolApi;
-import 'package:ai_school_mobile_core/api.dart';
-import 'package:ai_school_mobile_core/sync/feed.dart';
-import 'package:ai_school_mobile_core/auth/auth_controller.dart';
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile_core/sync/local_database.dart';
-import 'package:ai_school_mobile_core/sync/local_database_host.dart';
-import 'package:ai_school_mobile_core/sync/outbox.dart';
-import 'package:ai_school_mobile_core/sync/outbox_handlers.dart';
-import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
-import 'package:ai_school_mobile_core/sync/sync_providers.dart';
-import 'package:ai_school_mobile_core/sync/synced_tables.dart';
+import 'package:campus_os_api/campus_os_api.dart' show CampusOsApi;
+import 'package:campus_os_mobile_core/api.dart';
+import 'package:campus_os_mobile_core/sync/feed.dart';
+import 'package:campus_os_mobile_core/auth/auth_controller.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/sync/local_database.dart';
+import 'package:campus_os_mobile_core/sync/local_database_host.dart';
+import 'package:campus_os_mobile_core/sync/outbox.dart';
+import 'package:campus_os_mobile_core/sync/outbox_handlers.dart';
+import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
+import 'package:campus_os_mobile_core/sync/sync_providers.dart';
+import 'package:campus_os_mobile_core/sync/synced_tables.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -617,4 +617,4 @@ class _RecordingFeed extends FakeFeed {
   }
 }
 
-AiSchoolApi _noClient() => throw UnimplementedError();
+CampusOsApi _noClient() => throw UnimplementedError();

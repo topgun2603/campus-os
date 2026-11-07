@@ -70,8 +70,8 @@ AS $$
   SELECT '["student_records", "roles_audit", "support"]'::jsonb
 $$;
 
-GRANT EXECUTE ON FUNCTION app_product_modules(text) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION app_product_shared_modules() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_product_modules(text) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION app_product_shared_modules() TO campus_os_app;
 
 -- ------------------------------------------------------------ product_price
 
@@ -189,19 +189,19 @@ CREATE TRIGGER tenant_product_change_names_a_school
 ALTER TABLE product_price ENABLE ROW LEVEL SECURITY;
 ALTER TABLE product_price FORCE  ROW LEVEL SECURITY;
 CREATE POLICY product_price_isolation ON product_price
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- No DELETE: an unpriced product is a price of nothing, set by an UPDATE.
-GRANT SELECT, INSERT, UPDATE ON product_price TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON product_price TO campus_os_app;
 
 ALTER TABLE tenant_product_change ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tenant_product_change FORCE  ROW LEVEL SECURITY;
 CREATE POLICY tenant_product_change_isolation ON tenant_product_change
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT ON tenant_product_change TO ai_school_app;
+GRANT SELECT, INSERT ON tenant_product_change TO campus_os_app;
 
 -- The gate's definer, acting for a school, reads that school's product
 -- changes and no other's - the same narrow owner policy 0139 gave plans.

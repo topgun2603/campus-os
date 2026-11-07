@@ -20,14 +20,14 @@ import { migrate } from '@campus-os/migrate';
  */
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
-const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_careers_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_careers_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 
@@ -69,7 +69,7 @@ const call = async (method, path, { bearer, body, form } = {}) => {
   return { status: response.status, body: parsed, headers: response.headers };
 };
 
-/** A statement as the API runs it: ai_school_app, inside one tenant, in a rolled back transaction. */
+/** A statement as the API runs it: campus_os_app, inside one tenant, in a rolled back transaction. */
 async function asTenant(tenantId, run) {
   await appDb.query('BEGIN');
   try {

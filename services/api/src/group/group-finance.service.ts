@@ -55,7 +55,7 @@ interface AgeingRow {
  * and their arithmetic are ./group-finance.lines.ts.
  *
  * Tenancy, as in benchmarking: every query runs in withTenant, as
- * ai_school_app under row level security, and is handed the explicit list of
+ * campus_os_app under row level security, and is handed the explicit list of
  * campuses the caller's group_finance grant reaches - staffScope through that
  * cell, which a grant narrowed to sections or classes never satisfies. There
  * is no SECURITY DEFINER and no view. Nothing returned is about one family:

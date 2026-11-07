@@ -57,21 +57,21 @@ ALTER TABLE two_factor_challenge   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE two_factor_challenge   FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY operator_two_factor_isolation ON operator_two_factor
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 CREATE POLICY operator_recovery_code_isolation ON operator_recovery_code
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 CREATE POLICY two_factor_challenge_isolation ON two_factor_challenge
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON operator_two_factor    TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON operator_recovery_code TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON two_factor_challenge   TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON operator_two_factor    TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON operator_recovery_code TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON two_factor_challenge   TO campus_os_app;
 
 -- The viewer's country as the CDN reports it, for "signed in from a new country". Null
 -- where nothing in front of the API says so, and then that alert stays quiet.
@@ -149,4 +149,4 @@ $$;
 COMMENT ON FUNCTION app_platform_security_alerts() IS
   'Suspicious sign-ins across every school, with the evidence. Platform only. S4-PLT-46.';
 REVOKE ALL ON FUNCTION app_platform_security_alerts() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_security_alerts() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_security_alerts() TO campus_os_app;

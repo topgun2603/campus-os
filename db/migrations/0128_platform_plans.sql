@@ -154,19 +154,19 @@ CREATE TRIGGER tenant_plan_change_for_a_school
 ALTER TABLE plan ENABLE ROW LEVEL SECURITY;
 ALTER TABLE plan FORCE  ROW LEVEL SECURITY;
 CREATE POLICY plan_isolation ON plan
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- No DELETE: a plan a school was ever on stays; retiring it is a state.
-GRANT SELECT, INSERT, UPDATE ON plan TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON plan TO campus_os_app;
 
 ALTER TABLE tenant_plan_change ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tenant_plan_change FORCE  ROW LEVEL SECURITY;
 CREATE POLICY tenant_plan_change_isolation ON tenant_plan_change
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT ON tenant_plan_change TO ai_school_app;
+GRANT SELECT, INSERT ON tenant_plan_change TO campus_os_app;
 
 COMMENT ON TABLE plan IS
   'What the platform sells: price, optional student cap, included modules. In the platform tenant. S4-API-07.';
@@ -200,7 +200,7 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_tenant_plan_modules(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_tenant_plan_modules(uuid) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_tenant_plan_modules(uuid) TO campus_os_app;
 
 /*
  * Whether the plan, and only the plan, has closed a module for a school.
@@ -216,7 +216,7 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_tenant_plan_closes(uuid, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_tenant_plan_closes(uuid, text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_tenant_plan_closes(uuid, text) TO campus_os_app;
 
 /*
  * The one gate, now asking the plan as well.
@@ -263,7 +263,7 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_platform_school_roster() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_school_roster() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_school_roster() TO campus_os_app;
 
 /*
  * Whether a school holds any rows behind a module. A boolean, not a count and
@@ -308,4 +308,4 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION app_school_holds_data(uuid, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_school_holds_data(uuid, text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_school_holds_data(uuid, text) TO campus_os_app;

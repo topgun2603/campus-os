@@ -72,7 +72,7 @@ export function pickAccount(
  * tenant, asks app_open_creator_tenant (0157) for the creator's tenant - which
  * checks that a code for this phone was spent in this very transaction - and
  * then switches the transaction's tenant to the creator's, where everything
- * else is written by ai_school_app under that tenant's own policies. Each
+ * else is written by campus_os_app under that tenant's own policies. Each
  * tenant's audit is written while the transaction is in that tenant, so the
  * open tenant records that a code was spent and the creator's tenant records
  * what was made. If any write fails, none of it happened.

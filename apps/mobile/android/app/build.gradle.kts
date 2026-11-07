@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "in.aischool.ai_school_mobile"
+    namespace = "in.campusos.campus_os_mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         // Replaced per flavor below. This one is never shipped.
-        applicationId = "in.aischool.ai_school_mobile"
+        applicationId = "in.campusos.campus_os_mobile"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -45,17 +45,17 @@ android {
     productFlavors {
         create("parent") {
             dimension = "app"
-            applicationId = "in.aischool.parent"
+            applicationId = "in.campusos.parent"
             resValue("string", "app_name", "Campus OS Parent")
         }
         create("student") {
             dimension = "app"
-            applicationId = "in.aischool.student"
+            applicationId = "in.campusos.student"
             resValue("string", "app_name", "Campus OS Student")
         }
         create("teacher") {
             dimension = "app"
-            applicationId = "in.aischool.teacher"
+            applicationId = "in.campusos.teacher"
             resValue("string", "app_name", "Campus OS Teacher")
         }
     }

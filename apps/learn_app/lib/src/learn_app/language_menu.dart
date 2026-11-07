@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/locale.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/locale.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 
 /// The languages the learning app speaks, each in its own script. Native
 /// names are not translated: somebody who cannot read the current language

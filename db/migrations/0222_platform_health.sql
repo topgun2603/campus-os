@@ -47,11 +47,11 @@ CREATE TRIGGER platform_health_event_in_platform_tenant
 ALTER TABLE platform_health_event ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_health_event FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_health_event_isolation ON platform_health_event
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- A history is appended to, never edited.
-GRANT SELECT, INSERT ON platform_health_event TO ai_school_app;
+GRANT SELECT, INSERT ON platform_health_event TO campus_os_app;
 CREATE POLICY platform_health_event_owner_reads ON platform_health_event
   FOR SELECT TO CURRENT_USER
   USING (true);
@@ -116,7 +116,7 @@ $$;
 COMMENT ON FUNCTION app_platform_stuck_work() IS
   'Counts of stuck and recently failed work per tenant, for the platform only. S4-PLT-24.';
 REVOKE ALL ON FUNCTION app_platform_stuck_work() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_stuck_work() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_stuck_work() TO campus_os_app;
 
 CREATE FUNCTION app_schema_version()
   RETURNS text
@@ -129,4 +129,4 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_schema_version() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_schema_version() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_schema_version() TO campus_os_app;

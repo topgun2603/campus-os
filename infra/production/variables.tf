@@ -1,7 +1,7 @@
 variable "project" {
   description = "Prefixes every name. The same value as dev, so the two accounts read alike."
   type        = string
-  default     = "ai-school"
+  default     = "campus-os"
 }
 
 variable "environment" {
@@ -50,7 +50,7 @@ variable "aws_account_id" {
   }
 
   validation {
-    condition     = var.aws_account_id != "415400464575"
+    condition     = var.aws_account_id != "075473781955"
     error_message = "That is the development account. Production is a separate account so that a mistake in one cannot bill or break the other."
   }
 }
@@ -307,7 +307,7 @@ variable "db_backup_retention_days" {
 variable "github_repository" {
   description = "owner/repo allowed to push images into this account's ECR."
   type        = string
-  default     = "SRI-REAL-TIME/ai-school-saas"
+  default     = "topgun2603/campus-os"
 
   validation {
     condition     = can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repository))

@@ -6,7 +6,7 @@
 -- students, staff, invoices, sign-ins and audit trail whoever it was acting
 -- for, and only the check inside each definer stood between a school's session
 -- and another school's rows. Every definer does make that check today, and an
--- API session is ai_school_app, which none of these policies name. So nothing
+-- API session is campus_os_app, which none of these policies name. So nothing
 -- has leaked this way: this takes away the second lock that was missing. A
 -- definer that forgets its check now finds nothing.
 --

@@ -1,9 +1,9 @@
-import 'package:ai_school_mobile_core/api.dart';
-import 'package:ai_school_mobile_core/auth/auth_controller.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile/src/home/homes.dart';
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/api.dart';
+import 'package:campus_os_mobile_core/auth/auth_controller.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile/src/home/homes.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

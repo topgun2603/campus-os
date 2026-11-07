@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/auth/my_access.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/auth/my_access.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 
 /// Which tabs a school's app shows, from what the school holds (S4-MOB-13,
 /// ADR-0026).

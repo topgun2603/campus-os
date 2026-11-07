@@ -50,14 +50,14 @@
 -- next sweep purges as if nothing happened, because removing a missing file
 -- is not an error.
 --
--- No SECURITY DEFINER: the sweep runs as ai_school_app, one school at a time
+-- No SECURITY DEFINER: the sweep runs as campus_os_app, one school at a time
 -- under the tenant policy, from the list app_list_schools() already gives it.
 -- Both triggers here are plain and read under the caller's row level security.
 --
 -- WHAT THIS DOES TO AN EXISTING DATABASE:
 --
 --   * Creates answer_sheet_scan_purge, empty, under the tenant policy.
---   * Grants ai_school_app DELETE on answer_sheet_scan, held by the trigger
+--   * Grants campus_os_app DELETE on answer_sheet_scan, held by the trigger
 --     below. Nothing is deleted by this file.
 
 CREATE TABLE answer_sheet_scan_purge (
@@ -90,13 +90,13 @@ ALTER TABLE answer_sheet_scan_purge ENABLE ROW LEVEL SECURITY;
 ALTER TABLE answer_sheet_scan_purge FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY answer_sheet_scan_purge_isolation ON answer_sheet_scan_purge
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- A tombstone is written once and kept.
-REVOKE ALL ON answer_sheet_scan_purge FROM ai_school_app;
-GRANT SELECT, INSERT ON answer_sheet_scan_purge TO ai_school_app;
+REVOKE ALL ON answer_sheet_scan_purge FROM campus_os_app;
+GRANT SELECT, INSERT ON answer_sheet_scan_purge TO campus_os_app;
 
 -- ------------------------------------------------------------ the rules
 
@@ -132,8 +132,8 @@ AS $$
      LIMIT 1), false)
 $$;
 
-GRANT EXECUTE ON FUNCTION answer_sheet_scan_read_pending(uuid, uuid, uuid) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION answer_sheet_consent_withdrawn(uuid, uuid) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION answer_sheet_scan_read_pending(uuid, uuid, uuid) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION answer_sheet_consent_withdrawn(uuid, uuid) TO campus_os_app;
 
 /*
  * A tombstone names a scan that exists, as it is, for a reason that holds now.
@@ -213,7 +213,7 @@ CREATE TRIGGER answer_sheet_scan_delete_guard
   BEFORE DELETE ON answer_sheet_scan
   FOR EACH ROW EXECUTE FUNCTION answer_sheet_scan_delete_guard();
 
-GRANT DELETE ON answer_sheet_scan TO ai_school_app;
+GRANT DELETE ON answer_sheet_scan TO campus_os_app;
 
 -- The sweep's question, per school: scans by pupil, for the withdrawal check.
 CREATE INDEX answer_sheet_scan_by_student

@@ -1,9 +1,9 @@
 -- The app role holds exactly what the migrations grant. S1-DAT-11.
 --
 -- docker/postgres/init/01-roles.sql and the migrator's bootstrap both ran
--- ALTER DEFAULT PRIVILEGES, handing ai_school_app SELECT, INSERT, UPDATE and
+-- ALTER DEFAULT PRIVILEGES, handing campus_os_app SELECT, INSERT, UPDATE and
 -- DELETE on every table the owner created afterwards - so on every real
--- database (a laptop's ai_school, the dev RDS instance) each table arrived
+-- database (a laptop's campus_os, the dev RDS instance) each table arrived
 -- with all four, and the migration's own GRANT only ever added to them. The
 -- comments in those migrations said "SELECT and INSERT only"; the catalogue
 -- said otherwise. The test databases are created bare, with no default
@@ -20,7 +20,7 @@
 --     settlement, payslip and the rest listed below.
 --   * Every privilege on every partition of audit_event and attendance_mark.
 --     A partition is a table of its own, and row level security is set on the
---     parent only: SELECT * FROM audit_event_2026_10 as ai_school_app read
+--     parent only: SELECT * FROM audit_event_2026_10 as campus_os_app read
 --     every school's audit trail, and the attendance partitions every
 --     school's attendance, policy or no policy. Reached through the parent,
 --     as the API does, the parent's policies apply; reached directly, nothing.
@@ -38,8 +38,8 @@
 --
 -- WHAT THIS DOES TO AN EXISTING DATABASE:
 --
---   * Removes every default privilege granting anything to ai_school_app or
---     ai_school_ai, whoever set it.
+--   * Removes every default privilege granting anything to campus_os_app or
+--     campus_os_ai, whoever set it.
 --   * Revokes everything from both roles on every partition and on
 --     schema_migration. The API reaches partitions through their parents,
 --     whose grants are untouched.
@@ -59,10 +59,10 @@ BEGIN
     SELECT DISTINCT a.defaclrole::regrole AS owner, a.defaclnamespace, a.defaclobjtype
       FROM pg_default_acl a
       CROSS JOIN LATERAL aclexplode(a.defaclacl) x
-     WHERE x.grantee IN (SELECT oid FROM pg_roles WHERE rolname IN ('ai_school_app', 'ai_school_ai'))
+     WHERE x.grantee IN (SELECT oid FROM pg_roles WHERE rolname IN ('campus_os_app', 'campus_os_ai'))
   LOOP
     EXECUTE format(
-      'ALTER DEFAULT PRIVILEGES FOR ROLE %s %s REVOKE ALL ON %s FROM ai_school_app, ai_school_ai',
+      'ALTER DEFAULT PRIVILEGES FOR ROLE %s %s REVOKE ALL ON %s FROM campus_os_app, campus_os_ai',
       d.owner,
       CASE WHEN d.defaclnamespace = 0 THEN ''
            ELSE 'IN SCHEMA ' || d.defaclnamespace::regnamespace::text END,
@@ -92,73 +92,73 @@ BEGIN
       JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public' AND c.relispartition AND c.relkind IN ('r', 'p')
   LOOP
-    EXECUTE format('REVOKE ALL ON %s FROM ai_school_app, ai_school_ai', p);
+    EXECUTE format('REVOKE ALL ON %s FROM campus_os_app, campus_os_ai', p);
   END LOOP;
 END
 $$;
 
 -- -------------------------------------------------------- the migrator's
 
-REVOKE ALL ON schema_migration FROM ai_school_app, ai_school_ai;
+REVOKE ALL ON schema_migration FROM campus_os_app, campus_os_ai;
 
 -- ------------------------------------------- what no migration ever granted
 
 -- Read-only to the API: reference rows a migration writes, and the stage
 -- history 0013's trigger writes as the owner.
-REVOKE INSERT, UPDATE, DELETE ON admission_stage       FROM ai_school_app;
-REVOKE INSERT, UPDATE, DELETE ON admission_stage_event FROM ai_school_app;
-REVOKE INSERT, UPDATE, DELETE ON admission_transition  FROM ai_school_app;
-REVOKE INSERT, UPDATE, DELETE ON consent_text          FROM ai_school_app;
+REVOKE INSERT, UPDATE, DELETE ON admission_stage       FROM campus_os_app;
+REVOKE INSERT, UPDATE, DELETE ON admission_stage_event FROM campus_os_app;
+REVOKE INSERT, UPDATE, DELETE ON admission_transition  FROM campus_os_app;
+REVOKE INSERT, UPDATE, DELETE ON consent_text          FROM campus_os_app;
 
 -- Append-only.
-REVOKE UPDATE, DELETE ON audit_event         FROM ai_school_app;
-REVOKE UPDATE, DELETE ON chat_message_report FROM ai_school_app;
+REVOKE UPDATE, DELETE ON audit_event         FROM campus_os_app;
+REVOKE UPDATE, DELETE ON chat_message_report FROM campus_os_app;
 
 -- No migration grants DELETE on any of these, and the API deletes none of them.
-REVOKE DELETE ON approval_request    FROM ai_school_app;
-REVOKE DELETE ON attendance_mark     FROM ai_school_app;
-REVOKE DELETE ON auth_session        FROM ai_school_app;
-REVOKE DELETE ON certificate         FROM ai_school_app;
-REVOKE DELETE ON certificate_series  FROM ai_school_app;
-REVOKE DELETE ON chat_channel        FROM ai_school_app;
-REVOKE DELETE ON chat_channel_member FROM ai_school_app;
-REVOKE DELETE ON chat_message        FROM ai_school_app;
-REVOKE DELETE ON consent_record      FROM ai_school_app;
-REVOKE DELETE ON content_progress    FROM ai_school_app;
-REVOKE DELETE ON course_enrolment    FROM ai_school_app;
-REVOKE DELETE ON course_entitlement  FROM ai_school_app;
-REVOKE DELETE ON course_listing      FROM ai_school_app;
-REVOKE DELETE ON course_order        FROM ai_school_app;
-REVOKE DELETE ON exam_mark_sheet     FROM ai_school_app;
-REVOKE DELETE ON family              FROM ai_school_app;
-REVOKE DELETE ON family_school_link  FROM ai_school_app;
-REVOKE DELETE ON grading_scale       FROM ai_school_app;
-REVOKE DELETE ON guardian_link       FROM ai_school_app;
-REVOKE DELETE ON guardian_link_code  FROM ai_school_app;
-REVOKE DELETE ON impersonation_grant FROM ai_school_app;
-REVOKE DELETE ON invoice_series      FROM ai_school_app;
-REVOKE DELETE ON journal_entry       FROM ai_school_app;
-REVOKE DELETE ON journal_line        FROM ai_school_app;
-REVOKE DELETE ON mandate_debit       FROM ai_school_app;
-REVOKE DELETE ON otp_challenge       FROM ai_school_app;
-REVOKE DELETE ON payment             FROM ai_school_app;
-REVOKE DELETE ON payment_mandate     FROM ai_school_app;
-REVOKE DELETE ON payout_account      FROM ai_school_app;
-REVOKE DELETE ON payroll_run         FROM ai_school_app;
-REVOKE DELETE ON payslip             FROM ai_school_app;
-REVOKE DELETE ON payslip_line        FROM ai_school_app;
-REVOKE DELETE ON settlement          FROM ai_school_app;
-REVOKE DELETE ON sms_message         FROM ai_school_app;
-REVOKE DELETE ON substitution        FROM ai_school_app;
+REVOKE DELETE ON approval_request    FROM campus_os_app;
+REVOKE DELETE ON attendance_mark     FROM campus_os_app;
+REVOKE DELETE ON auth_session        FROM campus_os_app;
+REVOKE DELETE ON certificate         FROM campus_os_app;
+REVOKE DELETE ON certificate_series  FROM campus_os_app;
+REVOKE DELETE ON chat_channel        FROM campus_os_app;
+REVOKE DELETE ON chat_channel_member FROM campus_os_app;
+REVOKE DELETE ON chat_message        FROM campus_os_app;
+REVOKE DELETE ON consent_record      FROM campus_os_app;
+REVOKE DELETE ON content_progress    FROM campus_os_app;
+REVOKE DELETE ON course_enrolment    FROM campus_os_app;
+REVOKE DELETE ON course_entitlement  FROM campus_os_app;
+REVOKE DELETE ON course_listing      FROM campus_os_app;
+REVOKE DELETE ON course_order        FROM campus_os_app;
+REVOKE DELETE ON exam_mark_sheet     FROM campus_os_app;
+REVOKE DELETE ON family              FROM campus_os_app;
+REVOKE DELETE ON family_school_link  FROM campus_os_app;
+REVOKE DELETE ON grading_scale       FROM campus_os_app;
+REVOKE DELETE ON guardian_link       FROM campus_os_app;
+REVOKE DELETE ON guardian_link_code  FROM campus_os_app;
+REVOKE DELETE ON impersonation_grant FROM campus_os_app;
+REVOKE DELETE ON invoice_series      FROM campus_os_app;
+REVOKE DELETE ON journal_entry       FROM campus_os_app;
+REVOKE DELETE ON journal_line        FROM campus_os_app;
+REVOKE DELETE ON mandate_debit       FROM campus_os_app;
+REVOKE DELETE ON otp_challenge       FROM campus_os_app;
+REVOKE DELETE ON payment             FROM campus_os_app;
+REVOKE DELETE ON payment_mandate     FROM campus_os_app;
+REVOKE DELETE ON payout_account      FROM campus_os_app;
+REVOKE DELETE ON payroll_run         FROM campus_os_app;
+REVOKE DELETE ON payslip             FROM campus_os_app;
+REVOKE DELETE ON payslip_line        FROM campus_os_app;
+REVOKE DELETE ON settlement          FROM campus_os_app;
+REVOKE DELETE ON sms_message         FROM campus_os_app;
+REVOKE DELETE ON substitution        FROM campus_os_app;
 
 -- Tables and sequences that 0039-0068 created after this file's branch was
 -- cut, so the lists above could not name them. Same rule: no migration grants
 -- the API these, and it uses none of them.
-REVOKE DELETE ON chat_attachment       FROM ai_school_app;
-REVOKE DELETE ON chat_message_reaction FROM ai_school_app;
-REVOKE DELETE ON learning_day          FROM ai_school_app;
-REVOKE DELETE ON timetable_proposal    FROM ai_school_app;
-REVOKE UPDATE, DELETE ON chat_message_edit    FROM ai_school_app;
-REVOKE UPDATE, DELETE ON sync_tombstone       FROM ai_school_app;
-REVOKE UPDATE, DELETE ON video_webhook_event  FROM ai_school_app;
-REVOKE SELECT ON SEQUENCE chat_change_seq, sync_change_seq FROM ai_school_app;
+REVOKE DELETE ON chat_attachment       FROM campus_os_app;
+REVOKE DELETE ON chat_message_reaction FROM campus_os_app;
+REVOKE DELETE ON learning_day          FROM campus_os_app;
+REVOKE DELETE ON timetable_proposal    FROM campus_os_app;
+REVOKE UPDATE, DELETE ON chat_message_edit    FROM campus_os_app;
+REVOKE UPDATE, DELETE ON sync_tombstone       FROM campus_os_app;
+REVOKE UPDATE, DELETE ON video_webhook_event  FROM campus_os_app;
+REVOKE SELECT ON SEQUENCE chat_change_seq, sync_change_seq FROM campus_os_app;

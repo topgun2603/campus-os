@@ -551,32 +551,32 @@ ALTER TABLE homework_marking    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE homework_marking    FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY homework_isolation ON homework
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY homework_file_isolation ON homework_file
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY homework_attachment_isolation ON homework_attachment
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY homework_submission_isolation ON homework_submission
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY homework_hand_in_isolation ON homework_hand_in
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY homework_marking_isolation ON homework_marking
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -591,12 +591,12 @@ CREATE POLICY homework_marking_isolation ON homework_marking
  * between states; the hand-ins and markings under it never change, because a
  * mark somebody disputes has to be answerable with what it was then.
  */
-GRANT SELECT, INSERT ON homework TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON homework_file TO ai_school_app;
-GRANT SELECT, INSERT ON homework_attachment TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON homework_submission TO ai_school_app;
-GRANT SELECT, INSERT ON homework_hand_in TO ai_school_app;
-GRANT SELECT, INSERT ON homework_marking TO ai_school_app;
+GRANT SELECT, INSERT ON homework TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON homework_file TO campus_os_app;
+GRANT SELECT, INSERT ON homework_attachment TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON homework_submission TO campus_os_app;
+GRANT SELECT, INSERT ON homework_hand_in TO campus_os_app;
+GRANT SELECT, INSERT ON homework_marking TO campus_os_app;
 
 -- ------------------------------------------------- homework_submissions
 

@@ -178,7 +178,7 @@ CREATE TRIGGER consent_text_in_open_tenant
 
 INSERT INTO consent_text (tenant_id, branch_id, purpose, version, body)
 SELECT t.id, b.id, 'child_account', '2026-10-v1',
-       'I am the parent or lawful guardian of this child. I allow AI School Open Learning to '
+       'I am the parent or lawful guardian of this child. I allow Campus OS Open Learning to '
     || 'create a learning profile for them and to process their name, age and learning '
     || 'activity only to provide courses and show me their progress. Their data is not sold, '
     || 'not used for advertising, and not shown to anybody I have not linked. I can withdraw '
@@ -619,51 +619,51 @@ ALTER TABLE family_school_link  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE family_school_link  FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY consent_text_isolation ON consent_text
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY family_isolation ON family
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY consent_record_isolation ON consent_record
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY learner_profile_isolation ON learner_profile
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY guardian_link_code_isolation ON guardian_link_code
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY guardian_link_isolation ON guardian_link
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY family_school_link_isolation ON family_school_link
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- Wording is published by migration; the application only reads it.
-GRANT SELECT ON consent_text TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON family TO ai_school_app;
+GRANT SELECT ON consent_text TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON family TO campus_os_app;
 -- No DELETE: a consent is withdrawn, never erased.
-GRANT SELECT, INSERT, UPDATE ON consent_record TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON learner_profile TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON consent_record TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON learner_profile TO campus_os_app;
 -- No DELETE on either side of a link, or on a code: "who could see my child,
 -- and since when" has to stay answerable after the link ends.
-GRANT SELECT, INSERT, UPDATE ON guardian_link_code TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON guardian_link TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON family_school_link TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON guardian_link_code TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON guardian_link TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON family_school_link TO campus_os_app;
 
 COMMENT ON TABLE family IS
   'A household in the open learning tenant, owned by the parent who signed up. One per owner.';

@@ -401,49 +401,49 @@ ALTER TABLE facility_ticket   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE facility_ticket   FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY hostel_block_isolation ON hostel_block
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY hostel_room_isolation ON hostel_room
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY hostel_bed_isolation ON hostel_bed
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY hostel_allotment_isolation ON hostel_allotment
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY facility_space_isolation ON facility_space
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY facility_booking_isolation ON facility_booking
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY facility_ticket_isolation ON facility_ticket
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE anywhere: a bed leaves use by being retired, an allotment is
 -- history once vacated, a booking is cancelled and a ticket is closed.
-GRANT SELECT, INSERT, UPDATE ON hostel_block     TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON hostel_room      TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON hostel_bed       TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON hostel_allotment TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON facility_space   TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON facility_booking TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON facility_ticket  TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON hostel_block     TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON hostel_room      TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON hostel_bed       TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON hostel_allotment TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON facility_space   TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON facility_booking TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON facility_ticket  TO campus_os_app;
 
 COMMENT ON TABLE hostel_allotment IS
   'One pupil in one bed. Child-safety data: read only through the hostel permission and the caller''s campus reach.';

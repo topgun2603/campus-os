@@ -15,16 +15,16 @@ import { migrate } from '@campus-os/migrate';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(REPO, 'db', 'migrations');
-const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 const WEBHOOK_SECRET = 'whsec_test';
 const PLATFORM_ACCOUNT = 'acc_PlatformLeg01';
 
-const dbName = `ai_school_mkc_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_mkc_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 let GSTIN;
@@ -158,7 +158,7 @@ test.before(async () => {
     owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, $4, $5)', [tenantId, userId, roleId, branchId, scope]);
   const roleId = async (tenantId, key) => (await owner.query('SELECT id FROM role WHERE tenant_id = $1 AND key = $2', [tenantId, key])).rows[0].id;
 
-  id.platform = (await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")).rows[0].id;
+  id.platform = (await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")).rows[0].id;
   id.platformBranch = (await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform') RETURNING id", [id.platform])).rows[0].id;
   await owner.query('BEGIN');
   await applyPlatformPreset(owner, id.platform, readPlatformPreset());

@@ -227,7 +227,7 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION transport_purge_expired() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION transport_purge_expired() TO campus_os_app;
 
 -- -------------------------------------------------------------------- RLS
 
@@ -237,18 +237,18 @@ ALTER TABLE transport_position ENABLE ROW LEVEL SECURITY;
 ALTER TABLE transport_position FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY transport_trip_isolation ON transport_trip
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY transport_position_isolation ON transport_position
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- A position is never edited; a trip only ends. Both leave only past the horizon.
-GRANT SELECT, INSERT, UPDATE, DELETE ON transport_trip     TO ai_school_app;
-GRANT SELECT, INSERT, DELETE         ON transport_position TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON transport_trip     TO campus_os_app;
+GRANT SELECT, INSERT, DELETE         ON transport_position TO campus_os_app;
 
 COMMENT ON TABLE transport_trip IS
   'One run of a route, started and ended by its crew. Kept 90 days (transport_location_retention).';

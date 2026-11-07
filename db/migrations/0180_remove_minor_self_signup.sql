@@ -83,7 +83,7 @@ DROP TABLE open_minor_consent_request;
 
 -- ------------------------------------------------------------- the evidence
 
-REVOKE INSERT, UPDATE ON open_minor_consent FROM ai_school_app;
+REVOKE INSERT, UPDATE ON open_minor_consent FROM campus_os_app;
 
 COMMENT ON TABLE open_minor_consent IS
   'Verifiable parental consent for a self-signed-up minor (DPDP s.9), from the flow 0164 built and 0180 removed (ADR-0020 as amended, META-73). Kept as evidence: read-only to the application, never deleted.';

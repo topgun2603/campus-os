@@ -42,4 +42,4 @@ COMMENT ON FUNCTION app_resolve_payment(text, text) IS
   'Maps an aggregator reference to a payment and its tenant, for webhooks that arrive with no session. Returns nothing else, by design.';
 
 REVOKE ALL ON FUNCTION app_resolve_payment(text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_resolve_payment(text, text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_resolve_payment(text, text) TO campus_os_app;

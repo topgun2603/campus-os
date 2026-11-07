@@ -15,15 +15,15 @@ import { migrate } from '@campus-os/migrate';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(REPO, 'db', 'migrations');
-const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 const PROJECT = 'vendor-signup-test';
 
-const dbName = `ai_school_vsu_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_vsu_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const OPERATOR_PHONE = '+919800000001';
 let owner;
@@ -51,7 +51,7 @@ test.before(async () => {
 
   const { applyPlatformPreset, readPlatformPreset } = await import('../dist/authz/platform-preset.js');
   id.platform = (
-    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
   await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform')", [id.platform]);
   await owner.query('BEGIN');
@@ -59,7 +59,7 @@ test.before(async () => {
   await owner.query('COMMIT');
   id.operator = (
     await owner.query(
-      "INSERT INTO app_user (tenant_id, full_name, email, phone, status) VALUES ($1, 'An Operator', 'ops@aischool.example', $2, 'active') RETURNING id",
+      "INSERT INTO app_user (tenant_id, full_name, email, phone, status) VALUES ($1, 'An Operator', 'ops@campusos.example', $2, 'active') RETURNING id",
       [id.platform, OPERATOR_PHONE],
     )
   ).rows[0].id;
@@ -248,7 +248,7 @@ test('a verified Google email signs up; an unverified one is refused', async () 
 test('an operator cannot get in by proving their email either', async () => {
   const refused = await call('POST', 'vendor/sign-up', {
     ...details('Inside Email'),
-    firebaseIdToken: await firebaseToken({ email: 'ops@aischool.example', email_verified: true }),
+    firebaseIdToken: await firebaseToken({ email: 'ops@campusos.example', email_verified: true }),
   });
   assert.equal(refused.status, 409, JSON.stringify(refused.body));
 });

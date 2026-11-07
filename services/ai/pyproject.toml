@@ -3,7 +3,7 @@
 # requirements.txt and requirements-dev.txt, compiled from the .in files - see
 # the header of either for the command.
 [project]
-name = "ai-school-ai"
+name = "campus-os-ai"
 version = "0.1.0"
 description = "FastAPI model gateway. Writes ai_proposal and nothing else."
 requires-python = ">=3.12"

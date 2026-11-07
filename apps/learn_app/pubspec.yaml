@@ -1,4 +1,4 @@
-name: ai_school_learn
+name: campus_os_learn
 description: >-
   The Learn app: courses and shorts for learners, sold apart from any school.
   Its own project, versions and releases (S4-MOB-07, ADR-0025), on
@@ -18,10 +18,10 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
-  ai_school_mobile_core:
+  campus_os_mobile_core:
     path: ../../packages/mobile_core
   # Generated from contracts/openapi.json; `pnpm mobile:client` produces it.
-  ai_school_api:
+  campus_os_api:
     path: ../../contracts/dart
   clock: ^1.1.2
   dio: ^5.11.1
@@ -49,50 +49,50 @@ flutter:
     - assets/brand/learn_icon.png
     # The owner's illustrations (docs/design/illustrations).
     - assets/illustrations/
-    - packages/ai_school_mobile_core/fonts/OFL-PlusJakartaSans.txt
-    - packages/ai_school_mobile_core/fonts/OFL-NotoSansDevanagari.txt
-    - packages/ai_school_mobile_core/fonts/OFL-NotoSansTamil.txt
-    - packages/ai_school_mobile_core/fonts/OFL-JetBrainsMono.txt
+    - packages/campus_os_mobile_core/fonts/OFL-PlusJakartaSans.txt
+    - packages/campus_os_mobile_core/fonts/OFL-NotoSansDevanagari.txt
+    - packages/campus_os_mobile_core/fonts/OFL-NotoSansTamil.txt
+    - packages/campus_os_mobile_core/fonts/OFL-JetBrainsMono.txt
   fonts:
     - family: Plus Jakarta Sans
       fonts:
-        - asset: packages/ai_school_mobile_core/fonts/PlusJakartaSans-Regular.ttf
+        - asset: packages/campus_os_mobile_core/fonts/PlusJakartaSans-Regular.ttf
           weight: 400
-        - asset: packages/ai_school_mobile_core/fonts/PlusJakartaSans-Medium.ttf
+        - asset: packages/campus_os_mobile_core/fonts/PlusJakartaSans-Medium.ttf
           weight: 500
-        - asset: packages/ai_school_mobile_core/fonts/PlusJakartaSans-SemiBold.ttf
+        - asset: packages/campus_os_mobile_core/fonts/PlusJakartaSans-SemiBold.ttf
           weight: 600
-        - asset: packages/ai_school_mobile_core/fonts/PlusJakartaSans-Bold.ttf
+        - asset: packages/campus_os_mobile_core/fonts/PlusJakartaSans-Bold.ttf
           weight: 700
-        - asset: packages/ai_school_mobile_core/fonts/PlusJakartaSans-ExtraBold.ttf
+        - asset: packages/campus_os_mobile_core/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
     - family: Noto Sans Devanagari
       fonts:
-        - asset: packages/ai_school_mobile_core/fonts/NotoSansDevanagari-Regular.ttf
+        - asset: packages/campus_os_mobile_core/fonts/NotoSansDevanagari-Regular.ttf
           weight: 400
-        - asset: packages/ai_school_mobile_core/fonts/NotoSansDevanagari-Medium.ttf
+        - asset: packages/campus_os_mobile_core/fonts/NotoSansDevanagari-Medium.ttf
           weight: 500
-        - asset: packages/ai_school_mobile_core/fonts/NotoSansDevanagari-SemiBold.ttf
+        - asset: packages/campus_os_mobile_core/fonts/NotoSansDevanagari-SemiBold.ttf
           weight: 600
-        - asset: packages/ai_school_mobile_core/fonts/NotoSansDevanagari-Bold.ttf
+        - asset: packages/campus_os_mobile_core/fonts/NotoSansDevanagari-Bold.ttf
           weight: 700
-        - asset: packages/ai_school_mobile_core/fonts/NotoSansDevanagari-ExtraBold.ttf
+        - asset: packages/campus_os_mobile_core/fonts/NotoSansDevanagari-ExtraBold.ttf
           weight: 800
     - family: Noto Sans Tamil
       fonts:
-        - asset: packages/ai_school_mobile_core/fonts/NotoSansTamil-Regular.ttf
+        - asset: packages/campus_os_mobile_core/fonts/NotoSansTamil-Regular.ttf
           weight: 400
-        - asset: packages/ai_school_mobile_core/fonts/NotoSansTamil-Medium.ttf
+        - asset: packages/campus_os_mobile_core/fonts/NotoSansTamil-Medium.ttf
           weight: 500
-        - asset: packages/ai_school_mobile_core/fonts/NotoSansTamil-SemiBold.ttf
+        - asset: packages/campus_os_mobile_core/fonts/NotoSansTamil-SemiBold.ttf
           weight: 600
-        - asset: packages/ai_school_mobile_core/fonts/NotoSansTamil-Bold.ttf
+        - asset: packages/campus_os_mobile_core/fonts/NotoSansTamil-Bold.ttf
           weight: 700
-        - asset: packages/ai_school_mobile_core/fonts/NotoSansTamil-ExtraBold.ttf
+        - asset: packages/campus_os_mobile_core/fonts/NotoSansTamil-ExtraBold.ttf
           weight: 800
     - family: JetBrains Mono
       fonts:
-        - asset: packages/ai_school_mobile_core/fonts/JetBrainsMono-Medium.ttf
+        - asset: packages/campus_os_mobile_core/fonts/JetBrainsMono-Medium.ttf
           weight: 500
-        - asset: packages/ai_school_mobile_core/fonts/JetBrainsMono-Bold.ttf
+        - asset: packages/campus_os_mobile_core/fonts/JetBrainsMono-Bold.ttf
           weight: 700

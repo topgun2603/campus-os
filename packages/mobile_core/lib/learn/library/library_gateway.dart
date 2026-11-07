@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,7 +44,7 @@ abstract interface class LibraryGateway {
 class ApiLibraryGateway implements LibraryGateway {
   ApiLibraryGateway(this.client);
 
-  final api.AiSchoolApi client;
+  final api.CampusOsApi client;
 
   api.LearningApi get _learning => client.getLearningApi();
 

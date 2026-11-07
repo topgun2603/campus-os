@@ -3,18 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:ai_school_mobile_core/auth/auth_controller.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/locale.dart';
-import 'package:ai_school_mobile_core/push/notification_settings_screen.dart';
+import 'package:campus_os_mobile_core/auth/auth_controller.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/locale.dart';
+import 'package:campus_os_mobile_core/push/notification_settings_screen.dart';
 import '../router.dart';
-import 'package:ai_school_mobile_core/sync/needs_attention.dart';
-import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/sync/needs_attention.dart';
+import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 
-export 'package:ai_school_mobile_core/ui/greeting.dart';
+export 'package:campus_os_mobile_core/ui/greeting.dart';
 
 /// The account menu on a home header. Sign-out is one tap behind it so it
 /// is not hit by accident: signing back in costs an SMS. The language switch

@@ -48,10 +48,10 @@ CREATE TRIGGER store_order_refund_in_buyer_tenant
 
 ALTER TABLE store_order_refund ENABLE ROW LEVEL SECURITY;
 ALTER TABLE store_order_refund FORCE ROW LEVEL SECURITY;
-CREATE POLICY store_order_refund_isolation ON store_order_refund FOR ALL TO ai_school_app
+CREATE POLICY store_order_refund_isolation ON store_order_refund FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON store_order_refund TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON store_order_refund TO campus_os_app;
 
 -- What the queue reads.
 CREATE INDEX store_order_paid_waiting_idx

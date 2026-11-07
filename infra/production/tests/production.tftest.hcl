@@ -104,8 +104,8 @@ run "default_shape" {
     condition = contains(flatten([
       for c in data.aws_iam_policy_document.github_assume.statement[0].condition :
       c.values if c.variable == "token.actions.githubusercontent.com:sub"
-    ]), "repo:SRI-REAL-TIME/ai-school-saas:environment:production")
-    error_message = "The CI role must trust the production environment of SRI-REAL-TIME/ai-school-saas."
+    ]), "repo:topgun2603/campus-os:environment:production")
+    error_message = "The CI role must trust the production environment of topgun2603/campus-os."
   }
 
   assert {
@@ -161,7 +161,7 @@ run "refuses_the_development_account" {
   command = plan
 
   variables {
-    aws_account_id = "415400464575"
+    aws_account_id = "075473781955"
   }
 
   expect_failures = [var.aws_account_id]

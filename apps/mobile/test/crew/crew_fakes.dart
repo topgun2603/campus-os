@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:ai_school_mobile/src/crew/location_source.dart';
-import 'package:ai_school_mobile_core/sync/local_database.dart';
-import 'package:ai_school_mobile_core/sync/outbox.dart';
-import 'package:ai_school_mobile_core/sync/sync_failure.dart';
-import 'package:ai_school_mobile_core/transport/crew.dart';
+import 'package:campus_os_mobile/src/crew/location_source.dart';
+import 'package:campus_os_mobile_core/sync/local_database.dart';
+import 'package:campus_os_mobile_core/sync/outbox.dart';
+import 'package:campus_os_mobile_core/sync/sync_failure.dart';
+import 'package:campus_os_mobile_core/transport/crew.dart';
 
 /// The phone's location, scripted: a test grants or refuses it and pushes
 /// positions into the stream crew mode listens to.

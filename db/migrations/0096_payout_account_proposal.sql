@@ -144,9 +144,9 @@ ALTER TABLE payout_account_proposal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payout_account_proposal FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY payout_account_proposal_isolation ON payout_account_proposal
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: a proposal that was made was made, and ending it is a state.
-GRANT SELECT, INSERT, UPDATE ON payout_account_proposal TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON payout_account_proposal TO campus_os_app;

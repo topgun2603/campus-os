@@ -68,11 +68,11 @@ ALTER TABLE app_build_floor ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app_build_floor FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY app_build_floor_isolation ON app_build_floor
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON app_build_floor TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON app_build_floor TO campus_os_app;
 
 /*
  * The floor for one app, for one school or for nobody in particular.
@@ -111,4 +111,4 @@ COMMENT ON FUNCTION app_build_floor_for(text, uuid) IS
   'The effective build floor for one app: the higher of the platform''s and the school''s, and the platform''s store link.';
 
 REVOKE ALL ON FUNCTION app_build_floor_for(text, uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_build_floor_for(text, uuid) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_build_floor_for(text, uuid) TO campus_os_app;

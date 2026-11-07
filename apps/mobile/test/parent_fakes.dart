@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:ai_school_mobile_core/learn/learn_models.dart' show Checkout;
-import 'package:ai_school_mobile/src/parent/attendance_math.dart';
-import 'package:ai_school_mobile_core/parent/parent_failure.dart';
-import 'package:ai_school_mobile/src/parent/nps_card.dart';
-import 'package:ai_school_mobile/src/parent/parent_gateway.dart';
-import 'package:ai_school_mobile/src/parent/parent_models.dart';
-import 'package:ai_school_mobile/src/parent/parent_providers.dart';
+import 'package:campus_os_mobile_core/learn/learn_models.dart' show Checkout;
+import 'package:campus_os_mobile/src/parent/attendance_math.dart';
+import 'package:campus_os_mobile_core/parent/parent_failure.dart';
+import 'package:campus_os_mobile/src/parent/nps_card.dart';
+import 'package:campus_os_mobile/src/parent/parent_gateway.dart';
+import 'package:campus_os_mobile/src/parent/parent_models.dart';
+import 'package:campus_os_mobile/src/parent/parent_providers.dart';
 
 /// The parent's API, faked. Every call can be made to fail, or to hang.
 class FakeParentGateway implements ParentGateway {

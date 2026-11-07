@@ -1,4 +1,4 @@
-import 'package:ai_school_api/ai_school_api.dart';
+import 'package:campus_os_api/campus_os_api.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -169,7 +169,7 @@ class ApiFirebaseSignInGateway implements FirebaseSignInGateway {
 
 final firebaseSignInGatewayProvider = Provider<FirebaseSignInGateway>(
   (ref) => ApiFirebaseSignInGateway(
-    AiSchoolApi(
+    CampusOsApi(
       basePathOverride: ref.watch(apiBaseUrlProvider),
       interceptors: [AppBuildInterceptor(ref)],
     ).dio,

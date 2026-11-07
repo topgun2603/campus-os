@@ -1,9 +1,9 @@
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/api.dart';
-import 'package:ai_school_mobile_core/auth/auth_interceptor.dart';
+import 'package:campus_os_mobile_core/api.dart';
+import 'package:campus_os_mobile_core/auth/auth_interceptor.dart';
 
 /// One short on the feed (S4-MOB-05, ADR-0024): what the public API sends,
 /// nothing more. No tenant and no playback id ever reach the phone.
@@ -124,7 +124,7 @@ final shortsGatewayProvider = Provider<ShortsGateway>(
 
 /// Plain JSON, as chat is: the feed is a handful of fields.
 class ApiShortsGateway implements ShortsGateway {
-  ApiShortsGateway(api.AiSchoolApi client, this._base)
+  ApiShortsGateway(api.CampusOsApi client, this._base)
     : _dio = client.dio,
       _signedIn = signedInDio(client.dio);
 

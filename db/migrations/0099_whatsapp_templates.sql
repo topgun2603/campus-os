@@ -66,11 +66,11 @@ ALTER TABLE whatsapp_template ENABLE ROW LEVEL SECURITY;
 ALTER TABLE whatsapp_template FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY whatsapp_template_isolation ON whatsapp_template
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-REVOKE ALL ON whatsapp_template FROM ai_school_app;
-GRANT SELECT, INSERT ON whatsapp_template TO ai_school_app;
+REVOKE ALL ON whatsapp_template FROM campus_os_app;
+GRANT SELECT, INSERT ON whatsapp_template TO campus_os_app;
 GRANT UPDATE (name, body, variables, category, bsp_template_name, dlt_template_id, status)
-  ON whatsapp_template TO ai_school_app;
+  ON whatsapp_template TO campus_os_app;

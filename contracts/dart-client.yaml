@@ -4,7 +4,7 @@
 # interceptors for the offline outbox, the idempotency-key header and token
 # refresh, and dio is where those live. Swapping generators later means
 # rewriting every call site, so it is decided here rather than in S3-MOB-01.
-pubName: ai_school_api
+pubName: campus_os_api
 pubAuthor: Campus OS
 pubDescription: Generated Dart client for the Campus OS API. Do not edit by hand.
 pubVersion: 0.1.0

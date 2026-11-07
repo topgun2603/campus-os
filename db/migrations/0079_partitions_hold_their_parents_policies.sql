@@ -9,7 +9,7 @@
 --
 -- Two roles could read through that gap:
 --
---   * ai_school_app, wherever a grant on a partition reached it. 0071 found
+--   * campus_os_app, wherever a grant on a partition reached it. 0071 found
 --     every partition carrying all four privileges from a default the init
 --     script set, and revoked them. The grant was the only wall left; this
 --     makes it the second.
@@ -39,7 +39,7 @@
 --
 --   * An event trigger on CREATE TABLE. Creating one needs a superuser, and
 --     the owner that migrates production is not one (S1-DAT-12, S1-DAT-13).
---   * ENABLE and FORCE with no policies. ai_school_app reaches these tables
+--   * ENABLE and FORCE with no policies. campus_os_app reaches these tables
 --     through the parents and has no grant on a partition, so for the API it
 --     would change nothing; for the owner it would turn the policies 0072 gave
 --     it on audit_event into nothing on the partition. A partition saying
@@ -126,7 +126,7 @@ REVOKE ALL ON FUNCTION app_secure_partitions(regclass) FROM PUBLIC;
 
 -- Same bodies as 0003 and 0010, and the call once a month is created. Only
 -- then: for a month already there they still change nothing, so whoever may
--- call them today (0010 grants attendance's to ai_school_app) still can.
+-- call them today (0010 grants attendance's to campus_os_app) still can.
 
 CREATE OR REPLACE FUNCTION audit_event_ensure_partition(month date) RETURNS text
   LANGUAGE plpgsql

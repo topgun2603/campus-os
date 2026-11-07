@@ -10,7 +10,7 @@
 --
 -- This file is where that stops being a convention. Code can be wrong; a
 -- grant that does not exist cannot be used. So the AI service connects as its
--- own role, ai_school_ai, which owns nothing, bypasses nothing, and holds
+-- own role, campus_os_ai, which owns nothing, bypasses nothing, and holds
 -- exactly two privileges: SELECT and INSERT on ai_proposal. Every other table
 -- refuses it with "permission denied", and db/test/ai-proposal.test.mjs walks
 -- the whole catalogue to prove it - including the tables nobody has written
@@ -42,7 +42,7 @@
 -- therefore needs no UPDATE at all, and has none.
 --
 -- **A human decides, through the API, and only the decision columns move.**
--- ai_school_app may read proposals and UPDATE status and the confirmed_*,
+-- campus_os_app may read proposals and UPDATE status and the confirmed_*,
 -- rejected_* and decision_reason columns - nothing else, by column grant. It
 -- may not INSERT: a proposal the API wrote would be a model's output nobody
 -- can trace to a model. A decision is final (a trigger), names a person of
@@ -72,11 +72,11 @@
 --
 -- WHAT THIS DOES TO AN EXISTING DATABASE:
 --
---   * Creates the cluster-wide role ai_school_ai if it does not exist, as
+--   * Creates the cluster-wide role campus_os_ai if it does not exist, as
 --     NOLOGIN with no password. Roles are cluster-wide and migrations are
 --     per-database, so on a laptop whose data directory predates this file the
 --     role is created here rather than by docker/postgres/init, and logging in
---     as it needs `ai-school-migrate bootstrap` with AI_DATABASE_PASSWORD set
+--     as it needs `campus-os-migrate bootstrap` with AI_DATABASE_PASSWORD set
 --     (README, "The AI service"). On RDS, bootstrap runs first and the role
 --     already exists. A migration never sets a password.
 --   * Grants that role CONNECT on this database and USAGE on public - and
@@ -103,23 +103,23 @@
  */
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ai_school_ai') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'campus_os_ai') THEN
     BEGIN
-      CREATE ROLE ai_school_ai NOLOGIN NOBYPASSRLS;
+      CREATE ROLE campus_os_ai NOLOGIN NOBYPASSRLS;
     EXCEPTION WHEN duplicate_object OR unique_violation THEN
       NULL;
     END;
   END IF;
 
-  EXECUTE format('GRANT CONNECT ON DATABASE %I TO ai_school_ai', current_database());
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO campus_os_ai', current_database());
 END
 $$;
 
-GRANT USAGE ON SCHEMA public TO ai_school_ai;
+GRANT USAGE ON SCHEMA public TO campus_os_ai;
 
 -- Executable by PUBLIC already. Granted by name so that revoking PUBLIC's
 -- default one day does not silently blind every policy below.
-GRANT EXECUTE ON FUNCTION app_current_tenant_id() TO ai_school_ai;
+GRANT EXECUTE ON FUNCTION app_current_tenant_id() TO campus_os_ai;
 
 -- ---------------------------------------------------------------- the table
 
@@ -454,7 +454,7 @@ ALTER TABLE ai_proposal FORCE  ROW LEVEL SECURITY;
 
 -- The API: its own school's proposals, to show and to decide.
 CREATE POLICY ai_proposal_isolation ON ai_proposal
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -467,28 +467,28 @@ CREATE POLICY ai_proposal_isolation ON ai_proposal
  * single row through.
  */
 CREATE POLICY ai_proposal_ai_reads ON ai_proposal
-  FOR SELECT TO ai_school_ai
+  FOR SELECT TO campus_os_ai
   USING (tenant_id = app_current_tenant_id());
 
 CREATE POLICY ai_proposal_ai_proposes ON ai_proposal
-  FOR INSERT TO ai_school_ai
+  FOR INSERT TO campus_os_ai
   WITH CHECK (tenant_id = app_current_tenant_id() AND status = 'proposed');
 
 -- ------------------------------------------------------------------ grants
 
 /*
  * REVOKE first. Where bootstrap or docker/postgres/init has run in this
- * database, ALTER DEFAULT PRIVILEGES has already handed ai_school_app
+ * database, ALTER DEFAULT PRIVILEGES has already handed campus_os_app
  * SELECT, INSERT, UPDATE and DELETE on this table as it was created - and the
  * API inserting or deleting a proposal is exactly what must not happen.
  */
-REVOKE ALL ON ai_proposal FROM ai_school_app;
-GRANT SELECT ON ai_proposal TO ai_school_app;
+REVOKE ALL ON ai_proposal FROM campus_os_app;
+GRANT SELECT ON ai_proposal TO campus_os_app;
 GRANT UPDATE (status,
               confirmed_by, confirmed_by_label, confirmed_at,
               rejected_by, rejected_by_label, rejected_at,
               decision_reason)
-  ON ai_proposal TO ai_school_app;
+  ON ai_proposal TO campus_os_app;
 
 -- The AI service's entire write surface.
-GRANT SELECT, INSERT ON ai_proposal TO ai_school_ai;
+GRANT SELECT, INSERT ON ai_proposal TO campus_os_ai;

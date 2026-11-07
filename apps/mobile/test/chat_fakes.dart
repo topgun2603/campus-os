@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:ai_school_mobile/src/chat/chat_failure.dart';
-import 'package:ai_school_mobile/src/chat/chat_gateway.dart';
-import 'package:ai_school_mobile/src/chat/chat_media.dart';
-import 'package:ai_school_mobile/src/chat/chat_models.dart';
-import 'package:ai_school_mobile/src/chat/chat_socket.dart';
+import 'package:campus_os_mobile/src/chat/chat_failure.dart';
+import 'package:campus_os_mobile/src/chat/chat_gateway.dart';
+import 'package:campus_os_mobile/src/chat/chat_media.dart';
+import 'package:campus_os_mobile/src/chat/chat_models.dart';
+import 'package:campus_os_mobile/src/chat/chat_socket.dart';
 import 'package:clock/clock.dart';
 
 /// The signed-in person's user id in chat tests; also what the fake socket

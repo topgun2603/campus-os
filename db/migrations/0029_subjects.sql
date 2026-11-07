@@ -142,13 +142,13 @@ ALTER TABLE class_subject ENABLE ROW LEVEL SECURITY;
 ALTER TABLE class_subject FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY subject_isolation ON subject
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY class_subject_isolation ON class_subject
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON subject, class_subject TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON subject, class_subject TO campus_os_app;

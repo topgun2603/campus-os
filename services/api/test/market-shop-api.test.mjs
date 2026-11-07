@@ -13,14 +13,14 @@ import { migrate } from '@campus-os/migrate';
  */
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
-const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_mks_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_mks_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 let owner;
 let app;
@@ -79,7 +79,7 @@ test.before(async () => {
   process.env.DATABASE_URL = appUrl.toString();
   process.env.NODE_ENV = 'test';
 
-  id.platform = (await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")).rows[0].id;
+  id.platform = (await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")).rows[0].id;
   id.branch = (await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform') RETURNING id", [id.platform])).rows[0].id;
 
   id.threadline = await vendor('Threadline Uniforms');

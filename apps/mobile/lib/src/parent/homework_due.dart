@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/learn/homework/homework_models.dart';
-import 'package:ai_school_mobile_core/learn/homework/homework_providers.dart';
+import 'package:campus_os_mobile_core/learn/homework/homework_models.dart';
+import 'package:campus_os_mobile_core/learn/homework/homework_providers.dart';
 
 /// What a child has due, as the parent's home needs it.
 class HomeworkDue {

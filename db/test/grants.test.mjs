@@ -11,7 +11,7 @@ import { migrate, databaseGrants, aiDatabaseGrants } from '@campus-os/migrate';
  * The roles hold exactly what the migrations grant. S1-DAT-11.
  *
  * docker/postgres/init and the migrator's bootstrap used to set default
- * privileges handing ai_school_app SELECT, INSERT, UPDATE and DELETE on every
+ * privileges handing campus_os_app SELECT, INSERT, UPDATE and DELETE on every
  * table as it was created. Every other test file in this repository creates a
  * bare database, which has no default privileges, so all of them passed while
  * every real database - the one a laptop runs, the one RDS runs - gave the API
@@ -37,10 +37,10 @@ const INIT = join(HERE, '..', '..', 'docker', 'postgres', 'init', '01-roles.sql'
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const APP = 'ai_school_app';
-const AI = 'ai_school_ai';
+const APP = 'campus_os_app';
+const AI = 'campus_os_ai';
 
 /** What every database prepared before S1-DAT-11 was given, word for word. */
 const OLD_DEFAULTS = [
@@ -51,7 +51,7 @@ const OLD_DEFAULTS = [
 ];
 
 /**
- * The init script's statements, run against a database that is not ai_school.
+ * The init script's statements, run against a database that is not campus_os.
  * CREATE ROLE is left out because a role is cluster-wide and already exists;
  * everything else in the file is per-database and runs as written.
  */
@@ -67,7 +67,7 @@ async function initStatements(database) {
     statements.length - kept.length >= 2,
     'the init script no longer creates the two roles the way this test expects',
   );
-  return kept.map((s) => s.replace(/\bON DATABASE ai_school\b/g, `ON DATABASE ${database}`));
+  return kept.map((s) => s.replace(/\bON DATABASE campus_os\b/g, `ON DATABASE ${database}`));
 }
 
 const PREPARATIONS = {
@@ -106,14 +106,14 @@ async function asking(connectionString, fn) {
 test.before(async () => {
   await asking(ADMIN, async (admin) => {
     for (const name of Object.keys(PREPARATIONS)) {
-      await admin.query(`CREATE DATABASE ai_school_grants_${name}_${suffix}`);
+      await admin.query(`CREATE DATABASE campus_os_grants_${name}_${suffix}`);
     }
   });
   // In parallel: four full migrations one after another is minutes on a busy
   // machine, and the migrator's advisory lock is per database.
   await Promise.all(
     Object.entries(PREPARATIONS).map(async ([name, prepare]) => {
-      const database = `ai_school_grants_${name}_${suffix}`;
+      const database = `campus_os_grants_${name}_${suffix}`;
       const url = urlFor(database);
       await asking(url, async (owner) => {
         for (const statement of await prepare(database)) await owner.query(statement);
@@ -127,7 +127,7 @@ test.before(async () => {
 test.after(async () => {
   await asking(ADMIN, async (admin) => {
     for (const name of Object.keys(PREPARATIONS)) {
-      await admin.query(`DROP DATABASE IF EXISTS ai_school_grants_${name}_${suffix} WITH (FORCE)`);
+      await admin.query(`DROP DATABASE IF EXISTS campus_os_grants_${name}_${suffix} WITH (FORCE)`);
     }
   });
 });
@@ -239,7 +239,7 @@ test('a database the local init script prepares: the same', async () => {
 });
 
 test('a database prepared before S1-DAT-11 is brought back to what the migrations grant', async () => {
-  // The upgrade path for a laptop's ai_school and the dev RDS instance. Every
+  // The upgrade path for a laptop's campus_os and the dev RDS instance. Every
   // table 0001-0070 created there collected the old defaults; 0071 takes them
   // back, and takes the defaults themselves out so nothing later collects them.
   holdsExactly('old', await compare('old'));
@@ -254,7 +254,7 @@ test('a database prepared before S1-DAT-11 is brought back to what the migration
 async function asApp(fn) {
   const url = new URL(urls.old);
   url.username = APP;
-  url.password = 'ai_school_dev';
+  url.password = 'campus_os_dev';
   return asking(url.toString(), async (client) => {
     await client.query('BEGIN');
     try {

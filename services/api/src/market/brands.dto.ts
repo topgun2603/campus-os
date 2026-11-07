@@ -78,9 +78,9 @@ export class BrandSeller {
 }
 
 export class BrandVerification {
-  @ApiPropertyOptional({ nullable: true, type: String, example: '_ai-school.learn.coaching.example' })
+  @ApiPropertyOptional({ nullable: true, type: String, example: '_campus-os.learn.coaching.example' })
   recordName!: string | null;
-  @ApiProperty({ example: 'ai-school-verify=3f9c...' }) recordValue!: string;
+  @ApiProperty({ example: 'campus-os-verify=3f9c...' }) recordValue!: string;
 }
 
 export class Brand {

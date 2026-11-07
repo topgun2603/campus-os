@@ -16,7 +16,7 @@ export class SetSchoolAppBuildFloor {
 
 export class SetPlatformAppBuildFloor extends SetSchoolAppBuildFloor {
   @ApiPropertyOptional({
-    example: 'https://play.google.com/store/apps/details?id=in.aischool.parent',
+    example: 'https://play.google.com/store/apps/details?id=in.campusos.parent',
     description:
       'Where an older build is sent. Defaults to the Play listing for the flavor’s ' +
       'application id. https only.',

@@ -21,10 +21,10 @@ month whether or not anybody uses it.
 | Ingress | Internet-facing ALB in the public subnets; HTTP 80 → 301 to HTTPS; HTTPS 443 with an ACM certificate for `api_domain` (TLS 1.2/1.3 policy); target group on `/healthz`; deletion protection on. Route 53 validation and alias records only if `route53_zone_id` is given |
 | Security groups | `alb` (443/80 from the internet, egress only to the API on 3000) → `api` (3000 from the ALB only) → `db` (5432 from the API only; no CIDR anywhere), and `redis` (6379 from the API only; no CIDR) |
 | API | ECR repository (immutable tags, scan on push, keeps 10 images); ECS cluster; Fargate service in the private subnets, no public IPs, 2 tasks, circuit breaker with rollback; task definition pinned to `api_image_tag` (a commit sha); execution and task roles split as in dev |
-| Chat Redis | ElastiCache for Redis 7.1 replication group `cache.t4g.micro` × 2 (primary + replica in another zone, failover), private subnets, encrypted in transit and at rest, auth token, no snapshots (pub/sub holds nothing). `REDIS_URL` (`rediss://`) is injected into the API from `ai-school-production/redis`; it carries chat events between API tasks (S3-OPS-05). One node (`redis_node_count = 1`) halves the cost and drops live delivery for a few seconds when the node is replaced; REST catch-up loses nothing either way |
+| Chat Redis | ElastiCache for Redis 7.1 replication group `cache.t4g.micro` × 2 (primary + replica in another zone, failover), private subnets, encrypted in transit and at rest, auth token, no snapshots (pub/sub holds nothing). `REDIS_URL` (`rediss://`) is injected into the API from `campus-os-production/redis`; it carries chat events between API tasks (S3-OPS-05). One node (`redis_node_count = 1`) halves the cost and drops live delivery for a few seconds when the node is replaced; REST catch-up loses nothing either way |
 | Migrations | One-off Fargate task definition (`bootstrap`), same image and sha as the API, run by hand in the private subnets |
 | Database | RDS PostgreSQL 16, **Multi-AZ**, `db.t3.micro`, gp3 20 GB autoscaling to 100 GB, encrypted, not publicly accessible, deletion protection, final snapshot, 14-day backups, changes held for the Sunday window, Postgres logs to CloudWatch; `prevent_destroy` in Terraform as well |
-| Secrets | Secrets Manager: `ai-school-production/database` (master `url` for migrations, `app_url` for the API — the RLS-subject role) and `ai-school-production/jwt` (a new Ed25519 pair, not dev's), and `ai-school-production/mux` (the five Mux credentials, created empty and filled by hand; empty means video answers 503). 30-day recovery window. Injected by ECS at launch; no output carries a secret |
+| Secrets | Secrets Manager: `campus-os-production/database` (master `url` for migrations, `app_url` for the API — the RLS-subject role) and `campus-os-production/jwt` (a new Ed25519 pair, not dev's), and `campus-os-production/mux` (the five Mux credentials, created empty and filled by hand; empty means video answers 503). 30-day recovery window. Injected by ECS at launch; no output carries a secret |
 | Storage | Uploads bucket: public access blocked, versioned, encrypted, TLS-only bucket policy, old versions expire at 90 days, `prevent_destroy` |
 | CI | GitHub OIDC provider and a role that can push to this account's ECR only, trusted **only for the `production` GitHub environment** |
 | Logs | CloudWatch log groups for the API, migrations and Postgres, 90-day retention |
@@ -82,7 +82,7 @@ a step.
 
 ### 1. Create the production account
 
-A new AWS account, separate from development (`415400464575`). Preferably as
+A new AWS account, separate from development (`075473781955`). Preferably as
 a member of an AWS Organization created from the development account, which
 gives consolidated billing and a role to assume into it; a standalone sign-up
 works too.
@@ -93,9 +93,9 @@ works too.
 - A named profile for it locally:
 
 ```bash
-aws configure --profile ai-school-production     # or: aws configure sso
-export AWS_PROFILE=ai-school-production           # bash
-$env:AWS_PROFILE = "ai-school-production"         # PowerShell
+aws configure --profile campus-os-production     # or: aws configure sso
+export AWS_PROFILE=campus-os-production           # bash
+$env:AWS_PROFILE = "campus-os-production"         # PowerShell
 aws sts get-caller-identity                       # must print the production account id
 ```
 
@@ -112,13 +112,13 @@ account and nowhere a development credential can reach.
 
 ```bash
 ACCOUNT=<production-account-id>
-aws s3api create-bucket --bucket ai-school-tfstate-$ACCOUNT \
+aws s3api create-bucket --bucket campus-os-tfstate-$ACCOUNT \
   --region ap-south-1 --create-bucket-configuration LocationConstraint=ap-south-1
-aws s3api put-bucket-versioning --bucket ai-school-tfstate-$ACCOUNT \
+aws s3api put-bucket-versioning --bucket campus-os-tfstate-$ACCOUNT \
   --versioning-configuration Status=Enabled
-aws s3api put-bucket-encryption --bucket ai-school-tfstate-$ACCOUNT \
+aws s3api put-bucket-encryption --bucket campus-os-tfstate-$ACCOUNT \
   --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
-aws s3api put-public-access-block --bucket ai-school-tfstate-$ACCOUNT \
+aws s3api put-public-access-block --bucket campus-os-tfstate-$ACCOUNT \
   --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 ```
 
@@ -200,7 +200,7 @@ terraform apply -var api_image_tag=<sha>
 
 # c. Create the app role and apply migrations, from inside the VPC
 $(terraform output -raw migrate_command)
-aws logs tail /ecs/ai-school-production/migrate --follow
+aws logs tail /ecs/campus-os-production/migrate --follow
 
 # d. Two tasks behind the load balancer
 terraform apply -var api_image_tag=<sha> -var api_desired_count=2

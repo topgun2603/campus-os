@@ -25,14 +25,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_rates_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_rates_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const ACCOUNT = 'acc_platform_rates';
@@ -74,7 +74,7 @@ test.before(async () => {
 
   id.open = (await owner.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
   id.platform = (
-    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
   id.operatorRole = (
     await owner.query("INSERT INTO role (tenant_id, key, name) VALUES ($1, 'platform_operator', 'Operator') RETURNING id", [

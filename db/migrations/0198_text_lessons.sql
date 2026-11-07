@@ -81,17 +81,17 @@ ALTER TABLE content_text_image ENABLE ROW LEVEL SECURITY;
 ALTER TABLE content_text_image FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY content_text_isolation ON content_text
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY content_text_image_isolation ON content_text_image
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE ON content_text TO ai_school_app;
-GRANT SELECT, INSERT, DELETE ON content_text_image TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON content_text TO campus_os_app;
+GRANT SELECT, INSERT, DELETE ON content_text_image TO campus_os_app;
 
 COMMENT ON TABLE content_text IS
   'A text lesson''s body: sanitised Markdown, versioned on edit. S4-API-31.';

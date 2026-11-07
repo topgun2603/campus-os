@@ -168,7 +168,7 @@ test('an impersonated action says so above everything else', async () => {
   // A support operator acting as a principal is the single most important
   // thing about a row, and it outranks what kind of actor they were.
   const html = renderToStaticMarkup(
-    h(ActorPill, { entry: entry({ impersonatedBy: 'Support: priya@ai-school.example' }) }),
+    h(ActorPill, { entry: entry({ impersonatedBy: 'Support: priya@campus-os.example' }) }),
   );
   assert.match(html, /impersonated/);
   assert.match(html, /data-tone="highRisk"/);

@@ -74,4 +74,4 @@ COMMENT ON FUNCTION app_resolve_payment_attempt(text, text) IS
   'Maps an aggregator payment attempt id to a payment and its tenant, for transfer webhooks that arrive with no session. Returns nothing else, by design.';
 
 REVOKE ALL ON FUNCTION app_resolve_payment_attempt(text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_resolve_payment_attempt(text, text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_resolve_payment_attempt(text, text) TO campus_os_app;

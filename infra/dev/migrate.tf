@@ -12,8 +12,8 @@
  * different command. Run it by hand before a deployment that needs it:
  *
  *   aws ecs run-task \
- *     --cluster ai-school-dev \
- *     --task-definition ai-school-dev-migrate \
+ *     --cluster campus-os-dev \
+ *     --task-definition campus-os-dev-migrate \
  *     --launch-type FARGATE \
  *     --network-configuration 'awsvpcConfiguration={subnets=[...],securityGroups=[...],assignPublicIp=ENABLED}'
  *
@@ -65,7 +65,7 @@ resource "aws_ecs_task_definition" "migrate" {
     /*
      * bootstrap, not up.
      *
-     * It creates ai_school_app with the password the API's own URL carries,
+     * It creates campus_os_app with the password the API's own URL carries,
      * grants it what the migrations are about to need, and then applies the
      * migrations - in that order, which is not optional, because the
      * migrations grant table privileges to a role that has to exist first.
@@ -73,7 +73,7 @@ resource "aws_ecs_task_definition" "migrate" {
      * On a laptop the role is already there: Postgres runs
      * docker/postgres/init/01-roles.sql once when the data directory is
      * created. RDS has no equivalent and arrives with only a master user,
-     * which is why `up` alone failed here with `role "ai_school_app" does
+     * which is why `up` alone failed here with `role "campus_os_app" does
      * not exist` and why this command exists at all.
      *
      * Idempotent, so running it again on a database that already has the

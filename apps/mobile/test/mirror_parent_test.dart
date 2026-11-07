@@ -1,5 +1,5 @@
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile/src/parent/parent_routes.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile/src/parent/parent_routes.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +9,7 @@ import 'mirror_support.dart';
 import 'parent_fakes.dart';
 import 'support.dart';
 import 'sync_fakes.dart';
-import 'package:ai_school_mobile_core/sync/feed.dart';
+import 'package:campus_os_mobile_core/sync/feed.dart';
 
 /// A parent's results read the phone's own copy of the exam-results feed
 /// (S3-MOB-27): there with no signal, dated when the feed is failing, the

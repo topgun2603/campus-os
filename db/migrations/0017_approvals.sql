@@ -182,7 +182,7 @@ ALTER TABLE approval_request ENABLE ROW LEVEL SECURITY;
 ALTER TABLE approval_request FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY approval_request_isolation ON approval_request
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -193,4 +193,4 @@ CREATE POLICY approval_request_isolation ON approval_request
  * withdraw it - which is a status, and leaves the row saying somebody asked
  * and then thought better of it. Deleting it loses both halves.
  */
-GRANT SELECT, INSERT, UPDATE ON approval_request TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON approval_request TO campus_os_app;

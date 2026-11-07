@@ -160,7 +160,7 @@ function assertNoDrift(migrations: Migration[], applied: Map<string, AppliedRow>
  */
 export const LIFTS_FORCE: ReadonlyMap<string, readonly string[]> = new Map([
   // 0042_open_learning.sql: the open learning tenant and its one branch.
-  ['fd2ce63b58bcf4090cef03bb84fc0aa621119404fa80af3da2cd8b4211e6f942', ['tenant', 'branch']],
+  ['51b0cfa186cab2239e09a67722a2ff082aac960843d495d3f1b615593f0e36eb', ['tenant', 'branch']],
 ]);
 
 /** Lifts FORCE on those of `tables` that have it, and returns them. */

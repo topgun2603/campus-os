@@ -77,12 +77,12 @@ ALTER TABLE network_commission ENABLE ROW LEVEL SECURITY;
 ALTER TABLE network_commission FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY network_commission_isolation ON network_commission
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- Read and added to. Never changed, never deleted.
-GRANT SELECT, INSERT ON network_commission TO ai_school_app;
+GRANT SELECT, INSERT ON network_commission TO campus_os_app;
 
 COMMENT ON TABLE network_commission IS
   'The platform''s commission on network course sales, as terms from a moment on. In the open tenant; insert-only. ADR-0015.';

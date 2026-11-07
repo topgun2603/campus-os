@@ -1,6 +1,6 @@
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile/src/gallery/gallery_screen.dart';
-import 'package:ai_school_mobile/src/router.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile/src/gallery/gallery_screen.dart';
+import 'package:campus_os_mobile/src/router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

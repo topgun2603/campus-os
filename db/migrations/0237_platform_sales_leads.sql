@@ -75,10 +75,10 @@ CREATE TRIGGER platform_lead_in_platform_tenant
 ALTER TABLE platform_lead ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_lead FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_lead_isolation ON platform_lead
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON platform_lead TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON platform_lead TO campus_os_app;
 CREATE POLICY platform_lead_owner_reads ON platform_lead
   FOR SELECT TO CURRENT_USER
   USING (true);
@@ -112,10 +112,10 @@ CREATE TRIGGER platform_lead_stage_in_platform_tenant
 ALTER TABLE platform_lead_stage ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_lead_stage FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_lead_stage_isolation ON platform_lead_stage
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT ON platform_lead_stage TO ai_school_app;
+GRANT SELECT, INSERT ON platform_lead_stage TO campus_os_app;
 CREATE POLICY platform_lead_stage_owner_reads ON platform_lead_stage
   FOR SELECT TO CURRENT_USER
   USING (true);

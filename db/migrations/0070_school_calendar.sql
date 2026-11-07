@@ -83,14 +83,14 @@ ALTER TABLE school_calendar_entry ENABLE ROW LEVEL SECURITY;
 ALTER TABLE school_calendar_entry FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY school_calendar_entry_isolation ON school_calendar_entry
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- DELETE, unlike most tables here: a holiday that is called off is not on the
 -- calendar any more, and the audit_event written with the removal keeps what
 -- it said.
-GRANT SELECT, INSERT, UPDATE, DELETE ON school_calendar_entry TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON school_calendar_entry TO campus_os_app;
 
 COMMENT ON TABLE school_calendar_entry IS
   'One campus''s calendar: holidays and closures (school_closed) and the exam days and events the apps show. Never refuses a register.';

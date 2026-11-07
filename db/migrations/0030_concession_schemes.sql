@@ -133,7 +133,7 @@ ALTER TABLE fee_concession_scheme ENABLE ROW LEVEL SECURITY;
 ALTER TABLE fee_concession_scheme FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY fee_concession_scheme_isolation ON fee_concession_scheme
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -145,4 +145,4 @@ CREATE POLICY fee_concession_scheme_isolation ON fee_concession_scheme
  * the RESTRICT above: the first `invoice_concession` that points at it
  * makes deletion impossible, and retiring is the answer from then on.
  */
-GRANT SELECT, INSERT, UPDATE, DELETE ON fee_concession_scheme TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON fee_concession_scheme TO campus_os_app;

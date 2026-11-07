@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "in.aischool.learn"
+    namespace = "in.campusos.learn"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -24,7 +24,7 @@ android {
 
     defaultConfig {
         // Replaced per flavor below. This one is never shipped.
-        applicationId = "in.aischool.learn"
+        applicationId = "in.campusos.learn"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -44,7 +44,7 @@ android {
         // Its mark is src/learn/res/values/brand.xml.
         create("learn") {
             dimension = "app"
-            applicationId = "in.aischool.learn"
+            applicationId = "in.campusos.learn"
             resValue("string", "app_name", "Learn")
             signingConfig = signingConfigs.getByName("debug")
         }

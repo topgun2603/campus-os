@@ -1,10 +1,10 @@
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/api.dart';
-import 'package:ai_school_mobile_core/auth/auth_interceptor.dart';
-import 'package:ai_school_mobile_core/learn/learn_models.dart' show Checkout;
-import 'package:ai_school_mobile_core/parent/parent_failure.dart';
+import 'package:campus_os_mobile_core/api.dart';
+import 'package:campus_os_mobile_core/auth/auth_interceptor.dart';
+import 'package:campus_os_mobile_core/learn/learn_models.dart' show Checkout;
+import 'package:campus_os_mobile_core/parent/parent_failure.dart';
 import 'parent_models.dart';
 
 /// The API calls behind the parent's own screens (S3-MOB-06), behind an
@@ -67,7 +67,7 @@ abstract interface class ParentGateway {
 class ApiParentGateway implements ParentGateway {
   ApiParentGateway(this.client);
 
-  final api.AiSchoolApi client;
+  final api.CampusOsApi client;
 
   /// For the chat endpoints read by hand below: signed in, like the rest.
   late final _signedIn = signedInDio(client.dio);

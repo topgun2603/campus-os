@@ -5,7 +5,7 @@
 #
 # Built from the repository root, because the app consumes workspace packages:
 #
-#   docker build -f apps/careers/Dockerfile -t ai-school/careers .
+#   docker build -f apps/careers/Dockerfile -t campus-os/careers .
 #
 # Runtime configuration, all required in production:
 #   CAREERS_ORIGIN  the site's own origin; without it robots.txt refuses all crawling

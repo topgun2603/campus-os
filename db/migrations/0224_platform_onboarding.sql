@@ -66,4 +66,4 @@ $$;
 COMMENT ON FUNCTION app_platform_onboarding() IS
   'Setup evidence per school - counts and first dates - for the platform only. S4-PLT-26.';
 REVOKE ALL ON FUNCTION app_platform_onboarding() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_onboarding() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_onboarding() TO campus_os_app;

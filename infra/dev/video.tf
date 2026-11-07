@@ -4,7 +4,7 @@
  * Terraform creates the secret and its shape; it never holds the values. They
  * come from the Mux dashboard and are put into Secrets Manager by hand:
  *
- *   aws secretsmanager put-secret-value --secret-id ai-school-dev/mux \
+ *   aws secretsmanager put-secret-value --secret-id campus-os-dev/mux \
  *     --secret-string file://mux.json     # never committed
  *
  * The first version is five empty strings, and Terraform ignores every change

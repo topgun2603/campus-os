@@ -13,7 +13,7 @@ import { migrate } from '@campus-os/migrate';
  *
  * The AI gateway is a stand-in speaking its contract (contract.py
  * LessonRequest / LessonResponse) that files the two proposals as
- * ai_school_ai would. Claude, the schema and the add-on's arithmetic are
+ * campus_os_ai would. Claude, the schema and the add-on's arithmetic are
  * proved in services/ai/tests/test_lessons.py; this proves the API's half:
  *
  *   **Asking writes nothing but proposals.** The content is the teacher's
@@ -32,14 +32,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(ROOT, 'db', 'migrations');
 const ADMIN =
-  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_lesson_notes_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_lesson_notes_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const GATEWAY_TOKEN = 'gateway-token-for-the-lesson-tests';
@@ -193,11 +193,11 @@ function quizPayload(body) {
   };
 }
 
-/** Files one proposal as the AI service does: as ai_school_ai, into one school. */
+/** Files one proposal as the AI service does: as campus_os_ai, into one school. */
 async function file(body, kind, payload) {
   await owner.query('BEGIN');
   try {
-    await owner.query('SET LOCAL ROLE ai_school_ai');
+    await owner.query('SET LOCAL ROLE campus_os_ai');
     await owner.query("SELECT set_config('app.tenant_id', $1, true)", [body.tenantId]);
     const key = body.idempotencyKey ? `${body.idempotencyKey}:${kind}` : null;
     const supersedes = kind === 'notes' ? body.supersedesNotes : body.supersedesQuiz;

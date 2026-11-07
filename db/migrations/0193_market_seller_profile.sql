@@ -59,11 +59,11 @@ CREATE TRIGGER market_seller_profile_in_open_tenant
 ALTER TABLE market_seller_profile ENABLE ROW LEVEL SECURITY;
 ALTER TABLE market_seller_profile FORCE  ROW LEVEL SECURITY;
 CREATE POLICY market_seller_profile_isolation ON market_seller_profile
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- No DELETE: a seller who leaves is delisted, and their page goes with their courses.
-GRANT SELECT, INSERT, UPDATE ON market_seller_profile TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON market_seller_profile TO campus_os_app;
 
 COMMENT ON TABLE market_seller_profile IS
   'The public copy of a creator''s profile, in the open tenant (S4-API-25): what the teacher page shows.';

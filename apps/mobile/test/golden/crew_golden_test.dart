@@ -1,9 +1,9 @@
 @Tags(['golden'])
 library;
 
-import 'package:ai_school_mobile/src/crew/crew_controller.dart';
-import 'package:ai_school_mobile/src/crew/location_source.dart';
-import 'package:ai_school_mobile_core/transport/crew.dart';
+import 'package:campus_os_mobile/src/crew/crew_controller.dart';
+import 'package:campus_os_mobile/src/crew/location_source.dart';
+import 'package:campus_os_mobile_core/transport/crew.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

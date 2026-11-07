@@ -45,7 +45,7 @@ ALTER TABLE consent_text NO FORCE ROW LEVEL SECURITY;
 
 INSERT INTO consent_text (tenant_id, branch_id, purpose, version, body)
 SELECT t.id, b.id, 'minor_self_signup', '2026-10-v1',
-       'I am the parent or lawful guardian of this learner, who is under 18. I allow AI School '
+       'I am the parent or lawful guardian of this learner, who is under 18. I allow Campus OS '
     || 'Open Learning to keep their account and to process their first name, year of birth, '
     || 'phone number and learning activity only to provide courses, course discussions and '
     || 'their progress. They cannot pay for anything themselves. Their data is not sold and '
@@ -279,25 +279,25 @@ ALTER TABLE open_minor_consent         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE open_minor_consent         FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY open_minor_consent_request_isolation ON open_minor_consent_request
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY open_minor_consent_code_isolation ON open_minor_consent_code
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY open_minor_consent_isolation ON open_minor_consent
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- The ask and its codes are deleted on decline and expiry; that is the point.
-GRANT SELECT, INSERT, UPDATE, DELETE ON open_minor_consent_request TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON open_minor_consent_code TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON open_minor_consent_request TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON open_minor_consent_code TO campus_os_app;
 -- The evidence is not.
-GRANT SELECT, INSERT, UPDATE ON open_minor_consent TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON open_minor_consent TO campus_os_app;
 
 COMMENT ON TABLE open_minor_consent_request IS
   'A learner aged 13-17 asking a parent to consent (ADR-0020). Holds first name, birth year and two phones, nothing else; deleted on decline or expiry.';

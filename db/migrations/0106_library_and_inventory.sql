@@ -320,38 +320,38 @@ ALTER TABLE inventory_asset  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE inventory_asset  FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY library_policy_isolation ON library_policy
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY library_title_isolation ON library_title
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY library_copy_isolation ON library_copy
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY library_loan_isolation ON library_loan
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY inventory_asset_isolation ON inventory_asset
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE on a title, a copy or a loan: a book leaves circulation by being
 -- withdrawn or lost, and a loan is history. Stock lines can be corrected but
 -- not erased either; an asset written off is a count of zero.
-GRANT SELECT, INSERT, UPDATE ON library_policy  TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON library_title   TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON library_copy    TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON library_loan    TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON inventory_asset TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON library_policy  TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON library_title   TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON library_copy    TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON library_loan    TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON inventory_asset TO campus_os_app;
 
 COMMENT ON TABLE library_loan IS
   'One copy lent to one pupil or member of staff. Fines are paise, recorded as a due on the loan and never routed through the platform.';

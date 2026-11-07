@@ -22,14 +22,14 @@
 -- the model's - the model's name, confidence and cost. The mark it became is
 -- in exam_mark. The audit trail never held the payload (0055).
 --
--- ai_school_app gains UPDATE on payload and evidence, which the guard holds to
+-- campus_os_app gains UPDATE on payload and evidence, which the guard holds to
 -- that one shape. The AI role's write surface does not change.
 --
 -- WHAT THIS DOES TO AN EXISTING DATABASE:
 --
 --   * Replaces ai_proposal_guard. Every rule it enforced, it still enforces in
 --     the same words; the redaction is checked first and allows nothing else.
---   * Grants ai_school_app UPDATE (payload, evidence) on ai_proposal.
+--   * Grants campus_os_app UPDATE (payload, evidence) on ai_proposal.
 
 /* What a purged read's payload becomes. */
 CREATE FUNCTION ai_proposal_read_redacted(payload jsonb) RETURNS jsonb
@@ -52,8 +52,8 @@ AS $$
               || 'retention ended or consent was withdrawn. The decision and any confirmed mark remain.'))
 $$;
 
-GRANT EXECUTE ON FUNCTION ai_proposal_read_redacted(jsonb) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION ai_proposal_purged_evidence() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION ai_proposal_read_redacted(jsonb) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION ai_proposal_purged_evidence() TO campus_os_app;
 
 /*
  * 0104's guard, with the redaction checked first.
@@ -128,4 +128,4 @@ BEGIN
 END;
 $$;
 
-GRANT UPDATE (payload, evidence) ON ai_proposal TO ai_school_app;
+GRANT UPDATE (payload, evidence) ON ai_proposal TO campus_os_app;

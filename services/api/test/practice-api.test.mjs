@@ -38,14 +38,14 @@ const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const MATRIX = join(HERE, '..', '..', '..', 'authz', 'default-matrix.json');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_practice_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_practice_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const YEAR = '2026-27';
@@ -332,7 +332,7 @@ async function buildSchool(slug, domain) {
 async function propose(s, studentId, payload, evidence = undefined) {
   await owner.query('BEGIN');
   try {
-    await owner.query('SET LOCAL ROLE ai_school_ai');
+    await owner.query('SET LOCAL ROLE campus_os_ai');
     await owner.query("SELECT set_config('app.tenant_id', $1, true)", [s.tenantId]);
     const { rows } = await owner.query(
       `INSERT INTO ai_proposal (tenant_id, branch_id, kind, entity_type, entity_id, payload, evidence, model)

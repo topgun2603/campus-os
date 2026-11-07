@@ -1,19 +1,19 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:ai_school_mobile_core/learn/doubts/doubts_gateway.dart';
-import 'package:ai_school_mobile_core/learn/doubts/doubts_models.dart';
-import 'package:ai_school_mobile_core/learn/homework/attachment_picker.dart';
-import 'package:ai_school_mobile_core/learn/homework/homework_gateway.dart';
-import 'package:ai_school_mobile_core/learn/homework/homework_models.dart';
-import 'package:ai_school_mobile_core/learn/learn_failure.dart';
-import 'package:ai_school_mobile_core/learn/learn_models.dart';
-import 'package:ai_school_mobile_core/learn/library/library_gateway.dart';
-import 'package:ai_school_mobile_core/learn/library/library_models.dart';
-import 'package:ai_school_mobile_core/learn/library/pdf_pages.dart';
-import 'package:ai_school_mobile_core/learn/practice/practice_gateway.dart';
-import 'package:ai_school_mobile_core/learn/practice/practice_models.dart';
-import 'package:ai_school_mobile_core/learn/preview.dart';
+import 'package:campus_os_mobile_core/learn/doubts/doubts_gateway.dart';
+import 'package:campus_os_mobile_core/learn/doubts/doubts_models.dart';
+import 'package:campus_os_mobile_core/learn/homework/attachment_picker.dart';
+import 'package:campus_os_mobile_core/learn/homework/homework_gateway.dart';
+import 'package:campus_os_mobile_core/learn/homework/homework_models.dart';
+import 'package:campus_os_mobile_core/learn/learn_failure.dart';
+import 'package:campus_os_mobile_core/learn/learn_models.dart';
+import 'package:campus_os_mobile_core/learn/library/library_gateway.dart';
+import 'package:campus_os_mobile_core/learn/library/library_models.dart';
+import 'package:campus_os_mobile_core/learn/library/pdf_pages.dart';
+import 'package:campus_os_mobile_core/learn/practice/practice_gateway.dart';
+import 'package:campus_os_mobile_core/learn/practice/practice_models.dart';
+import 'package:campus_os_mobile_core/learn/preview.dart';
 
 // ------------------------------------------------------------------ library
 

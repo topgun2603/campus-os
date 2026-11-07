@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/json_object.dart';
 import 'package:dio/dio.dart';
@@ -54,7 +54,7 @@ bool _landed(Object error) {
 class AttendanceMarkHandler extends OutboxHandler {
   const AttendanceMarkHandler(this.client);
 
-  final api.AiSchoolApi Function() client;
+  final api.CampusOsApi Function() client;
 
   static const kindName = 'attendance.mark';
 
@@ -183,7 +183,7 @@ class AttendanceMarkHandler extends OutboxHandler {
 class AttendanceRemarkClearHandler extends OutboxHandler {
   const AttendanceRemarkClearHandler(this.client);
 
-  final api.AiSchoolApi Function() client;
+  final api.CampusOsApi Function() client;
 
   static const kindName = 'attendance.remark.clear';
 
@@ -225,7 +225,7 @@ class AttendanceRemarkClearHandler extends OutboxHandler {
 class ChatSendHandler extends OutboxHandler {
   const ChatSendHandler(this.client);
 
-  final api.AiSchoolApi Function() client;
+  final api.CampusOsApi Function() client;
 
   static const kindName = 'chat.send';
 

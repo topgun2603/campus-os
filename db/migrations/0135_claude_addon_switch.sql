@@ -19,13 +19,13 @@
 --
 -- **Where the rows live.** In the school's own tenant, not the platform's.
 -- The gateway reads whether a school bought the add-on "through the existing
--- path": as ai_school_ai, under a SELECT policy keyed on the transaction's
+-- path": as campus_os_ai, under a SELECT policy keyed on the transaction's
 -- tenant (0119). It holds no SECURITY DEFINER function and must not
 -- (db/test/ai-proposal.test.mjs), so a platform-tenant row would be
 -- invisible to it. A school-tenant row is readable by the gateway and by the
 -- school - who can see what it has been switched on for - and by no one else.
 --
--- **Who writes them.** ai_school_app holds INSERT under the tenant policy,
+-- **Who writes them.** campus_os_app holds INSERT under the tenant policy,
 -- so a write has to be made inside the school's transaction, which only the
 -- platform route does (`mutateAsTenant` with the school's id, after
 -- PlatformPermissionGuard has checked the platform_ai_addon cell). No school
@@ -55,8 +55,8 @@
 --   * Drops ai_addon_setting.claude_enabled. A column that no longer decides
 --     anything would be read by somebody, sooner or later, as if it did.
 --   * Adds ai_addon_setting.monthly_cap_usd, NULL (no cap) on existing rows.
---   * Gives ai_school_app INSERT and UPDATE on ai_addon_setting (the school's
---     choice) and SELECT, INSERT on ai_addon_switch; ai_school_ai SELECT on
+--   * Gives campus_os_app INSERT and UPDATE on ai_addon_setting (the school's
+--     choice) and SELECT, INSERT on ai_addon_switch; campus_os_ai SELECT on
 --     ai_addon_switch. The AI role still writes ai_proposal and nothing else.
 --   * Replaces app_tenant_has_module, keeping its signature and every caller.
 
@@ -100,16 +100,16 @@ ALTER TABLE ai_addon_switch ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ai_addon_switch FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY ai_addon_switch_isolation ON ai_addon_switch
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY ai_addon_switch_ai_read ON ai_addon_switch
-  FOR SELECT TO ai_school_ai
+  FOR SELECT TO campus_os_ai
   USING (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT ON ai_addon_switch TO ai_school_app;
-GRANT SELECT ON ai_addon_switch TO ai_school_ai;
+GRANT SELECT, INSERT ON ai_addon_switch TO campus_os_app;
+GRANT SELECT ON ai_addon_switch TO campus_os_ai;
 
 -- -------------------------------------------- carry the boolean over
 
@@ -145,7 +145,7 @@ COMMENT ON COLUMN ai_addon_setting.monthly_cap_usd IS
   'At most this much a calendar month (Asia/Kolkata), summed from ai_proposal.cost_usd. NULL is no cap.';
 
 -- The school writes its own row (tier and cap), under 0119's tenant policy.
-GRANT INSERT, UPDATE ON ai_addon_setting TO ai_school_app;
+GRANT INSERT, UPDATE ON ai_addon_setting TO campus_os_app;
 
 -- A month's spend, summed by the gateway before every paid call and by the
 -- API for the school's screen, without scanning every proposal ever filed.
@@ -169,7 +169,7 @@ AS $$
   SELECT date_trunc('month', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'
 $$;
 
-GRANT EXECUTE ON FUNCTION app_billing_month_start() TO ai_school_app, ai_school_ai;
+GRANT EXECUTE ON FUNCTION app_billing_month_start() TO campus_os_app, campus_os_ai;
 
 -- ------------------------------------------------------------ the gate
 
@@ -200,7 +200,7 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_tenant_claude_on(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_tenant_claude_on(uuid) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_tenant_claude_on(uuid) TO campus_os_app;
 
 /*
  * The one gate, with the add-on as one more flag in it.

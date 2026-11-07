@@ -66,7 +66,7 @@
 /*
  * 0056's pattern, for 0056's reason: the fill below must see every school's
  * seats, and FORCE subjects the owner to policies that name only
- * ai_school_app. Off for this transaction; ALTER TABLE holds its lock to
+ * campus_os_app. Off for this transaction; ALTER TABLE holds its lock to
  * commit, so no other session sees the table unforced.
  */
 ALTER TABLE chat_channel_member NO FORCE ROW LEVEL SECURITY;
@@ -278,7 +278,7 @@ $$;
  * would also rewrite.
  */
 CREATE SEQUENCE chat_change_seq AS bigint;
-GRANT USAGE ON SEQUENCE chat_change_seq TO ai_school_app;
+GRANT USAGE ON SEQUENCE chat_change_seq TO campus_os_app;
 
 /*
  * Added with volatile defaults, which Postgres evaluates once per existing row
@@ -378,6 +378,6 @@ ALTER TABLE chat_channel_member FORCE ROW LEVEL SECURITY;
 -- ---------------------------------------------------------------- grants
 
 /* What the API calls by name. Invoker rights throughout, so RLS applies inside. */
-GRANT EXECUTE ON FUNCTION chat_message_position(uuid, uuid) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION chat_message_receipt(uuid, uuid) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION chat_change_horizon() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION chat_message_position(uuid, uuid) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION chat_message_receipt(uuid, uuid) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION chat_change_horizon() TO campus_os_app;

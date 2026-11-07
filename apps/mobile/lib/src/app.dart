@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:ai_school_mobile_core/auth/auth_controller.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/locale.dart';
+import 'package:campus_os_mobile_core/auth/auth_controller.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/locale.dart';
 import 'push/push_lifecycle.dart';
-import 'package:ai_school_mobile_core/campus/campus_brand.dart';
+import 'package:campus_os_mobile_core/campus/campus_brand.dart';
 import 'campus/campus_welcome.dart';
 import 'router.dart';
 import 'sync/sync_lifecycle.dart';
-import 'package:ai_school_mobile_core/theme/theme.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
-import 'package:ai_school_mobile_core/upgrade/update_screen.dart';
-import 'package:ai_school_mobile_core/upgrade/upgrade_gate.dart';
+import 'package:campus_os_mobile_core/theme/theme.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/upgrade/update_screen.dart';
+import 'package:campus_os_mobile_core/upgrade/upgrade_gate.dart';
 
 /// One of the three school apps. Which one is [flavor]; everything else is
 /// shared. The Learn app is apps/learn_app (S4-MOB-07).

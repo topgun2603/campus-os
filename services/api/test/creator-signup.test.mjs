@@ -19,14 +19,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_creator_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_creator_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const SCHOOL_PHONE = '+919700000077';
@@ -177,7 +177,7 @@ async function signUp(phone = freshPhone(), over = {}) {
 
 const count = async (sql, params) => Number((await owner.query(sql, params)).rows[0].count);
 
-/** What ai_school_app sees of `sql` when the transaction is `tenantId`'s. */
+/** What campus_os_app sees of `sql` when the transaction is `tenantId`'s. */
 const seenFrom = (tenantId, sql, params) =>
   db.withTenant(tenantId, async (client) => (await client.query(sql, params)).rows.length);
 

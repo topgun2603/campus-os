@@ -4,7 +4,7 @@
 -- that ran the migrations. Locally that is `postgres`, a superuser, and a
 -- superuser bypasses row level security whatever a table says. On RDS it is
 -- the master user, which is not one, and every table here FORCEs row level
--- security with policies written for ai_school_app alone. For a role no
+-- security with policies written for campus_os_app alone. For a role no
 -- policy names, FORCE does not mean "filtered by tenant", it means no rows:
 --
 --   app_resolve_tenant (0004)      found no school; nobody could sign in
@@ -35,7 +35,7 @@
 --
 --   * Where a function works inside the caller's school (the two admissions
 --     and three exam guards, the AI service's audit), the owner's policy is
---     the same tenant predicate ai_school_app has. The owner acting through a
+--     the same tenant predicate campus_os_app has. The owner acting through a
 --     trigger reaches the school the request is for and nothing else - which
 --     is what FORCE was for in the first place. The guards' own WHERE
 --     tenant_id = NEW.tenant_id stays as a second wall.
@@ -45,7 +45,7 @@
 --     It owns both tables and could switch their policies off; this says, in
 --     the narrowest form, that it may read them.
 --   * admission_transition is the product's stage graph, not a school's, so
---     the owner reads it as ai_school_app does.
+--     the owner reads it as campus_os_app does.
 --
 -- Rejected:
 --

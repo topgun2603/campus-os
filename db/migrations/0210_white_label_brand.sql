@@ -13,7 +13,7 @@
 --                      mixes the rest from them, as it does from brand.learn
 --   domain             the host the site answers for it, lowercase, unique
 --                      across every brand. Changing it clears the proof.
---   verify_token       the value of the TXT record _ai-school.<domain> that
+--   verify_token       the value of the TXT record _campus-os.<domain> that
 --                      proves the customer controls the domain
 --   domain_verified_at the TXT record was seen. Until then nothing is served
 --                      for the domain: an unproven name cannot borrow a brand.
@@ -77,11 +77,11 @@ CREATE TRIGGER white_label_brand_in_platform_tenant
 ALTER TABLE white_label_brand ENABLE ROW LEVEL SECURITY;
 ALTER TABLE white_label_brand FORCE  ROW LEVEL SECURITY;
 CREATE POLICY white_label_brand_isolation ON white_label_brand
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- No DELETE: a brand that served pages is paused, not erased.
-GRANT SELECT, INSERT, UPDATE ON white_label_brand TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON white_label_brand TO campus_os_app;
 
 -- ------------------------------------------------------------- the cell
 

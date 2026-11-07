@@ -3,14 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:ai_school_mobile_core/auth/auth_controller.dart';
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/theme/learn_style.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/auth/auth_controller.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/learn_style.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'language_menu.dart';
-import 'package:ai_school_mobile_core/learn_app/learn_course_parts.dart';
-import 'package:ai_school_mobile_core/learn_app/learner_switch.dart';
+import 'package:campus_os_mobile_core/learn_app/learn_course_parts.dart';
+import 'package:campus_os_mobile_core/learn_app/learner_switch.dart';
 import 'open_providers.dart';
 import '../white_label.dart';
 

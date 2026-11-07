@@ -1,16 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ai_school_api/ai_school_api.dart' as api;
-import 'package:ai_school_mobile_core/api.dart';
-import 'package:ai_school_mobile_core/auth/auth_controller.dart';
-import 'package:ai_school_mobile_core/learn/doubts/doubts_gateway.dart';
-import 'package:ai_school_mobile_core/learn/homework/homework_api_gateway.dart';
-import 'package:ai_school_mobile_core/learn/homework/homework_models.dart';
-import 'package:ai_school_mobile_core/learn/learn_failure.dart';
-import 'package:ai_school_mobile_core/learn/practice/practice_gateway.dart';
-import 'package:ai_school_mobile_core/learn/practice/practice_models.dart';
-import 'package:ai_school_mobile_core/store.dart';
+import 'package:campus_os_api/campus_os_api.dart' as api;
+import 'package:campus_os_mobile_core/api.dart';
+import 'package:campus_os_mobile_core/auth/auth_controller.dart';
+import 'package:campus_os_mobile_core/learn/doubts/doubts_gateway.dart';
+import 'package:campus_os_mobile_core/learn/homework/homework_api_gateway.dart';
+import 'package:campus_os_mobile_core/learn/homework/homework_models.dart';
+import 'package:campus_os_mobile_core/learn/learn_failure.dart';
+import 'package:campus_os_mobile_core/learn/practice/practice_gateway.dart';
+import 'package:campus_os_mobile_core/learn/practice/practice_models.dart';
+import 'package:campus_os_mobile_core/store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,7 +20,7 @@ typedef Answer = ({int status, Object? body});
 
 /// The real generated client and token interceptor over a fake server: what
 /// is tested is the wire - paths, queries, bodies and what is read back.
-Future<(api.AiSchoolApi, FakeHttp)> clientOver(
+Future<(api.CampusOsApi, FakeHttp)> clientOver(
   Answer Function(dynamic request) handle,
 ) async {
   final http = FakeHttp((r) => handle(r));

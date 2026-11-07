@@ -1,25 +1,25 @@
 @Tags(['golden'])
 library;
 
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/store.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ai_school_mobile_core/learn/learn_models.dart';
-import 'package:ai_school_mobile_core/learn/lessons/lesson_content.dart';
+import 'package:campus_os_mobile_core/learn/learn_models.dart';
+import 'package:campus_os_mobile_core/learn/lessons/lesson_content.dart';
 
 import '../learn/fakes.dart';
 import '../learn_fakes.dart';
 import '../learn_open_fakes.dart';
 import '../lesson_content_fakes.dart';
 import '../community_fakes.dart';
-import 'package:ai_school_mobile_core/learn/community/community.dart';
+import 'package:campus_os_mobile_core/learn/community/community.dart';
 import '../proof_fakes.dart';
 import '../support.dart';
-import 'package:ai_school_mobile_core/auth/firebase_gateway.dart';
-import 'package:ai_school_mobile_core/auth/firebase_prover.dart';
+import 'package:campus_os_mobile_core/auth/firebase_gateway.dart';
+import 'package:campus_os_mobile_core/auth/firebase_prover.dart';
 
 /// The standalone learning app (S3-MOB-20) as a phone shows it, 360 x 780: its
 /// welcome, sign-up, home, explore and You tabs, in English and Hindi, and

@@ -18,9 +18,9 @@ import { migrate } from '@campus-os/migrate';
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_platform_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_platform_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 let db;
 let app;
 
@@ -37,8 +37,8 @@ test.before(async () => {
   await db.connect();
 
   const appUrl = new URL(url.toString());
-  appUrl.username = 'ai_school_app';
-  appUrl.password = 'ai_school_dev';
+  appUrl.username = 'campus_os_app';
+  appUrl.password = 'campus_os_dev';
   app = new pg.Client({ connectionString: appUrl.toString() });
   await app.connect();
 });
@@ -92,7 +92,7 @@ test('there is one platform tenant, and there cannot be two', async () => {
    * decided.
    */
   await db.query(
-    "INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform')",
+    "INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform')",
   );
   await assert.rejects(
     db.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform-2', 'Also us', 'platform')"),
@@ -235,7 +235,7 @@ test('the list is the only thing it will do', async () => {
 const platformWithBranch = async () => {
   let { rows } = await db.query("SELECT id FROM tenant WHERE kind = 'platform'");
   if (!rows[0]) {
-    ({ rows } = await db.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id"));
+    ({ rows } = await db.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id"));
   }
   const id = rows[0].id;
   await db.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'HQ') ON CONFLICT DO NOTHING", [id]);

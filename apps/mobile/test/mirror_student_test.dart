@@ -1,9 +1,9 @@
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile/src/student/student_failure.dart';
-import 'package:ai_school_mobile_core/sync/feed.dart';
-import 'package:ai_school_mobile/src/student/student_providers.dart';
-import 'package:ai_school_mobile/src/student/student_routes.dart';
-import 'package:ai_school_mobile_core/sync/sync_failure.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile/src/student/student_failure.dart';
+import 'package:campus_os_mobile_core/sync/feed.dart';
+import 'package:campus_os_mobile/src/student/student_providers.dart';
+import 'package:campus_os_mobile/src/student/student_routes.dart';
+import 'package:campus_os_mobile_core/sync/sync_failure.dart';
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';

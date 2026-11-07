@@ -20,13 +20,13 @@ import { migrate } from '@campus-os/migrate';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..', '..');
 const ADMIN =
-  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
-const dbName = `ai_school_held_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
+const dbName = `campus_os_held_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 const PASSWORD = 'a perfectly ordinary passphrase';
 
 const CELLS = [
@@ -98,7 +98,7 @@ test.before(async () => {
   base = await app.getUrl();
   db = app.get(DatabaseService, { strict: false });
   record(db);
-  token.operator = await signIn('platform', 'ops@aischool.example');
+  token.operator = await signIn('platform', 'ops@campusos.example');
   token.bus = await signIn('bus', 'head@bus.example');
   token.desk = await signIn('desk', 'head@desk.example');
   token.clerk = await signIn('desk', 'clerk@desk.example');
@@ -132,7 +132,7 @@ async function seed() {
     await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main')", [tenantId]);
     return tenantId;
   };
-  id.platform = await school('platform', 'AI School', 'platform');
+  id.platform = await school('platform', 'Campus OS', 'platform');
   id.bus = await school('bus', 'Bus Only School', 'school');
   id.desk = await school('desk', 'ERP Only School', 'school');
 
@@ -157,7 +157,7 @@ async function seed() {
       [tenantId, user.rows[0].id, role.rows[0].id],
     );
   };
-  await person(id.platform, 'ops@aischool.example', 'platform_operator', ['platform_tenants']);
+  await person(id.platform, 'ops@campusos.example', 'platform_operator', ['platform_tenants']);
   await person(id.bus, 'head@bus.example', 'principal', CELLS);
   await person(id.desk, 'head@desk.example', 'principal', CELLS);
   // The school holds these modules; this person's own role does not reach them.

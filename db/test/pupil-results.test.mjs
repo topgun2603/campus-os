@@ -22,9 +22,9 @@ const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migratio
 const THIS_ONE = '0066';
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_pupilres_old_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_pupilres_old_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const url = (() => {
   const u = new URL(ADMIN);
   u.pathname = `/${dbName}`;
@@ -39,7 +39,7 @@ test.before(async () => {
   await admin.query(`CREATE DATABASE ${dbName}`);
   await admin.end();
 
-  before = await mkdtemp(join(tmpdir(), 'ai-school-before-0066-'));
+  before = await mkdtemp(join(tmpdir(), 'campus-os-before-0066-'));
   for (const file of await readdir(MIGRATIONS)) {
     if (file.endsWith('.sql') && file < THIS_ONE) {
       await copyFile(join(MIGRATIONS, file), join(before, file));

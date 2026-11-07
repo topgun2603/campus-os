@@ -88,11 +88,11 @@ CREATE TRIGGER careers_candidate_in_open_tenant
 ALTER TABLE careers_candidate ENABLE ROW LEVEL SECURITY;
 ALTER TABLE careers_candidate FORCE  ROW LEVEL SECURITY;
 CREATE POLICY careers_candidate_isolation ON careers_candidate
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- No DELETE: closing an account is its own piece of work, with its own record.
-GRANT SELECT, INSERT, UPDATE ON careers_candidate TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON careers_candidate TO campus_os_app;
 
 COMMENT ON TABLE careers_candidate IS
   'A teacher or staff member looking for work, in the open learning tenant. No school can read this table; a school reads an applicant from careers_application. S4-API-49.';
@@ -124,10 +124,10 @@ CREATE TRIGGER careers_school_profile_in_school
 ALTER TABLE careers_school_profile ENABLE ROW LEVEL SECURITY;
 ALTER TABLE careers_school_profile FORCE  ROW LEVEL SECURITY;
 CREATE POLICY careers_school_profile_isolation ON careers_school_profile
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON careers_school_profile TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON careers_school_profile TO campus_os_app;
 
 -- Everything on this row is written to be public; the board's definer reads it.
 CREATE POLICY careers_school_profile_owner_reads ON careers_school_profile
@@ -206,11 +206,11 @@ CREATE TRIGGER careers_posting_in_school
 ALTER TABLE careers_posting ENABLE ROW LEVEL SECURITY;
 ALTER TABLE careers_posting FORCE  ROW LEVEL SECURITY;
 CREATE POLICY careers_posting_isolation ON careers_posting
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- No DELETE: a posting people applied to is a record. A draft is closed instead.
-GRANT SELECT, INSERT, UPDATE ON careers_posting TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON careers_posting TO campus_os_app;
 
 -- The definers below read published postings only, whoever is asking.
 CREATE POLICY careers_posting_owner_reads_published ON careers_posting
@@ -361,15 +361,15 @@ CREATE TRIGGER careers_application_guarded
 ALTER TABLE careers_application ENABLE ROW LEVEL SECURITY;
 ALTER TABLE careers_application FORCE  ROW LEVEL SECURITY;
 CREATE POLICY careers_application_school ON careers_application
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 CREATE POLICY careers_application_candidate ON careers_application
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (candidate_tenant_id = app_current_tenant_id())
   WITH CHECK (candidate_tenant_id = app_current_tenant_id());
 -- No DELETE: an application is a record on both sides.
-GRANT SELECT, INSERT, UPDATE ON careers_application TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON careers_application TO campus_os_app;
 
 COMMENT ON TABLE careers_application IS
   'A candidate''s application to a posting, seen by that school and by the open tenant. Carries a copy of what was sent, so a school never reads careers_candidate. S4-API-49.';
@@ -391,15 +391,15 @@ CREATE INDEX careers_application_step_of ON careers_application_step (applicatio
 ALTER TABLE careers_application_step ENABLE ROW LEVEL SECURITY;
 ALTER TABLE careers_application_step FORCE  ROW LEVEL SECURITY;
 CREATE POLICY careers_application_step_school ON careers_application_step
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 CREATE POLICY careers_application_step_candidate ON careers_application_step
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (candidate_tenant_id = app_current_tenant_id())
   WITH CHECK (candidate_tenant_id = app_current_tenant_id());
 -- A record: written once, by the trigger below, never changed.
-GRANT SELECT, INSERT ON careers_application_step TO ai_school_app;
+GRANT SELECT, INSERT ON careers_application_step TO campus_os_app;
 
 -- Written here rather than by the service, so a status cannot change unrecorded.
 CREATE FUNCTION careers_application_record_step() RETURNS trigger
@@ -514,7 +514,7 @@ COMMENT ON FUNCTION app_careers_schools(boolean) IS
   'The schools on the careers network now, with only what is public about them. Reads only. S4-API-49.';
 
 REVOKE ALL ON FUNCTION app_careers_schools(boolean) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_careers_schools(boolean) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_careers_schools(boolean) TO campus_os_app;
 
 /*
  * The board. Named columns only: never a draft, never who made it, never an
@@ -550,7 +550,7 @@ COMMENT ON FUNCTION app_careers_open_postings(boolean) IS
   'Published, unexpired postings of schools holding Careers now: public columns only. Reads only. S4-API-49.';
 
 REVOKE ALL ON FUNCTION app_careers_open_postings(boolean) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_careers_open_postings(boolean) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_careers_open_postings(boolean) TO campus_os_app;
 
 -- ------------------------------------------------------- the candidate's cell
 

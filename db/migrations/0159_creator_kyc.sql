@@ -269,12 +269,12 @@ ALTER TABLE creator_kyc ENABLE ROW LEVEL SECURITY;
 ALTER TABLE creator_kyc FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY creator_kyc_isolation ON creator_kyc
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: a KYC that was submitted was submitted. Leaving is a state.
-GRANT SELECT, INSERT, UPDATE ON creator_kyc TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON creator_kyc TO campus_os_app;
 
 COMMENT ON TABLE creator_kyc IS
   'A creator''s KYC and Route linked account (ADR-0020). Masked PAN and last four only; bank details live at Route. S4-PAY-01.';
@@ -337,11 +337,11 @@ ALTER TABLE creator_kyc_review ENABLE ROW LEVEL SECURITY;
 ALTER TABLE creator_kyc_review FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY creator_kyc_review_isolation ON creator_kyc_review
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE ON creator_kyc_review TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON creator_kyc_review TO campus_os_app;
 
 COMMENT ON TABLE creator_kyc_review IS
   'The platform''s creator KYC queue: a copy of each creator''s creator_kyc, written by the API. S4-PAY-01.';

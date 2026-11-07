@@ -39,14 +39,14 @@
 --     The owner reads, acting for a school, that school's plan changes and the
 --     plans they name. No wider.
 --   * app_tenant_plan_closes was a definer only to call the one above, which
---     ai_school_app may call itself. It is now SECURITY INVOKER.
+--     campus_os_app may call itself. It is now SECURITY INVOKER.
 --   * app_platform_school_roster returns no rows unless the caller is in the
 --     platform tenant - the zero rows a missing filter means everywhere else.
 --   * app_school_holds_data refuses a caller outside the platform tenant and a
 --     tenant id that is not a school. It then acts for that one school (sets
 --     app.tenant_id for the length of the probe, and puts it back), and the
 --     owner reads each probed table under the same tenant predicate
---     ai_school_app has - as 0072 did for the guards - not USING (true).
+--     campus_os_app has - as 0072 did for the guards - not USING (true).
 --   * The school-kind trigger is renamed so it fires after the platform one.
 --
 -- WHAT THIS DOES TO AN EXISTING DATABASE:
@@ -55,7 +55,7 @@
 --     probed tables, and copies attendance_mark's down to its partitions.
 --     Locally the owner is a superuser and they change nothing.
 --   * Replaces three function bodies and renames one trigger. No row and no
---     grant changes; EXECUTE stays with ai_school_app alone.
+--     grant changes; EXECUTE stays with campus_os_app alone.
 
 -- ------------------------------------------------------------ the gate
 

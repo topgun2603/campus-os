@@ -7,4 +7,4 @@
 # The bucket is made by hand, in the production account, before the first
 # init. README.md has the four commands. Everything else about the backend -
 # key, region, encryption, locking - is fixed in versions.tf.
-bucket = "ai-school-tfstate-000000000000"
+bucket = "campus-os-tfstate-000000000000"

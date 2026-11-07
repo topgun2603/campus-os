@@ -1,20 +1,20 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:ai_school_api/ai_school_api.dart' hide LearningStreak;
-import 'package:ai_school_mobile_core/auth/my_access.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile/src/learn/homework/student_homework_tab.dart';
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile/src/student/notices_screen.dart';
-import 'package:ai_school_mobile/src/student/results_screen.dart';
-import 'package:ai_school_mobile/src/student/student_failure.dart';
-import 'package:ai_school_mobile/src/student/student_gateway.dart';
-import 'package:ai_school_mobile/src/student/student_models.dart';
-import 'package:ai_school_mobile/src/student/student_widgets.dart';
-import 'package:ai_school_mobile/src/student/timetable_screen.dart';
-import 'package:ai_school_mobile/src/student/today_tab.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:campus_os_api/campus_os_api.dart' hide LearningStreak;
+import 'package:campus_os_mobile_core/auth/my_access.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile/src/learn/homework/student_homework_tab.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile/src/student/notices_screen.dart';
+import 'package:campus_os_mobile/src/student/results_screen.dart';
+import 'package:campus_os_mobile/src/student/student_failure.dart';
+import 'package:campus_os_mobile/src/student/student_gateway.dart';
+import 'package:campus_os_mobile/src/student/student_models.dart';
+import 'package:campus_os_mobile/src/student/student_widgets.dart';
+import 'package:campus_os_mobile/src/student/timetable_screen.dart';
+import 'package:campus_os_mobile/src/student/today_tab.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -945,11 +945,11 @@ void main() {
 
   group('the API behind it', () {
     late _Server server;
-    late AiSchoolApi api;
+    late CampusOsApi api;
 
     setUp(() {
       server = _Server();
-      api = AiSchoolApi(
+      api = CampusOsApi(
         dio: Dio(BaseOptions(baseUrl: 'https://api.example.test'))
           ..httpClientAdapter = server,
         interceptors: const [],

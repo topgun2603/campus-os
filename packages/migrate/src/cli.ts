@@ -54,7 +54,7 @@ async function main(): Promise<void> {
     const appPassword = process.env['APP_DATABASE_PASSWORD'];
     if (!appPassword) {
       fail(
-        'APP_DATABASE_PASSWORD is not set. It is the password ai_school_app will ' +
+        'APP_DATABASE_PASSWORD is not set. It is the password campus_os_app will ' +
           'authenticate with, and the API reads the matching URL from the same secret.',
       );
     }
@@ -68,11 +68,11 @@ async function main(): Promise<void> {
       ...(aiPassword ? { aiPassword } : {}),
     });
     process.stdout.write(
-      `\n  ai_school_app ${created ? 'created' : 'already existed, password and grants reapplied'}\n`,
+      `\n  campus_os_app ${created ? 'created' : 'already existed, password and grants reapplied'}\n`,
     );
     if (aiCreated !== undefined) {
       process.stdout.write(
-        `  ai_school_ai ${aiCreated ? 'created' : 'already existed, password and grants reapplied'}\n`,
+        `  campus_os_ai ${aiCreated ? 'created' : 'already existed, password and grants reapplied'}\n`,
       );
     }
 

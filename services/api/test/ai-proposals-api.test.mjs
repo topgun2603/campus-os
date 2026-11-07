@@ -49,14 +49,14 @@ const ROOT = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(ROOT, 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_ai_confirm_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_ai_confirm_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const SEAL = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
@@ -84,16 +84,16 @@ test.before(async () => {
   process.env.DATABASE_URL = appUrl.toString();
   process.env.NODE_ENV = 'test';
 
-  id.school = await buildSchool('ai-school-a', 'a.example');
-  id.rival = await buildSchool('ai-school-b', 'b.example');
+  id.school = await buildSchool('campus-os-a', 'a.example');
+  id.rival = await buildSchool('campus-os-b', 'b.example');
 
   const { createApp } = await import('../dist/app.factory.js');
   app = await createApp();
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  for (const who of PEOPLE) token[who] = await signIn('ai-school-a', `${who}@a.example`);
-  token.rival = await signIn('ai-school-b', 'principal@b.example');
+  for (const who of PEOPLE) token[who] = await signIn('campus-os-a', `${who}@a.example`);
+  token.rival = await signIn('campus-os-b', 'principal@b.example');
 
   // A platform operator, for a support session inside school A.
   await buildPlatform();
@@ -105,7 +105,7 @@ async function buildPlatform() {
   const { AuthService, TokensService } = await import('../dist/auth/index.js');
   const { DatabaseService } = await import('../dist/database/index.js');
   const auth = new AuthService(new DatabaseService(), new TokensService(), { send: () => Promise.resolve() });
-  const tenant = (await q("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")).id;
+  const tenant = (await q("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")).id;
   const user = await q(
     "INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, 'Ops', 'ops@platform.example', 'active') RETURNING id",
     [tenant],
@@ -344,11 +344,11 @@ async function buildSchool(slug, domain) {
   return s;
 }
 
-/** Files a proposal as the AI service does: as ai_school_ai, into one school. */
+/** Files a proposal as the AI service does: as campus_os_ai, into one school. */
 async function propose(s, { kind = 'ocr', entityType = 'exam_paper', entityId, payload, requestedBy = null, age }) {
   await owner.query('BEGIN');
   try {
-    await owner.query('SET LOCAL ROLE ai_school_ai');
+    await owner.query('SET LOCAL ROLE campus_os_ai');
     await owner.query("SELECT set_config('app.tenant_id', $1, true)", [s.tenant]);
     const { rows } = await owner.query(
       `INSERT INTO ai_proposal (tenant_id, branch_id, kind, entity_type, entity_id, payload, evidence,

@@ -60,5 +60,5 @@ export function readAppIdentity(
  * set one - a staged listing, a regional store - and that wins.
  */
 export function defaultStoreUrl(flavor: AppFlavor): string {
-  return `https://play.google.com/store/apps/details?id=in.aischool.${flavor}`;
+  return `https://play.google.com/store/apps/details?id=in.campusos.${flavor}`;
 }

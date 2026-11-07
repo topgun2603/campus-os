@@ -11,7 +11,7 @@
 --
 -- Three things the database needs from this file.
 --
--- **The AI role reads the bank, one school at a time.** 0055 left ai_school_ai
+-- **The AI role reads the bank, one school at a time.** 0055 left campus_os_ai
 -- holding SELECT and INSERT on ai_proposal and nothing else, and said the
 -- item that gives it something to read adds a line to AI_MAY in
 -- db/test/ai-proposal.test.mjs in the same pull request. This is that item:
@@ -43,7 +43,7 @@
 --   * Creates ai_addon_setting, empty: every school's add-on is off until a
 --     row says otherwise.
 --   * Adds three nullable columns to ai_proposal; existing rows keep NULL.
---   * Grants ai_school_ai SELECT on question_bank_item and ai_addon_setting,
+--   * Grants campus_os_ai SELECT on question_bank_item and ai_addon_setting,
 --     each under a SELECT-only policy for that role. It still writes
 --     ai_proposal and nothing else.
 --   * pgvector is already installed by 0033; nothing here creates it.
@@ -88,18 +88,18 @@ ALTER TABLE ai_addon_setting ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ai_addon_setting FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY ai_addon_setting_isolation ON ai_addon_setting
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY ai_addon_setting_ai_read ON ai_addon_setting
-  FOR SELECT TO ai_school_ai
+  FOR SELECT TO campus_os_ai
   USING (tenant_id = app_current_tenant_id());
 
 -- Read only, for now. The route that switches it is S4-API-03's, and it adds
 -- its own write grant with its own audit.
-GRANT SELECT ON ai_addon_setting TO ai_school_app;
-GRANT SELECT ON ai_addon_setting TO ai_school_ai;
+GRANT SELECT ON ai_addon_setting TO campus_os_app;
+GRANT SELECT ON ai_addon_setting TO campus_os_ai;
 
 -- ------------------------------------------------------- what it cost
 
@@ -152,7 +152,7 @@ CREATE TRIGGER ai_proposal_usage_fixed
  * rather than another school's questions.
  */
 CREATE POLICY question_bank_item_ai_read ON question_bank_item
-  FOR SELECT TO ai_school_ai
+  FOR SELECT TO campus_os_ai
   USING (tenant_id = app_current_tenant_id());
 
-GRANT SELECT ON question_bank_item TO ai_school_ai;
+GRANT SELECT ON question_bank_item TO campus_os_ai;

@@ -1,4 +1,4 @@
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,7 +32,7 @@ import 'open_models.dart';
 class OpenLearnGateway implements LearnGateway {
   OpenLearnGateway(this.client, {this.learnerId});
 
-  final api.AiSchoolApi client;
+  final api.CampusOsApi client;
   final String? learnerId;
 
   /// The endpoint's own limit on one progress request.
@@ -423,7 +423,7 @@ abstract interface class OpenGateway {
 class ApiOpenGateway implements OpenGateway {
   ApiOpenGateway(this.client);
 
-  final api.AiSchoolApi client;
+  final api.CampusOsApi client;
 
   api.OpenLearningApi get _open => client.getOpenLearningApi();
   api.FamilyLinksApi get _links => client.getFamilyLinksApi();

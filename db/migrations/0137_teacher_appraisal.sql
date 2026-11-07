@@ -242,15 +242,15 @@ ALTER TABLE appraisal_score ENABLE ROW LEVEL SECURITY;
 ALTER TABLE appraisal_score FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY appraisal_cycle_isolation ON appraisal_cycle
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY appraisal_score_isolation ON appraisal_score
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: an appraisal is kept.
-GRANT SELECT, INSERT, UPDATE ON appraisal_cycle TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON appraisal_score TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON appraisal_cycle TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON appraisal_score TO campus_os_app;

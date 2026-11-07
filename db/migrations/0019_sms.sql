@@ -269,22 +269,22 @@ ALTER TABLE sms_message ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sms_message FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY sms_sender_isolation ON sms_sender
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY sms_template_isolation ON sms_template
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY sms_message_isolation ON sms_message
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON sms_sender TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON sms_template TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON sms_sender TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON sms_template TO campus_os_app;
 /*
  * No DELETE on the log.
  *
@@ -293,4 +293,4 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON sms_template TO ai_school_app;
  * should not have gone out is a fact about the school, not a row to
  * remove.
  */
-GRANT SELECT, INSERT, UPDATE ON sms_message TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON sms_message TO campus_os_app;

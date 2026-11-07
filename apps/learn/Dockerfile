@@ -5,7 +5,7 @@
 #
 # Built from the repository root, because the app consumes workspace packages:
 #
-#   docker build -f apps/learn/Dockerfile -t ai-school/learn .
+#   docker build -f apps/learn/Dockerfile -t campus-os/learn .
 #
 # Runtime configuration, all required in production:
 #   MARKETPLACE_ORIGIN  the site's own origin; without it robots.txt refuses all crawling

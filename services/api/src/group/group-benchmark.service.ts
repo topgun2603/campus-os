@@ -48,7 +48,7 @@ interface Sums {
  * and marks (S4-API-12). The disclosure rules are ./disclosure.ts.
  *
  * Tenancy is the whole risk here, so it is held in three places. Every query
- * runs in withTenant, as ai_school_app under row level security: a campus,
+ * runs in withTenant, as campus_os_app under row level security: a campus,
  * a register or a bill of another school is not in any table this reads, and
  * nothing here is a SECURITY DEFINER or a view that could see past it. Which
  * of the school's campuses is the caller's grant - staffScope, asked through

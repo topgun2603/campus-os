@@ -31,14 +31,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_netrefund_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_netrefund_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const WEBHOOK_SECRET = 'a-webhook-secret';
@@ -127,11 +127,11 @@ test.before(async () => {
   id.seller = await school(auth, 'refund-seller', 'Greenwood Public');
   id.elsewhere = await school(auth, 'refund-elsewhere', 'Riverdale High');
   id.platform = (
-    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
-  await person(auth, id.platform, 'Reviewer Ravi', 'ops@aischool.example', 'lms_operator', [['network_review', 'A']]);
-  await person(auth, id.platform, 'Desk Divya', 'desk@aischool.example', 'refund_desk', [['network_disputes', 'A']]);
-  await person(auth, id.platform, 'Reader Rekha', 'reader@aischool.example', 'refund_reader', [
+  await person(auth, id.platform, 'Reviewer Ravi', 'ops@campusos.example', 'lms_operator', [['network_review', 'A']]);
+  await person(auth, id.platform, 'Desk Divya', 'desk@campusos.example', 'refund_desk', [['network_disputes', 'A']]);
+  await person(auth, id.platform, 'Reader Rekha', 'reader@campusos.example', 'refund_reader', [
     ['network_disputes', 'R'],
   ]);
 
@@ -151,9 +151,9 @@ test.before(async () => {
   base = await app.getUrl();
 
   token.seller = await signIn('refund-seller', 'head@refund-seller.example');
-  token.operator = await signIn('platform', 'ops@aischool.example');
-  token.desk = await signIn('platform', 'desk@aischool.example');
-  token.reader = await signIn('platform', 'reader@aischool.example');
+  token.operator = await signIn('platform', 'ops@campusos.example');
+  token.desk = await signIn('platform', 'desk@campusos.example');
+  token.reader = await signIn('platform', 'reader@campusos.example');
   token.priya = await openSignUp('+919822200001', 'Priya Learner');
   token.other = await openSignUp('+919822200002', 'Omar Learner');
   token.third = await openSignUp('+919822200003', 'Tara Learner');
@@ -756,7 +756,7 @@ test('an LMS operator granted by the preset decides a dispute, audited with who 
   );
   assert.equal(ours.rows.length, 1, 'our own trail, in the platform tenant');
   const ravi = (
-    await owner.query("SELECT id FROM app_user WHERE tenant_id = $1 AND email = 'ops@aischool.example'", [id.platform])
+    await owner.query("SELECT id FROM app_user WHERE tenant_id = $1 AND email = 'ops@campusos.example'", [id.platform])
   ).rows[0].id;
   assert.equal(ours.rows[0].actor_user_id, ravi, 'the decider is on the audit row');
   const row = await owner.query('SELECT decided_by_user_id FROM network_refund_request WHERE id = $1', [asked.body.id]);

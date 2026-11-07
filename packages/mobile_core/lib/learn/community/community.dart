@@ -1,4 +1,4 @@
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -304,7 +304,7 @@ final communityGatewayProvider = Provider<CommunityGateway>(
 const _pageSize = 10;
 
 class ApiCommunityGateway implements CommunityGateway {
-  ApiCommunityGateway(api.AiSchoolApi client) : _dio = signedInDio(client.dio);
+  ApiCommunityGateway(api.CampusOsApi client) : _dio = signedInDio(client.dio);
 
   final Dio _dio;
 

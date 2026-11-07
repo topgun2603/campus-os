@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
-import 'package:ai_school_mobile_core/transport/crew.dart';
+import 'package:campus_os_mobile_core/transport/crew.dart';
 
 /// Whether the phone may say where it is, as crew mode needs to know it.
 enum LocationAccess {

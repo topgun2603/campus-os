@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/api.dart';
-import 'package:ai_school_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/api.dart';
+import 'package:campus_os_mobile_core/store.dart';
 import 'teacher_data.dart';
 
 // Which days a campus sits (S3-MOB-26). The server owns the answer: the
@@ -107,7 +107,7 @@ abstract interface class SchoolWeekSource {
 class ApiSchoolWeekSource implements SchoolWeekSource {
   ApiSchoolWeekSource(this.client);
 
-  final api.AiSchoolApi client;
+  final api.CampusOsApi client;
 
   @override
   Future<SchoolWeeks> fetch(String from, String to) async {

@@ -59,7 +59,7 @@ AS $$
   END
 $$;
 
-GRANT EXECUTE ON FUNCTION app_plug_in_module_keys(text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_plug_in_module_keys(text) TO campus_os_app;
 
 -- ----------------------------------------------------- tenant_module_switch
 
@@ -115,10 +115,10 @@ CREATE TRIGGER tenant_module_switch_names_a_school
 ALTER TABLE tenant_module_switch ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tenant_module_switch FORCE  ROW LEVEL SECURITY;
 CREATE POLICY tenant_module_switch_isolation ON tenant_module_switch
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT ON tenant_module_switch TO ai_school_app;
+GRANT SELECT, INSERT ON tenant_module_switch TO campus_os_app;
 
 -- The gate's definer, acting for a school, reads that school's switches only.
 CREATE POLICY tenant_module_switch_owner_reads_own_school ON tenant_module_switch
@@ -162,10 +162,10 @@ CREATE TRIGGER module_price_touch BEFORE UPDATE ON module_price
 ALTER TABLE module_price ENABLE ROW LEVEL SECURITY;
 ALTER TABLE module_price FORCE  ROW LEVEL SECURITY;
 CREATE POLICY module_price_isolation ON module_price
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON module_price TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON module_price TO campus_os_app;
 
 COMMENT ON TABLE module_price IS
   'The per-student monthly list price of an optional plug-in module. In the platform tenant. S4-API-42, DEC-10.';

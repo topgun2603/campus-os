@@ -5,11 +5,11 @@ import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/sync/local_database.dart';
-import 'package:ai_school_mobile_core/sync/local_reads.dart';
-import 'package:ai_school_mobile_core/sync/outbox_handlers.dart';
-import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
-import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:campus_os_mobile_core/sync/local_database.dart';
+import 'package:campus_os_mobile_core/sync/local_reads.dart';
+import 'package:campus_os_mobile_core/sync/outbox_handlers.dart';
+import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
+import 'package:campus_os_mobile_core/sync/sync_providers.dart';
 import 'school_week.dart';
 
 // The teacher app's reads (S3-MOB-08). Everything here comes from the

@@ -51,7 +51,7 @@ CREATE TRIGGER data_request_touch BEFORE UPDATE ON data_request
 ALTER TABLE data_request ENABLE ROW LEVEL SECURITY;
 ALTER TABLE data_request FORCE  ROW LEVEL SECURITY;
 CREATE POLICY data_request_isolation ON data_request
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON data_request TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON data_request TO campus_os_app;

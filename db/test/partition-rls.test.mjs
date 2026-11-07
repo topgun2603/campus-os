@@ -15,7 +15,7 @@ import { migrate } from '@campus-os/migrate';
  * and every school's rows was that no grant reached the partition - and 0071
  * found that every one of them had been granted.
  *
- * So this file grants ai_school_app SELECT on the partitions, as the old
+ * So this file grants campus_os_app SELECT on the partitions, as the old
  * default did, and reads them by name for the wrong school. It also makes
  * partitions the way the scheduled job will, months from now, and holds them
  * to the same; and it walks the catalogue, so a partition that differs from
@@ -26,12 +26,12 @@ const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migratio
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_rlspart_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_rlspart_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
 let owner; // superuser: fixtures and catalogue
-let app; // ai_school_app, as the API connects
+let app; // campus_os_app, as the API connects
 
 const A = {};
 const B = {};
@@ -57,11 +57,11 @@ async function asTenant(client, tenantId, fn) {
 /** Grants SELECT on the named partitions for the length of fn, as the old default did. */
 async function granted(partitions, fn) {
   const list = partitions.map((p) => `"${p}"`).join(', ');
-  await owner.query(`GRANT SELECT ON ${list} TO ai_school_app`);
+  await owner.query(`GRANT SELECT ON ${list} TO campus_os_app`);
   try {
     return await fn();
   } finally {
-    await owner.query(`REVOKE SELECT ON ${list} FROM ai_school_app`);
+    await owner.query(`REVOKE SELECT ON ${list} FROM campus_os_app`);
   }
 }
 
@@ -160,8 +160,8 @@ test.before(async () => {
   owner = new pg.Client({ connectionString: url.toString() });
   await owner.connect();
   const appUrl = new URL(url.toString());
-  appUrl.username = 'ai_school_app';
-  appUrl.password = 'ai_school_dev';
+  appUrl.username = 'campus_os_app';
+  appUrl.password = 'campus_os_dev';
   app = new pg.Client({ connectionString: appUrl.toString() });
   await app.connect();
 
@@ -265,7 +265,7 @@ test('a policy added to a parent reaches its partitions when the migration copie
   await owner.query('BEGIN');
   try {
     await owner.query(
-      `CREATE POLICY audit_event_test_extra ON audit_event FOR SELECT TO ai_school_ai
+      `CREATE POLICY audit_event_test_extra ON audit_event FOR SELECT TO campus_os_ai
          USING (tenant_id = app_current_tenant_id())`,
     );
     const drifted = await partitionsUnlikeTheirParents();

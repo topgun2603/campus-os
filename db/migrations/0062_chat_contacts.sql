@@ -185,4 +185,4 @@ $$;
 COMMENT ON FUNCTION chat_contacts(uuid, uuid) IS
   'Who this login may open a conversation with under 0044''s rules, and the seats both would take. S3-API-28.';
 
-GRANT EXECUTE ON FUNCTION chat_contacts(uuid, uuid) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION chat_contacts(uuid, uuid) TO campus_os_app;

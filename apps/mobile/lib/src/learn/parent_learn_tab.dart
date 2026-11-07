@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import '../parent/child_switcher.dart';
-import 'package:ai_school_mobile_core/parent/children.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
-import 'package:ai_school_mobile_core/learn/courses_view.dart';
-import 'package:ai_school_mobile_core/learn/homework/homework_providers.dart';
+import 'package:campus_os_mobile_core/parent/children.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/learn/courses_view.dart';
+import 'package:campus_os_mobile_core/learn/homework/homework_providers.dart';
 import 'homework/homework_widgets.dart';
-import 'package:ai_school_mobile_core/learn/learn_parts.dart';
-import 'package:ai_school_mobile_core/learn/learner.dart';
-import 'package:ai_school_mobile_core/learn/learning_summary.dart';
-import 'package:ai_school_mobile_core/learn/preview.dart';
+import 'package:campus_os_mobile_core/learn/learn_parts.dart';
+import 'package:campus_os_mobile_core/learn/learner.dart';
+import 'package:campus_os_mobile_core/learn/learning_summary.dart';
+import 'package:campus_os_mobile_core/learn/preview.dart';
 
 /// The parent's Learn tab: for the child the app is showing, at a glance -
 /// what is due, what is done, how it was scored, and how far through each

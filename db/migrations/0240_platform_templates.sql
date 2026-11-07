@@ -50,10 +50,10 @@ CREATE TRIGGER platform_board_template_in_platform_tenant
 ALTER TABLE platform_board_template ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_board_template FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_board_template_isolation ON platform_board_template
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON platform_board_template TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON platform_board_template TO campus_os_app;
 CREATE POLICY platform_board_template_owner_reads ON platform_board_template
   FOR SELECT TO CURRENT_USER
   USING (true);
@@ -82,10 +82,10 @@ CREATE TRIGGER platform_state_holiday_in_platform_tenant
 ALTER TABLE platform_state_holiday ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_state_holiday FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_state_holiday_isolation ON platform_state_holiday
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON platform_state_holiday TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON platform_state_holiday TO campus_os_app;
 CREATE POLICY platform_state_holiday_owner_reads ON platform_state_holiday
   FOR SELECT TO CURRENT_USER
   USING (true);

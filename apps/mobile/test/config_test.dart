@@ -1,4 +1,4 @@
-import 'package:ai_school_mobile_core/config.dart';
+import 'package:campus_os_mobile_core/config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

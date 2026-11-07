@@ -17,14 +17,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.3.77"
-  ai_school_api:
+  campus_os_api:
     dependency: "direct main"
     description:
       path: "../../contracts/dart"
       relative: true
     source: path
     version: "0.1.0"
-  ai_school_mobile_core:
+  campus_os_mobile_core:
     dependency: "direct main"
     description:
       path: "../../packages/mobile_core"

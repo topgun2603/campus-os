@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:ai_school_mobile_core/sync/local_database.dart';
-import 'package:ai_school_mobile_core/sync/local_reads.dart';
-import 'package:ai_school_mobile_core/sync/sync_engine.dart';
-import 'package:ai_school_mobile_core/sync/sync_failure.dart';
-import 'package:ai_school_mobile_core/sync/synced_tables.dart';
+import 'package:campus_os_mobile_core/sync/local_database.dart';
+import 'package:campus_os_mobile_core/sync/local_reads.dart';
+import 'package:campus_os_mobile_core/sync/sync_engine.dart';
+import 'package:campus_os_mobile_core/sync/sync_failure.dart';
+import 'package:campus_os_mobile_core/sync/synced_tables.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

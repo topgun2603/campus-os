@@ -19,14 +19,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_revapi_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_revapi_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 const PASSWORD = 'a perfectly ordinary passphrase';
 
 let owner;
@@ -60,18 +60,18 @@ test.before(async () => {
   id.open = (await owner.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
   id.branch = (await owner.query("SELECT id FROM branch WHERE tenant_id = $1 AND code = 'OPEN'", [id.open])).rows[0].id;
   id.platform = (
-    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
-  await person(auth, 'Moderator Mira', 'mod@aischool.example', 'moderator', [['market_moderation', 'A']]);
-  await person(auth, 'Reader Rao', 'read@aischool.example', 'reader', [['market_moderation', 'R']]);
+  await person(auth, 'Moderator Mira', 'mod@campusos.example', 'moderator', [['market_moderation', 'A']]);
+  await person(auth, 'Reader Rao', 'read@campusos.example', 'reader', [['market_moderation', 'R']]);
 
   const { createApp } = await import('../dist/app.factory.js');
   app = await createApp();
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  token.mod = await signIn('platform', 'mod@aischool.example');
-  token.read = await signIn('platform', 'read@aischool.example');
+  token.mod = await signIn('platform', 'mod@campusos.example');
+  token.read = await signIn('platform', 'read@campusos.example');
 
   id.asha = await creator('Asha');
   id.ravi = await creator('Ravi');

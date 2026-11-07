@@ -20,14 +20,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_crauth_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_crauth_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 
@@ -63,10 +63,10 @@ test.before(async () => {
 
   id.open = (await owner.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
   id.platform = (
-    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
   const op = await owner.query(
-    "INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, 'Reviewer Ravi', 'ops@aischool.example', 'active') RETURNING id",
+    "INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, 'Reviewer Ravi', 'ops@campusos.example', 'active') RETURNING id",
     [id.platform],
   );
   await auth.setPassword(id.platform, op.rows[0].id, PASSWORD);
@@ -89,7 +89,7 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  token.operator = await passwordSignIn('platform', 'ops@aischool.example');
+  token.operator = await passwordSignIn('platform', 'ops@campusos.example');
 });
 
 test.after(async () => {

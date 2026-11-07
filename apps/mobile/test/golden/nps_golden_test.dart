@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-import 'package:ai_school_mobile/src/parent/nps_card.dart';
+import 'package:campus_os_mobile/src/parent/nps_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

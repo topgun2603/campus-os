@@ -77,7 +77,7 @@ neighbour.
    the locked questions leave, in whole marks.
 3. Per chapter, the school's approved items of the allowed types, with
    discrimination of at least 0.1, not already on the paper, ranked by exact
-   chapter, then cosine similarity, then least used. Read as `ai_school_ai`
+   chapter, then cosine similarity, then least used. Read as `campus_os_ai`
    under a SELECT policy keyed on the transaction's tenant (0119), with the
    tenant in the WHERE as well.
 4. Filled greedily. If what the bank cannot cover is more than half the marks

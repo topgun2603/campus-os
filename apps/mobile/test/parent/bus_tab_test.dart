@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:ai_school_mobile/src/parent/bus_live.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile_core/sync/sync_failure.dart';
+import 'package:campus_os_mobile/src/parent/bus_live.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/sync/sync_failure.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

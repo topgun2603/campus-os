@@ -118,7 +118,7 @@ jobs:
   #
   # services/ai is Python and outside the pnpm workspace, so `pnpm test` in the
   # job above never sees it. This job is its lint, typecheck and tests - and
-  # the tests include the ones that log in as ai_school_ai against a migrated
+  # the tests include the ones that log in as campus_os_ai against a migrated
   # database and are refused everything but proposing. Without the database
   # those would skip, so the database is not optional here.
   ai:
@@ -152,7 +152,7 @@ jobs:
         run: python -m mypy
 
       # Postgres alone - the AI service needs neither Redis nor Temporal. A
-      # fresh volume, so docker/postgres/init creates ai_school_ai with its
+      # fresh volume, so docker/postgres/init creates campus_os_ai with its
       # login, exactly as on a new laptop.
       - name: Start the database
         working-directory: .
@@ -171,7 +171,7 @@ jobs:
       - name: Migrate
         working-directory: .
         env:
-          DATABASE_MIGRATION_URL: postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school
+          DATABASE_MIGRATION_URL: postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os
         run: |
           pnpm install --frozen-lockfile --filter @campus-os/migrate
           pnpm --filter @campus-os/migrate build
@@ -179,9 +179,9 @@ jobs:
 
       - name: Test
         env:
-          AI_TEST_DATABASE_URL: postgresql://ai_school_ai:ai_school_ai_dev@127.0.0.1:5432/ai_school
-          AI_TEST_ADMIN_URL: postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school
-          AI_TEST_APP_URL: postgresql://ai_school_app:ai_school_dev@127.0.0.1:5432/ai_school
+          AI_TEST_DATABASE_URL: postgresql://campus_os_ai:campus_os_ai_dev@127.0.0.1:5432/campus_os
+          AI_TEST_ADMIN_URL: postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os
+          AI_TEST_APP_URL: postgresql://campus_os_app:campus_os_dev@127.0.0.1:5432/campus_os
         # -ra lists skips. With the three URLs above nothing should skip, and
         # a skipped database test is a role test that did not run.
         run: python -m pytest -ra
@@ -194,7 +194,7 @@ jobs:
       # Built and discarded: proves the Dockerfile and the lock agree on
       # Linux. Shipping it is the infra item's job, not this one's.
       - name: The image builds
-        run: docker build -t ai-school/ai:ci .
+        run: docker build -t campus-os/ai:ci .
 
   # apps/learn lints, typechecks, tests and builds in the turbo job above, the
   # same as apps/sites. This proves its own image, the one deployment the
@@ -206,7 +206,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: The image builds
-        run: docker build -f apps/learn/Dockerfile -t ai-school/learn:ci .
+        run: docker build -f apps/learn/Dockerfile -t campus-os/learn:ci .
 
   # learn-api, the LMS's own API service (S4-API-30, ADR-0025): its own image
   # from the same codebase. Built and discarded here, so a pull request that
@@ -219,7 +219,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: The image builds
-        run: docker build -f learn-api.Dockerfile -t ai-school/learn-api:ci .
+        run: docker build -f learn-api.Dockerfile -t campus-os/learn-api:ci .
 
   lockfile:
     name: Lockfile is in sync
@@ -365,15 +365,15 @@ jobs:
           # connected as either would pass every isolation test while enforcing
           # nothing, and the leak would only appear once there were two tenants.
           docker compose exec -T postgres \
-            psql -U postgres -d ai_school -tAc \
-            "SELECT rolsuper::text || ',' || rolbypassrls::text FROM pg_roles WHERE rolname = 'ai_school_app'" \
+            psql -U postgres -d campus_os -tAc \
+            "SELECT rolsuper::text || ',' || rolbypassrls::text FROM pg_roles WHERE rolname = 'campus_os_app'" \
             | tr -d '\r' | grep -qx 'false,false'
 
       - name: The app role can actually connect
         run: |
-          docker compose exec -T -e PGPASSWORD=ai_school_dev postgres \
-            psql -h 127.0.0.1 -U ai_school_app -d ai_school -tAc "SELECT current_user" \
-            | tr -d '\r' | grep -qx ai_school_app
+          docker compose exec -T -e PGPASSWORD=campus_os_dev postgres \
+            psql -h 127.0.0.1 -U campus_os_app -d campus_os -tAc "SELECT current_user" \
+            | tr -d '\r' | grep -qx campus_os_app
 
       # The AI service's role: present, able to log in, and as unprivileged as
       # the app role. Its table grants are migration 0055's, tested in
@@ -381,12 +381,12 @@ jobs:
       - name: The AI role exists, can connect, and is subject to row level security
         run: |
           docker compose exec -T postgres \
-            psql -U postgres -d ai_school -tAc \
-            "SELECT rolsuper::text || ',' || rolbypassrls::text FROM pg_roles WHERE rolname = 'ai_school_ai'" \
+            psql -U postgres -d campus_os -tAc \
+            "SELECT rolsuper::text || ',' || rolbypassrls::text FROM pg_roles WHERE rolname = 'campus_os_ai'" \
             | tr -d '\r' | grep -qx 'false,false'
-          docker compose exec -T -e PGPASSWORD=ai_school_ai_dev postgres \
-            psql -h 127.0.0.1 -U ai_school_ai -d ai_school -tAc "SELECT current_user" \
-            | tr -d '\r' | grep -qx ai_school_ai
+          docker compose exec -T -e PGPASSWORD=campus_os_ai_dev postgres \
+            psql -h 127.0.0.1 -U campus_os_ai -d campus_os -tAc "SELECT current_user" \
+            | tr -d '\r' | grep -qx campus_os_ai
 
       # S1-DAT-11. A default privilege hands a role every table the owner
       # creates, whatever the migration that creates it grants. The init
@@ -395,13 +395,13 @@ jobs:
       - name: No role is handed tables by default
         run: |
           docker compose exec -T postgres \
-            psql -U postgres -d ai_school -tAc "SELECT count(*) FROM pg_default_acl" \
+            psql -U postgres -d campus_os -tAc "SELECT count(*) FROM pg_default_acl" \
             | tr -d '\r' | grep -qx 0
 
       - name: pgvector is present
         run: |
           docker compose exec -T postgres \
-            psql -U postgres -d ai_school -tAc \
+            psql -U postgres -d campus_os -tAc \
             "SELECT extname FROM pg_extension WHERE extname = 'vector'" \
             | tr -d '\r' | grep -qx vector
 
@@ -553,8 +553,8 @@ jobs:
           platforms: linux/amd64
           push: ${{ github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != '' }}
           tags: |
-            ${{ vars.ECR_REPOSITORY || 'ai-school/api' }}:${{ github.sha }}
-            ${{ vars.ECR_REPOSITORY || 'ai-school/api' }}:latest
+            ${{ vars.ECR_REPOSITORY || 'campus-os/api' }}:${{ github.sha }}
+            ${{ vars.ECR_REPOSITORY || 'campus-os/api' }}:latest
           # GitHub's own cache, so a PR that changes one source file reuses
           # the dependency layers instead of installing from scratch.
           cache-from: type=gha

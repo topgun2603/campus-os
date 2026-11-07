@@ -5662,7 +5662,7 @@ const en: Strings = {
       },
     },
     school: 'School',
-    schoolHint: 'The part before .ai-school.example',
+    schoolHint: 'The part before .campus-os.example',
     email: 'Email',
     password: 'Password',
     signIn: 'Sign in',
@@ -11769,7 +11769,7 @@ const hi: Strings = {
       },
     },
     school: 'स्कूल',
-    schoolHint: '.ai-school.example से पहले वाला हिस्सा',
+    schoolHint: '.campus-os.example से पहले वाला हिस्सा',
     email: 'ईमेल',
     password: 'पासवर्ड',
     signIn: 'साइन इन करें',
@@ -17866,7 +17866,7 @@ const hi: Strings = {
 
 const TABLE: Record<Locale, Strings> = { en, hi };
 
-const KEY = 'ai-school.locale';
+const KEY = 'campus-os.locale';
 
 export function stringsFor(locale: Locale): Strings {
   return TABLE[locale];

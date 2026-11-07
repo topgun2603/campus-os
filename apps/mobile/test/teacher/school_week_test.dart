@@ -1,8 +1,8 @@
-import 'package:ai_school_api/ai_school_api.dart';
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile_core/sync/local_database.dart';
-import 'package:ai_school_mobile/src/teacher/school_week.dart';
-import 'package:ai_school_mobile/src/teacher/teacher_data.dart';
+import 'package:campus_os_api/campus_os_api.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/sync/local_database.dart';
+import 'package:campus_os_mobile/src/teacher/school_week.dart';
+import 'package:campus_os_mobile/src/teacher/teacher_data.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -235,7 +235,7 @@ void main() {
           },
         ),
       );
-      final api = AiSchoolApi(
+      final api = CampusOsApi(
         dio: Dio(BaseOptions(baseUrl: 'https://api.example.test'))
           ..httpClientAdapter = http,
         interceptors: const [],

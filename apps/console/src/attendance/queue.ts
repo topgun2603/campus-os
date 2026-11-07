@@ -19,7 +19,7 @@ export type BatchResult = components['schemas']['AttendanceBatchResult'];
  * relying entirely on the server's natural key and would tell the teacher
  * nothing useful about which of their marks were new.
  */
-const KEY = 'ai-school.attendance-queue';
+const KEY = 'campus-os.attendance-queue';
 
 export interface Queued {
   /** Generated once, kept across retries. */

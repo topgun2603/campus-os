@@ -15,7 +15,7 @@ import { migrate } from '@campus-os/migrate';
  * DEFINER function - which runs as its owner, the role that ran the migration
  * - has only ever been tested by somebody for whom no policy exists. On RDS
  * the owner is the master user: not a superuser, and every table FORCEs row
- * level security, whose policies were written for ai_school_app alone. For an
+ * level security, whose policies were written for campus_os_app alone. For an
  * owner no policy names, FORCE means no row at all - the admissions guard
  * found no allowed moves, the exam guards counted nothing and waved
  * everything through or refused everything, sign-in resolved no school, and
@@ -40,11 +40,11 @@ const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migratio
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
 const suffix = randomUUID().replaceAll('-', '').slice(0, 20);
-const dbName = `ai_school_owner_${suffix}`;
-const OWNER = `ai_school_owner_${suffix}`;
+const dbName = `campus_os_owner_${suffix}`;
+const OWNER = `campus_os_owner_${suffix}`;
 const OWNER_PASSWORD = `owner-${suffix}`;
 
 /**
@@ -106,8 +106,8 @@ let files;
 
 let admin; // superuser, in the harness database: fixtures only
 let owner; // the owner role itself, for what its own policies let it see
-let app; // ai_school_app, as the API connects
-let ai; // ai_school_ai, as the AI service does (SET ROLE on a superuser session)
+let app; // campus_os_app, as the API connects
+let ai; // campus_os_ai, as the AI service does (SET ROLE on a superuser session)
 
 const A = {};
 const B = {};
@@ -268,7 +268,7 @@ async function paper(t, items) {
     for (const item of items) {
       ordinal += 1;
       // A model's question names an accepted paper proposal (0120), which the
-      // API places: written below, after this transaction, as ai_school_app.
+      // API places: written below, after this transaction, as campus_os_app.
       if (item.origin === 'ai_drafted') continue;
       await db.query(
         `INSERT INTO exam_paper_item
@@ -347,7 +347,7 @@ async function acceptedPaperProposal(t, paperId) {
   return proposal;
 }
 
-/** Signs a paper off as the API does: ai_school_app, in the school's tenant. */
+/** Signs a paper off as the API does: campus_os_app, in the school's tenant. */
 function signOff(t, paperId) {
   return inTenant(app, t.id, (db) =>
     db.query(
@@ -382,11 +382,11 @@ test.before(async () => {
   await admin.connect();
   owner = new pg.Client({ connectionString: urlFor(OWNER, OWNER_PASSWORD) });
   await owner.connect();
-  app = new pg.Client({ connectionString: urlFor('ai_school_app', 'ai_school_dev') });
+  app = new pg.Client({ connectionString: urlFor('campus_os_app', 'campus_os_dev') });
   await app.connect();
   ai = new pg.Client({ connectionString: urlFor() });
   await ai.connect();
-  await ai.query('SET ROLE ai_school_ai');
+  await ai.query('SET ROLE campus_os_ai');
 
   await school(A, 'alpha');
   await school(B, 'beta');
@@ -422,9 +422,9 @@ test('the harness is what RDS is: the owner of every definer is no superuser and
     );
   }
   const who = await app.query('SELECT current_user');
-  assert.equal(who.rows[0].current_user, 'ai_school_app');
+  assert.equal(who.rows[0].current_user, 'campus_os_app');
   const ai_ = await ai.query('SELECT current_user');
-  assert.equal(ai_.rows[0].current_user, 'ai_school_ai');
+  assert.equal(ai_.rows[0].current_user, 'campus_os_ai');
 });
 
 test('every definer is exercised here', async () => {
@@ -637,7 +637,7 @@ test('a capture webhook finds the platform tenant, to write the platform’s com
   assert.equal(none.rows[0].id, existing);
   const platform =
     existing ??
-    (await admin.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id"))
+    (await admin.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id"))
       .rows[0].id;
   const { rows } = await app.query('SELECT app_platform_tenant() AS id');
   assert.equal(rows[0].id, platform);
@@ -651,7 +651,7 @@ async function platform() {
   if (P.id) return P;
   P.id =
     (await admin.query("SELECT id FROM tenant WHERE kind = 'platform'")).rows[0]?.id ??
-    (await admin.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id"))
+    (await admin.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id"))
       .rows[0].id;
   P.branch = await inTenant(admin, P.id, async (db) => {
     const existing = await db.query('SELECT id FROM branch WHERE tenant_id = $1 LIMIT 1', [P.id]);
@@ -677,7 +677,7 @@ function makePlan(key, modules) {
   });
 }
 
-/** Puts a school on a plan from a moment, as the operator does: ai_school_app, in the platform. */
+/** Puts a school on a plan from a moment, as the operator does: campus_os_app, in the platform. */
 function assignPlan(db, schoolId, planId, tenantId = P.id) {
   return db.query(
     `INSERT INTO tenant_plan_change

@@ -1,12 +1,12 @@
-import 'package:ai_school_mobile_core/learn/library/library_gateway.dart';
-import 'package:ai_school_mobile_core/learn/library/library_mirror.dart';
-import 'package:ai_school_mobile_core/learn/library/library_models.dart';
-import 'package:ai_school_mobile/src/parent/parent_gateway.dart';
-import 'package:ai_school_mobile/src/parent/parent_mirror.dart';
-import 'package:ai_school_mobile/src/parent/parent_models.dart' as parent;
-import 'package:ai_school_mobile/src/student/student_mirror.dart';
-import 'package:ai_school_mobile/src/student/student_gateway.dart';
-import 'package:ai_school_mobile/src/student/student_models.dart';
+import 'package:campus_os_mobile_core/learn/library/library_gateway.dart';
+import 'package:campus_os_mobile_core/learn/library/library_mirror.dart';
+import 'package:campus_os_mobile_core/learn/library/library_models.dart';
+import 'package:campus_os_mobile/src/parent/parent_gateway.dart';
+import 'package:campus_os_mobile/src/parent/parent_mirror.dart';
+import 'package:campus_os_mobile/src/parent/parent_models.dart' as parent;
+import 'package:campus_os_mobile/src/student/student_mirror.dart';
+import 'package:campus_os_mobile/src/student/student_gateway.dart';
+import 'package:campus_os_mobile/src/student/student_models.dart';
 
 /// The student app's sources answering from the (fake) gateway, as if the
 /// phone's copy held whatever the API says. The widget tests that are about a

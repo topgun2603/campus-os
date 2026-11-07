@@ -48,4 +48,4 @@ $$;
 COMMENT ON FUNCTION app_platform_find_person(text, text) IS
   'Which schools hold an account with this exact phone or email, and what kind. Platform only. S4-PLT-31.';
 REVOKE ALL ON FUNCTION app_platform_find_person(text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_find_person(text, text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_find_person(text, text) TO campus_os_app;

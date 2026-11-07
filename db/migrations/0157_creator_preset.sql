@@ -46,7 +46,7 @@
 --     Two racing calls meet at that index; the loser returns the winner's.
 --   * It returns an id and a flag. Everything inside the tenant - its campus,
 --     the creator's account, the preset, the profile, the audit - the API
---     writes as ai_school_app under the new tenant's own policies, so this
+--     writes as campus_os_app under the new tenant's own policies, so this
 --     function touches no other table.
 --
 -- WHAT THIS DOES TO AN EXISTING DATABASE:
@@ -74,7 +74,7 @@ $$;
 COMMENT ON FUNCTION app_creator_preset() IS
   'The roles and cells a creator tenant starts with (ADR-0020). Data: the API writes them as rows.';
 
-GRANT EXECUTE ON FUNCTION app_creator_preset() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_creator_preset() TO campus_os_app;
 
 -- ------------------------------------------------------- owner's policies
 
@@ -152,4 +152,4 @@ COMMENT ON FUNCTION app_open_creator_tenant(text, text, text) IS
   'from the open learning tenant. Writes kind creator only. ADR-0020, S4-API-13.';
 
 REVOKE ALL ON FUNCTION app_open_creator_tenant(text, text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_open_creator_tenant(text, text, text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_open_creator_tenant(text, text, text) TO campus_os_app;

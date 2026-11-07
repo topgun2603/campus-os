@@ -555,7 +555,7 @@ async function issueSessions(
     }
     await client.query(
       `INSERT INTO auth_session (tenant_id, user_id, refresh_hash, expires_at, method, user_agent)
-       SELECT t, u, h, now() + ($4::int || ' hours')::interval, $5, 'ai-school load seed'
+       SELECT t, u, h, now() + ($4::int || ' hours')::interval, $5, 'campus-os load seed'
          FROM unnest($1::uuid[], $2::uuid[], $3::text[]) AS x(t, u, h)`,
       [
         rows.map((r) => r.tenant),

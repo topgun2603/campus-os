@@ -231,7 +231,7 @@ def test_no_route_decides_a_proposal(client: TestClient) -> None:
     If this fails, somebody has added a route to this service that confirms,
     rejects, edits or deletes. That route belongs in the API, under a
     person's permissions (S4-AI-02) - and the database would refuse it
-    anyway, because ai_school_ai has no UPDATE or DELETE on anything.
+    anyway, because campus_os_ai has no UPDATE or DELETE on anything.
     """
     routes = {
         (method, route.path)

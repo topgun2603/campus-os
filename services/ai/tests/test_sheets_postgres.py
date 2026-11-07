@@ -1,4 +1,4 @@
-"""Answer-sheet reads against a real, migrated Postgres, connected as ai_school_ai.
+"""Answer-sheet reads against a real, migrated Postgres, connected as campus_os_ai.
 
 Skipped unless AI_TEST_DATABASE_URL and AI_TEST_ADMIN_URL are set, as
 test_postgres.py is. These prove what an in-memory store cannot: that a read

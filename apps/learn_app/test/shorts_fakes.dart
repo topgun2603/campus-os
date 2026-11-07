@@ -1,4 +1,4 @@
-import 'package:ai_school_learn/src/learn_app/shorts/shorts_gateway.dart';
+import 'package:campus_os_learn/src/learn_app/shorts/shorts_gateway.dart';
 
 /// A shorts feed a test sets up, recording what was asked (S4-MOB-05).
 class FakeShortsGateway implements ShortsGateway {

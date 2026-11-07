@@ -3,8 +3,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { SignJWT, jwtVerify, importPKCS8, importSPKI, generateKeyPair, exportPKCS8, exportSPKI } from 'jose';
 import type { JWTPayload, KeyLike } from 'jose';
 
-export const ISSUER = 'ai-school';
-export const AUDIENCE = 'ai-school-api';
+export const ISSUER = 'campus-os';
+export const AUDIENCE = 'campus-os-api';
 
 /**
  * Short, because revocation of an access token is refusing to refresh it.

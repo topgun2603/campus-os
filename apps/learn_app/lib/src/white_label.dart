@@ -1,5 +1,5 @@
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/api.dart';
-import 'package:ai_school_mobile_core/auth/auth_interceptor.dart';
+import 'package:campus_os_mobile_core/api.dart';
+import 'package:campus_os_mobile_core/auth/auth_interceptor.dart';
 import 'chat_failure.dart';
 import 'chat_models.dart';
 
@@ -73,7 +73,7 @@ final chatGatewayProvider = Provider<ChatGateway>(
 /// are written against, and the shapes are small; the generated models would
 /// add forty types for the same fields.
 class ApiChatGateway implements ChatGateway {
-  ApiChatGateway(api.AiSchoolApi client) : _dio = signedInDio(client.dio);
+  ApiChatGateway(api.CampusOsApi client) : _dio = signedInDio(client.dio);
 
   final Dio _dio;
 

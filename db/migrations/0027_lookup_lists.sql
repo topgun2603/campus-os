@@ -113,17 +113,17 @@ ALTER TABLE lookup_option ENABLE ROW LEVEL SECURITY;
 ALTER TABLE lookup_option FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY lookup_list_isolation ON lookup_list
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY lookup_option_isolation ON lookup_option
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON lookup_list   TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON lookup_option TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON lookup_list   TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON lookup_option TO campus_os_app;
 
 CREATE TRIGGER lookup_list_set_updated_at
   BEFORE UPDATE ON lookup_list

@@ -13,18 +13,18 @@ import { migrate } from '@campus-os/migrate';
  */
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
-const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_2fa_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_2fa_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
-const OPS = 'ops@aischool.example';
-const SECOND = 'lms@aischool.example';
+const OPS = 'ops@campusos.example';
+const SECOND = 'lms@campusos.example';
 
 let owner;
 let app;
@@ -74,7 +74,7 @@ test.before(async () => {
 
   const tenant = async (slug, name, kind) =>
     (await owner.query('INSERT INTO tenant (slug, name, kind) VALUES ($1, $2, $3) RETURNING id', [slug, name, kind])).rows[0].id;
-  id.platform = await tenant('platform', 'AI School', 'platform');
+  id.platform = await tenant('platform', 'Campus OS', 'platform');
   id.school = await tenant('greenwood', 'Greenwood Public', 'school');
 
   const roles = new Map();
@@ -181,7 +181,7 @@ test('an operator’s password opens no session until an app is set up', async (
   const setup = await call('POST', 'auth/two-factor/setup', null, { challenge: first.body.challenge });
   assert.equal(setup.status, 200);
   secret = setup.body.secret;
-  assert.match(setup.body.otpauthUrl, /^otpauth:\/\/totp\/Campus%20OS%3Aops%40aischool\.example\?secret=/);
+  assert.match(setup.body.otpauthUrl, /^otpauth:\/\/totp\/Campus%20OS%3Aops%40campusos\.example\?secret=/);
 
   const again = await call('POST', 'auth/two-factor/setup', null, { challenge: first.body.challenge });
   assert.equal(again.body.secret, secret, 'a reload voided the scan');

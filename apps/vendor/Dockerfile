@@ -5,7 +5,7 @@
 #
 # Built from the repository root, because the app consumes workspace packages:
 #
-#   docker build -f apps/vendor/Dockerfile -t ai-school/vendor .
+#   docker build -f apps/vendor/Dockerfile -t campus-os/vendor .
 #
 # Runtime configuration, all required in production:
 #   VENDOR_ORIGIN       the portal's own origin; without it robots.txt refuses all crawling

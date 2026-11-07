@@ -72,4 +72,4 @@ $$;
 COMMENT ON FUNCTION app_platform_message_usage(timestamptz, timestamptz) IS
   'Texts (in segments) and WhatsApp messages sent per school in a range, for the platform only. S4-PLT-30.';
 REVOKE ALL ON FUNCTION app_platform_message_usage(timestamptz, timestamptz) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_message_usage(timestamptz, timestamptz) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_message_usage(timestamptz, timestamptz) TO campus_os_app;

@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 
-import 'package:ai_school_mobile_core/auth/auth_gateway.dart';
+import 'package:campus_os_mobile_core/auth/auth_gateway.dart';
 
 /// Why a student-app read did not succeed, in the terms the screens need.
 enum StudentFailureKind {

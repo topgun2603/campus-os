@@ -38,4 +38,4 @@ $$;
 COMMENT ON FUNCTION app_platform_app_builds() IS
   'Devices per app and build across schools, for the platform only. S4-PLT-25.';
 REVOKE ALL ON FUNCTION app_platform_app_builds() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_app_builds() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_app_builds() TO campus_os_app;

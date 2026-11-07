@@ -7,7 +7,7 @@
 aws_account_id = "000000000000"
 
 # Optional: a role to assume into the production account. Leave commented out
-# to use the shell's credentials (AWS_PROFILE=ai-school-production).
+# to use the shell's credentials (AWS_PROFILE=campus-os-production).
 # assume_role_arn = "arn:aws:iam::000000000000:role/OrganizationAccountAccessRole"
 
 # Where the budget alarm notifies. Required.

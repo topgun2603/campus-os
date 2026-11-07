@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile_core/sync/sync_providers.dart';
-import 'package:ai_school_mobile_core/learn_app/open_gateway.dart';
-import 'package:ai_school_mobile_core/learn_app/open_models.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/sync/sync_providers.dart';
+import 'package:campus_os_mobile_core/learn_app/open_gateway.dart';
+import 'package:campus_os_mobile_core/learn_app/open_models.dart';
 
 // The learning app's own screens read these (S3-MOB-21). Like the store's,
 // each is autoDispose with no automatic retry: the screen says what went

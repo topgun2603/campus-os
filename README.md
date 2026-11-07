@@ -75,13 +75,13 @@ runner refuses to continue when a file changes, because otherwise two databases
 report the same version while holding different schemas. Write a new migration
 instead. Reasoning in `docs/adr/0003-plain-sql-migrations.md`.
 
-The application connects as `ai_school_app`, never as `postgres`. Postgres
+The application connects as `campus_os_app`, never as `postgres`. Postgres
 exempts superusers and table owners from row level security, so an application
 connected as either would pass every tenant-isolation test while enforcing
 nothing at all — and the leak would only appear once a second school existed.
 `DATABASE_URL` and `DATABASE_MIGRATION_URL` are separate for that reason.
 
-`ai_school_app` holds exactly what the migrations grant, table by table, and
+`campus_os_app` holds exactly what the migrations grant, table by table, and
 nothing by default: neither `docker/postgres/init` nor `bootstrap` sets default
 privileges, so a table no migration grants on is closed to it. Until migration
 `0071` they did, and every real database gave the API DELETE on the ledger,
@@ -270,7 +270,7 @@ middleware or a connection used outside a request sees nothing at all.
 `SET LOCAL`, so a pooled connection never carries one request's tenant into the
 next — the leak that only appears under load, when connections are reused.
 
-The API connects as `ai_school_app`, which is neither a superuser nor the owner
+The API connects as `campus_os_app`, which is neither a superuser nor the owner
 of any table. Postgres exempts both from row level security, so connecting as
 either would leave every policy in place and enforcing nothing.
 
@@ -304,7 +304,7 @@ before COMMIT. So a rejected audit event aborts the mutation with it, and a
 mutation that records nothing throws rather than committing unexplained. There
 is no ordering in which the change is durable and the record of it is missing.
 
-`audit_event` is append-only — `ai_school_app` is granted SELECT and INSERT and
+`audit_event` is append-only — `campus_os_app` is granted SELECT and INSERT and
 nothing else — and partitioned by month. `audit_event_ensure_partition(date)`
 creates them ahead of time; anything landing in `audit_event_default` means that
 maintenance stopped running, which is worth an alert. Every partition forces
@@ -361,24 +361,24 @@ python -m venv .venv && .venv/Scripts/python -m pip install --require-hashes -r 
 # (.venv/bin/python on Linux and macOS)
 
 AI_SERVICE_TOKEN=local-ai-service-token \
-AI_DATABASE_URL=postgresql://ai_school_ai:ai_school_ai_dev@127.0.0.1:5432/ai_school \
+AI_DATABASE_URL=postgresql://campus_os_ai:campus_os_ai_dev@127.0.0.1:5432/campus_os \
   .venv/Scripts/python -m ai_gateway          # http://127.0.0.1:8000/healthz
 
 .venv/Scripts/python -m pytest                # the database tests skip without AI_TEST_*_URL
 ```
 
 That rule is held by Postgres, not by the Python. The service connects as
-`ai_school_ai`, which owns nothing, bypasses nothing, has no default privileges
+`campus_os_ai`, which owns nothing, bypasses nothing, has no default privileges
 and holds exactly SELECT and INSERT on `ai_proposal` (migration `0055`). Every
 other table answers "permission denied"; `db/test/ai-proposal.test.mjs` walks
 the whole catalogue to prove it, including tables written after it. The
 service checks its own role on startup and refuses to run as the owner or as
-`ai_school_app`.
+`campus_os_app`.
 
 | Who | May |
 | --- | --- |
-| `ai_school_ai` (the AI service) | read and file proposals in the tenant it names. Never update, delete, or touch another table. |
-| `ai_school_app` (the API) | read proposals and set only the decision: `status`, `confirmed_*`, `rejected_*`, `decision_reason`, and - once, in the confirming transaction - `applied` (`0104`). Never insert one, delete one, or edit what the model said. |
+| `campus_os_ai` (the AI service) | read and file proposals in the tenant it names. Never update, delete, or touch another table. |
+| `campus_os_app` (the API) | read proposals and set only the decision: `status`, `confirmed_*`, `rejected_*`, `decision_reason`, and - once, in the confirming transaction - `applied` (`0104`). Never insert one, delete one, or edit what the model said. |
 | everybody, the owner included | nothing that changes a proposal's content or a decision already made - a trigger, not a grant |
 
 Filing a proposal writes `ai_proposal.proposed` to `audit_event` (actor kind
@@ -406,7 +406,7 @@ created before `0055`, the migration creates it without a login; give it one
 with `bootstrap`, which is also how RDS gets it:
 
 ```bash
-APP_DATABASE_PASSWORD=ai_school_dev AI_DATABASE_PASSWORD=ai_school_ai_dev \
+APP_DATABASE_PASSWORD=campus_os_dev AI_DATABASE_PASSWORD=campus_os_ai_dev \
   node --env-file=.env packages/migrate/dist/cli.js bootstrap
 ```
 

@@ -11,7 +11,7 @@ its own rows, and the open tenant has no modules, so an open learner could see
 no course and buy none. S3-API-11 made a course sale a row in the course's own
 tenant, keyed to that tenant's users and pupils, and an open learner is neither.
 
-The design note for this item (`ai-school-notes/S3-API-16-design.md`) set out
+The design note for this item (`campus-os-notes/S3-API-16-design.md`) set out
 three shapes. The owner chose on 2026-10-27:
 
 - **C1, C2** — schools and the platform sell, from day one, without waiting for
@@ -195,7 +195,7 @@ A learner asks on one of their purchases (`POST /open/purchases/:id/refund`).
   recorded as `failed` and asking again retries. A crash between the last two
   is finished by reconciliation, which now also settles any waiting request
   when the seller's order is refunded.
-- **dispute**: waits for AI School. Deciding is the platform tenant's
+- **dispute**: waits for Campus OS. Deciding is the platform tenant's
   `network_disputes` cell on `role_permission` (R reads the queue, A decides),
   checked by `PlatformPermissionGuard` - not the `platform_operator` role, which
   remains the support door into a school. Approval claims the request (so two
@@ -203,7 +203,7 @@ A learner asks on one of their purchases (`POST /open/purchases/:id/refund`).
   needs a note the learner reads. Both are audited in the open tenant and in
   the platform tenant's own trail.
 
-The seller's trail names the actor "AI School" and the reason in a fixed
+The seller's trail names the actor "Campus OS" and the reason in a fixed
 phrase; the learner's words stay in the open tenant (C6). The refund goes out
 with `reverse_all`, so both Route legs - the seller's and, since `S2-PAY-14`,
 the platform's commission - come back through ADR-0015's code; nothing rests
@@ -211,7 +211,7 @@ with the platform.
 
 **Every network refund carries a GST credit note** (0110,
 `course_credit_note`, CGST s.34): issued in `refundedWithin` for a network
-order, so the seller's own refund, the learner's, AI School's decision and the
+order, so the seller's own refund, the learner's, Campus OS's decision and the
 aggregator's refund notice all get one. It is numbered from the campus's
 `credit_note` series (a third `invoice_series.supply`, opened with prefix `CN`
 when the school has not set one) by 0016's allocator, and a trigger copies its

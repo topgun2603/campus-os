@@ -52,10 +52,10 @@ CREATE TRIGGER market_report_in_open_tenant
 ALTER TABLE market_report ENABLE ROW LEVEL SECURITY;
 ALTER TABLE market_report FORCE  ROW LEVEL SECURITY;
 CREATE POLICY market_report_isolation ON market_report
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON market_report TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON market_report TO campus_os_app;
 
 COMMENT ON TABLE market_report IS
   'A learner''s report of a catalogue entry, in the open tenant. The platform''s market_moderation cell decides it.';
@@ -83,10 +83,10 @@ CREATE TRIGGER market_creator_suspension_in_open_tenant
 ALTER TABLE market_creator_suspension ENABLE ROW LEVEL SECURITY;
 ALTER TABLE market_creator_suspension FORCE  ROW LEVEL SECURITY;
 CREATE POLICY market_creator_suspension_isolation ON market_creator_suspension
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT ON market_creator_suspension TO ai_school_app;
+GRANT SELECT, INSERT ON market_creator_suspension TO campus_os_app;
 
 COMMENT ON TABLE market_creator_suspension IS
   'A creator the platform has suspended: no new sales. Settled money stays theirs; held legs follow ADR-0015 refunds.';

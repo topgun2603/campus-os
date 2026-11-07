@@ -22,9 +22,9 @@ const ROOT = join(HERE, '..', '..', '..');
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_seed_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_seed_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const url = new URL(ADMIN);
 url.pathname = `/${dbName}`;
 

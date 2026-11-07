@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:ai_school_mobile_core/sync/backoff.dart';
+import 'package:campus_os_mobile_core/sync/backoff.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

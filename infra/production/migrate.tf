@@ -40,7 +40,7 @@ resource "aws_ecs_task_definition" "migrate" {
     image     = local.api_image
     essential = true
 
-    # bootstrap: create or refresh ai_school_app with the secret's password,
+    # bootstrap: create or refresh campus_os_app with the secret's password,
     # then apply migrations. Idempotent. See infra/dev/migrate.tf.
     command = ["node", "migrate/dist/cli.js", "bootstrap"]
 

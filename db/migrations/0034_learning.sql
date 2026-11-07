@@ -994,32 +994,32 @@ ALTER TABLE content_progress       FORCE  ROW LEVEL SECURITY;
  * intact. Neither is this item's scope.
  */
 CREATE POLICY content_item_isolation ON content_item
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY content_transcript_cue_isolation ON content_transcript_cue
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY course_isolation ON course
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY course_item_isolation ON course_item
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY course_enrolment_isolation ON course_enrolment
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY content_progress_isolation ON content_progress
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -1028,15 +1028,15 @@ CREATE POLICY content_progress_isolation ON content_progress
 -- A draft nobody approved and nobody used can be thrown away. The RESTRICT
 -- foreign keys from course_item and content_progress are what stop that being
 -- a way to delete something children are working through.
-GRANT SELECT, INSERT, UPDATE, DELETE ON content_item TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON content_item TO campus_os_app;
 
 -- DELETE on purpose. A transcript is regenerated wholesale, and the long
 -- comment on the table says why that is right here and wrong for a certificate.
-GRANT SELECT, INSERT, UPDATE, DELETE ON content_transcript_cue TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON content_transcript_cue TO campus_os_app;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON course TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON course TO campus_os_app;
 -- A playlist is edited, which includes taking an item out of it.
-GRANT SELECT, INSERT, UPDATE, DELETE ON course_item TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON course_item TO campus_os_app;
 
 /*
  * No DELETE on an enrolment or on progress.
@@ -1048,5 +1048,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON course_item TO ai_school_app;
  * and a parent is told about, and a module that can delete the rows behind it
  * can change what it said last week.
  */
-GRANT SELECT, INSERT, UPDATE ON course_enrolment TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON content_progress TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON course_enrolment TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON content_progress TO campus_os_app;

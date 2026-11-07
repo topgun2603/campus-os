@@ -18,8 +18,8 @@ import { begin } from '../shell/activity.js';
  * nowhere better to put it while the API answers in JSON rather than setting
  * an httpOnly cookie. If that changes, this file is the whole change.
  */
-const REFRESH_KEY = 'ai-school.refresh';
-const SLUG_KEY = 'ai-school.slug';
+const REFRESH_KEY = 'campus-os.refresh';
+const SLUG_KEY = 'campus-os.slug';
 
 export interface Session {
   accessToken: string;

@@ -43,7 +43,7 @@
 --   practice 14 days    a practice set for what a pupil is learning now
 --   paper, risk  30 days
 --
--- Neither the AI service's write surface nor its role changes: ai_school_ai
+-- Neither the AI service's write surface nor its role changes: campus_os_ai
 -- still holds SELECT and INSERT on ai_proposal and nothing else, and
 -- db/test/ai-proposal.test.mjs still walks the catalogue to prove it.
 --
@@ -56,7 +56,7 @@
 --   * Replaces ai_proposal_guard with one that also allows the single
 --     `applied` write described above. Every rule it enforced before, it
 --     still enforces, in the same words.
---   * Grants ai_school_app UPDATE on that one column.
+--   * Grants campus_os_app UPDATE on that one column.
 
 ALTER TABLE ai_proposal ADD COLUMN applied jsonb;
 
@@ -85,7 +85,7 @@ $$;
 COMMENT ON FUNCTION ai_proposal_ttl(text) IS
   'How long a proposal of this kind may wait for a decision. Confirming an older one is refused.';
 
-GRANT EXECUTE ON FUNCTION ai_proposal_ttl(text) TO ai_school_app, ai_school_ai;
+GRANT EXECUTE ON FUNCTION ai_proposal_ttl(text) TO campus_os_app, campus_os_ai;
 
 -- ------------------------------------------------------------------- guard
 
@@ -149,4 +149,4 @@ $$;
 
 -- ------------------------------------------------------------------ grants
 
-GRANT UPDATE (applied) ON ai_proposal TO ai_school_app;
+GRANT UPDATE (applied) ON ai_proposal TO campus_os_app;

@@ -7,7 +7,7 @@ import pg from 'pg';
 import { migrate } from '@campus-os/migrate';
 
 /**
- * Transport's schema (0148, 0149), tested through ai_school_app - the role the
+ * Transport's schema (0148, 0149), tested through campus_os_app - the role the
  * API uses, which owns nothing and bypasses nothing. S4-TRA-01.
  *
  * What the database refuses on its own, whatever a service forgets: another
@@ -16,8 +16,8 @@ import { migrate } from '@campus-os/migrate';
  */
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 const ADMIN =
-  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
-const dbName = `ai_school_tra_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
+const dbName = `campus_os_tra_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
 let owner;
 let app;
@@ -130,8 +130,8 @@ test.before(async () => {
   owner = new pg.Client({ connectionString: ownerUrl.toString() });
   await owner.connect();
   const appUrl = new URL(ownerUrl.toString());
-  appUrl.username = 'ai_school_app';
-  appUrl.password = 'ai_school_dev';
+  appUrl.username = 'campus_os_app';
+  appUrl.password = 'campus_os_dev';
   app = new pg.Client({ connectionString: appUrl.toString() });
   await app.connect();
   await school(A, 'tra-alpha');

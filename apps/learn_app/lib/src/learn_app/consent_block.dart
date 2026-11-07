@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/learn/learn_widgets.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
-import 'package:ai_school_mobile_core/learn_app/learn_kit.dart';
-import 'package:ai_school_mobile_core/learn_app/open_models.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/learn/learn_widgets.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/learn_app/learn_kit.dart';
+import 'package:campus_os_mobile_core/learn_app/open_models.dart';
 import 'open_providers.dart';
 
 /// The consent a form asks for, shown in full before the box is ticked

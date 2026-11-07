@@ -1,7 +1,7 @@
 import 'dart:collection';
 
-import 'package:ai_school_mobile_core/sync/feed.dart';
-import 'package:ai_school_mobile_core/sync/sync_failure.dart';
+import 'package:campus_os_mobile_core/sync/feed.dart';
+import 'package:campus_os_mobile_core/sync/sync_failure.dart';
 
 /// The change feed, faked: each feed answers from its own script, in order,
 /// and records what it was asked.

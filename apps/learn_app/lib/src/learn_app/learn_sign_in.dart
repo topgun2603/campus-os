@@ -6,19 +6,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:ai_school_mobile_core/auth/sign_in_controller.dart';
-import 'package:ai_school_mobile_core/auth/sign_in_screen.dart'
+import 'package:campus_os_mobile_core/auth/sign_in_controller.dart';
+import 'package:campus_os_mobile_core/auth/sign_in_screen.dart'
     show signInErrorText;
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/theme/learn_style.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/learn_style.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'language_menu.dart';
 import 'learn_arrival.dart';
 import 'learn_proof.dart';
 import 'learn_proof_views.dart';
-import 'package:ai_school_mobile_core/learn_app/learn_kit.dart';
-import 'package:ai_school_mobile_core/learn_app/learn_motion.dart';
+import 'package:campus_os_mobile_core/learn_app/learn_kit.dart';
+import 'package:campus_os_mobile_core/learn_app/learn_motion.dart';
 import '../white_label.dart';
 
 /// Sign-up for the learning app (S3-MOB-20), in its own layout: the green

@@ -39,7 +39,7 @@ LOG_LEVELS = frozenset({"debug", "info", "warning", "error"})
 class Settings:
     """Everything the service reads from its environment."""
 
-    #: postgresql:// as ai_school_ai. Never the API's role and never the owner;
+    #: postgresql:// as campus_os_ai. Never the API's role and never the owner;
     #: the store checks that on startup rather than trusting this string.
     database_url: str
     #: The bearer token the API presents. The service is internal: only the
@@ -106,7 +106,7 @@ class Settings:
         database_url = read("AI_DATABASE_URL")
         if not database_url:
             raise ConfigError(
-                "AI_DATABASE_URL is not set. It connects as ai_school_ai - the role that "
+                "AI_DATABASE_URL is not set. It connects as campus_os_ai - the role that "
                 "can write ai_proposal and nothing else (see .env.example)."
             )
 

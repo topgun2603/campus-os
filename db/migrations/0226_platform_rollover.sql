@@ -56,4 +56,4 @@ $$;
 COMMENT ON FUNCTION app_platform_rollover(text, text) IS
   'Per school: next-year classes and how many children have moved into them. Platform only. S4-PLT-28.';
 REVOKE ALL ON FUNCTION app_platform_rollover(text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_rollover(text, text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_rollover(text, text) TO campus_os_app;

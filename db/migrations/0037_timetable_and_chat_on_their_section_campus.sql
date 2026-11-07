@@ -44,7 +44,7 @@
 
 /*
  * The check below must see every school, and FORCE ROW LEVEL SECURITY makes
- * the owner subject to policies that name only ai_school_app - so the owner
+ * the owner subject to policies that name only campus_os_app - so the owner
  * sees nothing, and on a managed database whose master user is not a superuser
  * the check would count zero and pass. FORCE comes off for this transaction
  * and goes back on at the end; ALTER TABLE holds its ACCESS EXCLUSIVE lock until

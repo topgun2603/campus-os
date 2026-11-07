@@ -3,12 +3,12 @@ library;
 
 import 'dart:async';
 
-import 'package:ai_school_mobile/src/chat/chat_failure.dart';
-import 'package:ai_school_mobile/src/chat/chat_models.dart';
-import 'package:ai_school_mobile/src/chat/chat_socket.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile/src/chat/chat_failure.dart';
+import 'package:campus_os_mobile/src/chat/chat_models.dart';
+import 'package:campus_os_mobile/src/chat/chat_socket.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

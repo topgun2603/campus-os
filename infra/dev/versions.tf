@@ -35,11 +35,11 @@ terraform {
    * and one fewer thing to pay for.
    *
    * The account id is in the bucket name because S3 bucket names are globally
-   * unique across every AWS customer, and "ai-school-tfstate" would have been
+   * unique across every AWS customer, and "campus-os-tfstate" would have been
    * taken by somebody unrelated years ago.
    */
   backend "s3" {
-    bucket       = "ai-school-tfstate-415400464575"
+    bucket       = "campus-os-tfstate-075473781955"
     key          = "dev/terraform.tfstate"
     region       = "ap-south-1"
     encrypt      = true
@@ -62,7 +62,7 @@ provider "aws" {
       Project     = var.project
       Environment = var.environment
       ManagedBy   = "terraform"
-      Repository  = "github.com/SRI-REAL-TIME/ai-school-saas"
+      Repository  = "github.com/topgun2603/campus-os"
     }
   }
 }

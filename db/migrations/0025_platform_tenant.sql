@@ -127,7 +127,7 @@ ALTER TABLE impersonation_grant ENABLE ROW LEVEL SECURITY;
 ALTER TABLE impersonation_grant FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY impersonation_grant_isolation ON impersonation_grant
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -138,7 +138,7 @@ CREATE POLICY impersonation_grant_isolation ON impersonation_grant
  * the whole question this table answers, and a deleted grant is the one
  * answer that cannot be given. Ending a session is an UPDATE.
  */
-GRANT SELECT, INSERT, UPDATE ON impersonation_grant TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON impersonation_grant TO campus_os_app;
 
 -- ------------------------------------------- finding a school before there is one
 
@@ -177,7 +177,7 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_list_schools() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_list_schools() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_list_schools() TO campus_os_app;
 
 COMMENT ON FUNCTION app_list_schools() IS
   'Every school on this deployment, for a platform operator choosing one to open. Reads no other table and returns nothing about anybody inside them.';

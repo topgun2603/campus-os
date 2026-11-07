@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/theme/learn_style.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
-import 'package:ai_school_mobile_core/learn_app/learn_course_parts.dart';
-import 'package:ai_school_mobile_core/learn_app/learn_kit.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/learn_style.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/learn_app/learn_course_parts.dart';
+import 'package:campus_os_mobile_core/learn_app/learn_kit.dart';
 
 /// One of the learning app's own pages (S3-MOB-21): a real top bar with back
 /// and the page's name (S4-MOB-22 - never a lone back button over an empty

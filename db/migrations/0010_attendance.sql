@@ -251,7 +251,7 @@ ALTER TABLE attendance_mark FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY attendance_mark_isolation ON attendance_mark
   FOR ALL
-  TO ai_school_app
+  TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -259,6 +259,6 @@ CREATE POLICY attendance_mark_isolation ON attendance_mark
 -- leaves both the correction and its audit_event; deleting it leaves a child
 -- who was never marked at all, and no way to tell that from a register nobody
 -- filled in.
-GRANT SELECT, INSERT, UPDATE ON attendance_mark TO ai_school_app;
-GRANT EXECUTE ON FUNCTION attendance_mark_ensure_partition(date) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION attendance_source_rank(text) TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON attendance_mark TO campus_os_app;
+GRANT EXECUTE ON FUNCTION attendance_mark_ensure_partition(date) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION attendance_source_rank(text) TO campus_os_app;

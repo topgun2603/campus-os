@@ -1,4 +1,4 @@
-import 'package:ai_school_api/ai_school_api.dart';
+import 'package:campus_os_api/campus_os_api.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,7 +22,7 @@ final httpClientAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
 /// token interceptor now, the outbox's idempotency key (S3-MOB-04) next. The
 /// generated client's own auth interceptors are left off - [AuthInterceptor]
 /// is the only thing that puts a token on a request.
-final apiProvider = Provider<AiSchoolApi>((ref) {
+final apiProvider = Provider<CampusOsApi>((ref) {
   final dio = Dio(
     BaseOptions(
       baseUrl: ref.watch(apiBaseUrlProvider),
@@ -47,5 +47,5 @@ final apiProvider = Provider<AiSchoolApi>((ref) {
   // A white-label build's catalogue is its customer's (S4-MOB-18).
   final brand = ref.watch(brandHostProvider);
   if (brand != null) dio.interceptors.add(BrandScopeInterceptor(brand));
-  return AiSchoolApi(dio: dio, interceptors: const []);
+  return CampusOsApi(dio: dio, interceptors: const []);
 });

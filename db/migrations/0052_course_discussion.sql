@@ -649,6 +649,6 @@ CREATE TRIGGER chat_course_author_still_learns
  * functions are invoker-rights throughout, so row level security applies
  * inside every one of them.
  */
-GRANT EXECUTE ON FUNCTION chat_course_learner(uuid, uuid, uuid) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION chat_course_reseat_all(uuid, uuid) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION chat_course_seat_changes() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION chat_course_learner(uuid, uuid, uuid) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION chat_course_reseat_all(uuid, uuid) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION chat_course_seat_changes() TO campus_os_app;

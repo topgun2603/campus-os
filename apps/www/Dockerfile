@@ -5,7 +5,7 @@
 #
 # Built from the repository root, because the app consumes workspace packages:
 #
-#   docker build -f apps/www/Dockerfile -t ai-school/www .
+#   docker build -f apps/www/Dockerfile -t campus-os/www .
 #
 # Runtime configuration, all required in production:
 #   WWW_ORIGIN       the site's own origin; without it robots.txt refuses all crawling

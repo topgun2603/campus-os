@@ -203,7 +203,7 @@ export class ChatGateway implements OnApplicationBootstrap, BeforeApplicationShu
 
     this.redis = [pub, sub];
     io.adapter(
-      createAdapter(pub, sub, { key: process.env['CHAT_SOCKET_REDIS_KEY'] || 'ai-school:chat' }),
+      createAdapter(pub, sub, { key: process.env['CHAT_SOCKET_REDIS_KEY'] || 'campus-os:chat' }),
     );
     this.logger.log('Chat events cross API tasks through Redis.');
   }

@@ -50,7 +50,7 @@ export function startTelemetry(): void {
 
   const sdk = new NodeSDK({
     resource: resourceFromAttributes({
-      [ATTR_SERVICE_NAME]: process.env['OTEL_SERVICE_NAME'] ?? 'ai-school-api',
+      [ATTR_SERVICE_NAME]: process.env['OTEL_SERVICE_NAME'] ?? 'campus-os-api',
       [ATTR_SERVICE_VERSION]: process.env['APP_VERSION'] ?? 'dev',
       'deployment.environment.name': process.env['NODE_ENV'] ?? 'development',
     }),

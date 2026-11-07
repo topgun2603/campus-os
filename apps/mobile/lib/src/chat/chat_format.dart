@@ -2,8 +2,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'chat_models.dart';
 
 /// How chat says things: times, previews, who someone is to me.

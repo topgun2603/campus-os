@@ -1,4 +1,4 @@
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -54,7 +54,7 @@ abstract interface class DoubtsGateway {
 class ApiDoubtsGateway implements DoubtsGateway {
   ApiDoubtsGateway(this.client);
 
-  final api.AiSchoolApi client;
+  final api.CampusOsApi client;
 
   late final Dio _dio = signedInDio(client.dio);
 

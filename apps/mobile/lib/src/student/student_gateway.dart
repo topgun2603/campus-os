@@ -1,8 +1,8 @@
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/api.dart';
+import 'package:campus_os_mobile_core/api.dart';
 import 'student_failure.dart';
 import 'student_models.dart';
 
@@ -54,7 +54,7 @@ abstract final class StudentSources {
 class ApiStudentGateway implements StudentGateway {
   ApiStudentGateway(this.client);
 
-  final api.AiSchoolApi client;
+  final api.CampusOsApi client;
 
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {

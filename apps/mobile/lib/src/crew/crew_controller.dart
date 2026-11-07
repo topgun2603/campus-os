@@ -6,12 +6,12 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile_core/sync/local_database.dart';
-import 'package:ai_school_mobile_core/sync/outbox.dart';
-import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
-import 'package:ai_school_mobile_core/sync/sync_failure.dart';
-import 'package:ai_school_mobile_core/transport/crew.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/sync/local_database.dart';
+import 'package:campus_os_mobile_core/sync/outbox.dart';
+import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
+import 'package:campus_os_mobile_core/sync/sync_failure.dart';
+import 'package:campus_os_mobile_core/transport/crew.dart';
 
 import 'location_source.dart';
 

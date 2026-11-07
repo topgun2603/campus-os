@@ -1,15 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/learn/homework/homework_gateway.dart';
-import 'package:ai_school_mobile_core/learn/homework/homework_models.dart';
-import 'package:ai_school_mobile_core/learn/homework/homework_providers.dart';
-import 'package:ai_school_mobile_core/learn/learn_failure.dart';
-import 'package:ai_school_mobile_core/learn/learn_files.dart';
-import 'package:ai_school_mobile_core/learn/learn_outbox.dart';
-import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
-import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/learn/homework/homework_gateway.dart';
+import 'package:campus_os_mobile_core/learn/homework/homework_models.dart';
+import 'package:campus_os_mobile_core/learn/homework/homework_providers.dart';
+import 'package:campus_os_mobile_core/learn/learn_failure.dart';
+import 'package:campus_os_mobile_core/learn/learn_files.dart';
+import 'package:campus_os_mobile_core/learn/learn_outbox.dart';
+import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
+import 'package:campus_os_mobile_core/sync/sync_providers.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

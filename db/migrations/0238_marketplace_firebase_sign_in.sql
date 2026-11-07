@@ -74,7 +74,7 @@ ALTER TABLE firebase_proof ENABLE ROW LEVEL SECURITY;
 ALTER TABLE firebase_proof FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY firebase_proof_isolation ON firebase_proof
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -84,7 +84,7 @@ CREATE POLICY firebase_proof_owner_reads ON firebase_proof
   USING (tenant_id = app_current_tenant_id());
 
 -- A record: written once, never changed.
-GRANT SELECT, INSERT ON firebase_proof TO ai_school_app;
+GRANT SELECT, INSERT ON firebase_proof TO campus_os_app;
 
 COMMENT ON TABLE firebase_proof IS
   'What Firebase proved (a Google account or an opened email link) each time the marketplace was shown '
@@ -146,4 +146,4 @@ COMMENT ON FUNCTION app_creator_tenant_for_proved_email(text) IS
   'null when it has none. Reads only. S4-PUB-26.';
 
 REVOKE ALL ON FUNCTION app_creator_tenant_for_proved_email(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_creator_tenant_for_proved_email(text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_creator_tenant_for_proved_email(text) TO campus_os_app;

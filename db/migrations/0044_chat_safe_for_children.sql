@@ -516,8 +516,8 @@ ALTER TABLE chat_message_report ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_message_report FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY chat_message_report_isolation ON chat_message_report
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT ON chat_message_report TO ai_school_app;
+GRANT SELECT, INSERT ON chat_message_report TO campus_os_app;

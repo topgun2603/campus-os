@@ -6,7 +6,7 @@
 #
 # Built from the repository root, because the app consumes workspace packages:
 #
-#   docker build -f apps/market/Dockerfile -t ai-school/market .
+#   docker build -f apps/market/Dockerfile -t campus-os/market .
 #
 # Runtime configuration, all required in production:
 #   MARKET_ORIGIN  the site's own origin; without it robots.txt refuses all crawling

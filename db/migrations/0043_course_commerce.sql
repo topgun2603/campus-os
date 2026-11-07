@@ -68,7 +68,7 @@ AS $$
   ) AS start_year
 $$;
 
-GRANT EXECUTE ON FUNCTION app_financial_year(timestamptz) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_financial_year(timestamptz) TO campus_os_app;
 
 -- ------------------------------------------------------------- the listing
 
@@ -501,7 +501,7 @@ AS $$
   )
 $$;
 
-GRANT EXECUTE ON FUNCTION course_content_entitled(uuid, uuid) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION course_content_entitled(uuid, uuid) TO campus_os_app;
 
 -- -------------------------------------------------------------------- RLS
 
@@ -513,17 +513,17 @@ ALTER TABLE course_entitlement ENABLE ROW LEVEL SECURITY;
 ALTER TABLE course_entitlement FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY course_listing_isolation ON course_listing
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY course_order_isolation ON course_order
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY course_entitlement_isolation ON course_entitlement
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -532,6 +532,6 @@ CREATE POLICY course_entitlement_isolation ON course_entitlement
  * and an entitlement is revoked; each leaves the row saying so. These are
  * money and tax records, and a deleted one is a hole in a register.
  */
-GRANT SELECT, INSERT, UPDATE ON course_listing TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON course_order TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON course_entitlement TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON course_listing TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON course_order TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON course_entitlement TO campus_os_app;

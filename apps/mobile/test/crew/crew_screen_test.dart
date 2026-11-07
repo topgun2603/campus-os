@@ -1,14 +1,14 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:ai_school_mobile/src/crew/crew_check_sheet.dart';
-import 'package:ai_school_mobile_core/sync/sync_failure.dart';
-import 'package:ai_school_mobile/src/crew/location_source.dart';
-import 'package:ai_school_mobile/src/crew/crew_controller.dart';
-import 'package:ai_school_mobile_core/auth/my_access.dart';
-import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:campus_os_mobile/src/crew/crew_check_sheet.dart';
+import 'package:campus_os_mobile_core/sync/sync_failure.dart';
+import 'package:campus_os_mobile/src/crew/location_source.dart';
+import 'package:campus_os_mobile/src/crew/crew_controller.dart';
+import 'package:campus_os_mobile_core/auth/my_access.dart';
+import 'package:campus_os_mobile_core/sync/sync_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ai_school_mobile_core/transport/crew.dart';
+import 'package:campus_os_mobile_core/transport/crew.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

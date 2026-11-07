@@ -148,7 +148,7 @@
 
 /*
  * The fill below must see every school's seats, and FORCE ROW LEVEL SECURITY
- * subjects the owner to policies that name only ai_school_app - so on a managed
+ * subjects the owner to policies that name only campus_os_app - so on a managed
  * database whose master user is not a superuser it would update nothing, and
  * the NOT NULL after it would fail. 0037's pattern: FORCE off for this
  * transaction, back on at the end; ALTER TABLE holds its lock until commit, so
@@ -514,9 +514,9 @@ ALTER TABLE chat_channel_member FORCE ROW LEVEL SECURITY;
  * What the API calls by name. The rest run from triggers. Invoker rights
  * throughout, so row level security applies inside every one of them.
  */
-GRANT EXECUTE ON FUNCTION chat_seat_window(tstzmultirange) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION chat_seat_window(tstzmultirange) TO campus_os_app;
 GRANT EXECUTE ON FUNCTION chat_seat_window_covers(tstzmultirange, timestamptz, timestamptz)
-  TO ai_school_app;
+  TO campus_os_app;
 GRANT EXECUTE ON FUNCTION chat_seat_reads(uuid, uuid, uuid, uuid, timestamptz, timestamptz)
-  TO ai_school_app;
-GRANT EXECUTE ON FUNCTION chat_message_readable_by(uuid, uuid, uuid) TO ai_school_app;
+  TO campus_os_app;
+GRANT EXECUTE ON FUNCTION chat_message_readable_by(uuid, uuid, uuid) TO campus_os_app;

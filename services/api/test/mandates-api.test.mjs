@@ -23,14 +23,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_mnd_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_mnd_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const WEBHOOK_SECRET = 'a-webhook-secret';
@@ -255,13 +255,13 @@ async function buildSchool() {
    * here fail for the wrong reason.
    */
   await owner.query(
-    "INSERT INTO sms_sender (tenant_id, dlt_entity_id, header, approved) VALUES ($1, '1101', 'AISCHL', true)",
+    "INSERT INTO sms_sender (tenant_id, dlt_entity_id, header, approved) VALUES ($1, '1101', 'CAMPOS', true)",
     [id.tenant],
   );
   await owner.query(
     `INSERT INTO sms_template (tenant_id, key, name, body, variables, dlt_template_id, category)
      VALUES ($1, 'autopay_notice', 'AutoPay notice',
-             'Dear {#var#}, {#var#} will be debited on {#var#} by AutoPay. AISCHL',
+             'Dear {#var#}, {#var#} will be debited on {#var#} by AutoPay. CAMPOS',
              ARRAY['guardian','amount','dueDate'], '1107000000001', 'service_implicit')`,
     [id.tenant],
   );

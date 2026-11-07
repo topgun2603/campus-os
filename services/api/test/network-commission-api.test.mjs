@@ -26,14 +26,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_commission_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_commission_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const WEBHOOK_SECRET = 'a-webhook-secret';
@@ -149,9 +149,9 @@ test.before(async () => {
   ).rows[0].id;
   id.seller = await school(auth, 'comm-seller', 'Greenwood Public');
   id.platform = (
-    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
-  await person(auth, id.platform, 'Reviewer Ravi', 'ops@aischool.example', 'lms_operator', [['network_review', 'A']]);
+  await person(auth, id.platform, 'Reviewer Ravi', 'ops@campusos.example', 'lms_operator', [['network_review', 'A']]);
 
   const { createApp } = await import('../dist/app.factory.js');
   app = await createApp();
@@ -159,7 +159,7 @@ test.before(async () => {
   base = await app.getUrl();
 
   token.seller = await signIn('comm-seller', 'head@comm-seller.example');
-  token.operator = await signIn('platform', 'ops@aischool.example');
+  token.operator = await signIn('platform', 'ops@campusos.example');
   for (const [who, phone] of [
     ['zero', '+919833000001'],
     ['buyer', '+919833000002'],

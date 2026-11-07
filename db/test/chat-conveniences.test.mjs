@@ -16,15 +16,15 @@ import { migrate } from '@campus-os/migrate';
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_conveniences_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_conveniences_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const urlFor = (user) => {
   const url = new URL(ADMIN);
   url.pathname = `/${dbName}`;
   if (user) {
     url.username = user;
-    url.password = 'ai_school_dev';
+    url.password = 'campus_os_dev';
   }
   return url.toString();
 };
@@ -40,7 +40,7 @@ test.before(async () => {
   await migrate({ databaseUrl: urlFor(), dir: MIGRATIONS });
   db = new pg.Client({ connectionString: urlFor() });
   await db.connect();
-  app = new pg.Client({ connectionString: urlFor('ai_school_app') });
+  app = new pg.Client({ connectionString: urlFor('campus_os_app') });
   await app.connect();
 });
 

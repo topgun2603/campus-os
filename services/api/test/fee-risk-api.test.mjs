@@ -19,7 +19,7 @@ import { migrate } from '@campus-os/migrate';
  * family paying in parts is sent its part payments.
  *
  * **Asking sends nothing.** A run files proposals (through a fake AI service
- * that writes as ai_school_ai, the way the real one does) and the outbox stays
+ * that writes as campus_os_ai, the way the real one does) and the outbox stays
  * empty.
  *
  * **Only the office sees a score.** invoicing_payments W: a parent (R on the
@@ -37,14 +37,14 @@ const ROOT = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(ROOT, 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_fee_risk_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_fee_risk_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const SERVICE_TOKEN = 'fake-ai-service-token-for-tests-only';
@@ -106,7 +106,7 @@ test.after(async () => {
 
 /**
  * Stands in for services/ai: checks the bearer token, records what it was
- * sent, and files a nudge as ai_school_ai - the only role that can. Its
+ * sent, and files a nudge as campus_os_ai - the only role that can. Its
  * "model" is trivial on purpose (the real scoring is tested in
  * services/ai/tests/test_fee_default.py): the score is the days overdue,
  * and each guardian gets the first channel they allow and can be reached on.
@@ -132,7 +132,7 @@ async function fakeAiService() {
     const score = Math.min(100, inputs.bill.daysOverdue);
     try {
       await aiDb.query('BEGIN');
-      await aiDb.query('SET LOCAL ROLE ai_school_ai');
+      await aiDb.query('SET LOCAL ROLE campus_os_ai');
       await aiDb.query("SELECT set_config('app.tenant_id', $1, true)", [body.tenantId]);
       const inserted = await aiDb.query(
         `INSERT INTO ai_proposal (tenant_id, branch_id, kind, entity_type, entity_id, payload, evidence,
@@ -604,7 +604,7 @@ test('an expired proposal: 410, nothing queued', async () => {
   await aiDb.query('BEGIN');
   let p;
   try {
-    await aiDb.query('SET LOCAL ROLE ai_school_ai');
+    await aiDb.query('SET LOCAL ROLE campus_os_ai');
     await aiDb.query("SELECT set_config('app.tenant_id', $1, true)", [s.tenant]);
     const { rows } = await aiDb.query(
       `INSERT INTO ai_proposal (tenant_id, branch_id, kind, entity_type, entity_id, payload, evidence, model, created_at)

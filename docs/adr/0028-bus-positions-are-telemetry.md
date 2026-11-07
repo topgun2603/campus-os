@@ -70,4 +70,4 @@ reconnects, which asks again who it is.
 - `transport_purge_expired()` now removes positions and trips past the horizon
   as well. A scheduled job still has to call it per school, nightly.
 - Redis keys and channels are under `TRANSPORT_LIVE_REDIS_KEY`
-  (default `ai-school:transport`), then the school's id.
+  (default `campus-os:transport`), then the school's id.

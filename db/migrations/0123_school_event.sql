@@ -124,12 +124,12 @@ ALTER TABLE school_event ENABLE ROW LEVEL SECURITY;
 ALTER TABLE school_event FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY school_event_isolation ON school_event
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: an event is cancelled, never removed.
-GRANT SELECT, INSERT, UPDATE ON school_event TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON school_event TO campus_os_app;
 
 COMMENT ON TABLE school_event IS
   'An event a campus puts on for the whole campus, a class or a section: draft, published to the parent and student apps, or cancelled. See 0123.';

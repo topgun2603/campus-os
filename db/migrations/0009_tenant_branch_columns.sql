@@ -118,4 +118,4 @@ AS $$
   )
 $$;
 
-GRANT EXECUTE ON FUNCTION app_tenant_has_module(uuid, text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_tenant_has_module(uuid, text) TO campus_os_app;

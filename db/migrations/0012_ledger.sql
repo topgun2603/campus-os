@@ -460,25 +460,25 @@ ALTER TABLE journal_line   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE journal_line   FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY ledger_account_isolation ON ledger_account
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY journal_entry_isolation ON journal_entry
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY journal_line_isolation ON journal_line
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE on either half of the journal from the application. An unposted
 -- draft is deleted by the owner during migrations and fixtures; the runtime
 -- has no reason to remove a journal row and every reason not to be able to.
-GRANT SELECT, INSERT, UPDATE ON journal_entry, journal_line TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ledger_account TO ai_school_app;
-GRANT EXECUTE ON FUNCTION ledger_balance(uuid, date) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION ledger_is_balanced(uuid) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION ledger_debit_is_positive(text) TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON journal_entry, journal_line TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ledger_account TO campus_os_app;
+GRANT EXECUTE ON FUNCTION ledger_balance(uuid, date) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION ledger_is_balanced(uuid) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION ledger_debit_is_positive(text) TO campus_os_app;

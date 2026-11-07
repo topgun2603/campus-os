@@ -430,10 +430,10 @@ ALTER TABLE chat_attachment ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_attachment FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY chat_attachment_isolation ON chat_attachment
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: full retention, as for the message it went out in.
-GRANT SELECT, INSERT, UPDATE ON chat_attachment TO ai_school_app;
-GRANT EXECUTE ON FUNCTION chat_attachment_readable_by(uuid, uuid, uuid) TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON chat_attachment TO campus_os_app;
+GRANT EXECUTE ON FUNCTION chat_attachment_readable_by(uuid, uuid, uuid) TO campus_os_app;

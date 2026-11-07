@@ -7,7 +7,7 @@
  * would be the file every future workflow edits at once.
  */
 
-export const SETTLEMENT_TASK_QUEUE = 'ai-school-settlement';
+export const SETTLEMENT_TASK_QUEUE = 'campus-os-settlement';
 
 export interface SettlementCycleInput {
   tenantId: string;

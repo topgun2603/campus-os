@@ -41,7 +41,7 @@ Four properties it enforces, each because the alternative is a real incident:
   otherwise both read an empty ledger and both apply the same file.
 
 Migrations connect as the owner via `DATABASE_MIGRATION_URL`. The application
-connects as `ai_school_app` via `DATABASE_URL` and owns nothing.
+connects as `campus_os_app` via `DATABASE_URL` and owns nothing.
 
 ## Consequences
 

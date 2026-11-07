@@ -79,13 +79,13 @@ ALTER TABLE network_review_preview ENABLE ROW LEVEL SECURITY;
 ALTER TABLE network_review_preview FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY network_review_preview_isolation ON network_review_preview
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No UPDATE, no DELETE: a preview that happened stays a fact, and one ends by
 -- running out.
-GRANT SELECT, INSERT ON network_review_preview TO ai_school_app;
+GRANT SELECT, INSERT ON network_review_preview TO campus_os_app;
 
 -- ------------------------------------------- who may preview: a permission row
 --

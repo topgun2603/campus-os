@@ -106,7 +106,7 @@ function keyFrom(env: NodeJS.ProcessEnv): Buffer {
     if (env['NODE_ENV'] === 'production') {
       throw new HttpException('Two-factor sign-in is not set up.', HttpStatus.SERVICE_UNAVAILABLE);
     }
-    return createHash('sha256').update('ai-school development two-factor key').digest();
+    return createHash('sha256').update('campus-os development two-factor key').digest();
   }
   return createHash('sha256').update(raw).digest();
 }

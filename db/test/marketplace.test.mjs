@@ -12,16 +12,16 @@ import { migrate } from '@campus-os/migrate';
  * order's money, and what one tenant reads of another's.
  *
  * Fixtures are written by the superuser; everything under test runs as
- * ai_school_app, scoped to one tenant, the way the API runs.
+ * campus_os_app, scoped to one tenant, the way the API runs.
  */
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_mkt_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_mkt_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 let db; // superuser: fixtures only
-let app; // ai_school_app
+let app; // campus_os_app
 
 const P = {}; // the platform
 const A = {}; // a school
@@ -49,12 +49,12 @@ test.before(async () => {
   db = new pg.Client({ connectionString: url.toString() });
   await db.connect();
   const appUrl = new URL(url.toString());
-  appUrl.username = 'ai_school_app';
-  appUrl.password = 'ai_school_dev';
+  appUrl.username = 'campus_os_app';
+  appUrl.password = 'campus_os_dev';
   app = new pg.Client({ connectionString: appUrl.toString() });
   await app.connect();
 
-  P.id = (await db.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")).rows[0].id;
+  P.id = (await db.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")).rows[0].id;
   P.branch = (await db.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform') RETURNING id", [P.id])).rows[0].id;
   P.ops = await user(P.id, 'ops');
   P.reviewer = await user(P.id, 'reviewer');
@@ -82,7 +82,7 @@ async function user(tenantId, name) {
   return rows[0].id;
 }
 
-/** A transaction as ai_school_app in one tenant; committed, or rolled back on error. */
+/** A transaction as campus_os_app in one tenant; committed, or rolled back on error. */
 async function as(tenantId, fn) {
   await app.query('BEGIN');
   try {
@@ -144,7 +144,7 @@ async function draftVendor(overrides = {}) {
   });
 }
 
-/** Makes a KYC move as ai_school_app in the platform. */
+/** Makes a KYC move as campus_os_app in the platform. */
 function move(vendorId, to, by = P.reviewer, reason = null) {
   return as(P.id, (c) =>
     c.query(

@@ -14,7 +14,7 @@ import { migrate } from '@campus-os/migrate';
  * Scanned answer sheets are purged when their retention ends (S4-API-20).
  *
  * The harness is S4-AI-05's (answer-sheets-api.test.mjs): a stand-in gateway
- * that files reads as ai_school_ai through the database's own triggers, and
+ * that files reads as campus_os_ai through the database's own triggers, and
  * the real API for uploads, reads, confirms and consent. The sweep is the
  * API's own AnswerSheetRetention, run with a clock moved past the period.
  *
@@ -38,14 +38,14 @@ const ROOT = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(ROOT, 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_purge_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_purge_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const GATEWAY_TOKEN = 'gateway-token-for-the-purge-tests';
@@ -68,7 +68,7 @@ const id = {};
 const stub = { answer: null, seen: [] };
 
 test.before(async () => {
-  storageDir = await mkdtemp(join(tmpdir(), 'ai-school-purge-'));
+  storageDir = await mkdtemp(join(tmpdir(), 'campus-os-purge-'));
   process.env.STORAGE_DIR = storageDir;
   delete process.env.UPLOADS_BUCKET;
 
@@ -186,7 +186,7 @@ async function upload(paperId, studentId, who, bytes = PAGE) {
 /** The read the stand-in files: per question, a mark and a confidence. */
 const sheetRead = (marks, { confidence = {}, writtenTotal = null } = {}) => ({ marks, confidence, writtenTotal });
 
-/** Files a read as the AI service does: as ai_school_ai, into one school, with the gateway's payload. */
+/** Files a read as the AI service does: as campus_os_ai, into one school, with the gateway's payload. */
 async function file(body, read) {
   const floor = 0.85;
   const questions = body.questions.map((q, i) => {
@@ -223,7 +223,7 @@ async function file(body, read) {
                    input_tokens, output_tokens, cost_usd`;
   await owner.query('BEGIN');
   try {
-    await owner.query('SET LOCAL ROLE ai_school_ai');
+    await owner.query('SET LOCAL ROLE campus_os_ai');
     await owner.query("SELECT set_config('app.tenant_id', $1, true)", [body.tenantId]);
     let { rows } = await owner.query(
       `INSERT INTO ai_proposal (tenant_id, branch_id, kind, entity_type, entity_id, payload, evidence,

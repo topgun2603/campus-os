@@ -98,7 +98,7 @@ function brand(over = {}) {
     logoUrl: null,
     colours: COLOURS,
     domain: 'learn.meenakshi.example',
-    verification: { recordName: '_ai-school.learn.meenakshi.example', recordValue: 'ai-school-verify=abc123' },
+    verification: { recordName: '_campus-os.learn.meenakshi.example', recordValue: 'campus-os-verify=abc123' },
     domainVerifiedAt: '2026-10-31T10:00:00.000Z',
     showMarketplace: false,
     state: 'active',
@@ -115,7 +115,7 @@ const BRANDS = [
     id: 'b2',
     name: 'Bright Coaching',
     domain: 'learn.bright.example',
-    verification: { recordName: '_ai-school.learn.bright.example', recordValue: 'ai-school-verify=def456' },
+    verification: { recordName: '_campus-os.learn.bright.example', recordValue: 'campus-os-verify=def456' },
     domainVerifiedAt: null,
     live: false,
     seller: { tenantId: 't2', name: 'Bright Coaching', slug: 'bright-coaching-1a2b3c' },
@@ -124,7 +124,7 @@ const BRANDS = [
     id: 'b3',
     name: 'Riverdale',
     domain: null,
-    verification: { recordName: null, recordValue: 'ai-school-verify=x' },
+    verification: { recordName: null, recordValue: 'campus-os-verify=x' },
     domainVerifiedAt: null,
     live: false,
     seller: { tenantId: 't3', name: 'Riverdale High', slug: 'riverdale-high-9a9a9a' },
@@ -190,7 +190,7 @@ test('every brand shows with its state, and the headline counts them', async () 
 });
 
 test('checking DNS serves the brand; a record not there yet is shown in the API’s own words', async () => {
-  const said = 'No TXT record _ai-school.learn.bright.example with the value ai-school-verify=def456 was found yet.';
+  const said = 'No TXT record _campus-os.learn.bright.example with the value campus-os-verify=def456 was found yet.';
   const missing = fakeSource({ verifyFail: new BrandsError(422, said) });
   const ui = await mount(h(BrandsScreen, { source: missing }));
   await click(ui.q('[data-part="check"]'));
@@ -240,7 +240,7 @@ test('editing checks the colours before sending, then sends what changed', async
   // The TXT record to add, for the brand still waiting.
   assert.deepEqual(
     ui.all('[data-part="record-value"]').map((c) => c.textContent),
-    ['_ai-school.learn.bright.example', 'ai-school-verify=def456'],
+    ['_campus-os.learn.bright.example', 'campus-os-verify=def456'],
   );
   await type(ui.q('[data-field="colour-cta"]'), 'orange');
   await click(ui.q('[data-form="brand"] [data-part="save"]'));

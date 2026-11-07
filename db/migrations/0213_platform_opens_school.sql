@@ -11,7 +11,7 @@
 --     tenant, and inserts one row of kind 'school' and nothing else. It
 --     returns the new id. Everything inside the school - its campus, roles,
 --     permissions, lists, its first administrator, the audit event - the API
---     writes as ai_school_app under the new tenant's own policies.
+--     writes as campus_os_app under the new tenant's own policies.
 --   * app_platform_set_school_status(id, status) runs only for a platform
 --     caller, touches one school's status column and nothing else, and
 --     returns the status it replaced. 'suspended' stops new sign-ins at once:
@@ -91,7 +91,7 @@ COMMENT ON FUNCTION app_platform_open_school(text, text, text, text, text, integ
   'everything inside it the API writes under the new tenant''s policies. S4-PLT-10.';
 
 REVOKE ALL ON FUNCTION app_platform_open_school(text, text, text, text, text, integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_open_school(text, text, text, text, text, integer) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_open_school(text, text, text, text, text, integer) TO campus_os_app;
 
 CREATE FUNCTION app_platform_set_school_status(p_school uuid, p_status text)
   RETURNS text
@@ -126,7 +126,7 @@ COMMENT ON FUNCTION app_platform_set_school_status(uuid, text) IS
   'replaced, or NULL for no such school. S4-PLT-12.';
 
 REVOKE ALL ON FUNCTION app_platform_set_school_status(uuid, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_set_school_status(uuid, text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_set_school_status(uuid, text) TO campus_os_app;
 
 /*
  * One school's profile and status, for the platform's school page. The
@@ -152,4 +152,4 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_platform_school_profile(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_school_profile(uuid) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_school_profile(uuid) TO campus_os_app;

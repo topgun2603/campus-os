@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/sync/local_database.dart';
-import 'package:ai_school_mobile_core/sync/local_first.dart';
-import 'package:ai_school_mobile_core/sync/sync_providers.dart';
-import 'package:ai_school_mobile_core/parent/parent_failure.dart';
+import 'package:campus_os_mobile_core/sync/local_database.dart';
+import 'package:campus_os_mobile_core/sync/local_first.dart';
+import 'package:campus_os_mobile_core/sync/sync_providers.dart';
+import 'package:campus_os_mobile_core/parent/parent_failure.dart';
 import 'parent_gateway.dart';
 import 'parent_models.dart';
 

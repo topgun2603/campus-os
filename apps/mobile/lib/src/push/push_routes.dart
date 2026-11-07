@@ -1,5 +1,5 @@
 import '../chat/chat_routes.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
 import '../parent/parent_routes.dart';
 import '../student/student_routes.dart';
 

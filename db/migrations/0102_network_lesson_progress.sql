@@ -173,12 +173,12 @@ ALTER TABLE network_lesson_progress ENABLE ROW LEVEL SECURITY;
 ALTER TABLE network_lesson_progress FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY network_lesson_progress_isolation ON network_lesson_progress
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: what was watched was watched, and the refund promise reads it.
-GRANT SELECT, INSERT, UPDATE ON network_lesson_progress TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON network_lesson_progress TO campus_os_app;
 
 COMMENT ON TABLE network_lesson_progress IS
   'A network buyer''s progress through a lesson they bought, in the open tenant. Never written to the seller (C6); read by the refund promise (C7).';

@@ -80,13 +80,13 @@ ALTER TABLE learning_day ENABLE ROW LEVEL SECURITY;
 ALTER TABLE learning_day FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY learning_day_isolation ON learning_day
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: a day once learned stays learned. The student's own deletion
 -- takes it, by the cascade above.
-GRANT SELECT, INSERT, UPDATE ON learning_day TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON learning_day TO campus_os_app;
 
 /*
  * The history there is.

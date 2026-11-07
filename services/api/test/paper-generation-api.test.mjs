@@ -13,7 +13,7 @@ import { migrate } from '@campus-os/migrate';
  *
  * The AI gateway is a stand-in here: a small HTTP server speaking its
  * contract (services/ai contract.py) that files the proposal the way the real
- * one does - as ai_school_ai, into one school, through the database's own
+ * one does - as campus_os_ai, into one school, through the database's own
  * triggers. The gateway's own work (the add-on, retrieval under RLS, Claude
  * and its failures) is proved in services/ai/tests. What this proves is the
  * API's half:
@@ -36,14 +36,14 @@ const ROOT = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(ROOT, 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_paper_gen_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_paper_gen_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const GATEWAY_TOKEN = 'gateway-token-for-the-paper-tests';
@@ -153,7 +153,7 @@ const call = async (method, path, who, payload) => {
 const generate = (paperId, who, body = {}) => call('POST', `exams/papers/${paperId}/generate`, who, body);
 const confirm = (proposalId, who) => call('PATCH', `ai/proposals/${proposalId}/confirm`, who, {});
 
-/** Files a proposal as the AI service does: as ai_school_ai, into one school. */
+/** Files a proposal as the AI service does: as campus_os_ai, into one school. */
 async function file(body, items, requestId) {
   const payload = {
     paperId: body.paperId,
@@ -166,7 +166,7 @@ async function file(body, items, requestId) {
   };
   await owner.query('BEGIN');
   try {
-    await owner.query('SET LOCAL ROLE ai_school_ai');
+    await owner.query('SET LOCAL ROLE campus_os_ai');
     await owner.query("SELECT set_config('app.tenant_id', $1, true)", [body.tenantId]);
     const { rows } = await owner.query(
       `INSERT INTO ai_proposal (tenant_id, branch_id, kind, entity_type, entity_id, payload, evidence,

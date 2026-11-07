@@ -230,10 +230,10 @@ AS $$
    WHERE b.id = p_branch
 $$;
 
-GRANT EXECUTE ON FUNCTION app_campus_gst(uuid) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION gstin_is_valid(text) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION gstin_check_character(text) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION gst_state_name(text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_campus_gst(uuid) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION gstin_is_valid(text) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION gstin_check_character(text) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION gst_state_name(text) TO campus_os_app;
 
 -- --------------------------------------------------- on the invoices
 

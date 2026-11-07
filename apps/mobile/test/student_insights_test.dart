@@ -1,6 +1,6 @@
-import 'package:ai_school_mobile/src/student/homework_due.dart';
-import 'package:ai_school_mobile/src/student/student_insights.dart';
-import 'package:ai_school_mobile/src/student/student_models.dart';
+import 'package:campus_os_mobile/src/student/homework_due.dart';
+import 'package:campus_os_mobile/src/student/student_insights.dart';
+import 'package:campus_os_mobile/src/student/student_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'student_fakes.dart';

@@ -1,8 +1,8 @@
-"""The service against a real, migrated Postgres, connected as ai_school_ai.
+"""The service against a real, migrated Postgres, connected as campus_os_ai.
 
 Skipped unless both are set:
 
-  AI_TEST_DATABASE_URL  postgresql://ai_school_ai:...@.../<db>   what the service uses
+  AI_TEST_DATABASE_URL  postgresql://campus_os_ai:...@.../<db>   what the service uses
   AI_TEST_ADMIN_URL     postgresql://postgres:...@.../<db>       fixtures, and checking
 
 and AI_TEST_APP_URL (the API's role) additionally runs the test that the
@@ -121,7 +121,7 @@ async def admin_one(sql: str, params: list[object]) -> tuple[object, ...] | None
 # ------------------------------------------------------------------ the role
 
 
-async def test_the_service_starts_as_ai_school_ai(store: PostgresProposalStore) -> None:
+async def test_the_service_starts_as_campus_os_ai(store: PostgresProposalStore) -> None:
     # The fixture opened it, which ran the role check; reaching here passed it.
     assert await store.ready()
 

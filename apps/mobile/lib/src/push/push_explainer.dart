@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
-import 'package:ai_school_mobile_core/push/push_service.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/push/push_service.dart';
 
 /// Our own sheet, shown before the system's prompt: what will be sent, and -
 /// as plainly - what will not. "Allow" is the only thing that shows the

@@ -1,8 +1,8 @@
-import 'package:ai_school_learn/src/white_label.dart';
-import 'package:ai_school_mobile_core/brand_scope.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_learn/src/white_label.dart';
+import 'package:campus_os_mobile_core/brand_scope.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

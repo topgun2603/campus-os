@@ -21,18 +21,18 @@ const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migratio
 const THIS_ONE = '0037';
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
 const suffix = randomUUID().replaceAll('-', '');
-const dbName = `ai_school_seccampus_${suffix}`.slice(0, 60);
-const oldName = `ai_school_seccampus_old_${suffix}`.slice(0, 60);
+const dbName = `campus_os_seccampus_${suffix}`.slice(0, 60);
+const oldName = `campus_os_seccampus_old_${suffix}`.slice(0, 60);
 
 const urlFor = (name, user) => {
   const url = new URL(ADMIN);
   url.pathname = `/${name}`;
   if (user) {
     url.username = user;
-    url.password = 'ai_school_dev';
+    url.password = 'campus_os_dev';
   }
   return url.toString();
 };
@@ -51,7 +51,7 @@ test.before(async () => {
   db = new pg.Client({ connectionString: urlFor(dbName) });
   await db.connect();
 
-  before = await mkdtemp(join(tmpdir(), 'ai-school-before-0037-'));
+  before = await mkdtemp(join(tmpdir(), 'campus-os-before-0037-'));
   for (const file of await readdir(MIGRATIONS)) {
     if (file.endsWith('.sql') && file < THIS_ONE) {
       await copyFile(join(MIGRATIONS, file), join(before, file));
@@ -221,7 +221,7 @@ test('as the application, the rule holds and another school is still zero rows',
   await lesson(b, b.north, b.north.section);
   await group(b, b.north.branch, b.north.section);
 
-  const app = new pg.Client({ connectionString: urlFor(dbName, 'ai_school_app') });
+  const app = new pg.Client({ connectionString: urlFor(dbName, 'campus_os_app') });
   await app.connect();
   try {
     await app.query('BEGIN');

@@ -61,4 +61,4 @@ COMMENT ON FUNCTION app_creator_tenant_for_spent_code(text) IS
   'tenant; null when it has none. Reads only. S4-PUB-05.';
 
 REVOKE ALL ON FUNCTION app_creator_tenant_for_spent_code(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_creator_tenant_for_spent_code(text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_creator_tenant_for_spent_code(text) TO campus_os_app;

@@ -16,9 +16,9 @@ import pg from 'pg';
  * passes every tenant-isolation test in this repository while enforcing
  * nothing at all.
  *
- * Each test uses its own throwaway role rather than ai_school_app. A role is
+ * Each test uses its own throwaway role rather than campus_os_app. A role is
  * cluster-wide, and `pnpm test` runs this package beside suites in the api
- * and db packages that are connected as ai_school_app at that moment -
+ * and db packages that are connected as campus_os_app at that moment -
  * dropping it to prove that bootstrap creates it would break them
  * intermittently, in a way that looks like a flaky database rather than like
  * a test being rude.
@@ -27,13 +27,13 @@ const { bootstrap, APP_ROLE, AI_ROLE } = await import('../dist/index.js');
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
 /** A database and a role, both gone afterwards whatever happened. */
 async function withScratch(fn) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 20);
-  const database = `ai_school_boot_${suffix}`;
-  const role = `ai_school_app_${suffix}`;
+  const database = `campus_os_boot_${suffix}`;
+  const role = `campus_os_app_${suffix}`;
 
   const admin = new pg.Client({ connectionString: ADMIN });
   await admin.connect();
@@ -70,7 +70,7 @@ async function asking(connectionString, fn) {
 test('the default is the role the API is configured to use', () => {
   // The tests below use a throwaway name, so this is what ties them to the
   // real one.
-  assert.equal(APP_ROLE, 'ai_school_app');
+  assert.equal(APP_ROLE, 'campus_os_app');
 });
 
 test('the role is created, and cannot bypass row level security', async () => {
@@ -153,7 +153,7 @@ test('pgvector is there, because discovering it later means a migration nobody r
 
 /** A throwaway AI role name beside the scratch app role, dropped afterwards. */
 async function withAiRole(fn) {
-  const aiRole = `ai_school_ai_${randomUUID().replaceAll('-', '').slice(0, 20)}`;
+  const aiRole = `campus_os_ai_${randomUUID().replaceAll('-', '').slice(0, 20)}`;
   try {
     return await withScratch(({ url, role }) => fn({ url, role, aiRole }));
   } finally {
@@ -165,7 +165,7 @@ async function withAiRole(fn) {
 }
 
 test('the AI role default is the one migration 0055 grants to', () => {
-  assert.equal(AI_ROLE, 'ai_school_ai');
+  assert.equal(AI_ROLE, 'campus_os_ai');
 });
 
 test('with an AI password, the AI role is created, can log in, and cannot bypass RLS', async () => {
@@ -283,6 +283,6 @@ test('the API and the AI service cannot be given the same role', async () => {
 test('no password is refused rather than creating a role nothing can use', async () => {
   await assert.rejects(
     bootstrap({ databaseUrl: ADMIN, appPassword: '' }),
-    /No password for ai_school_app/,
+    /No password for campus_os_app/,
   );
 });

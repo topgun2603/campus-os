@@ -3,19 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/sync/mirror_banner.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
-import 'package:ai_school_mobile_core/parent/children.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/sync/mirror_banner.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/parent/children.dart';
 import 'fees_pay.dart';
-import 'package:ai_school_mobile_core/parent/parent_failure.dart';
+import 'package:campus_os_mobile_core/parent/parent_failure.dart';
 import 'parent_models.dart';
 import 'parent_providers.dart';
 import 'pay_amount_sheet.dart';
 
 // Lives with ParentFailure, in the shared core (S4-MOB-07).
-export 'package:ai_school_mobile_core/parent/parent_failure.dart'
+export 'package:campus_os_mobile_core/parent/parent_failure.dart'
     show failurePanel;
 
 /// Small pieces the parent's screens share: dates and money in the reader's

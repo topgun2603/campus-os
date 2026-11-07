@@ -23,14 +23,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(REPO, 'db', 'migrations');
 const ADMIN =
-  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_ckyc_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_ckyc_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const WEBHOOK_SECRET = 'a-webhook-secret';
@@ -125,9 +125,9 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  token.ops1 = await passwordSignIn('platform', 'ops1@aischool.example');
-  token.ops2 = await passwordSignIn('platform', 'ops2@aischool.example');
-  token.nocell = await passwordSignIn('platform', 'nocell@aischool.example');
+  token.ops1 = await passwordSignIn('platform', 'ops1@campusos.example');
+  token.ops2 = await passwordSignIn('platform', 'ops2@campusos.example');
+  token.nocell = await passwordSignIn('platform', 'nocell@campusos.example');
   token.principal = await passwordSignIn('ckyc-school', 'head@school.example');
 });
 
@@ -158,7 +158,7 @@ async function seed(authMod, DatabaseService) {
   };
 
   id.platform = (
-    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
   await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform')", [id.platform]);
   await owner.query('BEGIN');
@@ -168,8 +168,8 @@ async function seed(authMod, DatabaseService) {
     await owner.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'lms_operator'", [id.platform])
   ).rows[0].id;
   for (const [key, name, email] of [
-    ['ops1', 'Gowtham', 'ops1@aischool.example'],
-    ['ops2', 'Lakshmi', 'ops2@aischool.example'],
+    ['ops1', 'Gowtham', 'ops1@campusos.example'],
+    ['ops2', 'Lakshmi', 'ops2@campusos.example'],
   ]) {
     id[key] = await person(id.platform, name, email);
     await owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id) VALUES ($1, $2, $3)', [
@@ -179,7 +179,7 @@ async function seed(authMod, DatabaseService) {
     ]);
   }
   // A platform user whose role holds something, but not creator_kyc.
-  id.nocell = await person(id.platform, 'Support only', 'nocell@aischool.example');
+  id.nocell = await person(id.platform, 'Support only', 'nocell@campusos.example');
   const support = (
     await owner.query(
       "INSERT INTO role (tenant_id, key, name) VALUES ($1, 'support_only', 'Support') RETURNING id",

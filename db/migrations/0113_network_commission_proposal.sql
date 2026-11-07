@@ -155,12 +155,12 @@ ALTER TABLE network_commission_proposal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE network_commission_proposal FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY network_commission_proposal_isolation ON network_commission_proposal
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: a proposal that was made was made, and ending it is a state.
-GRANT SELECT, INSERT, UPDATE ON network_commission_proposal TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON network_commission_proposal TO campus_os_app;
 
 COMMENT ON TABLE network_commission_proposal IS
   'A proposed network commission rate, waiting on a second platform operator. In the open tenant. S2-PAY-16, ADR-0015.';

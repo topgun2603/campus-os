@@ -3698,7 +3698,7 @@
           },
           "impersonatedBy": {
             "description": "Present when a platform operator was acting as this user.",
-            "example": "Support: priya@ai-school.example",
+            "example": "Support: priya@campus-os.example",
             "nullable": true,
             "type": "string"
           },
@@ -3801,7 +3801,7 @@
           },
           "impersonatedBy": {
             "description": "Present when a platform operator was acting as this user.",
-            "example": "Support: priya@ai-school.example",
+            "example": "Support: priya@campus-os.example",
             "nullable": true,
             "type": "string"
           },
@@ -4828,12 +4828,12 @@
       "BrandVerification": {
         "properties": {
           "recordName": {
-            "example": "_ai-school.learn.coaching.example",
+            "example": "_campus-os.learn.coaching.example",
             "nullable": true,
             "type": "string"
           },
           "recordValue": {
-            "example": "ai-school-verify=3f9c...",
+            "example": "campus-os-verify=3f9c...",
             "type": "string"
           }
         },
@@ -24613,7 +24613,7 @@
           },
           "impersonatedBy": {
             "description": "Present when a platform operator is acting as this user.",
-            "example": "Support: priya@ai-school.example",
+            "example": "Support: priya@campus-os.example",
             "nullable": true,
             "type": "string"
           },
@@ -39557,7 +39557,7 @@
           },
           "storeUrl": {
             "description": "Where an older build is sent. Defaults to the Play listing for the flavor’s application id. https only.",
-            "example": "https://play.google.com/store/apps/details?id=in.aischool.parent",
+            "example": "https://play.google.com/store/apps/details?id=in.campusos.parent",
             "maxLength": 500,
             "pattern": "^https:\\/\\/\\S+$",
             "type": "string"

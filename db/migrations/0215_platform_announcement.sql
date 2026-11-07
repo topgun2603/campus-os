@@ -43,11 +43,11 @@ CREATE TRIGGER platform_announcement_in_platform_tenant
 ALTER TABLE platform_announcement ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_announcement FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_announcement_isolation ON platform_announcement
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- No DELETE: withdrawing one is a column.
-GRANT SELECT, INSERT, UPDATE ON platform_announcement TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON platform_announcement TO campus_os_app;
 
 -- The owner reads every live one for any caller, through the function below.
 CREATE POLICY platform_announcement_owner_reads ON platform_announcement
@@ -75,4 +75,4 @@ COMMENT ON FUNCTION app_live_announcements() IS
   'The platform''s live announcements, for any signed-in tenant: the words, the tone and when. S4-PLT-17.';
 
 REVOKE ALL ON FUNCTION app_live_announcements() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_live_announcements() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_live_announcements() TO campus_os_app;

@@ -182,11 +182,11 @@ CREATE TRIGGER chat_reaction_is_allowed
 ALTER TABLE chat_message_reaction ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_message_reaction FORCE  ROW LEVEL SECURITY;
 CREATE POLICY chat_message_reaction_isolation ON chat_message_reaction
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- No DELETE, as everywhere in chat.
-GRANT SELECT, INSERT, UPDATE ON chat_message_reaction TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON chat_message_reaction TO campus_os_app;
 
 -- ---------------------------------------------------------------------- edits
 
@@ -436,11 +436,11 @@ CREATE INDEX chat_message_pinned_idx
 ALTER TABLE chat_message_edit ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_message_edit FORCE  ROW LEVEL SECURITY;
 CREATE POLICY chat_message_edit_isolation ON chat_message_edit
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- Insert only: an edit is never itself edited or removed.
-GRANT SELECT, INSERT ON chat_message_edit TO ai_school_app;
+GRANT SELECT, INSERT ON chat_message_edit TO campus_os_app;
 
 -- ------------------------------------------------------- one person's own list
 
@@ -458,6 +458,6 @@ COMMENT ON COLUMN chat_channel_member.list_archived_at IS
 
 -- ---------------------------------------------------------------- grants
 
-GRANT EXECUTE ON FUNCTION chat_writer_problem(uuid, uuid, uuid) TO ai_school_app;
-GRANT EXECUTE ON FUNCTION chat_edit_window() TO ai_school_app;
-GRANT EXECUTE ON FUNCTION chat_message_shown(uuid, uuid, uuid, boolean) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION chat_writer_problem(uuid, uuid, uuid) TO campus_os_app;
+GRANT EXECUTE ON FUNCTION chat_edit_window() TO campus_os_app;
+GRANT EXECUTE ON FUNCTION chat_message_shown(uuid, uuid, uuid, boolean) TO campus_os_app;

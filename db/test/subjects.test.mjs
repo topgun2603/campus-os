@@ -30,13 +30,13 @@ import { migrate } from '@campus-os/migrate';
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_subj_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_subj_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
 /** Owner connection: creates fixtures, and is exempt from the policies. */
 let db;
-/** What the API uses - ai_school_app, which owns nothing. */
+/** What the API uses - campus_os_app, which owns nothing. */
 let app;
 
 test.before(async () => {
@@ -52,8 +52,8 @@ test.before(async () => {
   await db.connect();
 
   const appUrl = new URL(url.toString());
-  appUrl.username = 'ai_school_app';
-  appUrl.password = 'ai_school_dev';
+  appUrl.username = 'campus_os_app';
+  appUrl.password = 'campus_os_dev';
   app = new pg.Client({ connectionString: appUrl.toString() });
   await app.connect();
 });
@@ -679,11 +679,11 @@ test('the application role can work both tables and owns neither', async () => {
   for (const table of ['subject', 'class_subject']) {
     for (const priv of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
       const { rows } = await db.query('SELECT has_table_privilege($1, $2, $3) AS ok', [
-        'ai_school_app',
+        'campus_os_app',
         table,
         priv,
       ]);
-      assert.ok(rows[0].ok, `ai_school_app should have ${priv} on ${table}`);
+      assert.ok(rows[0].ok, `campus_os_app should have ${priv} on ${table}`);
     }
 
     // Postgres exempts a table's owner from row level security, so an owning
@@ -692,6 +692,6 @@ test('the application role can work both tables and owns neither', async () => {
       'SELECT tableowner FROM pg_tables WHERE tablename = $1 AND schemaname = current_schema()',
       [table],
     );
-    assert.notEqual(rows[0].tableowner, 'ai_school_app', `ai_school_app must not own ${table}`);
+    assert.notEqual(rows[0].tableowner, 'campus_os_app', `campus_os_app must not own ${table}`);
   }
 });

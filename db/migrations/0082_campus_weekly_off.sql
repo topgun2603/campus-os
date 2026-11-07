@@ -66,13 +66,13 @@ ALTER TABLE campus_weekly_off ENABLE ROW LEVEL SECURITY;
 ALTER TABLE campus_weekly_off FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY campus_weekly_off_isolation ON campus_weekly_off
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: putting a campus back to the default is an UPDATE to {7}, which
 -- keeps the row and the history on it.
-GRANT SELECT, INSERT, UPDATE ON campus_weekly_off TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON campus_weekly_off TO campus_os_app;
 
 -- The one place the default lives. SECURITY INVOKER (the default) on purpose:
 -- it reads through the caller's row level security, so a campus of another

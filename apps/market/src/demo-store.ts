@@ -11,7 +11,7 @@ interface Store {
   keys: Map<string, Order>;
 }
 
-const KEY = Symbol.for('ai-school.market.demo-store');
+const KEY = Symbol.for('campus-os.market.demo-store');
 
 export function demoStore() {
   const g = globalThis as unknown as Record<symbol, Store | undefined>;

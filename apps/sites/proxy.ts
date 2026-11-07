@@ -5,13 +5,13 @@ import { schoolFromHost } from './src/host';
 /**
  * One deployment, a school per subdomain.
  *
- * `greenwood.aischool.in` and `stmarys.aischool.in` are the same build.
+ * `greenwood.campusos.in` and `stmarys.campusos.in` are the same build.
  * This reads the Host header, works out which school is being asked for,
  * and rewrites the path to `/s/<slug>/...` so every page below can take
  * the school as an ordinary route parameter.
  *
  * A rewrite rather than a redirect, and that distinction is the point:
- * the address bar keeps saying `greenwood.aischool.in/admissions`, which
+ * the address bar keeps saying `greenwood.campusos.in/admissions`, which
  * is the URL the school prints on a banner and the one Google indexes. A
  * redirect to `/s/greenwood/admissions` would put our URL structure in
  * front of their parents and split every page's ranking across two

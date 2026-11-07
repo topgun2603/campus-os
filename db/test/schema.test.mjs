@@ -21,9 +21,9 @@ const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migratio
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_schema_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_schema_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
 /** @type {pg.Client} */
 let db;
@@ -376,9 +376,9 @@ test('the application role has DML on every table and owns none of them', async 
     for (const priv of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
       const { rows } = await db.query(
         'SELECT has_table_privilege($1, $2, $3) AS ok',
-        ['ai_school_app', table, priv],
+        ['campus_os_app', table, priv],
       );
-      assert.ok(rows[0].ok, `ai_school_app should have ${priv} on ${table}`);
+      assert.ok(rows[0].ok, `campus_os_app should have ${priv} on ${table}`);
     }
 
     // Ownership is what matters for S1-DAT-03: Postgres exempts a table's owner
@@ -388,7 +388,7 @@ test('the application role has DML on every table and owns none of them', async 
       'SELECT tableowner FROM pg_tables WHERE tablename = $1 AND schemaname = current_schema()',
       [table],
     );
-    assert.notEqual(rows[0].tableowner, 'ai_school_app', `ai_school_app must not own ${table}`);
+    assert.notEqual(rows[0].tableowner, 'campus_os_app', `campus_os_app must not own ${table}`);
   }
 });
 

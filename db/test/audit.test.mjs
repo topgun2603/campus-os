@@ -15,9 +15,9 @@ const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migratio
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_audit_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_audit_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
 let owner;
 let app;
@@ -38,8 +38,8 @@ test.before(async () => {
   await owner.connect();
 
   const appUrl = new URL(ownerUrl.toString());
-  appUrl.username = 'ai_school_app';
-  appUrl.password = 'ai_school_dev';
+  appUrl.username = 'campus_os_app';
+  appUrl.password = 'campus_os_dev';
   app = new pg.Client({ connectionString: appUrl.toString() });
   await app.connect();
 
@@ -137,19 +137,19 @@ test('the application role is not granted UPDATE or DELETE at all', async () => 
   // who has not read the trigger - can modify history.
   for (const priv of ['SELECT', 'INSERT']) {
     const { rows } = await app.query('SELECT has_table_privilege($1, $2, $3) AS ok', [
-      'ai_school_app',
+      'campus_os_app',
       'audit_event',
       priv,
     ]);
-    assert.ok(rows[0].ok, `ai_school_app should have ${priv}`);
+    assert.ok(rows[0].ok, `campus_os_app should have ${priv}`);
   }
   for (const priv of ['UPDATE', 'DELETE']) {
     const { rows } = await app.query('SELECT has_table_privilege($1, $2, $3) AS ok', [
-      'ai_school_app',
+      'campus_os_app',
       'audit_event',
       priv,
     ]);
-    assert.equal(rows[0].ok, false, `ai_school_app must not have ${priv} on audit_event`);
+    assert.equal(rows[0].ok, false, `campus_os_app must not have ${priv} on audit_event`);
   }
 });
 
@@ -425,7 +425,7 @@ test('an impersonated action records both the authority and the person', async (
        (tenant_id, action, entity_type, entity_id, actor_user_id, actor_label, actor_role,
         impersonated_by, impersonated_by_label, summary)
      VALUES ($1, 'student.updated', 'student', $2, $3, 'Head Teacher', 'principal',
-             $4, 'Support: priya@ai-school.example', 'corrected a spelling')`,
+             $4, 'Support: priya@campus-os.example', 'corrected a spelling')`,
     [tenantA.id, entityId, tenantA.user, operator],
   );
 

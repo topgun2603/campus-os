@@ -329,7 +329,7 @@ $$ LANGUAGE plpgsql
  * SECURITY DEFINER, so the trigger can write a table the application cannot.
  *
  * A trigger function runs as the caller unless told otherwise, and
- * ai_school_app is granted only SELECT on admission_stage_event - which is
+ * campus_os_app is granted only SELECT on admission_stage_event - which is
  * the point: the history is append-only and nothing but this trigger appends
  * to it. Without this the first stage change fails with "permission denied
  * for table admission_stage_event".
@@ -390,22 +390,22 @@ ALTER TABLE admission_transition ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admission_transition FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY admission_stage_readable ON admission_stage
-  FOR SELECT TO ai_school_app USING (true);
+  FOR SELECT TO campus_os_app USING (true);
 
 CREATE POLICY admission_transition_readable ON admission_transition
-  FOR SELECT TO ai_school_app USING (true);
+  FOR SELECT TO campus_os_app USING (true);
 
 CREATE POLICY admission_application_isolation ON admission_application
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY admission_stage_event_isolation ON admission_stage_event
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON admission_application TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON admission_application TO campus_os_app;
 
 /*
  * The stage machine is the product's, not a tenant's.
@@ -415,7 +415,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON admission_application TO ai_school_app;
  * and writable by nobody. No RLS, because there is no tenant_id to key it on
  * and nothing in it is anybody's data.
  */
-GRANT SELECT ON admission_stage, admission_transition TO ai_school_app;
+GRANT SELECT ON admission_stage, admission_transition TO campus_os_app;
 
 /*
  * No DELETE and no UPDATE on the history.
@@ -424,4 +424,4 @@ GRANT SELECT ON admission_stage, admission_transition TO ai_school_app;
  * about. Append-only, the same rule audit_event follows, and the trigger is
  * the only thing that writes it - so INSERT is granted to nobody either.
  */
-GRANT SELECT ON admission_stage_event TO ai_school_app;
+GRANT SELECT ON admission_stage_event TO campus_os_app;

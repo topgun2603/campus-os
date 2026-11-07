@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -188,7 +188,7 @@ class PracticeAttemptHandler extends OutboxHandler {
 class CheckpointHandler extends OutboxHandler {
   const CheckpointHandler(this.client);
 
-  final api.AiSchoolApi Function() client;
+  final api.CampusOsApi Function() client;
 
   static const kindName = 'learn.checkpoint';
 

@@ -1,9 +1,9 @@
-import 'package:ai_school_mobile/src/chat/chat_gateway.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile_core/sync/feed.dart';
-import 'package:ai_school_mobile_core/sync/sync_failure.dart';
-import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:campus_os_mobile/src/chat/chat_gateway.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/sync/feed.dart';
+import 'package:campus_os_mobile_core/sync/sync_failure.dart';
+import 'package:campus_os_mobile_core/sync/sync_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;

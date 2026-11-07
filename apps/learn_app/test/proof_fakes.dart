@@ -1,6 +1,6 @@
-import 'package:ai_school_mobile_core/auth/auth_gateway.dart';
-import 'package:ai_school_mobile_core/auth/firebase_gateway.dart';
-import 'package:ai_school_mobile_core/auth/firebase_prover.dart';
+import 'package:campus_os_mobile_core/auth/auth_gateway.dart';
+import 'package:campus_os_mobile_core/auth/firebase_gateway.dart';
+import 'package:campus_os_mobile_core/auth/firebase_prover.dart';
 
 /// Firebase and the API's Google and email routes, faked (S4-MOB-24).
 class FakeProver implements FirebaseProver {

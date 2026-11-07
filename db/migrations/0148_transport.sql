@@ -66,7 +66,7 @@ AS $$
          ))
 $$;
 
-GRANT EXECUTE ON FUNCTION geo_distance_m(float8, float8, float8, float8) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION geo_distance_m(float8, float8, float8, float8) TO campus_os_app;
 
 -- How long where-a-child-was is kept. One place, so the purge and the delete
 -- guard cannot disagree.
@@ -74,7 +74,7 @@ CREATE FUNCTION transport_location_retention() RETURNS interval
 LANGUAGE sql IMMUTABLE PARALLEL SAFE
 AS $$ SELECT interval '90 days' $$;
 
-GRANT EXECUTE ON FUNCTION transport_location_retention() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION transport_location_retention() TO campus_os_app;
 
 -- ------------------------------------------------------------- vehicles
 
@@ -499,7 +499,7 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION transport_purge_expired() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION transport_purge_expired() TO campus_os_app;
 
 -- -------------------------------------------------------------------- RLS
 
@@ -517,44 +517,44 @@ ALTER TABLE transport_boarding   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE transport_boarding   FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY transport_vehicle_isolation ON transport_vehicle
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY transport_crew_isolation ON transport_crew
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY transport_route_isolation ON transport_route
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY transport_stop_isolation ON transport_stop
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY transport_assignment_isolation ON transport_assignment
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY transport_boarding_isolation ON transport_boarding
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- Structure is retired, never deleted. Assignments and boardings may be
 -- deleted only past the retention horizon (the triggers above), and a
 -- boarding is never updated.
-GRANT SELECT, INSERT, UPDATE         ON transport_vehicle    TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE         ON transport_crew       TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE         ON transport_route      TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE         ON transport_stop       TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON transport_assignment TO ai_school_app;
-GRANT SELECT, INSERT, DELETE         ON transport_boarding   TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE         ON transport_vehicle    TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE         ON transport_crew       TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE         ON transport_route      TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE         ON transport_stop       TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON transport_assignment TO campus_os_app;
+GRANT SELECT, INSERT, DELETE         ON transport_boarding   TO campus_os_app;
 
 COMMENT ON TABLE transport_assignment IS
   'Which stop a pupil boards at. Child-safety data: read only through the transport permission, within reach. Kept while open and 90 days after it ends.';

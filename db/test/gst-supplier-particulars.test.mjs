@@ -22,13 +22,13 @@ import { migrate } from '@campus-os/migrate';
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
 const TN = '33AAATG0001A1ZZ'; // Tamil Nadu
 const KA = '29AAATG0001A1ZO'; // Karnataka, the same PAN registered there
 const TN_SECOND = '33AAATG0001A2ZY'; // a second registration in Tamil Nadu
 
-const dbName = `ai_school_gstin_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_gstin_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 let db;
 
 test.before(async () => {

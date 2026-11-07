@@ -1,4 +1,4 @@
-"""A lesson's notes and quiz against a real, migrated Postgres, as ai_school_ai.
+"""A lesson's notes and quiz against a real, migrated Postgres, as campus_os_ai.
 
 Skipped unless AI_TEST_DATABASE_URL and AI_TEST_ADMIN_URL are set, as
 test_paper_postgres.py is. These prove what memory cannot: that the add-on is

@@ -1,6 +1,6 @@
-import 'package:ai_school_mobile_core/learn/learn_failure.dart';
-import 'package:ai_school_mobile_core/learn/learn_models.dart';
-import 'package:ai_school_mobile_core/learn/lessons/lesson_content.dart';
+import 'package:campus_os_mobile_core/learn/learn_failure.dart';
+import 'package:campus_os_mobile_core/learn/learn_models.dart';
+import 'package:campus_os_mobile_core/learn/lessons/lesson_content.dart';
 
 import 'learn_fakes.dart';
 

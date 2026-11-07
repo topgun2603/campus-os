@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:ai_school_mobile_core/auth/my_access.dart';
-import 'package:ai_school_mobile/src/student/homework_due.dart';
-import 'package:ai_school_mobile/src/student/student_failure.dart';
-import 'package:ai_school_mobile/src/student/student_gateway.dart';
-import 'package:ai_school_mobile/src/student/student_models.dart';
+import 'package:campus_os_mobile_core/auth/my_access.dart';
+import 'package:campus_os_mobile/src/student/homework_due.dart';
+import 'package:campus_os_mobile/src/student/student_failure.dart';
+import 'package:campus_os_mobile/src/student/student_gateway.dart';
+import 'package:campus_os_mobile/src/student/student_models.dart';
 import 'package:clock/clock.dart';
 
 // ------------------------------------------------------------------ fixtures

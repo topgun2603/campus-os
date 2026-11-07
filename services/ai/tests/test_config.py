@@ -8,7 +8,7 @@ from ai_gateway.config import ConfigError, Settings
 
 BASE = {
     "AI_SERVICE_TOKEN": "t" * 40,
-    "AI_DATABASE_URL": "postgresql://ai_school_ai:pw@127.0.0.1:5432/ai_school",
+    "AI_DATABASE_URL": "postgresql://campus_os_ai:pw@127.0.0.1:5432/campus_os",
 }
 
 

@@ -130,13 +130,13 @@ ALTER TABLE course_credit_note ENABLE ROW LEVEL SECURITY;
 ALTER TABLE course_credit_note FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY course_credit_note_isolation ON course_credit_note
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- Issued and never edited or removed: a correction to a credit note is
 -- another document, as it is for an invoice.
-GRANT SELECT, INSERT ON course_credit_note TO ai_school_app;
+GRANT SELECT, INSERT ON course_credit_note TO campus_os_app;
 
 COMMENT ON TABLE course_credit_note IS
   'The seller''s GST credit note reversing the tax invoice of a refunded network sale (CGST s.34, Rule 53). One per order, in the seller''s tenant.';

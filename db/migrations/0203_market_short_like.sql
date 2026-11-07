@@ -40,10 +40,10 @@ CREATE TRIGGER market_short_like_in_open_tenant
 ALTER TABLE market_short_like ENABLE ROW LEVEL SECURITY;
 ALTER TABLE market_short_like FORCE  ROW LEVEL SECURITY;
 CREATE POLICY market_short_like_isolation ON market_short_like
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, DELETE ON market_short_like TO ai_school_app;
+GRANT SELECT, INSERT, DELETE ON market_short_like TO campus_os_app;
 
 COMMENT ON TABLE market_short_like IS
   'A learner''s like of a short (S4-API-36): one per account per short; counted on the feed, never listed.';

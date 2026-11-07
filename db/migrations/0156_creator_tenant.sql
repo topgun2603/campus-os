@@ -103,13 +103,13 @@ ALTER TABLE creator_profile ENABLE ROW LEVEL SECURITY;
 ALTER TABLE creator_profile FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY creator_profile_isolation ON creator_profile
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: a creator who leaves is a closed tenant, and the profile is what
 -- their past sales' bills of supply were made out from.
-GRANT SELECT, INSERT, UPDATE ON creator_profile TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON creator_profile TO campus_os_app;
 
 COMMENT ON TABLE creator_profile IS
   'An independent creator (ADR-0020): display, legal name and GST state. One per creator tenant.';

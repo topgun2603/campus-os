@@ -34,4 +34,4 @@ $$;
 COMMENT ON FUNCTION app_platform_school_places(uuid) IS
   'A school''s open campuses with the classes and sections of its newest year, by name. Platform only. S4-PLT-34.';
 REVOKE ALL ON FUNCTION app_platform_school_places(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_school_places(uuid) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_school_places(uuid) TO campus_os_app;

@@ -35,7 +35,7 @@ type Redis = ReturnType<typeof createClient>;
 @Injectable()
 export class LiveHub implements OnApplicationBootstrap, BeforeApplicationShutdown {
   private readonly logger = new Logger(LiveHub.name);
-  private readonly prefix = process.env['TRANSPORT_LIVE_REDIS_KEY'] || 'ai-school:transport';
+  private readonly prefix = process.env['TRANSPORT_LIVE_REDIS_KEY'] || 'campus-os:transport';
 
   private pub: Redis | undefined;
   private sub: Redis | undefined;

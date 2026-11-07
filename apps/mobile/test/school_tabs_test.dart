@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:ai_school_mobile/src/home/home_parts.dart';
-import 'package:ai_school_mobile/src/home/school_tabs.dart';
-import 'package:ai_school_mobile/src/parent/parent_home.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/l10n/app_localizations_en.dart';
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile/src/student/student_failure.dart';
+import 'package:campus_os_mobile/src/home/home_parts.dart';
+import 'package:campus_os_mobile/src/home/school_tabs.dart';
+import 'package:campus_os_mobile/src/parent/parent_home.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations_en.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile/src/student/student_failure.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

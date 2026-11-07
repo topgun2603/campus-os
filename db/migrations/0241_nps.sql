@@ -51,10 +51,10 @@ CREATE INDEX nps_response_by_time ON nps_response (tenant_id, created_at);
 ALTER TABLE nps_response ENABLE ROW LEVEL SECURITY;
 ALTER TABLE nps_response FORCE  ROW LEVEL SECURITY;
 CREATE POLICY nps_response_isolation ON nps_response
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT ON nps_response TO ai_school_app;
+GRANT SELECT, INSERT ON nps_response TO campus_os_app;
 CREATE POLICY nps_response_owner_reads ON nps_response
   FOR SELECT TO CURRENT_USER
   USING (true);
@@ -83,4 +83,4 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_platform_nps(timestamptz) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_nps(timestamptz) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_nps(timestamptz) TO campus_os_app;

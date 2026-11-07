@@ -127,7 +127,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', relation);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', relation);
     EXECUTE format(
-      'CREATE POLICY %I ON %I FOR ALL TO ai_school_app
+      'CREATE POLICY %I ON %I FOR ALL TO campus_os_app
          USING (tenant_id = app_current_tenant_id())
          WITH CHECK (tenant_id = app_current_tenant_id())',
       relation || '_isolation', relation);
@@ -135,8 +135,8 @@ BEGIN
 END;
 $$;
 
-GRANT SELECT, INSERT, UPDATE ON transport_not_riding TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON transport_stop_change TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON transport_not_riding TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON transport_stop_change TO campus_os_app;
 
 -- Who rides what on a date: the child's assignment that day, unless a standing weekly
 -- stop applies. It needs a live assignment: a child off the bus has no Fridays either.
@@ -159,7 +159,7 @@ AS $$
    WHERE a.starts_on <= p_date AND (a.ends_on IS NULL OR a.ends_on >= p_date)
 $$;
 
-GRANT EXECUTE ON FUNCTION transport_rides_on(date) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION transport_rides_on(date) TO campus_os_app;
 
 -- Whether a child is off the bus on a date: none, morning, evening or both.
 CREATE FUNCTION transport_not_riding_on(p_student uuid, p_date date)
@@ -179,7 +179,7 @@ AS $$
    WHERE student_id = p_student AND cancelled_at IS NULL AND from_date <= p_date AND to_date >= p_date
 $$;
 
-GRANT EXECUTE ON FUNCTION transport_not_riding_on(uuid, date) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION transport_not_riding_on(uuid, date) TO campus_os_app;
 
 UPDATE tenant
    SET modules_enabled = modules_enabled || '["transport_requests"]'::jsonb

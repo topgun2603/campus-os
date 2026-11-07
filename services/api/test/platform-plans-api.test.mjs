@@ -30,14 +30,14 @@ const REPO = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(REPO, 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_plans_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_plans_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const ALL_MODULES = JSON.parse(readFileSync(join(REPO, 'authz', 'default-matrix.json'), 'utf8')).modules;
@@ -76,9 +76,9 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  token.operator = await signIn('platform', 'ops@aischool.example');
-  token.reader = await signIn('platform', 'reader@aischool.example');
-  token.sales = await signIn('platform', 'sales@aischool.example');
+  token.operator = await signIn('platform', 'ops@campusos.example');
+  token.reader = await signIn('platform', 'reader@campusos.example');
+  token.sales = await signIn('platform', 'sales@campusos.example');
   token.greenwood = await signIn('greenwood', 'head@greenwood.example');
   token.riverdale = await signIn('riverdale', 'head@riverdale.example');
 });
@@ -133,7 +133,7 @@ async function seed() {
     ]);
     return rows[0].id;
   };
-  id.platform = await tenant('platform', 'AI School', 'platform');
+  id.platform = await tenant('platform', 'Campus OS', 'platform');
   id.greenwood = await tenant('greenwood', 'Greenwood Public', 'school');
   id.riverdale = await tenant('riverdale', 'Riverdale High', 'school');
 
@@ -170,11 +170,11 @@ async function seed() {
     return u.rows[0].id;
   };
 
-  id.operator = await person(id.platform, 'Gowtham', 'ops@aischool.example', 'platform_operator', [
+  id.operator = await person(id.platform, 'Gowtham', 'ops@campusos.example', 'platform_operator', [
     ['platform_tenants', 'A'],
   ]);
-  await person(id.platform, 'Reena', 'reader@aischool.example', 'plan_reader', [['platform_tenants', 'R']]);
-  await person(id.platform, 'Asha', 'sales@aischool.example', 'billing', []);
+  await person(id.platform, 'Reena', 'reader@campusos.example', 'plan_reader', [['platform_tenants', 'R']]);
+  await person(id.platform, 'Asha', 'sales@campusos.example', 'billing', []);
 
   // A school admin who even authors a platform cell for themselves.
   const heads = [
@@ -541,7 +541,7 @@ test('a school reads zero plans and zero plan changes; the platform reads them',
   await appDb.query('ROLLBACK');
 });
 
-/** The probe as the console asks it: ai_school_app, in the tenant `as` (0139 refuses any but the platform). */
+/** The probe as the console asks it: campus_os_app, in the tenant `as` (0139 refuses any but the platform). */
 async function probe(as, school, module) {
   await appDb.query('BEGIN');
   try {

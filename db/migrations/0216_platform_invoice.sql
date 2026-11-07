@@ -70,8 +70,8 @@ CREATE TRIGGER platform_invoice_in_platform_tenant
 ALTER TABLE platform_invoice ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_invoice FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_invoice_isolation ON platform_invoice
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- No DELETE: a wrong invoice is voided, with a reason, and stays.
-GRANT SELECT, INSERT, UPDATE ON platform_invoice TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON platform_invoice TO campus_os_app;

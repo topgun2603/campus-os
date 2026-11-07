@@ -225,12 +225,12 @@ ALTER TABLE settlement ENABLE ROW LEVEL SECURITY;
 ALTER TABLE settlement FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY payout_account_isolation ON payout_account
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY settlement_isolation ON settlement
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -241,5 +241,5 @@ CREATE POLICY settlement_isolation ON settlement
  * the row saying so. "Show me that this money reached us" is the whole
  * question, and a deleted payout is the one answer that cannot be given.
  */
-GRANT SELECT, INSERT, UPDATE ON payout_account TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON settlement TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON payout_account TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON settlement TO campus_os_app;

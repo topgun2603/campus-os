@@ -34,14 +34,14 @@ const MIGRATIONS = join(REPO, 'db', 'migrations');
 const MATRIX = join(REPO, 'authz', 'default-matrix.json');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_support_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_support_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 
@@ -75,10 +75,10 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  token.operator = await signIn('platform', 'ops@aischool.example');
-  token.second = await signIn('platform', 'second@aischool.example');
-  token.reader = await signIn('platform', 'reader@aischool.example');
-  token.sales = await signIn('platform', 'sales@aischool.example');
+  token.operator = await signIn('platform', 'ops@campusos.example');
+  token.second = await signIn('platform', 'second@campusos.example');
+  token.reader = await signIn('platform', 'reader@campusos.example');
+  token.sales = await signIn('platform', 'sales@campusos.example');
   token.head = await signIn('greenwood', 'head@greenwood.example');
   token.teacher = await signIn('greenwood', 'teacher@greenwood.example');
   token.viewer = await signIn('greenwood', 'viewer@greenwood.example');
@@ -139,7 +139,7 @@ async function seed() {
         sandbox,
       ])
     ).rows[0].id;
-  id.platform = await tenant('platform', 'AI School', 'platform');
+  id.platform = await tenant('platform', 'Campus OS', 'platform');
   id.greenwood = await tenant('greenwood', 'Greenwood Public', 'school');
   id.riverdale = await tenant('riverdale', 'Riverdale High', 'school');
   id.empty = await tenant('emptyville', 'Emptyville Academy', 'school');
@@ -173,17 +173,17 @@ async function seed() {
     return u.rows[0].id;
   };
 
-  id.operator = await person(id.platform, 'Gowtham', 'ops@aischool.example', 'platform_operator', [
+  id.operator = await person(id.platform, 'Gowtham', 'ops@campusos.example', 'platform_operator', [
     ['platform_support', 'A'],
     ['platform_sandbox', 'A'],
     ['platform_tenants', 'R'],
   ]);
-  id.second = await person(id.platform, 'Meena', 'second@aischool.example', 'support_agent', [['platform_support', 'W']]);
-  await person(id.platform, 'Reena', 'reader@aischool.example', 'support_reader', [
+  id.second = await person(id.platform, 'Meena', 'second@campusos.example', 'support_agent', [['platform_support', 'W']]);
+  await person(id.platform, 'Reena', 'reader@campusos.example', 'support_reader', [
     ['platform_support', 'R'],
     ['platform_tenants', 'R'],
   ]);
-  await person(id.platform, 'Asha', 'sales@aischool.example', 'billing', [['platform_tenants', 'A']]);
+  await person(id.platform, 'Asha', 'sales@campusos.example', 'billing', [['platform_tenants', 'A']]);
 
   // A principal who even authors the platform's cells for themselves.
   await person(id.greenwood, 'A Head', 'head@greenwood.example', 'principal', [
@@ -366,7 +366,7 @@ test('a ticket can be assigned to another desk member, and to nobody else', asyn
   assert.equal(to.status, 200, JSON.stringify(to.body));
   assert.match(to.body.assignedTo, /^Meena/);
 
-  const billing = (await owner.query("SELECT id FROM app_user WHERE email = 'sales@aischool.example'")).rows[0].id;
+  const billing = (await owner.query("SELECT id FROM app_user WHERE email = 'sales@campusos.example'")).rows[0].id;
   const refused = await post(desk(id.greenwood, id.ticket2, 'assign'), token.operator, { assigneeId: billing });
   assert.equal(refused.status, 422);
   const stranger = await post(desk(id.greenwood, id.ticket2, 'assign'), token.operator, { assigneeId: randomUUID() });

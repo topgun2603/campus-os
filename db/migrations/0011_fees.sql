@@ -501,46 +501,46 @@ ALTER TABLE payment             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payment             FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY fee_head_isolation ON fee_head
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY fee_structure_isolation ON fee_structure
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY fee_structure_line_isolation ON fee_structure_line
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY invoice_isolation ON invoice
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY invoice_line_isolation ON invoice_line
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY invoice_concession_isolation ON invoice_concession
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY payment_isolation ON payment
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON fee_head, fee_structure, fee_structure_line, invoice, invoice_line, invoice_concession
-  TO ai_school_app;
+  TO campus_os_app;
 
 -- No DELETE on payment. Money that arrived is a fact; money that arrived
 -- wrongly is refunded, which is another fact. Deleting the row leaves a
 -- reconciliation that does not balance and nothing to say why.
-GRANT SELECT, INSERT, UPDATE ON payment TO ai_school_app;
-GRANT EXECUTE ON FUNCTION invoice_recompute(uuid) TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON payment TO campus_os_app;
+GRANT EXECUTE ON FUNCTION invoice_recompute(uuid) TO campus_os_app;

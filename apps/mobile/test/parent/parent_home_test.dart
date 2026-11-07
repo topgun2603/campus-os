@@ -1,10 +1,10 @@
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/learn/checkout.dart';
-import 'package:ai_school_mobile/src/parent/homework_due.dart';
-import 'package:ai_school_mobile/src/parent/parent_models.dart';
-import 'package:ai_school_mobile_core/parent/parent_failure.dart';
-import 'package:ai_school_mobile/src/parent/parent_providers.dart';
-import 'package:ai_school_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/learn/checkout.dart';
+import 'package:campus_os_mobile/src/parent/homework_due.dart';
+import 'package:campus_os_mobile/src/parent/parent_models.dart';
+import 'package:campus_os_mobile_core/parent/parent_failure.dart';
+import 'package:campus_os_mobile/src/parent/parent_providers.dart';
+import 'package:campus_os_mobile_core/store.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

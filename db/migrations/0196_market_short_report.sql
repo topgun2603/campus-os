@@ -45,10 +45,10 @@ CREATE TRIGGER market_short_report_in_open_tenant
 ALTER TABLE market_short_report ENABLE ROW LEVEL SECURITY;
 ALTER TABLE market_short_report FORCE  ROW LEVEL SECURITY;
 CREATE POLICY market_short_report_isolation ON market_short_report
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON market_short_report TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON market_short_report TO campus_os_app;
 
 COMMENT ON TABLE market_short_report IS
   'A learner''s report of a short (ADR-0024): one open report per person per short.';

@@ -26,14 +26,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_learnapi_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_learnapi_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 
@@ -102,7 +102,7 @@ test.before(async () => {
       r.rows[0].id,
     ]);
   };
-  await person(id.platform, 'ops@aischool.example', 'platform_operator', [
+  await person(id.platform, 'ops@campusos.example', 'platform_operator', [
     ['market_moderation', 'R'],
     ['network_review', 'R'],
     ['creator_kyc', 'R'],
@@ -126,7 +126,7 @@ test.before(async () => {
   await start('moved', AppModule.register({ LMS_ON_LEARN_API: 'true' }));
   await start('school', AppModule.register({}));
 
-  token.operator = await passwordSignIn('learn', 'platform', 'ops@aischool.example');
+  token.operator = await passwordSignIn('learn', 'platform', 'ops@campusos.example');
   token.principal = await passwordSignIn('school', 'greenwood', 'head@greenwood.example');
 });
 
@@ -237,7 +237,7 @@ test('the platform desks over the LMS are on learn-api, and still need a platfor
 test('the forced-upgrade gate runs on learn-api, and setting its floor there is audited', async () => {
   const set = await call('learn', 'PUT', 'platform/app-builds/learn', {
     bearer: token.operator,
-    body: { minimumBuild: 20, storeUrl: 'https://play.google.com/store/apps/details?id=in.aischool.learn' },
+    body: { minimumBuild: 20, storeUrl: 'https://play.google.com/store/apps/details?id=in.campusos.learn' },
   });
   assert.equal(set.status, 200, JSON.stringify(set.body));
   assert.equal(await audited(id.platform, 'app_build_floor.platform_set'), 1);

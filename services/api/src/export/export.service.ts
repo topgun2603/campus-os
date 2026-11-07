@@ -75,7 +75,7 @@ export class ExportService {
 
     const tables = ['app_user', ...TABLES].sort();
     write(out, {
-      kind: 'ai-school.export',
+      kind: 'campus-os.export',
       version: 1,
       tenantId,
       takenAt: new Date().toISOString(),

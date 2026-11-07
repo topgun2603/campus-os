@@ -42,7 +42,7 @@
 
 /*
  * The checks below must see every school, and FORCE ROW LEVEL SECURITY makes
- * the owner subject to the policies - which name only ai_school_app, so the
+ * the owner subject to the policies - which name only campus_os_app, so the
  * owner sees no rows at all. A superuser bypasses that; a managed database's
  * master user (RDS) is not one, and there the check would count zero
  * inconsistent students and pass, and the backfill would fill nothing.

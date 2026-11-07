@@ -45,10 +45,10 @@ CREATE TRIGGER platform_support_target_in_platform_tenant
 ALTER TABLE platform_support_target ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_support_target FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_support_target_isolation ON platform_support_target
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON platform_support_target TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON platform_support_target TO campus_os_app;
 CREATE POLICY platform_support_target_owner_reads ON platform_support_target
   FOR SELECT TO CURRENT_USER USING (true);
 
@@ -82,4 +82,4 @@ $$;
 COMMENT ON FUNCTION app_platform_support_times(timestamptz, timestamptz) IS
   'Tickets raised in a range: raised, first answered, closed, rated. Platform only. S4-PLT-33.';
 REVOKE ALL ON FUNCTION app_platform_support_times(timestamptz, timestamptz) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_support_times(timestamptz, timestamptz) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_support_times(timestamptz, timestamptz) TO campus_os_app;

@@ -479,31 +479,31 @@ ALTER TABLE network_purchase        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE network_purchase        FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY network_review_isolation ON network_review
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY network_catalogue_entry_isolation ON network_catalogue_entry
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY network_buyer_alias_isolation ON network_buyer_alias
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY network_purchase_isolation ON network_purchase
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE on any of them: a review is decided, an entry withdrawn, a
 -- purchase refunded, and each row says so.
-GRANT SELECT, INSERT, UPDATE ON network_review TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON network_catalogue_entry TO ai_school_app;
-GRANT SELECT, INSERT ON network_buyer_alias TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON network_purchase TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON network_review TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON network_catalogue_entry TO campus_os_app;
+GRANT SELECT, INSERT ON network_buyer_alias TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON network_purchase TO campus_os_app;
 
 COMMENT ON TABLE network_review IS
   'A course offered to learners with no school, waiting for or given the platform''s review. In the open tenant; one row per revision.';

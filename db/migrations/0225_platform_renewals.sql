@@ -64,10 +64,10 @@ CREATE TRIGGER platform_renewal_touch_in_platform_tenant
 ALTER TABLE platform_renewal_touch ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_renewal_touch FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_renewal_touch_isolation ON platform_renewal_touch
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT ON platform_renewal_touch TO ai_school_app;
+GRANT SELECT, INSERT ON platform_renewal_touch TO campus_os_app;
 CREATE POLICY platform_renewal_touch_owner_reads ON platform_renewal_touch
   FOR SELECT TO CURRENT_USER
   USING (true);

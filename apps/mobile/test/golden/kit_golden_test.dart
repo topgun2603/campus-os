@@ -1,9 +1,9 @@
 @Tags(['golden'])
 library;
 
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile/src/gallery/gallery_samples.dart';
-import 'package:ai_school_mobile/src/gallery/gallery_sections.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile/src/gallery/gallery_samples.dart';
+import 'package:campus_os_mobile/src/gallery/gallery_sections.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

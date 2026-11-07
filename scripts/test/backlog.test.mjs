@@ -25,7 +25,7 @@ const backlog = (registry, ...args) =>
   });
 
 async function withRegistry(mutate) {
-  const dir = await mkdtemp(join(tmpdir(), 'ai-school-registry-'));
+  const dir = await mkdtemp(join(tmpdir(), 'campus-os-registry-'));
   const path = join(dir, 'items.json');
   const real = JSON.parse(await readFile(join(ROOT, 'backlog', 'items.json'), 'utf8'));
   mutate(real);
@@ -137,7 +137,7 @@ test("every area's item ids pass the branch and title check", async () => {
 });
 
 test('an Item trailer for a two-letter area counts as shipped', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'ai-school-trailer-'));
+  const dir = await mkdtemp(join(tmpdir(), 'campus-os-trailer-'));
   const git = (...args) =>
     run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir });
   try {
@@ -171,7 +171,7 @@ test('an Item trailer for a two-letter area counts as shipped', async () => {
  * same shape: a local main one merge behind origin/main.
  */
 test('an item that shipped on origin/main is done, however old the local main is', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'ai-school-refs-'));
+  const dir = await mkdtemp(join(tmpdir(), 'campus-os-refs-'));
   const git = (...args) =>
     run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir });
   try {
@@ -204,7 +204,7 @@ test('an item that shipped on origin/main is done, however old the local main is
  * reported 0 of 433 items shipped. This builds a history just over that size.
  */
 test('a history over 1 MB still reads as shipped', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'ai-school-big-'));
+  const dir = await mkdtemp(join(tmpdir(), 'campus-os-big-'));
   const git = (...args) =>
     run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir });
   try {
@@ -240,7 +240,7 @@ test('a history over 1 MB still reads as shipped', async () => {
  * unblocked items. The tool deepens a shallow clone before it reads.
  */
 test('a shallow clone is deepened, so older items still read as shipped', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'ai-school-shallow-'));
+  const dir = await mkdtemp(join(tmpdir(), 'campus-os-shallow-'));
   const origin = join(dir, 'origin');
   const clone = join(dir, 'clone');
   const git = (cwd, ...args) =>

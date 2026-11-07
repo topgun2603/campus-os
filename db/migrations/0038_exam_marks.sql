@@ -364,19 +364,19 @@ ALTER TABLE exam_mark       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE exam_mark       FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY exam_mark_sheet_isolation ON exam_mark_sheet
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY exam_mark_isolation ON exam_mark
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE on the sheet: its history is its rows' history, and a reopen is
 -- the only way back.
-GRANT SELECT, INSERT, UPDATE ON exam_mark_sheet TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON exam_mark TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON exam_mark_sheet TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON exam_mark TO campus_os_app;
 
 COMMENT ON TABLE exam_mark_sheet IS
   'One per paper. Marks are published only after an HOD signs the sheet off; reopening needs a reason.';

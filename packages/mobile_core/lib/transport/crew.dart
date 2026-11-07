@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -180,7 +180,7 @@ abstract interface class CrewGateway {
 class ApiCrewGateway implements CrewGateway {
   ApiCrewGateway(this.client);
 
-  final api.AiSchoolApi client;
+  final api.CampusOsApi client;
 
   @override
   Future<List<CrewRoute>> myRoutes() async {
@@ -305,7 +305,7 @@ void forgetTripIds() => _tripIds.clear();
 /// seen with the same trip (`replayed: true`), so this is how any entry of a
 /// trip learns its id, whether or not this phone remembers it.
 Future<String> _started(
-  api.AiSchoolApi client,
+  api.CampusOsApi client,
   Map<String, dynamic> start,
 ) async {
   final key = start['key'] as String;
@@ -335,7 +335,7 @@ Future<String> _started(
 }
 
 /// The trip id for a positions or End entry.
-Future<String> _tripIdOf(api.AiSchoolApi client, OutboxEntry e) {
+Future<String> _tripIdOf(api.CampusOsApi client, OutboxEntry e) {
   final start = _payload(e)['start'];
   if (start is! Map<String, dynamic>) {
     // Every entry the app queues carries it; one that does not is not one
@@ -350,7 +350,7 @@ Future<String> _tripIdOf(api.AiSchoolApi client, OutboxEntry e) {
 class TripStartHandler extends OutboxHandler {
   const TripStartHandler(this.client);
 
-  final api.AiSchoolApi Function() client;
+  final api.CampusOsApi Function() client;
 
   static const kindName = 'transport.trip_start';
 
@@ -373,7 +373,7 @@ class TripStartHandler extends OutboxHandler {
 class TripFixesHandler extends OutboxHandler {
   const TripFixesHandler(this.client);
 
-  final api.AiSchoolApi Function() client;
+  final api.CampusOsApi Function() client;
 
   static const kindName = 'transport.trip_fixes';
 
@@ -423,7 +423,7 @@ class TripFixesHandler extends OutboxHandler {
 class TripEndHandler extends OutboxHandler {
   const TripEndHandler(this.client);
 
-  final api.AiSchoolApi Function() client;
+  final api.CampusOsApi Function() client;
 
   static const kindName = 'transport.trip_end';
 
@@ -456,7 +456,7 @@ class TripEndHandler extends OutboxHandler {
 class BoardingHandler extends OutboxHandler {
   const BoardingHandler(this.client);
 
-  final api.AiSchoolApi Function() client;
+  final api.CampusOsApi Function() client;
 
   static const kindName = 'transport.boarding';
 
@@ -501,7 +501,7 @@ class BoardingHandler extends OutboxHandler {
 class PreTripCheckHandler extends OutboxHandler {
   const PreTripCheckHandler(this.client);
 
-  final api.AiSchoolApi Function() client;
+  final api.CampusOsApi Function() client;
 
   static const kindName = 'transport.pre_trip_check';
 
@@ -533,7 +533,7 @@ class PreTripCheckHandler extends OutboxHandler {
 class PreTripPhotoHandler extends OutboxHandler {
   const PreTripPhotoHandler(this.client);
 
-  final api.AiSchoolApi Function() client;
+  final api.CampusOsApi Function() client;
 
   static const kindName = 'transport.pre_trip_photo';
 
@@ -571,7 +571,7 @@ class PreTripPhotoHandler extends OutboxHandler {
 }
 
 /// Crew mode's handlers, for the outbox's list.
-List<OutboxHandler> crewOutboxHandlers(api.AiSchoolApi Function() client) => [
+List<OutboxHandler> crewOutboxHandlers(api.CampusOsApi Function() client) => [
   PreTripCheckHandler(client),
   PreTripPhotoHandler(client),
   TripStartHandler(client),

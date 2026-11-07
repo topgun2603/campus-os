@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:ai_school_mobile/src/parent/bus_live.dart';
+import 'package:campus_os_mobile/src/parent/bus_live.dart';
 
 /// The child's bus, scripted (S4-MOB-17): where they ride, today's events,
 /// the live view, and a stream a test pushes into or breaks.

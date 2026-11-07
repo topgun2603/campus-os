@@ -31,7 +31,7 @@
 --
 --   * Adds a trigger and an index on question_bank_item. No row is changed;
 --     every existing question is un-embedded, as it was.
---   * No grants change. ai_school_ai still holds SELECT on the bank (0119) and
+--   * No grants change. campus_os_ai still holds SELECT on the bank (0119) and
 --     nothing that writes it.
 
 CREATE FUNCTION question_bank_item_embedding_stale() RETURNS trigger

@@ -82,10 +82,10 @@ CREATE TRIGGER creator_short_in_creator_tenant
 ALTER TABLE creator_short ENABLE ROW LEVEL SECURITY;
 ALTER TABLE creator_short FORCE  ROW LEVEL SECURITY;
 CREATE POLICY creator_short_isolation ON creator_short
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON creator_short TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON creator_short TO campus_os_app;
 
 COMMENT ON TABLE creator_short IS
   'A creator''s short (ADR-0024): a library video, its caption, an optional course of theirs, and its review state.';
@@ -139,11 +139,11 @@ CREATE TRIGGER market_short_in_open_tenant
 ALTER TABLE market_short ENABLE ROW LEVEL SECURITY;
 ALTER TABLE market_short FORCE  ROW LEVEL SECURITY;
 CREATE POLICY market_short_isolation ON market_short
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- No DELETE: a withdrawn or delisted short stays, with the decision that ended it.
-GRANT SELECT, INSERT, UPDATE ON market_short TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON market_short TO campus_os_app;
 
 COMMENT ON TABLE market_short IS
   'The public copy of a submitted short, in the open tenant (ADR-0024). The feed reads only listed rows.';

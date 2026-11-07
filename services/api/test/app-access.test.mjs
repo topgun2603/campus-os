@@ -21,14 +21,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_app_access_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_app_access_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const MEERA = '+919811100001';
@@ -505,7 +505,7 @@ test('the bulk run gives every guardian with a phone a login, and a second run c
     ],
   );
   assert.match(messages[0].body, /school code access-a/);
-  assert.match(messages[0].body, /in\.aischool\.parent/);
+  assert.match(messages[0].body, /in\.campusos\.parent/);
 
   // The two siblings share one login.
   const latha = await call('GET', `students/${id.x1}/guardians`, 'principal');
@@ -535,7 +535,7 @@ test('a member of staff is given a login phone and can sign in with it', async (
   assert.equal(set.body.welcome.status, 'sent');
 
   const { rows } = await owner.query('SELECT body FROM sms_message WHERE to_phone = $1', ['+919811100009']);
-  assert.match(rows[0].body, /in\.aischool\.teacher/);
+  assert.match(rows[0].body, /in\.campusos\.teacher/);
 
   const signedIn = await signInByPhone('access-a', '+919811100009');
   assert.equal(signedIn.status, 200);

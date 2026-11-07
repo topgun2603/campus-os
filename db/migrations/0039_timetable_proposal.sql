@@ -120,10 +120,10 @@ ALTER TABLE timetable_proposal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE timetable_proposal FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY timetable_proposal_isolation ON timetable_proposal
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: a proposal declined is 'discarded', and the record that somebody
 -- looked at a week and said no is part of the record of the one they chose.
-GRANT SELECT, INSERT, UPDATE ON timetable_proposal TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON timetable_proposal TO campus_os_app;

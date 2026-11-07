@@ -88,7 +88,7 @@ CREATE TRIGGER chat_attachment_only_unsent_may_go
   BEFORE DELETE ON chat_attachment
   FOR EACH ROW EXECUTE FUNCTION chat_attachment_only_unsent_may_go();
 
-GRANT DELETE ON chat_attachment TO ai_school_app;
+GRANT DELETE ON chat_attachment TO campus_os_app;
 
 COMMENT ON TABLE chat_attachment IS
   'A file uploaded into a chat channel. Attached to one message, once, by trigger. Kept with its message for good; an upload never sent is swept after 7 days.';

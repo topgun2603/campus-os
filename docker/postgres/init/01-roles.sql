@@ -7,7 +7,7 @@
 -- invisible: queries return the right rows in development because there is
 -- only one tenant, and leak in production because there are many.
 --
--- So: `postgres` owns the schema and runs migrations. `ai_school_app` is what
+-- So: `postgres` owns the schema and runs migrations. `campus_os_app` is what
 -- the API connects as, owns nothing, and is subject to every policy.
 -- S1-DAT-01 additionally sets FORCE ROW LEVEL SECURITY on each table so that
 -- even the owner is covered.
@@ -16,10 +16,10 @@
 -- database (every one except CREATE ROLE, with the database name swapped), so
 -- keep them one per semicolon and free of DO blocks.
 
-CREATE ROLE ai_school_app LOGIN PASSWORD 'ai_school_dev' NOBYPASSRLS;
+CREATE ROLE campus_os_app LOGIN PASSWORD 'campus_os_dev' NOBYPASSRLS;
 
-GRANT CONNECT ON DATABASE ai_school TO ai_school_app;
-GRANT USAGE ON SCHEMA public TO ai_school_app;
+GRANT CONNECT ON DATABASE campus_os TO campus_os_app;
+GRANT USAGE ON SCHEMA public TO campus_os_app;
 
 -- The door and nothing behind it. Table privileges are granted by the
 -- migration that creates each table, and only by it: no ALTER DEFAULT
@@ -37,10 +37,10 @@ GRANT USAGE ON SCHEMA public TO ai_school_app;
 -- table created after it is closed to it until a migration says otherwise. A
 -- data directory created before this line has the role from 0055 instead,
 -- without a login - README, "The AI service", says how to give it one.
-CREATE ROLE ai_school_ai LOGIN PASSWORD 'ai_school_ai_dev' NOBYPASSRLS;
+CREATE ROLE campus_os_ai LOGIN PASSWORD 'campus_os_ai_dev' NOBYPASSRLS;
 
-GRANT CONNECT ON DATABASE ai_school TO ai_school_ai;
-GRANT USAGE ON SCHEMA public TO ai_school_ai;
+GRANT CONNECT ON DATABASE campus_os TO campus_os_ai;
+GRANT USAGE ON SCHEMA public TO campus_os_ai;
 
 -- Needed in slice 4 for question embeddings. Created now because the image
 -- ships it and enabling it later means a migration nobody remembers to run.

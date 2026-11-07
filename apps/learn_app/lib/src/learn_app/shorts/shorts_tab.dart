@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:ai_school_mobile_core/auth/auth_controller.dart';
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/learn/learn_widgets.dart' show rupees;
-import 'package:ai_school_mobile_core/learn/lesson_video.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/states.dart';
+import 'package:campus_os_mobile_core/auth/auth_controller.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/learn/learn_widgets.dart' show rupees;
+import 'package:campus_os_mobile_core/learn/lesson_video.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/ui/states.dart';
 import 'shorts_gateway.dart';
 
 /// The learning app's Shorts tab (S4-MOB-05, ADR-0024): one vertical clip per

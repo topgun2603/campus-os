@@ -37,17 +37,17 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_uploads_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_uploads_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
-const BUCKET = 'ai-school-test-uploads';
+const BUCKET = 'campus-os-test-uploads';
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7, 7]);
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 4, 2]);
 
@@ -206,7 +206,7 @@ test.before(async () => {
 
   // A disk of its own. In S3 mode nothing should land here at all, and the
   // test that proves survival deletes it outright, as a deploy would.
-  storageDir = await mkdtemp(join(tmpdir(), 'ai-school-uploads-'));
+  storageDir = await mkdtemp(join(tmpdir(), 'campus-os-uploads-'));
 
   for (const name of ['DATABASE_URL', 'NODE_ENV', 'STORAGE_DIR', 'UPLOADS_BUCKET', 'AWS_REGION']) {
     saved[name] = process.env[name];

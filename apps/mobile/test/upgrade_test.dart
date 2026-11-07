@@ -1,14 +1,14 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:ai_school_mobile_core/api.dart';
-import 'package:ai_school_mobile_core/auth/auth_controller.dart';
-import 'package:ai_school_mobile_core/auth/auth_gateway.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile/src/home/homes.dart';
-import 'package:ai_school_mobile_core/store.dart';
-import 'package:ai_school_mobile_core/upgrade/update_screen.dart';
-import 'package:ai_school_mobile_core/upgrade/upgrade_gate.dart';
+import 'package:campus_os_mobile_core/api.dart';
+import 'package:campus_os_mobile_core/auth/auth_controller.dart';
+import 'package:campus_os_mobile_core/auth/auth_gateway.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile/src/home/homes.dart';
+import 'package:campus_os_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/upgrade/update_screen.dart';
+import 'package:campus_os_mobile_core/upgrade/upgrade_gate.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support.dart';
 
 const store =
-    'https://play.google.com/store/apps/details?id=in.aischool.parent';
+    'https://play.google.com/store/apps/details?id=in.campusos.parent';
 
 /// Answers every request with one canned response, and remembers the request.
 class CannedAdapter implements HttpClientAdapter {

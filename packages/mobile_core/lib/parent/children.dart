@@ -1,4 +1,4 @@
-import 'package:ai_school_api/ai_school_api.dart';
+import 'package:campus_os_api/campus_os_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
@@ -43,7 +43,7 @@ abstract interface class FamilyGateway {
 class ApiFamilyGateway implements FamilyGateway {
   ApiFamilyGateway(this.api);
 
-  final AiSchoolApi api;
+  final CampusOsApi api;
 
   @override
   Future<List<Child>> myChildren() async {

@@ -7,7 +7,7 @@ import { schoolFromSlug } from '../../../src/school';
  * One school's pages.
  *
  * Everything under here arrived through the middleware's rewrite, so the
- * address bar still says `greenwood.aischool.in/admissions` while the
+ * address bar still says `greenwood.campusos.in/admissions` while the
  * router sees `/s/greenwood/admissions`. Links are therefore written
  * without the prefix - `/admissions`, not `/s/greenwood/admissions` -
  * because the reader's address bar never had it, and a link that put it

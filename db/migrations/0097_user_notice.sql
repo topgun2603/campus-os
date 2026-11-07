@@ -44,11 +44,11 @@ ALTER TABLE user_notice ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_notice FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY user_notice_isolation ON user_notice
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE ON user_notice TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON user_notice TO campus_os_app;
 
 COMMENT ON TABLE user_notice IS
   'An in-app notice for one user, written in the transaction of the act it reports. Never deleted.';

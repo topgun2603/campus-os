@@ -1,4 +1,4 @@
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -321,7 +321,7 @@ final lessonContentGatewayProvider = Provider<LessonContentGateway>(
 );
 
 class ApiLessonContentGateway implements LessonContentGateway {
-  ApiLessonContentGateway(api.AiSchoolApi client)
+  ApiLessonContentGateway(api.CampusOsApi client)
     : _dio = signedInDio(client.dio);
 
   final Dio _dio;

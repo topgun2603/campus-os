@@ -29,14 +29,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_netprev_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_netprev_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const YEAR = '2026-27';
@@ -77,21 +77,21 @@ test.before(async () => {
   id.seller = await school(auth, 'prev-seller', 'Greenwood Public');
   id.elsewhere = await school(auth, 'prev-elsewhere', 'Riverdale High');
   id.platform = (
-    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
   // The cell decides, not the name. The operator role carries no cell here;
   // Ravi holds the cell through a second role, Nalini holds the operator role
   // alone, and Chitra holds the cell through a role of another name.
-  id.operator = await person(auth, id.platform, 'Reviewer Ravi', 'ops@aischool.example', 'platform_operator');
+  id.operator = await person(auth, id.platform, 'Reviewer Ravi', 'ops@campusos.example', 'platform_operator');
   // A, not R: approving and rejecting is asked of the cell too since S4-PLT-06.
   const reviewerRole = await role(id.platform, 'network_reviewer', [['network_review', 'A']]);
   await grant(id.platform, id.operator, reviewerRole);
-  const named = await person(auth, id.platform, 'Named Nalini', 'named@aischool.example', null);
+  const named = await person(auth, id.platform, 'Named Nalini', 'named@campusos.example', null);
   const operatorRole = (
     await owner.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'platform_operator'", [id.platform])
   ).rows[0].id;
   await grant(id.platform, named, operatorRole);
-  await person(auth, id.platform, 'Content Chitra', 'content@aischool.example', 'content_reviewer', [
+  await person(auth, id.platform, 'Content Chitra', 'content@campusos.example', 'content_reviewer', [
     ['network_review', 'R'],
   ]);
 
@@ -102,9 +102,9 @@ test.before(async () => {
 
   token.seller = await signIn('prev-seller', 'head@prev-seller.example');
   token.elsewhere = await signIn('prev-elsewhere', 'head@prev-elsewhere.example');
-  token.operator = await signIn('platform', 'ops@aischool.example');
-  token.named = await signIn('platform', 'named@aischool.example');
-  token.content = await signIn('platform', 'content@aischool.example');
+  token.operator = await signIn('platform', 'ops@campusos.example');
+  token.named = await signIn('platform', 'named@campusos.example');
+  token.content = await signIn('platform', 'content@campusos.example');
 });
 
 test.after(async () => {

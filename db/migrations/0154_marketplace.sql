@@ -801,7 +801,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', relation);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', relation);
     EXECUTE format(
-      'CREATE POLICY %I ON %I FOR ALL TO ai_school_app
+      'CREATE POLICY %I ON %I FOR ALL TO campus_os_app
          USING (tenant_id = app_current_tenant_id())
          WITH CHECK (tenant_id = app_current_tenant_id())',
       relation || '_isolation', relation);
@@ -812,8 +812,8 @@ $$;
 -- No DELETE anywhere: a vendor, a SKU or an order that ever existed stays;
 -- leaving is a state. The KYC history and an order's lines are insert-only.
 GRANT SELECT, INSERT, UPDATE ON vendor, vendor_user, vendor_school, vendor_sku,
-                                store_catalogue_item, store_order TO ai_school_app;
-GRANT SELECT, INSERT ON vendor_kyc_event, store_order_line TO ai_school_app;
+                                store_catalogue_item, store_order TO campus_os_app;
+GRANT SELECT, INSERT ON vendor_kyc_event, store_order_line TO campus_os_app;
 
 COMMENT ON TABLE vendor IS
   'A marketplace seller and its KYC state machine. In the platform tenant. S4-MKT-01, ADR-0022.';

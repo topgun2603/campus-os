@@ -24,9 +24,9 @@ export interface TxtLookup {
 export const TXT_LOOKUP = Symbol('TXT_LOOKUP');
 export const dnsTxtLookup = (): TxtLookup => ({ resolve: (host) => resolveTxt(host) });
 
-/** The record a customer adds: `_ai-school.<domain>` TXT `ai-school-verify=<token>`. */
-export const VERIFY_LABEL = '_ai-school';
-const VERIFY_PREFIX = 'ai-school-verify=';
+/** The record a customer adds: `_campus-os.<domain>` TXT `campus-os-verify=<token>`. */
+export const VERIFY_LABEL = '_campus-os';
+const VERIFY_PREFIX = 'campus-os-verify=';
 
 const ENTITY = 'white_label_brand';
 

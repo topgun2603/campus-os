@@ -5,7 +5,7 @@
 -- full refund within refund_days of paying while less than
 -- refund_watch_limit_bp of the course has been watched (0094, 0102). A request
 -- inside that promise is refunded at once, by the seller's own refund path,
--- with no person deciding. A request outside it is a dispute, and AI School
+-- with no person deciding. A request outside it is a dispute, and Campus OS
 -- decides it - not the seller, who would be judging their own sale.
 --
 -- The request lives in the open tenant beside the purchase it is about,
@@ -29,16 +29,16 @@ CREATE TABLE network_refund_request (
    * How it is decided, fixed when it is made:
    *
    *   policy   inside the promise; refunded at once, nobody decides
-   *   dispute  outside it; AI School decides
+   *   dispute  outside it; Campus OS decides
    */
   route                text NOT NULL,
 
   /*
    *   refunding  the money is being returned now (a policy request, or a
    *              dispute just approved)
-   *   open       a dispute waiting for AI School
+   *   open       a dispute waiting for Campus OS
    *   refunded   the money went back; final
-   *   declined   AI School said no to a dispute; final
+   *   declined   Campus OS said no to a dispute; final
    *   failed     the aggregator refused a policy refund; asking again retries
    */
   status               text NOT NULL,
@@ -194,15 +194,15 @@ ALTER TABLE network_refund_request ENABLE ROW LEVEL SECURITY;
 ALTER TABLE network_refund_request FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY network_refund_request_isolation ON network_refund_request
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: a request for money is a record, whatever became of it.
-GRANT SELECT, INSERT, UPDATE ON network_refund_request TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON network_refund_request TO campus_os_app;
 
 COMMENT ON TABLE network_refund_request IS
-  'An open learner''s request for their money back on a network purchase: refunded at once inside the promise (C7), or a dispute AI School decides. In the open tenant; never shown to the seller (C6).';
+  'An open learner''s request for their money back on a network purchase: refunded at once inside the promise (C7), or a dispute Campus OS decides. In the open tenant; never shown to the seller (C6).';
 
 -- --------------------------------------------- the credit note, on the purchase
 

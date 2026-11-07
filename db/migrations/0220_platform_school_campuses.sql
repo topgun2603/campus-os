@@ -41,4 +41,4 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_platform_school_campuses() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_school_campuses() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_school_campuses() TO campus_os_app;

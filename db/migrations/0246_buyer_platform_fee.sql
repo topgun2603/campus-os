@@ -40,12 +40,12 @@ CREATE TRIGGER market_fee_in_platform_tenant
 
 ALTER TABLE market_fee ENABLE ROW LEVEL SECURITY;
 ALTER TABLE market_fee FORCE ROW LEVEL SECURITY;
-CREATE POLICY market_fee_isolation ON market_fee FOR ALL TO ai_school_app
+CREATE POLICY market_fee_isolation ON market_fee FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- Added, never edited: a change of mind is another row.
-GRANT SELECT, INSERT ON market_fee TO ai_school_app;
+GRANT SELECT, INSERT ON market_fee TO campus_os_app;
 
 COMMENT ON TABLE market_fee IS
   'The buyer''s platform fee, by date. Platform tenant; added, never edited. S4-MKT-10, ADR-0032.';

@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
-import 'package:ai_school_mobile_core/learn/learn_models.dart';
-import 'package:ai_school_mobile_core/learn/learn_providers.dart';
-import 'package:ai_school_mobile_core/learn/learn_widgets.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/learn/learn_models.dart';
+import 'package:campus_os_mobile_core/learn/learn_providers.dart';
+import 'package:campus_os_mobile_core/learn/learn_widgets.dart';
 
 /// "Dhruv" from "Dhruv Iyer": the card sits under "For Dhruv", and a
 /// sentence names the child the way the family does (seen on the phone).

@@ -17,14 +17,14 @@ import { migrate } from '@campus-os/migrate';
  */
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
-const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+const ADMIN = process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_tpl_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_tpl_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 const PASSWORD = 'a perfectly ordinary passphrase';
 
 let owner;
@@ -49,7 +49,7 @@ test.before(async () => {
   const auth = new AuthService(new DatabaseService(), new TokensService(), { send: () => Promise.resolve() });
   const tenant = async (slug, name, kind) =>
     (await owner.query('INSERT INTO tenant (slug, name, kind) VALUES ($1, $2, $3) RETURNING id', [slug, name, kind])).rows[0].id;
-  id.platform = await tenant('platform', 'AI School', 'platform');
+  id.platform = await tenant('platform', 'Campus OS', 'platform');
   id.greenwood = await tenant('greenwood', 'Greenwood Public', 'school');
   for (const t of [id.platform, id.greenwood]) await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main')", [t]);
   const person = async (tenantId, name, email, roleKey, modules) => {
@@ -62,16 +62,16 @@ test.before(async () => {
     await owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, NULL, NULL)', [tenantId, u, r]);
     return u;
   };
-  await person(id.platform, 'Gowtham', 'ops@aischool.example', 'platform_operator', [['platform_tenants', 'A']]);
-  await person(id.platform, 'Reena', 'reader@aischool.example', 'plan_reader', [['platform_tenants', 'R']]);
+  await person(id.platform, 'Gowtham', 'ops@campusos.example', 'platform_operator', [['platform_tenants', 'A']]);
+  await person(id.platform, 'Reena', 'reader@campusos.example', 'plan_reader', [['platform_tenants', 'R']]);
   await person(id.greenwood, 'A Head', 'head@greenwood.example', 'principal', [['platform_tenants', 'A']]);
 
   const { createApp } = await import('../dist/app.factory.js');
   app = await createApp();
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
-  token.operator = await signIn('platform', 'ops@aischool.example');
-  token.reader = await signIn('platform', 'reader@aischool.example');
+  token.operator = await signIn('platform', 'ops@campusos.example');
+  token.reader = await signIn('platform', 'reader@campusos.example');
   token.head = await signIn('greenwood', 'head@greenwood.example');
 });
 

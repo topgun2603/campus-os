@@ -1,9 +1,9 @@
-import 'package:ai_school_mobile_core/learn/learn_failure.dart';
-import 'package:ai_school_mobile_core/learn/learn_models.dart';
-import 'package:ai_school_mobile_core/learn/lessons/lesson_content.dart';
-import 'package:ai_school_mobile_core/learn/lessons/lesson_views.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/learn/learn_failure.dart';
+import 'package:campus_os_mobile_core/learn/learn_models.dart';
+import 'package:campus_os_mobile_core/learn/lessons/lesson_content.dart';
+import 'package:campus_os_mobile_core/learn/lessons/lesson_views.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,6 +1,6 @@
-import 'package:ai_school_mobile_core/sync/local_database.dart';
-import 'package:ai_school_mobile/src/teacher/register_controller.dart';
-import 'package:ai_school_mobile/src/teacher/teacher_data.dart';
+import 'package:campus_os_mobile_core/sync/local_database.dart';
+import 'package:campus_os_mobile/src/teacher/register_controller.dart';
+import 'package:campus_os_mobile/src/teacher/teacher_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'teacher_support.dart';

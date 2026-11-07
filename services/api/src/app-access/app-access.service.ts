@@ -83,7 +83,7 @@ const APP_URLS: Record<Audience, { env: string; id: string }> = {
 /** Where each audience downloads its app. Overridable per deployment. */
 const appLink = (audience: Audience): string =>
   process.env[APP_URLS[audience].env] ??
-  `https://play.google.com/store/apps/details?id=in.aischool.${APP_URLS[audience].id}`;
+  `https://play.google.com/store/apps/details?id=in.campusos.${APP_URLS[audience].id}`;
 
 class DisabledLogin extends Error {}
 /** The number is a pupil's own login: it is never also a parent's or a teacher's. */

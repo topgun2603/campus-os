@@ -138,7 +138,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', relation);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', relation);
     EXECUTE format(
-      'CREATE POLICY %I ON %I FOR ALL TO ai_school_app
+      'CREATE POLICY %I ON %I FOR ALL TO campus_os_app
          USING (tenant_id = app_current_tenant_id())
          WITH CHECK (tenant_id = app_current_tenant_id())',
       relation || '_isolation', relation);
@@ -146,8 +146,8 @@ BEGIN
 END;
 $$;
 
-GRANT SELECT, INSERT, UPDATE ON transport_paper TO ai_school_app;
-GRANT SELECT, INSERT ON transport_vehicle_log TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON transport_paper TO campus_os_app;
+GRANT SELECT, INSERT ON transport_vehicle_log TO campus_os_app;
 
 ALTER TABLE notification_preference
   DROP CONSTRAINT notification_preference_kind_known,

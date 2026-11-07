@@ -21,16 +21,16 @@ const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migratio
 const THIS_ONE = '0180';
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_nominor_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_nominor_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
 const urlFor = (user) => {
   const url = new URL(ADMIN);
   url.pathname = `/${dbName}`;
   if (user) {
     url.username = user;
-    url.password = 'ai_school_dev';
+    url.password = 'campus_os_dev';
   }
   return url.toString();
 };
@@ -68,7 +68,7 @@ test.before(async () => {
   await admin.query(`CREATE DATABASE ${dbName}`);
   await admin.end();
 
-  before = await mkdtemp(join(tmpdir(), 'ai-school-before-0180-'));
+  before = await mkdtemp(join(tmpdir(), 'campus-os-before-0180-'));
   for (const file of await readdir(MIGRATIONS)) {
     if (file.endsWith('.sql') && file < THIS_ONE) await copyFile(join(MIGRATIONS, file), join(before, file));
   }
@@ -118,7 +118,7 @@ test.before(async () => {
 
   await migrate({ databaseUrl: urlFor(), dir: MIGRATIONS });
 
-  app = new pg.Client({ connectionString: urlFor('ai_school_app') });
+  app = new pg.Client({ connectionString: urlFor('campus_os_app') });
   await app.connect();
 });
 

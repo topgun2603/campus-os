@@ -2,7 +2,7 @@
 
 # learn-api: the LMS as its own service (S4-API-30, ADR-0025).
 #
-#   docker build -f learn-api.Dockerfile -t ai-school-learn-api .
+#   docker build -f learn-api.Dockerfile -t campus-os-learn-api .
 #
 # The same codebase as the school api, built the same way - the reasoning for
 # every step is in ./Dockerfile and is not repeated here. What differs:
@@ -57,7 +57,7 @@ ENV NODE_ENV=production
 ENV PORT=3001
 # Its traces and errors under its own name. learn-main.ts sets the same
 # default; here so it shows in `docker inspect`.
-ENV OTEL_SERVICE_NAME=ai-school-learn-api
+ENV OTEL_SERVICE_NAME=campus-os-learn-api
 
 WORKDIR /app
 

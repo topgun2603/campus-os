@@ -58,7 +58,7 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_platform_tenant() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_tenant() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_tenant() TO campus_os_app;
 
 COMMENT ON FUNCTION app_platform_tenant() IS
   'The platform tenant''s id, for writing the platform''s own commission invoices. Returns nothing else, by design.';
@@ -112,11 +112,11 @@ ALTER TABLE platform_invoice_terms ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_invoice_terms FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY platform_invoice_terms_isolation ON platform_invoice_terms
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT ON platform_invoice_terms TO ai_school_app;
+GRANT SELECT, INSERT ON platform_invoice_terms TO campus_os_app;
 
 COMMENT ON TABLE platform_invoice_terms IS
   'The SAC the platform''s commission invoices carry, from a moment on. Insert-only; the CA confirms it. S2-PAY-15.';
@@ -434,25 +434,25 @@ ALTER TABLE platform_commission_credit_note ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_commission_credit_note FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY platform_commission_invoice_isolation ON platform_commission_invoice
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY platform_commission_invoice_line_isolation ON platform_commission_invoice_line
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY platform_commission_credit_note_isolation ON platform_commission_credit_note
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- Issued and never edited or removed: a wrong invoice is corrected by a
 -- credit note, and a wrong credit note by another document.
-GRANT SELECT, INSERT ON platform_commission_invoice TO ai_school_app;
-GRANT SELECT, INSERT ON platform_commission_invoice_line TO ai_school_app;
-GRANT SELECT, INSERT ON platform_commission_credit_note TO ai_school_app;
+GRANT SELECT, INSERT ON platform_commission_invoice TO campus_os_app;
+GRANT SELECT, INSERT ON platform_commission_invoice_line TO campus_os_app;
+GRANT SELECT, INSERT ON platform_commission_credit_note TO campus_os_app;
 
 COMMENT ON TABLE platform_commission_invoice IS
   'The platform''s tax invoice to a seller for its commission on network sales (ADR-0015). In the platform tenant; the seller reads its own through the API. S2-PAY-15.';

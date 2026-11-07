@@ -1,13 +1,13 @@
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/auth/auth_controller.dart';
-import 'package:ai_school_mobile_core/auth/auth_gateway.dart';
-import 'package:ai_school_mobile_core/auth/firebase_gateway.dart';
-import 'package:ai_school_mobile_core/auth/firebase_prover.dart';
-import 'package:ai_school_mobile_core/auth/sign_in_controller.dart'
+import 'package:campus_os_mobile_core/auth/auth_controller.dart';
+import 'package:campus_os_mobile_core/auth/auth_gateway.dart';
+import 'package:campus_os_mobile_core/auth/firebase_gateway.dart';
+import 'package:campus_os_mobile_core/auth/firebase_prover.dart';
+import 'package:campus_os_mobile_core/auth/sign_in_controller.dart'
     show SignInController, openTenantSlug;
-import 'package:ai_school_mobile_core/store.dart';
+import 'package:campus_os_mobile_core/store.dart';
 
 /// Google and the email link in the Learn app (S4-MOB-24), beside the phone
 /// code - the same API endpoints as the LMS portal (S4-PUB-26).

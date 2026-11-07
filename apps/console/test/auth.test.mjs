@@ -103,7 +103,7 @@ test('a rejected refresh token is dropped rather than retried forever', async ()
   // Spent, revoked, or stolen and already used. Keeping it means every request
   // begins with a failed refresh.
   reset();
-  store.set('ai-school.refresh', 'stale');
+  store.set('campus-os.refresh', 'stale');
   globalThis.fetch = () => Promise.resolve({ ok: false, status: 401 });
 
   assert.equal(await session.ensureSession(), null);
@@ -115,7 +115,7 @@ test('concurrent callers share one refresh', async () => {
   // on mount would spend four, and three would come back as reuse - which the
   // API is right to treat as theft.
   reset();
-  store.set('ai-school.refresh', 'good');
+  store.set('campus-os.refresh', 'good');
   let calls = 0;
   globalThis.fetch = () => {
     calls += 1;
@@ -178,7 +178,7 @@ test('a session that ends under somebody is announced; a cold reload is not', as
   // A reload with a stale token: nothing ended in front of anybody, so the
   // plain sign-in is the honest answer, with no notice on it.
   reset();
-  store.set('ai-school.refresh', 'stale');
+  store.set('campus-os.refresh', 'stale');
   assert.equal(await session.ensureSession(), null);
   assert.equal(heard, 1);
   stop();
@@ -524,7 +524,7 @@ test('the browser’s language is the default, and a choice beats it', async () 
   setNavigator({ languages: ['hi-IN', 'en'], language: 'hi-IN' });
   assert.equal(storedLocale(), 'hi');
 
-  store.set('ai-school.locale', 'en');
+  store.set('campus-os.locale', 'en');
   assert.equal(storedLocale(), 'en');
 
   // A language we do not have falls back rather than rendering keys.

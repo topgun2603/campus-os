@@ -19,10 +19,10 @@ const { migrate, status, MigrationError } = await import('../dist/index.js');
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
 async function withDatabase(fn) {
-  const name = `ai_school_test_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+  const name = `campus_os_test_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
   const admin = new pg.Client({ connectionString: ADMIN });
   await admin.connect();
@@ -32,7 +32,7 @@ async function withDatabase(fn) {
   const url = new URL(ADMIN);
   url.pathname = `/${name}`;
 
-  const dir = await mkdtemp(join(tmpdir(), 'ai-school-migrations-'));
+  const dir = await mkdtemp(join(tmpdir(), 'campus-os-migrations-'));
   try {
     return await fn(url.toString(), dir);
   } finally {
@@ -176,7 +176,7 @@ test('concurrent runners do not apply the same migration twice', async () => {
 test('a listed file writes past FORCE as an owner bound by it, and FORCE is back by the commit', async () => {
   await withDatabase(async (url, dir) => {
     // An owner like RDS's master: neither superuser nor BYPASSRLS.
-    const role = `ai_school_test_owner_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+    const role = `campus_os_test_owner_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
     const admin = new pg.Client({ connectionString: url });
     await admin.connect();
     await admin.query(`CREATE ROLE ${role} LOGIN PASSWORD 'pw' NOSUPERUSER NOBYPASSRLS`);

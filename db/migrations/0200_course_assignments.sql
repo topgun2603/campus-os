@@ -170,18 +170,18 @@ ALTER TABLE assignment_file       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE assignment_file       FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY assignment_definition_isolation ON assignment_definition
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id()) WITH CHECK (tenant_id = app_current_tenant_id());
 CREATE POLICY assignment_submission_isolation ON assignment_submission
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id()) WITH CHECK (tenant_id = app_current_tenant_id());
 CREATE POLICY assignment_file_isolation ON assignment_file
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id()) WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE ON assignment_definition TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON assignment_submission TO ai_school_app;
-GRANT SELECT, INSERT, DELETE ON assignment_file TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON assignment_definition TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON assignment_submission TO campus_os_app;
+GRANT SELECT, INSERT, DELETE ON assignment_file TO campus_os_app;
 
 COMMENT ON TABLE assignment_submission IS
   'A learner''s handed-in work for a course assignment, kept where their progress is; a network buyer appears by buyer_ref only (C6). S4-API-33.';

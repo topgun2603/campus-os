@@ -94,13 +94,13 @@ ALTER TABLE answer_sheet_scan ENABLE ROW LEVEL SECURITY;
 ALTER TABLE answer_sheet_scan FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY answer_sheet_scan_isolation ON answer_sheet_scan
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- Uploaded and read. Never edited: a better scan is a new row. No DELETE
 -- until the purge item decides who deletes and when.
-GRANT SELECT, INSERT ON answer_sheet_scan TO ai_school_app;
+GRANT SELECT, INSERT ON answer_sheet_scan TO campus_os_app;
 
 -- The review queue reads the open reads of one paper; the payload names the pupil.
 CREATE INDEX ai_proposal_open_ocr_by_paper

@@ -162,8 +162,8 @@ BEGIN
     EXECUTE format('CREATE TRIGGER %I BEFORE INSERT OR UPDATE OF tenant_id ON %I FOR EACH ROW EXECUTE FUNCTION app_row_in_tenant_kind(''open'')', t || '_in_open_tenant', t);
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
-    EXECUTE format('CREATE POLICY %I ON %I FOR ALL TO ai_school_app USING (tenant_id = app_current_tenant_id()) WITH CHECK (tenant_id = app_current_tenant_id())', t || '_isolation', t);
-    EXECUTE format('GRANT SELECT, INSERT, UPDATE ON %I TO ai_school_app', t);
+    EXECUTE format('CREATE POLICY %I ON %I FOR ALL TO campus_os_app USING (tenant_id = app_current_tenant_id()) WITH CHECK (tenant_id = app_current_tenant_id())', t || '_isolation', t);
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE ON %I TO campus_os_app', t);
   END LOOP;
 END $$;
 

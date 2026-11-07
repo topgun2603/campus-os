@@ -58,10 +58,10 @@ CREATE TRIGGER print_file_in_buyer_tenant
 
 ALTER TABLE print_file ENABLE ROW LEVEL SECURITY;
 ALTER TABLE print_file FORCE ROW LEVEL SECURITY;
-CREATE POLICY print_file_isolation ON print_file FOR ALL TO ai_school_app
+CREATE POLICY print_file_isolation ON print_file FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON print_file TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON print_file TO campus_os_app;
 
 -- ------------------------------------------------------------ store_order_line
 

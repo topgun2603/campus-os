@@ -904,7 +904,7 @@ async function extraRoles(world: World, pool: Pool): Promise<void> {
   let platformId: string;
   try {
     await platform.query('BEGIN');
-    await platform.query("INSERT INTO tenant (slug, name, kind) VALUES ($1, $2, 'platform') ON CONFLICT DO NOTHING", [platformSlug, process.env['PLATFORM_NAME'] ?? 'AI School']);
+    await platform.query("INSERT INTO tenant (slug, name, kind) VALUES ($1, $2, 'platform') ON CONFLICT DO NOTHING", [platformSlug, process.env['PLATFORM_NAME'] ?? 'Campus OS']);
     platformId = (await platform.query<{ id: string }>("SELECT id FROM tenant WHERE kind = 'platform'")).rows[0]!.id;
     await platform.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform') ON CONFLICT (tenant_id, code) DO NOTHING", [platformId]);
     await applyPlatformPreset(platform, platformId, readPlatformPreset());

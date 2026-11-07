@@ -6,7 +6,7 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "bin": { "ai-school-migrate": "./dist/cli.js" },
+  "bin": { "campus-os-migrate": "./dist/cli.js" },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

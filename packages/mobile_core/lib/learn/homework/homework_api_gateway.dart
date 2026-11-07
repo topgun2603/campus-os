@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 
@@ -14,7 +14,7 @@ import 'homework_models.dart';
 class ApiHomeworkGateway implements HomeworkGateway {
   ApiHomeworkGateway(this.client);
 
-  final api.AiSchoolApi client;
+  final api.CampusOsApi client;
 
   api.HomeworkApi get _api => client.getHomeworkApi();
 

@@ -78,10 +78,10 @@ CREATE TRIGGER market_review_in_open_tenant
 ALTER TABLE market_review ENABLE ROW LEVEL SECURITY;
 ALTER TABLE market_review FORCE  ROW LEVEL SECURITY;
 CREATE POLICY market_review_isolation ON market_review
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON market_review TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON market_review TO campus_os_app;
 
 COMMENT ON TABLE market_review IS
   'A buyer''s rating of a course they hold, in the open tenant, with the creator''s one public reply.';

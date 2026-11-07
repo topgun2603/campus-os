@@ -18,17 +18,17 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_gate_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_gate_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
-const STORE = 'https://play.google.com/store/apps/details?id=in.aischool.parent&hl=en_IN';
+const STORE = 'https://play.google.com/store/apps/details?id=in.campusos.parent&hl=en_IN';
 
 let owner;
 let app;
@@ -56,7 +56,7 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  token.operator = await signIn('platform', 'ops@aischool.example');
+  token.operator = await signIn('platform', 'ops@campusos.example');
   token.principal = await signIn('greenwood', 'head@greenwood.example');
   token.otherPrincipal = await signIn('riverdale', 'head@riverdale.example');
 });
@@ -140,7 +140,7 @@ async function build() {
     );
   };
 
-  await person(id.platform, 'ops@aischool.example', 'platform_operator');
+  await person(id.platform, 'ops@campusos.example', 'platform_operator');
   await person(id.greenwood, 'head@greenwood.example', 'principal', [['roles_audit', 'W']]);
   await person(id.riverdale, 'head@riverdale.example', 'principal', [['roles_audit', 'W']]);
 }
@@ -299,7 +299,7 @@ test('a school lists its own floors, beside what its phones are held to', async 
   const student = body.items.find((i) => i.flavor === 'student');
   assert.equal(student.effectiveMinimumBuild, null);
   // Nobody set one, so the Play listing for the application id.
-  assert.equal(student.storeUrl, 'https://play.google.com/store/apps/details?id=in.aischool.student');
+  assert.equal(student.storeUrl, 'https://play.google.com/store/apps/details?id=in.campusos.student');
 });
 
 test('one school’s floor rows are invisible to another', async () => {
@@ -338,7 +338,7 @@ test('the learning app has a floor of its own, and its own Play listing', async 
   const old = await call('GET', 'auth/me', { bearer: token.principal, headers: phone(6, 'learn') });
   assert.equal(old.status, 426, JSON.stringify(old.body));
   assert.equal(old.body.flavor, 'learn');
-  assert.equal(old.body.storeUrl, 'https://play.google.com/store/apps/details?id=in.aischool.learn');
+  assert.equal(old.body.storeUrl, 'https://play.google.com/store/apps/details?id=in.campusos.learn');
 
   const current = await call('GET', 'auth/me', { bearer: token.principal, headers: phone(7, 'learn') });
   assert.equal(current.status, 200);

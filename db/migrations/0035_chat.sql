@@ -869,17 +869,17 @@ ALTER TABLE chat_message        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_message        FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY chat_channel_isolation ON chat_channel
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY chat_channel_member_isolation ON chat_channel_member
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY chat_message_isolation ON chat_message
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -900,4 +900,4 @@ CREATE POLICY chat_message_isolation ON chat_message
  * migration is a worse guard than a trigger somebody has to explain away.
  */
 GRANT SELECT, INSERT, UPDATE ON chat_channel, chat_channel_member, chat_message
-  TO ai_school_app;
+  TO campus_os_app;

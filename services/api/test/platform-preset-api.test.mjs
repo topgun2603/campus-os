@@ -30,7 +30,7 @@ const MIGRATIONS = join(REPO, 'db', 'migrations');
 const PRESET = join(REPO, 'authz', 'platform-preset.json');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
 const suffix = randomUUID().replaceAll('-', '');
 const freshName = `ais_pg_fresh_${suffix}`.slice(0, 60);
@@ -90,7 +90,7 @@ test.before(async () => {
   old = new pg.Client({ connectionString: urlFor(oldName) });
   await old.connect();
   id.oldPlatform = (
-    await old.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await old.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
   await old.query("INSERT INTO role (tenant_id, key, name) VALUES ($1, 'platform_operator', 'Operator')", [id.oldPlatform]);
   id.oldSchool = (await old.query("INSERT INTO tenant (slug, name) VALUES ('old-school', 'Old School') RETURNING id")).rows[0].id;
@@ -118,7 +118,7 @@ test.before(async () => {
   fresh = new pg.Client({ connectionString: urlFor(freshName) });
   await fresh.connect();
 
-  process.env.DATABASE_URL = urlFor(freshName, 'ai_school_app', 'ai_school_dev');
+  process.env.DATABASE_URL = urlFor(freshName, 'campus_os_app', 'campus_os_dev');
   process.env.NODE_ENV = 'test';
   process.env.TRUST_PROXY_HOPS = '1';
   ({ applyPlatformPreset, readPlatformPreset } = await import('../dist/authz/platform-preset.js'));
@@ -132,7 +132,7 @@ test.before(async () => {
 
   // The bootstrap, as the script does it: the tenant, then the preset.
   id.platform = (
-    await fresh.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await fresh.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
   await fresh.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform')", [id.platform]);
   id.first = await inTx(fresh, (c) => applyPlatformPreset(c, id.platform, preset));
@@ -515,7 +515,7 @@ test('migration 0121 is idempotent', async () => {
 });
 
 test('a school-scoped session reads zero rows of the platform tenant, and the platform none of the school', async () => {
-  const appClient = new pg.Client({ connectionString: urlFor(freshName, 'ai_school_app', 'ai_school_dev') });
+  const appClient = new pg.Client({ connectionString: urlFor(freshName, 'campus_os_app', 'campus_os_dev') });
   await appClient.connect();
   try {
     for (const [mine, theirs] of [

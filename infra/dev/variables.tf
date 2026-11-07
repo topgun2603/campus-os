@@ -1,7 +1,7 @@
 variable "project" {
   description = "Prefixes every name, so the console is readable when a second project shares the account."
   type        = string
-  default     = "ai-school"
+  default     = "campus-os"
 }
 
 variable "environment" {
@@ -104,7 +104,7 @@ variable "db_allocated_gb" {
 variable "github_repository" {
   description = "owner/repo allowed to assume the ECR push role, matched exactly against the OIDC sub claim."
   type        = string
-  default     = "SRI-REAL-TIME/ai-school-saas"
+  default     = "topgun2603/campus-os"
 
   validation {
     condition     = can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repository))

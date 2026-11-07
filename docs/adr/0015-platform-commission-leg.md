@@ -255,7 +255,7 @@ Built. The platform tenant holds `platform_commission_invoice` (a header over
 one line per sale), `platform_commission_credit_note` and
 `platform_invoice_terms` (the SAC, a row; 998599 until the CA says otherwise),
 migration 0116. A capture writes the invoice once the seller's transaction has
-committed, and a refund - by the seller, the buyer, AI School or the aggregator
+committed, and a refund - by the seller, the buyer, Campus OS or the aggregator
 - writes the credit note, reusing the seller's credit-note series helper and
 `creditNoteDue` (S2-PAY-17). Both GSTINs, place of supply the seller's state,
 CGST+SGST or IGST by place, numbered `PC/…` and `PCN/…` on the platform's

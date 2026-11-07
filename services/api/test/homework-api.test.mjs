@@ -28,14 +28,14 @@ const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const MATRIX = join(HERE, '..', '..', '..', 'authz', 'default-matrix.json');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_homework_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_homework_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const YEAR = '2026-27';
@@ -59,7 +59,7 @@ test.before(async () => {
   owner = new pg.Client({ connectionString: ownerUrl.toString() });
   await owner.connect();
 
-  storageDir = await mkdtemp(join(tmpdir(), 'ai-school-homework-'));
+  storageDir = await mkdtemp(join(tmpdir(), 'campus-os-homework-'));
   process.env.DATABASE_URL = appUrl.toString();
   process.env.NODE_ENV = 'test';
   process.env.AUTHZ_MATRIX = MATRIX;

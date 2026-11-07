@@ -200,24 +200,24 @@ ALTER TABLE student_guardian ENABLE ROW LEVEL SECURITY;
 ALTER TABLE student_guardian FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY class_isolation ON class
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY section_isolation ON section
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY student_isolation ON student
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY student_guardian_isolation ON student_guardian
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON class, section, student, student_guardian
-  TO ai_school_app;
+  TO campus_os_app;

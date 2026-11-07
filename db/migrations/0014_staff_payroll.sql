@@ -521,43 +521,43 @@ ALTER TABLE leave_request     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE leave_request     FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY staff_isolation ON staff
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY salary_component_isolation ON salary_component
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY payroll_run_isolation ON payroll_run
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY payslip_isolation ON payslip
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY payslip_line_isolation ON payslip_line
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY leave_type_isolation ON leave_type
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY leave_request_isolation ON leave_request
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON staff, salary_component, leave_type, leave_request
-  TO ai_school_app;
+  TO campus_os_app;
 
 /*
  * No DELETE on a run or on anything under it.
@@ -568,5 +568,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE
  * reason: deleting it leaves a reconciliation that does not balance and
  * nothing to say why.
  */
-GRANT SELECT, INSERT, UPDATE ON payroll_run, payslip, payslip_line TO ai_school_app;
-GRANT EXECUTE ON FUNCTION payslip_recompute(uuid) TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON payroll_run, payslip, payslip_line TO campus_os_app;
+GRANT EXECUTE ON FUNCTION payslip_recompute(uuid) TO campus_os_app;

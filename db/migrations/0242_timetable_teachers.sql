@@ -68,10 +68,10 @@ CREATE TABLE teacher_load (
 ALTER TABLE teacher_subject ENABLE ROW LEVEL SECURITY;
 ALTER TABLE teacher_subject FORCE  ROW LEVEL SECURITY;
 CREATE POLICY teacher_subject_isolation ON teacher_subject
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, DELETE ON teacher_subject TO ai_school_app;
+GRANT SELECT, INSERT, DELETE ON teacher_subject TO campus_os_app;
 CREATE POLICY teacher_subject_owner_reads ON teacher_subject
   FOR SELECT TO CURRENT_USER
   USING (true);
@@ -79,10 +79,10 @@ CREATE POLICY teacher_subject_owner_reads ON teacher_subject
 ALTER TABLE teacher_load ENABLE ROW LEVEL SECURITY;
 ALTER TABLE teacher_load FORCE  ROW LEVEL SECURITY;
 CREATE POLICY teacher_load_isolation ON teacher_load
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE, DELETE ON teacher_load TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON teacher_load TO campus_os_app;
 CREATE POLICY teacher_load_owner_reads ON teacher_load
   FOR SELECT TO CURRENT_USER
   USING (true);

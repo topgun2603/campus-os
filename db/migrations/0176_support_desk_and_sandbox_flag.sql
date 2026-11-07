@@ -144,19 +144,19 @@ CREATE INDEX support_message_thread_idx ON support_message (tenant_id, ticket_id
 ALTER TABLE support_ticket ENABLE ROW LEVEL SECURITY;
 ALTER TABLE support_ticket FORCE  ROW LEVEL SECURITY;
 CREATE POLICY support_ticket_isolation ON support_ticket
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- A ticket is closed, never deleted.
-GRANT SELECT, INSERT, UPDATE ON support_ticket TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON support_ticket TO campus_os_app;
 
 ALTER TABLE support_message ENABLE ROW LEVEL SECURITY;
 ALTER TABLE support_message FORCE  ROW LEVEL SECURITY;
 CREATE POLICY support_message_isolation ON support_message
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT ON support_message TO ai_school_app;
+GRANT SELECT, INSERT ON support_message TO campus_os_app;
 
 COMMENT ON TABLE support_ticket IS
   'A school''s request for help, in the school''s own tenant. The platform''s queue reads it through app_platform_support_queue. S4-API-22.';
@@ -205,4 +205,4 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_platform_support_queue(int) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_platform_support_queue(int) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_platform_support_queue(int) TO campus_os_app;

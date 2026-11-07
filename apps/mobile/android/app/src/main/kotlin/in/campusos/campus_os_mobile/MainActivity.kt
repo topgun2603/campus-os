@@ -1,4 +1,4 @@
-package `in`.aischool.learn
+package `in`.campusos.campus_os_mobile
 
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -26,7 +26,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "in.aischool/pdf")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "in.campusos/pdf")
             .setMethodCallHandler { call, result ->
                 val path = call.argument<String>("path")
                 if (path == null) {

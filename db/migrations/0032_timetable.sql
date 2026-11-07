@@ -612,23 +612,23 @@ ALTER TABLE substitution    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE substitution    FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY period_isolation ON period
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY timetable_entry_isolation ON timetable_entry
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY substitution_isolation ON substitution
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- The bell schedule and the grid are editable: a school moves its lunch bell
 -- and re-solves its timetable, and both are ordinary administration.
-GRANT SELECT, INSERT, UPDATE, DELETE ON period, timetable_entry TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON period, timetable_entry TO campus_os_app;
 
 /*
  * No DELETE on substitution.
@@ -638,4 +638,4 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON period, timetable_entry TO ai_school_app
  * appears to have been taught by the teacher who was absent, with nothing to
  * tell that from a day nobody arranged anything.
  */
-GRANT SELECT, INSERT, UPDATE ON substitution TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON substitution TO campus_os_app;

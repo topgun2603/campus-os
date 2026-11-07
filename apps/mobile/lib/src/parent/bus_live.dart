@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_mobile_core/api.dart';
-import 'package:ai_school_mobile_core/sync/sync_failure.dart';
+import 'package:campus_os_mobile_core/api.dart';
+import 'package:campus_os_mobile_core/sync/sync_failure.dart';
 
 /// A child's bus, for the parent app (S4-MOB-17, on S4-TRA-02): the route and
 /// stop the child rides, today's boardings, and where the bus is now.
@@ -380,7 +380,7 @@ abstract interface class BusGateway {
 class ApiBusGateway implements BusGateway {
   ApiBusGateway(this.client);
 
-  final api.AiSchoolApi client;
+  final api.CampusOsApi client;
 
   @override
   Future<ChildBus> child(String studentId) async {

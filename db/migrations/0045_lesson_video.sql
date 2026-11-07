@@ -205,7 +205,7 @@ COMMENT ON FUNCTION app_resolve_video(text, text, text) IS
   'Maps a video provider''s upload or asset id to a content_video row and its tenant, for webhooks that arrive with no session. Returns nothing else, by design.';
 
 REVOKE ALL ON FUNCTION app_resolve_video(text, text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_resolve_video(text, text, text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_resolve_video(text, text, text) TO campus_os_app;
 
 -- ------------------------------------------------------------- isolation
 
@@ -215,17 +215,17 @@ ALTER TABLE video_webhook_event ENABLE ROW LEVEL SECURITY;
 ALTER TABLE video_webhook_event FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY content_video_isolation ON content_video
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY video_webhook_event_isolation ON video_webhook_event
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- DELETE on content_video: replacing a Mux lesson with a file in our own store
 -- removes the video row, so that a lesson has one source of media and not two.
-GRANT SELECT, INSERT, UPDATE, DELETE ON content_video TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON content_video TO campus_os_app;
 -- No UPDATE or DELETE on the ledger, for the reason above its table.
-GRANT SELECT, INSERT ON video_webhook_event TO ai_school_app;
+GRANT SELECT, INSERT ON video_webhook_event TO campus_os_app;

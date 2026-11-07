@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:ai_school_api/ai_school_api.dart';
+import 'package:campus_os_api/campus_os_api.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,7 +23,7 @@ import 'session_lock.dart';
 /// build too old for the contract cannot get out of.
 final authGatewayProvider = Provider<AuthGateway>(
   (ref) => ApiAuthGateway(
-    AiSchoolApi(
+    CampusOsApi(
       basePathOverride: ref.watch(apiBaseUrlProvider),
       interceptors: [AppBuildInterceptor(ref)],
     ),

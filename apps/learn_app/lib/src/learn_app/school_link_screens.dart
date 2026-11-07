@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/learn/learn_failure.dart';
-import 'package:ai_school_mobile_core/learn/learn_widgets.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/learn/learn_failure.dart';
+import 'package:campus_os_mobile_core/learn/learn_widgets.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'consent_block.dart';
-import 'package:ai_school_mobile_core/learn_app/learn_kit.dart';
+import 'package:campus_os_mobile_core/learn_app/learn_kit.dart';
 import 'learn_page.dart';
-import 'package:ai_school_mobile_core/learn_app/learner_switch.dart';
-import 'package:ai_school_mobile_core/learn_app/open_gateway.dart';
-import 'package:ai_school_mobile_core/learn_app/open_models.dart';
+import 'package:campus_os_mobile_core/learn_app/learner_switch.dart';
+import 'package:campus_os_mobile_core/learn_app/open_gateway.dart';
+import 'package:campus_os_mobile_core/learn_app/open_models.dart';
 import 'open_providers.dart';
 
 /// The schools the family is linked to (S3-MOB-21), each a way for the

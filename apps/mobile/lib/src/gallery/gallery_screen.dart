@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/theme/theme.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/theme.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'gallery_samples.dart';
 import 'gallery_sections.dart';
 

@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
-import 'package:ai_school_mobile_core/learn/learn_failure.dart';
-import 'package:ai_school_mobile_core/learn/learn_parts.dart';
-import 'package:ai_school_mobile_core/learn/doubts/doubts_gateway.dart';
-import 'package:ai_school_mobile_core/learn/doubts/doubts_models.dart';
-import 'package:ai_school_mobile_core/learn/doubts/doubts_providers.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
+import 'package:campus_os_mobile_core/learn/learn_failure.dart';
+import 'package:campus_os_mobile_core/learn/learn_parts.dart';
+import 'package:campus_os_mobile_core/learn/doubts/doubts_gateway.dart';
+import 'package:campus_os_mobile_core/learn/doubts/doubts_models.dart';
+import 'package:campus_os_mobile_core/learn/doubts/doubts_providers.dart';
 import 'doubts_view.dart';
-import 'package:ai_school_mobile_core/learn/doubts/thread_widgets.dart';
+import 'package:campus_os_mobile_core/learn/doubts/thread_widgets.dart';
 
 /// Study groups inside a tab: the groups this person is in, each moderated
 /// by a named member of staff. A pupil can ask the school for a new one; a

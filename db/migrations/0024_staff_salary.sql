@@ -132,7 +132,7 @@ ALTER TABLE staff_salary ENABLE ROW LEVEL SECURITY;
 ALTER TABLE staff_salary FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY staff_salary_isolation ON staff_salary
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -144,4 +144,4 @@ CREATE POLICY staff_salary_isolation ON staff_salary
  * business being preserved. What must not be deleted is the payslip it
  * produced, and that is a different table with no DELETE grant at all.
  */
-GRANT SELECT, INSERT, UPDATE, DELETE ON staff_salary TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON staff_salary TO campus_os_app;

@@ -73,7 +73,7 @@ export class ExportController {
 
     const at = new Date().toISOString().slice(0, 10);
     response.setHeader('content-type', 'application/x-ndjson; charset=utf-8');
-    response.setHeader('content-disposition', `attachment; filename="ai-school-export-${at}.ndjson"`);
+    response.setHeader('content-disposition', `attachment; filename="campus-os-export-${at}.ndjson"`);
     // No content-length: the size is not known until the last row is written,
     // and guessing it would truncate the file at whatever we guessed.
     response.setHeader('cache-control', 'no-store');

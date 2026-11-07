@@ -41,11 +41,11 @@ CREATE TRIGGER market_category_in_open_tenant
 ALTER TABLE market_category ENABLE ROW LEVEL SECURITY;
 ALTER TABLE market_category FORCE  ROW LEVEL SECURITY;
 CREATE POLICY market_category_isolation ON market_category
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- Categories are curated by us; the app reads them and never deletes.
-GRANT SELECT, INSERT, UPDATE ON market_category TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON market_category TO campus_os_app;
 
 COMMENT ON TABLE market_category IS
   'The marketplace''s category taxonomy, in the open tenant. A flat list curated by the platform.';

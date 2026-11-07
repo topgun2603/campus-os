@@ -31,7 +31,7 @@ interface ProfileRow {
  *
  * 1. In the platform tenant, migration 0213's door inserts the school's
  *    tenant row and nothing else, and the platform's trail says who opened it.
- * 2. In the new school's own tenant, as ai_school_app under its policies: the
+ * 2. In the new school's own tenant, as campus_os_app under its policies: the
  *    campus, the roles and the permission matrix every school starts from, the
  *    lookup lists, the principal's account, and the school's own audit event.
  *

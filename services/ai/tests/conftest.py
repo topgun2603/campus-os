@@ -36,7 +36,7 @@ ANYIO_OPTIONS: dict[str, Any] = (
 
 def make_settings(**overrides: Any) -> Settings:
     values: dict[str, Any] = {
-        "database_url": "postgresql://ai_school_ai@127.0.0.1/none",
+        "database_url": "postgresql://campus_os_ai@127.0.0.1/none",
         "service_token": TOKEN,
         "model_provider": "fake",
         "environment": "test",

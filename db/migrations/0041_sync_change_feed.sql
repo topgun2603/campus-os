@@ -48,7 +48,7 @@
 -- ------------------------------------------------------------------ the clock
 
 CREATE SEQUENCE sync_change_seq AS bigint;
-GRANT USAGE ON SEQUENCE sync_change_seq TO ai_school_app;
+GRANT USAGE ON SEQUENCE sync_change_seq TO campus_os_app;
 
 CREATE FUNCTION sync_stamp() RETURNS trigger
   LANGUAGE plpgsql
@@ -153,14 +153,14 @@ ALTER TABLE sync_tombstone ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sync_tombstone FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY sync_tombstone_isolation ON sync_tombstone
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- Written by the triggers below, in the transaction of the write that caused
 -- it, as the role that made that write. Never updated, never deleted by a
 -- request: pruning is an operation (S3-MOB-13).
-GRANT SELECT, INSERT ON sync_tombstone TO ai_school_app;
+GRANT SELECT, INSERT ON sync_tombstone TO campus_os_app;
 
 CREATE FUNCTION sync_student_left() RETURNS trigger
   LANGUAGE plpgsql

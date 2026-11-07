@@ -268,11 +268,11 @@ ALTER TABLE invoice_series ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invoice_series FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY invoice_series_isolation ON invoice_series
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: a series is the register of a financial year, and deleting one
 -- is deleting the numbering of every invoice that points at it.
-GRANT SELECT, INSERT, UPDATE ON invoice_series TO ai_school_app;
-GRANT EXECUTE ON FUNCTION invoice_next_number(uuid) TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON invoice_series TO campus_os_app;
+GRANT EXECUTE ON FUNCTION invoice_next_number(uuid) TO campus_os_app;

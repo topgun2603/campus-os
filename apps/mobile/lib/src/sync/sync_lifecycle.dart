@@ -4,9 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/chat_controller.dart';
-import 'package:ai_school_mobile_core/sync/background_sync.dart';
-import 'package:ai_school_mobile_core/sync/outbox_providers.dart';
-import 'package:ai_school_mobile_core/sync/sync_providers.dart';
+import 'package:campus_os_mobile_core/sync/background_sync.dart';
+import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
+import 'package:campus_os_mobile_core/sync/sync_providers.dart';
 
 /// Keeps the sync running while the app is open, and tells it when the app
 /// comes and goes. Sits once above every screen (AisApp's builder).

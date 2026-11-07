@@ -16,10 +16,10 @@ import { migrate } from '@campus-os/migrate';
  *
  * Three connections, the three parties:
  *   owner - fixtures, and the "even the owner" checks
- *   app   - ai_school_app, the API, where a person decides
- *   ai    - ai_school_ai, the AI service, which may only propose
+ *   app   - campus_os_app, the API, where a person decides
+ *   ai    - campus_os_ai, the AI service, which may only propose
  *
- * The AI connection is the owner's session after SET ROLE ai_school_ai. A
+ * The AI connection is the owner's session after SET ROLE campus_os_ai. A
  * role is cluster-wide, and on a laptop whose data directory predates 0055 it
  * exists without a password (0055 creates it NOLOGIN; bootstrap gives it a
  * login). SET ROLE checks privileges and row level security exactly as a
@@ -31,9 +31,9 @@ const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migratio
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const AI_ROLE = 'ai_school_ai';
+const AI_ROLE = 'campus_os_ai';
 
 /**
  * What the AI role may do, table by table. The whole of it.
@@ -54,7 +54,7 @@ const AI_MAY = {
   ai_addon_switch: ['SELECT'],
 };
 
-const dbName = `ai_school_aiprop_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_aiprop_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
 let owner;
 let app;
@@ -77,8 +77,8 @@ test.before(async () => {
   await owner.connect();
 
   const appUrl = new URL(ownerUrl.toString());
-  appUrl.username = 'ai_school_app';
-  appUrl.password = 'ai_school_dev';
+  appUrl.username = 'campus_os_app';
+  appUrl.password = 'campus_os_dev';
   app = new pg.Client({ connectionString: appUrl.toString() });
   await app.connect();
 
@@ -194,7 +194,7 @@ async function violates(promise, constraintOrCode) {
 
 // ------------------------------------------------------------------ the role
 
-test('the AI connection really is ai_school_ai, and it is nobody special', async () => {
+test('the AI connection really is campus_os_ai, and it is nobody special', async () => {
   // If SET ROLE had not taken, every refusal below would be a superuser
   // bypassing them - and they would all fail rather than pass, but the first
   // assertion here says why at once.

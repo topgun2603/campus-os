@@ -150,7 +150,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', relation);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', relation);
     EXECUTE format(
-      'CREATE POLICY %I ON %I FOR ALL TO ai_school_app
+      'CREATE POLICY %I ON %I FOR ALL TO campus_os_app
          USING (tenant_id = app_current_tenant_id())
          WITH CHECK (tenant_id = app_current_tenant_id())',
       relation || '_isolation', relation);
@@ -158,12 +158,12 @@ BEGIN
 END;
 $$;
 
-GRANT SELECT, INSERT ON seller_pricing, seller_concession TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON vendor_month_sales, seller_charge TO ai_school_app;
+GRANT SELECT, INSERT ON seller_pricing, seller_concession TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON vendor_month_sales, seller_charge TO campus_os_app;
 
 -- Which charge settled what a shop owed on a cash order.
 ALTER TABLE vendor_payable ADD COLUMN charge_id uuid REFERENCES seller_charge (id) ON DELETE RESTRICT;
-GRANT UPDATE (charge_id) ON vendor_payable TO ai_school_app;
+GRANT UPDATE (charge_id) ON vendor_payable TO campus_os_app;
 CREATE INDEX vendor_payable_open_idx ON vendor_payable (vendor_id) WHERE charge_id IS NULL;
 
 -- A new seller starts at the owner's 5%. A seller already here keeps the rate it was approved at.

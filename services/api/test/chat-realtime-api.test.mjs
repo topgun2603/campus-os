@@ -29,15 +29,15 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 const REDIS = process.env.CHAT_TEST_REDIS_URL ?? 'redis://127.0.0.1:6379/9';
 
-const dbName = `ai_school_rt_api_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_rt_api_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const SLUG = 'realtime-school';
@@ -79,7 +79,7 @@ test.before(async () => {
   process.env.CHAT_SOCKET_REDIS_KEY = `chat-test-${randomUUID()}`;
   process.env.CHAT_RELEASE_SWEEP_MS = '200';
   // Files (S3-API-26) on this machine, in a directory of this run's own.
-  storageDir = await mkdtemp(join(tmpdir(), 'ai-school-chat-rt-'));
+  storageDir = await mkdtemp(join(tmpdir(), 'campus-os-chat-rt-'));
   process.env.STORAGE_DIR = storageDir;
   delete process.env.UPLOADS_BUCKET;
 
@@ -398,8 +398,8 @@ test('the connection names the live seats it will hear, and closes when its toke
     roles: ['student'],
   })
     .setProtectedHeader({ alg: 'EdDSA' })
-    .setIssuer('ai-school')
-    .setAudience('ai-school-api')
+    .setIssuer('campus-os')
+    .setAudience('campus-os-api')
     .setSubject(school.people.pupil)
     .setIssuedAt()
     .setExpirationTime('2s')

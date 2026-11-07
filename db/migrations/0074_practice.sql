@@ -416,17 +416,17 @@ ALTER TABLE practice_attempt  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE practice_attempt  FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY practice_set_isolation ON practice_set
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY practice_set_item_isolation ON practice_set_item
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY practice_attempt_isolation ON practice_attempt
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -440,12 +440,12 @@ CREATE POLICY practice_attempt_isolation ON practice_attempt
  * Its questions: written once. An attempt: written once. No DELETE anywhere:
  * a child's practice record is not something the API takes back.
  *
- * Nothing for ai_school_ai. A model suggests by filing a proposal; it never
+ * Nothing for campus_os_ai. A model suggests by filing a proposal; it never
  * writes a set.
  */
-REVOKE ALL ON practice_set, practice_set_item, practice_attempt FROM ai_school_app;
-GRANT SELECT, INSERT ON practice_set TO ai_school_app;
+REVOKE ALL ON practice_set, practice_set_item, practice_attempt FROM campus_os_app;
+GRANT SELECT, INSERT ON practice_set TO campus_os_app;
 GRANT UPDATE (status, withdrawn_at, withdrawn_by, withdrawn_by_label, withdrawn_reason)
-  ON practice_set TO ai_school_app;
-GRANT SELECT, INSERT ON practice_set_item TO ai_school_app;
-GRANT SELECT, INSERT ON practice_attempt TO ai_school_app;
+  ON practice_set TO campus_os_app;
+GRANT SELECT, INSERT ON practice_set_item TO campus_os_app;
+GRANT SELECT, INSERT ON practice_attempt TO campus_os_app;

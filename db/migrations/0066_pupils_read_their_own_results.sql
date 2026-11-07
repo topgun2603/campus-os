@@ -48,7 +48,7 @@
 
 /*
  * FORCE ROW LEVEL SECURITY subjects the owner to policies that name only
- * ai_school_app, so on a managed database whose master user is not a
+ * campus_os_app, so on a managed database whose master user is not a
  * superuser the insert below would see no roles and write nothing. 0037's
  * pattern: FORCE off for this transaction, back on at the end; ALTER TABLE
  * holds its lock until commit. ENABLE is never touched.

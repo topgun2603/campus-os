@@ -25,14 +25,14 @@ const REPO = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(REPO, 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_vportalapi_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_vportalapi_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 let owner;
@@ -63,9 +63,9 @@ test.before(async () => {
   base = await app.getUrl();
 
   for (const [who, slug, email] of [
-    ['ops1', 'platform', 'ops1@aischool.example'],
-    ['ops2', 'platform', 'ops2@aischool.example'],
-    ['ops3', 'platform', 'ops3@aischool.example'],
+    ['ops1', 'platform', 'ops1@campusos.example'],
+    ['ops2', 'platform', 'ops2@campusos.example'],
+    ['ops3', 'platform', 'ops3@campusos.example'],
     ['vendorA', 'platform', 'sales@threadline.example'],
     ['vendorB', 'platform', 'sales@sarvodaya.example'],
     ['viewerA', 'platform', 'viewer@threadline.example'],
@@ -140,7 +140,7 @@ async function seed() {
     (await owner.query('SELECT id FROM role WHERE tenant_id = $1 AND key = $2', [tenantId, key])).rows[0].id;
 
   id.platform = (
-    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
   id.platformBranch = (
     await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform') RETURNING id", [id.platform])
@@ -151,7 +151,7 @@ async function seed() {
   const operator = await roleId(id.platform, 'platform_operator');
   const vendorRole = await roleId(id.platform, 'vendor');
   for (const [key, name] of [['ops1', 'Gowtham'], ['ops2', 'Lakshmi'], ['ops3', 'Arjun']]) {
-    id[key] = await person(id.platform, name, `${key}@aischool.example`);
+    id[key] = await person(id.platform, name, `${key}@campusos.example`);
     await grant(id.platform, id[key], operator);
   }
   id.vendorAUser = await person(id.platform, 'Threadline sales', 'sales@threadline.example');

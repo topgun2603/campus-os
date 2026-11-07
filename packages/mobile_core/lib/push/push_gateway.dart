@@ -1,4 +1,4 @@
-import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:built_collection/built_collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -144,7 +144,7 @@ const _kinds = {
 class ApiPushGateway implements PushGateway {
   ApiPushGateway(this.client);
 
-  final api.AiSchoolApi client;
+  final api.CampusOsApi client;
 
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {

@@ -1,4 +1,4 @@
-import 'package:ai_school_mobile_core/ui/attendance_calendar.dart';
+import 'package:campus_os_mobile_core/ui/attendance_calendar.dart';
 
 /// One attendance mark as the mirror holds it: a day, a state, and the
 /// period it is for (null for the day itself).

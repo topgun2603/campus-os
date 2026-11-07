@@ -190,6 +190,6 @@ CREATE TRIGGER chat_message_seat_still_held
  * whether a queued send will land, and the figure, so a sentence quotes it.
  * Both are pure; nothing here reads a table.
  */
-GRANT EXECUTE ON FUNCTION chat_seat_post_grace() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION chat_seat_post_grace() TO campus_os_app;
 GRANT EXECUTE ON FUNCTION chat_seat_may_post(tstzmultirange, timestamptz, timestamptz)
-  TO ai_school_app;
+  TO campus_os_app;

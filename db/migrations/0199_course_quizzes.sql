@@ -115,17 +115,17 @@ ALTER TABLE quiz_attempt    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE quiz_attempt    FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY quiz_definition_isolation ON quiz_definition
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY quiz_attempt_isolation ON quiz_attempt
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE ON quiz_definition TO ai_school_app;
-GRANT SELECT, INSERT ON quiz_attempt TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON quiz_definition TO campus_os_app;
+GRANT SELECT, INSERT ON quiz_attempt TO campus_os_app;
 
 COMMENT ON TABLE quiz_definition IS
   'A course quiz: its questions and answer key, which never leave the server before an attempt. S4-API-32.';

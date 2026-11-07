@@ -30,14 +30,14 @@ const REPO = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(REPO, 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_products_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_products_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const ALL_MODULES = JSON.parse(readFileSync(join(REPO, 'authz', 'default-matrix.json'), 'utf8')).modules;
@@ -73,8 +73,8 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  token.operator = await signIn('platform', 'ops@aischool.example');
-  token.reader = await signIn('platform', 'reader@aischool.example');
+  token.operator = await signIn('platform', 'ops@campusos.example');
+  token.reader = await signIn('platform', 'reader@campusos.example');
   token.greenwood = await signIn('greenwood', 'head@greenwood.example');
   token.riverdale = await signIn('riverdale', 'head@riverdale.example');
   token.greenwoodOffice = await signIn('greenwood', 'office@greenwood.example');
@@ -125,7 +125,7 @@ async function seed() {
   const tenant = async (slug, name, kind) =>
     (await owner.query('INSERT INTO tenant (slug, name, kind) VALUES ($1, $2, $3) RETURNING id', [slug, name, kind]))
       .rows[0].id;
-  id.platform = await tenant('platform', 'AI School', 'platform');
+  id.platform = await tenant('platform', 'Campus OS', 'platform');
   id.greenwood = await tenant('greenwood', 'Greenwood Public', 'school');
   id.riverdale = await tenant('riverdale', 'Riverdale High', 'school');
   id.hillside = await tenant('hillside', 'Hillside School', 'school');
@@ -164,8 +164,8 @@ async function seed() {
     return u.rows[0].id;
   };
 
-  await person(id.platform, 'Gowtham', 'ops@aischool.example', 'platform_operator', [['platform_tenants', 'A']]);
-  await person(id.platform, 'Reena', 'reader@aischool.example', 'plan_reader', [['platform_tenants', 'R']]);
+  await person(id.platform, 'Gowtham', 'ops@campusos.example', 'platform_operator', [['platform_tenants', 'A']]);
+  await person(id.platform, 'Reena', 'reader@campusos.example', 'plan_reader', [['platform_tenants', 'R']]);
 
   for (const [tenantId, email] of [
     [id.greenwood, 'head@greenwood.example'],

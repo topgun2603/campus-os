@@ -1,9 +1,9 @@
 # The AI gateway's image. Built from services/ai as the context:
 #
-#   docker build -t ai-school/ai services/ai
+#   docker build -t campus-os/ai services/ai
 #   docker run --rm -p 127.0.0.1:8000:8000 -e APP_ENV=development \
-#     -e AI_SERVICE_TOKEN=dev -e AI_DATABASE_URL=postgresql://ai_school_ai:...@host.docker.internal:5432/ai_school \
-#     ai-school/ai
+#     -e AI_SERVICE_TOKEN=dev -e AI_DATABASE_URL=postgresql://campus_os_ai:...@host.docker.internal:5432/campus_os \
+#     campus-os/ai
 #
 # Not wired into infra/ or the image job yet - that is its own item, with the
 # task definition, the AI_DATABASE_PASSWORD secret and bootstrap passing it.

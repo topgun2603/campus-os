@@ -580,49 +580,49 @@ ALTER TABLE donation_receipt         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE donation_receipt         FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY alumnus_isolation ON alumnus
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY alumni_give_back_isolation ON alumni_give_back
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY donation_registration_isolation ON donation_registration
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY donation_campaign_isolation ON donation_campaign
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY donation_isolation ON donation
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY donation_receipt_series_isolation ON donation_receipt_series
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY donation_receipt_isolation ON donation_receipt
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE anywhere: an alumnus opts out, a campaign closes, a donation is
 -- refunded, and a receipt is cancelled - each kept, with who and why.
-GRANT SELECT, INSERT, UPDATE ON alumnus                 TO ai_school_app;
-GRANT SELECT, INSERT         ON alumni_give_back        TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON donation_registration   TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON donation_campaign       TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON donation                TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON donation_receipt_series TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON donation_receipt        TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON alumnus                 TO campus_os_app;
+GRANT SELECT, INSERT         ON alumni_give_back        TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON donation_registration   TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON donation_campaign       TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON donation                TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON donation_receipt_series TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON donation_receipt        TO campus_os_app;
 
 COMMENT ON COLUMN donation.donor_pan IS
   'The donor''s PAN, whole. Shown whole only to a holder of the finance permission; everyone else, and every receipt, sees it masked.';

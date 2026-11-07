@@ -64,7 +64,7 @@ export function brandFile({ key, appId, brand, api, glyph = 'leaf' }) {
     throw new Error(`"${key}" cannot be a flavor: 2-31 lowercase letters and digits, starting with a letter, not ${[...RESERVED].join('/')}.`);
   }
   if (!APP_ID_RE.test(appId ?? '')) throw new Error(`"${appId}" is not an application id like com.customer.learn.`);
-  if (appId === 'in.aischool.learn' || appId.startsWith('in.aischool.')) {
+  if (appId === 'in.campusos.learn' || appId.startsWith('in.campusos.')) {
     throw new Error('A customer app needs an application id of its own, not one of ours.');
   }
   if (!brand || typeof brand.name !== 'string' || !brand.name.trim()) throw new Error('The brand record has no name.');

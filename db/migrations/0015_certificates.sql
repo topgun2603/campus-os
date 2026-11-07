@@ -311,22 +311,22 @@ ALTER TABLE certificate        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE certificate        FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY certificate_type_isolation ON certificate_type
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY certificate_series_isolation ON certificate_series
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY certificate_isolation ON certificate
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON certificate_type TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON certificate_series TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON certificate_type TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON certificate_series TO campus_os_app;
 
 /*
  * No DELETE on a certificate, ever.
@@ -336,5 +336,5 @@ GRANT SELECT, INSERT, UPDATE ON certificate_series TO ai_school_app;
  * leaves the paper somebody is holding matchable to a row. Deleting it is
  * how a series develops the hole this whole migration exists to prevent.
  */
-GRANT SELECT, INSERT, UPDATE ON certificate TO ai_school_app;
-GRANT EXECUTE ON FUNCTION certificate_next_number(uuid) TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON certificate TO campus_os_app;
+GRANT EXECUTE ON FUNCTION certificate_next_number(uuid) TO campus_os_app;

@@ -229,7 +229,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', relation);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', relation);
     EXECUTE format(
-      'CREATE POLICY %I ON %I FOR ALL TO ai_school_app
+      'CREATE POLICY %I ON %I FOR ALL TO campus_os_app
          USING (tenant_id = app_current_tenant_id())
          WITH CHECK (tenant_id = app_current_tenant_id())',
       relation || '_isolation', relation);
@@ -241,7 +241,7 @@ $$;
 -- away; the SKU itself is never deleted. No order names any of them yet - when
 -- one does (S4-MKT-06), its foreign key will keep an ordered variant.
 GRANT SELECT, INSERT, UPDATE, DELETE ON vendor_sku_image, vendor_sku_variant, vendor_sku_price_tier
-  TO ai_school_app;
+  TO campus_os_app;
 
 COMMENT ON TABLE vendor_sku_image IS
   'A photograph of a SKU: ordered, one cover, alt text; the bytes in the file store. Platform tenant. S4-MKT-05.';

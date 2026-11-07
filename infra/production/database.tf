@@ -80,14 +80,14 @@ resource "aws_secretsmanager_secret_version" "db" {
       local.db_ssl,
     )
 
-    # ai_school_app: owns nothing, subject to every policy. This is the
+    # campus_os_app: owns nothing, subject to every policy. This is the
     # API's. The migrate task's bootstrap sets the role's password from
     # app_password, so the two cannot disagree.
-    app_username = "ai_school_app"
+    app_username = "campus_os_app"
     app_password = random_password.app.result
     app_url = format(
       "postgresql://%s:%s@%s:%d/%s?%s",
-      "ai_school_app",
+      "campus_os_app",
       urlencode(random_password.app.result),
       aws_db_instance.main.address,
       aws_db_instance.main.port,
@@ -121,8 +121,8 @@ resource "aws_db_instance" "main" {
   engine_version = "16"
   instance_class = var.db_instance_class
 
-  db_name  = "ai_school"
-  username = "ai_school_root"
+  db_name  = "campus_os"
+  username = "campus_os_root"
   password = random_password.db.result
 
   /*

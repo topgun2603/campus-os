@@ -20,9 +20,9 @@ import { migrate } from '@campus-os/migrate';
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_gst_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_gst_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 let url;
 let db;
 

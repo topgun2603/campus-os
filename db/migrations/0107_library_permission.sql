@@ -23,7 +23,7 @@ UPDATE tenant
 
 /*
  * FORCE ROW LEVEL SECURITY subjects the owner to policies that name only
- * ai_school_app, so on a managed database the insert below would see no
+ * campus_os_app, so on a managed database the insert below would see no
  * roles. 0073's pattern: FORCE off for this transaction, back on at the end.
  */
 ALTER TABLE role            NO FORCE ROW LEVEL SECURITY;

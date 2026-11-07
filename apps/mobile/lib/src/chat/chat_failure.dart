@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 
-import 'package:ai_school_mobile_core/auth/auth_gateway.dart';
+import 'package:campus_os_mobile_core/auth/auth_gateway.dart';
 
 /// Why a chat call did not succeed, in the terms README section 10 gives:
 /// what the screen does about each.

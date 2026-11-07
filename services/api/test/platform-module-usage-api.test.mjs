@@ -15,13 +15,13 @@ import { migrate } from '@campus-os/migrate';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..', '..');
 const ADMIN =
-  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
-const dbName = `ai_school_usage_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
+const dbName = `campus_os_usage_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 const PASSWORD = 'a perfectly ordinary passphrase';
 
 let owner;
@@ -45,8 +45,8 @@ test.before(async () => {
   app = await createApp();
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
-  token.operator = await signIn('platform', 'ops@aischool.example');
-  token.sales = await signIn('platform', 'sales@aischool.example');
+  token.operator = await signIn('platform', 'ops@campusos.example');
+  token.sales = await signIn('platform', 'sales@campusos.example');
   token.school = await signIn('greenwood', 'head@greenwood.example');
 });
 
@@ -82,7 +82,7 @@ async function seed() {
   const auth = new AuthService(new DatabaseService(), new TokensService(), { send: () => Promise.resolve() });
   const tenant = async (slug, name, kind) =>
     (await owner.query('INSERT INTO tenant (slug, name, kind) VALUES ($1, $2, $3) RETURNING id', [slug, name, kind])).rows[0].id;
-  id.platform = await tenant('platform', 'AI School', 'platform');
+  id.platform = await tenant('platform', 'Campus OS', 'platform');
   id.greenwood = await tenant('greenwood', 'Greenwood Public', 'school');
   id.riverdale = await tenant('riverdale', 'Riverdale High', 'school');
   const branch = async (t) =>
@@ -112,8 +112,8 @@ async function seed() {
     ]);
     return u.rows[0].id;
   };
-  id.operator = await person(id.platform, 'ops@aischool.example', 'platform_operator', [['platform_tenants', 'A']]);
-  await person(id.platform, 'sales@aischool.example', 'sales', []);
+  id.operator = await person(id.platform, 'ops@campusos.example', 'platform_operator', [['platform_tenants', 'A']]);
+  await person(id.platform, 'sales@campusos.example', 'sales', []);
   id.head = await person(id.greenwood, 'head@greenwood.example', 'principal', [['platform_tenants', 'A'], ['student_records', 'A']]);
   id.teacher = await person(id.greenwood, 'teacher@greenwood.example', 'teacher', [['attendance', 'W']]);
   id.riverHead = await person(id.riverdale, 'head@riverdale.example', 'principal', [['student_records', 'A']]);

@@ -8,9 +8,9 @@ tokens and kit, the strings, the course store and lesson player - is
 
 | Flavor | Android application id | Launcher name |
 | --- | --- | --- |
-| `parent` | `in.aischool.parent` | Campus OS Parent |
-| `student` | `in.aischool.student` | Campus OS Student |
-| `teacher` | `in.aischool.teacher` | Campus OS Teacher |
+| `parent` | `in.campusos.parent` | Campus OS Parent |
+| `student` | `in.campusos.student` | Campus OS Student |
+| `teacher` | `in.campusos.teacher` | Campus OS Teacher |
 
 Each has its own launcher icon and splash, drawn as vectors from one shared
 mark - the design system's lime tile with the app's glyph (heart, mortarboard,

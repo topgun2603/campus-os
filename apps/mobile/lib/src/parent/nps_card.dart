@@ -2,12 +2,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:ai_school_api/ai_school_api.dart' as api;
-import 'package:ai_school_mobile_core/api.dart';
-import 'package:ai_school_mobile_core/auth/auth_interceptor.dart';
-import 'package:ai_school_mobile_core/l10n/app_localizations.dart';
-import 'package:ai_school_mobile_core/theme/ais_tokens.dart';
-import 'package:ai_school_mobile_core/ui/kit.dart';
+import 'package:campus_os_api/campus_os_api.dart' as api;
+import 'package:campus_os_mobile_core/api.dart';
+import 'package:campus_os_mobile_core/auth/auth_interceptor.dart';
+import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
+import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/ui/kit.dart';
 
 /// The quarter's "would you recommend us" question, on the parent's home
 /// (S4-PLT-41).
@@ -32,7 +32,7 @@ abstract interface class NpsGateway {
 /// Read and written by hand, as the chat endpoints are: two small bodies, and
 /// a phone on an older build keeps working when the server adds a field.
 class ApiNpsGateway implements NpsGateway {
-  ApiNpsGateway(api.AiSchoolApi client) : _dio = signedInDio(client.dio);
+  ApiNpsGateway(api.CampusOsApi client) : _dio = signedInDio(client.dio);
 
   final Dio _dio;
 

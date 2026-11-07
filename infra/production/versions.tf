@@ -77,7 +77,7 @@ provider "aws" {
 
     content {
       role_arn     = assume_role.value
-      session_name = "ai-school-production-terraform"
+      session_name = "campus-os-production-terraform"
     }
   }
 
@@ -88,7 +88,7 @@ provider "aws" {
       Project     = var.project
       Environment = var.environment
       ManagedBy   = "terraform"
-      Repository  = "github.com/SRI-REAL-TIME/ai-school-saas"
+      Repository  = "github.com/topgun2603/campus-os"
     }
   }
 }

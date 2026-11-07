@@ -6,7 +6,7 @@
  * environment from development's - a webhook signed for one must not verify
  * in the other - and are put in by hand:
  *
- *   aws secretsmanager put-secret-value --secret-id ai-school-production/mux \
+ *   aws secretsmanager put-secret-value --secret-id campus-os-production/mux \
  *     --secret-string file://mux.json     # never committed
  *
  * Until they are, the placeholder's empty strings make the video endpoints

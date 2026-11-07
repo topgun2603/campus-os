@@ -122,7 +122,7 @@ def check_role(row: dict[str, Any]) -> None:
     if row["rolsuper"] or row["rolbypassrls"]:
         raise UnsafeRole(
             f"Connected as {who}, which bypasses row level security. "
-            "AI_DATABASE_URL must name ai_school_ai."
+            "AI_DATABASE_URL must name campus_os_ai."
         )
     writable = set(row["writable"])
     if writable != EXPECTED_WRITABLE:
@@ -148,7 +148,7 @@ class PostgresProposalStore:
             min_size=1,
             max_size=max_size,
             open=False,
-            kwargs={"application_name": "ai-school-ai", "autocommit": False},
+            kwargs={"application_name": "campus-os-ai", "autocommit": False},
         )
 
     async def open(self) -> None:

@@ -45,10 +45,10 @@ CREATE TRIGGER platform_feature_flag_touch BEFORE UPDATE ON platform_feature_fla
 ALTER TABLE platform_feature_flag ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_feature_flag FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_feature_flag_isolation ON platform_feature_flag
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON platform_feature_flag TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON platform_feature_flag TO campus_os_app;
 CREATE POLICY platform_feature_flag_owner_reads ON platform_feature_flag
   FOR SELECT TO CURRENT_USER
   USING (true);
@@ -70,11 +70,11 @@ CREATE TRIGGER school_feature_flag_in_school
 ALTER TABLE school_feature_flag ENABLE ROW LEVEL SECURITY;
 ALTER TABLE school_feature_flag FORCE  ROW LEVEL SECURITY;
 CREATE POLICY school_feature_flag_isolation ON school_feature_flag
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- DELETE is how a school goes back to the default.
-GRANT SELECT, INSERT, UPDATE, DELETE ON school_feature_flag TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON school_feature_flag TO campus_os_app;
 
 CREATE FUNCTION app_my_feature_flags()
   RETURNS TABLE (key text, enabled boolean)
@@ -94,4 +94,4 @@ COMMENT ON FUNCTION app_my_feature_flags() IS
   'Every feature flag as it stands for the calling tenant: its own switch, else the platform default. S4-PLT-19.';
 
 REVOKE ALL ON FUNCTION app_my_feature_flags() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_my_feature_flags() TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_my_feature_flags() TO campus_os_app;

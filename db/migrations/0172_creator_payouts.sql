@@ -84,13 +84,13 @@ ALTER TABLE market_creator_payout ENABLE ROW LEVEL SECURITY;
 ALTER TABLE market_creator_payout FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY market_creator_payout_isolation ON market_creator_payout
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- A line that no longer exists (a pending line once everything settled) is
 -- removed by the pass that rewrites the creator's lines.
-GRANT SELECT, INSERT, UPDATE, DELETE ON market_creator_payout TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON market_creator_payout TO campus_os_app;
 
 COMMENT ON TABLE market_creator_payout IS
   'Each creator''s payout lines, copied as totals from their own tenant so the platform''s view reads no other tenant. S4-PAY-03.';

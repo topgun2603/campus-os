@@ -4,11 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'src/app.dart';
-import 'package:ai_school_mobile_core/auth/session_lock.dart';
-import 'package:ai_school_mobile_core/flavor.dart';
-import 'package:ai_school_mobile_core/push/firebase_push_client.dart';
-import 'package:ai_school_mobile_core/push/push_client.dart';
-import 'package:ai_school_mobile_core/sync/background_sync.dart';
+import 'package:campus_os_mobile_core/auth/session_lock.dart';
+import 'package:campus_os_mobile_core/flavor.dart';
+import 'package:campus_os_mobile_core/push/firebase_push_client.dart';
+import 'package:campus_os_mobile_core/push/push_client.dart';
+import 'package:campus_os_mobile_core/sync/background_sync.dart';
 
 /// One entry point for the three school apps. The Learn app is its own
 /// project, apps/learn_app (S4-MOB-07).
@@ -51,13 +51,13 @@ Future<void> main() async {
 Stream<LicenseEntry> _fontLicences() async* {
   const fonts = {
     'Plus Jakarta Sans':
-        'packages/ai_school_mobile_core/fonts/OFL-PlusJakartaSans.txt',
+        'packages/campus_os_mobile_core/fonts/OFL-PlusJakartaSans.txt',
     'Noto Sans Devanagari':
-        'packages/ai_school_mobile_core/fonts/OFL-NotoSansDevanagari.txt',
+        'packages/campus_os_mobile_core/fonts/OFL-NotoSansDevanagari.txt',
     'Noto Sans Tamil':
-        'packages/ai_school_mobile_core/fonts/OFL-NotoSansTamil.txt',
+        'packages/campus_os_mobile_core/fonts/OFL-NotoSansTamil.txt',
     'JetBrains Mono':
-        'packages/ai_school_mobile_core/fonts/OFL-JetBrainsMono.txt',
+        'packages/campus_os_mobile_core/fonts/OFL-JetBrainsMono.txt',
   };
   for (final MapEntry(key: family, value: path) in fonts.entries) {
     yield LicenseEntryWithLineBreaks([

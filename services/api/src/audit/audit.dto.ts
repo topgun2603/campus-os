@@ -85,7 +85,7 @@ export class AuditEntry {
   reason?: string | null;
 
   @ApiPropertyOptional({
-    example: 'Support: priya@ai-school.example',
+    example: 'Support: priya@campus-os.example',
     description: 'Present when a platform operator was acting as this user.',
   })
   impersonatedBy?: string | null;

@@ -38,10 +38,10 @@ CREATE TRIGGER platform_import_in_platform_tenant
 ALTER TABLE platform_import ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_import FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_import_isolation ON platform_import
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT ON platform_import TO ai_school_app;
+GRANT SELECT, INSERT ON platform_import TO campus_os_app;
 CREATE POLICY platform_import_owner_reads ON platform_import
   FOR SELECT TO CURRENT_USER
   USING (true);

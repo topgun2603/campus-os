@@ -267,7 +267,7 @@ CREATE TRIGGER grading_scale_immutable
  * scale for a range of classes beats the school-wide one. NULL when the school
  * has not set one.
  *
- * Invoker's rights, deliberately. The caller is ai_school_app under row level
+ * Invoker's rights, deliberately. The caller is campus_os_app under row level
  * security and needs only its own school's scales; the joins also hold each
  * row to the paper's tenant, so the owner calling it (a superuser, past RLS)
  * gets the same answer.
@@ -343,13 +343,13 @@ ALTER TABLE grading_scale ENABLE ROW LEVEL SECURITY;
 ALTER TABLE grading_scale FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY grading_scale_isolation ON grading_scale
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- No DELETE: a published result points at its revision, and a revision nobody
 -- used is retired like any other.
-GRANT SELECT, INSERT, UPDATE ON grading_scale TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON grading_scale TO campus_os_app;
 
 COMMENT ON TABLE grading_scale IS
   'One revision of a school-authored grading scale. Bands are [minPct, maxPct), the top band includes 100. Never edited in place.';

@@ -961,7 +961,7 @@ $$ LANGUAGE plpgsql
 /*
  * SECURITY DEFINER, so row level security cannot blind the guard.
  *
- * A trigger function runs as the caller, and the caller here is ai_school_app
+ * A trigger function runs as the caller, and the caller here is campus_os_app
  * under a policy on exam_paper_item. A guard that counts rows it is not
  * permitted to see counts zero and passes - which would make the whole thing
  * decorative in exactly the case it exists for. Running as the owner, it sees
@@ -1050,7 +1050,7 @@ ALTER TABLE exam_paper_item    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE exam_paper_item    FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY exam_isolation ON exam
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -1065,23 +1065,23 @@ CREATE POLICY exam_isolation ON exam
  * school ever sees another's.
  */
 CREATE POLICY question_bank_item_isolation ON question_bank_item
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY exam_paper_isolation ON exam_paper
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY exam_paper_item_isolation ON exam_paper_item
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON exam, question_bank_item, exam_paper, exam_paper_item
-  TO ai_school_app;
+  TO campus_os_app;
 
 -- ---------------------------------------------------------------- comments
 

@@ -19,14 +19,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
-const dbName = `ai_school_students_api_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_students_api_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 
@@ -58,7 +58,7 @@ test.before(async () => {
    * UPLOADS_BUCKET is cleared for the same reason in the other direction: this
    * file is about reach, not about S3, and must never write to a real bucket.
    */
-  storageDir = await mkdtemp(join(tmpdir(), 'ai-school-students-'));
+  storageDir = await mkdtemp(join(tmpdir(), 'campus-os-students-'));
   for (const name of ['DATABASE_URL', 'NODE_ENV', 'STORAGE_DIR', 'UPLOADS_BUCKET']) {
     saved[name] = process.env[name];
   }

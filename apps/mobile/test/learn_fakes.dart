@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:ai_school_mobile_core/learn/checkout.dart';
-import 'package:ai_school_mobile_core/learn/learn_failure.dart';
-import 'package:ai_school_mobile_core/learn/learn_gateway.dart';
-import 'package:ai_school_mobile_core/learn/learn_models.dart';
-import 'package:ai_school_mobile_core/learn/lesson_video.dart';
+import 'package:campus_os_mobile_core/learn/checkout.dart';
+import 'package:campus_os_mobile_core/learn/learn_failure.dart';
+import 'package:campus_os_mobile_core/learn/learn_gateway.dart';
+import 'package:campus_os_mobile_core/learn/learn_models.dart';
+import 'package:campus_os_mobile_core/learn/lesson_video.dart';
 import 'package:flutter/widgets.dart';
 
 // ------------------------------------------------------------------ fixtures

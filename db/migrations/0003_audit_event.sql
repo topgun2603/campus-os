@@ -84,7 +84,7 @@ END;
 $$;
 
 -- Belt and braces. The grants below already withhold UPDATE and DELETE from
--- ai_school_app; this covers every other role short of a superuser, including
+-- campus_os_app; this covers every other role short of a superuser, including
 -- whoever is holding a psql session open at 2am during an incident.
 CREATE TRIGGER audit_event_is_append_only
   BEFORE UPDATE OR DELETE ON audit_event
@@ -163,11 +163,11 @@ ALTER TABLE audit_event FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY audit_event_isolation ON audit_event
   FOR ALL
-  TO ai_school_app
+  TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- SELECT and INSERT only. No UPDATE, no DELETE: the application has no
 -- legitimate reason to change history, so it is not granted the ability to.
-GRANT SELECT, INSERT ON audit_event TO ai_school_app;
-GRANT EXECUTE ON FUNCTION audit_event_ensure_partition(date) TO ai_school_app;
+GRANT SELECT, INSERT ON audit_event TO campus_os_app;
+GRANT EXECUTE ON FUNCTION audit_event_ensure_partition(date) TO campus_os_app;

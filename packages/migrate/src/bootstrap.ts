@@ -32,7 +32,7 @@ import pg from 'pg';
  * password containing a quote cannot end the string it is in.
  */
 /** The role the API connects as. A parameter only so a test can use its own. */
-export const APP_ROLE = 'ai_school_app';
+export const APP_ROLE = 'campus_os_app';
 
 /**
  * The role the AI service connects as (S4-AI-01).
@@ -42,7 +42,7 @@ export const APP_ROLE = 'ai_school_app';
  * a database bootstrapped before it existed still migrates. What only this
  * function can do is give it a password, because a migration never holds one.
  */
-export const AI_ROLE = 'ai_school_ai';
+export const AI_ROLE = 'campus_os_ai';
 
 function roleStatement(role: string, setting: string): string {
   return `
@@ -124,7 +124,7 @@ export async function bootstrap(options: {
    * Which role. Defaults to the one the API uses.
    *
    * A parameter because a role is cluster-wide, and these tests run beside
-   * suites in other packages that are connected as ai_school_app at the same
+   * suites in other packages that are connected as campus_os_app at the same
    * time. A test that dropped and recreated the real role to prove this one
    * creates it would break those, intermittently, in a way that looks like a
    * flaky database rather than a test doing something rude.
@@ -167,7 +167,7 @@ export async function bootstrap(options: {
     ]);
     await client.query(roleStatement(role, 'bootstrap.app_password'));
 
-    for (const statement of databaseGrants(role, client.database ?? 'ai_school')) {
+    for (const statement of databaseGrants(role, client.database ?? 'campus_os')) {
       await client.query(statement);
     }
 
@@ -179,7 +179,7 @@ export async function bootstrap(options: {
       options.aiPassword,
     ]);
     await client.query(roleStatement(aiRole, 'bootstrap.ai_password'));
-    for (const statement of aiDatabaseGrants(aiRole, client.database ?? 'ai_school')) {
+    for (const statement of aiDatabaseGrants(aiRole, client.database ?? 'campus_os')) {
       await client.query(statement);
     }
 

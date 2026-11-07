@@ -271,12 +271,12 @@ ALTER TABLE mandate_debit ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mandate_debit FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY payment_mandate_isolation ON payment_mandate
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY mandate_debit_isolation ON mandate_debit
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -288,5 +288,5 @@ CREATE POLICY mandate_debit_isolation ON mandate_debit
  * question an AutoPay dispute asks, and a deleted authorisation is the
  * one answer that cannot be given.
  */
-GRANT SELECT, INSERT, UPDATE ON payment_mandate TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON mandate_debit TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON payment_mandate TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON mandate_debit TO campus_os_app;

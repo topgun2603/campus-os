@@ -234,7 +234,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', relation);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', relation);
     EXECUTE format(
-      'CREATE POLICY %I ON %I FOR ALL TO ai_school_app
+      'CREATE POLICY %I ON %I FOR ALL TO campus_os_app
          USING (tenant_id = app_current_tenant_id())
          WITH CHECK (tenant_id = app_current_tenant_id())',
       relation || '_isolation', relation);
@@ -242,8 +242,8 @@ BEGIN
 END;
 $$;
 
-GRANT SELECT, INSERT, UPDATE ON store_checkout TO ai_school_app;
-GRANT SELECT, INSERT ON vendor_buyer_school TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON store_checkout TO campus_os_app;
+GRANT SELECT, INSERT ON vendor_buyer_school TO campus_os_app;
 
 -- The webhook arrives with no token and no school: as for app_resolve_payment,
 -- an aggregator order id, opaque and unique across the platform, names its tenant.
@@ -265,7 +265,7 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION app_resolve_store_checkout(text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_resolve_store_checkout(text, text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_resolve_store_checkout(text, text) TO campus_os_app;
 
 COMMENT ON TABLE store_checkout IS
   'What a buyer placed and pays once: one aggregator order over one store_order per seller. School tenant. S4-MKT-06.';

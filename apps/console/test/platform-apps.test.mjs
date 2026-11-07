@@ -14,7 +14,7 @@ const { stringsFor } = await import('../dist-test/i18n/strings.js');
 const parent = (over = {}) => ({
   flavor: 'parent',
   minimumBuild: 50,
-  storeUrl: 'https://play.google.com/store/apps/details?id=in.aischool.parent',
+  storeUrl: 'https://play.google.com/store/apps/details?id=in.campusos.parent',
   devices: 130,
   active7d: 90,
   belowFloor: 10,

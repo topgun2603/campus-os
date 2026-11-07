@@ -25,11 +25,11 @@ CREATE TABLE transport_pre_trip_photo (
 ALTER TABLE transport_pre_trip_photo ENABLE ROW LEVEL SECURITY;
 ALTER TABLE transport_pre_trip_photo FORCE ROW LEVEL SECURITY;
 CREATE POLICY transport_pre_trip_photo_isolation ON transport_pre_trip_photo
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT ON transport_pre_trip_photo TO ai_school_app;
+GRANT SELECT, INSERT ON transport_pre_trip_photo TO campus_os_app;
 
 COMMENT ON TABLE transport_pre_trip_photo IS
   'The optional photo of the empty bus on one pre-trip check. S4-TRA-10.';

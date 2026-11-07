@@ -226,12 +226,12 @@ CREATE TRIGGER vendor_payable_in_platform_tenant
 
 ALTER TABLE vendor_payable ENABLE ROW LEVEL SECURITY;
 ALTER TABLE vendor_payable FORCE ROW LEVEL SECURITY;
-CREATE POLICY vendor_payable_isolation ON vendor_payable FOR ALL TO ai_school_app
+CREATE POLICY vendor_payable_isolation ON vendor_payable FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- A record of what became owed. How it is paid is S4-MKT-09's, in its own rows.
-GRANT SELECT, INSERT ON vendor_payable TO ai_school_app;
+GRANT SELECT, INSERT ON vendor_payable TO campus_os_app;
 
 COMMENT ON TABLE vendor_payable IS
   'What a seller owes the platform on a cash order handed over: commission and the buyer''s fee collected at the shop. Platform tenant. S4-MKT-07, ADR-0031, ADR-0032.';

@@ -159,43 +159,43 @@ ALTER TABLE notification            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notification            FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY device_token_isolation ON device_token
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY notification_preference_isolation ON notification_preference
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY notification_setting_isolation ON notification_setting
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY notification_isolation ON notification
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 -- ------------------------------------------------------------------ grants
 
 REVOKE ALL ON device_token, notification_preference, notification_setting, notification
-  FROM ai_school_app;
+  FROM campus_os_app;
 
 -- A token is registered, refreshed, taken over by the next person on the
 -- phone, and deleted at sign-out or when FCM reports it dead.
-GRANT SELECT, INSERT, DELETE ON device_token TO ai_school_app;
+GRANT SELECT, INSERT, DELETE ON device_token TO campus_os_app;
 GRANT UPDATE (user_id, token, platform, app_flavour, locale, app_version, last_seen_at)
-  ON device_token TO ai_school_app;
+  ON device_token TO campus_os_app;
 
-GRANT SELECT, INSERT ON notification_preference TO ai_school_app;
-GRANT UPDATE (push, whatsapp, sms) ON notification_preference TO ai_school_app;
-GRANT SELECT, INSERT ON notification_setting TO ai_school_app;
-GRANT UPDATE (quiet_hours) ON notification_setting TO ai_school_app;
+GRANT SELECT, INSERT ON notification_preference TO campus_os_app;
+GRANT UPDATE (push, whatsapp, sms) ON notification_preference TO campus_os_app;
+GRANT SELECT, INSERT ON notification_setting TO campus_os_app;
+GRANT UPDATE (quiet_hours) ON notification_setting TO campus_os_app;
 
 -- The outbox is appended to and its delivery columns move; nothing about what
 -- it was about, or who it was for, ever changes, and nothing is deleted.
-GRANT SELECT, INSERT ON notification TO ai_school_app;
+GRANT SELECT, INSERT ON notification TO campus_os_app;
 GRANT UPDATE (status, skip_reason, attempts, next_attempt_at, provider, provider_ref, failure, sent_at)
-  ON notification TO ai_school_app;
+  ON notification TO campus_os_app;

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:ai_school_api/ai_school_api.dart';
+import 'package:campus_os_api/campus_os_api.dart';
 import 'package:dio/dio.dart';
 
 /// Why an auth call did not succeed, in the only terms the screens need.
@@ -121,7 +121,7 @@ abstract interface class AuthGateway {
 class ApiAuthGateway implements AuthGateway {
   ApiAuthGateway(this.api);
 
-  final AiSchoolApi api;
+  final CampusOsApi api;
 
   AuthApi get _auth => api.getAuthApi();
 

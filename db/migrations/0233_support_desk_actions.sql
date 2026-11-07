@@ -40,8 +40,8 @@ CREATE TRIGGER platform_support_reply_touch BEFORE UPDATE ON platform_support_re
 ALTER TABLE platform_support_reply ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_support_reply FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_support_reply_isolation ON platform_support_reply
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 -- A saved reply that is no longer wanted is deleted: it is a template, not a record.
-GRANT SELECT, INSERT, UPDATE, DELETE ON platform_support_reply TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON platform_support_reply TO campus_os_app;

@@ -36,10 +36,10 @@ CREATE TRIGGER platform_dunning_policy_in_platform_tenant
 ALTER TABLE platform_dunning_policy ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_dunning_policy FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_dunning_policy_isolation ON platform_dunning_policy
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT, UPDATE ON platform_dunning_policy TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE ON platform_dunning_policy TO campus_os_app;
 CREATE POLICY platform_dunning_policy_owner_reads ON platform_dunning_policy
   FOR SELECT TO CURRENT_USER USING (true);
 
@@ -74,9 +74,9 @@ CREATE TRIGGER platform_dunning_event_in_platform_tenant
 ALTER TABLE platform_dunning_event ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_dunning_event FORCE  ROW LEVEL SECURITY;
 CREATE POLICY platform_dunning_event_isolation ON platform_dunning_event
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
-GRANT SELECT, INSERT ON platform_dunning_event TO ai_school_app;
+GRANT SELECT, INSERT ON platform_dunning_event TO campus_os_app;
 CREATE POLICY platform_dunning_event_owner_reads ON platform_dunning_event
   FOR SELECT TO CURRENT_USER USING (true);

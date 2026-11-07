@@ -9,7 +9,7 @@
  */
 
 /** The queue this application's workers listen on. */
-export const PAYROLL_TASK_QUEUE = 'ai-school-payroll';
+export const PAYROLL_TASK_QUEUE = 'campus-os-payroll';
 
 export interface PayrollRunInput {
   tenantId: string;

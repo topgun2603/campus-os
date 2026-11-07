@@ -19,15 +19,15 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..', '..');
 const MIGRATIONS = join(REPO, 'db', 'migrations');
 const ADMIN =
-  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+  process.env.DATABASE_MIGRATION_URL ?? 'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 const PASSWORD = 'correct horse battery staple';
 
-const dbName = `ai_school_brand_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `campus_os_brand_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'ai_school_app';
-appUrl.password = 'ai_school_dev';
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
 
 let owner;
 let app;
@@ -82,14 +82,14 @@ test.before(async () => {
     (await owner.query('SELECT id FROM role WHERE tenant_id = $1 AND key = $2', [tenantId, key])).rows[0].id;
 
   id.platform = (
-    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")
+    await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'Campus OS', 'platform') RETURNING id")
   ).rows[0].id;
   await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform')", [id.platform]);
   await owner.query('BEGIN');
   await applyPlatformPreset(owner, id.platform, readPlatformPreset());
   await owner.query('COMMIT');
-  id.lms = await person(id.platform, 'lms@aischool.example', await roleOf(id.platform, 'lms_operator'));
-  id.ops = await person(id.platform, 'ops@aischool.example', await roleOf(id.platform, 'platform_operator'));
+  id.lms = await person(id.platform, 'lms@campusos.example', await roleOf(id.platform, 'lms_operator'));
+  id.ops = await person(id.platform, 'ops@campusos.example', await roleOf(id.platform, 'platform_operator'));
   const reader = (
     await owner.query("INSERT INTO role (tenant_id, key, name) VALUES ($1, 'brand_reader', 'Reader') RETURNING id", [
       id.platform,
@@ -99,7 +99,7 @@ test.before(async () => {
     id.platform,
     reader,
   ]);
-  id.reader = await person(id.platform, 'reader@aischool.example', reader);
+  id.reader = await person(id.platform, 'reader@campusos.example', reader);
 
   // The marketplace: two sellers, each with courses on sale.
   id.open = (await owner.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
@@ -142,9 +142,9 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  token.lms = await signIn('platform', 'lms@aischool.example');
-  token.ops = await signIn('platform', 'ops@aischool.example');
-  token.reader = await signIn('platform', 'reader@aischool.example');
+  token.lms = await signIn('platform', 'lms@campusos.example');
+  token.ops = await signIn('platform', 'ops@campusos.example');
+  token.reader = await signIn('platform', 'reader@campusos.example');
   token.head = await signIn('riverdale-high', 'head@riverdale.example');
   token.learner = await openSignUp('+919822000041', 'Asha Learner');
   id.learner = (await owner.query("SELECT id FROM app_user WHERE tenant_id = $1 AND full_name = 'Asha Learner'", [id.open])).rows[0].id;
@@ -236,8 +236,8 @@ test('the LMS operator gives a seller a brand; nothing is served for its domain 
   assert.deepEqual(r.body.seller, { tenantId: id.bright.id, name: 'Bright Coaching', slug: id.brightSlug });
   // Colours are stored upper-case, whatever was typed.
   assert.equal(r.body.colours.primary, '#1F6FEB');
-  assert.equal(r.body.verification.recordName, '_ai-school.learn.bright.example');
-  assert.match(r.body.verification.recordValue, /^ai-school-verify=[0-9a-f]{32}$/);
+  assert.equal(r.body.verification.recordName, '_campus-os.learn.bright.example');
+  assert.match(r.body.verification.recordValue, /^campus-os-verify=[0-9a-f]{32}$/);
   assert.equal(r.body.domainVerifiedAt, null);
   assert.equal(r.body.live, false);
 
@@ -255,9 +255,9 @@ test('a domain is proven only by its own TXT record, and a wrong record says whi
   const brand = (await call('GET', 'platform/brands', { bearer: token.lms })).body.items[0];
   const missing = await call('POST', `platform/brands/${id.brand}/verify`, { bearer: token.lms });
   assert.equal(missing.status, 422);
-  assert.match(missing.body.message, /_ai-school\.learn\.bright\.example/);
+  assert.match(missing.body.message, /_campus-os\.learn\.bright\.example/);
 
-  dns.set(brand.verification.recordName, ['ai-school-verify=somebody-else']);
+  dns.set(brand.verification.recordName, ['campus-os-verify=somebody-else']);
   assert.equal((await call('POST', `platform/brands/${id.brand}/verify`, { bearer: token.lms })).status, 422);
   assert.equal((await audits('white_label_brand.domain_verified')).length, 0, 'a failed check writes nothing');
 
@@ -337,7 +337,7 @@ test('moving a brand to a new domain clears the proof and issues a new record va
   const [updated] = (await audits('white_label_brand.updated')).filter((a) => a.after.domain === 'courses.bright.example');
   assert.equal(updated.before.domain, 'learn.bright.example');
 
-  dns.set('_ai-school.courses.bright.example', [r.body.verification.recordValue]);
+  dns.set('_campus-os.courses.bright.example', [r.body.verification.recordValue]);
   assert.equal((await call('POST', `platform/brands/${id.brand}/verify`, { bearer: token.lms })).status, 200);
   assert.equal((await call('GET', 'market/brand?host=courses.bright.example')).status, 200);
 });

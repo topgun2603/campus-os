@@ -39,15 +39,15 @@ ALTER TABLE sync_horizon FORCE  ROW LEVEL SECURITY;
 -- The feed reads its own school's horizon. Nothing the request role runs
 -- writes it.
 CREATE POLICY sync_horizon_isolation ON sync_horizon
-  FOR SELECT TO ai_school_app
+  FOR SELECT TO campus_os_app
   USING (tenant_id = app_current_tenant_id());
 
-GRANT SELECT ON sync_horizon TO ai_school_app;
+GRANT SELECT ON sync_horizon TO campus_os_app;
 
 /*
- * Pruning is an operation, not a request: `pnpm --filter @ai-school/api
+ * Pruning is an operation, not a request: `pnpm --filter @campus-os/api
  * sync:prune` runs this as the database owner, across every school, and a
- * scheduler runs that (daily is plenty). ai_school_app may neither call it nor
+ * scheduler runs that (daily is plenty). campus_os_app may neither call it nor
  * delete a tombstone (0071).
  *
  * The horizon is the newest pruned tombstone's transaction, raised and never

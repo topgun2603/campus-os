@@ -129,23 +129,23 @@ ALTER TABLE auth_session    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auth_session    FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY user_credential_isolation ON user_credential
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY otp_challenge_isolation ON otp_challenge
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY auth_session_isolation ON auth_session
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON user_credential TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON otp_challenge TO ai_school_app;
-GRANT SELECT, INSERT, UPDATE ON auth_session TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON user_credential TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON otp_challenge TO campus_os_app;
+GRANT SELECT, INSERT, UPDATE ON auth_session TO campus_os_app;
 
 -- --------------------------------------------- resolving a school pre-auth
 
@@ -175,4 +175,4 @@ COMMENT ON FUNCTION app_resolve_tenant(text) IS
   'Maps a subdomain to a tenant id before authentication. Returns nothing else, by design.';
 
 REVOKE ALL ON FUNCTION app_resolve_tenant(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_resolve_tenant(text) TO ai_school_app;
+GRANT EXECUTE ON FUNCTION app_resolve_tenant(text) TO campus_os_app;

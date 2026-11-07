@@ -1,6 +1,6 @@
 # Migrations
 
-Plain SQL, applied in filename order by `@ai-school/migrate`.
+Plain SQL, applied in filename order by `@campus-os/migrate`.
 
 ```bash
 corepack pnpm db:migrate          # apply everything pending
@@ -32,7 +32,7 @@ file half-applied:
 `DATABASE_MIGRATION_URL`. Grant the runtime role explicitly:
 
 ```sql
-GRANT SELECT, INSERT, UPDATE, DELETE ON some_table TO ai_school_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON some_table TO campus_os_app;
 ```
 
 Postgres exempts a table's owner from row level security, so a migration that

@@ -1,6 +1,6 @@
 # Infrastructure
 
-Terraform for AI School, in `ap-south-1` (Mumbai), because the data is Indian
+Terraform for Campus OS, in `ap-south-1` (Mumbai), because the data is Indian
 students' and it stays in India.
 
 ```bash
@@ -21,7 +21,7 @@ A development account with no school on it needs neither. So:
 
 | | Here | Production ([`production/`](production/README.md)) |
 | --- | --- | --- |
-| Account | `415400464575` | A separate account; Terraform refuses this one |
+| Account | `075473781955` | A separate account; Terraform refuses this one |
 | Subnets | Public, locked by security group | Private behind NAT (~$41/mo), database tier with no route out |
 | Ingress | Task public IP | Load balancer with TLS (~$20/mo) |
 | Database | `db.t3.micro`, single AZ — free tier | Multi-AZ, deletion-protected (~$26/mo + storage) |
@@ -102,13 +102,13 @@ commands, and they are recorded here so the next person can see exactly what it
 is rather than finding a bucket nobody can account for:
 
 ```bash
-aws s3api create-bucket --bucket ai-school-tfstate-415400464575 \
+aws s3api create-bucket --bucket campus-os-tfstate-075473781955 \
   --region ap-south-1 --create-bucket-configuration LocationConstraint=ap-south-1
-aws s3api put-bucket-versioning --bucket ai-school-tfstate-415400464575 \
+aws s3api put-bucket-versioning --bucket campus-os-tfstate-075473781955 \
   --versioning-configuration Status=Enabled
-aws s3api put-bucket-encryption --bucket ai-school-tfstate-415400464575 \
+aws s3api put-bucket-encryption --bucket campus-os-tfstate-075473781955 \
   --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
-aws s3api put-public-access-block --bucket ai-school-tfstate-415400464575 \
+aws s3api put-public-access-block --bucket campus-os-tfstate-075473781955 \
   --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 ```
 
@@ -125,9 +125,9 @@ Never in this repository, never in a variable, never in a commit.
 Locally, a named profile:
 
 ```bash
-aws configure --profile ai-school
-$env:AWS_PROFILE = "ai-school"     # PowerShell
-export AWS_PROFILE=ai-school       # bash
+aws configure --profile campus-os
+$env:AWS_PROFILE = "campus-os"     # PowerShell
+export AWS_PROFILE=campus-os       # bash
 ```
 
 In CI, **OIDC** — GitHub proves who it is and AWS returns a short-lived token,
@@ -179,7 +179,7 @@ records is not something to apply with nobody watching.
 terraform apply -var 'api_desired_count=1'
 
 # 2. what it is doing
-aws logs tail /ecs/ai-school-dev/api --follow
+aws logs tail /ecs/campus-os-dev/api --follow
 
 # 3. back to nothing
 terraform apply -var 'api_desired_count=0'

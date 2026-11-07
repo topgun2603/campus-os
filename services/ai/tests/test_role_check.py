@@ -13,7 +13,7 @@ from ai_gateway.store import UnsafeRole, check_role
 
 def row(**overrides: object) -> dict[str, object]:
     values: dict[str, object] = {
-        "rolname": "ai_school_ai",
+        "rolname": "campus_os_ai",
         "rolsuper": False,
         "rolbypassrls": False,
         "writable": ["ai_proposal"],
@@ -38,7 +38,7 @@ def test_a_role_that_bypasses_rls_is_refused() -> None:
 
 def test_a_role_that_can_write_anything_else_is_refused_and_named() -> None:
     with pytest.raises(UnsafeRole, match="can also write exam_mark, student"):
-        check_role(row(rolname="ai_school_app", writable=["ai_proposal", "exam_mark", "student"]))
+        check_role(row(rolname="campus_os_app", writable=["ai_proposal", "exam_mark", "student"]))
 
 
 def test_a_role_that_cannot_write_proposals_is_refused() -> None:

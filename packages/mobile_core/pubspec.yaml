@@ -1,4 +1,4 @@
-name: ai_school_mobile_core
+name: campus_os_mobile_core
 description: >-
   What the school apps (apps/mobile) and the Learn app (apps/learn_app) share:
   sign-in and the session, the generated API client, the offline outbox and
@@ -18,7 +18,7 @@ dependencies:
 
   # Generated from contracts/openapi.json and never committed; `pnpm
   # mobile:client` produces it (apps/mobile/README.md).
-  ai_school_api:
+  campus_os_api:
     path: ../../contracts/dart
   built_collection: ^5.1.2
   built_value: ^8.13.0
@@ -70,4 +70,4 @@ flutter:
   # The strings, from lib/l10n/*.arb (l10n.yaml). The output is committed.
   generate: true
   # The bundled faces live here so both apps declare the same files
-  # (packages/ai_school_mobile_core/fonts/...) rather than each keeping a copy.
+  # (packages/campus_os_mobile_core/fonts/...) rather than each keeping a copy.

@@ -210,7 +210,7 @@ ALTER TABLE pupil_consent ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pupil_consent FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY pupil_consent_isolation ON pupil_consent
-  FOR ALL TO ai_school_app
+  FOR ALL TO campus_os_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
@@ -219,8 +219,8 @@ CREATE POLICY pupil_consent_owner_reads ON pupil_consent
   FOR SELECT TO CURRENT_USER
   USING (tenant_id = app_current_tenant_id());
 
-GRANT SELECT, INSERT ON pupil_consent TO ai_school_app;
-GRANT SELECT ON pupil_consent_current TO ai_school_app;
+GRANT SELECT, INSERT ON pupil_consent TO campus_os_app;
+GRANT SELECT ON pupil_consent_current TO campus_os_app;
 
 -- ----------------------------------------- the AI cannot read without consent
 
