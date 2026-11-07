@@ -8,7 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../learn_app/learn_course_parts.dart';
 import '../learn_app/learn_kit.dart';
 import '../learn_app/learn_motion.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../theme/learn_style.dart';
 import '../ui/kit.dart';
 import 'checkout.dart';
@@ -40,20 +40,20 @@ class CourseScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AisAppBar(title: detail.value?.course.title ?? l.learnTitle),
+      appBar: CosAppBar(title: detail.value?.course.title ?? l.learnTitle),
       body: SafeArea(
         top: false,
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
                 padding: const EdgeInsets.only(
-                  top: AisSpace.tight,
-                  bottom: AisSpace.section,
+                  top: CosSpace.tight,
+                  bottom: CosSpace.section,
                 ),
-                child: AisStack(
-                  gap: AisSpace.loose,
+                child: CosStack(
+                  gap: CosSpace.loose,
                   children: switch (detail) {
                     AsyncData(:final value) => _course(context, ref, value),
                     AsyncError(:final error) => [
@@ -118,7 +118,7 @@ class CourseScreen extends ConsumerWidget {
             AsyncError(:final error) => SafeArea(
               top: false,
               child: ListView(
-                padding: const EdgeInsets.all(AisMobileLayout.gutter),
+                padding: const EdgeInsets.all(CosMobileLayout.gutter),
                 children: [
                   LearnFailurePanel(
                     error: error,
@@ -211,7 +211,7 @@ class CourseScreen extends ConsumerWidget {
 
     return [
       // What it is.
-      AisCard(
+      CosCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -225,20 +225,20 @@ class CourseScreen extends ConsumerWidget {
                     size: 56,
                   ),
                 ),
-                const SizedBox(width: AisSpace.base + 2),
+                const SizedBox(width: CosSpace.base + 2),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         detail.course.title,
-                        style: context.style(AisMobileType.headline),
+                        style: context.style(CosMobileType.headline),
                       ),
                       if (detail.ownerName != null)
                         Text(
                           l.courseBy(detail.ownerName!),
                           style: context.style(
-                            AisMobileType.caption,
+                            CosMobileType.caption,
                             t.colorTextMuted,
                           ),
                         ),
@@ -248,10 +248,10 @@ class CourseScreen extends ConsumerWidget {
               ],
             ),
             if (detail.course.summary != null) ...[
-              const SizedBox(height: AisSpace.base),
+              const SizedBox(height: CosSpace.base),
               Text(
                 detail.course.summary!,
-                style: context.style(AisMobileType.body, t.colorTextSecondary),
+                style: context.style(CosMobileType.body, t.colorTextSecondary),
               ),
             ],
             if (learner != null)
@@ -273,13 +273,13 @@ class CourseScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: AisSpace.tight),
-            child: AisOverline(l.courseLessonsTitle),
+            padding: const EdgeInsets.only(left: 4, bottom: CosSpace.tight),
+            child: CosOverline(l.courseLessonsTitle),
           ),
           if (detail.lessons.isEmpty)
             StatePanel(state: ScreenState.empty, title: l.courseNoLessons)
           else
-            AisListGroup(
+            CosListGroup(
               children: [
                 for (var i = 0; i < detail.lessons.length; i++)
                   _LessonRow(
@@ -293,14 +293,14 @@ class CourseScreen extends ConsumerWidget {
       ),
       // Present and disabled, naming the item that builds it - the way the
       // sign-in screen's SSO buttons are (docs/design/README.md, row 11).
-      AisCard(
+      CosCard(
         key: const Key('course-discussion'),
         padding: EdgeInsets.zero,
-        child: AisListRow(
+        child: CosListRow(
           enabled: false,
           leading: const ModuleMark(
             icon: Icons.forum_rounded,
-            hue: AisHue.operations,
+            hue: CosHue.operations,
           ),
           title: l.courseDiscussion,
           subtitle: switch (backlogItem('S3-API-17')) {
@@ -367,7 +367,7 @@ class _LearnCourseBodyState extends ConsumerState<_LearnCourseBody> {
         if (detail.course.summary != null)
           Text(
             detail.course.summary!,
-            style: AisMobileType.body.copyWith(
+            style: CosMobileType.body.copyWith(
               color: t.colorTextSecondary,
               height: 1.5,
             ),
@@ -441,15 +441,15 @@ class _LearnCourseBodyState extends ConsumerState<_LearnCourseBody> {
         ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(
-            AisMobileLayout.gutter,
-            AisSpace.base,
-            AisMobileLayout.gutter,
-            AisSpace.section,
+            CosMobileLayout.gutter,
+            CosSpace.base,
+            CosMobileLayout.gutter,
+            CosSpace.section,
           ),
           sliver: SliverToBoxAdapter(
-            child: AisStack(
+            child: CosStack(
               key: ValueKey('course-tab-body-$tab'),
-              gap: AisSpace.loose,
+              gap: CosSpace.loose,
               children: content,
             ),
           ),
@@ -499,7 +499,7 @@ class _LessonRow extends StatelessWidget {
       // child who finished the lesson before on another device.
       if (lesson.lockedUntilPreviousComplete) l.courseLessonLocked,
     ].join(' · ');
-    return AisListRow(
+    return CosListRow(
       key: Key('lesson-${lesson.contentItemId}'),
       leading: ModuleMark(
         icon: switch (lesson.kind) {
@@ -511,11 +511,11 @@ class _LessonRow extends StatelessWidget {
           _ => Icons.folder_rounded,
         },
         hue: switch (lesson.kind) {
-          LessonKind.video => AisHue.academics,
-          LessonKind.notes || LessonKind.text => AisHue.operations,
-          LessonKind.checkpoint || LessonKind.quiz => AisHue.exams,
-          LessonKind.assignment => AisHue.academics,
-          _ => AisHue.finance,
+          LessonKind.video => CosHue.academics,
+          LessonKind.notes || LessonKind.text => CosHue.operations,
+          LessonKind.checkpoint || LessonKind.quiz => CosHue.exams,
+          LessonKind.assignment => CosHue.academics,
+          _ => CosHue.finance,
         },
       ),
       title: lesson.title,
@@ -566,10 +566,10 @@ class _BuyCard extends ConsumerWidget {
     if (part == _BuyPart.bar) return _bar(context, ref, price, buy);
 
     if (held) {
-      return AisCard(
+      return CosCard(
         key: const Key('course-held'),
-        kind: AisCardKind.tinted,
-        tone: AisTone.positive,
+        kind: CosCardKind.tinted,
+        tone: CosTone.positive,
         child: Row(
           children: [
             PopIn(
@@ -579,13 +579,13 @@ class _BuyCard extends ConsumerWidget {
                 size: 28,
               ),
             ),
-            const SizedBox(width: AisSpace.base),
+            const SizedBox(width: CosSpace.base),
             Expanded(
               child: Text(
                 learner?.name == null
                     ? l.courseHeld
                     : l.courseHeldBy(learner!.name!),
-                style: context.style(AisMobileType.subtitle, t.pillPaidInk),
+                style: context.style(CosMobileType.subtitle, t.pillPaidInk),
               ),
             ),
           ],
@@ -594,18 +594,18 @@ class _BuyCard extends ConsumerWidget {
     }
 
     return switch (price) {
-      AsyncData(value: null) => AisCard(
+      AsyncData(value: null) => CosCard(
         key: const Key('course-not-for-sale'),
-        kind: AisCardKind.tinted,
-        tone: AisTone.neutral,
+        kind: CosCardKind.tinted,
+        tone: CosTone.neutral,
         child: Row(
           children: [
             Icon(Icons.storefront_rounded, color: t.pillSkippedInk),
-            const SizedBox(width: AisSpace.base),
+            const SizedBox(width: CosSpace.base),
             Expanded(
               child: Text(
                 l.courseNotForSale,
-                style: context.style(AisMobileType.body, t.pillSkippedInk),
+                style: context.style(CosMobileType.body, t.pillSkippedInk),
               ),
             ),
           ],
@@ -613,7 +613,7 @@ class _BuyCard extends ConsumerWidget {
       ),
       AsyncData(value: final Price p) when part == _BuyPart.summary =>
         LearnPriceSummary(key: const Key('course-price'), price: p),
-      AsyncData(value: final Price p) => AisCard(
+      AsyncData(value: final Price p) => CosCard(
         key: const Key('course-price'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -621,18 +621,18 @@ class _BuyCard extends ConsumerWidget {
             _amount(context, l.coursePrice, p.pricePaise),
             _amount(context, l.courseGst(percent(p.gstRateBp)), p.taxPaise),
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: AisSpace.tight),
+              padding: EdgeInsets.symmetric(vertical: CosSpace.tight),
               child: Divider(),
             ),
             _amount(context, l.courseTotal, p.totalPaise, strong: true),
             if (p.creatorName != null) ...[
-              const SizedBox(height: AisSpace.tight),
+              const SizedBox(height: CosSpace.tight),
               Text(
                 l.courseBy(p.creatorName!),
-                style: context.style(AisMobileType.caption, t.colorTextMuted),
+                style: context.style(CosMobileType.caption, t.colorTextMuted),
               ),
             ],
-            const SizedBox(height: AisSpace.base + 4),
+            const SizedBox(height: CosSpace.base + 4),
             ..._action(context, ref, p, buy),
           ],
         ),
@@ -661,11 +661,11 @@ class _BuyCard extends ConsumerWidget {
       final first = firstLesson;
       if (first == null) return const SizedBox.shrink();
       return LearnCtaBar(
-        child: AisButton(
+        child: CosButton(
           key: const Key('course-start'),
           label: l.learnContinue,
           icon: Icons.play_arrow_rounded,
-          size: AisButtonSize.large,
+          size: CosButtonSize.large,
           expand: true,
           onPressed: () => context.push(
             '/learn/course/$courseId/lesson/${first.contentItemId}',
@@ -704,8 +704,8 @@ class _BuyCard extends ConsumerWidget {
   }) {
     final t = context.tokens;
     final style = strong
-        ? context.style(AisMobileType.title)
-        : context.style(AisMobileType.body, t.colorTextSecondary);
+        ? context.style(CosMobileType.title)
+        : context.style(CosMobileType.body, t.colorTextSecondary);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -733,7 +733,7 @@ class _BuyCard extends ConsumerWidget {
 
     if (who == null) {
       // A parent with no child linked has nobody to buy a seat for.
-      return [InlineNotice(message: l.buyNeedsChild, tone: AisTone.info)];
+      return [InlineNotice(message: l.buyNeedsChild, tone: CosTone.info)];
     }
 
     // Only a guardian or staff starts a purchase (S3-API-20). Whether this
@@ -770,10 +770,10 @@ class _BuyCard extends ConsumerWidget {
     final label = who.name == null ? l.courseBuy : l.courseBuyFor(who.name!);
     final working =
         buy is BuyOpening || buy is BuyPaying || buy is BuyConfirming;
-    final button = AisButton(
+    final button = CosButton(
       key: const Key('buy'),
       label: label,
-      size: AisButtonSize.large,
+      size: CosButtonSize.large,
       expand: true,
       trailingText: priceLabel,
       busy: working,
@@ -789,7 +789,7 @@ class _BuyCard extends ConsumerWidget {
         BuyOpening() => [_working(context, l.buyOpening)],
         BuyPaying() || BuyConfirming() => [_working(context, l.buyConfirming)],
         BuyPaid(:final purchase) => [
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Row(
             children: [
               PopIn(
@@ -798,7 +798,7 @@ class _BuyCard extends ConsumerWidget {
                   color: context.tokens.colorSemanticSuccess,
                 ),
               ),
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -806,13 +806,13 @@ class _BuyCard extends ConsumerWidget {
                     Text(
                       who.name == null ? l.buyPaidSelf : l.buyPaid(who.name!),
                       key: const Key('buy-paid'),
-                      style: context.style(AisMobileType.subtitle),
+                      style: context.style(CosMobileType.subtitle),
                     ),
                     if (purchase.invoiceNumber != null)
                       Text(
                         l.buyInvoice(purchase.invoiceNumber!),
                         style: context.style(
-                          AisMobileType.caption,
+                          CosMobileType.caption,
                           context.tokens.colorTextMuted,
                         ),
                       ),
@@ -823,11 +823,11 @@ class _BuyCard extends ConsumerWidget {
           ),
         ],
         BuyAwaitingBank() => [
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           InlineNotice(
             key: const Key('buy-awaiting'),
             message: l.buyAwaitingBank,
-            tone: AisTone.attention,
+            tone: CosTone.attention,
           ),
           TextButton(
             onPressed: controller.checkAgain,
@@ -835,14 +835,14 @@ class _BuyCard extends ConsumerWidget {
           ),
         ],
         BuyNotPaid(:final failed) => [
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           InlineNotice(
             key: const Key('buy-not-paid'),
             message: failed ? l.buyFailed : l.buyNotPaid,
           ),
         ],
         BuyRefused(:final failure) => [
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           InlineNotice(
             key: const Key('buy-refused'),
             offline: failure.kind == LearnFailureKind.offline,
@@ -861,13 +861,13 @@ class _BuyCard extends ConsumerWidget {
   }
 
   Widget _working(BuildContext context, String message) => Padding(
-    padding: const EdgeInsets.only(top: AisSpace.base),
+    padding: const EdgeInsets.only(top: CosSpace.base),
     child: Text(
       message,
       key: const Key('buy-working'),
       textAlign: TextAlign.center,
       style: context.style(
-        AisMobileType.caption,
+        CosMobileType.caption,
         context.tokens.colorTextMuted,
       ),
     ),
@@ -900,7 +900,7 @@ class _ProgressLine extends ConsumerWidget {
         ? l.courseFinished
         : l.courseProgress(mine.requiredComplete, mine.requiredTotal);
     if (LearnStyle.maybeOf(context) != null) {
-      return AisCard(
+      return CosCard(
         key: const Key('course-progress'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -914,30 +914,30 @@ class _ProgressLine extends ConsumerWidget {
                   size: 40,
                   warm: mine.finished,
                 ),
-                const SizedBox(width: AisSpace.base),
+                const SizedBox(width: CosSpace.base),
                 Expanded(
                   child: Text(
                     words,
-                    style: context.style(AisMobileType.subtitle),
+                    style: context.style(CosMobileType.subtitle),
                   ),
                 ),
                 AnimatedCount(
                   value: (share * 100).round(),
                   format: (v) => '$v%',
                   style: context
-                      .style(AisMobileType.title, t.colorAccentIndigo)
+                      .style(CosMobileType.title, t.colorAccentIndigo)
                       .copyWith(fontWeight: FontWeight.w800),
                 ),
               ],
             ),
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             LearnProgress(value: share, semanticLabel: words, height: 10),
           ],
         ),
       );
     }
     return Padding(
-      padding: const EdgeInsets.only(top: AisSpace.base + 2),
+      padding: const EdgeInsets.only(top: CosSpace.base + 2),
       child: Column(
         key: const Key('course-progress'),
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -946,14 +946,14 @@ class _ProgressLine extends ConsumerWidget {
             value: mine.requiredTotal == 0
                 ? 0
                 : mine.requiredComplete / mine.requiredTotal,
-            tone: mine.finished ? AisTone.positive : AisTone.accent,
+            tone: mine.finished ? CosTone.positive : CosTone.accent,
           ),
           const SizedBox(height: 6),
           Text(
             mine.finished
                 ? l.courseFinished
                 : l.courseProgress(mine.requiredComplete, mine.requiredTotal),
-            style: context.style(AisMobileType.caption, t.colorTextMuted),
+            style: context.style(CosMobileType.caption, t.colorTextMuted),
           ),
         ],
       ),
@@ -969,25 +969,25 @@ class _CourseSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Shimmer(
     key: Key('state-loading'),
-    child: AisStack(
-      gap: AisSpace.loose,
+    child: CosStack(
+      gap: CosSpace.loose,
       children: [
-        AisCard(
+        CosCard(
           child: Row(
             children: [
               SkeletonBox(width: 56, height: 56, radius: 16.8),
-              SizedBox(width: AisSpace.base + 2),
+              SizedBox(width: CosSpace.base + 2),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SkeletonText(
-                      style: AisMobileType.headline,
+                      style: CosMobileType.headline,
                       widthFactor: 0.8,
                       strong: true,
                     ),
                     SkeletonText(
-                      style: AisMobileType.caption,
+                      style: CosMobileType.caption,
                       widthFactor: 0.4,
                     ),
                   ],
@@ -1023,16 +1023,16 @@ class _LearnCourseSkeleton extends StatelessWidget {
             radius: shape.sheet,
           ),
           const Padding(
-            padding: EdgeInsets.all(AisMobileLayout.gutter),
-            child: AisStack(
-              gap: AisSpace.loose,
+            padding: EdgeInsets.all(CosMobileLayout.gutter),
+            child: CosStack(
+              gap: CosSpace.loose,
               children: [
                 SkeletonText(
-                  style: AisMobileType.display,
+                  style: CosMobileType.display,
                   widthFactor: 0.8,
                   strong: true,
                 ),
-                SkeletonText(style: AisMobileType.body, widthFactor: 0.5),
+                SkeletonText(style: CosMobileType.body, widthFactor: 0.5),
                 SkeletonStatTile(),
                 SkeletonList(rows: 3),
               ],
@@ -1061,22 +1061,22 @@ class _AskAParent extends StatelessWidget {
         children: [
           ModuleMark(
             icon: Icons.family_restroom_rounded,
-            tone: AisTone.accent,
+            tone: CosTone.accent,
             size: 40,
           ),
-          const SizedBox(width: AisSpace.base),
+          const SizedBox(width: CosSpace.base),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   l.studentAskParentTitle,
-                  style: context.style(AisMobileType.subtitle),
+                  style: context.style(CosMobileType.subtitle),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   l.studentAskParentBody,
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
               ],
             ),

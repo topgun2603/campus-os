@@ -285,10 +285,10 @@ void main() {
       );
       final tile = find.descendant(
         of: find.byKey(const Key('course-discussion')),
-        matching: find.byType(AisListRow),
+        matching: find.byType(CosListRow),
       );
       await tester.ensureVisible(tile);
-      expect(tester.widget<AisListRow>(tile).enabled, isFalse);
+      expect(tester.widget<CosListRow>(tile).enabled, isFalse);
       expect(find.textContaining('S3-API-17'), findsOneWidget);
     });
   });
@@ -376,7 +376,7 @@ void main() {
       expect(learn.purchaseCalls, 1);
       // Nothing is held, and buying again is still on offer.
       expect(
-        tester.widget<AisButton>(find.byKey(const Key('buy'))).onPressed,
+        tester.widget<CosButton>(find.byKey(const Key('buy'))).onPressed,
         isNotNull,
       );
     });

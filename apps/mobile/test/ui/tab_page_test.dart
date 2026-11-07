@@ -35,7 +35,7 @@ Future<void> _pump(
   }
   await tester.pumpWidget(
     MaterialApp(
-      theme: aisTheme(Brightness.light, accent: Flavor.parent.accent),
+      theme: cosTheme(Brightness.light, accent: Flavor.parent.accent),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: Scaffold(body: child),
@@ -51,8 +51,8 @@ void main() {
     ) async {
       await _pump(
         tester,
-        AisTabPage(
-          header: const AisPageHeader(title: 'Fees', subtitle: '2026-27'),
+        CosTabPage(
+          header: const CosPageHeader(title: 'Fees', subtitle: '2026-27'),
           body: _body(),
         ),
       );
@@ -67,7 +67,7 @@ void main() {
       expect(tester.getTopLeft(find.text('Fees')), before);
       expect(find.text('2026-27'), findsOneWidget);
       // The rows pass under it, never over it.
-      final foot = tester.getBottomLeft(find.byType(AisPageHeader)).dy;
+      final foot = tester.getBottomLeft(find.byType(CosPageHeader)).dy;
       expect(tester.getTopLeft(find.byType(ListView)).dy, foot);
     });
 
@@ -76,14 +76,14 @@ void main() {
     ) async {
       await _pump(
         tester,
-        AisTabPage(
-          header: AisHomeHeader(
+        CosTabPage(
+          header: CosHomeHeader(
             brand: 'Campus OS',
             kicker: 'Parent of',
             title: 'Kavya',
             subtitle: 'Class 6 B',
             actions: [
-              AisIconButton(
+              CosIconButton(
                 icon: Icons.notifications_none_rounded,
                 tooltip: 'Alerts',
                 onInk: true,
@@ -127,8 +127,8 @@ void main() {
     testWidgets('the fold is animated, and instant under reduced motion', (
       tester,
     ) async {
-      Widget page() => AisTabPage(
-        header: const AisHomeHeader(
+      Widget page() => CosTabPage(
+        header: const CosHomeHeader(
           brand: 'Campus OS',
           title: 'Kavya',
           subtitle: 'Class 6 B',
@@ -161,8 +161,8 @@ void main() {
     ) async {
       await _pump(
         tester,
-        AisTabPage(
-          header: const AisHomeHeader(brand: 'Campus OS', title: 'Kavya'),
+        CosTabPage(
+          header: const CosHomeHeader(brand: 'Campus OS', title: 'Kavya'),
           body: RefreshIndicator(
             onRefresh: () async {},
             child: ListView(
@@ -184,17 +184,17 @@ void main() {
     ) async {
       await _pump(
         tester,
-        AisTabScaffold(
+        CosTabScaffold(
           destinations: const [
-            AisDestination(
+            CosDestination(
               id: 'home',
               label: 'Home',
               icon: Icons.home_outlined,
               selectedIcon: Icons.home_rounded,
             ),
           ],
-          builder: (context, d) => AisTabPage(
-            header: const AisHomeHeader(brand: 'Campus OS', title: 'Kavya'),
+          builder: (context, d) => CosTabPage(
+            header: const CosHomeHeader(brand: 'Campus OS', title: 'Kavya'),
             body: _body(),
           ),
         ),
@@ -209,8 +209,8 @@ void main() {
       var refreshed = 0;
       await _pump(
         tester,
-        AisTabPage(
-          header: const AisPageHeader(title: 'Fees'),
+        CosTabPage(
+          header: const CosPageHeader(title: 'Fees'),
           body: RefreshIndicator(
             onRefresh: () async => refreshed++,
             child: ListView(

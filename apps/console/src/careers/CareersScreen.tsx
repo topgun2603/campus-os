@@ -226,8 +226,8 @@ export function CareersScreen({ source }: { source: CareersSource }) {
     <div className="flex min-w-0 flex-col gap-4" data-screen="careers">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <span className="flex flex-col gap-1">
-          <h1 className="ais-type-page-title m-0">{c.title}</h1>
-          <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{c.lead}</p>
+          <h1 className="cos-type-page-title m-0">{c.title}</h1>
+          <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{c.lead}</p>
         </span>
         {canWrite && view.kind === 'list' && postings && postings.length > 0 ? (
           <Button data-action="new" disabled={offline} onClick={() => setView({ kind: 'form', id: null })}>
@@ -247,7 +247,7 @@ export function CareersScreen({ source }: { source: CareersSource }) {
         </p>
       ) : null}
       {notice ? (
-        <p role="status" data-part="notice" className="m-0 rounded-[14px] border border-[var(--ais-tint-green-solid)] p-3 font-semibold text-foreground">
+        <p role="status" data-part="notice" className="m-0 rounded-[14px] border border-[var(--cos-tint-green-solid)] p-3 font-semibold text-foreground">
           {notice}
         </p>
       ) : null}

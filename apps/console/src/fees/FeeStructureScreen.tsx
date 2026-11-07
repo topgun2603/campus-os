@@ -335,7 +335,7 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
         <TabsContent value="classes" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-56 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ais-color-text-faint)]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--cos-color-text-faint)]" />
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -733,12 +733,12 @@ export function Grid({
   };
 
   return (
-    <div className="mt-[var(--ais-space-base)] flex flex-col gap-[var(--ais-space-base)]">
-      <div className="flex flex-wrap items-center justify-between gap-[var(--ais-space-base)]">
-        <p className="m-0 text-meta text-[var(--ais-color-text-faint)]">
+    <div className="mt-[var(--cos-space-base)] flex flex-col gap-[var(--cos-space-base)]">
+      <div className="flex flex-wrap items-center justify-between gap-[var(--cos-space-base)]">
+        <p className="m-0 text-meta text-[var(--cos-color-text-faint)]">
           {t.fees.gridMeta(structure.instalments, structure.academicYear)}
         </p>
-        <div className="flex flex-wrap gap-[var(--ais-space-tight)]">
+        <div className="flex flex-wrap gap-[var(--cos-space-tight)]">
           {structure.editable ? (
             <Button variant="secondary" onClick={() => void save()} disabled={saving}>
               {saving ? t.fees.saving : t.fees.save}
@@ -762,7 +762,7 @@ export function Grid({
 
       {refused ? (
         <p
-          className="m-0 rounded-inner bg-[var(--ais-state-error-bg)] p-[var(--ais-space-base)] text-body text-[var(--ais-state-error-ink)]"
+          className="m-0 rounded-inner bg-[var(--cos-state-error-bg)] p-[var(--cos-space-base)] text-body text-[var(--cos-state-error-ink)]"
           role="status"
         >
           {refused}
@@ -776,7 +776,7 @@ export function Grid({
         success makes somebody look twice for what succeeded.
       */}
       {!structure.editable ? (
-        <p className="m-0 rounded-inner border border-border bg-muted p-[var(--ais-space-base)] text-meta text-muted-foreground">
+        <p className="m-0 rounded-inner border border-border bg-muted p-[var(--cos-space-base)] text-meta text-muted-foreground">
           {t.fees.frozen(statusWord(t, structure.status))}
         </p>
       ) : null}
@@ -822,7 +822,7 @@ export function Grid({
                   <th scope="row" className="w-[1%] whitespace-nowrap px-4 py-2.5 text-left align-middle font-medium">
                     {head.name}
                     {head.concessionable ? null : (
-                      <span className="ml-[var(--ais-space-tight)] text-meta font-normal text-[var(--ais-color-text-faint)]">
+                      <span className="ml-[var(--cos-space-tight)] text-meta font-normal text-[var(--cos-color-text-faint)]">
                         {t.fees.notWaivable}
                       </span>
                     )}

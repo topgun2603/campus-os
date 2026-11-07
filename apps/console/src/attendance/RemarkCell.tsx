@@ -163,9 +163,9 @@ function RemarkMark({ state }: { state: RemarkState }) {
               <Loader2 className="size-3.5 text-muted-foreground" />
             </motion.span>
           ) : state === 'saved' ? (
-            <Check className="size-3.5 text-[var(--ais-color-semantic-success)]" />
+            <Check className="size-3.5 text-[var(--cos-color-semantic-success)]" />
           ) : state === 'failed' ? (
-            <AlertCircle className="size-3.5 text-[var(--ais-color-semantic-danger)]" />
+            <AlertCircle className="size-3.5 text-[var(--cos-color-semantic-danger)]" />
           ) : (
             <Info className="size-3.5 text-muted-foreground" />
           )}
@@ -229,4 +229,4 @@ export function RemarkStatus({
  * widening it.
  */
 const NOTE =
-  'block max-w-64 whitespace-normal text-label leading-snug text-[var(--ais-color-text-secondary)]';
+  'block max-w-64 whitespace-normal text-label leading-snug text-[var(--cos-color-text-secondary)]';

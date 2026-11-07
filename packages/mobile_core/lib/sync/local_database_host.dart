@@ -78,7 +78,7 @@ abstract interface class LocalDatabaseFiles {
 }
 
 /// Files in the app's private support directory, one per person:
-/// `<support>/local/ais-<tenant>_<user>.sqlite`, encrypted at rest with the
+/// `<support>/local/cos-<tenant>_<user>.sqlite`, encrypted at rest with the
 /// phone's database key (S3-MOB-19, encrypted_database.dart).
 ///
 /// The support directory is not the documents directory: it is not shown to
@@ -100,7 +100,7 @@ class DeviceDatabaseFiles implements LocalDatabaseFiles {
   final KeyValueStore _keys;
   final Future<Directory> Function() _root;
 
-  static const _prefix = 'ais-';
+  static const _prefix = 'cos-';
 
   /// What the last open found. For the tests and the debug screen.
   DatabaseFileOutcome? lastOutcome;

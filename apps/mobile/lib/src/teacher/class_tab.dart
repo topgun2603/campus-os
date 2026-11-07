@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../chat/chat_entry.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_database.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'teacher_data.dart';
 import 'teacher_routes.dart';
@@ -67,11 +67,11 @@ class _ClassTabState extends ConsumerState<ClassTab> {
           if (_query.isNotEmpty)
             ..._results(context, l, students, sections)
           else ...[
-            AisSectionHeader(title: l.teacherSectionsTitle),
-            AisListGroup(
+            CosSectionHeader(title: l.teacherSectionsTitle),
+            CosListGroup(
               children: [
                 for (final s in sections)
-                  AisListRow(
+                  CosListRow(
                     key: Key('class-section-${s.section.id}'),
                     leading: SectionMark(section: s.section),
                     title: s.section.label,
@@ -101,8 +101,8 @@ class _ClassTabState extends ConsumerState<ClassTab> {
       };
     }
 
-    return AisTabPage(
-      header: AisPageHeader(
+    return CosTabPage(
+      header: CosPageHeader(
         title: l.teacherClassTitle,
         subtitle: l.teacherClassSubtitle,
       ),
@@ -110,12 +110,12 @@ class _ClassTabState extends ConsumerState<ClassTab> {
         key: const Key('class-scroll'),
         padding: EdgeInsets.zero,
         children: [
-          AisContent(
+          CosContent(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
+              padding: const EdgeInsets.only(bottom: CosSpace.section),
               // Messages first: parents, pupils and colleagues, whatever the
               // register is doing.
-              child: AisStack(children: [const MessagesEntry(), ...body]),
+              child: CosStack(children: [const MessagesEntry(), ...body]),
             ),
           ),
         ],
@@ -144,18 +144,18 @@ class _ClassTabState extends ConsumerState<ClassTab> {
         StatePanel(
           state: ScreenState.empty,
           title: l.teacherSearchEmpty(_query),
-          illustration: AisIllustrationKind.search,
+          illustration: CosIllustrationKind.search,
           compact: true,
         ),
       ];
     }
     return [
-      AisListGroup(
+      CosListGroup(
         children: [
           for (final s in found)
-            AisListRow(
+            CosListRow(
               key: Key('found-${s.id}'),
-              leading: AisAvatar(name: s.fullName),
+              leading: CosAvatar(name: s.fullName),
               title: s.fullName,
               subtitle: [?labels[s.sectionId], s.admissionNo].join(' · '),
               onTap: () => context.push(studentPath(s.id)),
@@ -220,7 +220,7 @@ class SectionScreen extends ConsumerWidget {
           child: Row(
             children: [
               Expanded(child: SkeletonStatTile()),
-              SizedBox(width: AisSpace.base),
+              SizedBox(width: CosSpace.base),
               Expanded(child: SkeletonStatTile()),
             ],
           ),
@@ -265,14 +265,14 @@ class SectionScreen extends ConsumerWidget {
             marks: marks.value!,
             today: today,
           ),
-          AisSectionHeader(title: l.teacherRosterTitle),
+          CosSectionHeader(title: l.teacherRosterTitle),
           _RosterList(students: students, marks: marks.value!),
         ],
       ];
     }
 
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: section?.label ?? l.teacherClassTitle,
         subtitle: section == null
             ? null
@@ -283,12 +283,12 @@ class SectionScreen extends ConsumerWidget {
               ].join(' · '),
       ),
       body: ListView(
-        padding: const EdgeInsets.only(top: AisSpace.tight),
+        padding: const EdgeInsets.only(top: CosSpace.tight),
         children: [
-          AisContent(
+          CosContent(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
-              child: AisStack(children: body),
+              padding: const EdgeInsets.only(bottom: CosSpace.section),
+              child: CosStack(children: body),
             ),
           ),
         ],
@@ -348,7 +348,7 @@ class _SectionStats extends StatelessWidget {
                 : l.teacherCapacity(capacity),
           ),
         ),
-        const SizedBox(width: AisSpace.base),
+        const SizedBox(width: CosSpace.base),
         Expanded(
           child: StatTile(
             key: const Key('stat-week'),
@@ -384,26 +384,26 @@ class _RosterList extends StatelessWidget {
     for (final m in dayMarks(marks)) {
       (byStudent[m.studentId] ??= []).add(m);
     }
-    return AisListGroup(
+    return CosListGroup(
       children: [
         for (final s in students)
           () {
             final mine = byStudent[s.id] ?? const <LocalAttendanceMark>[];
             final share = attendedShare(mine);
             final pct = share == null ? null : percentOf(share);
-            return AisListRow(
+            return CosListRow(
               key: Key('roster-${s.id}'),
-              leading: AisAvatar(name: s.fullName),
+              leading: CosAvatar(name: s.fullName),
               title: s.fullName,
               subtitle: s.admissionNo,
               trailingText: pct == null ? null : '$pct%',
               trailingTone: pct == null
                   ? null
                   : pct < 75
-                  ? AisTone.alert
+                  ? CosTone.alert
                   : pct < 90
-                  ? AisTone.attention
-                  : AisTone.positive,
+                  ? CosTone.attention
+                  : CosTone.positive,
               semanticLabel: pct == null
                   ? '${s.fullName}, ${l.teacherNoMarksYet}'
                   : '${s.fullName}, ${l.teacherAttendedShare(pct, historyDays ~/ 7)}',

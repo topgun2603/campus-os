@@ -194,7 +194,7 @@ export function AppraisalScreen({ source }: { source: AppraisalSource }) {
   const [selected, setSelected] = useState<string | null>(null);
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="appraisal">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="appraisal">
       <header className="min-w-0">
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.appraisal.title}</h1>
         <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.appraisal.lead}</p>
@@ -261,12 +261,12 @@ function ListView({
       status={status}
       {...(offline && items && section.loadedAt ? { offline: { since: section.loadedAt } } : {})}
       skeleton={
-        <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+        <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
           <CardSkeleton rows={3} />
         </div>
       }
     >
-      <div className="flex flex-col gap-[var(--ais-space-base)]">
+      <div className="flex flex-col gap-[var(--cos-space-base)]">
         {offline ? (
           <p className="m-0 text-body text-muted-foreground" data-part="offline-write">
             {t.appraisal.offlineWrite}
@@ -402,7 +402,7 @@ function OpenForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] p-3"
+      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
       data-form="open"
       noValidate
       onSubmit={(e) => {
@@ -505,7 +505,7 @@ function DetailView({
   const readOnly = cycle !== null && !(cycle.canSelfReview || cycle.canScore || cycle.canFinalise || cycle.canAcknowledge);
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
       <div>
         <Button size="sm" variant="ghost" data-action="back" onClick={onBack}>
           ← {t.appraisal.detail.back}
@@ -515,14 +515,14 @@ function DetailView({
         status={status}
         {...(offline && cycle && section.loadedAt ? { offline: { since: section.loadedAt } } : {})}
         skeleton={
-          <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton" aria-label={t.appraisal.detail.loading}>
+          <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton" aria-label={t.appraisal.detail.loading}>
             <CardSkeleton rows={4} />
             <CardSkeleton rows={5} />
           </div>
         }
       >
         {cycle ? (
-          <div className="flex flex-col gap-[var(--ais-space-base)]" data-detail={cycle.id}>
+          <div className="flex flex-col gap-[var(--cos-space-base)]" data-detail={cycle.id}>
             <Card pad="default" className="flex flex-col gap-1" data-panel="header">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle>{cycle.teacherName}</CardTitle>
@@ -543,7 +543,7 @@ function DetailView({
 
             {readOnly ? (
               <p
-                className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+                className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
                 data-part="read-only"
               >
                 {cycle.status === 'finalised' ? t.appraisal.detail.locked : t.appraisal.readOnly}

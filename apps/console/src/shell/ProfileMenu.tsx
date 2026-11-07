@@ -136,7 +136,7 @@ function AccentChoices() {
         <DropdownMenu.SubContent className="profile-menu accent-menu" sideOffset={6}>
           <div className="profile-who">
             <span className="profile-who-name">{t.look.colourTheme}</span>
-            <span className="profile-who-role ais-type-meta">{t.look.colourThemeLead}</span>
+            <span className="profile-who-role cos-type-meta">{t.look.colourThemeLead}</span>
           </div>
           <DropdownMenu.Separator className="profile-rule" />
           <DropdownMenu.RadioGroup
@@ -224,7 +224,7 @@ export function ProfileMenu() {
                 */}
                 <div className="profile-who">
                   <span className="profile-who-name">{user.name}</span>
-                  <span className="profile-who-role ais-type-section-label">{roles}</span>
+                  <span className="profile-who-role cos-type-section-label">{roles}</span>
                   <span className="profile-who-school" title={school.slug}>
                     {school.slug}
                   </span>

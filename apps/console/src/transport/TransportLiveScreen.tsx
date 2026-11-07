@@ -91,7 +91,7 @@ export function TransportLiveScreen({ source }: { source: LiveSource }) {
   // Decided before anything is read: a person without the cell never asks where a bus is.
   if (modules && level === null) {
     return (
-      <div className="transport-look flex flex-col gap-[var(--ais-space-loose)]" data-screen="transport-live">
+      <div className="transport-look flex flex-col gap-[var(--cos-space-loose)]" data-screen="transport-live">
         <Band routes={[]} selected={null} onSelect={() => undefined} watch={null} />
         <Screen
           status={{ kind: 'noPermission', module: t.transportLive.module, roles: [...user.roles], onRefused: () => undefined }}
@@ -179,7 +179,7 @@ function LiveBody({ source }: { source: LiveSource }) {
   const coverIndex = route && routes ? coverOf(routes.indexOf(route)) : 0;
 
   return (
-    <div className="transport-look flex flex-col gap-[var(--ais-space-loose)]" data-screen="transport-live">
+    <div className="transport-look flex flex-col gap-[var(--cos-space-loose)]" data-screen="transport-live">
       <Band routes={routes ?? []} selected={route?.id ?? null} onSelect={setRouteId} watch={route ? watch : null} />
       <Screen
         status={status}
@@ -187,12 +187,12 @@ function LiveBody({ source }: { source: LiveSource }) {
         skeleton={<LiveSkeleton />}
       >
         {route ? (
-          <div className="grid gap-[var(--ais-space-loose)] lg:grid-cols-[minmax(0,1fr)_340px]" data-part="live">
-            <div className="flex min-w-0 flex-col gap-[var(--ais-space-loose)]">
+          <div className="grid gap-[var(--cos-space-loose)] lg:grid-cols-[minmax(0,1fr)_340px]" data-part="live">
+            <div className="flex min-w-0 flex-col gap-[var(--cos-space-loose)]">
               <MapCard route={route} live={live} watch={watch} now={now} />
               <CrewRow route={route} cover={coverIndex} />
             </div>
-            <aside className="flex min-w-0 flex-col gap-[var(--ais-space-loose)]">
+            <aside className="flex min-w-0 flex-col gap-[var(--cos-space-loose)]">
               <Signals route={route} live={live} now={now} />
               <Timeline route={route} live={live} />
             </aside>
@@ -280,7 +280,7 @@ function WatchPill({ watch }: { watch: WatchState }) {
     >
       <span
         aria-hidden="true"
-        className={`size-2 rounded-full ${watch === 'live' ? 'bg-[var(--ais-color-semantic-live)]' : 'bg-[var(--tr-cta)]'}`}
+        className={`size-2 rounded-full ${watch === 'live' ? 'bg-[var(--cos-color-semantic-live)]' : 'bg-[var(--tr-cta)]'}`}
       />
       {label}
     </span>
@@ -390,7 +390,7 @@ function MapCard({ route, live, watch, now }: { route: RouteView; live: LiveRout
 
 /** A stop, named beside it on the side away from the nearer edge, so no name runs off the map. */
 function StopMark({ x, y, name, state, side }: { x: number; y: number; name: string; state: StopState; side: 'left' | 'right' }) {
-  const fill = state === 'passed' ? 'var(--tr-base)' : 'var(--ais-color-surface-card)';
+  const fill = state === 'passed' ? 'var(--tr-base)' : 'var(--cos-color-surface-card)';
   const ring = state === 'next' || state === 'here' ? 'var(--tr-cta)' : 'var(--tr-base)';
   return (
     <g data-stop-state={state}>
@@ -399,7 +399,7 @@ function StopMark({ x, y, name, state, side }: { x: number; y: number; name: str
         x={side === 'right' ? x + 16 : x - 16}
         y={y + 4.5}
         textAnchor={side === 'right' ? 'start' : 'end'}
-        className="fill-[var(--ais-color-text-primary)] text-[13px] font-bold"
+        className="fill-[var(--cos-color-text-primary)] text-[13px] font-bold"
         paintOrder="stroke"
         stroke="var(--tr-tint)"
         strokeWidth="5"
@@ -411,7 +411,7 @@ function StopMark({ x, y, name, state, side }: { x: number; y: number; name: str
 }
 
 function BusMark({ x, y, stale }: { x: number; y: number; stale: boolean }) {
-  const colour = stale ? 'var(--ais-color-text-faint)' : 'var(--tr-cta)';
+  const colour = stale ? 'var(--cos-color-text-faint)' : 'var(--tr-cta)';
   return (
     <motion.g initial={false} animate={{ x, y }} transition={{ duration: 1.2, ease }} data-part="bus" data-stale={stale}>
       {!stale ? (
@@ -423,7 +423,7 @@ function BusMark({ x, y, stale }: { x: number; y: number; stale: boolean }) {
           transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }}
         />
       ) : null}
-      <circle r={17} fill={colour} stroke="var(--ais-color-surface-card)" strokeWidth="4" />
+      <circle r={17} fill={colour} stroke="var(--cos-color-surface-card)" strokeWidth="4" />
       <g transform="translate(-8 -8)" stroke="var(--tr-on-cta)" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round">
         <rect x="1.5" y="1" width="13" height="11" rx="2.5" />
         <path d="M1.5 7h13" />
@@ -510,7 +510,7 @@ function CrewRow({ route, cover }: { route: RouteView; cover: number }) {
     </div>
   );
   return (
-    <div className="grid gap-[var(--ais-space-base)] sm:grid-cols-3">
+    <div className="grid gap-[var(--cos-space-base)] sm:grid-cols-3">
       {person(t.transportLive.driver, route.driver?.name, cover)}
       {person(t.transportLive.attendant, route.attendant?.name, (cover + 4) % 6)}
       <div className="flex flex-col justify-center gap-2 rounded-[var(--tr-radius)] bg-card p-4 shadow-[var(--tr-shadow)]" data-part="seats">
@@ -549,7 +549,7 @@ function Signals({ route, live, now }: { route: RouteView; live: LiveRoute | nul
       <div className="flex items-center gap-2">
         <h2 className="m-0 text-card-title font-extrabold">{t.transportLive.signalsTitle}</h2>
         {list.length ? (
-          <span className="ml-auto rounded-[var(--tr-radius-button)] bg-[var(--ais-color-semantic-danger)] px-2.5 py-0.5 text-meta font-bold">
+          <span className="ml-auto rounded-[var(--tr-radius-button)] bg-[var(--cos-color-semantic-danger)] px-2.5 py-0.5 text-meta font-bold">
             {list.length}
           </span>
         ) : null}
@@ -596,10 +596,10 @@ function Timeline({ route, live }: { route: RouteView; live: LiveRoute | null })
             <li key={s.id} className="flex gap-3" data-stop-state={state}>
               <span aria-hidden="true" className="flex w-5 flex-col items-center">
                 <span
-                  className={`mt-1 shrink-0 rounded-full ${current ? 'size-5 border-4 border-[var(--tr-highlight)] bg-[var(--tr-cta)]' : state === 'passed' ? 'size-3.5 bg-[var(--tr-base)]' : 'size-3.5 border-[3px] border-[var(--ais-color-border-strong)] bg-card'}`}
+                  className={`mt-1 shrink-0 rounded-full ${current ? 'size-5 border-4 border-[var(--tr-highlight)] bg-[var(--tr-cta)]' : state === 'passed' ? 'size-3.5 bg-[var(--tr-base)]' : 'size-3.5 border-[3px] border-[var(--cos-color-border-strong)] bg-card'}`}
                 />
                 {i < stops.length - 1 ? (
-                  <span className={`w-[3px] flex-1 ${state === 'passed' ? 'bg-[var(--tr-base)]' : 'bg-[var(--ais-color-border-strong)]'}`} />
+                  <span className={`w-[3px] flex-1 ${state === 'passed' ? 'bg-[var(--tr-base)]' : 'bg-[var(--cos-color-border-strong)]'}`} />
                 ) : null}
               </span>
               <span
@@ -627,12 +627,12 @@ function Timeline({ route, live }: { route: RouteView; live: LiveRoute | null })
 /** The ready layout in grey, so nothing moves when the routes land. */
 function LiveSkeleton() {
   return (
-    <div className="grid gap-[var(--ais-space-loose)] lg:grid-cols-[minmax(0,1fr)_340px]" data-part="skeleton">
-      <div className="flex flex-col gap-[var(--ais-space-loose)]">
+    <div className="grid gap-[var(--cos-space-loose)] lg:grid-cols-[minmax(0,1fr)_340px]" data-part="skeleton">
+      <div className="flex flex-col gap-[var(--cos-space-loose)]">
         <div className="rounded-[var(--tr-radius)] bg-card p-2.5 shadow-[var(--tr-shadow)]">
           <Skeleton height={420} />
         </div>
-        <div className="grid gap-[var(--ais-space-base)] sm:grid-cols-3">
+        <div className="grid gap-[var(--cos-space-base)] sm:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="rounded-[var(--tr-radius)] bg-card p-4 shadow-[var(--tr-shadow)]">
               <Skeleton width="40%" height={12} />
@@ -643,7 +643,7 @@ function LiveSkeleton() {
           ))}
         </div>
       </div>
-      <div className="flex flex-col gap-[var(--ais-space-loose)]">
+      <div className="flex flex-col gap-[var(--cos-space-loose)]">
         <div className="rounded-[var(--tr-radius)] bg-card p-5 shadow-[var(--tr-shadow)]">
           <Skeleton width="40%" height={18} />
           <div className="mt-3 flex flex-col gap-2">

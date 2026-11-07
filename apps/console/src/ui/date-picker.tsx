@@ -66,7 +66,7 @@ export function DatePicker({
             'flex h-9 w-full items-center justify-between gap-2 rounded-chip border border-input bg-card px-3',
             'text-left text-body shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             'disabled:cursor-not-allowed disabled:opacity-50',
-            !selected && 'text-[var(--ais-color-text-faint)]',
+            !selected && 'text-[var(--cos-color-text-faint)]',
             className,
           )}
         >

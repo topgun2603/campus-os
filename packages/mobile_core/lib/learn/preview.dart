@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../ui/kit.dart';
 
 /// Whether the parts of learning the API does not serve yet - homework and
@@ -40,14 +40,14 @@ class PreviewBanner extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return Container(
       key: const Key('learn-preview'),
-      margin: const EdgeInsets.only(bottom: AisSpace.base),
+      margin: const EdgeInsets.only(bottom: CosSpace.base),
       padding: const EdgeInsets.symmetric(
-        horizontal: AisSpace.base,
-        vertical: AisSpace.tight,
+        horizontal: CosSpace.base,
+        vertical: CosSpace.tight,
       ),
       decoration: BoxDecoration(
-        color: AisTone.info.bg(t),
-        borderRadius: BorderRadius.circular(AisRadius.inner),
+        color: CosTone.info.bg(t),
+        borderRadius: BorderRadius.circular(CosRadius.inner),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,22 +57,22 @@ class PreviewBanner extends StatelessWidget {
             child: Icon(
               Icons.science_rounded,
               size: 18,
-              color: AisTone.info.ink(t),
+              color: CosTone.info.ink(t),
             ),
           ),
-          const SizedBox(width: AisSpace.tight),
+          const SizedBox(width: CosSpace.tight),
           Expanded(
             child: Text.rich(
               TextSpan(
                 children: [
                   TextSpan(
                     text: '${l.learnPreviewLabel} ',
-                    style: const TextStyle(fontWeight: AisWeight.bold),
+                    style: const TextStyle(fontWeight: CosWeight.bold),
                   ),
                   TextSpan(text: message),
                 ],
               ),
-              style: context.style(AisMobileType.caption, AisTone.info.ink(t)),
+              style: context.style(CosMobileType.caption, CosTone.info.ink(t)),
             ),
           ),
         ],

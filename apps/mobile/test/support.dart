@@ -354,7 +354,7 @@ Future<ProviderContainer> pumpApp(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: AisApp(flavor: flavor),
+      child: CosApp(flavor: flavor),
     ),
   );
   await tester.pumpAndSettle();

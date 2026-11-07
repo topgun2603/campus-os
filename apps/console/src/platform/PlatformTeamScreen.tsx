@@ -77,8 +77,8 @@ export function PlatformTeamScreen({ source }: PlatformTeamScreenProps) {
     <div className="flex min-w-0 flex-col gap-4" data-screen="platform-team">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <span className="flex flex-col gap-1">
-          <h1 className="ais-type-page-title m-0">{s.title}</h1>
-          <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{s.lead}</p>
+          <h1 className="cos-type-page-title m-0">{s.title}</h1>
+          <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{s.lead}</p>
         </span>
         <span className="flex items-center gap-3">
           {team ? (
@@ -378,7 +378,7 @@ function MemberCard({
       <span
         className={cn(
           'inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-meta font-semibold',
-          member.twoFactor ? 'bg-[var(--ais-tint-green-bg)] text-[var(--ais-tint-green-ink)]' : 'bg-[var(--ais-tint-amber-bg)] text-[var(--ais-tint-amber-ink)]',
+          member.twoFactor ? 'bg-[var(--cos-tint-green-bg)] text-[var(--cos-tint-green-ink)]' : 'bg-[var(--cos-tint-amber-bg)] text-[var(--cos-tint-amber-ink)]',
         )}
         data-part="member-two-factor"
       >

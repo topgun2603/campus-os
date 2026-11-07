@@ -64,17 +64,17 @@ export function ModuleUsagePanel({ load }: { load: () => Promise<ModuleUsageOver
   );
 
   return (
-    <section className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-part="module-usage" aria-labelledby="module-usage-title">
+    <section className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-part="module-usage" aria-labelledby="module-usage-title">
       <header className="flex flex-col gap-1">
         <h2 id="module-usage-title" className="m-0 text-[20px] font-bold text-foreground">
           {t.moduleUsage.title}
         </h2>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.moduleUsage.lead}</p>
+        <p className="cos-type-body m-0 text-muted-foreground">{t.moduleUsage.lead}</p>
       </header>
       <Screen status={status} skeleton={<UsageSkeleton />}>
         {data ? (
           <motion.div
-            className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+            className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}

@@ -82,12 +82,12 @@ export function ProductSalesPanel({ source, modules }: ProductSalesProps) {
   const status = productsStatus({ t, loaded, failure, roles: user.roles, onRetry: load });
 
   return (
-    <section className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-part="product-sales" aria-labelledby="product-sales-title">
+    <section className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-part="product-sales" aria-labelledby="product-sales-title">
       <header className="flex flex-col gap-1">
-        <h2 id="product-sales-title" className="ais-type-section-title m-0 text-[20px] font-bold text-foreground">
+        <h2 id="product-sales-title" className="cos-type-section-title m-0 text-[20px] font-bold text-foreground">
           {t.productSales.title}
         </h2>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.productSales.lead}</p>
+        <p className="cos-type-body m-0 text-muted-foreground">{t.productSales.lead}</p>
       </header>
       {message ? (
         <p className="m-0 rounded-2xl bg-[#DCFCE7] px-4 py-2.5 text-body font-semibold text-[#166534]" role="status" data-part="products-message">
@@ -97,7 +97,7 @@ export function ProductSalesPanel({ source, modules }: ProductSalesProps) {
       <Screen status={status} skeleton={<ProductsSkeleton />}>
         {loaded ? (
           <motion.div
-            className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+            className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}

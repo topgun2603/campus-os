@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'foundation.dart';
 import 'motion.dart';
 
@@ -9,8 +9,8 @@ import 'motion.dart';
 ///
 /// Wraps rather than truncates at large text: a parent who reads at 200%
 /// gets a taller row, not "Kavya Iy…".
-class AisListRow extends StatelessWidget {
-  const AisListRow({
+class CosListRow extends StatelessWidget {
+  const CosListRow({
     super.key,
     required this.title,
     this.subtitle,
@@ -36,7 +36,7 @@ class AisListRow extends StatelessWidget {
 
   /// A short word at the end in a tone: "Done", "Due Thu", "18/20".
   final String? trailingText;
-  final AisTone? trailingTone;
+  final CosTone? trailingTone;
   final VoidCallback? onTap;
 
   /// Defaults to shown whenever the row opens something.
@@ -61,18 +61,18 @@ class AisListRow extends StatelessWidget {
 
     final row = ConstrainedBox(
       constraints: BoxConstraints(
-        minHeight: dense ? AisMobileLayout.touchTarget : 60,
+        minHeight: dense ? CosMobileLayout.touchTarget : 60,
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: boxed ? AisSpace.base : AisMobileLayout.cardPadding,
+          horizontal: boxed ? CosSpace.base : CosMobileLayout.cardPadding,
           vertical: dense ? 6 : 10,
         ),
         child: Row(
           children: [
             if (leading != null) ...[
               Opacity(opacity: enabled ? 1 : 0.5, child: leading),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
             ],
             Expanded(
               child: Column(
@@ -83,23 +83,23 @@ class AisListRow extends StatelessWidget {
                     title,
                     maxLines: titleMaxLines,
                     overflow: TextOverflow.ellipsis,
-                    style: AisMobileType.subtitle.copyWith(color: titleColor),
+                    style: CosMobileType.subtitle.copyWith(color: titleColor),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: AisMobileType.caption.copyWith(color: metaColor),
+                      style: CosMobileType.caption.copyWith(color: metaColor),
                     ),
                   ],
                 ],
               ),
             ),
             if (trailingText != null) ...[
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               Text(
                 trailingText!,
-                style: AisMobileType.label.copyWith(
+                style: CosMobileType.label.copyWith(
                   color: enabled
                       ? (trailingTone?.mark(t) ?? t.colorTextMuted)
                       : t.colorTextDisabled,
@@ -108,7 +108,7 @@ class AisListRow extends StatelessWidget {
               ),
             ],
             if (trailing != null) ...[
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               trailing!,
             ],
             if (showChevron) ...[
@@ -125,7 +125,7 @@ class AisListRow extends StatelessWidget {
     );
 
     final radius = BorderRadius.circular(
-      boxed ? AisRadius.card : AisMobileRadius.card,
+      boxed ? CosRadius.card : CosMobileRadius.card,
     );
     Widget content = row;
     if (boxed) {

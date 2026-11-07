@@ -177,7 +177,7 @@ export function SheetReview({
       data-read={read.proposalId}
       data-flagged={read.needsReview}
     >
-      <Card className="flex flex-col gap-[var(--ais-space-base)]" data-part="sheet">
+      <Card className="flex flex-col gap-[var(--cos-space-base)]" data-part="sheet">
         <header className="flex flex-wrap items-center gap-2">
           <h3 className="m-0 text-card-title font-bold">{read.studentName}</h3>
           <span className="text-meta text-muted-foreground">{read.admissionNo}</span>
@@ -199,11 +199,11 @@ export function SheetReview({
           <span className="ml-auto text-meta text-muted-foreground">{t2.readBy(read.model)}</span>
         </header>
 
-        <div className="grid items-start gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid items-start gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Scan t={t} picture={picture} read={read} focused={focused} />
 
-          <div className="flex min-w-0 flex-col gap-[var(--ais-space-tight)]">
-            <ul className="m-0 flex list-none flex-col gap-[var(--ais-space-tight)] p-0" data-part="questions">
+          <div className="flex min-w-0 flex-col gap-[var(--cos-space-tight)]">
+            <ul className="m-0 flex list-none flex-col gap-[var(--cos-space-tight)] p-0" data-part="questions">
               {read.questions.map((q) => (
                 <QuestionRow
                   key={q.number}
@@ -342,7 +342,7 @@ function QuestionRow({
     <li
       className={
         'flex flex-col gap-1 rounded-inner border px-3 py-2 ' +
-        (focused ? 'border-[var(--ais-color-accent-indigo-deep)]' : 'border-border')
+        (focused ? 'border-[var(--cos-color-accent-indigo-deep)]' : 'border-border')
       }
       data-question={question.number}
       data-needs-review={question.needsReview}
@@ -496,8 +496,8 @@ function Scan({
               className={
                 'pointer-events-none absolute rounded-inner border-2 ' +
                 (on
-                  ? 'border-[var(--ais-color-accent-indigo-deep)] bg-[color-mix(in_srgb,var(--ais-pill-pending-bg)_55%,transparent)]'
-                  : 'border-[var(--ais-pill-pending-ink)] border-dashed')
+                  ? 'border-[var(--cos-color-accent-indigo-deep)] bg-[color-mix(in_srgb,var(--cos-pill-pending-bg)_55%,transparent)]'
+                  : 'border-[var(--cos-pill-pending-ink)] border-dashed')
               }
               style={{ left: pct(r.x), top: pct(r.y), width: pct(r.width), height: pct(r.height) }}
               data-region={q.number}

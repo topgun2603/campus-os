@@ -33,8 +33,8 @@ const ADMIN =
   'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
 
 const suffix = randomUUID().replaceAll('-', '');
-const freshName = `ais_pg_fresh_${suffix}`.slice(0, 60);
-const oldName = `ais_pg_old_${suffix}`.slice(0, 60);
+const freshName = `cos_pg_fresh_${suffix}`.slice(0, 60);
+const oldName = `cos_pg_old_${suffix}`.slice(0, 60);
 const urlFor = (name, user, password) => {
   const u = new URL(ADMIN);
   u.pathname = `/${name}`;
@@ -81,7 +81,7 @@ test.before(async () => {
   await createDb(oldName);
 
   // A deployment whose platform tenant and operator role exist before 0121.
-  const before = await mkdtemp(join(tmpdir(), 'ais-pg-'));
+  const before = await mkdtemp(join(tmpdir(), 'cos-pg-'));
   for (const file of await readdir(MIGRATIONS)) {
     if (/^\d{4}_.*\.sql$/.test(file) && file < '0121') await copyFile(join(MIGRATIONS, file), join(before, file));
   }

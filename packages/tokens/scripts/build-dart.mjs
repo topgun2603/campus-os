@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Emits the Flutter side of the design system from src/tokens.json:
- * packages/mobile_core/lib/theme/ais_tokens.dart (shared by the school apps and
+ * packages/mobile_core/lib/theme/cos_tokens.dart (shared by the school apps and
  * the Learn app, S4-MOB-07).
  *
  * The same file build-css.mjs reads, walked the same way - keys beginning with
@@ -9,7 +9,7 @@
  * overrides on the light tree. Choosing Flutter means the design system is
  * implemented twice; this is what stops it being decided twice.
  *
- * What changes with the theme goes on `AisTokens`, a ThemeExtension with a
+ * What changes with the theme goes on `CosTokens`, a ThemeExtension with a
  * `light` and a `dark` constant: the colours (color, module, pill, state) and
  * the shadows. What does not - radius, space, layout, type, motion, font -
  * goes on plain `abstract final` classes of constants, because a radius that
@@ -19,11 +19,11 @@
  * Node to run the app, so CI regenerates it and fails on a diff instead - the
  * same arrangement as contracts/openapi.json.
  *
- * The school accents (`accent` at the root) are emitted as `AisAccents`, with
- * `AisTokens.withAccent` to lay one over a theme - the same five overrides the
+ * The school accents (`accent` at the root) are emitted as `CosAccents`, with
+ * `CosTokens.withAccent` to lay one over a theme - the same five overrides the
  * console's [data-accent] makes (scripts/accent-fields.mjs). The phone's own
- * register (`mobile` at the root) becomes AisMobileType, AisMobileLayout,
- * AisMobileRadius and AisMobileMotion.
+ * register (`mobile` at the root) becomes CosMobileType, CosMobileLayout,
+ * CosMobileRadius and CosMobileMotion.
  *
  * Run: pnpm --filter @campus-os/tokens build:dart
  */
@@ -35,7 +35,7 @@ import { ACCENT_FIELDS, darkField } from './accent-fields.mjs';
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = join(PKG, '..', '..');
-const OUT = join(ROOT, 'packages', 'mobile_core', 'lib', 'theme', 'ais_tokens.dart');
+const OUT = join(ROOT, 'packages', 'mobile_core', 'lib', 'theme', 'cos_tokens.dart');
 const tokens = JSON.parse(readFileSync(join(PKG, 'src', 'tokens.json'), 'utf8'));
 
 /** The groups whose values differ between light and dark. */
@@ -213,8 +213,8 @@ function typeStyles(className, group, where, describe) {
     if (style.family && !['mono', 'sans'].includes(style.family)) {
       fail(`${where}.${name}.family is "${style.family}"; expected sans or mono.`);
     }
-    const fam = mono ? 'AisFont.mono' : 'AisFont.sans';
-    const fallback = mono ? 'AisFont.monoFallback' : 'AisFont.sansFallback';
+    const fam = mono ? 'CosFont.mono' : 'CosFont.sans';
+    const fallback = mono ? 'CosFont.monoFallback' : 'CosFont.sansFallback';
     lines.push(
       `  static const TextStyle ${name} = TextStyle(fontFamily: ${fam}, fontFamilyFallback: ${fallback}, fontSize: ${num(size)}, fontWeight: ${weight(style.weight, `${where}.${name}.weight`)}, height: ${num(style.leading)}, letterSpacing: ${tracking});`,
     );
@@ -227,7 +227,7 @@ function typeStyles(className, group, where, describe) {
 
 /*
  * The six school accents, each a light and a dark set of five colours, and
- * `AisTokens.withAccent`, which lays one over the theme the way
+ * `CosTokens.withAccent`, which lays one over the theme the way
  * [data-accent] does in the console. The phone uses them for its flavour
  * (parent, student, teacher - lib/src/flavor.dart says which is which); a
  * school's own choice can arrive through the same method.
@@ -250,39 +250,39 @@ function accentShades(key, theme) {
     const v = theme === 'dark' ? a[darkField(field)] : a[field];
     return `${field}: ${color(v, `accent.${key}.${field}`)}`;
   });
-  return `AisAccentShades(${args.join(', ')})`;
+  return `CosAccentShades(${args.join(', ')})`;
 }
 
 const accentLines = [
   '/// One accent in one theme: the five colours an accent repaints.',
   '@immutable',
-  'class AisAccentShades {',
-  `  const AisAccentShades({${accentFieldNames.map((f) => `required this.${f}`).join(', ')}});`,
+  'class CosAccentShades {',
+  `  const CosAccentShades({${accentFieldNames.map((f) => `required this.${f}`).join(', ')}});`,
   '',
   ...accentFieldNames.map((f) => `  /// Lays over \`${dartField(ACCENT_FIELDS[f])}\`.\n  final Color ${f};`),
   '}',
   '',
   '/// A school accent, both themes. `name` is what a picker shows.',
   '@immutable',
-  'class AisAccent {',
-  '  const AisAccent({required this.key, required this.name, required this.light, required this.dark});',
+  'class CosAccent {',
+  '  const CosAccent({required this.key, required this.name, required this.light, required this.dark});',
   '',
   '  final String key;',
   '  final String name;',
-  '  final AisAccentShades light;',
-  '  final AisAccentShades dark;',
+  '  final CosAccentShades light;',
+  '  final CosAccentShades dark;',
   '',
-  '  AisAccentShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;',
+  '  CosAccentShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;',
   '}',
   '',
   '/// The six accents a school can choose, contrast-checked in packages/tokens.',
-  'abstract final class AisAccents {',
+  'abstract final class CosAccents {',
   ...accentKeys.map(
     (key) =>
-      `  static const AisAccent ${key} = AisAccent(key: '${key}', name: '${tokens.accent[key].$name ?? key}', light: ${accentShades(key, 'light')}, dark: ${accentShades(key, 'dark')});`,
+      `  static const CosAccent ${key} = CosAccent(key: '${key}', name: '${tokens.accent[key].$name ?? key}', light: ${accentShades(key, 'light')}, dark: ${accentShades(key, 'dark')});`,
   ),
   '',
-  `  static const List<AisAccent> all = [${accentKeys.join(', ')}];`,
+  `  static const List<CosAccent> all = [${accentKeys.join(', ')}];`,
   '}',
 ];
 
@@ -290,7 +290,7 @@ const withAccent = [
   '  /// These tokens with [accent] laid over them: the action colour, its',
   '  /// hover, the selected tint and the ink surface - what [data-accent] does',
   '  /// in the console, from the same table (scripts/accent-fields.mjs).',
-  '  AisTokens withAccent(AisAccentShades accent) => copyWith(',
+  '  CosTokens withAccent(CosAccentShades accent) => copyWith(',
   ...accentFieldNames.map((f) => `    ${dartField(ACCENT_FIELDS[f])}: accent.${f},`),
   '  );',
 ];
@@ -301,7 +301,7 @@ const withAccent = [
  * A brand is an accent and the two surfaces under every card: the whole look
  * of an app that is not a school's (the standalone learning app). It is not an
  * accent - a school never picks one, and the console never lists it - so it
- * has its own table and its own method, `AisTokens.withBrand`.
+ * has its own table and its own method, `CosTokens.withBrand`.
  */
 const brandKeys = doc(tokens.brand ?? {}).map(([k]) => k);
 for (const key of brandKeys) {
@@ -336,7 +336,7 @@ function lookSide(key, theme) {
     const n = theme === 'dark' ? darkField(f) : f;
     return `${f}: ${color(look[n], `brand.${key}.look.${n}`)}`;
   });
-  return `AisBrandLook(${args.join(', ')})`;
+  return `CosBrandLook(${args.join(', ')})`;
 }
 
 const shapeKeys = brandKeys.filter((k) => tokens.brand[k].shape);
@@ -350,14 +350,14 @@ function shapeOf(key) {
     if (!shape[f]) fail(`brand.${key}.shape has no ${f}.`);
     return `${f}: ${px(shape[f], `brand.${key}.shape.${f}`)}`;
   });
-  return `AisBrandShape(${args.join(', ')})`;
+  return `CosBrandShape(${args.join(', ')})`;
 }
 
 function brandSide(key, theme) {
   const b = tokens.brand[key];
   const name = (f) => (theme === 'dark' ? darkField(f) : f);
   const accent = accentFieldNames.map((f) => `${f}: ${color(b[name(f)], `brand.${key}.${name(f)}`)}`);
-  return `AisBrandShades(accent: AisAccentShades(${accent.join(', ')}), paper: ${color(b[name('paper')], `brand.${key}.${name('paper')}`)}, card: ${color(b[name('card')], `brand.${key}.${name('card')}`)}, look: ${lookSide(key, theme)})`;
+  return `CosBrandShades(accent: CosAccentShades(${accent.join(', ')}), paper: ${color(b[name('paper')], `brand.${key}.${name('paper')}`)}, card: ${color(b[name('card')], `brand.${key}.${name('card')}`)}, look: ${lookSide(key, theme)})`;
 }
 
 const brandLines = [
@@ -365,8 +365,8 @@ const brandLines = [
     ? [
         '/// Colours only one brand app uses, in one theme (tokens.json, brand.*.look).',
         '@immutable',
-        'class AisBrandLook {',
-        `  const AisBrandLook({${lookFields.map((f) => `required this.${f}`).join(', ')}});`,
+        'class CosBrandLook {',
+        `  const CosBrandLook({${lookFields.map((f) => `required this.${f}`).join(', ')}});`,
         '',
         ...lookFields.map((f) => `  final Color ${f};`),
         '}',
@@ -375,13 +375,13 @@ const brandLines = [
     : []),
   '/// One brand in one theme: an accent and the two surfaces under every card.',
   '@immutable',
-  'class AisBrandShades {',
-  '  const AisBrandShades({required this.accent, required this.paper, required this.card, this.look});',
+  'class CosBrandShades {',
+  '  const CosBrandShades({required this.accent, required this.paper, required this.card, this.look});',
   '',
-  '  final AisAccentShades accent;',
+  '  final CosAccentShades accent;',
   '',
   '  /// What only this brand app has; null for a brand that has none.',
-  `  final ${lookFields.length ? 'AisBrandLook' : 'Object'}? look;`,
+  `  final ${lookFields.length ? 'CosBrandLook' : 'Object'}? look;`,
   '',
   "  /// Lays over `colorSurfacePaper`.",
   '  final Color paper;',
@@ -394,8 +394,8 @@ const brandLines = [
     ? [
         '/// The corners and heights of one brand app (tokens.json, brand.*.shape).',
         '@immutable',
-        'class AisBrandShape {',
-        `  const AisBrandShape({${shapeFields.map((f) => `required this.${f}`).join(', ')}});`,
+        'class CosBrandShape {',
+        `  const CosBrandShape({${shapeFields.map((f) => `required this.${f}`).join(', ')}});`,
         '',
         ...shapeFields.map((f) => `  final double ${f};`),
         '}',
@@ -404,31 +404,31 @@ const brandLines = [
     : []),
   '/// A whole look of its own, both themes. Not a school accent.',
   '@immutable',
-  'class AisBrand {',
-  '  const AisBrand({required this.key, required this.name, required this.light, required this.dark, this.shape});',
+  'class CosBrand {',
+  '  const CosBrand({required this.key, required this.name, required this.light, required this.dark, this.shape});',
   '',
-  `  final ${shapeFields.length ? 'AisBrandShape' : 'Object'}? shape;`,
+  `  final ${shapeFields.length ? 'CosBrandShape' : 'Object'}? shape;`,
   '',
   '  final String key;',
   '  final String name;',
-  '  final AisBrandShades light;',
-  '  final AisBrandShades dark;',
+  '  final CosBrandShades light;',
+  '  final CosBrandShades dark;',
   '',
-  '  AisBrandShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;',
+  '  CosBrandShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;',
   '}',
   '',
   '/// The brands an app can wear instead of a school accent, contrast-checked in packages/tokens.',
-  'abstract final class AisBrands {',
+  'abstract final class CosBrands {',
   ...brandKeys.map(
     (key) =>
-      `  static const AisBrand ${key} = AisBrand(key: '${key}', name: '${tokens.brand[key].$name ?? key}', light: ${brandSide(key, 'light')}, dark: ${brandSide(key, 'dark')}, shape: ${shapeOf(key)});`,
+      `  static const CosBrand ${key} = CosBrand(key: '${key}', name: '${tokens.brand[key].$name ?? key}', light: ${brandSide(key, 'light')}, dark: ${brandSide(key, 'dark')}, shape: ${shapeOf(key)});`,
   ),
   '}',
 ];
 
 const withBrand = [
   '  /// These tokens in the look of [brand]: its accent and both surfaces.',
-  '  AisTokens withBrand(AisBrandShades brand) => withAccent(brand.accent).copyWith(',
+  '  CosTokens withBrand(CosBrandShades brand) => withAccent(brand.accent).copyWith(',
   '    colorSurfacePaper: brand.paper,',
   '    colorSurfaceCard: brand.card,',
   '  );',
@@ -452,20 +452,20 @@ function mobileConstants(className, group, describe, render) {
 }
 
 const mobileLines = [
-  ...typeStyles('AisMobileType', mobile.type ?? {}, 'mobile.type', [
-    "The phone's type scale (tokens.json, mobile.type). Larger than AisType,",
+  ...typeStyles('CosMobileType', mobile.type ?? {}, 'mobile.type', [
+    "The phone's type scale (tokens.json, mobile.type). Larger than CosType,",
     'which is the console\'s: these are read at arm\'s length. Colour comes',
     'from the theme; the Devanagari fallback travels with every style.',
   ]),
   '',
-  ...mobileConstants('AisMobileLayout', 'layout', "The phone's layout dimensions. `touchTarget` is 48, not the console's 44.", (n, v, w) => [
+  ...mobileConstants('CosMobileLayout', 'layout', "The phone's layout dimensions. `touchTarget` is 48, not the console's 44.", (n, v, w) => [
     'double',
     px(v, w),
   ]),
   '',
-  ...mobileConstants('AisMobileRadius', 'radius', 'Corners only a phone has, under the same 22px ceiling.', (n, v, w) => ['double', px(v, w)]),
+  ...mobileConstants('CosMobileRadius', 'radius', 'Corners only a phone has, under the same 22px ceiling.', (n, v, w) => ['double', px(v, w)]),
   '',
-  ...mobileConstants('AisMobileMotion', 'motion', 'Durations only a phone animates. All skipped under reduced motion.', (n, v, w) => {
+  ...mobileConstants('CosMobileMotion', 'motion', 'Durations only a phone animates. All skipped under reduced motion.', (n, v, w) => {
     if (v.endsWith('ms')) return ['Duration', ms(v, w)];
     if (v.startsWith('cubic-bezier')) return ['Curve', cubic(v, w)];
     return ['double', num(v)];
@@ -491,42 +491,42 @@ const lines = [
   '',
   '/// The design tokens that change with the theme.',
   '///',
-  '/// Read it with `AisTokens.of(context)`. A colour written into a widget',
+  '/// Read it with `CosTokens.of(context)`. A colour written into a widget',
   '/// instead is a bug: the console would never see it.',
   '@immutable',
-  'class AisTokens extends ThemeExtension<AisTokens> {',
-  '  const AisTokens({',
+  'class CosTokens extends ThemeExtension<CosTokens> {',
+  '  const CosTokens({',
   ...ctorArgs,
   '  });',
   '',
   ...decls,
   '',
   '  /// The tokens in force for [context]. Throws if the theme was not built by',
-  '  /// `aisTheme`, which is the point - a screen outside the design system',
+  '  /// `cosTheme`, which is the point - a screen outside the design system',
   '  /// should fail in a test, not render in default Material blue.',
-  '  static AisTokens of(BuildContext context) => Theme.of(context).extension<AisTokens>()!;',
+  '  static CosTokens of(BuildContext context) => Theme.of(context).extension<CosTokens>()!;',
   '',
-  '  static const AisTokens light = AisTokens(',
+  '  static const CosTokens light = CosTokens(',
   ...instance('light'),
   '  );',
   '',
-  '  static const AisTokens dark = AisTokens(',
+  '  static const CosTokens dark = CosTokens(',
   ...instance('dark'),
   '  );',
   '',
   '  @override',
-  '  AisTokens copyWith({',
+  '  CosTokens copyWith({',
   ...copyParams,
   '  }) {',
-  '    return AisTokens(',
+  '    return CosTokens(',
   ...copyBody,
   '    );',
   '  }',
   '',
   '  @override',
-  '  AisTokens lerp(covariant ThemeExtension<AisTokens>? other, double t) {',
-  '    if (other is! AisTokens) return this;',
-  '    return AisTokens(',
+  '  CosTokens lerp(covariant ThemeExtension<CosTokens>? other, double t) {',
+  '    if (other is! CosTokens) return this;',
+  '    return CosTokens(',
   ...lerpBody,
   '    );',
   '  }',
@@ -543,33 +543,33 @@ const lines = [
   '/// Font families. The first CSS family is the family; the other named ones',
   '/// are its fallbacks, which is how Hindi finds a face. The unquoted generics',
   '/// are a browser concept and are dropped.',
-  'abstract final class AisFont {',
+  'abstract final class CosFont {',
   ...doc(tokens.font).flatMap(([name, v]) => [
     `  static const String ${name} = '${family(v)}';`,
     `  static const List<String> ${name}Fallback = [${fallbacks(v).map((f) => `'${f}'`).join(', ')}];`,
   ]),
   '}',
   '',
-  ...constants('AisWeight', 'weight', 'Font weights.', (n, v, w) => ['FontWeight', weight(v, w)]),
+  ...constants('CosWeight', 'weight', 'Font weights.', (n, v, w) => ['FontWeight', weight(v, w)]),
   '',
-  ...typeStyles('AisType', tokens.type, 'type', [
+  ...typeStyles('CosType', tokens.type, 'type', [
     "Type styles - the console's scale. Size, weight, leading and tracking",
     'travel together; a widget that picks three of them is a bug. Colour',
-    'comes from the theme. A phone screen reads AisMobileType instead.',
+    'comes from the theme. A phone screen reads CosMobileType instead.',
   ]),
   '',
   ...mobileLines,
   '',
-  ...constants('AisRadius', 'radius', 'Corner radii, in logical pixels.', (n, v, w) => ['double', px(v, w)]),
+  ...constants('CosRadius', 'radius', 'Corner radii, in logical pixels.', (n, v, w) => ['double', px(v, w)]),
   '',
-  ...constants('AisSpace', 'space', 'Spacing, on a 4px grid.', (n, v, w) => ['double', px(v, w)]),
+  ...constants('CosSpace', 'space', 'Spacing, on a 4px grid.', (n, v, w) => ['double', px(v, w)]),
   '',
-  ...constants('AisLayout', 'layout', 'Layout dimensions. `touchTarget` is the one a phone needs most.', (n, v, w) => [
+  ...constants('CosLayout', 'layout', 'Layout dimensions. `touchTarget` is the one a phone needs most.', (n, v, w) => [
     'double',
     px(v, w),
   ]),
   '',
-  ...constants('AisMotion', 'motion', 'Durations, the one easing curve, and the press spring.', (n, v, w) => {
+  ...constants('CosMotion', 'motion', 'Durations, the one easing curve, and the press spring.', (n, v, w) => {
     if (v.endsWith('ms')) return ['Duration', ms(v, w)];
     if (v.startsWith('cubic-bezier')) return ['Curve', cubic(v, w)];
     return ['double', num(v)];

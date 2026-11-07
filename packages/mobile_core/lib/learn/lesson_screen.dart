@@ -10,7 +10,7 @@ import '../l10n/app_localizations.dart';
 import '../learn_app/learn_course_parts.dart';
 import '../learn_app/learn_kit.dart';
 import '../learn_app/learn_motion.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../theme/learn_style.dart';
 import '../ui/kit.dart';
 import 'learn_failure.dart';
@@ -325,7 +325,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     }
 
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: lesson?.title ?? widget.title ?? l.lessonTitle,
         subtitle: course?.course.title,
       ),
@@ -334,17 +334,17 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
                 padding: const EdgeInsets.only(
-                  top: AisSpace.tight,
-                  bottom: AisSpace.section,
+                  top: CosSpace.tight,
+                  bottom: CosSpace.section,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _stage(context, lesson, course?.seatId),
-                    const SizedBox(height: AisSpace.loose),
+                    const SizedBox(height: CosSpace.loose),
                     if (lesson != null)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,15 +357,15 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                                   l.lessonOf(index + 1, lessons.length),
                                   style: context
                                       .style(
-                                        AisMobileType.caption,
+                                        CosMobileType.caption,
                                         t.colorAccentIndigo,
                                       )
-                                      .copyWith(fontWeight: AisWeight.bold),
+                                      .copyWith(fontWeight: CosWeight.bold),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   lesson.title,
-                                  style: context.style(AisMobileType.headline),
+                                  style: context.style(CosMobileType.headline),
                                 ),
                               ],
                             ),
@@ -373,13 +373,13 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                           if (_completed)
                             Padding(
                               padding: const EdgeInsetsDirectional.only(
-                                start: AisSpace.tight,
+                                start: CosSpace.tight,
                               ),
                               child: PopIn(
                                 child: StatusPill(
                                   key: const Key('lesson-complete'),
                                   label: l.lessonComplete,
-                                  tone: AisTone.positive,
+                                  tone: CosTone.positive,
                                   icon: Icons.check_rounded,
                                 ),
                               ),
@@ -387,7 +387,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                         ],
                       ),
                     if (lesson != null && lessons.length > 1) ...[
-                      const SizedBox(height: AisSpace.base),
+                      const SizedBox(height: CosSpace.base),
                       ProgressBar(
                         value: (index + 1) / lessons.length,
                         height: 6,
@@ -396,8 +396,8 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                     ],
                     _ProgressNotice(learner: learner),
                     if (next != null) ...[
-                      const SizedBox(height: AisSpace.loose),
-                      AisCard(
+                      const SizedBox(height: CosSpace.loose),
+                      CosCard(
                         key: const Key('next-lesson'),
                         onTap: () => context.pushReplacement(
                           '/learn/course/${widget.courseId}/lesson/${next.contentItemId}',
@@ -407,13 +407,13 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                           children: [
                             ModuleMark(
                               icon: Icons.skip_next_rounded,
-                              hue: AisHue.academics,
+                              hue: CosHue.academics,
                             ),
-                            const SizedBox(width: AisSpace.base),
+                            const SizedBox(width: CosSpace.base),
                             Expanded(
                               child: Text(
                                 l.lessonNext(next.title),
-                                style: context.style(AisMobileType.subtitle),
+                                style: context.style(CosMobileType.subtitle),
                               ),
                             ),
                             Icon(
@@ -491,19 +491,19 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
               final head = <Widget>[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AisMobileLayout.gutter - 8,
-                    AisSpace.tight,
-                    AisMobileLayout.gutter - 8,
+                    CosMobileLayout.gutter - 8,
+                    CosSpace.tight,
+                    CosMobileLayout.gutter - 8,
                     0,
                   ),
                   child: _stage(context, lesson, course?.seatId),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AisMobileLayout.gutter,
-                    AisSpace.base - 2,
-                    AisMobileLayout.gutter,
-                    AisSpace.tight,
+                    CosMobileLayout.gutter,
+                    CosSpace.base - 2,
+                    CosMobileLayout.gutter,
+                    CosSpace.tight,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -513,7 +513,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: context
-                            .scripted(AisMobileType.title)
+                            .scripted(CosMobileType.title)
                             .copyWith(
                               color: t.colorTextPrimary,
                               fontWeight: FontWeight.w800,
@@ -531,7 +531,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                               ].join(', '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AisMobileType.caption.copyWith(
+                              style: CosMobileType.caption.copyWith(
                                 color: t.colorTextMuted,
                               ),
                             ),
@@ -557,10 +557,10 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                   ),
               ];
               final pad = EdgeInsets.fromLTRB(
-                AisMobileLayout.gutter,
-                AisSpace.base,
-                AisMobileLayout.gutter,
-                learnBottomInset(context) + AisSpace.section,
+                CosMobileLayout.gutter,
+                CosSpace.base,
+                CosMobileLayout.gutter,
+                learnBottomInset(context) + CosSpace.section,
               );
               final body = <Widget>[
                 _ProgressNotice(
@@ -575,7 +575,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                       seed: seed,
                       onTap: () => open(next),
                     ),
-                    const SizedBox(height: AisSpace.base),
+                    const SizedBox(height: CosSpace.base),
                   ],
                   if (lessons.length > 1)
                     LearnLessonPath(
@@ -677,7 +677,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     final video = _video;
     // The learning app's corners, where its theme is in force.
     final corner =
-        LearnStyle.maybeOf(context)?.shape.card ?? AisMobileRadius.card;
+        LearnStyle.maybeOf(context)?.shape.card ?? CosMobileRadius.card;
 
     if (_error != null) {
       final failure = LearnFailure.of(_error!);
@@ -767,7 +767,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, AisSpace.base + 4, 4),
+            padding: const EdgeInsets.fromLTRB(4, 4, CosSpace.base + 4, 4),
             child: Row(
               children: [
                 Tooltip(
@@ -809,7 +809,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                           Text(
                             '${_clock(at)} / ${_clock(duration)}',
                             textAlign: TextAlign.end,
-                            style: AisMobileType.caption.copyWith(
+                            style: CosMobileType.caption.copyWith(
                               color: t.colorTextOnInkSoft,
                               fontFeatures: tabularFigures,
                             ),
@@ -827,10 +827,10 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                       semanticLabel: '${_clock(at)} / ${_clock(duration)}',
                     ),
                   ),
-                  const SizedBox(width: AisSpace.base),
+                  const SizedBox(width: CosSpace.base),
                   Text(
                     '${_clock(at)} / ${_clock(duration)}',
-                    style: AisMobileType.caption.copyWith(
+                    style: CosMobileType.caption.copyWith(
                       color: t.colorTextOnInkSoft,
                       fontFeatures: tabularFigures,
                     ),
@@ -873,7 +873,7 @@ class _ProgressNotice extends ConsumerWidget {
     };
     if (message == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: AisSpace.base),
+      padding: const EdgeInsets.only(top: CosSpace.base),
       child: InlineNotice(
         key: const Key('progress-notice'),
         message: message,

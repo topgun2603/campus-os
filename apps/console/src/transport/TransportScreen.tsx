@@ -217,7 +217,7 @@ export function TransportScreen({ source }: { source: TransportSource }) {
   // Decided before anything is read: a person without the cell never asks for a route.
   if (modules && level === null) {
     return (
-      <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="transport">
+      <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="transport">
         <Header />
         <Screen
           status={{ kind: 'noPermission', module: t.transport.module, roles: [...user.roles], onRefused: () => undefined }}
@@ -262,13 +262,13 @@ function TransportBody({ source, write }: { source: TransportSource; write: bool
   const selected = data ? (data.routes.find((r) => r.id === routeId) ?? data.routes[0] ?? null) : null;
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="transport">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="transport">
       <Header />
       <Screen
         status={status}
         {...(offline && data && section.loadedAt ? { offline: { since: section.loadedAt } } : {})}
         skeleton={
-          <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+          <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[0, 1, 2, 3].map((i) => (
                 <Card key={i} pad="default" className="flex flex-col gap-2">
@@ -282,10 +282,10 @@ function TransportBody({ source, write }: { source: TransportSource; write: bool
         }
       >
         {data ? (
-          <div className="flex flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-col gap-[var(--cos-space-base)]">
             {!write ? (
               <p
-                className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+                className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
                 data-part="read-only"
               >
                 {t.transport.readOnly}
@@ -557,7 +557,7 @@ function RoutesTab({
   const t = useStrings();
   const [adding, setAdding] = useState(false);
   return (
-    <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(240px,1fr)_minmax(0,2fr)]">
+    <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(240px,1fr)_minmax(0,2fr)]">
       <div className="flex min-w-0 flex-col gap-3" data-panel="route-list">
         {data.routes.length === 0 ? (
           <Card pad="default" data-part="no-routes">
@@ -574,7 +574,7 @@ function RoutesTab({
             >
               <button
                 type="button"
-                className={`w-full rounded-card border bg-card p-3 text-left ${selected?.id === route.id ? 'border-[var(--ais-pill-selected-ink)]' : 'border-border'}`}
+                className={`w-full rounded-card border bg-card p-3 text-left ${selected?.id === route.id ? 'border-[var(--cos-pill-selected-ink)]' : 'border-border'}`}
                 data-route={route.id}
                 aria-pressed={selected?.id === route.id}
                 onClick={() => onSelect(route.id)}
@@ -890,7 +890,7 @@ function Refusal({ error, part }: { error: { status: number | null; message: str
   return (
     <div
       role="alert"
-      className="flex flex-col gap-1 rounded-inner border border-destructive bg-[var(--ais-pill-high-risk-bg)] px-3 py-2"
+      className="flex flex-col gap-1 rounded-inner border border-destructive bg-[var(--cos-pill-high-risk-bg)] px-3 py-2"
       data-part="capacity-refusal"
     >
       <strong className="text-body text-destructive">{t.transport.routes.refused}</strong>
@@ -1096,11 +1096,11 @@ function VehiclesTab({
   const [adding, setAdding] = useState(false);
   const attention = needingAttention(vehicles);
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
       {attention > 0 ? (
         <p
           role="status"
-          className="m-0 rounded-inner border border-destructive bg-[var(--ais-pill-high-risk-bg)] px-3 py-2 text-body text-destructive"
+          className="m-0 rounded-inner border border-destructive bg-[var(--cos-pill-high-risk-bg)] px-3 py-2 text-body text-destructive"
           data-part="attention"
         >
           {t.transport.vehicles.attention(attention)}
@@ -1153,7 +1153,7 @@ function VehicleCard({ vehicle }: { vehicle: VehicleView }) {
   return (
     <Card
       pad="default"
-      className={`flex flex-col gap-2 ${worst === 'expired' ? 'border-destructive' : worst === 'due_soon' ? 'border-[var(--ais-pill-pending-ink)]' : ''}`}
+      className={`flex flex-col gap-2 ${worst === 'expired' ? 'border-destructive' : worst === 'due_soon' ? 'border-[var(--cos-pill-pending-ink)]' : ''}`}
       data-vehicle={vehicle.id}
       data-state={worst}
     >
@@ -1311,7 +1311,7 @@ function CrewTab({
     if (r.attendant) upsert(r.attendant.id, r.attendant.name, 'attendant', r.code, null);
   }
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
       <p className="m-0 text-body text-muted-foreground">{t.transport.crew.lead}</p>
       {rows.length === 0 ? (
         <Card pad="default" data-part="no-crew">
@@ -1451,7 +1451,7 @@ function ManifestTab({
   const t = useStrings();
   const [routeId, setRouteId] = useState<string | null>(initial);
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
       <Field id="manifest-route" label={t.transport.manifest.pick}>
         <select id="manifest-route" className={select} value={routeId ?? ''} onChange={(e) => setRouteId(e.target.value || null)}>
           <option value="">—</option>

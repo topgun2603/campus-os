@@ -22,7 +22,7 @@ function leaves(node, path = []) {
 }
 
 test('documentation keys never reach the generated CSS', () => {
-  assert.equal(css.includes('--ais-$'), false);
+  assert.equal(css.includes('--cos-$'), false);
   assert.equal(css.includes('Marks what is not an ordinary record'), false);
 });
 
@@ -40,7 +40,7 @@ function blocks() {
   const re = /(^|\n)(\s*)([^\n{}]+)\{([^{}]*)\}/g;
   for (const match of css.matchAll(re)) {
     const selector = match[3].trim();
-    const names = [...match[4].matchAll(/(--ais-[a-z0-9-]+)\s*:/g)].map((m) => m[1]);
+    const names = [...match[4].matchAll(/(--cos-[a-z0-9-]+)\s*:/g)].map((m) => m[1]);
     if (names.length) found.push({ selector, names });
   }
   return found;
@@ -211,13 +211,13 @@ test('a section label is upper case, wherever it is used', () => {
   // transform, 0.08em of tracking on 10px sentence-case mono reads as small
   // body copy rather than as a label - which is how the nav rail ended up with
   // a pillar indistinguishable from the links beneath it.
-  assert.match(css, /\.ais-type-section-label \{[^}]*text-transform: uppercase/s);
+  assert.match(css, /\.cos-type-section-label \{[^}]*text-transform: uppercase/s);
 });
 
 test('a section label is the only type style in mono', () => {
   // "Mono is never used for body copy, only for ids, codes, timestamps and
   // section labels."
-  const monoStyles = [...css.matchAll(/\.ais-type-([a-z-]+) \{[^}]*font-mono/gs)].map((m) => m[1]);
+  const monoStyles = [...css.matchAll(/\.cos-type-([a-z-]+) \{[^}]*font-mono/gs)].map((m) => m[1]);
   assert.deepEqual(monoStyles, ['section-label']);
 });
 
@@ -227,7 +227,7 @@ test('every type style carries all four values', () => {
     for (const part of ['size', 'weight', 'leading', 'tracking']) {
       assert.ok(style[part] !== undefined, `type.${name} is missing ${part}`);
     }
-    assert.match(css, /\.ais-type-/, 'type utility classes are missing');
+    assert.match(css, /\.cos-type-/, 'type utility classes are missing');
   }
 });
 
@@ -737,7 +737,7 @@ test('no type style is squeezed: no negative tracking, nothing heavier than 700'
 
 test('titles and numbers are set in the display face, reading text in the UI face', () => {
   const familyOf = (name) =>
-    new RegExp(`\\.ais-type-${name} \\{[^}]*font-family: var\\(--ais-font-([a-z]+)\\)`).exec(css)?.[1];
+    new RegExp(`\\.cos-type-${name} \\{[^}]*font-family: var\\(--cos-font-([a-z]+)\\)`).exec(css)?.[1];
   for (const name of ['page-title', 'metric', 'card-title']) assert.equal(familyOf(name), 'display', name);
   for (const name of ['row-title', 'body', 'meta']) assert.equal(familyOf(name), 'ui', name);
   assert.equal(familyOf('section-label'), 'mono');

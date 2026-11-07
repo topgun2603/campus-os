@@ -1,4 +1,4 @@
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,59 +7,59 @@ import 'package:flutter_test/flutter_test.dart';
 /// stale: run `pnpm --filter @campus-os/tokens build:dart`.
 void main() {
   test('light and dark are different themes over the same names', () {
-    expect(AisTokens.light.colorSurfacePaper, const Color(0xFFF2F4F8));
-    expect(AisTokens.dark.colorSurfacePaper, const Color(0xFF0B0E1C));
+    expect(CosTokens.light.colorSurfacePaper, const Color(0xFFF2F4F8));
+    expect(CosTokens.dark.colorSurfacePaper, const Color(0xFF0B0E1C));
     // Not overridden in dark, so it carries through from light.
-    expect(AisTokens.dark.colorAccentLime, AisTokens.light.colorAccentLime);
+    expect(CosTokens.dark.colorAccentLime, CosTokens.light.colorAccentLime);
   });
 
   test('rgba tokens keep their alpha', () {
     // rgba(15, 18, 24, 0.07)
-    expect(AisTokens.light.colorBorderHairline, const Color(0x120F1218));
+    expect(CosTokens.light.colorBorderHairline, const Color(0x120F1218));
   });
 
   test('shadows drop the inset layer Flutter cannot paint', () {
-    expect(AisTokens.light.shadowCard, hasLength(2));
-    expect(AisTokens.dark.shadowCard, hasLength(1));
+    expect(CosTokens.light.shadowCard, hasLength(2));
+    expect(CosTokens.dark.shadowCard, hasLength(1));
   });
 
   test('em tracking becomes logical pixels', () {
     // sectionLabel: 10.5px at 0.1em.
-    expect(AisType.sectionLabel.letterSpacing, closeTo(1.05, 1e-9));
-    expect(AisType.sectionLabel.fontFamily, AisFont.mono);
+    expect(CosType.sectionLabel.letterSpacing, closeTo(1.05, 1e-9));
+    expect(CosType.sectionLabel.fontFamily, CosFont.mono);
   });
 
   test('the eight accents arrive, each with a light and a dark set', () {
-    expect(AisAccents.all, hasLength(8)); // navy and violet joined in S4-WEB-20
+    expect(CosAccents.all, hasLength(8)); // navy and violet joined in S4-WEB-20
     // accent.plum in tokens.json.
-    expect(AisAccents.plum.light.base, const Color(0xFF8B2C7E));
-    expect(AisAccents.plum.dark.base, const Color(0xFFDB8ACF));
+    expect(CosAccents.plum.light.base, const Color(0xFF8B2C7E));
+    expect(CosAccents.plum.dark.base, const Color(0xFFDB8ACF));
     // Indigo is the base theme's own values, so it changes nothing.
-    expect(AisAccents.indigo.light.base, AisTokens.light.colorAccentIndigo);
-    expect(AisAccents.indigo.dark.ink, AisTokens.dark.colorSurfaceInk);
+    expect(CosAccents.indigo.light.base, CosTokens.light.colorAccentIndigo);
+    expect(CosAccents.indigo.dark.ink, CosTokens.dark.colorSurfaceInk);
   });
 
   test("the phone's register is generated, and larger than the console's", () {
-    expect(AisMobileType.body.fontSize, 15);
-    expect(AisMobileType.body.fontSize, greaterThan(AisType.body.fontSize!));
-    expect(AisMobileLayout.touchTarget, 48);
-    expect(AisMobileType.overline.fontFamily, AisFont.mono);
+    expect(CosMobileType.body.fontSize, 15);
+    expect(CosMobileType.body.fontSize, greaterThan(CosType.body.fontSize!));
+    expect(CosMobileLayout.touchTarget, 48);
+    expect(CosMobileType.overline.fontFamily, CosFont.mono);
     // Hindi finds its face through the fallback on every style.
     // And Tamil, for the learning app.
     const faces = ['Noto Sans Devanagari', 'Noto Sans Tamil'];
-    expect(AisMobileType.body.fontFamilyFallback, faces);
-    expect(AisType.body.fontFamilyFallback, faces);
+    expect(CosMobileType.body.fontFamilyFallback, faces);
+    expect(CosType.body.fontFamilyFallback, faces);
   });
 
   test('lerp reaches both ends', () {
     expect(
-      AisTokens.light.lerp(AisTokens.dark, 0).colorSurfaceCard,
-      AisTokens.light.colorSurfaceCard,
+      CosTokens.light.lerp(CosTokens.dark, 0).colorSurfaceCard,
+      CosTokens.light.colorSurfaceCard,
     );
     expect(
-      AisTokens.light.lerp(AisTokens.dark, 1).colorSurfaceCard,
-      AisTokens.dark.colorSurfaceCard,
+      CosTokens.light.lerp(CosTokens.dark, 1).colorSurfaceCard,
+      CosTokens.dark.colorSurfaceCard,
     );
-    expect(AisTokens.light.lerp(null, 0.5), same(AisTokens.light));
+    expect(CosTokens.light.lerp(null, 0.5), same(CosTokens.light));
   });
 }

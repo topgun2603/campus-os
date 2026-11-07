@@ -20,12 +20,12 @@
 
 @theme inline {
   /* --------------------------------------------------------------- surfaces */
-  --color-background: var(--ais-color-surface-paper);
-  --color-foreground: var(--ais-color-text-primary);
-  --color-card: var(--ais-color-surface-card);
-  --color-card-foreground: var(--ais-color-text-primary);
-  --color-popover: var(--ais-color-surface-card);
-  --color-popover-foreground: var(--ais-color-text-primary);
+  --color-background: var(--cos-color-surface-paper);
+  --color-foreground: var(--cos-color-text-primary);
+  --color-card: var(--cos-color-surface-card);
+  --color-card-foreground: var(--cos-color-text-primary);
+  --color-popover: var(--cos-color-surface-card);
+  --color-popover-foreground: var(--cos-color-text-primary);
 
   /*
    * Ink is not one of shadcn's names, and it is the most distinctive surface
@@ -33,45 +33,45 @@
    * marks what is not an ordinary record". Kept under its own name so it does
    * not get flattened into `secondary`.
    */
-  --color-ink: var(--ais-color-surface-ink);
-  --color-ink-foreground: var(--ais-color-text-on-ink);
-  --color-ink-muted: var(--ais-color-text-on-ink-soft);
+  --color-ink: var(--cos-color-surface-ink);
+  --color-ink-foreground: var(--cos-color-text-on-ink);
+  --color-ink-muted: var(--cos-color-text-on-ink-soft);
 
   /* ----------------------------------------------------------------- action */
-  --color-primary: var(--ais-color-accent-indigo);
-  --color-primary-foreground: var(--ais-color-text-on-accent);
-  --color-secondary: var(--ais-color-surface-card);
-  --color-secondary-foreground: var(--ais-color-text-primary);
-  --color-muted: var(--ais-color-surface-paper);
-  --color-muted-foreground: var(--ais-color-text-muted);
-  --color-accent: var(--ais-pill-selected-bg);
-  --color-accent-foreground: var(--ais-pill-selected-ink);
+  --color-primary: var(--cos-color-accent-indigo);
+  --color-primary-foreground: var(--cos-color-text-on-accent);
+  --color-secondary: var(--cos-color-surface-card);
+  --color-secondary-foreground: var(--cos-color-text-primary);
+  --color-muted: var(--cos-color-surface-paper);
+  --color-muted-foreground: var(--cos-color-text-muted);
+  --color-accent: var(--cos-pill-selected-bg);
+  --color-accent-foreground: var(--cos-pill-selected-ink);
 
   /*
    * Lime is reserved. "If it is lime, a human still has to confirm it" - it
    * marks AI-proposed actions and nothing else, so it is deliberately not
    * mapped to any shadcn role that a component might reach for by accident.
    */
-  --color-ai: var(--ais-color-accent-lime);
+  --color-ai: var(--cos-color-accent-lime);
 
   /* --------------------------------------------------------------- semantic */
-  --color-destructive: var(--ais-color-semantic-danger);
-  --color-destructive-foreground: var(--ais-color-text-on-accent);
-  --color-success: var(--ais-color-semantic-success);
-  --color-warning: var(--ais-color-semantic-warning);
+  --color-destructive: var(--cos-color-semantic-danger);
+  --color-destructive-foreground: var(--cos-color-text-on-accent);
+  --color-success: var(--cos-color-semantic-success);
+  --color-warning: var(--cos-color-semantic-warning);
 
   /* ------------------------------------------------------ borders and rings */
-  --color-border: var(--ais-color-border-hairline);
-  --color-border-strong: var(--ais-color-border-strong);
-  --color-input: var(--ais-color-border-strong);
-  --color-ring: var(--ais-color-accent-indigo);
+  --color-border: var(--cos-color-border-hairline);
+  --color-border-strong: var(--cos-color-border-strong);
+  --color-input: var(--cos-color-border-strong);
+  --color-ring: var(--cos-color-accent-indigo);
 
   /* ----------------------------------------------------------------- shape */
-  --radius-chip: var(--ais-radius-chip);
-  --radius-inner: var(--ais-radius-inner);
-  --radius-card: var(--ais-radius-card);
-  --radius-pill: var(--ais-radius-pill);
-  --radius-section: var(--ais-radius-section);
+  --radius-chip: var(--cos-radius-chip);
+  --radius-inner: var(--cos-radius-inner);
+  --radius-card: var(--cos-radius-card);
+  --radius-pill: var(--cos-radius-pill);
+  --radius-section: var(--cos-radius-section);
 
   /* ------------------------------------------------------------------ type */
   /*
@@ -79,9 +79,9 @@
    * the reading face here, so every `font-sans` in src/ui follows it; the
    * tokens' own `font.sans` stays the phones' bundled family.
    */
-  --font-sans: var(--ais-font-ui);
-  --font-display: var(--ais-font-display);
-  --font-mono: var(--ais-font-mono);
+  --font-sans: var(--cos-font-ui);
+  --font-display: var(--cos-font-display);
+  --font-mono: var(--cos-font-mono);
 
   /*
    * 800 is retired from the console (owner, 2026-10-28: the headings read
@@ -89,8 +89,8 @@
    * points that utility at the heaviest weight the type scale still uses,
    * rather than editing every one of them and leaving the next to write 800.
    */
-  --font-weight-extrabold: var(--ais-type-page-title-weight);
-  --font-weight-black: var(--ais-weight-bold);
+  --font-weight-extrabold: var(--cos-type-page-title-weight);
+  --font-weight-black: var(--cos-weight-bold);
 
   /*
    * The type scale, as Tailwind font-size names.
@@ -108,39 +108,39 @@
    * order Tailwind happens to emit them in, and a heading that is bold on
    * Tuesday is worse than one that names its weight.
    */
-  --text-page-title: var(--ais-type-page-title-size);
-  --text-page-title--line-height: var(--ais-type-page-title-leading);
-  --text-metric: var(--ais-type-metric-size);
-  --text-metric--line-height: var(--ais-type-metric-leading);
-  --text-card-title: var(--ais-type-card-title-size);
-  --text-card-title--line-height: var(--ais-type-card-title-leading);
-  --text-row-title: var(--ais-type-row-title-size);
-  --text-row-title--line-height: var(--ais-type-row-title-leading);
-  --text-body: var(--ais-type-body-size);
-  --text-body--line-height: var(--ais-type-body-leading);
-  --text-meta: var(--ais-type-meta-size);
-  --text-meta--line-height: var(--ais-type-meta-leading);
-  --text-label: var(--ais-type-section-label-size);
-  --text-label--line-height: var(--ais-type-section-label-leading);
+  --text-page-title: var(--cos-type-page-title-size);
+  --text-page-title--line-height: var(--cos-type-page-title-leading);
+  --text-metric: var(--cos-type-metric-size);
+  --text-metric--line-height: var(--cos-type-metric-leading);
+  --text-card-title: var(--cos-type-card-title-size);
+  --text-card-title--line-height: var(--cos-type-card-title-leading);
+  --text-row-title: var(--cos-type-row-title-size);
+  --text-row-title--line-height: var(--cos-type-row-title-leading);
+  --text-body: var(--cos-type-body-size);
+  --text-body--line-height: var(--cos-type-body-leading);
+  --text-meta: var(--cos-type-meta-size);
+  --text-meta--line-height: var(--cos-type-meta-leading);
+  --text-label: var(--cos-type-section-label-size);
+  --text-label--line-height: var(--cos-type-section-label-leading);
 
   /* The tracking that belongs with a step, for the two that have any. */
-  --tracking-page-title: var(--ais-type-page-title-tracking);
-  --tracking-metric: var(--ais-type-metric-tracking);
-  --tracking-card-title: var(--ais-type-card-title-tracking);
-  --tracking-row-title: var(--ais-type-row-title-tracking);
-  --tracking-label: var(--ais-type-section-label-tracking);
+  --tracking-page-title: var(--cos-type-page-title-tracking);
+  --tracking-metric: var(--cos-type-metric-tracking);
+  --tracking-card-title: var(--cos-type-card-title-tracking);
+  --tracking-row-title: var(--cos-type-row-title-tracking);
+  --tracking-label: var(--cos-type-section-label-tracking);
 
   /* -------------------------------------------------------------- elevation */
-  --shadow-card: var(--ais-shadow-card);
-  --shadow-raised: var(--ais-shadow-raised);
-  --shadow-modal: var(--ais-shadow-modal);
+  --shadow-card: var(--cos-shadow-card);
+  --shadow-raised: var(--cos-shadow-raised);
+  --shadow-modal: var(--cos-shadow-modal);
 
   /* ---------------------------------------------------------------- motion */
-  --ease-press: var(--ais-motion-ease);
+  --ease-press: var(--cos-motion-ease);
 }
 
 /*
- * Dark is handled by tokens.css, which redefines the --ais-* properties under
+ * Dark is handled by tokens.css, which redefines the --cos-* properties under
  * both `prefers-color-scheme` and `[data-theme=dark]`. Because the mapping
  * above is `inline`, every Tailwind colour follows without a second palette
  * here - which is the whole reason for mapping rather than copying.

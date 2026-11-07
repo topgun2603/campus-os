@@ -18,12 +18,12 @@ import type { LmsSource } from './lms.source.js';
 export function LmsScreen({ source }: { source: LmsSource }) {
   const t = useStrings();
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="lms">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="lms">
       <header className="min-w-0">
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.lms.title}</h1>
         <p className="m-0 mt-1 text-body text-muted-foreground">{t.lms.lead}</p>
       </header>
-      <div className="grid items-start gap-[var(--ais-space-base)] xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,1fr)]">
+      <div className="grid items-start gap-[var(--cos-space-base)] xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,1fr)]">
         <LibraryPanel source={source} />
         <ChannelPanel source={source} />
       </div>

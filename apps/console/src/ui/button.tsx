@@ -33,8 +33,8 @@ const button = cva(
     // own here would be a third place, and a third place is how a product ends
     // up animating for somebody who asked it not to.
     'transition-[background-color,color,box-shadow,transform] ' +
-    'duration-[var(--ais-motion-fast)] ease-press ' +
-    'active:[transform:scale(var(--ais-motion-press-scale))] ' +
+    'duration-[var(--cos-motion-fast)] ease-press ' +
+    'active:[transform:scale(var(--cos-motion-press-scale))] ' +
     // Nothing answers a press it cannot accept.
     'disabled:pointer-events-none disabled:opacity-50 disabled:active:[transform:none] ' +
     "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
@@ -49,7 +49,7 @@ const button = cva(
          */
         default:
           'bg-primary text-primary-foreground shadow-card ' +
-          'hover:bg-[var(--ais-color-accent-indigo-deep)] hover:shadow-raised ' +
+          'hover:bg-[var(--cos-color-accent-indigo-deep)] hover:shadow-raised ' +
           'active:shadow-card',
         secondary:
           'bg-card text-foreground border border-border-strong hover:bg-muted',
@@ -65,7 +65,7 @@ const button = cva(
          * themes, so its label must not either; the ink surface is dark in both
          * and sits at 8.7:1 and 9.8:1 on it.
          */
-        onInk: 'bg-ai text-[var(--ais-color-surface-ink)] hover:opacity-90',
+        onInk: 'bg-ai text-[var(--cos-color-surface-ink)] hover:opacity-90',
         ghost: 'hover:bg-muted text-foreground',
         destructive:
           'bg-card text-destructive border border-destructive/30 hover:bg-destructive/10',

@@ -21,19 +21,19 @@ body {
   /* An explicit ground. A transparent body borrows whatever the browser
      or an embedding page paints, which in dark mode is black text on
      black. */
-  background: var(--ais-color-surface-paper);
-  color: var(--ais-color-text-primary);
-  font-family: var(--ais-font-sans);
-  font-size: var(--ais-type-body-size);
-  line-height: var(--ais-type-body-leading);
+  background: var(--cos-color-surface-paper);
+  color: var(--cos-color-text-primary);
+  font-family: var(--cos-font-sans);
+  font-size: var(--cos-type-body-size);
+  line-height: var(--cos-type-body-leading);
 }
 
 a {
-  color: var(--ais-color-accent-indigo);
+  color: var(--cos-color-accent-indigo);
 }
 
 code {
-  font-family: var(--ais-font-mono);
+  font-family: var(--cos-font-mono);
   font-size: 0.92em;
 }
 
@@ -49,23 +49,23 @@ code {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
   flex-wrap: wrap;
-  padding: var(--ais-space-loose) var(--ais-space-section);
-  border-bottom: 1px solid var(--ais-color-border-hairline);
-  background: var(--ais-color-surface-card);
+  padding: var(--cos-space-loose) var(--cos-space-section);
+  border-bottom: 1px solid var(--cos-color-border-hairline);
+  background: var(--cos-color-surface-card);
 }
 
 .site-name {
-  font-size: var(--ais-type-card-title-size);
-  font-weight: var(--ais-type-card-title-weight);
-  color: var(--ais-color-text-primary);
+  font-size: var(--cos-type-card-title-size);
+  font-weight: var(--cos-type-card-title-weight);
+  color: var(--cos-color-text-primary);
   text-decoration: none;
 }
 
 .site-nav {
   display: flex;
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
 }
 
 .site-main {
@@ -75,17 +75,17 @@ code {
      The gutter is on the container so nothing touches a phone's edge. */
   max-width: 68ch;
   margin: 0 auto;
-  padding: var(--ais-space-section) var(--ais-space-loose);
+  padding: var(--cos-space-section) var(--cos-space-loose);
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-section);
+  gap: var(--cos-space-section);
 }
 
 .site-foot {
-  padding: var(--ais-space-loose) var(--ais-space-section);
-  border-top: 1px solid var(--ais-color-border-hairline);
-  color: var(--ais-color-text-faint);
-  font-size: var(--ais-type-meta-size);
+  padding: var(--cos-space-loose) var(--cos-space-section);
+  border-top: 1px solid var(--cos-color-border-hairline);
+  color: var(--cos-color-text-faint);
+  font-size: var(--cos-type-meta-size);
 }
 
 .site-foot p {
@@ -95,30 +95,30 @@ code {
 /* ---------------------------------------------------------------- hero */
 
 .hero h1 {
-  margin: 0 0 var(--ais-space-tight);
-  font-size: var(--ais-type-page-title-size);
-  font-weight: var(--ais-type-page-title-weight);
-  line-height: var(--ais-type-page-title-leading);
+  margin: 0 0 var(--cos-space-tight);
+  font-size: var(--cos-type-page-title-size);
+  font-weight: var(--cos-type-page-title-weight);
+  line-height: var(--cos-type-page-title-leading);
   text-wrap: balance;
 }
 
 .hero-lead {
-  margin: 0 0 var(--ais-space-loose);
-  color: var(--ais-color-text-secondary);
+  margin: 0 0 var(--cos-space-loose);
+  color: var(--cos-color-text-secondary);
 }
 
 .cta {
   display: inline-block;
-  border-radius: var(--ais-radius-pill);
-  background: var(--ais-color-accent-indigo);
-  color: var(--ais-color-text-on-accent);
-  padding: var(--ais-space-tight) var(--ais-space-section);
+  border-radius: var(--cos-radius-pill);
+  background: var(--cos-color-accent-indigo);
+  color: var(--cos-color-text-on-accent);
+  padding: var(--cos-space-tight) var(--cos-space-section);
   text-decoration: none;
   font-weight: 500;
 }
 
 .cta:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
+  outline: 2px solid var(--cos-color-accent-indigo);
   outline-offset: 3px;
 }
 
@@ -128,20 +128,20 @@ code {
    should read as a gap somebody knows about rather than as content. */
 .unbuilt,
 .apex-note {
-  border: 1px dashed var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-card);
-  padding: var(--ais-space-loose);
-  color: var(--ais-color-text-muted);
+  border: 1px dashed var(--cos-color-border-strong);
+  border-radius: var(--cos-radius-card);
+  padding: var(--cos-space-loose);
+  color: var(--cos-color-text-muted);
 }
 
 .unbuilt h2 {
-  margin: 0 0 var(--ais-space-tight);
-  font-size: var(--ais-type-card-title-size);
-  color: var(--ais-color-text-secondary);
+  margin: 0 0 var(--cos-space-tight);
+  font-size: var(--cos-type-card-title-size);
+  color: var(--cos-color-text-secondary);
 }
 
 .unbuilt p {
-  margin: 0 0 var(--ais-space-tight);
+  margin: 0 0 var(--cos-space-tight);
 }
 
 .unbuilt p:last-child {
@@ -153,7 +153,7 @@ code {
 .enquiry {
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-loose);
+  gap: var(--cos-space-loose);
   align-items: flex-start;
 }
 
@@ -165,32 +165,32 @@ code {
 }
 
 .field label {
-  color: var(--ais-color-text-secondary);
+  color: var(--cos-color-text-secondary);
   font-weight: 500;
 }
 
 .field-optional,
 .field-hint {
-  color: var(--ais-color-text-faint);
+  color: var(--cos-color-text-faint);
   font-weight: 400;
-  font-size: var(--ais-type-meta-size);
+  font-size: var(--cos-type-meta-size);
 }
 
 .field input {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-inner);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
+  border: 1px solid var(--cos-color-border-strong);
+  border-radius: var(--cos-radius-inner);
+  background: var(--cos-color-surface-card);
+  color: var(--cos-color-text-primary);
   /* Comfortably tappable on a phone, which is where nearly all of these
      are filled in. */
-  padding: 12px var(--ais-space-base);
+  padding: 12px var(--cos-space-base);
   font: inherit;
 }
 
 .field input:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
+  outline: 2px solid var(--cos-color-accent-indigo);
   outline-offset: 1px;
 }
 
@@ -198,23 +198,23 @@ code {
    the loud one. A red edge alone says nothing to a screen reader, and
    nothing at all to somebody who cannot distinguish it. */
 .field[data-problem] input {
-  border-color: var(--ais-color-semantic-danger);
+  border-color: var(--cos-color-semantic-danger);
 }
 
 .field-problem {
-  color: var(--ais-color-semantic-danger);
-  font-size: var(--ais-type-meta-size);
+  color: var(--cos-color-semantic-danger);
+  font-size: var(--cos-type-meta-size);
 }
 
 .enquiry-trouble {
   margin: 0;
-  color: var(--ais-color-semantic-danger);
+  color: var(--cos-color-semantic-danger);
 }
 
 .enquiry-note {
   margin: 0;
-  color: var(--ais-color-text-faint);
-  font-size: var(--ais-type-meta-size);
+  color: var(--cos-color-text-faint);
+  font-size: var(--cos-type-meta-size);
 }
 
 .enquiry button[disabled] {
@@ -224,15 +224,15 @@ code {
 
 /* The reference is the thing to keep, so it gets the weight. */
 .enquiry-done {
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-card);
-  background: var(--ais-color-surface-card);
-  padding: var(--ais-space-loose);
+  border: 1px solid var(--cos-color-border-strong);
+  border-radius: var(--cos-radius-card);
+  background: var(--cos-color-surface-card);
+  padding: var(--cos-space-loose);
 }
 
 .enquiry-done h2 {
-  margin: 0 0 var(--ais-space-tight);
-  font-size: var(--ais-type-card-title-size);
+  margin: 0 0 var(--cos-space-tight);
+  font-size: var(--cos-type-card-title-size);
 }
 
 .enquiry-done p {
@@ -240,7 +240,7 @@ code {
 }
 
 .enquiry-done strong {
-  font-family: var(--ais-font-mono);
+  font-family: var(--cos-font-mono);
 }
 
 /* ---------------------------------------------------------------- apex */
@@ -248,15 +248,15 @@ code {
 .apex {
   max-width: 62ch;
   margin: 0 auto;
-  padding: var(--ais-space-section) var(--ais-space-loose);
+  padding: var(--cos-space-section) var(--cos-space-loose);
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
 }
 
 .apex h1 {
   margin: 0;
-  font-size: var(--ais-type-page-title-size);
+  font-size: var(--cos-type-page-title-size);
 }
 
 .apex p {

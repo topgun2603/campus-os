@@ -152,7 +152,7 @@ Future<ProviderContainer> pumpTeacher(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const AisApp(flavor: Flavor.teacher),
+      child: const CosApp(flavor: Flavor.teacher),
     ),
   );
   await tester.pumpAndSettle();

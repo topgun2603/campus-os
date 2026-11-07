@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../ui/kit.dart';
 import 'learn_models.dart';
 import 'learn_providers.dart';
@@ -77,11 +77,11 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          AisContent(
+          CosContent(
             child: Padding(
               padding: EdgeInsets.only(
-                top: widget.embedded ? 0 : AisSpace.tight,
-                bottom: AisSpace.section,
+                top: widget.embedded ? 0 : CosSpace.tight,
+                bottom: CosSpace.section,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,20 +92,20 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                   )) ...[
                     Row(
                       children: [
-                        AisAvatar(name: name, size: 24),
-                        const SizedBox(width: AisSpace.tight),
+                        CosAvatar(name: name, size: 24),
+                        const SizedBox(width: CosSpace.tight),
                         Expanded(
                           child: Text(
                             l.learnFor(name),
                             key: const Key('store-learner'),
                             style: context
-                                .style(AisMobileType.caption, t.colorTextMuted)
-                                .copyWith(fontWeight: AisWeight.semibold),
+                                .style(CosMobileType.caption, t.colorTextMuted)
+                                .copyWith(fontWeight: CosWeight.semibold),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: AisSpace.base),
+                    const SizedBox(height: CosSpace.base),
                   ],
                   _SearchField(
                     controller: _search,
@@ -116,7 +116,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                       setState(() => _query = _query.withText(''));
                     },
                   ),
-                  const SizedBox(height: AisSpace.base),
+                  const SizedBox(height: CosSpace.base),
                   ...switch (catalogue) {
                     AsyncData(:final value) => _results(
                       context,
@@ -135,7 +135,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                     _ => [
                       Shimmer(
                         key: const Key('state-loading'),
-                        child: AisStack(
+                        child: CosStack(
                           children: [
                             for (var i = 0; i < 4; i++)
                               const _CourseTileSkeleton(),
@@ -154,13 +154,13 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
 
     // The tab: its title stays put above the scrolling shelves.
     if (widget.embedded) {
-      return AisTabPage(
-        header: AisPageHeader(title: l.learnTitle),
+      return CosTabPage(
+        header: CosPageHeader(title: l.learnTitle),
         body: list,
       );
     }
     return Scaffold(
-      appBar: AisAppBar(title: l.learnTitle),
+      appBar: CosAppBar(title: l.learnTitle),
       body: SafeArea(top: false, child: list),
     );
   }
@@ -199,7 +199,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
           selected: _query.subjectName,
           onTap: (name) => setState(() => _query = _query.toggleSubject(name)),
         ),
-      const SizedBox(height: AisSpace.tight),
+      const SizedBox(height: CosSpace.tight),
       if (shown.isEmpty)
         StatePanel(
           state: ScreenState.empty,
@@ -207,10 +207,10 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
           message: l.learnNoMatchBody,
           action: l.learnClearFilters,
           onAction: _clear,
-          illustration: AisIllustrationKind.search,
+          illustration: CosIllustrationKind.search,
         )
       else
-        AisStack(
+        CosStack(
           children: [
             for (var i = 0; i < shown.length; i++)
               Appear(
@@ -254,7 +254,7 @@ class _SearchField extends StatelessWidget {
           valueListenable: controller,
           builder: (context, value, _) => value.text.isEmpty
               ? const SizedBox.shrink()
-              : AisIconButton(
+              : CosIconButton(
                   icon: Icons.close_rounded,
                   tooltip: MaterialLocalizations.of(
                     context,
@@ -292,7 +292,7 @@ class _Chips extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 4, top: 4),
-            child: AisOverline(label),
+            child: CosOverline(label),
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -300,13 +300,13 @@ class _Chips extends StatelessWidget {
             child: Row(
               children: [
                 for (final name in names) ...[
-                  AisChoiceChip(
+                  CosChoiceChip(
                     key: Key('$keyPrefix-$name'),
                     label: name,
                     selected: selected == name,
                     onTap: () => onTap(name),
                   ),
-                  const SizedBox(width: AisSpace.tight),
+                  const SizedBox(width: CosSpace.tight),
                 ],
               ],
             ),
@@ -338,10 +338,10 @@ class _CourseTile extends StatelessWidget {
       catalogue.className(course.classId),
     ].whereType<String>().join(' · ');
 
-    return AisCard(
+    return CosCard(
       key: Key('course-${course.id}'),
       onTap: () => context.push('/learn/course/${course.id}'),
-      padding: const EdgeInsets.all(AisSpace.base + 2),
+      padding: const EdgeInsets.all(CosSpace.base + 2),
       child: Row(
         children: [
           // Flies to the course's own header when the course opens.
@@ -353,14 +353,14 @@ class _CourseTile extends StatelessWidget {
               size: 52,
             ),
           ),
-          const SizedBox(width: AisSpace.base + 2),
+          const SizedBox(width: CosSpace.base + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   course.title,
-                  style: context.style(AisMobileType.subtitle),
+                  style: context.style(CosMobileType.subtitle),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -368,7 +368,7 @@ class _CourseTile extends StatelessWidget {
                     if (filed.isNotEmpty) filed,
                     l.learnLessons(course.lessonCount),
                   ].join(' · '),
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
                 if (held) ...[
                   const SizedBox(height: 6),
@@ -390,23 +390,23 @@ class _CourseTileSkeleton extends StatelessWidget {
   const _CourseTileSkeleton();
 
   @override
-  Widget build(BuildContext context) => const AisCard(
-    padding: EdgeInsets.all(AisSpace.base + 2),
+  Widget build(BuildContext context) => const CosCard(
+    padding: EdgeInsets.all(CosSpace.base + 2),
     child: Row(
       children: [
         SkeletonBox(width: 52, height: 52, radius: 15.6),
-        SizedBox(width: AisSpace.base + 2),
+        SizedBox(width: CosSpace.base + 2),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SkeletonText(
-                style: AisMobileType.subtitle,
+                style: CosMobileType.subtitle,
                 widthFactor: 0.7,
                 strong: true,
               ),
               SizedBox(height: 2),
-              SkeletonText(style: AisMobileType.caption, widthFactor: 0.5),
+              SkeletonText(style: CosMobileType.caption, widthFactor: 0.5),
             ],
           ),
         ),

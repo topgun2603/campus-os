@@ -27,9 +27,9 @@ import type { PlatformSource, School, SupportSession } from './platform.source.j
 
 /** One school's row, and its skeleton, so nothing shifts when the list lands. */
 const ITEM =
-  'flex flex-wrap items-center justify-between gap-[var(--ais-space-base)] ' +
-  'rounded-card border border-border bg-card p-[var(--ais-space-base)]';
-const LIST = 'm-0 flex list-none flex-col gap-[var(--ais-space-tight)] p-0';
+  'flex flex-wrap items-center justify-between gap-[var(--cos-space-base)] ' +
+  'rounded-card border border-border bg-card p-[var(--cos-space-base)]';
+const LIST = 'm-0 flex list-none flex-col gap-[var(--cos-space-tight)] p-0';
 
 export interface OpsScreenProps {
   source: PlatformSource;
@@ -57,10 +57,10 @@ export function OpsScreen({ source, onOpened }: OpsScreenProps) {
   useEffect(load, [load]);
 
   return (
-    <div className="flex min-w-0 max-w-[54rem] flex-col gap-[var(--ais-space-section)]">
-      <header className="flex flex-col gap-[var(--ais-space-tight)]">
-        <h1 className="ais-type-page-title m-0">{t.ops.title}</h1>
-        <p className="ais-type-body m-0 max-w-[62ch] text-muted-foreground">{t.ops.lead}</p>
+    <div className="flex min-w-0 max-w-[54rem] flex-col gap-[var(--cos-space-section)]">
+      <header className="flex flex-col gap-[var(--cos-space-tight)]">
+        <h1 className="cos-type-page-title m-0">{t.ops.title}</h1>
+        <p className="cos-type-body m-0 max-w-[62ch] text-muted-foreground">{t.ops.lead}</p>
       </header>
 
       <Screen
@@ -85,12 +85,12 @@ export function OpsScreen({ source, onOpened }: OpsScreenProps) {
             <li key={school.id} className={ITEM}>
               <span className="flex min-w-0 flex-col gap-0.5 break-words">
                 {school.name}
-                <span className="font-mono text-meta text-[var(--ais-color-text-faint)]">
+                <span className="font-mono text-meta text-[var(--cos-color-text-faint)]">
                   {school.slug}
                 </span>
               </span>
-              <span className="flex shrink-0 items-center gap-[var(--ais-space-base)]">
-                {school.open ? <span className="ais-type-meta text-warning">{t.ops.alreadyOpen}</span> : null}
+              <span className="flex shrink-0 items-center gap-[var(--cos-space-base)]">
+                {school.open ? <span className="cos-type-meta text-warning">{t.ops.alreadyOpen}</span> : null}
                 {/* Secondary: the one filled control here is the form's confirm. */}
                 <Button variant="secondary" onClick={() => setChosen(school)}>
                   {school.open ? t.ops.resume : t.ops.open}
@@ -163,13 +163,13 @@ export function OpsForm({
     // The form is the serious half of the screen, so it is the only thing
     // here with a border that draws the eye.
     <section
-      className="flex flex-col gap-[var(--ais-space-base)] rounded-card border border-border-strong bg-card p-[var(--ais-space-loose)]"
+      className="flex flex-col gap-[var(--cos-space-base)] rounded-card border border-border-strong bg-card p-[var(--cos-space-loose)]"
       aria-labelledby="ops-form-title"
     >
-      <h2 id="ops-form-title" className="ais-type-section-label m-0">
+      <h2 id="ops-form-title" className="cos-type-section-label m-0">
         {t.ops.openTitle(school.name)}
       </h2>
-      <p className="ais-type-body m-0 max-w-[62ch] text-muted-foreground">{t.ops.openLead}</p>
+      <p className="cos-type-body m-0 max-w-[62ch] text-muted-foreground">{t.ops.openLead}</p>
 
       <Field label={t.ops.reasonLabel}>
         <Textarea
@@ -182,7 +182,7 @@ export function OpsForm({
 
       {refused ? (
         <p
-          className="ais-type-body m-0 rounded-inner bg-[var(--ais-state-error-bg)] p-[var(--ais-space-base)] text-[var(--ais-state-error-ink)]"
+          className="cos-type-body m-0 rounded-inner bg-[var(--cos-state-error-bg)] p-[var(--cos-space-base)] text-[var(--cos-state-error-ink)]"
           role="status"
           data-state="refused"
         >
@@ -190,7 +190,7 @@ export function OpsForm({
         </p>
       ) : null}
 
-      <div className="flex flex-wrap justify-end gap-[var(--ais-space-tight)]">
+      <div className="flex flex-wrap justify-end gap-[var(--cos-space-tight)]">
         <Button variant="secondary" onClick={onCancel}>
           {t.ops.cancel}
         </Button>

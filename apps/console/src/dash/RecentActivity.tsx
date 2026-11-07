@@ -162,7 +162,7 @@ function ActorMark({ entry, who }: { entry: ActivityEntry; who: string }) {
     <span
       className={
         entry.impersonatedBy
-          ? 'flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--ais-pill-high-risk-bg)] text-[var(--ais-pill-high-risk-ink)]'
+          ? 'flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--cos-pill-high-risk-bg)] text-[var(--cos-pill-high-risk-ink)]'
           : 'flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground'
       }
       aria-hidden="true"

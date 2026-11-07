@@ -185,7 +185,7 @@ export function ChannelThread({
   const closed = composerClosed(channel);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-[var(--ais-space-base)]" data-thread={channel.id}>
+    <div className="flex min-h-0 flex-1 flex-col gap-[var(--cos-space-base)]" data-thread={channel.id}>
       <div ref={scroller} className="max-h-[460px] min-h-0 flex-1 overflow-y-auto pr-1">
       <Screen
         status={status}
@@ -416,7 +416,7 @@ export function MessageBubble({
       )}
 
       {face === 'held' ? (
-        <span className="flex items-center gap-1 px-1 text-meta text-[var(--ais-pill-pending-ink)]" data-part="held">
+        <span className="flex items-center gap-1 px-1 text-meta text-[var(--cos-pill-pending-ink)]" data-part="held">
           <Clock aria-hidden="true" className="size-3.5" />
           {t.lms.held(message.deliverAfter ? clock(message.deliverAfter) : '')}
         </span>
@@ -530,7 +530,7 @@ export function Composer({
     setDraft('');
   };
   return (
-    <div className="flex flex-col gap-2 border-t border-border pt-[var(--ais-space-base)]" data-part="composer">
+    <div className="flex flex-col gap-2 border-t border-border pt-[var(--cos-space-base)]" data-part="composer">
       {quick?.length ? (
         <div className="flex flex-wrap gap-1.5">
           {quick.map((line) => (

@@ -6,7 +6,7 @@ import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/learn/learn_failure.dart';
 import 'package:campus_os_mobile_core/learn/learn_widgets.dart';
 import 'package:campus_os_mobile_core/sync/outbox.dart' show newIdempotencyKey;
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'consent_block.dart';
 import 'package:campus_os_mobile_core/learn_app/learn_kit.dart';
@@ -32,11 +32,11 @@ class FamilyScreen extends ConsumerWidget {
       onRefresh: () =>
           ref.refresh(openFamilyProvider.future).then((_) {}, onError: (_) {}),
       bottom: family.hasValue
-          ? AisButton(
+          ? CosButton(
               key: const Key('add-child'),
               label: l.learnAddChild,
               icon: Icons.person_add_alt_1_rounded,
-              size: AisButtonSize.large,
+              size: CosButtonSize.large,
               expand: true,
               onPressed: () => context.push('/you/family/add'),
             )
@@ -47,13 +47,13 @@ class FamilyScreen extends ConsumerWidget {
             state: ScreenState.empty,
             title: l.learnFamilyEmptyTitle,
             message: l.learnFamilyEmptyBody,
-            illustration: AisIllustrationKind.family,
+            illustration: CosIllustrationKind.family,
           ),
         ],
         AsyncData(:final value) => [
           for (var i = 0; i < value.children.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.base),
+              padding: const EdgeInsets.only(bottom: CosSpace.base),
               child: Appear(
                 index: i,
                 child: _ChildCard(child: value.children[i]),
@@ -128,7 +128,7 @@ class _ChildCardState extends ConsumerState<_ChildCard> {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
     final child = widget.child;
-    return AisCard(
+    return CosCard(
       key: Key('child-${child.id}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,7 +136,7 @@ class _ChildCardState extends ConsumerState<_ChildCard> {
           Row(
             children: [
               const LearnIconDisc(icon: Icons.child_care_rounded, size: 48),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,7 +144,7 @@ class _ChildCardState extends ConsumerState<_ChildCard> {
                     Text(
                       child.fullName,
                       style: context
-                          .scripted(AisMobileType.subtitle)
+                          .scripted(CosMobileType.subtitle)
                           .copyWith(
                             color: t.colorTextPrimary,
                             fontWeight: FontWeight.w800,
@@ -153,7 +153,7 @@ class _ChildCardState extends ConsumerState<_ChildCard> {
                     if (child.gradeLabel != null)
                       Text(
                         child.gradeLabel!,
-                        style: AisMobileType.caption.copyWith(
+                        style: CosMobileType.caption.copyWith(
                           color: t.colorTextMuted,
                         ),
                       ),
@@ -162,16 +162,16 @@ class _ChildCardState extends ConsumerState<_ChildCard> {
               ),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Text(
             l.learnConsentGiven(
               learnDate(context, child.consentGivenAt),
               child.consentVersion,
             ),
-            style: AisMobileType.caption.copyWith(color: t.colorTextSecondary),
+            style: CosMobileType.caption.copyWith(color: t.colorTextSecondary),
           ),
           if (_failure != null) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             InlineNotice(
               key: const Key('withdraw-failed'),
               offline: _failure!.kind == LearnFailureKind.offline,
@@ -180,10 +180,10 @@ class _ChildCardState extends ConsumerState<_ChildCard> {
                   : l.errUnknown,
             ),
           ],
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           // The next step after adding a child (S4-MOB-03): learn as them, so
           // the store buys for them, and go and find a course.
-          AisButton(
+          CosButton(
             key: Key('find-course-${child.id}'),
             label: l.learnFindCourseFor(child.firstName),
             icon: Icons.search_rounded,
@@ -193,13 +193,13 @@ class _ChildCardState extends ConsumerState<_ChildCard> {
               if (context.mounted) context.go('/?tab=explore');
             },
           ),
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           // Full width, as the button above it: Tamil's words need the room.
-          AisButton(
+          CosButton(
             key: Key('withdraw-${child.id}'),
             label: l.learnWithdrawAction,
             icon: Icons.person_remove_rounded,
-            variant: AisButtonVariant.tonal,
+            variant: CosButtonVariant.tonal,
             expand: true,
             busy: _busy,
             onPressed: _withdraw,
@@ -319,11 +319,11 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
     return LearnPage(
       title: l.learnAddChildTitle,
       subtitle: l.learnAddChildBody,
-      bottom: AisButton(
+      bottom: CosButton(
         key: const Key('add-child-submit'),
         label: l.learnAddChild,
         icon: Icons.check_rounded,
-        size: AisButtonSize.large,
+        size: CosButtonSize.large,
         expand: true,
         busy: _busy,
         onPressed: _ready ? _submit : null,
@@ -341,7 +341,7 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
           ),
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         TextField(
           key: const Key('child-grade'),
           controller: _grade,
@@ -352,26 +352,26 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
             prefixIcon: const Icon(Icons.school_rounded),
           ),
         ),
-        const SizedBox(height: AisSpace.base),
-        AisCard(
+        const SizedBox(height: CosSpace.base),
+        CosCard(
           key: const Key('child-born'),
           onTap: _pickBirthday,
           semanticLabel: l.learnChildBorn,
           padding: const EdgeInsets.symmetric(
-            horizontal: AisMobileLayout.cardPadding,
-            vertical: AisSpace.base,
+            horizontal: CosMobileLayout.cardPadding,
+            vertical: CosSpace.base,
           ),
           child: Row(
             children: [
               const LearnIconDisc(icon: Icons.cake_rounded, size: 40),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       l.learnChildBorn,
-                      style: AisMobileType.caption.copyWith(
+                      style: CosMobileType.caption.copyWith(
                         color: t.colorTextMuted,
                       ),
                     ),
@@ -379,7 +379,7 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
                       _born == null
                           ? l.learnOptional
                           : learnDate(context, _born!),
-                      style: AisMobileType.body.copyWith(
+                      style: CosMobileType.body.copyWith(
                         color: t.colorTextPrimary,
                         fontWeight: FontWeight.w600,
                       ),
@@ -391,14 +391,14 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
             ],
           ),
         ),
-        const SizedBox(height: AisSpace.loose),
+        const SizedBox(height: CosSpace.loose),
         ConsentBlock(
           purpose: ConsentPurpose.childAccount,
           agreed: _agreed,
           onAgreed: (v) => setState(() => _agreed = v),
         ),
         if (_message != null) ...[
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           InlineNotice(
             key: const Key('add-child-failed'),
             message: _message!,

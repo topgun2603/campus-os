@@ -11,7 +11,7 @@ import 'package:campus_os_mobile_core/push/notification_settings_screen.dart';
 import '../router.dart';
 import 'package:campus_os_mobile_core/sync/needs_attention.dart';
 import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 
 export 'package:campus_os_mobile_core/ui/greeting.dart';
@@ -122,34 +122,34 @@ Future<void> signOutChecked(BuildContext context, WidgetRef ref) async {
 
 /// The tabs of each app, from the prototype (docs/design/prototype.dc.html):
 /// five per flavour, the first always home.
-List<AisDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
+List<CosDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
     switch (flavor) {
       Flavor.parent => [
-        AisDestination(
+        CosDestination(
           id: 'home',
           label: l.navHome,
           icon: Icons.home_outlined,
           selectedIcon: Icons.home_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'bus',
           label: l.navBus,
           icon: Icons.directions_bus_outlined,
           selectedIcon: Icons.directions_bus_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'fees',
           label: l.navFees,
           icon: Icons.account_balance_wallet_outlined,
           selectedIcon: Icons.account_balance_wallet_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'learn',
           label: l.navLearn,
           icon: Icons.auto_stories_outlined,
           selectedIcon: Icons.auto_stories_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'messages',
           label: l.navMessages,
           icon: Icons.chat_bubble_outline_rounded,
@@ -157,31 +157,31 @@ List<AisDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
         ),
       ],
       Flavor.student => [
-        AisDestination(
+        CosDestination(
           id: 'home',
           label: l.navToday,
           icon: Icons.wb_sunny_outlined,
           selectedIcon: Icons.wb_sunny_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'homework',
           label: l.navHomework,
           icon: Icons.edit_note_outlined,
           selectedIcon: Icons.edit_note_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'practice',
           label: l.navPractice,
           icon: Icons.bolt_outlined,
           selectedIcon: Icons.bolt_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'learn',
           label: l.navLearn,
           icon: Icons.auto_stories_outlined,
           selectedIcon: Icons.auto_stories_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'class',
           label: l.navClass,
           icon: Icons.forum_outlined,
@@ -189,31 +189,31 @@ List<AisDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
         ),
       ],
       Flavor.teacher => [
-        AisDestination(
+        CosDestination(
           id: 'home',
           label: l.navToday,
           icon: Icons.wb_sunny_outlined,
           selectedIcon: Icons.wb_sunny_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'attendance',
           label: l.navAttendance,
           icon: Icons.fact_check_outlined,
           selectedIcon: Icons.fact_check_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'homework',
           label: l.navHomework,
           icon: Icons.edit_note_outlined,
           selectedIcon: Icons.edit_note_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'library',
           label: l.navLibrary,
           icon: Icons.local_library_outlined,
           selectedIcon: Icons.local_library_rounded,
         ),
-        AisDestination(
+        CosDestination(
           id: 'class',
           label: l.navClass,
           icon: Icons.forum_outlined,
@@ -225,29 +225,29 @@ List<AisDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
     };
 
 /// Which backlog item builds a tab that is not here yet, and its picture.
-({String item, AisIllustrationKind picture}) comingFor(
+({String item, CosIllustrationKind picture}) comingFor(
   Flavor flavor,
   String id,
 ) => switch ((flavor, id)) {
   (_, 'messages' || 'class') => (
     item: 'S3-MOB-16',
-    picture: AisIllustrationKind.messages,
+    picture: CosIllustrationKind.messages,
   ),
-  (Flavor.parent, _) => (item: 'S3-MOB-06', picture: AisIllustrationKind.empty),
+  (Flavor.parent, _) => (item: 'S3-MOB-06', picture: CosIllustrationKind.empty),
   (Flavor.student, 'homework' || 'practice') ||
   (
     Flavor.teacher,
     'homework' || 'library',
-  ) => (item: 'S3-MOB-17', picture: AisIllustrationKind.empty),
+  ) => (item: 'S3-MOB-17', picture: CosIllustrationKind.empty),
   (Flavor.student, _) => (
     item: 'S3-MOB-07',
-    picture: AisIllustrationKind.empty,
+    picture: CosIllustrationKind.empty,
   ),
   (Flavor.teacher, _) => (
     item: 'S3-MOB-08',
-    picture: AisIllustrationKind.empty,
+    picture: CosIllustrationKind.empty,
   ),
-  (Flavor.learn, _) => (item: 'S3-MOB-21', picture: AisIllustrationKind.empty),
+  (Flavor.learn, _) => (item: 'S3-MOB-21', picture: CosIllustrationKind.empty),
 };
 
 /// A tab whose screen is not built yet: its title, and a calm card saying
@@ -256,19 +256,19 @@ class ComingTab extends StatelessWidget {
   const ComingTab({super.key, required this.flavor, required this.destination});
 
   final Flavor flavor;
-  final AisDestination destination;
+  final CosDestination destination;
 
   @override
   Widget build(BuildContext context) {
     final coming = comingFor(flavor, destination.id);
-    return AisTabPage(
-      header: AisPageHeader(title: destination.label),
+    return CosTabPage(
+      header: CosPageHeader(title: destination.label),
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          AisContent(
+          CosContent(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
+              padding: const EdgeInsets.only(bottom: CosSpace.section),
               child: ComingSoon(
                 feature: destination.label,
                 item: coming.item,
@@ -287,24 +287,24 @@ class HomeShortcuts extends StatelessWidget {
   const HomeShortcuts({super.key, required this.destinations});
 
   /// The destinations to offer, after home; the first four are shown.
-  final List<AisDestination> destinations;
+  final List<CosDestination> destinations;
 
   static const _hues = [
-    AisHue.operations,
-    AisHue.finance,
-    AisHue.academics,
-    AisHue.exams,
+    CosHue.operations,
+    CosHue.finance,
+    CosHue.academics,
+    CosHue.exams,
   ];
 
   @override
   Widget build(BuildContext context) {
-    final scope = AisShellScope.maybeOf(context);
+    final scope = CosShellScope.maybeOf(context);
     final shown = destinations.where((d) => d.id != 'home').take(4).toList();
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < shown.length; i++) ...[
-          if (i > 0) const SizedBox(width: AisSpace.tight + 2),
+          if (i > 0) const SizedBox(width: CosSpace.tight + 2),
           Expanded(
             child: QuickTile(
               key: Key('shortcut-${shown[i].id}'),

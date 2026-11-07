@@ -1,7 +1,7 @@
 import 'package:campus_os_learn/src/learn_app/learn_home.dart';
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/store.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,11 +23,11 @@ void main() {
 
     expect(find.byType(LearnHome), findsOneWidget);
     final look = Flavor.learn.brand!.light;
-    final tokens = AisTokens.of(tester.element(find.byType(Scaffold).first));
+    final tokens = CosTokens.of(tester.element(find.byType(Scaffold).first));
     expect(tokens.colorAccentIndigo, look.accent.base);
     expect(tokens.colorSurfacePaper, look.paper);
     expect(tokens.colorSurfaceCard, look.card);
-    expect(tokens.colorTextPrimary, AisTokens.light.colorTextPrimary);
+    expect(tokens.colorTextPrimary, CosTokens.light.colorTextPrimary);
     final theme = Theme.of(tester.element(find.byType(Scaffold).first));
     expect(theme.scaffoldBackgroundColor, look.paper);
     expect(theme.colorScheme.brightness, Brightness.light);

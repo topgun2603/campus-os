@@ -184,21 +184,21 @@ export function ApprovalsQueue({ source, limit = DEFAULT_LIMIT, bare = false, on
   return (
     <section
       className={cn(
-        'flex flex-col gap-[var(--ais-space-tight)]',
+        'flex flex-col gap-[var(--cos-space-tight)]',
         // Inside the dashboard Waiting-on-you card the card is the frame.
-        !bare && 'rounded-card border border-border bg-card p-[var(--ais-space-loose)]',
+        !bare && 'rounded-card border border-border bg-card p-[var(--cos-space-loose)]',
       )}
       aria-labelledby="queue-title"
     >
       <header
         className={cn(
-          'flex items-baseline justify-between gap-[var(--ais-space-base)]',
+          'flex items-baseline justify-between gap-[var(--cos-space-base)]',
           bare && 'sr-only',
         )}
       >
         <h2
           id="queue-title"
-          className="m-0 font-mono text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]"
+          className="m-0 font-mono text-label font-bold uppercase tracking-label text-[var(--cos-color-text-faint)]"
         >
           {t.approvals.title}
         </h2>
@@ -221,7 +221,7 @@ export function ApprovalsQueue({ source, limit = DEFAULT_LIMIT, bare = false, on
         skeleton={
           <ul className={LIST}>
             {Array.from({ length: 3 }, (_, i) => (
-              <li key={i} className={cn(ITEM, 'flex flex-col gap-1.5 py-[var(--ais-space-base)]')}>
+              <li key={i} className={cn(ITEM, 'flex flex-col gap-1.5 py-[var(--cos-space-base)]')}>
                 <Skeleton width="62%" height={12} />
                 <Skeleton width="34%" height={12} />
               </li>
@@ -263,7 +263,7 @@ export function ApprovalsQueue({ source, limit = DEFAULT_LIMIT, bare = false, on
           </AnimatePresence>
         </ul>
 
-        {more > 0 ? <p className="m-0 mt-[var(--ais-space-tight)] text-meta font-medium text-[var(--ais-color-text-faint)]">{t.approvals.andMore(more)}</p> : null}
+        {more > 0 ? <p className="m-0 mt-[var(--cos-space-tight)] text-meta font-medium text-[var(--cos-color-text-faint)]">{t.approvals.andMore(more)}</p> : null}
       </Screen>
     </section>
   );
@@ -306,7 +306,7 @@ export function ApprovalRow({
      * a button-width box is a box nobody writes in.
      */
     <article
-      className="group grid grid-cols-1 items-start gap-[var(--ais-space-base)] py-[var(--ais-space-base)] sm:grid-cols-[1fr_auto_auto] data-[state=asking]:grid-cols-1"
+      className="group grid grid-cols-1 items-start gap-[var(--cos-space-base)] py-[var(--cos-space-base)] sm:grid-cols-[1fr_auto_auto] data-[state=asking]:grid-cols-1"
       data-state={state.kind}
     >
       {/* A row somebody else decided is not an error and is not a live row
@@ -315,7 +315,7 @@ export function ApprovalRow({
         <span className="text-row-title font-semibold tracking-row-title text-foreground">
           {request.summary}
         </span>
-        <span className="text-meta font-medium text-[var(--ais-color-text-faint)]">
+        <span className="text-meta font-medium text-[var(--cos-color-text-faint)]">
           {/*
             The module, set as the word a school uses rather than the key.
             It is not decoration: it is the permission that let this person
@@ -329,7 +329,7 @@ export function ApprovalRow({
             evidence for the line above rather than a second heading. */}
         {request.reason ? (
           <p
-            className="m-0 mt-1.5 max-w-[62ch] text-body text-[var(--ais-color-text-secondary)]"
+            className="m-0 mt-1.5 max-w-[62ch] text-body text-[var(--cos-color-text-secondary)]"
             data-part="why"
           >
             {request.reason}
@@ -389,7 +389,7 @@ function Resolution({
   switch (state.kind) {
     case 'waiting':
       return (
-        <div className="flex flex-wrap justify-start gap-[var(--ais-space-tight)] sm:justify-end">
+        <div className="flex flex-wrap justify-start gap-[var(--cos-space-tight)] sm:justify-end">
           <Button onClick={() => onAsk('approved')}>{t.approvals.approve}</Button>
           {/*
             Rejecting is destructive, so it is secondary - the design system
@@ -416,7 +416,7 @@ function Resolution({
          * nothing.
          */
         <form
-          className="flex w-full flex-col gap-[var(--ais-space-tight)]"
+          className="flex w-full flex-col gap-[var(--cos-space-tight)]"
           onSubmit={(e) => {
             e.preventDefault();
             if (ready) onConfirm(state.verdict, state.reason.trim());
@@ -437,7 +437,7 @@ function Resolution({
               placeholder={t.approvals.reasonPlaceholder}
             />
           </label>
-          <div className="flex flex-wrap justify-start gap-[var(--ais-space-tight)] sm:justify-end">
+          <div className="flex flex-wrap justify-start gap-[var(--cos-space-tight)] sm:justify-end">
             <Button type="submit" disabled={!ready} variant={state.verdict === 'rejected' ? 'destructive' : 'default'}>
               {state.verdict === 'approved' ? t.approvals.confirmApprove : t.approvals.confirmReject}
             </Button>
@@ -450,7 +450,7 @@ function Resolution({
             twice, and somebody about to press a button they cannot undo
             should be told that while they can still stop.
           */}
-          <p className="m-0 text-meta font-medium text-[var(--ais-color-text-faint)]">{t.approvals.oncePressed}</p>
+          <p className="m-0 text-meta font-medium text-[var(--cos-color-text-faint)]">{t.approvals.oncePressed}</p>
         </form>
       );
     }
@@ -486,7 +486,7 @@ function Resolution({
 
     case 'failed':
       return (
-        <div className="flex items-center gap-[var(--ais-space-tight)] text-destructive">
+        <div className="flex items-center gap-[var(--cos-space-tight)] text-destructive">
           <span className="text-meta font-medium">{t.approvals.didNotSend}</span>
           <Button variant="secondary" onClick={() => onConfirm(state.verdict, state.reason)}>
             {t.approvals.tryAgain}

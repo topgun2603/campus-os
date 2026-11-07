@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/push/push_service.dart';
 
@@ -44,30 +44,30 @@ class PushExplainerBody extends StatelessWidget {
     final t = context.tokens;
     return SingleChildScrollView(
       key: const Key('push-explainer'),
-      padding: const EdgeInsets.symmetric(horizontal: AisMobileLayout.gutter),
+      padding: const EdgeInsets.symmetric(horizontal: CosMobileLayout.gutter),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l.pushExplainerBody, style: context.style(AisMobileType.body)),
-          const SizedBox(height: AisSpace.base),
+          Text(l.pushExplainerBody, style: context.style(CosMobileType.body)),
+          const SizedBox(height: CosSpace.base),
           Text(
             l.pushExplainerPrivacy,
-            style: context.style(AisMobileType.caption, t.colorTextMuted),
+            style: context.style(CosMobileType.caption, t.colorTextMuted),
           ),
-          const SizedBox(height: AisSpace.loose),
-          AisButton(
+          const SizedBox(height: CosSpace.loose),
+          CosButton(
             key: const Key('push-allow'),
             label: l.pushAllow,
             icon: Icons.notifications_active_rounded,
             expand: true,
             onPressed: onAllow,
           ),
-          const SizedBox(height: AisSpace.tight),
-          AisButton(
+          const SizedBox(height: CosSpace.tight),
+          CosButton(
             key: const Key('push-later'),
             label: l.pushNotNow,
-            variant: AisButtonVariant.text,
+            variant: CosButtonVariant.text,
             expand: true,
             onPressed: onLater,
           ),

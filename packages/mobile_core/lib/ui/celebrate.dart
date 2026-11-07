@@ -3,14 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'buttons.dart';
 import 'foundation.dart';
 import 'motion.dart';
 
 /// A student's moment: a course finished, a streak kept, a badge earned.
 ///
-/// Short ([AisMobileMotion.celebrate]), skippable (a tap anywhere closes it),
+/// Short ([CosMobileMotion.celebrate]), skippable (a tap anywhere closes it),
 /// and still under reduced motion - the medal and the words, no confetti.
 /// Parents and teachers do not get these: their apps are calm (the brief's
 /// third principle).
@@ -27,7 +27,7 @@ Future<void> showCelebration(
     barrierDismissible: true,
     barrierLabel: AppLocalizations.of(context).celebrateSkip,
     barrierColor: t.colorTextPrimary.withValues(alpha: 0.45),
-    transitionDuration: context.reduceMotion ? Duration.zero : AisMotion.slow,
+    transitionDuration: context.reduceMotion ? Duration.zero : CosMotion.slow,
     pageBuilder: (context, _, _) => CelebrationView(
       title: title,
       message: message,
@@ -70,54 +70,54 @@ class CelebrationView extends StatelessWidget {
           // Scrolls when large text makes the card taller than the screen.
           Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AisMobileLayout.gutter * 1.5),
+              padding: const EdgeInsets.all(CosMobileLayout.gutter * 1.5),
               child: Material(
                 type: MaterialType.transparency,
                 child: Container(
                   constraints: const BoxConstraints(maxWidth: 360),
-                  padding: const EdgeInsets.all(AisMobileLayout.gutter + 4),
+                  padding: const EdgeInsets.all(CosMobileLayout.gutter + 4),
                   decoration: BoxDecoration(
                     color: t.colorSurfaceCard,
-                    borderRadius: BorderRadius.circular(AisMobileRadius.sheet),
+                    borderRadius: BorderRadius.circular(CosMobileRadius.sheet),
                     boxShadow: t.shadowRaised,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       PopIn(child: _Medal(icon: icon)),
-                      const SizedBox(height: AisSpace.loose),
+                      const SizedBox(height: CosSpace.loose),
                       Semantics(
                         liveRegion: true,
                         header: true,
                         child: Text(
                           title,
                           textAlign: TextAlign.center,
-                          style: context.style(AisMobileType.headline),
+                          style: context.style(CosMobileType.headline),
                         ),
                       ),
                       if (message != null) ...[
-                        const SizedBox(height: AisSpace.tight),
+                        const SizedBox(height: CosSpace.tight),
                         Text(
                           message!,
                           textAlign: TextAlign.center,
                           style: context.style(
-                            AisMobileType.body,
+                            CosMobileType.body,
                             t.colorTextMuted,
                           ),
                         ),
                       ],
-                      const SizedBox(height: AisSpace.loose),
-                      AisButton(
+                      const SizedBox(height: CosSpace.loose),
+                      CosButton(
                         label: actionLabel ?? l.continueAction,
                         onPressed: onDone,
                         expand: true,
                       ),
-                      const SizedBox(height: AisSpace.tight),
+                      const SizedBox(height: CosSpace.tight),
                       Text(
                         l.celebrateSkip,
                         textAlign: TextAlign.center,
                         style: context.style(
-                          AisMobileType.caption,
+                          CosMobileType.caption,
                           t.colorTextFaint,
                         ),
                       ),
@@ -171,7 +171,7 @@ class _ConfettiBurstState extends State<ConfettiBurst>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: AisMobileMotion.celebrate,
+    duration: CosMobileMotion.celebrate,
   )..forward();
 
   late final List<_Piece> _pieces = () {
@@ -285,13 +285,13 @@ class AchievementBadge extends StatelessWidget {
     required this.label,
     required this.icon,
     this.earned = true,
-    this.hue = AisHue.exams,
+    this.hue = CosHue.exams,
   });
 
   final String label;
   final IconData icon;
   final bool earned;
-  final AisHue hue;
+  final CosHue hue;
 
   @override
   Widget build(BuildContext context) {
@@ -349,9 +349,9 @@ class AchievementBadge extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AisMobileType.caption.copyWith(
+              style: CosMobileType.caption.copyWith(
                 color: earned ? t.colorTextPrimary : t.colorTextMuted,
-                fontWeight: AisWeight.semibold,
+                fontWeight: CosWeight.semibold,
                 height: 1.25,
               ),
             ),
@@ -380,7 +380,7 @@ class StreakCounter extends StatelessWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 14, 6),
         decoration: BoxDecoration(
           color: t.moduleFinanceBg,
-          borderRadius: BorderRadius.circular(AisRadius.pill),
+          borderRadius: BorderRadius.circular(CosRadius.pill),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -396,7 +396,7 @@ class StreakCounter extends StatelessWidget {
             Flexible(
               child: Text(
                 l.streakDays(days),
-                style: AisMobileType.label.copyWith(
+                style: CosMobileType.label.copyWith(
                   color: t.moduleFinanceInk,
                   fontFeatures: tabularFigures,
                 ),

@@ -95,7 +95,7 @@ void main() {
       final rig = await pump(tester, gateway: gateway);
       await tester.tap(
         find.descendant(
-          of: find.byType(AisNavBar),
+          of: find.byType(CosNavBar),
           matching: find.text('Messages'),
         ),
       );
@@ -554,7 +554,7 @@ void main() {
         'Wrong chat',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(AisButton, 'Withdraw'));
+      await tester.tap(find.widgetWithText(CosButton, 'Withdraw'));
       await tester.pumpAndSettle();
       expect(rig.gateway.calls, contains('withdraw:m1:Wrong chat'));
       expect(find.textContaining('This message was withdrawn'), findsOneWidget);

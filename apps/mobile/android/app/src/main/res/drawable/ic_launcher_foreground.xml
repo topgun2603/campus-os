@@ -15,7 +15,7 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="@color/ais_brand_mark"
+        android:fillColor="@color/cos_brand_mark"
         android:pathData="M41,28 h26 a13,13 0 0 1 13,13 v26 a13,13 0 0 1 -13,13 h-26 a13,13 0 0 1 -13,-13 v-26 a13,13 0 0 1 13,-13 z" />
     <group
         android:scaleX="1.3333"
@@ -23,7 +23,7 @@
         android:translateX="38"
         android:translateY="38">
         <path
-            android:fillColor="@color/ais_brand_ink"
-            android:pathData="@string/ais_brand_glyph" />
+            android:fillColor="@color/cos_brand_ink"
+            android:pathData="@string/cos_brand_glyph" />
     </group>
 </vector>

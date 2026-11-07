@@ -142,7 +142,7 @@ export function PostingForm({
         {text('experienceMax', f.fields.experienceMax, { hint: f.hints.experienceMax, inputMode: 'numeric' })}
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-body font-medium text-[var(--ais-color-text-secondary)]">{f.fields.closesOn}</span>
+          <span className="text-body font-medium text-[var(--cos-color-text-secondary)]">{f.fields.closesOn}</span>
           <DatePicker
             label={f.fields.closesOn}
             placeholder={f.fields.closesOn}

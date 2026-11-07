@@ -326,7 +326,7 @@ export function ExamStudioScreen({
   const key = stepAt(step);
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="exam-studio">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="exam-studio">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <span className="min-w-0">
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.exams.title}</h1>
@@ -372,8 +372,8 @@ export function ExamStudioScreen({
 
             <StepRail step={step} t={t} onStep={setStep} />
 
-            <div className="grid items-start gap-[var(--ais-space-base)] xl:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
-              <Card className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-panel="step" data-current-step={key}>
+            <div className="grid items-start gap-[var(--cos-space-base)] xl:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
+              <Card className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-panel="step" data-current-step={key}>
                 <header className="flex flex-wrap items-center gap-2.5">
                   <h2 className="m-0 text-card-title font-bold tracking-card-title">{t.exams.steps[key].title}</h2>
                   <Badge tone="selected" data-part="step-count">
@@ -395,7 +395,7 @@ export function ExamStudioScreen({
                     animate={{ y: 0 }}
                     exit={{ y: -4 }}
                     transition={{ duration: 0.16 }}
-                    className="flex flex-col gap-[var(--ais-space-base)]"
+                    className="flex flex-col gap-[var(--cos-space-base)]"
                   >
                     {paperId === '' || (paperId === null && exam && exam.papers.length === 0) ? (
                       key === 'blueprint' && exam && setter ? (
@@ -539,7 +539,7 @@ export function ExamStudioScreen({
                 ) : null}
               </Card>
 
-              <aside className="flex flex-col gap-[var(--ais-space-base)]" aria-label={t.exams.mixTitle}>
+              <aside className="flex flex-col gap-[var(--cos-space-base)]" aria-label={t.exams.mixTitle}>
                 <MixCard
                   paper={paper && paperId ? paper : null}
                   items={tagged}
@@ -822,7 +822,7 @@ function StepBody({
 }) {
   const rows = stepRows(stepKey, { t, exam, paper, tagged, sheet });
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
       {paper.status !== 'draft' ? <SealNote t={t} paper={paper} /> : null}
       <Rows rows={rows} />
 

@@ -230,10 +230,10 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
         status={status}
         skeleton={
           <div className="flex flex-col gap-5">
-            <div className="h-16 animate-pulse rounded-section bg-[var(--ais-state-loading-bg)]" />
+            <div className="h-16 animate-pulse rounded-section bg-[var(--cos-state-loading-bg)]" />
             <div className="grid gap-5 lg:grid-cols-[minmax(280px,380px)_1fr]">
-              <div className="h-80 animate-pulse rounded-section bg-[var(--ais-state-loading-bg)]" />
-              <div className="h-80 animate-pulse rounded-section bg-[var(--ais-state-loading-bg)]" />
+              <div className="h-80 animate-pulse rounded-section bg-[var(--cos-state-loading-bg)]" />
+              <div className="h-80 animate-pulse rounded-section bg-[var(--cos-state-loading-bg)]" />
             </div>
           </div>
         }
@@ -285,7 +285,7 @@ export function AcademicScreen({ source }: AcademicScreenProps) {
             </div>
 
             {!canWrite ? (
-              <p className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-[12.5px] text-muted-foreground">
+              <p className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-[12.5px] text-muted-foreground">
                 {t.academic.readOnly}
               </p>
             ) : null}

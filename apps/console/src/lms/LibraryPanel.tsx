@@ -107,7 +107,7 @@ export function LibraryPanel({ source }: { source: LmsSource }) {
   });
 
   return (
-    <Card pad="default" className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-panel="library">
+    <Card pad="default" className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-panel="library">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <CardTitle>{t.lms.library}</CardTitle>
         <LibraryTabs
@@ -160,10 +160,10 @@ export function LibraryPanel({ source }: { source: LmsSource }) {
   );
 }
 
-const GRID = 'm-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-[var(--ais-space-tight)] p-0';
+const GRID = 'm-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-[var(--cos-space-tight)] p-0';
 
 const CARD =
-  'flex h-full flex-col gap-2 rounded-inner border border-border bg-card p-[var(--ais-space-base)] ' +
+  'flex h-full flex-col gap-2 rounded-inner border border-border bg-card p-[var(--cos-space-base)] ' +
   'transition-colors hover:border-primary';
 
 /** The four tabs, with the marker travelling between them. */
@@ -269,7 +269,7 @@ function LibraryPager({ page, t, onPage }: { page: ContentPage; t: Strings; onPa
   const from = (page.page - 1) * page.pageSize + 1;
   const to = Math.min(page.total, from + page.items.length - 1);
   return (
-    <nav className="flex items-center justify-between gap-3 pt-[var(--ais-space-tight)]" aria-label={t.lms.library}>
+    <nav className="flex items-center justify-between gap-3 pt-[var(--cos-space-tight)]" aria-label={t.lms.library}>
       <span className="text-meta text-muted-foreground tabular-nums">{t.lms.shown(from, to, page.total)}</span>
       <span className="flex gap-2">
         <Button variant="secondary" size="sm" disabled={page.page <= 1} onClick={() => onPage(page.page - 1)}>

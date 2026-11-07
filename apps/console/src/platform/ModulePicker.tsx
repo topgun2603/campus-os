@@ -120,7 +120,7 @@ export function ModulePicker({
   return (
     <div className="flex flex-col gap-4" data-part="plan-modules">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="ais-type-section-label">{t.platformTenants.modulesLabel}</span>
+        <span className="cos-type-section-label">{t.platformTenants.modulesLabel}</span>
         <span className="flex items-center gap-2">
           <span className="rounded-full bg-[#E0EAFF] px-3 py-1 text-meta font-semibold text-[#1D4ED8]" data-part="module-count">
             {m.selectedCount(selected.length, available.length)}

@@ -211,20 +211,20 @@ export function RoleCard({ role, onEdit }: { role: Role; onEdit: () => void }) {
   const t = useStrings();
   return (
     <Card
-      className="flex flex-col items-start gap-[var(--ais-space-tight)]"
+      className="flex flex-col items-start gap-[var(--cos-space-tight)]"
     >
-      <div className="flex w-full flex-wrap items-start justify-between gap-[var(--ais-space-base)]">
+      <div className="flex w-full flex-wrap items-start justify-between gap-[var(--cos-space-base)]">
         <div>
           <h2 className="m-0 text-card-title font-bold tracking-card-title">{role.name}</h2>
           {/* A role key is a code, and the system reserves mono for codes. */}
-          <span className="font-mono text-meta text-[var(--ais-color-text-faint)]">{role.key}</span>
+          <span className="font-mono text-meta text-[var(--cos-color-text-faint)]">{role.key}</span>
         </div>
         <span className="text-meta text-muted-foreground">
           {role.grantCount === 0 ? t.roles.heldByNobody : t.roles.heldBy(role.grantCount)}
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-[var(--ais-space-tight)]">
+      <div className="flex flex-wrap items-center gap-[var(--cos-space-tight)]">
         {role.permissions.length === 0 ? (
           <span className="text-meta">{t.roles.opensNothing}</span>
         ) : (
@@ -234,7 +234,7 @@ export function RoleCard({ role, onEdit }: { role: Role; onEdit: () => void }) {
                 {cell.module.replaceAll('_', ' ')} {cell.level}
               </Badge>
               {cell.deny && cell.deny.length > 0 ? (
-                <span className="text-meta text-[var(--ais-color-semantic-warning)]">
+                <span className="text-meta text-[var(--cos-color-semantic-warning)]">
                   {t.roles.without(cell.deny.map((f) => f.replaceAll('_', ' ')).join(', '))}
                 </span>
               ) : null}
@@ -251,10 +251,10 @@ export function RoleCard({ role, onEdit }: { role: Role; onEdit: () => void }) {
 }
 
 /** The page, the role list and the loading list all stack the same way. */
-const LIST = 'flex flex-col gap-[var(--ais-space-base)]';
+const LIST = 'flex flex-col gap-[var(--cos-space-base)]';
 
 /** One row of the permission table. */
-const CELL = 'border-b border-border py-[var(--ais-space-tight)] pr-[var(--ais-space-base)] align-middle';
+const CELL = 'border-b border-border py-[var(--cos-space-tight)] pr-[var(--cos-space-base)] align-middle';
 
 export interface SaveBody {
   permissions: Cell[];
@@ -298,14 +298,14 @@ export function Editor({
   return (
     <Card
       surface="raised"
-      className="flex flex-col gap-[var(--ais-space-base)] border-border-strong"
+      className="flex flex-col gap-[var(--cos-space-base)] border-border-strong"
       aria-label={`Permissions for ${role.name}`}
       role="group"
     >
       <h2 className="m-0 text-card-title font-bold tracking-card-title">{role.name}</h2>
       {/* Not red. It is not an error, it is a consequence, and one the person
           deliberately came here to cause. */}
-      <p className="m-0 text-body text-[var(--ais-color-semantic-warning)]">
+      <p className="m-0 text-body text-[var(--cos-color-semantic-warning)]">
         {role.grantCount === 0 ? t.roles.affectsNobody : t.roles.affects(role.grantCount)}
       </p>
 
@@ -321,7 +321,7 @@ export function Editor({
             {[t.roles.colModule, t.roles.colLevel, t.roles.colHidden].map((heading) => (
               <th
                 key={heading}
-                className="border-b border-border pb-[var(--ais-space-tight)] text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]"
+                className="border-b border-border pb-[var(--cos-space-tight)] text-label font-bold uppercase tracking-label text-[var(--cos-color-text-faint)]"
               >
                 {heading}
               </th>
@@ -381,7 +381,7 @@ export function Editor({
                 ) : (
                   <span
                     data-part="nothing-to-hide"
-                    className="text-meta text-[var(--ais-color-text-disabled)]"
+                    className="text-meta text-[var(--cos-color-text-disabled)]"
                   >
                     —
                   </span>
@@ -401,7 +401,7 @@ export function Editor({
         />
       </label>
 
-      <div className="flex gap-[var(--ais-space-tight)]">
+      <div className="flex gap-[var(--cos-space-tight)]">
         <Button onClick={onSave} disabled={saving}>
           {saving ? t.roles.saving : t.roles.save}
         </Button>

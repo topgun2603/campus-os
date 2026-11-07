@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'foundation.dart';
 import 'surfaces.dart';
 
@@ -25,7 +25,7 @@ class Shimmer extends StatefulWidget {
 class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: AisMobileMotion.shimmer,
+    duration: CosMobileMotion.shimmer,
   );
 
   @override
@@ -88,7 +88,7 @@ class SkeletonBox extends StatelessWidget {
     super.key,
     this.width,
     required this.height,
-    this.radius = AisRadius.chip,
+    this.radius = CosRadius.chip,
     this.circle = false,
     this.strong = false,
   });
@@ -149,7 +149,7 @@ class SkeletonText extends StatelessWidget {
   }
 }
 
-/// The frame of an [AisListRow].
+/// The frame of an [CosListRow].
 class SkeletonListRow extends StatelessWidget {
   const SkeletonListRow({
     super.key,
@@ -167,14 +167,14 @@ class SkeletonListRow extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 60),
     child: Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AisMobileLayout.cardPadding,
+        horizontal: CosMobileLayout.cardPadding,
         vertical: 10,
       ),
       child: Row(
         children: [
           if (leading) ...[
             const SkeletonBox(width: 40, height: 40, radius: 12),
-            const SizedBox(width: AisSpace.base),
+            const SizedBox(width: CosSpace.base),
           ],
           Expanded(
             child: Column(
@@ -182,14 +182,14 @@ class SkeletonListRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 SkeletonText(
-                  style: AisMobileType.subtitle,
+                  style: CosMobileType.subtitle,
                   widthFactor: titleWidth,
                   strong: true,
                 ),
                 if (subtitle) ...[
                   const SizedBox(height: 2),
                   const SkeletonText(
-                    style: AisMobileType.caption,
+                    style: CosMobileType.caption,
                     widthFactor: 0.42,
                   ),
                 ],
@@ -209,7 +209,7 @@ class SkeletonInsightCard extends StatelessWidget {
   final bool visual;
 
   @override
-  Widget build(BuildContext context) => AisCard(
+  Widget build(BuildContext context) => CosCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -217,16 +217,16 @@ class SkeletonInsightCard extends StatelessWidget {
         const Row(
           children: [
             SkeletonBox(width: 28, height: 28),
-            SizedBox(width: AisSpace.tight),
+            SizedBox(width: CosSpace.tight),
             Expanded(
               child: SkeletonText(
-                style: AisMobileType.overline,
+                style: CosMobileType.overline,
                 widthFactor: 0.4,
               ),
             ),
           ],
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         Row(
           children: [
             const Expanded(
@@ -234,19 +234,19 @@ class SkeletonInsightCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SkeletonText(style: AisMobileType.title, strong: true),
+                  SkeletonText(style: CosMobileType.title, strong: true),
                   SkeletonText(
-                    style: AisMobileType.title,
+                    style: CosMobileType.title,
                     widthFactor: 0.55,
                     strong: true,
                   ),
                   SizedBox(height: 4),
-                  SkeletonText(style: AisMobileType.caption, widthFactor: 0.5),
+                  SkeletonText(style: CosMobileType.caption, widthFactor: 0.5),
                 ],
               ),
             ),
             if (visual) ...[
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               const SkeletonBox(width: 64, height: 64, circle: true),
             ],
           ],
@@ -261,33 +261,33 @@ class SkeletonStatTile extends StatelessWidget {
   const SkeletonStatTile({super.key});
 
   @override
-  Widget build(BuildContext context) => const AisCard(
+  Widget build(BuildContext context) => const CosCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SkeletonText(style: AisMobileType.overline, widthFactor: 0.5),
-        SizedBox(height: AisSpace.tight),
+        SkeletonText(style: CosMobileType.overline, widthFactor: 0.5),
+        SizedBox(height: CosSpace.tight),
         SkeletonText(
-          style: AisMobileType.metric,
+          style: CosMobileType.metric,
           widthFactor: 0.45,
           strong: true,
         ),
         SizedBox(height: 4),
-        SkeletonText(style: AisMobileType.caption, widthFactor: 0.7),
+        SkeletonText(style: CosMobileType.caption, widthFactor: 0.7),
       ],
     ),
   );
 }
 
-/// A card of [rows] list rows - the frame of an [AisListGroup].
+/// A card of [rows] list rows - the frame of an [CosListGroup].
 class SkeletonList extends StatelessWidget {
   const SkeletonList({super.key, this.rows = 3});
 
   final int rows;
 
   @override
-  Widget build(BuildContext context) => AisCard(
+  Widget build(BuildContext context) => CosCard(
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Column(
       mainAxisSize: MainAxisSize.min,

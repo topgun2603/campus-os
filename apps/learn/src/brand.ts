@@ -90,21 +90,21 @@ export const showsMarketplace = (brand: Brand | null): boolean => !brand || bran
 export function brandCss(brand: Brand): string {
   const c = brand.colours;
   const vars: Record<string, string> = {
-    '--ais-brand-learn-base': c.primary,
-    '--ais-brand-learn-deep': c.deep,
-    '--ais-brand-learn-ink': c.ink,
-    '--ais-brand-learn-look-cta': c.cta,
-    '--ais-brand-learn-look-on-cta': brand.ctaInk,
-    '--ais-brand-learn-look-hero-from': c.deep,
-    '--ais-brand-learn-look-hero-to': c.primary,
-    '--ais-brand-learn-look-on-hero': brand.primaryInk,
-    '--ais-brand-learn-selected-bg': `color-mix(in oklab, ${c.primary} 14%, white)`,
-    '--ais-brand-learn-selected-ink': c.deep,
-    '--ais-brand-learn-look-mint': `color-mix(in oklab, ${c.primary} 10%, white)`,
-    '--ais-brand-learn-look-mint-ink': c.deep,
-    '--ais-brand-learn-paper': `color-mix(in oklab, ${c.primary} 5%, white)`,
-    '--ais-brand-learn-look-highlight': `color-mix(in oklab, ${c.cta} 22%, white)`,
-    '--ais-brand-learn-look-highlight-ink': c.ink,
+    '--cos-brand-learn-base': c.primary,
+    '--cos-brand-learn-deep': c.deep,
+    '--cos-brand-learn-ink': c.ink,
+    '--cos-brand-learn-look-cta': c.cta,
+    '--cos-brand-learn-look-on-cta': brand.ctaInk,
+    '--cos-brand-learn-look-hero-from': c.deep,
+    '--cos-brand-learn-look-hero-to': c.primary,
+    '--cos-brand-learn-look-on-hero': brand.primaryInk,
+    '--cos-brand-learn-selected-bg': `color-mix(in oklab, ${c.primary} 14%, white)`,
+    '--cos-brand-learn-selected-ink': c.deep,
+    '--cos-brand-learn-look-mint': `color-mix(in oklab, ${c.primary} 10%, white)`,
+    '--cos-brand-learn-look-mint-ink': c.deep,
+    '--cos-brand-learn-paper': `color-mix(in oklab, ${c.primary} 5%, white)`,
+    '--cos-brand-learn-look-highlight': `color-mix(in oklab, ${c.cta} 22%, white)`,
+    '--cos-brand-learn-look-highlight-ink': c.ink,
   };
   // Only checked hex values are written, so nothing can close the rule early.
   const body = Object.entries(vars)

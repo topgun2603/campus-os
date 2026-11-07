@@ -148,11 +148,11 @@ function ContextFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <div className={SIGNIN_PAGE}>
       <main className={SIGNIN_CARD}>
-        <h1 className="ais-type-page-title m-0">{t.signIn.contextFailed}</h1>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.signIn.contextFailedLead}</p>
+        <h1 className="cos-type-page-title m-0">{t.signIn.contextFailed}</h1>
+        <p className="cos-type-body m-0 text-muted-foreground">{t.signIn.contextFailedLead}</p>
         <button
           type="button"
-          className="ais-type-meta min-h-[var(--ais-layout-touch-target)] cursor-pointer border-0 bg-transparent p-0 text-left text-primary"
+          className="cos-type-meta min-h-[var(--cos-layout-touch-target)] cursor-pointer border-0 bg-transparent p-0 text-left text-primary"
           onClick={onRetry}
         >
           {t.signIn.tryAgain}

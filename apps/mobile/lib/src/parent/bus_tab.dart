@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/parent/children.dart';
 import 'package:campus_os_mobile_core/sync/sync_failure.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'bus_live.dart';
 import 'bus_requests.dart';
@@ -61,7 +61,7 @@ class BusTab extends ConsumerWidget {
           if (w.reconnecting && w.heardAt != null)
             StatusPill(
               key: const Key('bus-reconnecting'),
-              tone: AisTone.attention,
+              tone: CosTone.attention,
               icon: Icons.wifi_off_rounded,
               label: l.busReconnecting(_time(context, w.heardAt!)),
             ),
@@ -75,8 +75,8 @@ class BusTab extends ConsumerWidget {
       }
     }
 
-    return AisTabPage(
-      header: AisPageHeader(title: l.navBus, subtitle: child?.fullName),
+    return CosTabPage(
+      header: CosPageHeader(title: l.navBus, subtitle: child?.fullName),
       body: RefreshIndicator(
         onRefresh: () async {
           if (child == null) return;
@@ -89,13 +89,13 @@ class BusTab extends ConsumerWidget {
           padding: EdgeInsets.zero,
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
                 padding: const EdgeInsets.only(
-                  top: AisSpace.loose,
-                  bottom: AisSpace.section,
+                  top: CosSpace.loose,
+                  bottom: CosSpace.section,
                 ),
-                child: AisStack(gap: AisSpace.loose, children: body),
+                child: CosStack(gap: CosSpace.loose, children: body),
               ),
             ),
           ],
@@ -129,7 +129,7 @@ class BusHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final brand = AisBrands.transport.of(Theme.of(context).brightness);
+    final brand = CosBrands.transport.of(Theme.of(context).brightness);
     final look = brand.look!;
     final stop = bus.stop!;
     final moment = momentOf(bus, live);
@@ -177,10 +177,10 @@ class BusHero extends StatelessWidget {
     return Container(
       key: Key('bus-moment-${moment.name}'),
       padding: EdgeInsets.all(
-        compact ? AisMobileLayout.cardPadding : AisMobileLayout.gutter,
+        compact ? CosMobileLayout.cardPadding : CosMobileLayout.gutter,
       ),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AisBrands.transport.shape!.card),
+        borderRadius: BorderRadius.circular(CosBrands.transport.shape!.card),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -197,11 +197,11 @@ class BusHero extends StatelessWidget {
                 color: running ? look.cta : look.onHero,
                 size: 20,
               ),
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               Expanded(
                 child: Text(
                   l.busRoute(bus.routeCode!),
-                  style: context.style(AisMobileType.label, look.onHero),
+                  style: context.style(CosMobileType.label, look.onHero),
                 ),
               ),
               if (running && !position.stale)
@@ -216,47 +216,47 @@ class BusHero extends StatelessWidget {
                 ),
             ],
           ),
-          SizedBox(height: compact ? AisSpace.tight : AisSpace.base),
+          SizedBox(height: compact ? CosSpace.tight : CosSpace.base),
           Text(
             big,
             key: const Key('bus-answer'),
             style: context.style(
               moment == BusMoment.coming && !compact
-                  ? AisMobileType.display
-                  : AisMobileType.headline,
+                  ? CosMobileType.display
+                  : CosMobileType.headline,
               look.onHero,
             ),
           ),
           if (line != null)
-            Text(line, style: context.style(AisMobileType.body, look.onHero)),
+            Text(line, style: context.style(CosMobileType.body, look.onHero)),
           if (!compact && details.isNotEmpty) ...[
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             Text(
               details.join(' · '),
               key: const Key('bus-details'),
-              style: context.style(AisMobileType.caption, look.onHero),
+              style: context.style(CosMobileType.caption, look.onHero),
             ),
           ],
           if (running && position.stale) ...[
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             Container(
               key: const Key('bus-stale'),
-              padding: const EdgeInsets.all(AisSpace.base),
+              padding: const EdgeInsets.all(CosSpace.base),
               decoration: BoxDecoration(
                 color: look.highlight,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text(
                 l.busStale,
-                style: context.style(AisMobileType.caption, look.highlightInk),
+                style: context.style(CosMobileType.caption, look.highlightInk),
               ),
             ),
           ],
           if (!compact && moment == BusMoment.notRunning) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Text(
               l.busNotRunningBody,
-              style: context.style(AisMobileType.caption, look.onHero),
+              style: context.style(CosMobileType.caption, look.onHero),
             ),
           ],
         ],
@@ -288,15 +288,15 @@ class _Place extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final stop = bus.stop!;
-    return AisCard(
+    return CosCard(
       key: const Key('bus-place'),
       padding: EdgeInsets.zero,
-      child: AisListGroup(
+      child: CosListGroup(
         children: [
-          AisListRow(
+          CosListRow(
             leading: const ModuleMark(
               icon: Icons.place_rounded,
-              hue: AisHue.operations,
+              hue: CosHue.operations,
               size: 40,
             ),
             title: stop.name,
@@ -321,16 +321,16 @@ class _Today extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
-    return AisCard(
+    return CosCard(
       key: const Key('bus-today'),
-      child: AisStack(
-        gap: AisSpace.base,
+      child: CosStack(
+        gap: CosSpace.base,
         children: [
-          Text(l.busToday, style: context.style(AisMobileType.title)),
+          Text(l.busToday, style: context.style(CosMobileType.title)),
           if (bus.today.isEmpty)
             Text(
               l.busNothingToday,
-              style: context.style(AisMobileType.body, t.colorTextMuted),
+              style: context.style(CosMobileType.body, t.colorTextMuted),
             ),
           for (final e in bus.today)
             Row(
@@ -344,18 +344,18 @@ class _Today extends StatelessWidget {
                       ? t.colorSemanticSuccess
                       : t.colorAccentIndigo,
                 ),
-                const SizedBox(width: AisSpace.base),
+                const SizedBox(width: CosSpace.base),
                 Expanded(
                   child: Text(
                     e.kind == 'board'
                         ? l.busTodayBoard(e.stopName)
                         : l.busTodayAlight(e.stopName),
-                    style: context.style(AisMobileType.body),
+                    style: context.style(CosMobileType.body),
                   ),
                 ),
                 Text(
                   _time(context, e.at),
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
               ],
             ),
@@ -372,8 +372,8 @@ class _Loading extends StatelessWidget {
   Widget build(BuildContext context) => const KeyedSubtree(
     key: Key('bus-loading'),
     child: Shimmer(
-      child: AisStack(
-        gap: AisSpace.loose,
+      child: CosStack(
+        gap: CosSpace.loose,
         children: [SkeletonInsightCard(), SkeletonList(rows: 2)],
       ),
     ),
@@ -433,8 +433,8 @@ class BusInsight extends ConsumerWidget {
       label: l.navBus,
       child: Pressable(
         key: const Key('home-bus'),
-        onTap: () => AisShellScope.maybeOf(context)?.select('bus'),
-        borderRadius: BorderRadius.circular(AisBrands.transport.shape!.card),
+        onTap: () => CosShellScope.maybeOf(context)?.select('bus'),
+        borderRadius: BorderRadius.circular(CosBrands.transport.shape!.card),
         child: BusHero(
           name: firstName(child.fullName),
           bus: bus,

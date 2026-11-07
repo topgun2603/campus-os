@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'local_database.dart';
 import 'outbox.dart';
 import 'outbox_providers.dart';
@@ -52,11 +52,11 @@ class SyncDebugScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.syncDebugTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(AisSpace.loose),
+        padding: const EdgeInsets.all(CosSpace.loose),
         children: [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(AisSpace.loose),
+              padding: const EdgeInsets.all(CosSpace.loose),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -64,7 +64,7 @@ class SyncDebugScreen extends ConsumerWidget {
                     status.running ? l.syncDebugRunning : l.syncDebugIdle,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  const SizedBox(height: AisSpace.tight),
+                  const SizedBox(height: CosSpace.tight),
                   Text(
                     l.syncDebugLastComplete(
                       _time(context, status.lastSuccessAt) ?? l.syncDebugNever,
@@ -74,7 +74,7 @@ class SyncDebugScreen extends ConsumerWidget {
                     Text(l.syncDebugNextAttempt(at)),
                   if (status.lastFailure case final failure?)
                     Text(l.syncDebugLastError(failure.summary)),
-                  const SizedBox(height: AisSpace.base),
+                  const SizedBox(height: CosSpace.base),
                   FilledButton.icon(
                     key: const ValueKey('sync-now'),
                     onPressed: status.running

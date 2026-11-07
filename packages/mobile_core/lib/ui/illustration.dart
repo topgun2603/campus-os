@@ -21,7 +21,7 @@ import 'foundation.dart';
 /// keeps its red and a lock its warm amber, so a state still reads as itself
 /// - and a small yellow sun in place of a sparkle, the sun of its welcome
 /// scene.
-enum AisIllustrationKind {
+enum CosIllustrationKind {
   empty,
   offline,
   error,
@@ -33,10 +33,10 @@ enum AisIllustrationKind {
   messages,
 }
 
-class AisIllustration extends StatelessWidget {
-  const AisIllustration(this.kind, {super.key, this.size = 120});
+class CosIllustration extends StatelessWidget {
+  const CosIllustration(this.kind, {super.key, this.size = 120});
 
-  final AisIllustrationKind kind;
+  final CosIllustrationKind kind;
 
   /// The width; the height is three quarters of it.
   final double size;
@@ -45,18 +45,18 @@ class AisIllustration extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final (bg, ink) = switch (kind) {
-      AisIllustrationKind.empty => (t.stateEmptyBg, t.stateEmptyInk),
-      AisIllustrationKind.offline => (t.stateOfflineBg, t.stateOfflineInk),
-      AisIllustrationKind.error => (t.stateErrorBg, t.stateErrorInk),
-      AisIllustrationKind.noPermission => (
+      CosIllustrationKind.empty => (t.stateEmptyBg, t.stateEmptyInk),
+      CosIllustrationKind.offline => (t.stateOfflineBg, t.stateOfflineInk),
+      CosIllustrationKind.error => (t.stateErrorBg, t.stateErrorInk),
+      CosIllustrationKind.noPermission => (
         t.stateNoPermissionBg,
         t.stateNoPermissionInk,
       ),
-      AisIllustrationKind.loading => (t.stateLoadingBg, t.stateLoadingInk),
-      AisIllustrationKind.search => (t.pillReadBg, t.pillReadInk),
-      AisIllustrationKind.success => (t.pillPaidBg, t.pillPaidInk),
-      AisIllustrationKind.family => (t.pillSelectedBg, t.pillSelectedInk),
-      AisIllustrationKind.messages => (
+      CosIllustrationKind.loading => (t.stateLoadingBg, t.stateLoadingInk),
+      CosIllustrationKind.search => (t.pillReadBg, t.pillReadInk),
+      CosIllustrationKind.success => (t.pillPaidBg, t.pillPaidInk),
+      CosIllustrationKind.family => (t.pillSelectedBg, t.pillSelectedInk),
+      CosIllustrationKind.messages => (
         t.moduleOperationsBg,
         t.moduleOperationsInk,
       ),
@@ -67,9 +67,9 @@ class AisIllustration extends StatelessWidget {
         : (
             learn.mint,
             switch (kind) {
-              AisIllustrationKind.error => t.stateErrorInk,
-              AisIllustrationKind.offline => t.stateOfflineInk,
-              AisIllustrationKind.noPermission => learn.highlightInk,
+              CosIllustrationKind.error => t.stateErrorInk,
+              CosIllustrationKind.offline => t.stateOfflineInk,
+              CosIllustrationKind.noPermission => learn.highlightInk,
               _ => learn.mintInk,
             },
           );
@@ -102,7 +102,7 @@ class _IllustrationPainter extends CustomPainter {
     this.sun,
   });
 
-  final AisIllustrationKind kind;
+  final CosIllustrationKind kind;
   final Color bg;
   final Color ink;
   final Color paper;
@@ -132,23 +132,23 @@ class _IllustrationPainter extends CustomPainter {
 
     _blob(canvas);
     switch (kind) {
-      case AisIllustrationKind.empty:
+      case CosIllustrationKind.empty:
         _notebook(canvas);
-      case AisIllustrationKind.offline:
+      case CosIllustrationKind.offline:
         _cloud(canvas);
-      case AisIllustrationKind.error:
+      case CosIllustrationKind.error:
         _page(canvas);
-      case AisIllustrationKind.noPermission:
+      case CosIllustrationKind.noPermission:
         _lock(canvas);
-      case AisIllustrationKind.loading:
+      case CosIllustrationKind.loading:
         _clock(canvas);
-      case AisIllustrationKind.search:
+      case CosIllustrationKind.search:
         _magnifier(canvas);
-      case AisIllustrationKind.success:
+      case CosIllustrationKind.success:
         _medal(canvas);
-      case AisIllustrationKind.family:
+      case CosIllustrationKind.family:
         _people(canvas);
-      case AisIllustrationKind.messages:
+      case CosIllustrationKind.messages:
         _bubbles(canvas);
     }
   }

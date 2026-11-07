@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/sync_providers.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'attendance_math.dart';
 import 'child_switcher.dart';
@@ -37,7 +37,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     final month = _month ?? thisMonth;
 
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: l.parentAttendanceTitle,
         subtitle: child?.fullName,
       ),
@@ -45,9 +45,9 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         onRefresh: () => ref.read(syncControllerProvider.notifier).syncNow(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: AisSpace.section),
+          padding: const EdgeInsets.only(bottom: CosSpace.section),
           children: [
-            AisContent(
+            CosContent(
               child: child == null
                   ? const ParentChildStateOrSkeleton()
                   : _body(context, l, child, today, thisMonth, month),
@@ -81,7 +81,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     );
 
     Widget only(Widget panel) => Padding(
-      padding: const EdgeInsets.only(top: AisSpace.loose),
+      padding: const EdgeInsets.only(top: CosSpace.loose),
       child: panel,
     );
 
@@ -151,9 +151,9 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: AisSpace.loose),
-      child: AisStack(
-        gap: AisSpace.loose,
+      padding: const EdgeInsets.only(top: CosSpace.loose),
+      child: CosStack(
+        gap: CosSpace.loose,
         children: [
           banner,
           Row(
@@ -177,7 +177,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                   delta: delta,
                 ),
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: StatTile(
                   key: const Key('stat-week'),
@@ -192,7 +192,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               ),
             ],
           ),
-          AisCard(
+          CosCard(
             key: const Key('attendance-month'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,7 +200,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               children: [
                 Row(
                   children: [
-                    AisIconButton(
+                    CosIconButton(
                       key: const Key('month-back'),
                       icon: Icons.chevron_left_rounded,
                       tooltip: l.parentPreviousMonth,
@@ -218,10 +218,10 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                         monthYear(context, shownMonth),
                         key: const Key('month-label'),
                         textAlign: TextAlign.center,
-                        style: context.style(AisMobileType.subtitle),
+                        style: context.style(CosMobileType.subtitle),
                       ),
                     ),
-                    AisIconButton(
+                    CosIconButton(
                       key: const Key('month-next'),
                       icon: Icons.chevron_right_rounded,
                       tooltip: l.parentNextMonth,
@@ -236,7 +236,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AisSpace.tight),
+                const SizedBox(height: CosSpace.tight),
                 Swap(
                   child: AttendanceMonth(
                     key: ValueKey(shownMonth),
@@ -246,12 +246,12 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     dateLabel: (d) => longDate(context, d),
                   ),
                 ),
-                const SizedBox(height: AisSpace.base),
+                const SizedBox(height: CosSpace.base),
                 const AttendanceLegend(),
               ],
             ),
           ),
-          AisSectionHeader(
+          CosSectionHeader(
             title: l.parentAttendanceToNote(monthYear(context, shownMonth)),
           ),
           if (noted.isEmpty)
@@ -260,16 +260,16 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               message: tally.marked == 0
                   ? l.parentAttendanceMonthEmpty
                   : l.parentAttendanceAllPresent(name),
-              tone: AisTone.positive,
+              tone: CosTone.positive,
             )
           else
-            AisCard(
+            CosCard(
               padding: EdgeInsets.zero,
-              child: AisListGroup(
-                inset: AisMobileLayout.cardPadding,
+              child: CosListGroup(
+                inset: CosMobileLayout.cardPadding,
                 children: [
                   for (final r in noted)
-                    AisListRow(
+                    CosListRow(
                       key: ValueKey('noted-${r.date.toIso8601String()}'),
                       leading: AttendanceDisc(r.status),
                       title: dayDate(context, r.date),
@@ -288,7 +288,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                 ? l.parentAttendanceComparedNote
                 : l.parentAttendanceComparedClass(percentText(classRate)),
             style: context.style(
-              AisMobileType.caption,
+              CosMobileType.caption,
               context.tokens.colorTextMuted,
             ),
           ),
@@ -303,16 +303,16 @@ class _Skeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.only(top: AisSpace.loose),
+    padding: EdgeInsets.only(top: CosSpace.loose),
     child: Shimmer(
       key: Key('state-loading'),
-      child: AisStack(
-        gap: AisSpace.loose,
+      child: CosStack(
+        gap: CosSpace.loose,
         children: [
           Row(
             children: [
               Expanded(child: SkeletonStatTile()),
-              SizedBox(width: AisSpace.base),
+              SizedBox(width: CosSpace.base),
               Expanded(child: SkeletonStatTile()),
             ],
           ),
@@ -334,7 +334,7 @@ class ParentChildStateOrSkeleton extends ConsumerWidget {
     final selected = ref.watch(selectedChildProvider);
     if (selected.isLoading) return const _Skeleton();
     return const Padding(
-      padding: EdgeInsets.only(top: AisSpace.loose),
+      padding: EdgeInsets.only(top: CosSpace.loose),
       child: ParentChildState(),
     );
   }

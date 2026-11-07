@@ -41,7 +41,7 @@ export function ErpWorld() {
                       <li key={head} className="grid gap-x-6 border-b border-ink/15 py-3.5 sm:grid-cols-[2.5rem_minmax(0,16rem)_1fr]">
                         <span className="font-serif text-2xl italic">{i + 1}.</span>
                         <p className="font-display text-lg font-bold leading-tight tracking-[-0.015em]">{head}</p>
-                        <p className="mt-1 text-[15px] leading-relaxed text-[var(--ais-color-text-secondary)] sm:mt-0">{body}</p>
+                        <p className="mt-1 text-[15px] leading-relaxed text-[var(--cos-color-text-secondary)] sm:mt-0">{body}</p>
                       </li>
                     ))}
                   </ol>

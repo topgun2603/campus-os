@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'foundation.dart';
 import 'motion.dart';
 
@@ -28,7 +28,7 @@ class ProgressRing extends StatelessWidget {
     required this.value,
     this.size = 64,
     this.stroke,
-    this.tone = AisTone.accent,
+    this.tone = CosTone.accent,
     this.center,
     this.semanticLabel,
     this.onInk = false,
@@ -37,7 +37,7 @@ class ProgressRing extends StatelessWidget {
   final double value;
   final double size;
   final double? stroke;
-  final AisTone tone;
+  final CosTone tone;
 
   /// What sits in the hole - a percentage, an icon. Defaults to the percent.
   final Widget? center;
@@ -67,10 +67,10 @@ class ProgressRing extends StatelessWidget {
                   Text(
                     '$percent%',
                     textScaler: TextScaler.noScaling,
-                    style: AisMobileType.label.copyWith(
+                    style: CosMobileType.label.copyWith(
                       color: onInk ? t.colorTextOnInk : t.colorTextPrimary,
                       fontSize: math.max(11, size * 0.22),
-                      fontWeight: AisWeight.black,
+                      fontWeight: CosWeight.black,
                       fontFeatures: tabularFigures,
                     ),
                   ),
@@ -122,14 +122,14 @@ class ProgressBar extends StatelessWidget {
   const ProgressBar({
     super.key,
     required this.value,
-    this.tone = AisTone.accent,
+    this.tone = CosTone.accent,
     this.height = 8,
     this.semanticLabel,
     this.onInk = false,
   });
 
   final double value;
-  final AisTone tone;
+  final CosTone tone;
   final double height;
   final String? semanticLabel;
   final bool onInk;
@@ -176,7 +176,7 @@ class Sparkline extends StatelessWidget {
     super.key,
     required this.values,
     required this.semanticLabel,
-    this.tone = AisTone.accent,
+    this.tone = CosTone.accent,
     this.height = 48,
     this.target,
     this.fill = true,
@@ -189,7 +189,7 @@ class Sparkline extends StatelessWidget {
 
   final List<double> values;
   final String semanticLabel;
-  final AisTone tone;
+  final CosTone tone;
   final double height;
 
   /// The least range, in the values' own units, the height stands for.
@@ -350,7 +350,7 @@ class MiniBarChart extends StatelessWidget {
     required this.values,
     required this.labels,
     required this.semanticLabel,
-    this.tone = AisTone.accent,
+    this.tone = CosTone.accent,
     this.height = 72,
     this.highlight,
     this.target,
@@ -359,7 +359,7 @@ class MiniBarChart extends StatelessWidget {
   final List<double> values;
   final List<String> labels;
   final String semanticLabel;
-  final AisTone tone;
+  final CosTone tone;
   final double height;
 
   /// Which bar is "now"; the last if not given.
@@ -408,9 +408,9 @@ class MiniBarChart extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.clip,
-                    style: AisMobileType.caption.copyWith(
+                    style: CosMobileType.caption.copyWith(
                       color: i == now ? t.colorTextPrimary : t.colorTextMuted,
-                      fontWeight: i == now ? AisWeight.bold : AisWeight.medium,
+                      fontWeight: i == now ? CosWeight.bold : CosWeight.medium,
                       fontSize: 12,
                     ),
                   ),
@@ -519,12 +519,12 @@ class WeekStrip extends StatelessWidget {
                     labels[i],
                     maxLines: 1,
                     overflow: TextOverflow.clip,
-                    style: AisMobileType.caption.copyWith(
+                    style: CosMobileType.caption.copyWith(
                       fontSize: 12,
                       color: i == today ? t.colorTextPrimary : t.colorTextMuted,
                       fontWeight: i == today
-                          ? AisWeight.bold
-                          : AisWeight.medium,
+                          ? CosWeight.bold
+                          : CosWeight.medium,
                     ),
                   ),
                 ],
@@ -543,7 +543,7 @@ class WeekStrip extends StatelessWidget {
     DayMark.upcoming => l.dayUpcoming,
   };
 
-  Widget _disc(AisTokens t, DayMark d) {
+  Widget _disc(CosTokens t, DayMark d) {
     final (bg, ink, icon, border) = switch (d) {
       DayMark.present => (
         t.colorSemanticSuccess,
@@ -599,7 +599,7 @@ class SegmentBar extends StatelessWidget {
     this.height = 10,
   });
 
-  final List<({double value, AisTone tone})> segments;
+  final List<({double value, CosTone tone})> segments;
   final String semanticLabel;
   final double height;
 

@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../flavor.dart';
 import '../../l10n/app_localizations.dart';
-import '../../theme/ais_tokens.dart';
+import '../../theme/cos_tokens.dart';
 import '../../ui/kit.dart';
 import '../learn_failure.dart';
 import '../learn_parts.dart';
@@ -36,7 +36,7 @@ class LibraryItemScreen extends ConsumerWidget {
     final detail = ref.watch(libraryItemProvider(itemId));
     final item = detail.value?.item;
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: item == null ? l.learnLibTitle : kindName(l, item.kind),
       ),
       body: SafeArea(
@@ -44,17 +44,17 @@ class LibraryItemScreen extends ConsumerWidget {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
                 padding: const EdgeInsets.only(
-                  top: AisSpace.tight,
-                  bottom: AisSpace.section,
+                  top: CosSpace.tight,
+                  bottom: CosSpace.section,
                 ),
                 child: LearnAsync<LibraryDetail>(
                   value: detail,
                   errorTitle: l.learnLibItemErrorTitle,
                   onRetry: () => ref.invalidate(libraryItemProvider(itemId)),
-                  loading: const AisStack(
+                  loading: const CosStack(
                     children: [
                       SkeletonInsightCard(visual: false),
                       SkeletonListRow(),
@@ -126,9 +126,9 @@ class _BodyState extends ConsumerState<_Body> {
               )
               .value;
 
-    return AisStack(
+    return CosStack(
       children: [
-        AisCard(
+        CosCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -140,23 +140,23 @@ class _BodyState extends ConsumerState<_Body> {
                     seed: item.title,
                     size: 52,
                   ),
-                  const SizedBox(width: AisSpace.base),
+                  const SizedBox(width: CosSpace.base),
                   Expanded(
                     child: Text(
                       item.title,
-                      style: context.style(AisMobileType.title),
+                      style: context.style(CosMobileType.title),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: AisSpace.base),
+              const SizedBox(height: CosSpace.base),
               Wrap(
-                spacing: AisSpace.tight,
-                runSpacing: AisSpace.tight,
+                spacing: CosSpace.tight,
+                runSpacing: CosSpace.tight,
                 children: [
                   StatusPill(
                     label: kindName(l, item.kind),
-                    tone: AisTone.neutral,
+                    tone: CosTone.neutral,
                     icon: kindIcon(item.kind),
                   ),
                   if (item.durationSeconds != null)
@@ -164,73 +164,73 @@ class _BodyState extends ConsumerState<_Body> {
                       label: l.lessonMinutes(
                         (item.durationSeconds! / 60).ceil(),
                       ),
-                      tone: AisTone.neutral,
+                      tone: CosTone.neutral,
                       icon: Icons.schedule_rounded,
                     ),
                   if (item.fromAi)
                     StatusPill(
                       label: l.learnLibAi,
-                      tone: AisTone.info,
+                      tone: CosTone.info,
                       icon: Icons.auto_awesome_rounded,
                     ),
                   if (item.premium)
                     StatusPill(
                       label: l.learnLibPremiumPill,
-                      tone: AisTone.accent,
+                      tone: CosTone.accent,
                       icon: Icons.workspace_premium_rounded,
                     ),
                   if (saved)
                     StatusPill(
                       label: l.learnLibSavedLabel,
-                      tone: AisTone.positive,
+                      tone: CosTone.positive,
                       icon: Icons.offline_pin_rounded,
                     ),
                 ],
               ),
               if (item.authorName != null) ...[
-                const SizedBox(height: AisSpace.base),
+                const SizedBox(height: CosSpace.base),
                 Text(
                   l.learnLibBy(item.authorName!),
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
               ],
               if (item.fromAi && d.reviewedByName != null)
                 Text(
                   l.learnLibApprovedBy(d.reviewedByName!),
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
               if (item.description != null && item.description!.isNotEmpty) ...[
-                const SizedBox(height: AisSpace.base),
+                const SizedBox(height: CosSpace.base),
                 Text(
                   item.description!,
-                  style: context.style(AisMobileType.body),
+                  style: context.style(CosMobileType.body),
                 ),
               ],
             ],
           ),
         ),
         if (item.reviewState == ReviewState.pending)
-          InlineNotice(message: l.learnLibPendingBody, tone: AisTone.attention),
+          InlineNotice(message: l.learnLibPendingBody, tone: CosTone.attention),
         if (item.reviewState == ReviewState.rejected)
-          AisCard(
-            kind: AisCardKind.tinted,
-            tone: AisTone.alert,
+          CosCard(
+            kind: CosCardKind.tinted,
+            tone: CosTone.alert,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   l.learnLibRejectedTitle,
-                  style: context.style(AisMobileType.subtitle),
+                  style: context.style(CosMobileType.subtitle),
                 ),
                 if (d.reviewNote != null) ...[
                   const SizedBox(height: 4),
-                  Text(d.reviewNote!, style: context.style(AisMobileType.body)),
+                  Text(d.reviewNote!, style: context.style(CosMobileType.body)),
                 ],
                 if (d.reviewedByName != null)
                   Text(
                     l.learnHwNoteBy(d.reviewedByName!),
                     style: context.style(
-                      AisMobileType.caption,
+                      CosMobileType.caption,
                       t.colorTextMuted,
                     ),
                   ),
@@ -253,7 +253,7 @@ class _BodyState extends ConsumerState<_Body> {
                         : (tally.furthestMs / (item.durationSeconds! * 1000))
                               .clamp(0.0, 1.0),
                     size: 48,
-                    tone: tally.completed ? AisTone.positive : AisTone.accent,
+                    tone: tally.completed ? CosTone.positive : CosTone.accent,
                     semanticLabel: tally.completed
                         ? l.learnLibProgressDone
                         : l.learnLibProgressAt(_clock(tally.furthestMs)),
@@ -262,34 +262,34 @@ class _BodyState extends ConsumerState<_Body> {
         if (!item.hasMedia)
           InlineNotice(message: l.learnLibNoMedia)
         else if (item.kind == LibraryKind.video)
-          AisButton(
+          CosButton(
             key: const Key('library-watch'),
             label: tally == null || tally.completed
                 ? l.learnLibWatch
                 : l.learnLibResume,
             icon: Icons.play_arrow_rounded,
-            size: AisButtonSize.large,
+            size: CosButtonSize.large,
             expand: true,
             onPressed: () => context.push(
               '/learning/library/${item.id}/watch?title=${Uri.encodeComponent(item.title)}',
             ),
           )
         else ...[
-          AisButton(
+          CosButton(
             key: const Key('library-open'),
             label: saved ? l.learnLibRead : l.learnLibSaveAndRead,
             icon: saved ? Icons.menu_book_rounded : Icons.download_rounded,
-            size: AisButtonSize.large,
+            size: CosButtonSize.large,
             expand: true,
             busy: _saving,
             onPressed: _saving ? null : () => _open(saved: saved),
           ),
           if (saved)
-            AisButton(
+            CosButton(
               key: const Key('library-remove'),
               label: l.learnLibRemove,
               icon: Icons.delete_outline_rounded,
-              variant: AisButtonVariant.text,
+              variant: CosButtonVariant.text,
               expand: true,
               onPressed: () =>
                   ref.read(downloadsProvider.notifier).remove(item.id),
@@ -298,7 +298,7 @@ class _BodyState extends ConsumerState<_Body> {
             Text(
               l.learnLibSaveHint,
               textAlign: TextAlign.center,
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(CosMobileType.caption, t.colorTextMuted),
             ),
         ],
         if (d.cueCount > 0) _TranscriptSearch(itemId: item.id),
@@ -342,16 +342,16 @@ class _TranscriptSearchState extends ConsumerState<_TranscriptSearch> {
     final hits = _query.isEmpty
         ? null
         : ref.watch(transcriptProvider((id: widget.itemId, query: _query)));
-    return AisCard(
+    return CosCard(
       key: const Key('transcript-search'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             l.learnLibSearchInside,
-            style: context.style(AisMobileType.subtitle),
+            style: context.style(CosMobileType.subtitle),
           ),
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           TextField(
             controller: _q,
             onChanged: (v) {
@@ -364,12 +364,12 @@ class _TranscriptSearchState extends ConsumerState<_TranscriptSearch> {
               hintText: l.learnLibSearchInsideHint,
               prefixIcon: const Icon(Icons.search_rounded),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AisMobileRadius.control),
+                borderRadius: BorderRadius.circular(CosMobileRadius.control),
               ),
             ),
           ),
           if (hits != null) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             LearnAsync<Transcript>(
               value: hits,
               compact: true,
@@ -379,7 +379,7 @@ class _TranscriptSearchState extends ConsumerState<_TranscriptSearch> {
                   ? Text(
                       l.learnLibSearchNone,
                       style: context.style(
-                        AisMobileType.caption,
+                        CosMobileType.caption,
                         t.colorTextMuted,
                       ),
                     )
@@ -396,19 +396,19 @@ class _TranscriptSearchState extends ConsumerState<_TranscriptSearch> {
                                   _BodyState._clock(line.startsAtMs),
                                   style: context
                                       .style(
-                                        AisMobileType.caption,
+                                        CosMobileType.caption,
                                         t.colorAccentIndigo,
                                       )
                                       .copyWith(
-                                        fontWeight: AisWeight.bold,
+                                        fontWeight: CosWeight.bold,
                                         fontFeatures: tabularFigures,
                                       ),
                                 ),
-                                const SizedBox(width: AisSpace.tight),
+                                const SizedBox(width: CosSpace.tight),
                                 Expanded(
                                   child: Text(
                                     line.body,
-                                    style: context.style(AisMobileType.body),
+                                    style: context.style(CosMobileType.body),
                                   ),
                                 ),
                               ],

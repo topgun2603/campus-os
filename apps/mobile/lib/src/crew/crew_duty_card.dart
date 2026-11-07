@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 
 import 'crew_controller.dart';
@@ -25,27 +25,27 @@ class CrewDutyCard extends ConsumerWidget {
     final trip = ref.watch(crewControllerProvider).trip;
     if (routes.isEmpty && trip == null) return const SizedBox.shrink();
 
-    return AisCard(
+    return CosCard(
       key: const Key('crew-duty'),
       padding: EdgeInsets.zero,
-      child: AisListGroup(
+      child: CosListGroup(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AisMobileLayout.cardPadding,
-              AisMobileLayout.cardPadding,
-              AisMobileLayout.cardPadding,
-              AisSpace.tight,
+              CosMobileLayout.cardPadding,
+              CosMobileLayout.cardPadding,
+              CosMobileLayout.cardPadding,
+              CosSpace.tight,
             ),
             child: Row(
               children: [
                 Icon(Icons.directions_bus_rounded, color: t.colorAccentIndigo),
-                const SizedBox(width: AisSpace.tight),
+                const SizedBox(width: CosSpace.tight),
                 Expanded(
                   child: Text(
                     l.crewDutyTitle,
                     style: context.style(
-                      AisMobileType.title,
+                      CosMobileType.title,
                       t.colorTextPrimary,
                     ),
                   ),
@@ -53,7 +53,7 @@ class CrewDutyCard extends ConsumerWidget {
                 if (trip != null)
                   StatusPill(
                     key: const Key('crew-duty-running'),
-                    tone: AisTone.positive,
+                    tone: CosTone.positive,
                     icon: Icons.my_location_rounded,
                     label: l.crewDutyRunning(trip.routeCode),
                   )
@@ -61,7 +61,7 @@ class CrewDutyCard extends ConsumerWidget {
                   Text(
                     l.crewDutyRoutes(routes.length),
                     style: context.style(
-                      AisMobileType.caption,
+                      CosMobileType.caption,
                       t.colorTextMuted,
                     ),
                   ),
@@ -69,7 +69,7 @@ class CrewDutyCard extends ConsumerWidget {
             ),
           ),
           for (final r in routes)
-            AisListRow(
+            CosListRow(
               key: Key('crew-route-${r.id}'),
               title: '${r.code} · ${r.name}',
               subtitle: r.vehicle,

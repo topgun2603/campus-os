@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'foundation.dart';
 import 'motion.dart';
 import 'pills.dart';
@@ -16,7 +16,7 @@ enum InsightVisualPlacement { trailing, below }
 ///     InsightCard(
 ///       label: 'Attendance · this week',
 ///       icon: Icons.event_available_rounded,
-///       hue: AisHue.academics,
+///       hue: CosHue.academics,
 ///       sentence: 'Aarav was present every day this week',
 ///       support: '5 of 5 days · class average 92%',
 ///       delta: DeltaChip(label: '1 day', direction: 1, good: true),
@@ -35,7 +35,7 @@ class InsightCard extends StatelessWidget {
     required this.sentence,
     this.support,
     this.icon,
-    this.hue = AisHue.academics,
+    this.hue = CosHue.academics,
     this.delta,
     this.visual,
     this.placement = InsightVisualPlacement.trailing,
@@ -55,7 +55,7 @@ class InsightCard extends StatelessWidget {
   final IconData? icon;
 
   /// Which module the insight belongs to - its icon's tint.
-  final AisHue hue;
+  final CosHue hue;
   final Widget? delta;
   final Widget? visual;
   final InsightVisualPlacement placement;
@@ -66,7 +66,7 @@ class InsightCard extends StatelessWidget {
 
   /// A tinted card for an insight that needs attention (fees overdue); null
   /// for the ordinary white card, which is nearly all of them.
-  final AisTone? tone;
+  final CosTone? tone;
 
   @override
   Widget build(BuildContext context) {
@@ -82,15 +82,15 @@ class InsightCard extends StatelessWidget {
               height: 28,
               decoration: BoxDecoration(
                 color: hue.bg(t),
-                borderRadius: BorderRadius.circular(AisRadius.chip),
+                borderRadius: BorderRadius.circular(CosRadius.chip),
               ),
               child: Icon(icon, size: 16, color: hue.ink(t)),
             ),
-            const SizedBox(width: AisSpace.tight),
+            const SizedBox(width: CosSpace.tight),
           ],
-          Expanded(child: AisOverline(label)),
+          Expanded(child: CosOverline(label)),
           if (delta != null) ...[
-            const SizedBox(width: AisSpace.tight),
+            const SizedBox(width: CosSpace.tight),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
               child: delta!,
@@ -104,12 +104,12 @@ class InsightCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(sentence, style: context.style(AisMobileType.title)),
+        Text(sentence, style: context.style(CosMobileType.title)),
         if (support != null) ...[
           const SizedBox(height: 4),
           Text(
             support!,
-            style: context.style(AisMobileType.caption, t.colorTextMuted),
+            style: context.style(CosMobileType.caption, t.colorTextMuted),
           ),
         ],
       ],
@@ -121,7 +121,7 @@ class InsightCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(child: words),
-          const SizedBox(width: AisSpace.base),
+          const SizedBox(width: CosSpace.base),
           v,
         ],
       ),
@@ -130,32 +130,32 @@ class InsightCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           words,
-          const SizedBox(height: AisSpace.base + 2),
+          const SizedBox(height: CosSpace.base + 2),
           v,
         ],
       ),
     };
 
-    return AisCard(
-      kind: tone == null ? AisCardKind.surface : AisCardKind.tinted,
-      tone: tone ?? AisTone.neutral,
+    return CosCard(
+      kind: tone == null ? CosCardKind.surface : CosCardKind.tinted,
+      tone: tone ?? CosTone.neutral,
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           head,
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           body,
           if (action != null) ...[
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             Row(
               children: [
                 Flexible(
                   child: Text(
                     action!,
                     style: context.style(
-                      AisMobileType.label,
+                      CosMobileType.label,
                       t.colorAccentIndigo,
                     ),
                   ),
@@ -210,22 +210,22 @@ class StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final ink = onInk ? t.colorTextOnInk : t.colorTextPrimary;
-    final style = AisMobileType.metric.copyWith(
+    final style = CosMobileType.metric.copyWith(
       color: ink,
       fontFeatures: tabularFigures,
     );
-    return AisCard(
-      kind: onInk ? AisCardKind.ink : AisCardKind.surface,
+    return CosCard(
+      kind: onInk ? CosCardKind.ink : CosCardKind.surface,
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          AisOverline(label, color: onInk ? t.colorTextOnInkMuted : null),
-          const SizedBox(height: AisSpace.tight),
+          CosOverline(label, color: onInk ? t.colorTextOnInkMuted : null),
+          const SizedBox(height: CosSpace.tight),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AisSpace.tight,
+            spacing: CosSpace.tight,
             runSpacing: 4,
             children: [
               if (count != null)
@@ -238,7 +238,7 @@ class StatTile extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             note,
-            style: AisMobileType.caption.copyWith(
+            style: CosMobileType.caption.copyWith(
               color: onInk ? t.colorTextOnInkSoft : t.colorTextMuted,
             ),
           ),
@@ -262,7 +262,7 @@ class QuickTile extends StatelessWidget {
 
   final String label;
   final IconData icon;
-  final AisHue hue;
+  final CosHue hue;
   final VoidCallback? onTap;
   final int badge;
 
@@ -271,16 +271,16 @@ class QuickTile extends StatelessWidget {
     final t = context.tokens;
     return Pressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AisRadius.card),
+      borderRadius: BorderRadius.circular(CosRadius.card),
       semanticLabel: label,
       decoration: BoxDecoration(
         color: hue.bg(t),
-        borderRadius: BorderRadius.circular(AisRadius.card),
+        borderRadius: BorderRadius.circular(CosRadius.card),
       ),
       child: Container(
         constraints: const BoxConstraints(minHeight: 84),
         padding: const EdgeInsets.symmetric(
-          vertical: AisSpace.base,
+          vertical: CosSpace.base,
           horizontal: 6,
         ),
         child: Column(
@@ -294,7 +294,7 @@ class QuickTile extends StatelessWidget {
                   height: 36,
                   decoration: BoxDecoration(
                     color: t.colorSurfaceCard,
-                    borderRadius: BorderRadius.circular(AisRadius.inner),
+                    borderRadius: BorderRadius.circular(CosRadius.inner),
                   ),
                   child: Icon(icon, size: 20, color: hue.ink(t)),
                 ),
@@ -306,7 +306,7 @@ class QuickTile extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             // One line, shrunk to fit rather than broken mid-word: four
             // tiles share a phone's width, and "Messa-ges" reads as a typo.
             FittedBox(
@@ -315,9 +315,9 @@ class QuickTile extends StatelessWidget {
                 label,
                 textAlign: TextAlign.center,
                 maxLines: 1,
-                style: AisMobileType.caption.copyWith(
+                style: CosMobileType.caption.copyWith(
                   color: t.colorTextPrimary,
-                  fontWeight: AisWeight.semibold,
+                  fontWeight: CosWeight.semibold,
                   height: 1.25,
                 ),
               ),

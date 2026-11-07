@@ -29,7 +29,7 @@ export type StateKey = (typeof stateOrder)[number];
 /**
  * The custom-property name for a token path.
  *
- *   cssVar('color', 'surface', 'ink')  ->  'var(--ais-color-surface-ink)'
+ *   cssVar('color', 'surface', 'ink')  ->  'var(--cos-color-surface-ink)'
  *
  * Use this instead of writing the string by hand, so a rename in tokens.json
  * fails the typecheck rather than silently rendering the wrong colour.
@@ -38,5 +38,5 @@ export function cssVar(...path: string[]): string {
   const name = path
     .map((p) => p.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase())
     .join('-');
-  return `var(--ais-${name})`;
+  return `var(--cos-${name})`;
 }

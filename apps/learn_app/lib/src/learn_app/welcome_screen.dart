@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/learn_style.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'language_menu.dart';
@@ -45,8 +45,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     } else {
       _pages.animateToPage(
         page,
-        duration: AisMotion.slow,
-        curve: AisMotion.ease,
+        duration: CosMotion.slow,
+        curve: CosMotion.ease,
       );
     }
   }
@@ -88,14 +88,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               ],
             ),
             Positioned(
-              top: top + AisSpace.tight,
-              right: AisSpace.base,
+              top: top + CosSpace.tight,
+              right: CosSpace.base,
               child: const LanguageMenu(),
             ),
             if (_page < _slides)
               Positioned(
-                top: top + AisSpace.tight,
-                left: AisSpace.base,
+                top: top + CosSpace.tight,
+                left: CosSpace.base,
                 child: _Mark(size: 36),
               ),
           ],
@@ -141,7 +141,7 @@ class _TwoTone extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final style = context
-        .scripted(AisMobileType.headline)
+        .scripted(CosMobileType.headline)
         .copyWith(fontWeight: FontWeight.w800, height: 1.2);
     return Semantics(
       header: true,
@@ -192,30 +192,30 @@ class _Slide extends StatelessWidget {
     final media = MediaQuery.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
+        CosMobileLayout.gutter,
         media.padding.top + 56,
-        AisMobileLayout.gutter,
-        learnBottomInset(context) + AisSpace.base,
+        CosMobileLayout.gutter,
+        learnBottomInset(context) + CosSpace.base,
       ),
       child: Column(
         children: [
           Expanded(
             child: Center(child: _Drawing(art: art)),
           ),
-          const SizedBox(height: AisSpace.loose),
+          const SizedBox(height: CosSpace.loose),
           _TwoTone(lead: lead, accent: accent),
-          const SizedBox(height: AisSpace.base - 4),
+          const SizedBox(height: CosSpace.base - 4),
           Text(
             body,
             textAlign: TextAlign.center,
-            style: AisMobileType.body.copyWith(
+            style: CosMobileType.body.copyWith(
               color: t.colorTextSecondary,
               height: 1.5,
             ),
           ),
-          const SizedBox(height: AisSpace.loose),
+          const SizedBox(height: CosSpace.loose),
           _Pager(index: index, count: count),
-          const SizedBox(height: AisSpace.loose),
+          const SizedBox(height: CosSpace.loose),
           // Skip and Next share the row: at large text in Tamil neither
           // pushes the other off the phone.
           Row(
@@ -228,16 +228,16 @@ class _Slide extends StatelessWidget {
                   child: Text(
                     l.onbSkip,
                     textAlign: TextAlign.center,
-                    style: AisMobileType.body.copyWith(
+                    style: CosMobileType.body.copyWith(
                       color: t.colorTextSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Flexible(
-                child: AisButton(
+                child: CosButton(
                   key: Key('onboarding-next-$index'),
                   label: l.onbNext,
                   trailingIcon: Icons.arrow_forward_rounded,
@@ -268,7 +268,7 @@ class _Pager extends StatelessWidget {
         children: [
           for (var i = 0; i < count; i++)
             AnimatedContainer(
-              duration: context.reduceMotion ? Duration.zero : AisMotion.slow,
+              duration: context.reduceMotion ? Duration.zero : CosMotion.slow,
               margin: const EdgeInsets.symmetric(horizontal: 3),
               width: i == index ? 24 : 8,
               height: 8,
@@ -326,48 +326,48 @@ class _Ready extends StatelessWidget {
         ),
         SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
-            AisMobileLayout.gutter + 4,
+            CosMobileLayout.gutter + 4,
             media.padding.top + 72,
-            AisMobileLayout.gutter + 4,
+            CosMobileLayout.gutter + 4,
             learnBottomInset(context) + 140,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Center(child: _Mark(size: 96)),
-              const SizedBox(height: AisSpace.base - 4),
+              const SizedBox(height: CosSpace.base - 4),
               Text(
                 AppIdentity.current.title.toUpperCase(),
                 textAlign: TextAlign.center,
                 style: context
-                    .scripted(AisMobileType.display)
+                    .scripted(CosMobileType.display)
                     .copyWith(
                       color: t.colorAccentIndigo,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 2,
                     ),
               ),
-              const SizedBox(height: AisSpace.section),
+              const SizedBox(height: CosSpace.section),
               _TwoTone(lead: l.onbReadyLead, accent: l.onbReadyAccent),
-              const SizedBox(height: AisSpace.base - 4),
+              const SizedBox(height: CosSpace.base - 4),
               Text(
                 l.onbReadyBody,
                 textAlign: TextAlign.center,
-                style: AisMobileType.body.copyWith(
+                style: CosMobileType.body.copyWith(
                   color: t.colorTextSecondary,
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: AisSpace.section),
-              AisButton(
+              const SizedBox(height: CosSpace.section),
+              CosButton(
                 key: const Key('welcome-start'),
                 label: l.welcomeStart,
-                size: AisButtonSize.large,
+                size: CosButtonSize.large,
                 trailingIcon: Icons.arrow_forward_rounded,
                 expand: true,
                 onPressed: () => context.go('/sign-in'),
               ),
-              const SizedBox(height: AisSpace.base - 4),
+              const SizedBox(height: CosSpace.base - 4),
               // The way back in, for a phone that was reset or a parent on a
               // new phone (S4-MOB-11).
               OutlinedButton.icon(
@@ -380,7 +380,7 @@ class _Ready extends StatelessWidget {
                   foregroundColor: t.colorAccentIndigo,
                   side: BorderSide(color: t.colorAccentIndigo, width: 1.5),
                   shape: const StadiumBorder(),
-                  textStyle: AisMobileType.body.copyWith(
+                  textStyle: CosMobileType.body.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),

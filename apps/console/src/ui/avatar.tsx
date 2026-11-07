@@ -14,12 +14,12 @@ import { cn } from '../lib/cn.js';
  * two children can share one.
  */
 const TINTS = [
-  'bg-[var(--ais-module-academics-bg)] text-[var(--ais-module-academics-ink)]',
-  'bg-[var(--ais-module-exams-bg)] text-[var(--ais-module-exams-ink)]',
-  'bg-[var(--ais-module-finance-bg)] text-[var(--ais-module-finance-ink)]',
-  'bg-[var(--ais-module-operations-bg)] text-[var(--ais-module-operations-ink)]',
-  'bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]',
-  'bg-[var(--ais-pill-pending-bg)] text-[var(--ais-pill-pending-ink)]',
+  'bg-[var(--cos-module-academics-bg)] text-[var(--cos-module-academics-ink)]',
+  'bg-[var(--cos-module-exams-bg)] text-[var(--cos-module-exams-ink)]',
+  'bg-[var(--cos-module-finance-bg)] text-[var(--cos-module-finance-ink)]',
+  'bg-[var(--cos-module-operations-bg)] text-[var(--cos-module-operations-ink)]',
+  'bg-[var(--cos-pill-paid-bg)] text-[var(--cos-pill-paid-ink)]',
+  'bg-[var(--cos-pill-pending-bg)] text-[var(--cos-pill-pending-ink)]',
 ];
 
 /**
@@ -30,12 +30,12 @@ const TINTS = [
  * than one decoration.
  */
 const WASHES = [
-  'bg-[var(--ais-module-academics-bg)]',
-  'bg-[var(--ais-module-exams-bg)]',
-  'bg-[var(--ais-module-finance-bg)]',
-  'bg-[var(--ais-module-operations-bg)]',
-  'bg-[var(--ais-pill-paid-bg)]',
-  'bg-[var(--ais-pill-pending-bg)]',
+  'bg-[var(--cos-module-academics-bg)]',
+  'bg-[var(--cos-module-exams-bg)]',
+  'bg-[var(--cos-module-finance-bg)]',
+  'bg-[var(--cos-module-operations-bg)]',
+  'bg-[var(--cos-pill-paid-bg)]',
+  'bg-[var(--cos-pill-pending-bg)]',
 ];
 
 function indexFor(seed: string): number {
@@ -121,10 +121,10 @@ export function Avatar({
  * and the eye still finds the red one.
  */
 const DOT: Record<string, string> = {
-  enrolled: 'bg-[var(--ais-color-semantic-success)]',
-  suspended: 'bg-[var(--ais-color-semantic-warning)]',
-  withdrawn: 'bg-[var(--ais-color-text-disabled)]',
-  alumni: 'bg-[var(--ais-color-accent-indigo)]',
+  enrolled: 'bg-[var(--cos-color-semantic-success)]',
+  suspended: 'bg-[var(--cos-color-semantic-warning)]',
+  withdrawn: 'bg-[var(--cos-color-text-disabled)]',
+  alumni: 'bg-[var(--cos-color-accent-indigo)]',
 };
 
 export function StatusDot({

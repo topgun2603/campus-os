@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'chat_failure.dart';
 import 'chat_format.dart';
@@ -59,7 +59,7 @@ class _ChatSearchScreenState extends ConsumerState<ChatSearchScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: l.messagesSearchTitle,
         subtitle: widget.channelName,
       ),
@@ -67,11 +67,11 @@ class _ChatSearchScreenState extends ConsumerState<ChatSearchScreen> {
         top: false,
         child: ListView(
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AisSpace.base),
-                child: AisStack(
-                  gap: AisSpace.base,
+                padding: const EdgeInsets.symmetric(vertical: CosSpace.base),
+                child: CosStack(
+                  gap: CosSpace.base,
                   children: [
                     TextField(
                       key: const Key('message-search'),
@@ -95,7 +95,7 @@ class _ChatSearchScreenState extends ConsumerState<ChatSearchScreen> {
                     if (_q.length < 2)
                       InlineNotice(
                         message: l.messagesSearchMin,
-                        tone: AisTone.info,
+                        tone: CosTone.info,
                       )
                     else
                       _results(context, l),
@@ -140,19 +140,19 @@ class _ChatSearchScreenState extends ConsumerState<ChatSearchScreen> {
                   state: ScreenState.empty,
                   title: l.messagesSearchNone,
                   message: l.messagesSearchNoneBody,
-                  illustration: AisIllustrationKind.search,
+                  illustration: CosIllustrationKind.search,
                 )
-              : AisStack(
-                  gap: AisSpace.tight,
+              : CosStack(
+                  gap: CosSpace.tight,
                   children: [
                     for (final h in hits)
-                      AisListRow(
+                      CosListRow(
                         key: Key('hit-${h.message.id}'),
                         title: h.channelName,
                         subtitle:
                             '${h.message.authorLabel}: ${previewOf(l, h.message)}',
                         trailingText: listTime(context, h.message.receivedAt),
-                        leading: AisAvatar(name: h.channelName),
+                        leading: CosAvatar(name: h.channelName),
                         boxed: true,
                         onTap: () => context.push(
                           '${chatThreadPath(h.message.channelId)}?message=${h.message.id}',

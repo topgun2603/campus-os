@@ -505,8 +505,8 @@ export function StudentsScreen({
   );
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
-      <header className="flex flex-wrap items-end gap-[var(--ais-space-loose)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
+      <header className="flex flex-wrap items-end gap-[var(--cos-space-loose)]">
         <div className="min-w-60 flex-1">
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">
             {t.students.title}
@@ -570,7 +570,7 @@ export function StudentsScreen({
         </div>
       </header>
 
-      <div className="flex flex-wrap items-end gap-[var(--ais-space-base)]">
+      <div className="flex flex-wrap items-end gap-[var(--cos-space-base)]">
         {classes.length > 0 ? (
           <>
             {/*
@@ -841,7 +841,7 @@ function ViewSwitch({
             aria-checked={on}
             className={cn(
               'relative flex min-h-7 cursor-pointer items-center justify-center rounded-pill',
-              'border-0 bg-transparent px-[var(--ais-space-base)] text-meta font-semibold',
+              'border-0 bg-transparent px-[var(--cos-space-base)] text-meta font-semibold',
               'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
               on ? 'text-foreground' : 'text-muted-foreground',
             )}
@@ -1137,7 +1137,7 @@ export function countLine(
 export function PlaceTag({ student, t }: { student: StudentSummary; t: Strings }) {
   if (!student.className) {
     return (
-      <span className="text-meta font-medium italic text-[var(--ais-color-text-faint)]">
+      <span className="text-meta font-medium italic text-[var(--cos-color-text-faint)]">
         {t.students.notPlaced}
       </span>
     );

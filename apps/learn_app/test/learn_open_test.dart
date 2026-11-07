@@ -492,7 +492,7 @@ void main() {
       final ask = find.byKey(const Key('refund-ask'));
       await tester.ensureVisible(ask);
       // A reason first.
-      expect(tester.widget<AisButton>(ask).onPressed, isNull);
+      expect(tester.widget<CosButton>(ask).onPressed, isNull);
       await tester.enterText(
         find.byKey(const Key('refund-reason')),
         'Too hard for my child',

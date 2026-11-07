@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'foundation.dart';
 
 /// A person: their photo when there is one, otherwise their initials on a
 /// tint chosen from their name - so a child is the same colour on every
 /// screen, and a parent learns the colour before the name.
-class AisAvatar extends StatelessWidget {
-  const AisAvatar({
+class CosAvatar extends StatelessWidget {
+  const CosAvatar({
     super.key,
     required this.name,
-    this.size = AisMobileLayout.avatar,
+    this.size = CosMobileLayout.avatar,
     this.image,
     this.online = false,
     this.ring = false,
@@ -37,7 +37,7 @@ class AisAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final hue = AisHueColors.of(name);
+    final hue = CosHueColors.of(name);
     final bg = onInk ? t.colorBorderOnInk : hue.bg(t);
     final ink = onInk ? t.colorTextOnInk : hue.ink(t);
 
@@ -62,10 +62,10 @@ class AisAvatar extends StatelessWidget {
           : Text(
               initialsOf(name),
               textScaler: TextScaler.noScaling,
-              style: AisMobileType.label.copyWith(
+              style: CosMobileType.label.copyWith(
                 color: ink,
                 fontSize: faceSize * 0.36,
-                fontWeight: AisWeight.black,
+                fontWeight: CosWeight.black,
                 height: 1,
               ),
             ),
@@ -142,7 +142,7 @@ class AvatarStack extends StatelessWidget {
               PositionedDirectional(
                 start: step * i,
                 child: _Bordered(
-                  child: AisAvatar(name: shown[i], size: size - 3),
+                  child: CosAvatar(name: shown[i], size: size - 3),
                 ),
               ),
             if (rest > 0)
@@ -160,9 +160,9 @@ class AvatarStack extends StatelessWidget {
                     child: Text(
                       '+$rest',
                       textScaler: TextScaler.noScaling,
-                      style: AisMobileType.caption.copyWith(
+                      style: CosMobileType.caption.copyWith(
                         color: t.pillSkippedInk,
-                        fontWeight: AisWeight.bold,
+                        fontWeight: CosWeight.bold,
                         fontSize: size * 0.36,
                         height: 1,
                       ),
@@ -213,17 +213,17 @@ class ModuleMark extends StatelessWidget {
   final IconData? icon;
 
   /// The module tint to paint it in, or one chosen from [seed].
-  final AisHue? hue;
+  final CosHue? hue;
 
   /// A tone instead of a hue, when the mark carries meaning (a done lesson).
-  final AisTone? tone;
+  final CosTone? tone;
   final double size;
   final String? seed;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final h = hue ?? AisHueColors.of(seed ?? mark ?? '');
+    final h = hue ?? CosHueColors.of(seed ?? mark ?? '');
     final bg = tone?.bg(t) ?? h.bg(t);
     final ink = tone?.ink(t) ?? h.ink(t);
     return ExcludeSemantics(
@@ -240,9 +240,9 @@ class ModuleMark extends StatelessWidget {
             : Text(
                 (mark ?? '').toUpperCase(),
                 textScaler: TextScaler.noScaling,
-                style: AisMobileType.label.copyWith(
+                style: CosMobileType.label.copyWith(
                   color: ink,
-                  fontWeight: AisWeight.black,
+                  fontWeight: CosWeight.black,
                   fontSize: size * 0.32,
                   height: 1,
                 ),

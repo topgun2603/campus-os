@@ -47,7 +47,7 @@ export function EmptyState({
     <Card
       data-state="empty"
       pad="lg"
-      className={cn('flex w-full flex-col items-center justify-center gap-[var(--ais-space-base)] py-14 text-center', className)}
+      className={cn('flex w-full flex-col items-center justify-center gap-[var(--cos-space-base)] py-14 text-center', className)}
       {...rest}
     >
       <div className="relative mb-6 mt-4 h-[150px] w-[240px]" aria-hidden="true">

@@ -151,7 +151,7 @@ function definedClasses() {
   const sheets = [...entry.matchAll(/^import '\.\/([^']+\.css)';$/gm)].map((m) =>
     readFileSync(join(SRC, m[1]), 'utf8'),
   );
-  // styles.css imports the tokens, and the tokens define the ais-type-* steps.
+  // styles.css imports the tokens, and the tokens define the cos-type-* steps.
   sheets.push(
     readFileSync(join(HERE, '..', '..', '..', 'packages', 'tokens', 'dist', 'tokens.css'), 'utf8'),
   );

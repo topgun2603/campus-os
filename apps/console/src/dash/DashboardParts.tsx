@@ -37,7 +37,7 @@ export function WelcomeHero({
           of the same indigo so the banner reads as lit from the right. */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(105deg,var(--ais-pill-selected-bg)_0%,var(--ais-color-surface-card)_46%,var(--ais-module-operations-bg)_100%)] opacity-70"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(105deg,var(--cos-pill-selected-bg)_0%,var(--cos-color-surface-card)_46%,var(--cos-module-operations-bg)_100%)] opacity-70"
       />
 
       {/*
@@ -77,23 +77,23 @@ export function WelcomeHero({
       </picture>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[62%] bg-[linear-gradient(90deg,var(--ais-color-surface-card)_0%,transparent_38%)] md:block"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[62%] bg-[linear-gradient(90deg,var(--cos-color-surface-card)_0%,transparent_38%)] md:block"
       />
 
       <div className="relative flex items-center gap-6 p-6 sm:p-8">
         <div className="min-w-0 max-w-[46ch]">
-          <p className="m-0 text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]">
+          <p className="m-0 text-label font-bold uppercase tracking-label text-[var(--cos-color-text-faint)]">
             {eyebrow}
           </p>
           <h1 className="m-0 mt-2 text-page-title font-extrabold tracking-page-title">
             {title}
           </h1>
-          <p className="m-0 mt-2 text-body text-[var(--ais-color-text-secondary)]">{tagline}</p>
+          <p className="m-0 mt-2 text-body text-[var(--cos-color-text-secondary)]">{tagline}</p>
           {/* A short rule under the tagline, in the action colour. It gives the
               block a foot so the text does not float in the gradient. */}
           <span
             aria-hidden="true"
-            className="mt-4 block h-1 w-16 rounded-pill bg-[var(--ais-color-accent-indigo)] opacity-70"
+            className="mt-4 block h-1 w-16 rounded-pill bg-[var(--cos-color-accent-indigo)] opacity-70"
           />
         </div>
       </div>
@@ -116,7 +116,7 @@ export function TodayCard({
   return (
     <section className="flex flex-col gap-4 rounded-section border border-border bg-card p-5">
       <div className="flex items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-inner bg-[var(--ais-module-academics-bg)] text-[var(--ais-module-academics-ink)]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-inner bg-[var(--cos-module-academics-bg)] text-[var(--cos-module-academics-ink)]">
           {icon}
         </span>
         <span className="flex flex-col">
@@ -125,7 +125,7 @@ export function TodayCard({
         </span>
       </div>
 
-      <p className="m-0 flex gap-2 rounded-inner bg-[var(--ais-pill-paid-bg)] p-3 text-meta italic text-[var(--ais-pill-paid-ink)]">
+      <p className="m-0 flex gap-2 rounded-inner bg-[var(--cos-pill-paid-bg)] p-3 text-meta italic text-[var(--cos-pill-paid-ink)]">
         <Quote className="size-3.5 shrink-0 rotate-180" />
         {quote}
       </p>
@@ -164,7 +164,7 @@ export function Panel({
     >
       <header className="flex items-center justify-between gap-3">
         <h2 className="m-0 flex items-center gap-2 text-card-title font-bold tracking-card-title">
-          {icon ? <span className="text-[var(--ais-color-accent-indigo)]">{icon}</span> : null}
+          {icon ? <span className="text-[var(--cos-color-accent-indigo)]">{icon}</span> : null}
           {title}
         </h2>
         {action}
@@ -195,7 +195,7 @@ export function PanelEmpty({
 }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-inner border border-dashed border-border bg-muted/60 px-6 py-10 text-center">
-      <span className="flex size-11 items-center justify-center rounded-inner bg-card text-[var(--ais-color-accent-indigo)] shadow-card">
+      <span className="flex size-11 items-center justify-center rounded-inner bg-card text-[var(--cos-color-accent-indigo)] shadow-card">
         {icon}
       </span>
       <p className="m-0 mt-1 text-body font-bold">{title}</p>
@@ -220,10 +220,10 @@ export function QuickAction({
   onClick: () => void;
 }) {
   const tints: Record<string, string> = {
-    academics: 'bg-[var(--ais-module-academics-bg)] text-[var(--ais-module-academics-ink)]',
-    exams: 'bg-[var(--ais-module-exams-bg)] text-[var(--ais-module-exams-ink)]',
-    finance: 'bg-[var(--ais-module-finance-bg)] text-[var(--ais-module-finance-ink)]',
-    operations: 'bg-[var(--ais-module-operations-bg)] text-[var(--ais-module-operations-ink)]',
+    academics: 'bg-[var(--cos-module-academics-bg)] text-[var(--cos-module-academics-ink)]',
+    exams: 'bg-[var(--cos-module-exams-bg)] text-[var(--cos-module-exams-ink)]',
+    finance: 'bg-[var(--cos-module-finance-bg)] text-[var(--cos-module-finance-ink)]',
+    operations: 'bg-[var(--cos-module-operations-bg)] text-[var(--cos-module-operations-ink)]',
   };
 
   return (

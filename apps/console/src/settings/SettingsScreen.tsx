@@ -305,7 +305,7 @@ export function SettingsScreen({ source }: SettingsScreenProps) {
 
       <Screen
         status={status}
-        skeleton={<div className="h-80 animate-pulse rounded-card bg-[var(--ais-state-loading-bg)]" />}
+        skeleton={<div className="h-80 animate-pulse rounded-card bg-[var(--cos-state-loading-bg)]" />}
       >
         {lists ? (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(240px,320px)_1fr]">
@@ -406,19 +406,19 @@ export function SettingsScreen({ source }: SettingsScreenProps) {
                     <thead>
                       <tr className="border-b border-border">
                         <th className="w-8 px-2 py-2.5" aria-label={t.settings.reorder} />
-                        <th className="w-10 px-2 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+                        <th className="w-10 px-2 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-faint)]">
                           #
                         </th>
-                        <th className="px-2 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+                        <th className="px-2 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-faint)]">
                           {list.name}
                         </th>
-                        <th className="px-2 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+                        <th className="px-2 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-faint)]">
                           {t.settings.systemCode}
                         </th>
-                        <th className="px-2 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+                        <th className="px-2 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-faint)]">
                           {t.settings.status}
                         </th>
-                        <th className="w-24 px-2 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+                        <th className="w-24 px-2 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-faint)]">
                           {t.settings.actions}
                         </th>
                       </tr>
@@ -509,7 +509,7 @@ export function SettingsScreen({ source }: SettingsScreenProps) {
                                     className={cn(
                                       'size-8',
                                       row.active === false
-                                        ? 'text-[var(--ais-color-semantic-success)]'
+                                        ? 'text-[var(--cos-color-semantic-success)]'
                                         : 'text-muted-foreground',
                                     )}
                                     aria-label={
@@ -594,7 +594,7 @@ export function SettingsScreen({ source }: SettingsScreenProps) {
                     </span>
                   ) : null}
                   {saved && !dirty ? (
-                    <span className="text-[12.5px] font-semibold text-[var(--ais-color-semantic-success)]">
+                    <span className="text-[12.5px] font-semibold text-[var(--cos-color-semantic-success)]">
                       {t.settings.saved}
                     </span>
                   ) : null}

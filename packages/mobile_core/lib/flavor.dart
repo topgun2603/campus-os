@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'theme/ais_tokens.dart';
+import 'theme/cos_tokens.dart';
 
 /// Which of the four apps this build is.
 ///
@@ -13,20 +13,20 @@ enum Flavor {
   /// Plum: warm and reassuring, and clear of every semantic colour - amber
   /// was the obvious warm choice and sits a shade from "pending", which is the
   /// one colour a parent must never confuse with the app's own.
-  parent('Campus OS Parent', AisAccents.navy),
+  parent('Campus OS Parent', CosAccents.navy),
 
   /// Indigo, the product's own action colour: the most vivid of the six, and
   /// the one lime celebrates best against.
-  student('Campus OS Student', AisAccents.emerald),
+  student('Campus OS Student', CosAccents.emerald),
 
   /// Teal: calm and professional, for a screen read between two classes.
-  teacher('Campus OS Teacher', AisAccents.violet),
+  teacher('Campus OS Teacher', CosAccents.violet),
 
   /// The learning app on its own (S3-MOB-20): Udemy for school students and
   /// teachers, sold apart from any school. The name is a placeholder until
   /// the owner chooses one. It wears a brand of its own rather than an
   /// accent - a different look, not a different colour of this one.
-  learn('Learn', AisAccents.indigo, brand: AisBrands.learn);
+  learn('Learn', CosAccents.indigo, brand: CosBrands.learn);
 
   const Flavor(this.title, this.accent, {this.brand});
 
@@ -37,15 +37,15 @@ enum Flavor {
   /// (tokens.json, accent). It repaints the action colour, the selected tint
   /// and the ink header - nothing else differs between the three apps but
   /// this and the navigation (apps/mobile/docs/design.md).
-  final AisAccent accent;
+  final CosAccent accent;
 
   /// The whole look of an app that is not a school's (tokens.json, brand):
   /// its accent and the surfaces under every card. When set it replaces
   /// [accent]; null for the three school apps.
-  final AisBrand? brand;
+  final CosBrand? brand;
 
   /// The glyph on the app's mark: the launcher icon, the splash and the
-  /// header (`AppMark`). The same four as ais_brand_glyph in
+  /// header (`AppMark`). The same four as cos_brand_glyph in
   /// each flavor's android/app/src/(flavor)/res/values/brand.xml.
   IconData get glyph => switch (this) {
     Flavor.parent => Icons.favorite_rounded,

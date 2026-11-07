@@ -9,7 +9,7 @@
 .gallery {
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-section);
+  gap: var(--cos-space-section);
   /* Wide enough for the reference look's four-across cards (S4-WEB-20). */
   max-width: 1240px;
 }
@@ -17,26 +17,26 @@
 .gallery-section {
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
 }
 
 .gallery-heading {
-  color: var(--ais-color-text-faint);
-  border-bottom: 1px solid var(--ais-color-border-hairline);
-  padding-bottom: var(--ais-space-tight);
+  color: var(--cos-color-text-faint);
+  border-bottom: 1px solid var(--cos-color-border-hairline);
+  padding-bottom: var(--cos-space-tight);
 }
 
 .gallery-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
 }
 
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
 }
 
 .gallery-list {
@@ -45,7 +45,7 @@
 }
 
 .gallery-note {
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
   max-width: 68ch;
   margin: 0;
 }
@@ -53,13 +53,13 @@
 .gallery-states {
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
 }
 
 .gallery-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
   cursor: pointer;
 }

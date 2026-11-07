@@ -48,7 +48,7 @@ export function Skeleton({
 /** A StatCard while its number is on the way: the same frame, tile and lines, so nothing moves when it lands. */
 export function StatCardSkeleton(): React.ReactElement {
   return (
-    <Card className="flex items-start gap-[var(--ais-space-base)]" aria-hidden="true" data-skeleton="stat-card">
+    <Card className="flex items-start gap-[var(--cos-space-base)]" aria-hidden="true" data-skeleton="stat-card">
       <Skeleton className="size-12 shrink-0 rounded-inner" />
       <span className="flex flex-1 flex-col gap-2 pt-0.5">
         <Skeleton className="h-3 w-1/2" />
@@ -62,7 +62,7 @@ export function StatCardSkeleton(): React.ReactElement {
 /** A ChartCard while its series is on the way: title, then a block the chart's own height. */
 export function ChartCardSkeleton({ height = 200 }: { height?: number }): React.ReactElement {
   return (
-    <Card className="flex flex-col gap-[var(--ais-space-base)]" aria-hidden="true" data-skeleton="chart-card">
+    <Card className="flex flex-col gap-[var(--cos-space-base)]" aria-hidden="true" data-skeleton="chart-card">
       <Skeleton className="h-4 w-2/5" />
       <Skeleton className="w-full rounded-inner" style={{ height }} />
     </Card>
@@ -80,13 +80,13 @@ export function ChartCardSkeleton({ height = 200 }: { height?: number }): React.
 export function SkeletonRow() {
   return (
     <div
-      className="row--skeleton flex min-h-[var(--ais-layout-touch-target)] cursor-default items-center gap-[var(--ais-space-base)] rounded-card border border-border bg-card px-[var(--ais-space-base)] py-[var(--ais-space-tight)]"
+      className="row--skeleton flex min-h-[var(--cos-layout-touch-target)] cursor-default items-center gap-[var(--cos-space-base)] rounded-card border border-border bg-card px-[var(--cos-space-base)] py-[var(--cos-space-tight)]"
       aria-hidden="true"
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-chip bg-background">
         <Skeleton width={16} height={10} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-[var(--ais-space-tight)]">
+      <span className="flex min-w-0 flex-1 flex-col gap-[var(--cos-space-tight)]">
         <Skeleton width="42%" height={13} />
         <Skeleton width="26%" height={11} />
       </span>
@@ -132,7 +132,7 @@ export function SkeletonTable({
         </TableHeader>
         <TableBody aria-hidden="true">
           {Array.from({ length: rows }, (_, row) => (
-            <TableRow key={row} className="h-[var(--ais-layout-touch-target)]">
+            <TableRow key={row} className="h-[var(--cos-layout-touch-target)]">
               {columns.map((header, column) => (
                 <TableCell key={header}>
                   {/* Uneven widths, because a column of identical bars
@@ -160,7 +160,7 @@ export function SkeletonTable({
 export function SkeletonCards({ count = 8 }: { count?: number }) {
   return (
     <ul
-      className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-[var(--ais-space-base)] p-0"
+      className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-[var(--cos-space-base)] p-0"
       aria-hidden="true"
     >
       {Array.from({ length: count }, (_, i) => (
@@ -217,7 +217,7 @@ export function SkeletonKpi() {
 export function LoadingLabel({ children }: { children?: string }) {
   const t = useStrings();
   return (
-    <span data-slot="loading-label" className="text-meta text-[var(--ais-color-text-faint)]" role="status" aria-live="polite">
+    <span data-slot="loading-label" className="text-meta text-[var(--cos-color-text-faint)]" role="status" aria-live="polite">
       {children ?? t.states.loading}
     </span>
   );

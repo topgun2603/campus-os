@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../learn/learn_models.dart';
 import '../learn/learn_widgets.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../theme/learn_style.dart';
 import '../ui/kit.dart';
 import 'learn_kit.dart';
@@ -63,8 +63,8 @@ class LearnCoverHeader extends StatelessWidget {
         children: [
           cover,
           PositionedDirectional(
-            start: AisSpace.tight,
-            top: top + AisSpace.tight,
+            start: CosSpace.tight,
+            top: top + CosSpace.tight,
             child: const LearnBackButton(),
           ),
         ],
@@ -106,7 +106,7 @@ class LearnTopBar extends StatelessWidget implements PreferredSizeWidget {
             height: height,
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AisSpace.tight + 4,
+                horizontal: CosSpace.tight + 4,
               ),
               child: Row(
                 children: [
@@ -133,7 +133,7 @@ class LearnTopBar extends StatelessWidget implements PreferredSizeWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: AisSpace.base),
+                  const SizedBox(width: CosSpace.base),
                   Expanded(
                     child: title == null
                         ? const SizedBox.shrink()
@@ -142,7 +142,7 @@ class LearnTopBar extends StatelessWidget implements PreferredSizeWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context
-                                .scripted(AisMobileType.title)
+                                .scripted(CosMobileType.title)
                                 .copyWith(
                                   color: t.colorTextPrimary,
                                   fontWeight: FontWeight.w700,
@@ -194,10 +194,10 @@ class LearnBackButton extends StatelessWidget {
       excludeSemantics: true,
       child: Pressable(
         button: false,
-        borderRadius: BorderRadius.circular(AisMobileLayout.touchTarget),
+        borderRadius: BorderRadius.circular(CosMobileLayout.touchTarget),
         onTap: () => Navigator.of(context).maybePop(),
         child: SizedBox.square(
-          dimension: AisMobileLayout.touchTarget,
+          dimension: CosMobileLayout.touchTarget,
           child: Center(
             child: Container(
               width: 42,
@@ -269,15 +269,15 @@ class LearnCourseIntro extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         Text(
           course.title,
           style: context
-              .scripted(AisMobileType.display)
+              .scripted(CosMobileType.display)
               .copyWith(color: t.colorTextPrimary, fontWeight: FontWeight.w800),
         ),
         if (ownerName != null) ...[
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Row(
             children: [
               CircleAvatar(
@@ -285,17 +285,17 @@ class LearnCourseIntro extends StatelessWidget {
                 backgroundColor: LearnStyle.of(context).look.highlight,
                 child: Text(
                   initialsOf(ownerName!),
-                  style: AisMobileType.caption.copyWith(
+                  style: CosMobileType.caption.copyWith(
                     color: LearnStyle.of(context).look.highlightInk,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               Expanded(
                 child: Text(
                   l.courseBy(ownerName!),
-                  style: AisMobileType.label.copyWith(
+                  style: CosMobileType.label.copyWith(
                     color: t.colorTextSecondary,
                   ),
                 ),
@@ -304,10 +304,10 @@ class LearnCourseIntro extends StatelessWidget {
           ),
         ],
         if (course.summary != null) ...[
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Text(
             course.summary!,
-            style: AisMobileType.body.copyWith(color: t.colorTextSecondary),
+            style: CosMobileType.body.copyWith(color: t.colorTextSecondary),
           ),
         ],
       ],
@@ -366,22 +366,22 @@ class LearnCourseHero extends StatelessWidget {
     return Padding(
       key: const Key('course-hero'),
       padding: const EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
-        AisSpace.base - 4,
-        AisMobileLayout.gutter,
-        AisSpace.base - 4,
+        CosMobileLayout.gutter,
+        CosSpace.base - 4,
+        CosMobileLayout.gutter,
+        CosSpace.base - 4,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           cover,
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Text(
             course.title,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: context
-                .scripted(AisMobileType.headline)
+                .scripted(CosMobileType.headline)
                 .copyWith(
                   color: t.colorTextPrimary,
                   fontWeight: FontWeight.w800,
@@ -390,7 +390,7 @@ class LearnCourseHero extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Wrap(
-            spacing: AisSpace.base,
+            spacing: CosSpace.base,
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -406,7 +406,7 @@ class LearnCourseHero extends StatelessWidget {
                     const SizedBox(width: 3),
                     Text(
                       rating.toStringAsFixed(1),
-                      style: AisMobileType.label.copyWith(
+                      style: CosMobileType.label.copyWith(
                         color: const Color(0xFFB98900),
                         fontWeight: FontWeight.w800,
                       ),
@@ -414,7 +414,7 @@ class LearnCourseHero extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       '(${course.ratingCount})',
-                      style: AisMobileType.caption.copyWith(
+                      style: CosMobileType.caption.copyWith(
                         color: t.colorTextMuted,
                       ),
                     ),
@@ -425,17 +425,17 @@ class LearnCourseHero extends StatelessWidget {
                   l.courseBy(ownerName!),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AisMobileType.caption.copyWith(
+                  style: CosMobileType.caption.copyWith(
                     color: t.colorTextSecondary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: AisSpace.base - 4),
+          const SizedBox(height: CosSpace.base - 4),
           Wrap(
-            spacing: AisSpace.tight,
-            runSpacing: AisSpace.tight,
+            spacing: CosSpace.tight,
+            runSpacing: CosSpace.tight,
             children: [
               for (final (icon, label) in facts)
                 Container(
@@ -454,7 +454,7 @@ class LearnCourseHero extends StatelessWidget {
                       const SizedBox(width: 5),
                       Text(
                         label,
-                        style: AisMobileType.caption.copyWith(
+                        style: CosMobileType.caption.copyWith(
                           color: t.colorTextPrimary,
                           fontWeight: FontWeight.w600,
                         ),
@@ -490,7 +490,7 @@ class LearnTabs extends StatelessWidget {
     final look = LearnStyle.of(context).look;
     return Container(
       color: t.colorSurfacePaper,
-      padding: const EdgeInsets.symmetric(horizontal: AisMobileLayout.gutter),
+      padding: const EdgeInsets.symmetric(horizontal: CosMobileLayout.gutter),
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: t.colorBorderHairline)),
@@ -526,7 +526,7 @@ class LearnTabs extends StatelessWidget {
                               labels[i],
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AisMobileType.label.copyWith(
+                              style: CosMobileType.label.copyWith(
                                 color: i == index
                                     ? look.mintInk
                                     : t.colorTextSecondary,
@@ -566,7 +566,7 @@ class LearnPriceSummary extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
     final look = LearnStyle.of(context).look;
-    TextStyle quiet() => AisMobileType.body.copyWith(
+    TextStyle quiet() => CosMobileType.body.copyWith(
       color: t.colorTextSecondary,
       fontFeatures: tabularFigures,
     );
@@ -579,7 +579,7 @@ class LearnPriceSummary extends StatelessWidget {
         ],
       ),
     );
-    return AisCard(
+    return CosCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -591,21 +591,21 @@ class LearnPriceSummary extends StatelessWidget {
                 size: 44,
                 warm: true,
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       l.courseTotal,
-                      style: AisMobileType.caption.copyWith(
+                      style: CosMobileType.caption.copyWith(
                         color: t.colorTextMuted,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     LearnAmount(
                       rupees(price.totalPaise),
-                      style: AisMobileType.display.copyWith(
+                      style: CosMobileType.display.copyWith(
                         color: t.colorTextPrimary,
                         fontWeight: FontWeight.w800,
                         fontFeatures: tabularFigures,
@@ -616,9 +616,9 @@ class LearnPriceSummary extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Container(
-            padding: const EdgeInsets.all(AisSpace.base),
+            padding: const EdgeInsets.all(CosSpace.base),
             decoration: BoxDecoration(
               color: look.mint.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(18),
@@ -631,15 +631,15 @@ class LearnPriceSummary extends StatelessWidget {
             ),
           ),
           if (price.creatorName != null) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Text(
               l.courseBy(price.creatorName!),
-              style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
+              style: CosMobileType.caption.copyWith(color: t.colorTextMuted),
             ),
           ],
           // The refund promise, before paying (the open catalogue's).
           if (price.refundPolicy case final policy?) ...[
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             Row(
               key: const Key('refund-policy'),
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -649,11 +649,11 @@ class LearnPriceSummary extends StatelessWidget {
                   size: 20,
                   color: t.colorAccentIndigo,
                 ),
-                const SizedBox(width: AisSpace.tight),
+                const SizedBox(width: CosSpace.tight),
                 Expanded(
                   child: Text(
                     l.learnRefundPromise(policy),
-                    style: AisMobileType.caption.copyWith(
+                    style: CosMobileType.caption.copyWith(
                       color: t.colorTextSecondary,
                     ),
                   ),
@@ -679,12 +679,12 @@ class LearnLockedLessons extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
-    return AisCard(
+    return CosCard(
       key: const Key('lessons-locked'),
       child: Row(
         children: [
           const LearnIconDisc(icon: Icons.lock_rounded, size: 44, warm: true),
-          const SizedBox(width: AisSpace.base),
+          const SizedBox(width: CosSpace.base),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -692,7 +692,7 @@ class LearnLockedLessons extends StatelessWidget {
                 Text(
                   l.learnLessons(count),
                   style: context
-                      .scripted(AisMobileType.subtitle)
+                      .scripted(CosMobileType.subtitle)
                       .copyWith(
                         color: t.colorTextPrimary,
                         fontWeight: FontWeight.w800,
@@ -701,7 +701,7 @@ class LearnLockedLessons extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   l.learnLessonsAfterBuying,
-                  style: AisMobileType.caption.copyWith(
+                  style: CosMobileType.caption.copyWith(
                     color: t.colorTextMuted,
                   ),
                 ),
@@ -739,8 +739,8 @@ class LearnLessonPath extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AisCard(
-      padding: const EdgeInsets.symmetric(vertical: AisSpace.tight),
+    return CosCard(
+      padding: const EdgeInsets.symmetric(vertical: CosSpace.tight),
       child: Column(
         children: [
           for (var i = 0; i < lessons.length; i++)
@@ -816,7 +816,7 @@ class _Stop extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(width: AisMobileLayout.cardPadding),
+              const SizedBox(width: CosMobileLayout.cardPadding),
               // The path: a line through every stop, the stop on it.
               SizedBox(
                 width: _Dot.extent(context) + 8,
@@ -827,10 +827,10 @@ class _Stop extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AisSpace.base),
+                  padding: const EdgeInsets.symmetric(vertical: CosSpace.base),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -838,7 +838,7 @@ class _Stop extends StatelessWidget {
                       Text(
                         lesson.title,
                         style: context
-                            .scripted(AisMobileType.subtitle)
+                            .scripted(CosMobileType.subtitle)
                             .copyWith(
                               color: t.colorTextPrimary,
                               fontWeight: current
@@ -850,7 +850,7 @@ class _Stop extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           meta,
-                          style: AisMobileType.caption.copyWith(
+                          style: CosMobileType.caption.copyWith(
                             color: t.colorTextMuted,
                           ),
                         ),
@@ -861,8 +861,8 @@ class _Stop extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsetsDirectional.only(
-                  start: AisSpace.tight,
-                  end: AisMobileLayout.cardPadding,
+                  start: CosSpace.tight,
+                  end: CosMobileLayout.cardPadding,
                 ),
                 child: Center(
                   child: Container(
@@ -957,7 +957,7 @@ class _Dot extends StatelessWidget {
             )
           : Text(
               '$number',
-              style: AisMobileType.caption.copyWith(
+              style: CosMobileType.caption.copyWith(
                 color: current ? t.colorTextOnAccent : t.colorAccentIndigo,
                 fontWeight: FontWeight.w800,
                 fontFeatures: tabularFigures,
@@ -999,10 +999,10 @@ class LearnCtaBar extends StatelessWidget {
           ),
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
-              AisMobileLayout.gutter,
-              AisSpace.base + 4,
-              AisMobileLayout.gutter,
-              AisSpace.base + 4,
+              CosMobileLayout.gutter,
+              CosSpace.base + 4,
+              CosMobileLayout.gutter,
+              CosSpace.base + 4,
             ),
             child: child,
           ),
@@ -1029,12 +1029,12 @@ class LearnNextCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final look = LearnStyle.of(context).look;
-    return AisCard(
+    return CosCard(
       onTap: onTap,
       semanticLabel: label,
       padding: const EdgeInsets.all(10),
       child: LearnFlexRow(
-        reserve: 64 + AisSpace.base + AisSpace.tight + 40,
+        reserve: 64 + CosSpace.base + CosSpace.tight + 40,
         leading: LearnCover(
           seed: seed,
           width: 64,
@@ -1046,7 +1046,7 @@ class LearnNextCard extends StatelessWidget {
         body: Text(
           label,
           style: context
-              .scripted(AisMobileType.subtitle)
+              .scripted(CosMobileType.subtitle)
               .copyWith(color: t.colorTextPrimary, fontWeight: FontWeight.w700),
         ),
         trailing: Container(

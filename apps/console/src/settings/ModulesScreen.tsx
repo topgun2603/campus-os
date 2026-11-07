@@ -44,10 +44,10 @@ export function ModulesScreen({ source }: { source: MyModulesSource }) {
   const count = (state: MyModule['state']) => loaded?.items.filter((m) => m.state === state).length ?? 0;
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="my-modules">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="my-modules">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.moduleTiles.myTitle}</h1>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.moduleTiles.myLead}</p>
+        <h1 className="cos-type-page-title m-0">{t.moduleTiles.myTitle}</h1>
+        <p className="cos-type-body m-0 text-muted-foreground">{t.moduleTiles.myLead}</p>
       </header>
       {message ? (
         <p className="m-0 rounded-2xl bg-[#DCFCE7] px-4 py-2.5 text-body font-semibold text-[#166534]" role="status" data-part="asked">
@@ -57,7 +57,7 @@ export function ModulesScreen({ source }: { source: MyModulesSource }) {
       <Screen status={status} skeleton={<MySkeleton />}>
         {loaded ? (
           <motion.div
-            className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+            className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}

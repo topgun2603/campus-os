@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn/learn_parts.dart';
 import 'package:campus_os_mobile_core/learn/preview.dart';
@@ -33,8 +33,8 @@ class TeacherHomeworkTab extends ConsumerWidget {
       }
     });
 
-    return AisTabPage(
-      header: AisPageHeader(
+    return CosTabPage(
+      header: CosPageHeader(
         title: l.navHomework,
         subtitle: l.learnHwTeacherSubtitle,
       ),
@@ -43,9 +43,9 @@ class TeacherHomeworkTab extends ConsumerWidget {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: AisSpace.section),
+                padding: const EdgeInsets.only(bottom: CosSpace.section),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -57,7 +57,7 @@ class TeacherHomeworkTab extends ConsumerWidget {
                       comingTitle: l.learnHwComingTitle,
                       comingBody: l.learnHwTeacherComingBody,
                       onRetry: () => ref.invalidate(teacherHomeworkProvider),
-                      loading: const AisStack(
+                      loading: const CosStack(
                         children: [
                           SkeletonInsightCard(),
                           HomeworkListSkeleton(cards: 2),
@@ -94,13 +94,13 @@ class TeacherHomeworkTab extends ConsumerWidget {
 
     void setNew() => context.push('/learning/homework/new');
 
-    return AisStack(
+    return CosStack(
       children: [
         InsightCard(
           key: const Key('marking-insight'),
           label: l.learnMarkLabel,
           icon: Icons.grading_rounded,
-          hue: AisHue.exams,
+          hue: CosHue.exams,
           sentence: top == null
               ? l.learnMarkNone
               : l.learnMarkWaiting(waiting, top.homework.title),
@@ -114,7 +114,7 @@ class TeacherHomeworkTab extends ConsumerWidget {
               : () =>
                     context.push('/learning/homework/${top.homework.id}/mark'),
         ),
-        AisButton(
+        CosButton(
           key: const Key('set-homework'),
           label: l.learnHwSetNew,
           icon: Icons.add_rounded,
@@ -122,29 +122,29 @@ class TeacherHomeworkTab extends ConsumerWidget {
           onPressed: setNew,
         ),
         for (final q in queuedNew)
-          AisCard(
+          CosCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     SubjectMark(subject: q.subjectName),
-                    const SizedBox(width: AisSpace.base),
+                    const SizedBox(width: CosSpace.base),
                     Expanded(
                       child: Text(
                         q.title,
-                        style: context.style(AisMobileType.subtitle),
+                        style: context.style(CosMobileType.subtitle),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: AisSpace.tight),
+                const SizedBox(height: CosSpace.tight),
                 const QueuedMarker(),
               ],
             ),
           ),
         if (toMark.isNotEmpty) ...[
-          AisSectionHeader(title: l.learnMarkSection),
+          CosSectionHeader(title: l.learnMarkSection),
           for (var i = 0; i < toMark.length; i++)
             Appear(
               index: i,
@@ -152,7 +152,7 @@ class TeacherHomeworkTab extends ConsumerWidget {
             ),
         ],
         if (rest.isNotEmpty) ...[
-          AisSectionHeader(title: l.learnHwAllSet),
+          CosSectionHeader(title: l.learnHwAllSet),
           for (var i = 0; i < rest.length; i++)
             Appear(
               index: i,
@@ -187,12 +187,12 @@ class _MarkedRing extends StatelessWidget {
     return ProgressRing(
       value: handedIn == 0 ? 1 : marked / handedIn,
       size: 64,
-      tone: waiting == 0 ? AisTone.positive : AisTone.accent,
+      tone: waiting == 0 ? CosTone.positive : CosTone.accent,
       semanticLabel: l.learnMarkRing(marked, handedIn),
       center: Text(
         '$waiting',
         style: context
-            .style(AisMobileType.title)
+            .style(CosMobileType.title)
             .copyWith(fontFeatures: tabularFigures),
       ),
     );
@@ -213,7 +213,7 @@ class SetCard extends StatelessWidget {
     final h = set.homework;
     final total = set.rosterCount == 0 ? 1 : set.rosterCount;
     void open() => context.push('/learning/homework/${h.id}/mark');
-    return AisCard(
+    return CosCard(
       key: Key('set-${h.id}'),
       onTap: set.submittedCount == 0 ? null : open,
       child: Column(
@@ -223,24 +223,24 @@ class SetCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SubjectMark(subject: h.subjectName),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AisOverline(
+                    CosOverline(
                       [
                         if (h.sectionName != null) h.sectionName!,
                         h.subjectName,
                       ].join(' · '),
                     ),
                     const SizedBox(height: 2),
-                    Text(h.title, style: context.style(AisMobileType.subtitle)),
+                    Text(h.title, style: context.style(CosMobileType.subtitle)),
                     const SizedBox(height: 2),
                     Text(
                       l.learnDueOn(dayOf(context, h.dueAt)),
                       style: context.style(
-                        AisMobileType.caption,
+                        CosMobileType.caption,
                         t.colorTextMuted,
                       ),
                     ),
@@ -250,12 +250,12 @@ class SetCard extends StatelessWidget {
               if (set.toMark > 0) CountBadge(count: set.toMark),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           SegmentBar(
             segments: [
-              (value: set.markedCount / total, tone: AisTone.positive),
-              (value: set.toMark / total, tone: AisTone.accent),
-              (value: set.missing / total, tone: AisTone.neutral),
+              (value: set.markedCount / total, tone: CosTone.positive),
+              (value: set.toMark / total, tone: CosTone.accent),
+              (value: set.missing / total, tone: CosTone.neutral),
             ],
             semanticLabel: l.learnSetCounts(
               set.markedCount,
@@ -263,18 +263,18 @@ class SetCard extends StatelessWidget {
               set.missing,
             ),
           ),
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Text(
             l.learnSetCounts(set.markedCount, set.toMark, set.missing),
-            style: context.style(AisMobileType.caption, t.colorTextSecondary),
+            style: context.style(CosMobileType.caption, t.colorTextSecondary),
           ),
           if (set.toMark > 0) ...[
-            const SizedBox(height: AisSpace.base),
-            AisButton(
+            const SizedBox(height: CosSpace.base),
+            CosButton(
               label: l.learnMarkCount(set.toMark),
               icon: Icons.grading_rounded,
-              variant: AisButtonVariant.tonal,
-              size: AisButtonSize.small,
+              variant: CosButtonVariant.tonal,
+              size: CosButtonSize.small,
               onPressed: open,
             ),
           ],

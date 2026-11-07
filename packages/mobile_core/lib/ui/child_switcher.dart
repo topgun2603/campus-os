@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'foundation.dart';
 import 'identity.dart';
 import 'motion.dart';
@@ -57,7 +57,7 @@ class ChildSwitcherBar extends StatelessWidget {
               selected: child.id == selectedId,
               onTap: () => onSelect(child.id),
             ),
-            const SizedBox(width: AisSpace.tight),
+            const SizedBox(width: CosSpace.tight),
           ],
         ],
       ),
@@ -91,24 +91,24 @@ class _ChildChip extends StatelessWidget {
       child: Pressable(
         button: false,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AisRadius.pill),
+        borderRadius: BorderRadius.circular(CosRadius.pill),
         child: AnimatedContainer(
-          duration: context.reduceMotion ? Duration.zero : AisMotion.base,
-          curve: AisMotion.ease,
+          duration: context.reduceMotion ? Duration.zero : CosMotion.base,
+          curve: CosMotion.ease,
           constraints: const BoxConstraints(
-            minHeight: AisMobileLayout.touchTarget - 4,
+            minHeight: CosMobileLayout.touchTarget - 4,
           ),
           padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 14, 4),
           decoration: BoxDecoration(
             color: selected ? t.colorAccentLime : t.colorBorderOnInk,
-            borderRadius: BorderRadius.circular(AisRadius.pill),
+            borderRadius: BorderRadius.circular(CosRadius.pill),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AisAvatar(name: child.name, size: 32, onInk: !selected),
-              const SizedBox(width: AisSpace.tight),
-              Text(child.short, style: AisMobileType.label.copyWith(color: fg)),
+              CosAvatar(name: child.name, size: 32, onInk: !selected),
+              const SizedBox(width: CosSpace.tight),
+              Text(child.short, style: CosMobileType.label.copyWith(color: fg)),
             ],
           ),
         ),
@@ -139,12 +139,12 @@ class ChildPickerList extends StatelessWidget {
       children: [
         for (final child in children)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AisSpace.tight),
-            child: AisListRow(
+            padding: const EdgeInsets.symmetric(horizontal: CosSpace.tight),
+            child: CosListRow(
               key: Key('child-${child.id}'),
               title: child.name,
               subtitle: child.detail,
-              leading: AisAvatar(
+              leading: CosAvatar(
                 name: child.name,
                 ring: child.id == selectedId,
               ),

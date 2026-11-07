@@ -186,7 +186,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const AisApp(flavor: Flavor.teacher),
+          child: const CosApp(flavor: Flavor.teacher),
         ),
       );
       await tester.pumpAndSettle();
@@ -360,7 +360,7 @@ void main() {
       // A register is for a day that has happened.
       expect(
         tester
-            .widget<AisIconButton>(find.byKey(const Key('day-next')))
+            .widget<CosIconButton>(find.byKey(const Key('day-next')))
             .onPressed,
         isNull,
       );

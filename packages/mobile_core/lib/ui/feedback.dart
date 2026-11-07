@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'foundation.dart';
 
 /// A short word from the app at the bottom of the screen: "Copied", "Saved
 /// on this phone - will send when online".
 ///
 /// Not for the result of a button: the design system turns a confirmed
-/// action into its own done state in place (AisButton.done). A toast is for
+/// action into its own done state in place (CosButton.done). A toast is for
 /// what happened elsewhere, or what can be undone.
 void showAisToast(
   BuildContext context,
@@ -24,21 +24,21 @@ void showAisToast(
     SnackBar(
       duration: duration,
       margin: const EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
+        CosMobileLayout.gutter,
         0,
-        AisMobileLayout.gutter,
-        AisSpace.base,
+        CosMobileLayout.gutter,
+        CosSpace.base,
       ),
       content: Row(
         children: [
           if (icon != null) ...[
             Icon(icon, size: 20, color: t.colorTextOnInkSoft),
-            const SizedBox(width: AisSpace.base),
+            const SizedBox(width: CosSpace.base),
           ],
           Expanded(
             child: Text(
               message,
-              style: AisMobileType.body.copyWith(color: t.colorTextOnInk),
+              style: CosMobileType.body.copyWith(color: t.colorTextOnInk),
             ),
           ),
         ],
@@ -68,14 +68,14 @@ Future<T?> showAisSheet<T>(
     isScrollControlled: scrollable,
     useSafeArea: true,
     builder: (context) =>
-        AisSheet(title: title, subtitle: subtitle, child: builder(context)),
+        CosSheet(title: title, subtitle: subtitle, child: builder(context)),
   );
 }
 
 /// The body of a bottom sheet: a title and what goes under it. Exposed so a
 /// sheet built another way still looks like one of ours.
-class AisSheet extends StatelessWidget {
-  const AisSheet({
+class CosSheet extends StatelessWidget {
+  const CosSheet({
     super.key,
     required this.title,
     required this.child,
@@ -92,17 +92,17 @@ class AisSheet extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: AisSpace.base),
+        padding: const EdgeInsets.only(bottom: CosSpace.base),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AisMobileLayout.gutter,
+                CosMobileLayout.gutter,
                 0,
-                AisMobileLayout.gutter,
-                AisSpace.tight,
+                CosMobileLayout.gutter,
+                CosSpace.tight,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,7 +111,7 @@ class AisSheet extends StatelessWidget {
                     header: true,
                     child: Text(
                       title,
-                      style: context.style(AisMobileType.title),
+                      style: context.style(CosMobileType.title),
                     ),
                   ),
                   if (subtitle != null) ...[
@@ -119,7 +119,7 @@ class AisSheet extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: context.style(
-                        AisMobileType.caption,
+                        CosMobileType.caption,
                         t.colorTextMuted,
                       ),
                     ),

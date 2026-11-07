@@ -136,7 +136,7 @@ test('fees collected wears the rupee in the finance tint, not the students’ pe
   assert.match(fees.textContent, /₹1,37,256 this month/);
   assert.ok(fees.querySelector('svg.lucide-indian-rupee'), 'fees should carry the rupee icon');
   assert.ok(!fees.querySelector('svg.lucide-users'));
-  assert.match(fees.innerHTML, /--ais-module-finance-bg/);
+  assert.match(fees.innerHTML, /--cos-module-finance-bg/);
   await unmount();
 });
 

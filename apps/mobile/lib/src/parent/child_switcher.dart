@@ -22,7 +22,7 @@ class ParentHeader extends ConsumerWidget {
     final selected = ref.watch(selectedChildProvider);
     final children = ref.watch(childrenProvider).value ?? const <Child>[];
     final actions = [
-      AisIconButton(
+      CosIconButton(
         icon: Icons.notifications_none_rounded,
         tooltip: l.notifications,
         onInk: true,
@@ -35,13 +35,13 @@ class ParentHeader extends ConsumerWidget {
       final canSwitch = children.length > 1;
       return KeyedSubtree(
         key: const Key('selected-child'),
-        child: AisHomeHeader(
+        child: CosHomeHeader(
           brand: Flavor.parent.title,
           kicker: l.parentOf,
           title: child.fullName,
           titleKey: const Key('selected-child-name'),
           subtitle: describeChild(l, child),
-          leading: AisAvatar(name: child.fullName, size: 48),
+          leading: CosAvatar(name: child.fullName, size: 48),
           actions: actions,
           onTitleTap: canSwitch ? () => showChildPicker(context) : null,
           titleTapKey: const Key('switch-child'),
@@ -58,7 +58,7 @@ class ParentHeader extends ConsumerWidget {
       );
     }
     if (selected.isLoading) {
-      return AisHomeHeader(
+      return CosHomeHeader(
         key: const Key('state-loading'),
         brand: Flavor.parent.title,
         title: '',
@@ -76,7 +76,7 @@ class ParentHeader extends ConsumerWidget {
     }
     // No child to show: the header says whose app this is, and the body says
     // why (ParentChildState).
-    return AisHomeHeader(
+    return CosHomeHeader(
       brand: Flavor.parent.title,
       title: greeting(l),
       actions: actions,
@@ -101,7 +101,7 @@ class ParentChildState extends ConsumerWidget {
         state: ScreenState.empty,
         title: l.noChildrenTitle,
         message: l.noChildrenBody,
-        illustration: AisIllustrationKind.family,
+        illustration: CosIllustrationKind.family,
       ),
       AsyncError(:final error) => switch (AuthFailure.of(error).kind) {
         AuthFailureKind.offline => StatePanel(

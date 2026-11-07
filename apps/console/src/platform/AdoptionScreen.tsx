@@ -233,10 +233,10 @@ export function AdoptionScreen({ source }: AdoptionScreenProps) {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="adoption">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="adoption">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.adoption.title}</h1>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.adoption.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.adoption.title}</h1>
+        <p className="cos-type-body m-0 text-muted-foreground">{t.adoption.lead}</p>
         {data ? (
           <p className="m-0 text-meta text-muted-foreground" data-part="basis">
             {t.adoption.window(data.windowDays)}

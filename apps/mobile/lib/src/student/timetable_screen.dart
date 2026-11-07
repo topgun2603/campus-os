@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_first.dart';
 import 'package:campus_os_mobile_core/sync/mirror_banner.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'student_insights.dart';
 import 'student_models.dart';
@@ -31,19 +31,19 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final me = ref.watch(studentSelfProvider).value;
     final week = ref.watch(studentWeekProvider);
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: l.studentTimetableTitle,
         subtitle: me?.classLabel,
       ),
       body: ListView(
         key: const Key('timetable'),
         padding: const EdgeInsets.only(
-          top: AisSpace.base,
-          bottom: AisSpace.section,
+          top: CosSpace.base,
+          bottom: CosSpace.section,
         ),
         children: [
-          AisContent(
-            child: AisStack(
+          CosContent(
+            child: CosStack(
               children: [
                 if (week.hasValue && ref.watch(studentWeekFeedProvider).stale)
                   MirrorBanner(
@@ -60,7 +60,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                   ),
                   loading: () => const Shimmer(
                     key: Key('state-loading'),
-                    child: AisStack(
+                    child: CosStack(
                       children: [
                         SkeletonBox(height: 48),
                         SkeletonInsightCard(visual: false),
@@ -92,15 +92,15 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final slots = week.day(day);
     final lessons = slots.where((s) => s.isLesson).toList();
     final live = day == now.weekday;
-    return AisStack(
-      gap: AisSpace.loose,
+    return CosStack(
+      gap: CosSpace.loose,
       children: [
         Wrap(
-          spacing: AisSpace.tight,
-          runSpacing: AisSpace.tight,
+          spacing: CosSpace.tight,
+          runSpacing: CosSpace.tight,
           children: [
             for (final d in days)
-              AisChoiceChip(
+              CosChoiceChip(
                 key: Key('day-$d'),
                 label: weekdayName(context, d, short: true),
                 selected: d == day,
@@ -115,10 +115,10 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
             compact: true,
           )
         else ...[
-          AisCard(
+          CosCard(
             key: const Key('day-summary'),
-            kind: AisCardKind.tinted,
-            tone: AisTone.accent,
+            kind: CosCardKind.tinted,
+            tone: CosTone.accent,
             child: Text(
               l.studentTimetableDay(
                 weekdayName(context, day),
@@ -127,12 +127,12 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                 clockTime(lessons.last.period.endsAt),
               ),
               style: context.style(
-                AisMobileType.subtitle,
-                AisTone.accent.ink(context.tokens),
+                CosMobileType.subtitle,
+                CosTone.accent.ink(context.tokens),
               ),
             ),
           ),
-          AisListGroup(
+          CosListGroup(
             key: Key('day-$day-slots'),
             children: [
               for (final s in slots) slotRow(context, s, minuteOf(now), live),

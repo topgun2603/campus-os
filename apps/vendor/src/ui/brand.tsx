@@ -18,8 +18,8 @@ export function Mark({ className, size = 36 }: { className?: string; size?: numb
     >
       <defs>
         <linearGradient id="vm-tile" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--ais-brand-vendor-base)" />
-          <stop offset="1" stopColor="var(--ais-brand-vendor-look-hero-from)" />
+          <stop offset="0" stopColor="var(--cos-brand-vendor-base)" />
+          <stop offset="1" stopColor="var(--cos-brand-vendor-look-hero-from)" />
         </linearGradient>
         <linearGradient id="vm-shine" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff" stopOpacity="0.28" />
@@ -30,8 +30,8 @@ export function Mark({ className, size = 36 }: { className?: string; size?: numb
       <rect width="40" height="40" rx="11" fill="url(#vm-shine)" />
       <path d="M14.5 16v-2.2a5.5 5.5 0 0 1 11 0V16" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
       <path d="M11.2 16.5h17.6l-1.3 12.1a2.6 2.6 0 0 1-2.6 2.3H15.1a2.6 2.6 0 0 1-2.6-2.3z" fill="#fff" />
-      <path d="M16.4 23.4l2.6 2.5 4.8-5" fill="none" stroke="var(--ais-brand-vendor-base)" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="31" cy="9" r="3.2" fill="var(--ais-brand-vendor-look-cta)" />
+      <path d="M16.4 23.4l2.6 2.5 4.8-5" fill="none" stroke="var(--cos-brand-vendor-base)" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="31" cy="9" r="3.2" fill="var(--cos-brand-vendor-look-cta)" />
     </svg>
   );
 }

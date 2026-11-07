@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'buttons.dart';
 import 'foundation.dart';
 import 'motion.dart';
@@ -9,8 +9,8 @@ import 'pills.dart';
 
 /// One place in an app's bottom navigation.
 @immutable
-class AisDestination {
-  const AisDestination({
+class CosDestination {
+  const CosDestination({
     required this.id,
     required this.label,
     required this.icon,
@@ -25,7 +25,7 @@ class AisDestination {
   final IconData selectedIcon;
   final int badge;
 
-  AisDestination withBadge(int badge) => AisDestination(
+  CosDestination withBadge(int badge) => CosDestination(
     id: id,
     label: label,
     icon: icon,
@@ -38,7 +38,7 @@ class AisDestination {
 /// dark over paper in the light theme, and a navigation bar in the colour of
 /// the app's own bottom bar. Flutter's presets paint the navigation bar
 /// black, which on the phone was a dark band under every white screen.
-SystemUiOverlayStyle aisSystemBars(BuildContext context, {bool onInk = false}) {
+SystemUiOverlayStyle cosSystemBars(BuildContext context, {bool onInk = false}) {
   final t = context.tokens;
   final dark = Theme.of(context).brightness == Brightness.dark;
   final base = onInk || dark
@@ -61,7 +61,7 @@ SystemUiOverlayStyle aisSystemBars(BuildContext context, {bool onInk = false}) {
 /// cards do not slide beneath the clock and the battery and the icons stay
 /// readable on whatever was scrolled there (seen on the phone, S3-MOB-18).
 ///
-/// A tab whose header is pinned ([AisTabPage]) passes `strip: false`: the
+/// A tab whose header is pinned ([CosTabPage]) passes `strip: false`: the
 /// header itself sits under the status bar, so a strip drawn over it would
 /// paint paper across a pinned ink header (S3-MOB-23).
 class PaperStatusBar extends StatefulWidget {
@@ -89,7 +89,7 @@ class _PaperStatusBarState extends State<PaperStatusBar> {
 
   @override
   Widget build(BuildContext context) {
-    final style = aisSystemBars(context);
+    final style = cosSystemBars(context);
     final top = MediaQuery.paddingOf(context).top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: style,
@@ -128,24 +128,24 @@ class _PaperStatusBarState extends State<PaperStatusBar> {
 /// a tab finds it where it was left. Back from any tab but the first goes to
 /// the first, as Android people expect; back from the first leaves the app.
 ///
-/// Anything inside can switch tabs through [AisShellScope.of] - the home's
+/// Anything inside can switch tabs through [CosShellScope.of] - the home's
 /// "Browse courses" opens the Learn tab rather than pushing a second store.
-class AisTabScaffold extends StatefulWidget {
-  const AisTabScaffold({
+class CosTabScaffold extends StatefulWidget {
+  const CosTabScaffold({
     super.key,
     required this.destinations,
     required this.builder,
   });
 
-  final List<AisDestination> destinations;
-  final Widget Function(BuildContext context, AisDestination destination)
+  final List<CosDestination> destinations;
+  final Widget Function(BuildContext context, CosDestination destination)
   builder;
 
   @override
-  State<AisTabScaffold> createState() => _AisTabScaffoldState();
+  State<CosTabScaffold> createState() => _CosTabScaffoldState();
 }
 
-class _AisTabScaffoldState extends State<AisTabScaffold> {
+class _CosTabScaffoldState extends State<CosTabScaffold> {
   int _index = 0;
   late final Set<int> _built = {0};
 
@@ -159,7 +159,7 @@ class _AisTabScaffoldState extends State<AisTabScaffold> {
 
   @override
   Widget build(BuildContext context) {
-    return AisShellScope(
+    return CosShellScope(
       select: (id) {
         final i = widget.destinations.indexWhere((d) => d.id == id);
         if (i >= 0) _select(i);
@@ -181,7 +181,7 @@ class _AisTabScaffoldState extends State<AisTabScaffold> {
                     ? TickerMode(
                         enabled: i == _index,
                         child: PaperStatusBar(
-                          // Every tab pins its own header (AisTabPage).
+                          // Every tab pins its own header (CosTabPage).
                           strip: false,
                           child: widget.builder(
                             context,
@@ -192,7 +192,7 @@ class _AisTabScaffoldState extends State<AisTabScaffold> {
                     : const SizedBox.shrink(),
             ],
           ),
-          bottomNavigationBar: AisNavBar(
+          bottomNavigationBar: CosNavBar(
             destinations: widget.destinations,
             selected: _index,
             onSelect: _select,
@@ -204,8 +204,8 @@ class _AisTabScaffoldState extends State<AisTabScaffold> {
 }
 
 /// Lets a widget inside a tab switch to another tab.
-class AisShellScope extends InheritedWidget {
-  const AisShellScope({
+class CosShellScope extends InheritedWidget {
+  const CosShellScope({
     super.key,
     required this.select,
     required this.current,
@@ -215,24 +215,24 @@ class AisShellScope extends InheritedWidget {
   final void Function(String id) select;
   final String current;
 
-  static AisShellScope? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AisShellScope>();
+  static CosShellScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CosShellScope>();
 
   @override
-  bool updateShouldNotify(AisShellScope old) => old.current != current;
+  bool updateShouldNotify(CosShellScope old) => old.current != current;
 }
 
 /// The bottom navigation: icons with labels always shown (a label-less icon
 /// is a guess), the current one in a pill of the accent's tint.
-class AisNavBar extends StatelessWidget {
-  const AisNavBar({
+class CosNavBar extends StatelessWidget {
+  const CosNavBar({
     super.key,
     required this.destinations,
     required this.selected,
     required this.onSelect,
   });
 
-  final List<AisDestination> destinations;
+  final List<CosDestination> destinations;
   final int selected;
   final ValueChanged<int> onSelect;
 
@@ -266,7 +266,7 @@ class AisNavBar extends StatelessWidget {
             maxScaleFactor: 1.3,
             child: ConstrainedBox(
               constraints: const BoxConstraints(
-                minHeight: AisMobileLayout.navBar,
+                minHeight: CosMobileLayout.navBar,
               ),
               child: Row(
                 children: [
@@ -301,7 +301,7 @@ class _NavItem extends StatelessWidget {
     required this.onTap,
   });
 
-  final AisDestination destination;
+  final CosDestination destination;
   final bool selected;
   final int index;
   final int count;
@@ -309,7 +309,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final duration = context.reduceMotion ? Duration.zero : AisMotion.base;
+    final duration = context.reduceMotion ? Duration.zero : CosMotion.base;
     final t = context.tokens;
     final ink = selected ? t.pillSelectedInk : t.colorTextMuted;
     return Semantics(
@@ -326,7 +326,7 @@ class _NavItem extends StatelessWidget {
         containedInkWell: true,
         highlightShape: BoxShape.rectangle,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AisSpace.tight),
+          padding: const EdgeInsets.symmetric(vertical: CosSpace.tight),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -335,14 +335,14 @@ class _NavItem extends StatelessWidget {
                 children: [
                   AnimatedContainer(
                     duration: duration,
-                    curve: AisMotion.ease,
+                    curve: CosMotion.ease,
                     width: selected ? 60 : 44,
                     height: 32,
                     decoration: BoxDecoration(
                       color: selected
                           ? t.pillSelectedBg
                           : t.pillSelectedBg.withValues(alpha: 0),
-                      borderRadius: BorderRadius.circular(AisRadius.pill),
+                      borderRadius: BorderRadius.circular(CosRadius.pill),
                     ),
                     child: Swap(
                       child: Icon(
@@ -366,11 +366,11 @@ class _NavItem extends StatelessWidget {
                 destination.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AisMobileType.caption.copyWith(
+                style: CosMobileType.caption.copyWith(
                   fontSize: 12,
                   height: 1.25,
                   color: selected ? t.colorTextPrimary : t.colorTextMuted,
-                  fontWeight: selected ? AisWeight.bold : AisWeight.semibold,
+                  fontWeight: selected ? CosWeight.bold : CosWeight.semibold,
                 ),
               ),
             ],
@@ -387,8 +387,8 @@ class _NavItem extends StatelessWidget {
 ///
 /// The design system's mobile rule: "ink header, paper body, one ink card per
 /// screen". The ink is the flavour's own (plum, indigo, teal).
-class AisHomeHeader extends StatelessWidget {
-  const AisHomeHeader({
+class CosHomeHeader extends StatelessWidget {
+  const CosHomeHeader({
     super.key,
     required this.brand,
     required this.title,
@@ -441,7 +441,7 @@ class AisHomeHeader extends StatelessWidget {
             height: h * 0.6,
             decoration: BoxDecoration(
               color: t.colorBorderOnInk,
-              borderRadius: BorderRadius.circular(AisRadius.chip),
+              borderRadius: BorderRadius.circular(CosRadius.chip),
             ),
           ),
         ),
@@ -453,9 +453,9 @@ class AisHomeHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              bar(64, AisMobileType.caption),
-              bar(170, AisMobileType.title),
-              bar(200, AisMobileType.caption),
+              bar(64, CosMobileType.caption),
+              bar(170, CosMobileType.title),
+              bar(200, CosMobileType.caption),
             ],
           )
         : Column(
@@ -465,7 +465,7 @@ class AisHomeHeader extends StatelessWidget {
               if (kicker != null)
                 Text(
                   kicker!,
-                  style: AisMobileType.caption.copyWith(
+                  style: CosMobileType.caption.copyWith(
                     color: t.colorTextOnInkMuted,
                   ),
                 ),
@@ -478,7 +478,7 @@ class AisHomeHeader extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: context.style(
-                        AisMobileType.title,
+                        CosMobileType.title,
                         t.colorTextOnInk,
                       ),
                     ),
@@ -494,7 +494,7 @@ class AisHomeHeader extends StatelessWidget {
               if (subtitle != null)
                 Text(
                   subtitle!,
-                  style: AisMobileType.caption.copyWith(
+                  style: CosMobileType.caption.copyWith(
                     color: t.colorTextOnInkSoft,
                   ),
                 ),
@@ -504,18 +504,18 @@ class AisHomeHeader extends StatelessWidget {
       who = Pressable(
         key: titleTapKey,
         onTap: onTitleTap,
-        borderRadius: BorderRadius.circular(AisRadius.inner),
+        borderRadius: BorderRadius.circular(CosRadius.inner),
         semanticLabel: titleSemantics,
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            minHeight: AisMobileLayout.touchTarget,
+            minHeight: CosMobileLayout.touchTarget,
           ),
           child: Align(alignment: AlignmentDirectional.centerStart, child: who),
         ),
       );
     }
 
-    final compact = AisHeaderCollapse.of(context);
+    final compact = CosHeaderCollapse.of(context);
 
     // What folds away on scroll: the greeting block and [bottom]. The bar
     // above it - mark, name, actions - never leaves.
@@ -523,43 +523,43 @@ class AisHomeHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         Padding(
-          padding: const EdgeInsetsDirectional.only(end: AisSpace.tight),
+          padding: const EdgeInsetsDirectional.only(end: CosSpace.tight),
           child: Row(
             children: [
               if (leading != null) ...[
                 leading!,
-                const SizedBox(width: AisSpace.base),
+                const SizedBox(width: CosSpace.base),
               ],
               Expanded(child: who),
             ],
           ),
         ),
         if (bottom != null) ...[
-          const SizedBox(height: AisSpace.base + 2),
+          const SizedBox(height: CosSpace.base + 2),
           Padding(
-            padding: const EdgeInsetsDirectional.only(end: AisSpace.tight),
+            padding: const EdgeInsetsDirectional.only(end: CosSpace.tight),
             child: bottom!,
           ),
         ],
-        const SizedBox(height: AisMobileLayout.gutter - AisSpace.tight),
+        const SizedBox(height: CosMobileLayout.gutter - CosSpace.tight),
       ],
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: aisSystemBars(context, onInk: true),
+      value: cosSystemBars(context, onInk: true),
       child: Container(
         key: const Key('home-header'),
         padding: EdgeInsets.fromLTRB(
-          AisMobileLayout.gutter,
-          top + AisSpace.tight,
-          AisSpace.base,
-          AisSpace.tight,
+          CosMobileLayout.gutter,
+          top + CosSpace.tight,
+          CosSpace.base,
+          CosSpace.tight,
         ),
         decoration: BoxDecoration(
           color: t.colorSurfaceInk,
-          gradient: switch (AisBrand.gradientOf(context)) {
+          gradient: switch (CosBrand.gradientOf(context)) {
             final colours? => LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -568,7 +568,7 @@ class AisHomeHeader extends StatelessWidget {
             null => null,
           },
           borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(AisMobileRadius.sheet),
+            bottom: Radius.circular(CosMobileRadius.sheet),
           ),
         ),
         child: DefaultTextStyle.merge(
@@ -580,7 +580,7 @@ class AisHomeHeader extends StatelessWidget {
               Row(
                 children: [
                   _BrandMark(),
-                  const SizedBox(width: AisSpace.tight),
+                  const SizedBox(width: CosSpace.tight),
                   Expanded(
                     // Folded, the bar says who this is about in place of
                     // the app's name.
@@ -589,11 +589,11 @@ class AisHomeHeader extends StatelessWidget {
                       key: compact ? const Key('home-header-compact') : null,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AisMobileType.label.copyWith(
+                      style: CosMobileType.label.copyWith(
                         color: compact
                             ? t.colorTextOnInk
                             : t.colorTextOnInkSoft,
-                        fontWeight: compact ? AisWeight.bold : null,
+                        fontWeight: compact ? CosWeight.bold : null,
                       ),
                     ),
                   ),
@@ -611,7 +611,7 @@ class AisHomeHeader extends StatelessWidget {
                             ? const SizedBox(width: double.infinity)
                             : extras)
                       : AnimatedSize(
-                          duration: AisMotion.base,
+                          duration: CosMotion.base,
                           curve: Curves.easeOut,
                           alignment: Alignment.topCenter,
                           child: compact
@@ -629,9 +629,9 @@ class AisHomeHeader extends StatelessWidget {
 }
 
 /// Whether the header over this page has folded to its compact bar. Set by
-/// [AisTabPage]; false anywhere else, so a header drawn alone is whole.
-class AisHeaderCollapse extends InheritedWidget {
-  const AisHeaderCollapse({
+/// [CosTabPage]; false anywhere else, so a header drawn alone is whole.
+class CosHeaderCollapse extends InheritedWidget {
+  const CosHeaderCollapse({
     super.key,
     required this.compact,
     required super.child,
@@ -641,12 +641,12 @@ class AisHeaderCollapse extends InheritedWidget {
 
   static bool of(BuildContext context) =>
       context
-          .dependOnInheritedWidgetOfExactType<AisHeaderCollapse>()
+          .dependOnInheritedWidgetOfExactType<CosHeaderCollapse>()
           ?.compact ??
       false;
 
   @override
-  bool updateShouldNotify(AisHeaderCollapse old) => old.compact != compact;
+  bool updateShouldNotify(CosHeaderCollapse old) => old.compact != compact;
 }
 
 /// A tab's page: [header] fixed at the top, [body] scrolling under it.
@@ -657,13 +657,13 @@ class AisHeaderCollapse extends InheritedWidget {
 /// scrollable, with its own pull-to-refresh, loading and error states
 /// unchanged: it simply starts below the header.
 ///
-/// A tall ink [AisHomeHeader] folds to its compact bar - mark, name, actions
+/// A tall ink [CosHomeHeader] folds to its compact bar - mark, name, actions
 /// - once the body has scrolled, and unfolds back at the top. The fold is
 /// the header's own animation, instant under reduced motion. It folds only
 /// when the body has room to keep scrolling after the viewport grows by the
 /// height it gave up, so the fold cannot undo itself.
-class AisTabPage extends StatefulWidget {
-  const AisTabPage({super.key, required this.header, required this.body});
+class CosTabPage extends StatefulWidget {
+  const CosTabPage({super.key, required this.header, required this.body});
 
   final Widget header;
   final Widget body;
@@ -674,10 +674,10 @@ class AisTabPage extends StatefulWidget {
   static const _unfoldAt = 6.0;
 
   @override
-  State<AisTabPage> createState() => _AisTabPageState();
+  State<CosTabPage> createState() => _CosTabPageState();
 }
 
-class _AisTabPageState extends State<AisTabPage> {
+class _CosTabPageState extends State<CosTabPage> {
   final _headerKey = GlobalKey();
   bool _compact = false;
 
@@ -692,15 +692,15 @@ class _AisTabPageState extends State<AisTabPage> {
       if (box is RenderBox && box.hasSize) _wholeHeight = box.size.height;
       // What the fold gives back to the viewport, at most: the whole header
       // less a bar's worth.
-      final gives = (_wholeHeight - AisMobileLayout.appBar).clamp(
+      final gives = (_wholeHeight - CosMobileLayout.appBar).clamp(
         0.0,
         double.infinity,
       );
-      if (pixels > AisTabPage._foldAt &&
-          n.metrics.maxScrollExtent - gives > AisTabPage._foldAt) {
+      if (pixels > CosTabPage._foldAt &&
+          n.metrics.maxScrollExtent - gives > CosTabPage._foldAt) {
         setState(() => _compact = true);
       }
-    } else if (pixels < AisTabPage._unfoldAt) {
+    } else if (pixels < CosTabPage._unfoldAt) {
       setState(() => _compact = false);
     }
     return false;
@@ -708,7 +708,7 @@ class _AisTabPageState extends State<AisTabPage> {
 
   @override
   Widget build(BuildContext context) {
-    return AisHeaderCollapse(
+    return CosHeaderCollapse(
       compact: _compact,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -741,8 +741,8 @@ class _BrandMark extends StatelessWidget {
 /// Which glyph this app's mark carries: the parent app's heart, the student
 /// app's mortarboard, the teacher app's tick. Set once at the top of the app
 /// (lib/src/app.dart, from the flavor) so the kit need not know the flavors.
-class AisBrand extends InheritedWidget {
-  const AisBrand({
+class CosBrand extends InheritedWidget {
+  const CosBrand({
     super.key,
     required this.glyph,
     this.icon,
@@ -755,7 +755,7 @@ class AisBrand extends InheritedWidget {
   final List<Color>? gradient;
 
   static List<Color>? gradientOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AisBrand>()?.gradient;
+      context.dependOnInheritedWidgetOfExactType<CosBrand>()?.gradient;
 
   final IconData glyph;
 
@@ -764,15 +764,15 @@ class AisBrand extends InheritedWidget {
   final String? icon;
 
   static String? iconOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AisBrand>()?.icon;
+      context.dependOnInheritedWidgetOfExactType<CosBrand>()?.icon;
 
   /// The glyph, or the open book outside an app (the gallery, a test).
   static IconData glyphOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AisBrand>()?.glyph ??
+      context.dependOnInheritedWidgetOfExactType<CosBrand>()?.glyph ??
       Icons.auto_stories_rounded;
 
   @override
-  bool updateShouldNotify(AisBrand oldWidget) =>
+  bool updateShouldNotify(CosBrand oldWidget) =>
       glyph != oldWidget.glyph ||
       icon != oldWidget.icon ||
       gradient != oldWidget.gradient;
@@ -792,7 +792,7 @@ class AppMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final icon = AisBrand.iconOf(context);
+    final icon = CosBrand.iconOf(context);
     if (icon != null) {
       return ExcludeSemantics(
         child: ClipRRect(
@@ -810,7 +810,7 @@ class AppMark extends StatelessWidget {
           borderRadius: BorderRadius.circular(size * 0.3),
         ),
         child: Icon(
-          AisBrand.glyphOf(context),
+          CosBrand.glyphOf(context),
           size: size * 0.62,
           color: t.colorSurfaceInk,
         ),
@@ -820,9 +820,9 @@ class AppMark extends StatelessWidget {
 }
 
 /// The title of a tab that is not home: large, on the paper, with room for
-/// an action. Fixed above the page's scroll ([AisTabPage]).
-class AisPageHeader extends StatelessWidget {
-  const AisPageHeader({
+/// an action. Fixed above the page's scroll ([CosTabPage]).
+class CosPageHeader extends StatelessWidget {
+  const CosPageHeader({
     super.key,
     required this.title,
     this.subtitle,
@@ -843,10 +843,10 @@ class AisPageHeader extends StatelessWidget {
       color: t.colorSurfacePaper,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          AisMobileLayout.gutter,
-          top + AisSpace.loose,
-          AisSpace.base,
-          AisSpace.base,
+          CosMobileLayout.gutter,
+          top + CosSpace.loose,
+          CosSpace.base,
+          CosSpace.base,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -859,7 +859,7 @@ class AisPageHeader extends StatelessWidget {
                     header: true,
                     child: Text(
                       title,
-                      style: context.style(AisMobileType.headline),
+                      style: context.style(CosMobileType.headline),
                     ),
                   ),
                   if (subtitle != null) ...[
@@ -867,7 +867,7 @@ class AisPageHeader extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: context.style(
-                        AisMobileType.caption,
+                        CosMobileType.caption,
                         t.colorTextMuted,
                       ),
                     ),
@@ -891,9 +891,9 @@ class AisPageHeader extends StatelessWidget {
 /// colour" - the app's dark colour, chosen from three). The title is the
 /// 16px subtitle step, white; the back arrow sits plain in its 48dp target;
 /// the status bar's icons turn light over it. An action passed in must be
-/// drawn for ink (AisIconButton's onInk).
-class AisAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const AisAppBar({
+/// drawn for ink (CosIconButton's onInk).
+class CosAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const CosAppBar({
     super.key,
     required this.title,
     this.actions = const [],
@@ -905,7 +905,7 @@ class AisAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget> actions;
 
   @override
-  Size get preferredSize => const Size.fromHeight(AisMobileLayout.appBar);
+  Size get preferredSize => const Size.fromHeight(CosMobileLayout.appBar);
 
   @override
   Widget build(BuildContext context) {
@@ -913,20 +913,20 @@ class AisAppBar extends StatelessWidget implements PreferredSizeWidget {
     final canPop = ModalRoute.of(context)?.canPop ?? false;
     return AppBar(
       automaticallyImplyLeading: false,
-      toolbarHeight: AisMobileLayout.appBar,
-      titleSpacing: canPop ? 0 : AisMobileLayout.gutter,
+      toolbarHeight: CosMobileLayout.appBar,
+      titleSpacing: canPop ? 0 : CosMobileLayout.gutter,
       backgroundColor: t.colorSurfaceInk,
       foregroundColor: t.colorTextOnInk,
       surfaceTintColor: t.colorSurfaceInk,
-      flexibleSpace: switch (AisBrand.gradientOf(context)) {
+      flexibleSpace: switch (CosBrand.gradientOf(context)) {
         final colours? => DecoratedBox(
           decoration: BoxDecoration(gradient: LinearGradient(colors: colours)),
         ),
         null => null,
       },
-      systemOverlayStyle: aisSystemBars(context, onInk: true),
+      systemOverlayStyle: cosSystemBars(context, onInk: true),
       leading: canPop
-          ? AisIconButton(
+          ? CosIconButton(
               icon: Icons.arrow_back_rounded,
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               onInk: true,
@@ -943,14 +943,14 @@ class AisAppBar extends StatelessWidget implements PreferredSizeWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.style(AisMobileType.subtitle, t.colorTextOnInk),
+            style: context.style(CosMobileType.subtitle, t.colorTextOnInk),
           ),
           if (subtitle != null)
             Text(
               subtitle!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.style(AisMobileType.caption, t.colorTextOnInkSoft),
+              style: context.style(CosMobileType.caption, t.colorTextOnInkSoft),
             ),
         ],
       ),

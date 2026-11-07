@@ -19,12 +19,12 @@ const badge = cva(
   {
     variants: {
       tone: {
-        paid: 'bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]',
-        pending: 'bg-[var(--ais-pill-pending-bg)] text-[var(--ais-pill-pending-ink)]',
-        highRisk: 'bg-[var(--ais-pill-high-risk-bg)] text-[var(--ais-pill-high-risk-ink)]',
-        selected: 'bg-[var(--ais-pill-selected-bg)] text-[var(--ais-pill-selected-ink)]',
-        read: 'bg-[var(--ais-pill-read-bg)] text-[var(--ais-pill-read-ink)]',
-        skipped: 'bg-[var(--ais-pill-skipped-bg)] text-[var(--ais-pill-skipped-ink)]',
+        paid: 'bg-[var(--cos-pill-paid-bg)] text-[var(--cos-pill-paid-ink)]',
+        pending: 'bg-[var(--cos-pill-pending-bg)] text-[var(--cos-pill-pending-ink)]',
+        highRisk: 'bg-[var(--cos-pill-high-risk-bg)] text-[var(--cos-pill-high-risk-ink)]',
+        selected: 'bg-[var(--cos-pill-selected-bg)] text-[var(--cos-pill-selected-ink)]',
+        read: 'bg-[var(--cos-pill-read-bg)] text-[var(--cos-pill-read-ink)]',
+        skipped: 'bg-[var(--cos-pill-skipped-bg)] text-[var(--cos-pill-skipped-ink)]',
       },
     },
     defaultVariants: { tone: 'skipped' },
@@ -49,10 +49,10 @@ export function Badge({ className, tone, ...props }: BadgeProps): React.ReactEle
 const moduleTint = cva('inline-flex items-center rounded-chip px-2 py-1 text-meta font-semibold', {
   variants: {
     module: {
-      academics: 'bg-[var(--ais-module-academics-bg)] text-[var(--ais-module-academics-ink)]',
-      exams: 'bg-[var(--ais-module-exams-bg)] text-[var(--ais-module-exams-ink)]',
-      finance: 'bg-[var(--ais-module-finance-bg)] text-[var(--ais-module-finance-ink)]',
-      operations: 'bg-[var(--ais-module-operations-bg)] text-[var(--ais-module-operations-ink)]',
+      academics: 'bg-[var(--cos-module-academics-bg)] text-[var(--cos-module-academics-ink)]',
+      exams: 'bg-[var(--cos-module-exams-bg)] text-[var(--cos-module-exams-ink)]',
+      finance: 'bg-[var(--cos-module-finance-bg)] text-[var(--cos-module-finance-ink)]',
+      operations: 'bg-[var(--cos-module-operations-bg)] text-[var(--cos-module-operations-ink)]',
     },
   },
   defaultVariants: { module: 'academics' },

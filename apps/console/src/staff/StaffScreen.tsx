@@ -175,9 +175,9 @@ export function StaffScreen({ source }: StaffScreenProps) {
 
   const run = overview.lastRun;
   return (
-    <div className="hr flex flex-col gap-[var(--ais-space-loose)]">
+    <div className="hr flex flex-col gap-[var(--cos-space-loose)]">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="ais-type-page-title m-0">{t.hr.title}</h1>
+        <h1 className="cos-type-page-title m-0">{t.hr.title}</h1>
         {tab === 'register' ? (
           <Button onClick={() => setAddSignal((n) => n + 1)}>
             <Plus aria-hidden="true" />
@@ -311,7 +311,7 @@ function Tabs({
 /** One card with the same padding on all three tabs, so nothing floats on the page. */
 function Panel({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Card role="region" className="flex flex-col gap-[var(--ais-space-base)]" aria-label={label}>
+    <Card role="region" className="flex flex-col gap-[var(--cos-space-base)]" aria-label={label}>
       {children}
     </Card>
   );
@@ -427,9 +427,9 @@ function Register({
     ) : null;
 
   return (
-    <section aria-label={t.hr.tabRegister} className="flex flex-col gap-[var(--ais-space-base)]">
+    <section aria-label={t.hr.tabRegister} className="flex flex-col gap-[var(--cos-space-base)]">
       {empty ?? (
-        <Card className="flex flex-col gap-[var(--ais-space-base)]">
+        <Card className="flex flex-col gap-[var(--cos-space-base)]">
           <div className="flex flex-wrap items-center gap-2">
             <label className="min-w-56 flex-1">
               <span className="sr-only">{t.hr.search}</span>
@@ -477,8 +477,8 @@ function Register({
                           <span className="flex items-center gap-3">
                             <Avatar name={m.fullName} />
                             <span className="flex min-w-0 flex-col">
-                              <span className="ais-type-row-title">{m.fullName}</span>
-                              <span className="ais-type-meta text-muted-foreground">{m.employeeNo}</span>
+                              <span className="cos-type-row-title">{m.fullName}</span>
+                              <span className="cos-type-meta text-muted-foreground">{m.employeeNo}</span>
                             </span>
                           </span>
                         </TableCell>
@@ -486,17 +486,17 @@ function Register({
                           {role.recorded ? (
                             <Badge tone="selected">{role.label}</Badge>
                           ) : (
-                            <span className="ais-type-meta text-muted-foreground">{role.label}</span>
+                            <span className="cos-type-meta text-muted-foreground">{role.label}</span>
                           )}
                         </TableCell>
                         <TableCell>
-                          <span className="ais-type-body">{m.department ?? '—'}</span>
+                          <span className="cos-type-body">{m.department ?? '—'}</span>
                         </TableCell>
                         <TableCell>
                           <StaffStatusBadge status={m.status} t={t} />
                         </TableCell>
                         <TableCell>
-                          <span className="ais-type-body whitespace-nowrap">{m.joinedOn}</span>
+                          <span className="cos-type-body whitespace-nowrap">{m.joinedOn}</span>
                         </TableCell>
                         <TableCell>
                           {/* Said plainly rather than implied: most support staff have no
@@ -594,7 +594,7 @@ function Pager({
   const to = Math.min(total, page * pageSize);
   return (
     <div className="flex items-center justify-between gap-2 pt-1">
-      <span className="ais-type-meta text-muted-foreground">
+      <span className="cos-type-meta text-muted-foreground">
         {from}–{to} / {total}
       </span>
       <span className="flex gap-2">
@@ -683,11 +683,11 @@ function Payroll({
     ) : null;
 
   return (
-    <section aria-label={t.hr.tabPayroll} className="flex flex-col gap-[var(--ais-space-base)]">
+    <section aria-label={t.hr.tabPayroll} className="flex flex-col gap-[var(--cos-space-base)]">
       {empty ?? (
-        <Card className="flex flex-col gap-[var(--ais-space-base)]">
+        <Card className="flex flex-col gap-[var(--cos-space-base)]">
           {refused ? (
-            <p className="hr-refused ais-type-meta m-0" role="status">
+            <p className="hr-refused cos-type-meta m-0" role="status">
               {refused}
             </p>
           ) : null}
@@ -720,15 +720,15 @@ function Payroll({
                     <TableRow key={run.id} data-clickable="true" onClick={() => setOpenId(openId === run.id ? null : run.id)}>
                       <TableCell>
                         <span className="flex items-center gap-3">
-                          <span className="flex size-9 items-center justify-center rounded-inner bg-[var(--ais-tint-purple-bg)] text-[var(--ais-tint-purple-ink)]">
+                          <span className="flex size-9 items-center justify-center rounded-inner bg-[var(--cos-tint-purple-bg)] text-[var(--cos-tint-purple-ink)]">
                             <CalendarDays className="size-4" aria-hidden="true" />
                           </span>
-                          <span className="ais-type-row-title">{monthOf(run.period)}</span>
+                          <span className="cos-type-row-title">{monthOf(run.period)}</span>
                         </span>
                       </TableCell>
                       <TableCell>{t.hr.payslipCount(run.payslips)}</TableCell>
                       <TableCell className="tabular-nums">{rupees(run.grossPaise)}</TableCell>
-                      <TableCell className="ais-type-row-title tabular-nums">{rupees(run.netPaise)}</TableCell>
+                      <TableCell className="cos-type-row-title tabular-nums">{rupees(run.netPaise)}</TableCell>
                       <TableCell>
                         <RunStatus status={run.status} t={t} />
                       </TableCell>
@@ -831,7 +831,7 @@ function OpenRun({
         {/* Without a campus there is nothing to open a run for: a payroll run
             belongs to one campus, and "every campus" is not a campus. */}
         {!branch ? (
-          <p className="hr-needs-branch ais-type-body m-0">{t.hr.pickACampus}</p>
+          <p className="hr-needs-branch cos-type-body m-0">{t.hr.pickACampus}</p>
         ) : (
           <form
             className="flex flex-1 flex-col gap-4"
@@ -863,7 +863,7 @@ function OpenRun({
               />
             </Field>
             {state === 'refused' ? (
-              <p className="hr-refused ais-type-meta m-0 text-destructive" role="status">
+              <p className="hr-refused cos-type-meta m-0 text-destructive" role="status">
                 {writeRefusal(t, refused, t.hr.runExists)}
               </p>
             ) : null}
@@ -953,12 +953,12 @@ function RunDetail({
     <div className="hr-run-body">
       <PayslipTable slips={run.slips} t={t} />
 
-      <div className="hr-run-totals ais-type-meta">
+      <div className="hr-run-totals cos-type-meta">
         {t.hr.totals(rupees(run.grossPaise), rupees(run.deductionPaise), rupees(run.netPaise))}
       </div>
 
       {refused !== null ? (
-        <p className="hr-refused ais-type-meta" role="status">
+        <p className="hr-refused cos-type-meta" role="status">
           {writeRefusal(t, refused, t.hr.runSealed)}
         </p>
       ) : null}
@@ -998,7 +998,7 @@ function RunDetail({
           </div>
         </>
       ) : (
-        <p className="hr-sealed ais-type-meta">{t.hr.sealedExplained}</p>
+        <p className="hr-sealed cos-type-meta">{t.hr.sealedExplained}</p>
       )}
     </div>
   );
@@ -1103,18 +1103,18 @@ export function AddToRun({
       ) : components.length === 0 ? (
         // A school with no salary structure cannot be paid by this screen,
         // and saying so beats an empty list that looks like a bug.
-        <p className="ais-type-body">{t.hr.noComponents}</p>
+        <p className="cos-type-body">{t.hr.noComponents}</p>
       ) : (
         <div className="hr-lines">
           {components.map((component) => (
             <label key={component.id} className="hr-line">
-              <span className="ais-type-meta">
+              <span className="cos-type-meta">
                 {component.name}
                 {component.kind === 'deduction' ? ` · ${t.hr.deduction}` : ''}
                 {component.statutory ? ` · ${t.hr.statutory}` : ''}
               </span>
               <input
-                className="hr-line-input ais-type-body"
+                className="hr-line-input cos-type-body"
                 type="number"
                 min="0"
                 step="1"
@@ -1134,9 +1134,9 @@ export function AddToRun({
       )}
 
       <label className="hr-line">
-        <span className="ais-type-meta">{t.hr.lopDays}</span>
+        <span className="cos-type-meta">{t.hr.lopDays}</span>
         <input
-          className="hr-line-input ais-type-body"
+          className="hr-line-input cos-type-body"
           type="number"
           min="0"
           step="0.5"
@@ -1146,7 +1146,7 @@ export function AddToRun({
       </label>
 
       {refused !== null ? (
-        <p className="hr-refused ais-type-meta" role="status">
+        <p className="hr-refused cos-type-meta" role="status">
           {writeRefusal(t, refused, t.hr.alreadyOnRun)}
         </p>
       ) : null}
@@ -1173,7 +1173,7 @@ export function AddToRun({
  */
 export function PayslipTable({ slips, t }: { slips: Payslip[]; t: Strings }) {
   if (slips.length === 0) {
-    return <p className="hr-empty-run ais-type-body">{t.hr.nobodyOnRun}</p>;
+    return <p className="hr-empty-run cos-type-body">{t.hr.nobodyOnRun}</p>;
   }
 
   return (
@@ -1191,9 +1191,9 @@ export function PayslipTable({ slips, t }: { slips: Payslip[]; t: Strings }) {
         {slips.map((slip) => (
           <tr key={slip.id}>
             <th scope="row">
-              <span className="ais-type-body">{slip.staffName}</span>
+              <span className="cos-type-body">{slip.staffName}</span>
               {slip.lopDays > 0 ? (
-                <span className="hr-lop ais-type-meta">{t.hr.lop(slip.lopDays)}</span>
+                <span className="hr-lop cos-type-meta">{t.hr.lop(slip.lopDays)}</span>
               ) : null}
             </th>
             <td>{rupees(slip.grossPaise)}</td>
@@ -1296,7 +1296,7 @@ function Leave({ source, onChanged }: { source: StaffSource; onChanged: () => vo
   void LEAVE_STATUSES;
 
   return (
-    <section aria-label={t.hr.tabLeave} className="flex flex-col gap-[var(--ais-space-base)]">
+    <section aria-label={t.hr.tabLeave} className="flex flex-col gap-[var(--cos-space-base)]">
       <div
         className="inline-flex w-fit gap-1 rounded-pill border border-border bg-card p-1 shadow-card"
         role="group"
@@ -1376,11 +1376,11 @@ function leaveTint(kind: string): 'blue' | 'rose' | 'green' | 'purple' | 'amber'
 }
 
 const LEAVE_WASH: Record<ReturnType<typeof leaveTint>, string> = {
-  blue: 'bg-[var(--ais-tint-blue-bg)] text-[var(--ais-tint-blue-ink)]',
-  rose: 'bg-[var(--ais-tint-rose-bg)] text-[var(--ais-tint-rose-ink)]',
-  green: 'bg-[var(--ais-tint-green-bg)] text-[var(--ais-tint-green-ink)]',
-  amber: 'bg-[var(--ais-tint-amber-bg)] text-[var(--ais-tint-amber-ink)]',
-  purple: 'bg-[var(--ais-tint-purple-bg)] text-[var(--ais-tint-purple-ink)]',
+  blue: 'bg-[var(--cos-tint-blue-bg)] text-[var(--cos-tint-blue-ink)]',
+  rose: 'bg-[var(--cos-tint-rose-bg)] text-[var(--cos-tint-rose-ink)]',
+  green: 'bg-[var(--cos-tint-green-bg)] text-[var(--cos-tint-green-ink)]',
+  amber: 'bg-[var(--cos-tint-amber-bg)] text-[var(--cos-tint-amber-ink)]',
+  purple: 'bg-[var(--cos-tint-purple-bg)] text-[var(--cos-tint-purple-ink)]',
 };
 
 /**
@@ -1425,7 +1425,7 @@ export function LeaveRow({
 
       <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="ais-type-row-title">{request.staffName}</span>
+          <span className="cos-type-row-title">{request.staffName}</span>
           <span
             className={cn(
               'inline-flex items-center rounded-pill px-2.5 py-0.5 text-meta font-semibold',
@@ -1438,17 +1438,17 @@ export function LeaveRow({
         </div>
         <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
           <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
-          <span className="ais-type-meta">{leaveRange(request)}</span>
+          <span className="cos-type-meta">{leaveRange(request)}</span>
           <span className="rounded-chip bg-muted px-2 py-0.5 text-meta font-semibold text-foreground">
             {t.hr.daysChip(request.days)}
           </span>
         </div>
-        {request.reason ? <p className="ais-type-body m-0 text-muted-foreground">{request.reason}</p> : null}
+        {request.reason ? <p className="cos-type-body m-0 text-muted-foreground">{request.reason}</p> : null}
         {request.decisionNote ? (
-          <p className="hr-leave-note ais-type-meta m-0 text-muted-foreground">{request.decisionNote}</p>
+          <p className="hr-leave-note cos-type-meta m-0 text-muted-foreground">{request.decisionNote}</p>
         ) : null}
         {state.kind === 'clash' || state.kind === 'failed' ? (
-          <span className="hr-refused ais-type-meta text-destructive" role="status">
+          <span className="hr-refused cos-type-meta text-destructive" role="status">
             {state.kind === 'clash' ? t.hr.leaveClash : t.hr.decisionFailed}
           </span>
         ) : null}
@@ -1458,14 +1458,14 @@ export function LeaveRow({
            * asks the same question of the same grants and gets the same 403;
            * what changes the answer is the principal widening the role.
            */
-          <span className="hr-refused ais-type-meta text-destructive" role="status">
+          <span className="hr-refused cos-type-meta text-destructive" role="status">
             {t.hr.outOfReach}
           </span>
         ) : null}
       </div>
 
       {pending && state.kind === 'sending' ? (
-        <span className="ais-type-meta self-center text-muted-foreground" role="status">
+        <span className="cos-type-meta self-center text-muted-foreground" role="status">
           {t.hr.deciding}
         </span>
       ) : pending && state.kind !== 'outOfReach' ? (
@@ -1558,7 +1558,7 @@ export function RunUnopened({
 }) {
   return (
     <div className="hr-run-body">
-      <p className="hr-refused ais-type-meta" role="status">
+      <p className="hr-refused cos-type-meta" role="status">
         {status === 403 ? t.hr.runOutOfReach : t.hr.runFailed}
       </p>
       {status === 403 ? null : (

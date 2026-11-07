@@ -75,9 +75,9 @@ abstract final class ParentCardModules {
 
 /// The tabs of [all] this person reaches, in their order. [held] null is
 /// "not known": every tab.
-List<AisDestination> visibleTabs(
+List<CosDestination> visibleTabs(
   Flavor flavor,
-  List<AisDestination> all,
+  List<CosDestination> all,
   Set<String>? held,
 ) {
   if (held == null) return all;

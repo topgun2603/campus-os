@@ -32,63 +32,63 @@ const STAGE_STYLE: Record<
 > = {
   all: {
     icon: <Layers className="size-5" />,
-    bg: 'bg-[var(--ais-module-academics-bg)]',
-    fg: 'text-[var(--ais-module-academics-ink)]',
-    wash: 'bg-[var(--ais-module-academics-bg)]',
+    bg: 'bg-[var(--cos-module-academics-bg)]',
+    fg: 'text-[var(--cos-module-academics-ink)]',
+    wash: 'bg-[var(--cos-module-academics-bg)]',
   },
   enquiry: {
     icon: <MessageSquare className="size-5" />,
-    bg: 'bg-[var(--ais-module-operations-bg)]',
-    fg: 'text-[var(--ais-module-operations-ink)]',
-    wash: 'bg-[var(--ais-module-operations-bg)]',
+    bg: 'bg-[var(--cos-module-operations-bg)]',
+    fg: 'text-[var(--cos-module-operations-ink)]',
+    wash: 'bg-[var(--cos-module-operations-bg)]',
   },
   applied: {
     icon: <FileText className="size-5" />,
-    bg: 'bg-[var(--ais-pill-pending-bg)]',
-    fg: 'text-[var(--ais-pill-pending-ink)]',
-    wash: 'bg-[var(--ais-pill-pending-bg)]',
+    bg: 'bg-[var(--cos-pill-pending-bg)]',
+    fg: 'text-[var(--cos-pill-pending-ink)]',
+    wash: 'bg-[var(--cos-pill-pending-bg)]',
   },
   assessment: {
     icon: <BadgeCheck className="size-5" />,
-    bg: 'bg-[var(--ais-pill-high-risk-bg)]',
-    fg: 'text-[var(--ais-pill-high-risk-ink)]',
-    wash: 'bg-[var(--ais-pill-high-risk-bg)]',
+    bg: 'bg-[var(--cos-pill-high-risk-bg)]',
+    fg: 'text-[var(--cos-pill-high-risk-ink)]',
+    wash: 'bg-[var(--cos-pill-high-risk-bg)]',
   },
   waitlisted: {
     icon: <Clock className="size-5" />,
-    bg: 'bg-[var(--ais-module-exams-bg)]',
-    fg: 'text-[var(--ais-module-exams-ink)]',
-    wash: 'bg-[var(--ais-module-exams-bg)]',
+    bg: 'bg-[var(--cos-module-exams-bg)]',
+    fg: 'text-[var(--cos-module-exams-ink)]',
+    wash: 'bg-[var(--cos-module-exams-bg)]',
   },
   offered: {
     icon: <ThumbsUp className="size-5" />,
-    bg: 'bg-[var(--ais-pill-selected-bg)]',
-    fg: 'text-[var(--ais-pill-selected-ink)]',
-    wash: 'bg-[var(--ais-pill-selected-bg)]',
+    bg: 'bg-[var(--cos-pill-selected-bg)]',
+    fg: 'text-[var(--cos-pill-selected-ink)]',
+    wash: 'bg-[var(--cos-pill-selected-bg)]',
   },
   accepted: {
     icon: <CircleCheck className="size-5" />,
-    bg: 'bg-[var(--ais-pill-paid-bg)]',
-    fg: 'text-[var(--ais-pill-paid-ink)]',
-    wash: 'bg-[var(--ais-pill-paid-bg)]',
+    bg: 'bg-[var(--cos-pill-paid-bg)]',
+    fg: 'text-[var(--cos-pill-paid-ink)]',
+    wash: 'bg-[var(--cos-pill-paid-bg)]',
   },
   enrolled: {
     icon: <GraduationCap className="size-5" />,
-    bg: 'bg-[var(--ais-module-academics-bg)]',
-    fg: 'text-[var(--ais-module-academics-ink)]',
-    wash: 'bg-[var(--ais-module-academics-bg)]',
+    bg: 'bg-[var(--cos-module-academics-bg)]',
+    fg: 'text-[var(--cos-module-academics-ink)]',
+    wash: 'bg-[var(--cos-module-academics-bg)]',
   },
   rejected: {
     icon: <CircleX className="size-5" />,
-    bg: 'bg-[var(--ais-pill-high-risk-bg)]',
-    fg: 'text-[var(--ais-pill-high-risk-ink)]',
-    wash: 'bg-[var(--ais-pill-high-risk-bg)]',
+    bg: 'bg-[var(--cos-pill-high-risk-bg)]',
+    fg: 'text-[var(--cos-pill-high-risk-ink)]',
+    wash: 'bg-[var(--cos-pill-high-risk-bg)]',
   },
   withdrawn: {
     icon: <Ban className="size-5" />,
-    bg: 'bg-[var(--ais-pill-skipped-bg)]',
-    fg: 'text-[var(--ais-pill-skipped-ink)]',
-    wash: 'bg-[var(--ais-pill-skipped-bg)]',
+    bg: 'bg-[var(--cos-pill-skipped-bg)]',
+    fg: 'text-[var(--cos-pill-skipped-ink)]',
+    wash: 'bg-[var(--cos-pill-skipped-bg)]',
   },
 };
 
@@ -102,9 +102,9 @@ const STAGE_STYLE: Record<
  */
 const FALLBACK = {
   icon: <Layers className="size-5" />,
-  bg: 'bg-[var(--ais-pill-skipped-bg)]',
-  fg: 'text-[var(--ais-pill-skipped-ink)]',
-  wash: 'bg-[var(--ais-pill-skipped-bg)]',
+  bg: 'bg-[var(--cos-pill-skipped-bg)]',
+  fg: 'text-[var(--cos-pill-skipped-ink)]',
+  wash: 'bg-[var(--cos-pill-skipped-bg)]',
 };
 
 export function StageTile({
@@ -136,7 +136,7 @@ export function StageTile({
         // The chosen one is outlined rather than filled: a filled tile in a
         // grid of ten reads as a different kind of thing, not as the one
         // that is selected.
-        selected ? 'border-[var(--ais-color-accent-indigo)] ring-1 ring-[var(--ais-color-accent-indigo)]' : 'border-border',
+        selected ? 'border-[var(--cos-color-accent-indigo)] ring-1 ring-[var(--cos-color-accent-indigo)]' : 'border-border',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
       )}
     >
@@ -191,7 +191,7 @@ export function GettingStarted({
   return (
     <section className="relative flex flex-col gap-5 overflow-hidden rounded-section border border-border bg-card p-5">
       <header className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-inner bg-[var(--ais-pill-selected-bg)] text-[var(--ais-pill-selected-ink)]">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-inner bg-[var(--cos-pill-selected-bg)] text-[var(--cos-pill-selected-ink)]">
           <Lightbulb />
         </span>
         <span>
@@ -205,7 +205,7 @@ export function GettingStarted({
           <li key={step.title} className="flex gap-3">
             {/* Numbered, because these are in order. A bullet would say they
                 are alternatives. */}
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--ais-pill-selected-bg)] text-meta font-bold text-[var(--ais-pill-selected-ink)]">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--cos-pill-selected-bg)] text-meta font-bold text-[var(--cos-pill-selected-ink)]">
               {index + 1}
             </span>
             <span className="min-w-0">
@@ -245,7 +245,7 @@ export function GettingStarted({
       {/* A wash in the corner, the same family as everywhere else. */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[var(--ais-pill-selected-bg)] opacity-40 blur-2xl"
+        className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[var(--cos-pill-selected-bg)] opacity-40 blur-2xl"
       />
     </section>
   );

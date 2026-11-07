@@ -126,7 +126,7 @@ export function ChannelPanel({ source }: { source: LmsSource }) {
   const current = channels?.find((c) => c.id === chosen) ?? null;
 
   return (
-    <Card pad="default" className="flex min-h-[560px] min-w-0 flex-col gap-[var(--ais-space-base)]" data-panel="channel">
+    <Card pad="default" className="flex min-h-[560px] min-w-0 flex-col gap-[var(--cos-space-base)]" data-panel="channel">
       <Screen status={status} skeleton={<ChannelSkeleton />}>
         {channels && current ? (
           <>
@@ -164,7 +164,7 @@ export function ChannelPanel({ source }: { source: LmsSource }) {
           </>
         ) : null}
       </Screen>
-      <p className="m-0 border-t border-border pt-[var(--ais-space-tight)] text-meta text-muted-foreground" data-part="rules">
+      <p className="m-0 border-t border-border pt-[var(--cos-space-tight)] text-meta text-muted-foreground" data-part="rules">
         {t.lms.rules}
       </p>
     </Card>
@@ -219,7 +219,7 @@ export function markOf(name: string): string {
 
 function ChannelSkeleton() {
   return (
-    <div className="flex flex-1 flex-col gap-[var(--ais-space-base)]" aria-hidden="true" data-skeleton="channel">
+    <div className="flex flex-1 flex-col gap-[var(--cos-space-base)]" aria-hidden="true" data-skeleton="channel">
       <span className="flex items-center gap-3">
         <span className="size-10 rounded-inner bg-muted" />
         <span className="flex flex-col gap-1.5">

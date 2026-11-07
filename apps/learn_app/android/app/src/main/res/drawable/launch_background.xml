@@ -4,7 +4,7 @@
      same picture the Android 12+ system splash shows, so the hand-over from
      one to the other does not flash. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/ais_brand_ink" />
+    <item android:drawable="@color/cos_brand_ink" />
     <item
         android:width="216dp"
         android:height="216dp"

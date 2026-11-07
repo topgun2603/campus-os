@@ -166,7 +166,7 @@ export function TimetableScreen({ source, onCreate, campus }: { source: Timetabl
   const days = shownDays(offDays, entries);
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="timetable">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="timetable">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.timetable.title}</h1>
@@ -186,10 +186,10 @@ export function TimetableScreen({ source, onCreate, campus }: { source: Timetabl
         skeleton={<TimetableSkeleton />}
       >
         {grid ? (
-          <div className="flex flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-col gap-[var(--cos-space-base)]">
             {!mayWrite ? (
               <p
-                className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+                className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
                 data-part="read-only"
               >
                 {t.timetable.readOnly}
@@ -396,7 +396,7 @@ function Grid({
               ) : (
                 <td
                   colSpan={days.length}
-                  className="border-b border-border bg-[var(--ais-state-loading-bg)] p-2 text-meta text-muted-foreground"
+                  className="border-b border-border bg-[var(--cos-state-loading-bg)] p-2 text-meta text-muted-foreground"
                   data-part="band"
                 >
                   {t.timetable.breakRow}
@@ -435,7 +435,7 @@ function Cell({ lessons, detail, t }: { lessons: readonly TimetableEntry[]; deta
           key={l.id}
           className={cn(
             'rounded-inner border bg-card px-2 py-1.5',
-            l.teacherStaffId === null ? 'border-[var(--ais-pill-high-risk-ink)]' : 'border-border',
+            l.teacherStaffId === null ? 'border-[var(--cos-pill-high-risk-ink)]' : 'border-border',
           )}
           initial={{ opacity: 0, y: 3 }}
           animate={{ opacity: 1, y: 0 }}
@@ -461,7 +461,7 @@ function Cell({ lessons, detail, t }: { lessons: readonly TimetableEntry[]; deta
 /** The filters, the week and the panels in grey, so nothing moves when the data lands. */
 export function TimetableSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
       <Card pad="default" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-2">

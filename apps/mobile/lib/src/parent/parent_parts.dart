@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/mirror_banner.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/parent/children.dart';
 import 'fees_pay.dart';
@@ -219,7 +219,7 @@ class PayAction extends ConsumerWidget {
       return InlineNotice(
         key: ValueKey('pay-held-${bill.id}'),
         message: l.parentPayAllInProgress,
-        tone: AisTone.info,
+        tone: CosTone.info,
       );
     }
 
@@ -239,12 +239,12 @@ class PayAction extends ConsumerWidget {
       );
     }
 
-    final button = AisButton(
+    final button = CosButton(
       key: ValueKey(buttonKey ?? 'pay-${invoice?.id ?? child.id}'),
       label: l.parentPayAmount(held > 0 ? rupeesFromPaise(leftPaise) : amount),
       icon: Icons.lock_rounded,
-      variant: primary ? AisButtonVariant.primary : AisButtonVariant.secondary,
-      size: primary ? AisButtonSize.medium : AisButtonSize.small,
+      variant: primary ? CosButtonVariant.primary : CosButtonVariant.secondary,
+      size: primary ? CosButtonSize.medium : CosButtonSize.small,
       expand: primary,
       busy: shown.busy,
       done: shown is PayDone,
@@ -265,7 +265,7 @@ class PayAction extends ConsumerWidget {
             shown.failure.kind != ParentFailureKind.forbidden)
           button,
         if (outcome != null) ...[
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Swap(child: outcome),
         ],
       ],
@@ -283,25 +283,25 @@ class PayAction extends ConsumerWidget {
       PayPaying() || PayConfirming() => Text(
         state is PayPaying ? l.parentPayInSheet : l.parentPayConfirming,
         key: const ValueKey('pay-progress'),
-        style: context.style(AisMobileType.caption, t.colorTextMuted),
+        style: context.style(CosMobileType.caption, t.colorTextMuted),
       ),
       PayDone(:final amountPaise) => InlineNotice(
         key: const ValueKey('pay-done'),
         message: l.parentPayDone(wholeRupees(amountPaise)),
-        tone: AisTone.positive,
+        tone: CosTone.positive,
       ),
       PayAwaitingBank() => Column(
         key: const ValueKey('pay-awaiting'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          InlineNotice(message: l.parentPayAwaiting, tone: AisTone.info),
+          InlineNotice(message: l.parentPayAwaiting, tone: CosTone.info),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: AisButton(
+            child: CosButton(
               label: l.parentPayCheckAgain,
-              variant: AisButtonVariant.text,
-              size: AisButtonSize.small,
+              variant: CosButtonVariant.text,
+              size: CosButtonSize.small,
               onPressed: controller.checkAgain,
             ),
           ),
@@ -310,12 +310,12 @@ class PayAction extends ConsumerWidget {
       PayNotPaid(:final failed) => InlineNotice(
         key: const ValueKey('pay-not-paid'),
         message: failed ? l.parentPayFailed : l.parentPayClosed,
-        tone: failed ? null : AisTone.neutral,
+        tone: failed ? null : CosTone.neutral,
       ),
       PayNothingDue() => InlineNotice(
         key: const ValueKey('pay-nothing'),
         message: l.parentPayNothingDue,
-        tone: AisTone.positive,
+        tone: CosTone.positive,
       ),
       PayRefused(:final failure) => switch (failure.kind) {
         // Today's answer for every parent: said kindly, with what to do.
@@ -341,7 +341,7 @@ class PayAction extends ConsumerWidget {
         ParentFailureKind.alreadyPaid => InlineNotice(
           key: const ValueKey('pay-already'),
           message: l.parentPayAlreadyPaid,
-          tone: AisTone.positive,
+          tone: CosTone.positive,
         ),
         ParentFailureKind.notPayable => InlineNotice(
           key: const ValueKey('pay-not-payable'),

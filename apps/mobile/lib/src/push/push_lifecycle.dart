@@ -12,7 +12,7 @@ import 'push_routes.dart';
 import 'package:campus_os_mobile_core/push/push_service.dart';
 
 /// Wires the phone's notifications to the app, once, above every screen
-/// (AisApp's builder; the router is handed in because the builder sits above
+/// (CosApp's builder; the router is handed in because the builder sits above
 /// it).
 ///
 /// * **After sign-in:** registers the phone if it may show notifications, and

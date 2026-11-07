@@ -251,8 +251,8 @@ export function SalesPipelineScreen({
     <div className="flex min-w-0 flex-col gap-4" data-screen="sales">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <span className="flex flex-col gap-1">
-          <h1 className="ais-type-page-title m-0">{s.title}</h1>
-          <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{s.lead}</p>
+          <h1 className="cos-type-page-title m-0">{s.title}</h1>
+          <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{s.lead}</p>
         </span>
         <span className="flex flex-wrap items-center gap-2">
           <span className="flex rounded-full border border-border bg-card p-1" role="group" data-part="view">
@@ -469,7 +469,7 @@ function OwnerChip({ lead }: { lead: Lead }) {
       <span className="truncate">{lead.ownerName}</span>
     </span>
   ) : (
-    <span className="text-meta font-semibold text-[var(--ais-tint-amber-ink)]" data-part="owner">
+    <span className="text-meta font-semibold text-[var(--cos-tint-amber-ink)]" data-part="owner">
       {s.unowned}
     </span>
   );
@@ -497,7 +497,7 @@ function Board({ leads, onOpen }: { leads: Lead[]; onOpen: (id: string) => void 
                   data-lead={lead.id}
                   className={cn(
                     'flex flex-col gap-1.5 rounded-2xl border bg-card p-3 text-left shadow-[0_10px_24px_-20px_rgba(15,23,42,0.6)] hover:border-primary',
-                    lead.stale ? 'border-[color-mix(in_srgb,var(--ais-tint-rose-solid)_40%,transparent)]' : 'border-border',
+                    lead.stale ? 'border-[color-mix(in_srgb,var(--cos-tint-rose-solid)_40%,transparent)]' : 'border-border',
                   )}
                   onClick={() => onOpen(lead.id)}
                 >
@@ -781,7 +781,7 @@ function LeadPanel({
       ) : null}
 
       {mode === 'lost' ? (
-        <Card pad="default" className="flex flex-col gap-3 border-[color-mix(in_srgb,var(--ais-tint-rose-solid)_30%,transparent)]" data-part="lost-form">
+        <Card pad="default" className="flex flex-col gap-3 border-[color-mix(in_srgb,var(--cos-tint-rose-solid)_30%,transparent)]" data-part="lost-form">
           <span className="text-meta font-semibold text-foreground">{s.whyLost}</span>
           <FilterPills label={s.whyLost} value={lostReason} onChange={setLostReason} attr="data-reason" options={LOST_REASONS.map((k) => ({ key: k, label: s.lostReasons[k] }))} />
           <Textarea rows={2} maxLength={500} placeholder={s.notePlaceholder} value={note} data-field="lost-note" onChange={(e) => setNote(e.currentTarget.value)} />

@@ -67,7 +67,7 @@ void main() {
     );
     await tester.tap(
       find.descendant(
-        of: find.byType(AisNavBar),
+        of: find.byType(CosNavBar),
         matching: find.byIcon(Icons.chat_bubble_outline_rounded),
       ),
     );

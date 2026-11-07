@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'parent_models.dart';
 import 'parent_parts.dart';
@@ -134,18 +134,18 @@ class _PayAmountFormState extends State<PayAmountForm> {
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
-        AisSpace.tight,
-        AisMobileLayout.gutter,
-        AisSpace.base + MediaQuery.viewInsetsOf(context).bottom,
+        CosMobileLayout.gutter,
+        CosSpace.tight,
+        CosMobileLayout.gutter,
+        CosSpace.base + MediaQuery.viewInsetsOf(context).bottom,
       ),
-      child: AisStack(
-        gap: AisSpace.base,
+      child: CosStack(
+        gap: CosSpace.base,
         children: [
           Text(
             l.parentPayLeft(left),
             key: const ValueKey('pay-sheet-left'),
-            style: context.style(AisMobileType.body, t.colorTextSecondary),
+            style: context.style(CosMobileType.body, t.colorTextSecondary),
           ),
           if (widget.inProgressPaise > 0)
             InlineNotice(
@@ -153,7 +153,7 @@ class _PayAmountFormState extends State<PayAmountForm> {
               message: l.parentPayHeldInProgress(
                 rupeesFromPaise(widget.inProgressPaise),
               ),
-              tone: AisTone.info,
+              tone: CosTone.info,
             ),
           TextField(
             key: const ValueKey('pay-sheet-amount'),
@@ -165,7 +165,7 @@ class _PayAmountFormState extends State<PayAmountForm> {
               LengthLimitingTextInputFormatter(13),
             ],
             textInputAction: TextInputAction.done,
-            style: AisMobileType.metric.copyWith(
+            style: CosMobileType.metric.copyWith(
               color: t.colorTextPrimary,
               fontFeatures: tabularFigures,
             ),
@@ -192,15 +192,15 @@ class _PayAmountFormState extends State<PayAmountForm> {
           if (!whole)
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: AisButton(
+              child: CosButton(
                 key: const ValueKey('pay-sheet-all'),
                 label: l.parentPayAll(left),
-                variant: AisButtonVariant.text,
-                size: AisButtonSize.small,
+                variant: CosButtonVariant.text,
+                size: CosButtonSize.small,
                 onPressed: _payAll,
               ),
             ),
-          AisButton(
+          CosButton(
             key: const ValueKey('pay-sheet-confirm'),
             label: paise == null
                 ? l.parentPayWithUpi
@@ -213,11 +213,11 @@ class _PayAmountFormState extends State<PayAmountForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(Icons.smartphone_rounded, size: 18, color: t.colorTextMuted),
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               Expanded(
                 child: Text(
                   l.parentPayUpiApps,
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
               ),
             ],

@@ -136,7 +136,7 @@ export function CourseAuthoringScreen({
   const open = chosen !== null && (current !== null || (listed !== null && !starting));
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="course-authoring">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="course-authoring">
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.authoring.title}</h1>
@@ -178,8 +178,8 @@ export function CourseAuthoringScreen({
           }}
         />
       ) : (
-      <div className="grid items-start gap-[var(--ais-space-base)] xl:grid-cols-[minmax(260px,0.7fr)_minmax(0,1.6fr)]">
-        <Card pad="default" className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-panel="author-courses">
+      <div className="grid items-start gap-[var(--cos-space-base)] xl:grid-cols-[minmax(260px,0.7fr)_minmax(0,1.6fr)]">
+        <Card pad="default" className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-panel="author-courses">
           <CardTitle>{t.authoring.listTitle}</CardTitle>
           <Screen
             status={status}
@@ -219,7 +219,7 @@ export function CourseAuthoringScreen({
           </Screen>
         </Card>
 
-        <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
+        <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]">
           {starting ? (
             <NewCourseForm
               source={source}
@@ -499,8 +499,8 @@ function AuthorPane({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
-      <Card pad="default" className="flex min-w-0 flex-col gap-[var(--ais-space-tight)]" data-panel="author-course">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]">
+      <Card pad="default" className="flex min-w-0 flex-col gap-[var(--cos-space-tight)]" data-panel="author-course">
         <Screen status={status} skeleton={<PaneSkeleton />}>
           {course ? <AuthorHeader course={course} t={t} /> : null}
         </Screen>
@@ -1527,7 +1527,7 @@ function Money({
 
 function PaneSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-tight)]" aria-hidden="true" data-skeleton="author-course">
+    <div className="flex flex-col gap-[var(--cos-space-tight)]" aria-hidden="true" data-skeleton="author-course">
       <span className="flex items-center justify-between">
         <Skeleton width={220} height={18} />
         <Skeleton width={64} height={18} />

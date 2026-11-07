@@ -94,8 +94,8 @@ test('each badge tone renders its own pair, and says which', () => {
   for (const tone of ['paid', 'pending', 'highRisk', 'selected', 'read', 'skipped']) {
     const html = render(Badge, { tone }, tone);
     const token = tone.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-    assert.match(html, new RegExp(`--ais-pill-${token}-bg`));
-    assert.match(html, new RegExp(`--ais-pill-${token}-ink`));
+    assert.match(html, new RegExp(`--cos-pill-${token}-bg`));
+    assert.match(html, new RegExp(`--cos-pill-${token}-ink`));
     // data-tone so a screen can be checked for the meaning it displayed, not
     // just the colour it happened to render.
     assert.match(html, new RegExp(`data-tone="${tone}"`));
@@ -129,22 +129,22 @@ test('the tone of a delta is given, not inferred from its sign', () => {
     delta: '-2',
     deltaTone: 'up',
   });
-  assert.match(good, /--ais-pill-paid-bg/);
-  assert.ok(!good.includes('--ais-pill-high-risk-bg'));
+  assert.match(good, /--cos-pill-paid-bg/);
+  assert.ok(!good.includes('--cos-pill-high-risk-bg'));
 
   const bad = tile({ label: 'Absent', value: '31', delta: '+9', deltaTone: 'down' });
-  assert.match(bad, /--ais-pill-high-risk-bg/);
+  assert.match(bad, /--cos-pill-high-risk-bg/);
 });
 
 test('a number with nothing to compare against draws no delta', () => {
   const html = tile({ label: 'Enrolled', value: '1,842', note: 'as at today' });
-  assert.ok(!html.includes('--ais-pill-paid-bg'));
+  assert.ok(!html.includes('--cos-pill-paid-bg'));
 });
 
 test('a panel with nothing behind it yet shows a dash, not a zero', () => {
   // Three zeros on a dashboard are read as three facts.
   const html = tile({ label: 'Fees collected', value: '—', muted: true });
-  assert.match(html, /--ais-color-text-disabled/);
+  assert.match(html, /--cos-color-text-disabled/);
 });
 
 // ------------------------------------------------------------- ink panels
@@ -187,7 +187,7 @@ test('a skeleton is the shape of the thing that is coming', () => {
   // is the shape: the 44px floor and the mark box the text sits beside.
   const row = render(SkeletonRow, null);
   assert.match(row, /row--skeleton/);
-  assert.match(row, /--ais-layout-touch-target/);
+  assert.match(row, /--cos-layout-touch-target/);
   assert.match(row, /size-7/);
 
   // The KPI skeleton now stands in for `ui/stat.tsx`, so it mirrors the tile:
@@ -244,13 +244,13 @@ test('the components hold no colours of their own', () => {
 });
 
 test('every custom property the components use actually exists', () => {
-  // Nothing warns about `var(--ais-colour-danger)`; it simply renders with no
+  // Nothing warns about `var(--cos-colour-danger)`; it simply renders with no
   // colour at all. tokens-exist.test.mjs guards the names the screens write.
   const text = LAYER.map((f) => f.text).join('\n') + css('../src/gallery.css');
   const tokens = new Set(
-    (css('../../../packages/tokens/dist/tokens.css').match(/--ais-[a-z0-9-]+(?=\s*:)/g) ?? []),
+    (css('../../../packages/tokens/dist/tokens.css').match(/--cos-[a-z0-9-]+(?=\s*:)/g) ?? []),
   );
-  const used = new Set(text.match(/var\(\s*(--ais-[a-z0-9-]+)/g)?.map((m) => m.replace(/var\(\s*/, '')) ?? []);
+  const used = new Set(text.match(/var\(\s*(--cos-[a-z0-9-]+)/g)?.map((m) => m.replace(/var\(\s*/, '')) ?? []);
   assert.ok(used.size > 10, 'expected the components to be built from tokens');
   const missing = [...used].filter((name) => !tokens.has(name));
   assert.deepEqual(missing, [], `custom properties with no token behind them: ${missing.join(', ')}`);
@@ -267,7 +267,7 @@ test('the touch target and the pill radius come from the tokens, not from a numb
   assert.match(button, /rounded-pill/);
   assert.ok(!/rounded-\[\d/.test(button), 'a radius typed as a number');
   const table = css('../src/ui/data-table.tsx');
-  assert.match(table, /h-\[var\(--ais-layout-touch-target\)\]/);
+  assert.match(table, /h-\[var\(--cos-layout-touch-target\)\]/);
 });
 
 test('the primary button is the action colour, not the ink surface', () => {
@@ -282,8 +282,8 @@ test('the primary button is the action colour, not the ink surface', () => {
   assert.match(variant, /\btext-primary-foreground\b/);
   assert.doesNotMatch(variant, /ink/);
   const theme = css('../src/theme.css');
-  assert.match(theme, /--color-primary:\s*var\(--ais-color-accent-indigo\)/);
-  assert.match(theme, /--color-primary-foreground:\s*var\(--ais-color-text-on-accent\)/);
+  assert.match(theme, /--color-primary:\s*var\(--cos-color-accent-indigo\)/);
+  assert.match(theme, /--color-primary-foreground:\s*var\(--cos-color-text-on-accent\)/);
 });
 
 test('every font size in the layer is a type step', () => {

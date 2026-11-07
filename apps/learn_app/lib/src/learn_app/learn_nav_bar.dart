@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/learn_style.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 
@@ -32,7 +32,7 @@ class LearnNavBar extends StatelessWidget {
     this.dark = false,
   });
 
-  final List<AisDestination> destinations;
+  final List<CosDestination> destinations;
   final int index;
   final ValueChanged<int> onSelect;
   final LearnNavAction? centre;
@@ -81,7 +81,7 @@ class LearnNavBar extends StatelessWidget {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AisSpace.tight),
+        padding: const EdgeInsets.symmetric(horizontal: CosSpace.tight),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -98,10 +98,10 @@ class LearnNavBar extends StatelessWidget {
       explicitChildNodes: true,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          AisMobileLayout.gutter - 4,
+          CosMobileLayout.gutter - 4,
           0,
-          AisMobileLayout.gutter - 4,
-          bottom + AisSpace.tight + 2,
+          CosMobileLayout.gutter - 4,
+          bottom + CosSpace.tight + 2,
         ),
         child: centre == null
             ? bar
@@ -141,7 +141,7 @@ class LearnNavAction {
 
 /// The room a tab's list leaves at its end, above the floating bar's band.
 double learnNavClearance(BuildContext context) =>
-    MediaQuery.paddingOf(context).bottom + AisSpace.loose;
+    MediaQuery.paddingOf(context).bottom + CosSpace.loose;
 
 class _CentreButton extends StatelessWidget {
   const _CentreButton({required this.action, required this.dark});
@@ -197,7 +197,7 @@ class _NavItem extends StatelessWidget {
     this.dark = false,
   });
 
-  final AisDestination destination;
+  final CosDestination destination;
   final bool selected;
   final bool dark;
   final VoidCallback onTap;
@@ -209,7 +209,7 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final look = LearnStyle.of(context).look;
-    final duration = context.reduceMotion ? Duration.zero : AisMotion.slow;
+    final duration = context.reduceMotion ? Duration.zero : CosMotion.slow;
     final on = dark ? Colors.white : look.mintInk;
     final off = dark ? Colors.white70 : t.colorTextSecondary;
     return Semantics(
@@ -224,7 +224,7 @@ class _NavItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            minHeight: AisMobileLayout.touchTarget + 10,
+            minHeight: CosMobileLayout.touchTarget + 10,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -252,8 +252,8 @@ class _NavItem extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: AnimatedDefaultTextStyle(
                     duration: duration,
-                    curve: AisMotion.ease,
-                    style: AisMobileType.caption.copyWith(
+                    curve: CosMotion.ease,
+                    style: CosMobileType.caption.copyWith(
                       fontSize: 11.5,
                       color: selected ? on : off,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
@@ -283,26 +283,26 @@ class _NavItem extends StatelessWidget {
 }
 
 /// The Learn app's four tabs (S4-MOB-02), the first always home.
-List<AisDestination> learnDestinations(AppLocalizations l) => [
-  AisDestination(
+List<CosDestination> learnDestinations(AppLocalizations l) => [
+  CosDestination(
     id: 'home',
     label: l.navHome,
     icon: Icons.home_outlined,
     selectedIcon: Icons.home_rounded,
   ),
-  AisDestination(
+  CosDestination(
     id: 'explore',
     label: l.navExplore,
     icon: Icons.manage_search_rounded,
     selectedIcon: Icons.manage_search_rounded,
   ),
-  AisDestination(
+  CosDestination(
     id: 'shorts',
     label: l.navShorts,
     icon: Icons.video_library_outlined,
     selectedIcon: Icons.video_library_rounded,
   ),
-  AisDestination(
+  CosDestination(
     id: 'you',
     label: l.navYou,
     icon: Icons.person_outline_rounded,

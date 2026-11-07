@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../sync/sync_providers.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../ui/kit.dart';
 import 'homework/homework_models.dart';
 import 'learn_widgets.dart';
@@ -94,14 +94,14 @@ class LearnSegments extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: AisSpace.tight,
+    spacing: CosSpace.tight,
     runSpacing: 0,
     children: [
       for (final s in segments)
         Stack(
           clipBehavior: Clip.none,
           children: [
-            AisChoiceChip(
+            CosChoiceChip(
               key: Key('segment-${s.id}'),
               label: s.label,
               icon: s.icon,
@@ -201,7 +201,7 @@ class HomeworkStatePill extends StatelessWidget {
     if (queued) {
       return StatusPill(
         label: l.learnHwQueued,
-        tone: AisTone.info,
+        tone: CosTone.info,
         icon: Icons.schedule_rounded,
       );
     }
@@ -213,30 +213,30 @@ class HomeworkStatePill extends StatelessWidget {
                 _num(h.submission.marks ?? 0),
                 h.homework.maxMarks!,
               ),
-        tone: (h.score ?? 1) >= 0.5 ? AisTone.positive : AisTone.attention,
+        tone: (h.score ?? 1) >= 0.5 ? CosTone.positive : CosTone.attention,
         icon: Icons.check_rounded,
       ),
       SubmissionState.submitted => StatusPill(
         label: h.late ? l.learnHwSubmittedLate : l.learnHwSubmitted,
-        tone: AisTone.info,
+        tone: CosTone.info,
         icon: Icons.done_rounded,
       ),
       SubmissionState.returned => StatusPill(
         label: l.learnHwReturned,
-        tone: AisTone.attention,
+        tone: CosTone.attention,
         icon: Icons.replay_rounded,
       ),
       SubmissionState.notStarted => switch (h.due()) {
         Due.overdue => StatusPill(
           label: l.learnHwOverdue,
-          tone: AisTone.alert,
+          tone: CosTone.alert,
           icon: Icons.priority_high_rounded,
         ),
         Due.today => StatusPill(
           label: l.learnHwDueToday,
-          tone: AisTone.attention,
+          tone: CosTone.attention,
         ),
-        _ => StatusPill(label: l.learnHwToDo, tone: AisTone.neutral),
+        _ => StatusPill(label: l.learnHwToDo, tone: CosTone.neutral),
       },
     };
   }
@@ -287,18 +287,18 @@ class FileTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(AisSpace.base, 4, 4, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(CosSpace.base, 4, 4, 4),
       decoration: BoxDecoration(
         color: t.colorSurfacePaper,
-        borderRadius: BorderRadius.circular(AisRadius.inner),
+        borderRadius: BorderRadius.circular(CosRadius.inner),
       ),
       child: Row(
         children: [
           Icon(file.kind.icon, size: 22, color: t.colorTextSecondary),
-          const SizedBox(width: AisSpace.tight + 2),
+          const SizedBox(width: CosSpace.tight + 2),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AisSpace.tight),
+              padding: const EdgeInsets.symmetric(vertical: CosSpace.tight),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -306,13 +306,13 @@ class FileTile extends StatelessWidget {
                     file.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: context.style(AisMobileType.label),
+                    style: context.style(CosMobileType.label),
                   ),
                   if (file.sizeBytes != null)
                     Text(
                       sizeOf(file.sizeBytes!),
                       style: context.style(
-                        AisMobileType.caption,
+                        CosMobileType.caption,
                         t.colorTextMuted,
                       ),
                     ),
@@ -321,7 +321,7 @@ class FileTile extends StatelessWidget {
             ),
           ),
           if (onRemove != null)
-            AisIconButton(
+            CosIconButton(
               icon: Icons.close_rounded,
               tooltip: removeLabel ?? '',
               onPressed: onRemove,
@@ -343,9 +343,9 @@ class LearnSheetBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: EdgeInsets.fromLTRB(
-      AisMobileLayout.gutter,
-      AisSpace.tight,
-      AisMobileLayout.gutter,
+      CosMobileLayout.gutter,
+      CosSpace.tight,
+      CosMobileLayout.gutter,
       MediaQuery.viewInsetsOf(context).bottom,
     ),
     child: child,

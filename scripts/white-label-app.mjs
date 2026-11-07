@@ -49,14 +49,14 @@ export const GLYPHS = {
 export function glyphPath(name) {
   const file = GLYPHS[name];
   if (!file) throw new Error(`No glyph called ${name}. Choose one of: ${Object.keys(GLYPHS).join(', ')}.`);
-  const m = readFileSync(file, 'utf8').match(/name="ais_brand_glyph"[^>]*>([^<]+)</);
-  if (!m) throw new Error(`${file} has no ais_brand_glyph.`);
+  const m = readFileSync(file, 'utf8').match(/name="cos_brand_glyph"[^>]*>([^<]+)</);
+  if (!m) throw new Error(`${file} has no cos_brand_glyph.`);
   return m[1].trim();
 }
 
 /**
  * The brands/<key>.json for a brand record. Flat on purpose: Flutter passes
- * every top-level key of a --dart-define-from-file to Dart, and the AIS_*
+ * every top-level key of a --dart-define-from-file to Dart, and the COS_*
  * ones are the app's (white_label.dart), API_BASE_URL the API's (config.dart).
  */
 export function brandFile({ key, appId, brand, api, glyph = 'leaf' }) {
@@ -82,16 +82,16 @@ export function brandFile({ key, appId, brand, api, glyph = 'leaf' }) {
     domain: brand.domain ?? null,
     glyph: glyphPath(glyph),
     glyphName: glyph,
-    AIS_APP_NAME: brand.name.trim(),
-    AIS_BRAND_PRIMARY: c.primary.toUpperCase(),
-    AIS_BRAND_DEEP: c.deep.toUpperCase(),
-    AIS_BRAND_CTA: c.cta.toUpperCase(),
-    AIS_BRAND_INK: c.ink.toUpperCase(),
+    COS_APP_NAME: brand.name.trim(),
+    COS_BRAND_PRIMARY: c.primary.toUpperCase(),
+    COS_BRAND_DEEP: c.deep.toUpperCase(),
+    COS_BRAND_CTA: c.cta.toUpperCase(),
+    COS_BRAND_INK: c.ink.toUpperCase(),
     // The catalogue is the customer's (S4-MOB-18): the app sends its proven
     // domain with every catalogue read, and hides Shorts unless the brand
     // lists the whole marketplace - as the LMS site does for it.
-    ...(brand.domain ? { AIS_BRAND_HOST: brand.domain } : {}),
-    AIS_BRAND_SHOWS_MARKETPLACE: brand.showMarketplace === true ? 'true' : 'false',
+    ...(brand.domain ? { COS_BRAND_HOST: brand.domain } : {}),
+    COS_BRAND_SHOWS_MARKETPLACE: brand.showMarketplace === true ? 'true' : 'false',
     ...(api ? { API_BASE_URL: api } : {}),
   };
 }
@@ -99,7 +99,7 @@ export function brandFile({ key, appId, brand, api, glyph = 'leaf' }) {
 /** What a person does to put the bundle on a store, with what this build knows filled in. */
 export function checklist(file, { bundle, signed, version }) {
   const lines = [
-    `# ${file.AIS_APP_NAME}: store listing checklist`,
+    `# ${file.COS_APP_NAME}: store listing checklist`,
     '',
     `Built from apps/learn_app/brands/${file.key}.json (S4-MOB-15). Version ${version}.`,
     '',
@@ -107,11 +107,11 @@ export function checklist(file, { bundle, signed, version }) {
     '',
     `- Bundle: \`${bundle}\``,
     `- Application id: \`${file.applicationId}\``,
-    `- Launcher name: ${file.AIS_APP_NAME}`,
-    `- Colours: primary ${file.AIS_BRAND_PRIMARY}, deep ${file.AIS_BRAND_DEEP}, call to action ${file.AIS_BRAND_CTA}, text ${file.AIS_BRAND_INK}`,
+    `- Launcher name: ${file.COS_APP_NAME}`,
+    `- Colours: primary ${file.COS_BRAND_PRIMARY}, deep ${file.COS_BRAND_DEEP}, call to action ${file.COS_BRAND_CTA}, text ${file.COS_BRAND_INK}`,
     `- API: ${file.API_BASE_URL ?? 'the default for this build (API_BASE_URL not set)'}`,
-    file.AIS_BRAND_HOST
-      ? `- Catalogue: ${file.AIS_BRAND_SHOWS_MARKETPLACE === 'true' ? 'the whole marketplace' : 'their own courses only, no Shorts'}, as ${file.AIS_BRAND_HOST} (proven) lists it`
+    file.COS_BRAND_HOST
+      ? `- Catalogue: ${file.COS_BRAND_SHOWS_MARKETPLACE === 'true' ? 'the whole marketplace' : 'their own courses only, no Shorts'}, as ${file.COS_BRAND_HOST} (proven) lists it`
       : '- [ ] **No domain on the brand yet**: the app lists the whole marketplace until the brand has a proven domain and is added again.',
     signed
       ? `- [x] Signed with the customer's upload key (brands/${file.key}.keystore.properties).`
@@ -120,7 +120,7 @@ export function checklist(file, { bundle, signed, version }) {
     '## The listing (Play Console)',
     '',
     `- [ ] The developer account it goes under: ours, or the customer's own.`,
-    `- [ ] App name "${file.AIS_APP_NAME}" (30 characters at most on Play), short and full description.`,
+    `- [ ] App name "${file.COS_APP_NAME}" (30 characters at most on Play), short and full description.`,
     '- [ ] Icon 512x512 and feature graphic 1024x500 in the customer\'s colours; phone screenshots of the home, a course and a lesson.',
     `- [ ] Privacy policy URL${file.domain ? ` on https://${file.domain}` : ''}, and the data safety form (phone number, purchases, learning progress).`,
     '- [ ] Content rating questionnaire; target audience is adults - children are added by a parent, never sign up (owner rule).',
@@ -129,7 +129,7 @@ export function checklist(file, { bundle, signed, version }) {
     '',
     '## iOS',
     '',
-    `- [ ] Bundle id \`${file.applicationId}\` and display name "${file.AIS_APP_NAME}" in Xcode. iOS flavors are S3-MOB-11; until they land, an iOS build is set up by hand from this file.`,
+    `- [ ] Bundle id \`${file.applicationId}\` and display name "${file.COS_APP_NAME}" in Xcode. iOS flavors are S3-MOB-11; until they land, an iOS build is set up by hand from this file.`,
     '',
   ];
   return lines.join('\n');
@@ -176,7 +176,7 @@ async function main() {
     const files = existsSync(BRANDS) ? readdirSync(BRANDS).filter((f) => f.endsWith('.json')) : [];
     for (const f of files) {
       const b = JSON.parse(readFileSync(join(BRANDS, f), 'utf8'));
-      console.log(`  ${b.key.padEnd(20)} ${b.applicationId.padEnd(34)} ${b.AIS_APP_NAME}`);
+      console.log(`  ${b.key.padEnd(20)} ${b.applicationId.padEnd(34)} ${b.COS_APP_NAME}`);
     }
     if (!files.length) console.log('  No white-label apps yet.');
     return;

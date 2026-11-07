@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../theme/learn_style.dart';
 import 'foundation.dart';
 import 'motion.dart';
 
 /// What a button is for, which decides how loud it is.
-enum AisButtonVariant {
+enum CosButtonVariant {
   /// The one thing this screen is for. One per screen.
   primary,
 
@@ -30,7 +30,7 @@ enum AisButtonVariant {
   destructive,
 }
 
-enum AisButtonSize { small, medium, large }
+enum CosButtonSize { small, medium, large }
 
 /// The kit's button.
 ///
@@ -41,13 +41,13 @@ enum AisButtonSize { small, medium, large }
 /// * [done] - the design system's "confirmed actions become their own done
 ///   state in place - no toasts": the button turns into its own receipt;
 /// * disabled, when [onPressed] is null.
-class AisButton extends StatelessWidget {
-  const AisButton({
+class CosButton extends StatelessWidget {
+  const CosButton({
     super.key,
     required this.label,
     required this.onPressed,
-    this.variant = AisButtonVariant.primary,
-    this.size = AisButtonSize.medium,
+    this.variant = CosButtonVariant.primary,
+    this.size = CosButtonSize.medium,
     this.icon,
     this.trailingIcon,
     this.busy = false,
@@ -60,8 +60,8 @@ class AisButton extends StatelessWidget {
 
   final String label;
   final VoidCallback? onPressed;
-  final AisButtonVariant variant;
-  final AisButtonSize size;
+  final CosButtonVariant variant;
+  final CosButtonSize size;
   final IconData? icon;
   final IconData? trailingIcon;
   final bool busy;
@@ -86,21 +86,21 @@ class AisButton extends StatelessWidget {
     final learn = LearnStyle.maybeOf(context);
     var (bg, fg, border) = _colours(t);
     // The learning app's primary action is its warm call-to-action colour.
-    if (learn != null && variant == AisButtonVariant.primary && _enabled) {
+    if (learn != null && variant == CosButtonVariant.primary && _enabled) {
       bg = learn.look.cta;
       fg = learn.look.onCta;
     }
     final height = switch (size) {
-      AisButtonSize.small => 40.0,
-      AisButtonSize.medium => AisMobileLayout.touchTarget,
-      AisButtonSize.large => learn?.shape.button ?? 56.0,
+      CosButtonSize.small => 40.0,
+      CosButtonSize.medium => CosMobileLayout.touchTarget,
+      CosButtonSize.large => learn?.shape.button ?? 56.0,
     };
     final textStyle =
-        (size == AisButtonSize.large
-                ? AisMobileType.subtitle
-                : AisMobileType.label)
+        (size == CosButtonSize.large
+                ? CosMobileType.subtitle
+                : CosMobileType.label)
             .copyWith(color: fg);
-    final iconSize = size == AisButtonSize.small ? 18.0 : 20.0;
+    final iconSize = size == CosButtonSize.small ? 18.0 : 20.0;
     final shown = done ? (doneLabel ?? label) : label;
 
     final labelRow = Row(
@@ -109,14 +109,14 @@ class AisButton extends StatelessWidget {
       children: [
         if (done)
           Padding(
-            padding: const EdgeInsetsDirectional.only(end: AisSpace.tight),
+            padding: const EdgeInsetsDirectional.only(end: CosSpace.tight),
             child: PopIn(
               child: Icon(Icons.check_rounded, size: iconSize, color: fg),
             ),
           )
         else if (icon != null)
           Padding(
-            padding: const EdgeInsetsDirectional.only(end: AisSpace.tight),
+            padding: const EdgeInsetsDirectional.only(end: CosSpace.tight),
             child: Icon(icon, size: iconSize, color: fg),
           ),
         Flexible(
@@ -130,7 +130,7 @@ class AisButton extends StatelessWidget {
         ),
         if (trailingText != null && !done)
           Padding(
-            padding: const EdgeInsetsDirectional.only(start: AisSpace.loose),
+            padding: const EdgeInsetsDirectional.only(start: CosSpace.loose),
             child: Text(
               trailingText!,
               maxLines: 1,
@@ -139,7 +139,7 @@ class AisButton extends StatelessWidget {
           ),
         if (trailingIcon != null && !done)
           Padding(
-            padding: const EdgeInsetsDirectional.only(start: AisSpace.tight),
+            padding: const EdgeInsetsDirectional.only(start: CosSpace.tight),
             child: Icon(trailingIcon, size: iconSize, color: fg),
           ),
       ],
@@ -167,11 +167,11 @@ class AisButton extends StatelessWidget {
           )
         : labelRow;
 
-    final horizontal = variant == AisButtonVariant.text
-        ? AisSpace.base
-        : size == AisButtonSize.small
-        ? AisSpace.base + 4
-        : AisMobileLayout.gutter;
+    final horizontal = variant == CosButtonVariant.text
+        ? CosSpace.base
+        : size == CosButtonSize.small
+        ? CosSpace.base + 4
+        : CosMobileLayout.gutter;
     final shape = StadiumBorder(
       side: border == null ? BorderSide.none : BorderSide(color: border),
     );
@@ -193,14 +193,14 @@ class AisButton extends StatelessWidget {
     // above and below the pill takes the tap too, and the semantics node -
     // what TalkBack focuses and what the tap-target check measures - is the
     // whole 48dp, not the pill drawn inside it (S3-MOB-18).
-    final target = size == AisButtonSize.small
+    final target = size == CosButtonSize.small
         ? GestureDetector(
             behavior: HitTestBehavior.opaque,
             excludeFromSemantics: true,
             onTap: _enabled ? onPressed : null,
             child: ConstrainedBox(
               constraints: const BoxConstraints(
-                minHeight: AisMobileLayout.touchTarget,
+                minHeight: CosMobileLayout.touchTarget,
               ),
               child: Center(widthFactor: 1, child: pill),
             ),
@@ -217,44 +217,44 @@ class AisButton extends StatelessWidget {
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 
-  (Color bg, Color fg, Color? border) _colours(AisTokens t) {
+  (Color bg, Color fg, Color? border) _colours(CosTokens t) {
     if (done) return (t.pillPaidBg, t.pillPaidInk, null);
     final disabled = onPressed == null;
     return switch (variant) {
-      _ when disabled && variant != AisButtonVariant.text => (
-        variant == AisButtonVariant.onInk ||
-                variant == AisButtonVariant.ghostOnInk
+      _ when disabled && variant != CosButtonVariant.text => (
+        variant == CosButtonVariant.onInk ||
+                variant == CosButtonVariant.ghostOnInk
             ? t.colorBorderOnInk
             : t.pillSkippedBg,
-        variant == AisButtonVariant.onInk ||
-                variant == AisButtonVariant.ghostOnInk
+        variant == CosButtonVariant.onInk ||
+                variant == CosButtonVariant.ghostOnInk
             ? t.colorTextOnInkMuted
             : t.colorTextDisabled,
         null,
       ),
-      AisButtonVariant.primary => (
+      CosButtonVariant.primary => (
         t.colorAccentIndigo,
         t.colorTextOnAccent,
         null,
       ),
-      AisButtonVariant.secondary => (
+      CosButtonVariant.secondary => (
         t.colorSurfaceCard.withValues(alpha: 0),
         t.colorTextPrimary,
         t.colorBorderStrong,
       ),
-      AisButtonVariant.tonal => (t.pillSelectedBg, t.pillSelectedInk, null),
-      AisButtonVariant.onInk => (t.colorAccentLime, t.colorSurfaceInk, null),
-      AisButtonVariant.ghostOnInk => (
+      CosButtonVariant.tonal => (t.pillSelectedBg, t.pillSelectedInk, null),
+      CosButtonVariant.onInk => (t.colorAccentLime, t.colorSurfaceInk, null),
+      CosButtonVariant.ghostOnInk => (
         t.colorSurfaceInk.withValues(alpha: 0),
         t.colorTextOnInk,
         t.colorTextOnInkMuted,
       ),
-      AisButtonVariant.text => (
+      CosButtonVariant.text => (
         t.colorSurfaceCard.withValues(alpha: 0),
         disabled ? t.colorTextDisabled : t.colorAccentIndigo,
         null,
       ),
-      AisButtonVariant.destructive => (
+      CosButtonVariant.destructive => (
         t.colorSurfaceCard.withValues(alpha: 0),
         t.colorSemanticDanger,
         t.colorBorderStrong,
@@ -264,8 +264,8 @@ class AisButton extends StatelessWidget {
 }
 
 /// A round icon button with a 48dp target and a tooltip TalkBack reads.
-class AisIconButton extends StatelessWidget {
-  const AisIconButton({
+class CosIconButton extends StatelessWidget {
+  const CosIconButton({
     super.key,
     required this.icon,
     required this.tooltip,
@@ -312,9 +312,9 @@ class AisIconButton extends StatelessWidget {
         child: Pressable(
           button: false,
           onTap: onPressed,
-          borderRadius: BorderRadius.circular(AisMobileLayout.touchTarget),
+          borderRadius: BorderRadius.circular(CosMobileLayout.touchTarget),
           child: SizedBox.square(
-            dimension: AisMobileLayout.touchTarget,
+            dimension: CosMobileLayout.touchTarget,
             child: Center(
               child: Container(
                 width: 40,

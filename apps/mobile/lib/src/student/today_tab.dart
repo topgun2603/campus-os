@@ -14,7 +14,7 @@ import 'package:campus_os_mobile_core/sync/local_first.dart';
 import 'package:campus_os_mobile_core/sync/mirror_banner.dart';
 import 'package:campus_os_mobile_core/sync/needs_attention.dart';
 import 'package:campus_os_mobile_core/sync/sync_providers.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'homework_due.dart';
 import 'student_failure.dart';
@@ -95,7 +95,7 @@ class _StudentTodayTabState extends ConsumerState<StudentTodayTab> {
         ? null
         : ref.watch(learningStreakProvider).value;
 
-    final header = AisHomeHeader(
+    final header = CosHomeHeader(
       brand: Flavor.student.title,
       kicker: longDate(context, clock.now()),
       title: pupil == null
@@ -107,7 +107,7 @@ class _StudentTodayTabState extends ConsumerState<StudentTodayTab> {
       loading: me.isLoading && !me.hasValue,
       leading: pupil == null
           ? null
-          : AisAvatar(name: pupil.fullName, onInk: true),
+          : CosAvatar(name: pupil.fullName, onInk: true),
       actions: const [AccountMenu()],
       bottom: streak != null && streak.current > 0
           ? Align(
@@ -145,8 +145,8 @@ class _StudentTodayTabState extends ConsumerState<StudentTodayTab> {
       loading: () => [
         const Shimmer(
           key: Key('state-loading'),
-          child: AisStack(
-            gap: AisSpace.loose,
+          child: CosStack(
+            gap: CosSpace.loose,
             children: [
               SkeletonInsightCard(),
               SkeletonInsightCard(),
@@ -157,7 +157,7 @@ class _StudentTodayTabState extends ConsumerState<StudentTodayTab> {
       ],
     );
 
-    return AisTabPage(
+    return CosTabPage(
       header: header,
       body: RefreshIndicator(
         onRefresh: _refresh,
@@ -167,14 +167,14 @@ class _StudentTodayTabState extends ConsumerState<StudentTodayTab> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
                 padding: const EdgeInsets.only(
-                  top: AisSpace.loose,
-                  bottom: AisSpace.section,
+                  top: CosSpace.loose,
+                  bottom: CosSpace.section,
                 ),
-                child: AisStack(
-                  gap: AisSpace.loose,
+                child: CosStack(
+                  gap: CosSpace.loose,
                   children: [
                     for (var i = 0; i < cards.length; i++)
                       Appear(index: i, child: cards[i]),
@@ -200,10 +200,10 @@ class _YourDay extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final week = ref.watch(studentWeekProvider);
     void openWeek() => context.push(studentTimetablePath);
-    return AisStack(
+    return CosStack(
       key: const Key('your-day'),
       children: [
-        AisSectionHeader(
+        CosSectionHeader(
           title: l.studentYourDay,
           action: week.hasValue ? l.studentFullWeek : null,
           onAction: week.hasValue ? openWeek : null,
@@ -297,7 +297,7 @@ class _YourDay extends ConsumerWidget {
         key: const Key('next-up'),
         label: l.studentDayLabel(weekdayName(context, now.weekday)),
         icon: Icons.schedule_rounded,
-        hue: AisHue.academics,
+        hue: CosHue.academics,
         sentence: sentence,
         support: support.isEmpty ? null : support.join(' · '),
         visual: plan.isSchoolDay
@@ -308,7 +308,7 @@ class _YourDay extends ConsumerWidget {
                   '${plan.done}/$total',
                   textScaler: TextScaler.noScaling,
                   style: context
-                      .style(AisMobileType.label)
+                      .style(CosMobileType.label)
                       .copyWith(fontFeatures: tabularFigures),
                 ),
                 semanticLabel: l.studentDayRing(plan.done, total),
@@ -317,7 +317,7 @@ class _YourDay extends ConsumerWidget {
         onTap: open,
       ),
       if (plan.isSchoolDay)
-        AisListGroup(
+        CosListGroup(
           key: const Key('today-lessons'),
           children: [
             for (final s in plan.slots) slotRow(context, s, plan.minute, true),
@@ -337,7 +337,7 @@ Widget slotRow(BuildContext context, DaySlot slot, int minute, bool live) {
   final when = live ? slotTime(p, minute) : SlotTime.upcoming;
   if (lesson == null) {
     final isBreak = p.kind == PeriodKind.breakTime;
-    return AisListRow(
+    return CosListRow(
       key: Key('slot-${p.id}'),
       dense: true,
       // Smaller than a lesson's mark, in a lesson's width, so the titles
@@ -347,7 +347,7 @@ Widget slotRow(BuildContext context, DaySlot slot, int minute, bool live) {
         child: Center(
           child: ModuleMark(
             icon: isBreak ? Icons.free_breakfast_rounded : Icons.spa_rounded,
-            tone: AisTone.neutral,
+            tone: CosTone.neutral,
             size: 36,
           ),
         ),
@@ -357,13 +357,13 @@ Widget slotRow(BuildContext context, DaySlot slot, int minute, bool live) {
     );
   }
   final subject = lesson.subjectName ?? l.studentLessonUnnamed;
-  return AisListRow(
+  return CosListRow(
     key: Key('slot-${p.id}'),
     leading: ModuleMark(mark: markOf(subject), seed: subject, size: 40),
     title: subject,
     subtitle: [time, ?lesson.room, ?lesson.teacherName].join(' · '),
     trailing: switch (when) {
-      SlotTime.now => StatusPill(label: l.studentNow, tone: AisTone.accent),
+      SlotTime.now => StatusPill(label: l.studentNow, tone: CosTone.accent),
       SlotTime.past => Semantics(
         label: l.done,
         child: Icon(
@@ -387,7 +387,7 @@ class _HomeworkCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final due = ref.watch(studentHomeworkDueProvider(pupil.id));
-    void open() => AisShellScope.maybeOf(context)?.select('homework');
+    void open() => CosShellScope.maybeOf(context)?.select('homework');
     return KeyedSubtree(
       key: const Key('homework-card'),
       child: due.when(
@@ -397,14 +397,14 @@ class _HomeworkCard extends ConsumerWidget {
             return InsightCard(
               label: l.studentHomeworkLabel,
               icon: Icons.edit_note_rounded,
-              hue: AisHue.exams,
+              hue: CosHue.exams,
               sentence: l.studentHomeworkAllDone,
               support: s.total == 0
                   ? l.studentHomeworkNothingDue
                   : l.studentHomeworkHandedIn(s.handedIn, s.total),
               delta: StatusPill(
                 label: l.studentAllDone,
-                tone: AisTone.positive,
+                tone: CosTone.positive,
                 icon: Icons.check_rounded,
               ),
               onTap: open,
@@ -414,7 +414,7 @@ class _HomeworkCard extends ConsumerWidget {
           return InsightCard(
             label: l.studentHomeworkLabel,
             icon: Icons.edit_note_rounded,
-            hue: AisHue.exams,
+            hue: CosHue.exams,
             sentence: l.studentHomeworkDue(s.pending.length),
             support: l.studentHomeworkNext(
               next.subjectName,
@@ -424,12 +424,12 @@ class _HomeworkCard extends ConsumerWidget {
             delta: s.overdue > 0
                 ? StatusPill(
                     label: l.studentOverdueCount(s.overdue),
-                    tone: AisTone.attention,
+                    tone: CosTone.attention,
                   )
                 : s.dueToday > 0
                 ? StatusPill(
                     label: l.studentDueTodayCount(s.dueToday),
-                    tone: AisTone.attention,
+                    tone: CosTone.attention,
                   )
                 : null,
             visual: s.total == 0
@@ -437,12 +437,12 @@ class _HomeworkCard extends ConsumerWidget {
                 : ProgressRing(
                     value: s.handedIn / s.total,
                     size: 56,
-                    tone: AisTone.positive,
+                    tone: CosTone.positive,
                     center: Text(
                       '${s.handedIn}/${s.total}',
                       textScaler: TextScaler.noScaling,
                       style: context
-                          .style(AisMobileType.label)
+                          .style(CosMobileType.label)
                           .copyWith(fontFeatures: tabularFigures),
                     ),
                     semanticLabel: l.studentHomeworkHandedIn(
@@ -488,7 +488,7 @@ class _StreakCard extends StatelessWidget {
       key: const Key('streak-card'),
       label: l.studentStreakLabel,
       icon: Icons.local_fire_department_rounded,
-      hue: AisHue.finance,
+      hue: CosHue.finance,
       sentence: l.studentStreakSentence(streak.current),
       support: [
         streak.learnedToday
@@ -499,7 +499,7 @@ class _StreakCard extends StatelessWidget {
       delta: best
           ? StatusPill(
               label: l.studentStreakPersonalBest,
-              tone: AisTone.positive,
+              tone: CosTone.positive,
               icon: Icons.emoji_events_rounded,
             )
           : null,
@@ -554,7 +554,7 @@ class _ResultsCard extends ConsumerWidget {
           return InsightCard(
             label: l.studentResultsLabel(exam.examName),
             icon: Icons.insights_rounded,
-            hue: AisHue.academics,
+            hue: CosHue.academics,
             sentence: best == null
                 ? l.studentResultsOut(exam.examName)
                 : l.studentStrongest(best.subjectName, exam.examName),
@@ -582,7 +582,7 @@ class _ResultsCard extends ConsumerWidget {
                     values: [for (final s in sat) s.percentage!],
                     labels: [for (final s in sat) markOf(s.subjectName)],
                     highlight: best == null ? null : sat.indexOf(best),
-                    tone: AisTone.accent,
+                    tone: CosTone.accent,
                     height: 64,
                     semanticLabel: [
                       for (final s in sat)
@@ -621,10 +621,10 @@ class _NoticesSection extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final notices = ref.watch(announcementsProvider);
     final list = notices.value;
-    return AisStack(
+    return CosStack(
       key: const Key('notices'),
       children: [
-        AisSectionHeader(
+        CosSectionHeader(
           title: l.studentNoticesTitle,
           action: list != null && list.length > 3 ? l.studentSeeAll : null,
           onAction: () => context.push(studentNoticesPath),
@@ -637,7 +637,7 @@ class _NoticesSection extends ConsumerWidget {
                   message: l.studentNoticesEmptyBody,
                   compact: true,
                 )
-              : AisListGroup(
+              : CosListGroup(
                   children: [
                     for (final a in pinnedFirst(all).take(3))
                       noticeRow(context, a),
@@ -670,11 +670,11 @@ List<Announcement> pinnedFirst(List<Announcement> all) =>
 /// A notice as a row: who, when, and the title.
 Widget noticeRow(BuildContext context, Announcement a) {
   final l = AppLocalizations.of(context);
-  return AisListRow(
+  return CosListRow(
     key: Key('notice-${a.id}'),
     leading: ModuleMark(
       icon: a.pinned ? Icons.push_pin_rounded : Icons.campaign_rounded,
-      hue: AisHue.operations,
+      hue: CosHue.operations,
     ),
     title: a.title,
     // Pinned in words as well as the pin: a pill at the end of the row

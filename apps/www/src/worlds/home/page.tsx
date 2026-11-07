@@ -17,7 +17,7 @@ const dotOf = (key: string) => PRODUCTS.find((p) => p.key === key)!.dot;
 export function HomeWorld() {
   const name = siteName();
   const talk = talkHref();
-  const lime = 'var(--ais-color-accent-lime)';
+  const lime = 'var(--cos-color-accent-lime)';
   return (
     <Shell world="home" onDark ctaHref={talk}>
       <noscript>

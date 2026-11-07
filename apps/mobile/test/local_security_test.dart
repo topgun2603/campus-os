@@ -49,10 +49,10 @@ void main() {
   late MemoryKeyValueStore keys;
   const me = LocalIdentity(tenant: 't', user: 'a');
   File fileOf(LocalIdentity id) =>
-      File('${dir.path}/local/ais-${id.key}.sqlite');
+      File('${dir.path}/local/cos-${id.key}.sqlite');
 
   setUp(() async {
-    dir = await Directory.systemTemp.createTemp('ais-secure-');
+    dir = await Directory.systemTemp.createTemp('cos-secure-');
     keys = MemoryKeyValueStore();
     addTearDown(() async {
       if (await dir.exists()) await dir.delete(recursive: true);

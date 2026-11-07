@@ -142,7 +142,7 @@ void main() {
       find.byKey(const Key('bus-change-status-pending')),
       findsOneWidget,
     );
-    final change = tester.widget<AisButton>(find.byKey(const Key('bus-change-stop')));
+    final change = tester.widget<CosButton>(find.byKey(const Key('bus-change-stop')));
     expect(change.onPressed, isNull, reason: 'one question at a time');
   });
 

@@ -171,7 +171,7 @@ export function CalendarScreen({ source }: { source: CalendarSource }) {
   const campusName = (id: string) => calendar?.campuses.find((c) => c.id === id)?.name ?? '';
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="calendar">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="calendar">
       <header className="min-w-0">
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.calendar.title}</h1>
         <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.calendar.lead}</p>
@@ -183,10 +183,10 @@ export function CalendarScreen({ source }: { source: CalendarSource }) {
         skeleton={<CalendarSkeleton />}
       >
         {calendar ? (
-          <div className="flex flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-col gap-[var(--cos-space-base)]">
             {!mayWrite ? (
               <p
-                className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+                className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
                 data-part="read-only"
               >
                 {t.calendar.readOnly}
@@ -305,7 +305,7 @@ export function CalendarScreen({ source }: { source: CalendarSource }) {
 /** The form card and the list card, in grey, so nothing moves when the data lands. */
 function CalendarSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
       <Card pad="default" className="flex flex-col gap-3">
         <Skeleton width="30%" height={18} />
         <Skeleton height={40} />

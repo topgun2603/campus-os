@@ -75,7 +75,7 @@ test('a table with somewhere to go makes the whole row the target', async () => 
   assert.match(html, /role="button"/);
   assert.match(html, /tabindex="0"/);
   // The 44px floor is on the row, not on a control inside it.
-  assert.match(html, /--ais-layout-touch-target/);
+  assert.match(html, /--cos-layout-touch-target/);
 });
 
 test('a table with nowhere to go is not pretending to be clickable', async () => {

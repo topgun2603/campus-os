@@ -89,10 +89,10 @@ export function CreatorsScreen({ source, onOpen }: CreatorsScreenProps) {
   const status = creatorsStatus({ t, state, rows, failure, roles: user.roles, onRetry: load });
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="creators">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="creators">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.creators.title}</h1>
-        <p className="ais-type-body m-0 max-w-[70ch] text-muted-foreground">{t.creators.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.creators.title}</h1>
+        <p className="cos-type-body m-0 max-w-[70ch] text-muted-foreground">{t.creators.lead}</p>
       </header>
 
       {failure === null ? (
@@ -323,7 +323,7 @@ export function CreatorProfileScreen({ source, id, reviews, onBack, onOpenReview
   const status = profileStatus({ t, creator, failure, roles: user.roles, onRetry: load, onBack });
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="creator-profile">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="creator-profile">
       <div>
         <Button variant="ghost" size="sm" data-part="back" onClick={onBack}>
           ← {t.creators.back}
@@ -350,7 +350,7 @@ export function CreatorProfileScreen({ source, id, reviews, onBack, onOpenReview
       <Screen
         status={status}
         skeleton={
-          <div className="flex flex-col gap-[var(--ais-space-base)]" aria-hidden="true" data-skeleton="creator-profile">
+          <div className="flex flex-col gap-[var(--cos-space-base)]" aria-hidden="true" data-skeleton="creator-profile">
             <Card pad="default" className="flex items-center gap-4">
               <Skeleton width={56} height={56} />
               <span className="flex flex-1 flex-col gap-2">
@@ -358,7 +358,7 @@ export function CreatorProfileScreen({ source, id, reviews, onBack, onOpenReview
                 <Skeleton width="25%" height={14} />
               </span>
             </Card>
-            <div className="grid gap-[var(--ais-space-base)] md:grid-cols-2">
+            <div className="grid gap-[var(--cos-space-base)] md:grid-cols-2">
               <Card pad="default" className="flex flex-col gap-2">
                 <Skeleton width="20%" height={18} />
                 <Skeleton width="100%" height={120} />
@@ -373,7 +373,7 @@ export function CreatorProfileScreen({ source, id, reviews, onBack, onOpenReview
       >
         {creator ? (
           <motion.div
-            className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+            className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: EASE }}
@@ -381,7 +381,7 @@ export function CreatorProfileScreen({ source, id, reviews, onBack, onOpenReview
           >
             <Hero creator={creator} t={t} />
 
-            <div className="grid min-w-0 gap-[var(--ais-space-base)] md:grid-cols-2">
+            <div className="grid min-w-0 gap-[var(--cos-space-base)] md:grid-cols-2">
               <Card pad="default" className="flex min-w-0 flex-col gap-3" data-part="kyc-facts">
                 <CardTitle>{t.creators.factsTitle}</CardTitle>
                 <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-body">
@@ -472,7 +472,7 @@ function Hero({ creator, t }: { creator: CreatorKycReview; t: Strings }) {
     <Card pad="default" className="flex min-w-0 flex-wrap items-center gap-4" data-part="hero">
       <Avatar name={creator.displayName} size="lg" />
       <span className="flex min-w-[12rem] flex-1 flex-col gap-1">
-        <h1 className="ais-type-page-title m-0 break-words">{creator.displayName}</h1>
+        <h1 className="cos-type-page-title m-0 break-words">{creator.displayName}</h1>
         <span className="text-meta text-muted-foreground">{t.creators.profileLead}</span>
       </span>
       <span className="flex flex-col items-start gap-1 sm:items-end">
@@ -480,7 +480,7 @@ function Hero({ creator, t }: { creator: CreatorKycReview; t: Strings }) {
           {t.creators.states[creator.state]}
         </Badge>
         <span
-          className={`text-meta font-semibold ${onSale ? 'text-[var(--ais-pill-paid-ink)]' : 'text-muted-foreground'}`}
+          className={`text-meta font-semibold ${onSale ? 'text-[var(--cos-pill-paid-ink)]' : 'text-muted-foreground'}`}
           data-part="on-sale"
         >
           {onSale ? t.creators.canSell : t.creators.cannotSell}
@@ -514,7 +514,7 @@ function RouteCard({ creator, t }: { creator: CreatorKycReview; t: Strings }) {
       )}
       {creator.routeError ? (
         <p
-          className="m-0 rounded-chip border border-border bg-[var(--ais-pill-high-risk-bg)] p-3 text-meta text-[var(--ais-pill-high-risk-ink)]"
+          className="m-0 rounded-chip border border-border bg-[var(--cos-pill-high-risk-bg)] p-3 text-meta text-[var(--cos-pill-high-risk-ink)]"
           role="note"
           data-part="route-error"
         >
@@ -630,7 +630,7 @@ export function DecisionForm({
 
   return (
     <section className="mt-1 flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form={kind}>
-      <h2 className="ais-type-section-label m-0">{t.creators.decisionTitle[kind](creator.displayName)}</h2>
+      <h2 className="cos-type-section-label m-0">{t.creators.decisionTitle[kind](creator.displayName)}</h2>
       {kind !== 'approve' ? (
         <>
           <Label htmlFor={`reason-${creator.id}`}>{t.creators.reasonLabel[kind]}</Label>

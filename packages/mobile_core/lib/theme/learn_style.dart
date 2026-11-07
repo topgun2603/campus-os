@@ -3,20 +3,20 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'ais_tokens.dart';
+import 'cos_tokens.dart';
 
 /// What makes the learning app look like its own product (S3-MOB-20): the
 /// brand's corners and its look, carried on the theme so the shared kit
 /// (cards, buttons) can read them without knowing which app they are in.
 ///
-/// Null on the theme of a school app, which is how [AisCard] and [AisButton]
+/// Null on the theme of a school app, which is how [CosCard] and [CosButton]
 /// tell the two apart - there is no flavor check in the kit.
 @immutable
 class LearnStyle extends ThemeExtension<LearnStyle> {
   const LearnStyle({required this.shape, required this.look});
 
-  final AisBrandShape shape;
-  final AisBrandLook look;
+  final CosBrandShape shape;
+  final CosBrandLook look;
 
   /// The learning app's style, or null in a school app.
   static LearnStyle? maybeOf(BuildContext context) =>
@@ -59,7 +59,7 @@ class LearnStyle extends ThemeExtension<LearnStyle> {
   }
 
   @override
-  LearnStyle copyWith({AisBrandShape? shape, AisBrandLook? look}) =>
+  LearnStyle copyWith({CosBrandShape? shape, CosBrandLook? look}) =>
       LearnStyle(shape: shape ?? this.shape, look: look ?? this.look);
 
   @override

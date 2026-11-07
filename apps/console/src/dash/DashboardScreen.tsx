@@ -114,7 +114,7 @@ export function DashboardScreen({
   const today = data?.asOf ?? new Date().toISOString().slice(0, 10);
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-section)]">
+    <div className="flex flex-col gap-[var(--cos-space-section)]">
       {/* One compact strip: who, where, which day of which year. */}
       <WelcomeStrip date={today} />
 
@@ -157,7 +157,7 @@ export function DashboardScreen({
                 action={
                   panel.reason === 'not_marked_today' ? (
                     <GoLink
-                      className="inline-flex items-center gap-1 font-semibold text-[var(--ais-color-accent-indigo)] hover:underline"
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--cos-color-accent-indigo)] hover:underline"
                       to="/attendance"
                     >
                       {t.dash.markAttendance}
@@ -344,11 +344,11 @@ export function MissingCard({ panel }: { panel: Missing }) {
      * unfilled, so it does not pass for one.
      */
     <article
-      className="flex min-w-0 flex-col gap-[var(--ais-space-tight)] rounded-card border border-dashed border-border bg-transparent p-[var(--ais-space-loose)]"
+      className="flex min-w-0 flex-col gap-[var(--cos-space-tight)] rounded-card border border-dashed border-border bg-transparent p-[var(--cos-space-loose)]"
       data-reason={panel.reason}
     >
       <SectionLabel className="font-mono">{panel.label}</SectionLabel>
-      <span className="text-body font-medium text-[var(--ais-color-text-faint)]">{why}</span>
+      <span className="text-body font-medium text-[var(--cos-color-text-faint)]">{why}</span>
     </article>
   );
 }
@@ -375,10 +375,10 @@ export function AttendanceChart({ points }: { points: readonly Point[] }) {
     // Flat, inside a panel that already has the frame and the lift - a
     // second shadow would read as a card floating in a card.
     <section
-      className="flex flex-col gap-[var(--ais-space-tight)] rounded-card border border-border bg-card p-[var(--ais-space-loose)]"
+      className="flex flex-col gap-[var(--cos-space-tight)] rounded-card border border-border bg-card p-[var(--cos-space-loose)]"
       aria-label={t.dash.attendanceTitle(points.length)}
     >
-      <h2 className="m-0 font-mono text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]">
+      <h2 className="m-0 font-mono text-label font-bold uppercase tracking-label text-[var(--cos-color-text-faint)]">
         {t.dash.attendanceTitle(points.length)}
       </h2>
       <div className="flex h-35 items-end gap-1.5">
@@ -410,7 +410,7 @@ export function AttendanceChart({ points }: { points: readonly Point[] }) {
           </motion.div>
         ))}
       </div>
-      <div className="flex justify-between text-meta font-medium text-[var(--ais-color-text-faint)]">
+      <div className="flex justify-between text-meta font-medium text-[var(--cos-color-text-faint)]">
         <span>{points[0]?.date}</span>
         <span>{points.at(-1)?.date}</span>
       </div>

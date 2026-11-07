@@ -8,7 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../learn/learn_outbox.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../ui/kit.dart';
 import 'local_database.dart';
 import 'outbox.dart';
@@ -59,10 +59,10 @@ class NeedsAttentionScreen extends ConsumerWidget {
       // The same frames the rows will have: a heading, then cards.
       body = const Shimmer(
         key: Key('attention-loading'),
-        child: AisStack(
-          gap: AisSpace.loose,
+        child: CosStack(
+          gap: CosSpace.loose,
           children: [
-            SkeletonText(style: AisMobileType.title, strong: true),
+            SkeletonText(style: CosMobileType.title, strong: true),
             SkeletonList(rows: 3),
           ],
         ),
@@ -78,17 +78,17 @@ class NeedsAttentionScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AisAppBar(title: l.attentionTitle),
+      appBar: CosAppBar(title: l.attentionTitle),
       body: ListView(
         key: const Key('attention'),
         padding: const EdgeInsets.only(
-          top: AisSpace.base,
-          bottom: AisSpace.section,
+          top: CosSpace.base,
+          bottom: CosSpace.section,
         ),
         children: [
-          AisContent(
-            child: AisStack(
-              gap: AisSpace.loose,
+          CosContent(
+            child: CosStack(
+              gap: CosSpace.loose,
               children: [
                 if (offline && outbox != null)
                   InlineNotice(message: l.attentionOffline, offline: true),
@@ -117,20 +117,20 @@ class _Entries extends ConsumerWidget {
     final names =
         ref.watch(attentionStudentNamesProvider(ids.join(','))).value ??
         const {};
-    return AisStack(
-      gap: AisSpace.loose,
+    return CosStack(
+      gap: CosSpace.loose,
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               l.attentionHeadline(entries.length),
-              style: context.style(AisMobileType.title),
+              style: context.style(CosMobileType.title),
             ),
             const SizedBox(height: 4),
             Text(
               l.attentionHeadlineSub,
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(CosMobileType.caption, t.colorTextMuted),
             ),
           ],
         ),
@@ -203,52 +203,52 @@ class AttentionRow extends StatelessWidget {
     // Asking again where this login may not write is a refusal again.
     final canRetry = !conflict && !attentionForbidden(entry);
     final detail = attentionDetail(context, entry);
-    return AisCard(
-      kind: AisCardKind.tinted,
-      tone: conflict ? AisTone.info : AisTone.attention,
+    return CosCard(
+      kind: CosCardKind.tinted,
+      tone: conflict ? CosTone.info : CosTone.attention,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             attentionTitle(l, entry, studentName),
-            style: context.style(AisMobileType.subtitle),
+            style: context.style(CosMobileType.subtitle),
           ),
           if (detail != null) ...[
             const SizedBox(height: 2),
             Text(
               detail,
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(CosMobileType.caption, t.colorTextMuted),
             ),
           ],
-          const SizedBox(height: AisSpace.tight),
-          Text(why, style: context.style(AisMobileType.body)),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.tight),
+          Text(why, style: context.style(CosMobileType.body)),
+          const SizedBox(height: CosSpace.base),
           Wrap(
-            spacing: AisSpace.tight,
-            runSpacing: AisSpace.tight,
+            spacing: CosSpace.tight,
+            runSpacing: CosSpace.tight,
             children: [
               if (conflict)
-                AisButton(
+                CosButton(
                   key: Key('attention-dismiss-${entry.id}'),
                   label: l.attentionDismiss,
-                  size: AisButtonSize.small,
+                  size: CosButtonSize.small,
                   onPressed: onDismiss,
                 )
               else ...[
                 if (canRetry)
-                  AisButton(
+                  CosButton(
                     key: Key('attention-retry-${entry.id}'),
                     label: l.outboxTryAgain,
                     icon: Icons.refresh_rounded,
-                    size: AisButtonSize.small,
+                    size: CosButtonSize.small,
                     onPressed: onRetry,
                   ),
-                AisButton(
+                CosButton(
                   key: Key('attention-discard-${entry.id}'),
                   label: l.outboxDiscard,
                   icon: Icons.delete_outline_rounded,
-                  variant: AisButtonVariant.secondary,
-                  size: AisButtonSize.small,
+                  variant: CosButtonVariant.secondary,
+                  size: CosButtonSize.small,
                   onPressed: onDiscard,
                 ),
               ],
@@ -383,34 +383,34 @@ class NeedsAttentionBanner extends ConsumerWidget {
     if (count == 0) return const SizedBox.shrink();
     final l = AppLocalizations.of(context);
     final t = context.tokens;
-    return AisCard(
+    return CosCard(
       key: const Key('attention-banner'),
-      kind: AisCardKind.tinted,
-      tone: AisTone.attention,
+      kind: CosCardKind.tinted,
+      tone: CosTone.attention,
       onTap: () => context.push(attentionPath),
       semanticLabel: '${l.attentionBanner(count)}. ${l.attentionBannerAction}',
       child: Row(
         children: [
           Icon(
             Icons.sync_problem_rounded,
-            color: AisTone.attention.ink(t),
+            color: CosTone.attention.ink(t),
             size: 24,
           ),
-          const SizedBox(width: AisSpace.base),
+          const SizedBox(width: CosSpace.base),
           Expanded(
             child: Text(
               l.attentionBanner(count),
               style: context.style(
-                AisMobileType.subtitle,
-                AisTone.attention.ink(t),
+                CosMobileType.subtitle,
+                CosTone.attention.ink(t),
               ),
             ),
           ),
           Text(
             l.attentionBannerAction,
-            style: context.style(AisMobileType.label, AisTone.attention.ink(t)),
+            style: context.style(CosMobileType.label, CosTone.attention.ink(t)),
           ),
-          Icon(Icons.chevron_right_rounded, color: AisTone.attention.ink(t)),
+          Icon(Icons.chevron_right_rounded, color: CosTone.attention.ink(t)),
         ],
       ),
     );

@@ -46,7 +46,7 @@ Future<void> pumpKit(
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: aisTheme(look.brightness, accent: flavor.accent),
+      theme: cosTheme(look.brightness, accent: flavor.accent),
       locale: Locale(language ?? look.language),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

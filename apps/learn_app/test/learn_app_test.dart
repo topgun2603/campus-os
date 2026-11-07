@@ -9,7 +9,7 @@ import 'package:campus_os_learn/src/learn_app/learn_sign_in.dart';
 import 'package:campus_os_learn/src/learn_app/welcome_screen.dart';
 import 'package:campus_os_learn/src/learn_app/you_tab.dart';
 import 'package:campus_os_mobile_core/store.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/theme.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:flutter/material.dart';
@@ -35,7 +35,7 @@ void main() {
   group('the flavor', () {
     test('is its own app, in its own look', () {
       expect(Flavor.fromName('learn'), Flavor.learn);
-      expect(Flavor.learn.brand, AisBrands.learn);
+      expect(Flavor.learn.brand, CosBrands.learn);
       // The school apps wear an accent; this one wears a brand.
       for (final f in [Flavor.parent, Flavor.student, Flavor.teacher]) {
         expect(f.brand, isNull);
@@ -43,21 +43,21 @@ void main() {
     });
 
     test('repaints the surfaces under every card, not only the accent', () {
-      final school = aisTheme(Brightness.light, accent: AisAccents.indigo);
-      final learn = aisTheme(Brightness.light, brand: AisBrands.learn);
-      final a = school.extension<AisTokens>()!;
-      final b = learn.extension<AisTokens>()!;
+      final school = cosTheme(Brightness.light, accent: CosAccents.indigo);
+      final learn = cosTheme(Brightness.light, brand: CosBrands.learn);
+      final a = school.extension<CosTokens>()!;
+      final b = learn.extension<CosTokens>()!;
       expect(b.colorSurfacePaper, isNot(a.colorSurfacePaper));
       expect(b.colorSurfaceInk, isNot(a.colorSurfaceInk));
-      expect(b.colorAccentIndigo, AisBrands.learn.light.accent.base);
-      expect(b.colorSurfacePaper, AisBrands.learn.light.paper);
+      expect(b.colorAccentIndigo, CosBrands.learn.light.accent.base);
+      expect(b.colorSurfacePaper, CosBrands.learn.light.paper);
     });
 
     test('has a dark look too', () {
-      final dark = aisTheme(Brightness.dark, brand: AisBrands.learn);
+      final dark = cosTheme(Brightness.dark, brand: CosBrands.learn);
       expect(
-        dark.extension<AisTokens>()!.colorSurfacePaper,
-        AisBrands.learn.dark.paper,
+        dark.extension<CosTokens>()!.colorSurfacePaper,
+        CosBrands.learn.dark.paper,
       );
     });
 
@@ -325,7 +325,7 @@ void main() {
       expect(find.byKey(const Key('phone-field')), findsOneWidget);
       // What was typed and ticked is still there to send again.
       expect(find.text(' Priya '), findsOneWidget);
-      final button = tester.widget<AisButton>(
+      final button = tester.widget<CosButton>(
         find.byKey(const Key('phone-send')),
       );
       expect(button.onPressed, isNotNull);
@@ -566,8 +566,8 @@ void main() {
       );
       for (final id in learnTabs) {
         final size = tester.getSize(find.byKey(Key('tab-$id')));
-        expect(size.height, greaterThanOrEqualTo(AisMobileLayout.touchTarget));
-        expect(size.width, greaterThanOrEqualTo(AisMobileLayout.touchTarget));
+        expect(size.height, greaterThanOrEqualTo(CosMobileLayout.touchTarget));
+        expect(size.width, greaterThanOrEqualTo(CosMobileLayout.touchTarget));
       }
       await tester.tap(find.byKey(const Key('tab-you')));
       await tester.pumpAndSettle();

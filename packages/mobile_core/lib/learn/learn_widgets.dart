@@ -57,7 +57,7 @@ class LearnFailurePanel extends StatelessWidget {
         state: ScreenState.empty,
         title: notFoundTitle!,
         message: notFoundBody,
-        illustration: AisIllustrationKind.search,
+        illustration: CosIllustrationKind.search,
         compact: compact,
       ),
       _ => StatePanel(
@@ -82,7 +82,7 @@ class LearnPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => StatusPill(
     label: label,
-    tone: done ? AisTone.positive : AisTone.accent,
+    tone: done ? CosTone.positive : CosTone.accent,
     icon: done ? Icons.check_rounded : null,
   );
 }

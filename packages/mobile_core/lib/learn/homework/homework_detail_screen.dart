@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../flavor.dart';
 import '../../l10n/app_localizations.dart';
 import '../../sync/outbox_providers.dart';
-import '../../theme/ais_tokens.dart';
+import '../../theme/cos_tokens.dart';
 import '../../ui/kit.dart';
 import '../learn_files.dart';
 import '../learn_outbox.dart';
@@ -59,7 +59,7 @@ class HomeworkDetailScreen extends ConsumerWidget {
         .firstOrNull;
 
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: found?.homework.subjectName ?? l.navHomework,
         subtitle: found == null
             ? null
@@ -72,11 +72,11 @@ class HomeworkDetailScreen extends ConsumerWidget {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
                 padding: const EdgeInsets.only(
-                  top: AisSpace.tight,
-                  bottom: AisSpace.section,
+                  top: CosSpace.tight,
+                  bottom: CosSpace.section,
                 ),
                 child: switch ((learner, all)) {
                   // What is on screen stays while it is fetched again.
@@ -106,13 +106,13 @@ class HomeworkDetailScreen extends ConsumerWidget {
                   ),
                   (_, AsyncValue(hasValue: true)?) => StatePanel(
                     state: ScreenState.empty,
-                    illustration: AisIllustrationKind.search,
+                    illustration: CosIllustrationKind.search,
                     title: l.learnHwNotFoundTitle,
                     message: l.learnHwNotFoundBody,
                   ),
                   _ => const Shimmer(
                     key: Key('state-loading'),
-                    child: AisStack(
+                    child: CosStack(
                       children: [
                         SkeletonInsightCard(visual: false),
                         SkeletonInsightCard(visual: false),
@@ -155,7 +155,7 @@ class _Detail extends ConsumerWidget {
         (s.state == SubmissionState.notStarted ||
             s.state == SubmissionState.returned);
 
-    return AisStack(
+    return CosStack(
       children: [
         if (ref.watch(learnPreviewProvider))
           PreviewBanner(message: l.learnHwPreview),
@@ -163,7 +163,7 @@ class _Detail extends ConsumerWidget {
         // size, and under reduced motion a zero-length resize asserts.
         if (offline)
           OfflineBanner(offline: true, savedAt: timeOf(context, clock.now())),
-        AisCard(
+        CosCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -171,49 +171,49 @@ class _Detail extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SubjectMark(subject: h.subjectName, size: 48),
-                  const SizedBox(width: AisSpace.base),
+                  const SizedBox(width: CosSpace.base),
                   Expanded(
                     child: Text(
                       h.title,
-                      style: context.style(AisMobileType.title),
+                      style: context.style(CosMobileType.title),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: AisSpace.base),
+              const SizedBox(height: CosSpace.base),
               Wrap(
-                spacing: AisSpace.tight,
-                runSpacing: AisSpace.tight,
+                spacing: CosSpace.tight,
+                runSpacing: CosSpace.tight,
                 children: [
                   HomeworkStatePill(homework: item, queued: queued != null),
                   StatusPill(
                     label: dueLine(context, item),
-                    tone: AisTone.neutral,
+                    tone: CosTone.neutral,
                     icon: Icons.schedule_rounded,
                   ),
                   if (h.maxMarks != null)
                     StatusPill(
                       label: l.learnHwOutOf(h.maxMarks!),
-                      tone: AisTone.neutral,
+                      tone: CosTone.neutral,
                     ),
                 ],
               ),
               if (h.setByName != null) ...[
-                const SizedBox(height: AisSpace.base),
+                const SizedBox(height: CosSpace.base),
                 Text(
                   l.learnHwSetByOn(h.setByName!, dayOf(context, h.setAt)),
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
               ],
               if (h.instructions.isNotEmpty) ...[
-                const SizedBox(height: AisSpace.base),
-                Text(h.instructions, style: context.style(AisMobileType.body)),
+                const SizedBox(height: CosSpace.base),
+                Text(h.instructions, style: context.style(CosMobileType.body)),
               ],
               if (h.attachments.isNotEmpty) ...[
-                const SizedBox(height: AisSpace.base),
+                const SizedBox(height: CosSpace.base),
                 for (final f in h.attachments)
                   Padding(
-                    padding: const EdgeInsets.only(top: AisSpace.tight),
+                    padding: const EdgeInsets.only(top: CosSpace.tight),
                     child: FileTile(file: f),
                   ),
               ],
@@ -222,9 +222,9 @@ class _Detail extends ConsumerWidget {
         ),
         if (s.state == SubmissionState.marked) _Result(item: item),
         if (s.state == SubmissionState.returned)
-          AisCard(
-            kind: AisCardKind.tinted,
-            tone: AisTone.attention,
+          CosCard(
+            kind: CosCardKind.tinted,
+            tone: CosTone.attention,
             child: _Note(
               title: l.learnHwReturnedTitle,
               body: s.feedback,
@@ -279,10 +279,10 @@ class _Result extends StatelessWidget {
     final s = item.submission;
     final max = item.homework.maxMarks;
     final score = item.score;
-    final tone = (score ?? 1) >= 0.5 ? AisTone.positive : AisTone.attention;
-    return AisCard(
+    final tone = (score ?? 1) >= 0.5 ? CosTone.positive : CosTone.attention;
+    return CosCard(
       key: const Key('homework-result'),
-      kind: AisCardKind.tinted,
+      kind: CosCardKind.tinted,
       tone: tone,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,14 +293,14 @@ class _Result extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AisOverline(l.learnHwResult, color: tone.ink(t)),
+                    CosOverline(l.learnHwResult, color: tone.ink(t)),
                     const SizedBox(height: 4),
                     Text(
                       max == null
                           ? l.learnHwChecked
                           : l.learnHwMarks(marksText(s.marks ?? 0), max),
                       style: context
-                          .style(AisMobileType.display, tone.ink(t))
+                          .style(CosMobileType.display, tone.ink(t))
                           .copyWith(fontFeatures: tabularFigures),
                     ),
                   ],
@@ -314,13 +314,13 @@ class _Result extends StatelessWidget {
                   semanticLabel: l.percentValue((score * 100).round()),
                   center: Text(
                     '${(score * 100).round()}%',
-                    style: context.style(AisMobileType.label, tone.ink(t)),
+                    style: context.style(CosMobileType.label, tone.ink(t)),
                   ),
                 ),
             ],
           ),
           if (s.feedback != null) ...[
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             _Note(title: null, body: s.feedback, by: s.markedByName),
           ],
         ],
@@ -345,7 +345,7 @@ class _Note extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (title != null) ...[
-          Text(title!, style: context.style(AisMobileType.subtitle)),
+          Text(title!, style: context.style(CosMobileType.subtitle)),
           const SizedBox(height: 6),
         ],
         if (body != null)
@@ -359,7 +359,7 @@ class _Note extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(body!, style: context.style(AisMobileType.body)),
+                child: Text(body!, style: context.style(CosMobileType.body)),
               ),
             ],
           ),
@@ -367,7 +367,7 @@ class _Note extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             l.learnHwNoteBy(by!),
-            style: context.style(AisMobileType.caption, t.colorTextMuted),
+            style: context.style(CosMobileType.caption, t.colorTextMuted),
           ),
         ],
       ],
@@ -394,7 +394,7 @@ class _HandedIn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AisCard(
+    return CosCard(
       key: const Key('homework-handed-in'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -406,33 +406,33 @@ class _HandedIn extends StatelessWidget {
                   queued ? Icons.schedule_rounded : Icons.check_circle_rounded,
                   color: queued
                       ? context.tokens.stateOfflineInk
-                      : AisTone.positive.mark(context.tokens),
+                      : CosTone.positive.mark(context.tokens),
                 ),
               ),
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               Expanded(
                 child: Text(
                   title,
-                  style: context.style(AisMobileType.subtitle),
+                  style: context.style(CosMobileType.subtitle),
                 ),
               ),
             ],
           ),
           if (late) ...[
             const SizedBox(height: 6),
-            StatusPill(label: l.learnHwSubmittedLate, tone: AisTone.attention),
+            StatusPill(label: l.learnHwSubmittedLate, tone: CosTone.attention),
           ],
           if (text != null && text!.trim().isNotEmpty) ...[
-            const SizedBox(height: AisSpace.tight),
-            Text(text!, style: context.style(AisMobileType.body)),
+            const SizedBox(height: CosSpace.tight),
+            Text(text!, style: context.style(CosMobileType.body)),
           ],
           for (final f in files)
             Padding(
-              padding: const EdgeInsets.only(top: AisSpace.tight),
+              padding: const EdgeInsets.only(top: CosSpace.tight),
               child: FileTile(file: f),
             ),
           if (queued) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             const QueuedMarker(),
           ],
         ],
@@ -550,13 +550,13 @@ class _ComposerState extends ConsumerState<_Composer> {
     final hasSomething = _text.text.trim().isNotEmpty || files.isNotEmpty;
     final late = widget.item.due() == Due.overdue;
 
-    return AisCard(
+    return CosCard(
       key: const Key('homework-composer'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l.learnHwYourAnswer, style: context.style(AisMobileType.title)),
-          const SizedBox(height: AisSpace.tight),
+          Text(l.learnHwYourAnswer, style: context.style(CosMobileType.title)),
+          const SizedBox(height: CosSpace.tight),
           if (accepts.contains(SubmissionFormat.text))
             TextField(
               key: const Key('homework-text'),
@@ -571,58 +571,58 @@ class _ComposerState extends ConsumerState<_Composer> {
               decoration: InputDecoration(
                 hintText: l.learnHwAnswerHint,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AisMobileRadius.control),
+                  borderRadius: BorderRadius.circular(CosMobileRadius.control),
                 ),
               ),
             ),
           for (final f in files)
             Padding(
-              padding: const EdgeInsets.only(top: AisSpace.tight),
+              padding: const EdgeInsets.only(top: CosSpace.tight),
               child: _Attached(
                 file: f,
                 onRemove: () =>
                     ref.read(draftProvider(_key).notifier).detach(f),
               ),
             ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Wrap(
-            spacing: AisSpace.tight,
-            runSpacing: AisSpace.tight,
+            spacing: CosSpace.tight,
+            runSpacing: CosSpace.tight,
             children: [
               if (accepts.contains(SubmissionFormat.photo)) ...[
-                AisButton(
+                CosButton(
                   key: const Key('homework-camera'),
                   label: l.learnHwTakePhoto,
                   icon: Icons.photo_camera_rounded,
-                  variant: AisButtonVariant.secondary,
-                  size: AisButtonSize.small,
+                  variant: CosButtonVariant.secondary,
+                  size: CosButtonSize.small,
                   onPressed: _picking
                       ? null
                       : () => _pick(() => picker.photo(camera: true)),
                 ),
-                AisButton(
+                CosButton(
                   key: const Key('homework-gallery'),
                   label: l.learnHwFromGallery,
                   icon: Icons.photo_library_rounded,
-                  variant: AisButtonVariant.secondary,
-                  size: AisButtonSize.small,
+                  variant: CosButtonVariant.secondary,
+                  size: CosButtonSize.small,
                   onPressed: _picking
                       ? null
                       : () => _pick(() => picker.photo(camera: false)),
                 ),
               ],
               if (accepts.contains(SubmissionFormat.file))
-                AisButton(
+                CosButton(
                   key: const Key('homework-file'),
                   label: l.learnHwAttachFile,
                   icon: Icons.attach_file_rounded,
-                  variant: AisButtonVariant.secondary,
-                  size: AisButtonSize.small,
+                  variant: CosButtonVariant.secondary,
+                  size: CosButtonSize.small,
                   onPressed: _picking ? null : () => _pick(picker.document),
                 ),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Row(
             children: [
               Icon(Icons.save_rounded, size: 15, color: t.colorTextMuted),
@@ -633,22 +633,22 @@ class _ComposerState extends ConsumerState<_Composer> {
                       ? l.learnHwDraftHint
                       : l.learnHwDraftSaved(timeOf(context, value!.savedAt!)),
                   key: const Key('homework-draft-line'),
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
               ),
             ],
           ),
           if (late) ...[
-            const SizedBox(height: AisSpace.tight),
-            InlineNotice(message: l.learnHwLateNotice, tone: AisTone.attention),
+            const SizedBox(height: CosSpace.tight),
+            InlineNotice(message: l.learnHwLateNotice, tone: CosTone.attention),
           ],
-          const SizedBox(height: AisSpace.base),
-          AisButton(
+          const SizedBox(height: CosSpace.base),
+          CosButton(
             key: const Key('homework-hand-in'),
             label: l.learnHwHandIn,
             icon: Icons.send_rounded,
             expand: true,
-            size: AisButtonSize.large,
+            size: CosButtonSize.large,
             busy: _busy,
             onPressed: !hasSomething || value == null || _busy
                 ? null
@@ -687,7 +687,7 @@ class _Attached extends StatelessWidget {
     return Stack(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(AisRadius.inner),
+          borderRadius: BorderRadius.circular(CosRadius.inner),
           child: AspectRatio(
             aspectRatio: 4 / 3,
             child: Image.file(
@@ -701,7 +701,7 @@ class _Attached extends StatelessWidget {
         PositionedDirectional(
           top: 4,
           end: 4,
-          child: AisIconButton(
+          child: CosIconButton(
             icon: Icons.close_rounded,
             tooltip: l.learnHwRemove,
             filled: true,

@@ -53,12 +53,12 @@ export function EmptyRoll() {
             cx="68"
             cy={44 + i * 26}
             r="7"
-            className="fill-[var(--ais-state-loading-bg)]"
+            className="fill-[var(--cos-state-loading-bg)]"
             {...line(i)}
           />
           <motion.path
             d={`M84 ${44 + i * 26}h70`}
-            className="stroke-[var(--ais-state-loading-bg)]"
+            className="stroke-[var(--cos-state-loading-bg)]"
             strokeWidth="6"
             strokeLinecap="round"
             {...line(i)}
@@ -77,10 +77,10 @@ export function EmptyRoll() {
         transition={{ duration: 0.45, delay: still ? 0 : 0.6, ease: [0.22, 1, 0.36, 1] }}
       >
         <circle cx="68" cy="44" r="9" className="fill-accent" />
-        <circle cx="68" cy="41" r="3.2" className="fill-[var(--ais-color-accent-indigo)]" />
+        <circle cx="68" cy="41" r="3.2" className="fill-[var(--cos-color-accent-indigo)]" />
         <path
           d="M62.5 49.5a6 6 0 0 1 11 0"
-          className="stroke-[var(--ais-color-accent-indigo)]"
+          className="stroke-[var(--cos-color-accent-indigo)]"
           strokeWidth="2.4"
           strokeLinecap="round"
         />

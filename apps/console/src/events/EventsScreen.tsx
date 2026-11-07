@@ -240,7 +240,7 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
   const campusName = (id: string): string => snapshot?.campuses.find((c) => c.id === id)?.name ?? '';
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="events">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="events">
       <header className="min-w-0">
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.events.title}</h1>
         <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.events.lead}</p>
@@ -252,10 +252,10 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
         skeleton={<EventsSkeleton />}
       >
         {snapshot && shown ? (
-          <div className="flex flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-col gap-[var(--cos-space-base)]">
             {!mayWrite ? (
               <p
-                className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+                className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
                 data-part="read-only"
               >
                 {t.events.readOnly}
@@ -272,7 +272,7 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
 
             <Tally events={shown.events} holidays={shown.holidays} t={t} />
 
-            <div className="grid gap-[var(--ais-space-base)] xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="grid gap-[var(--cos-space-base)] xl:grid-cols-[minmax(0,1fr)_22rem]">
               <Card pad="default" className="flex min-w-0 flex-col gap-3" data-panel="month">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -505,7 +505,7 @@ export function EventsScreen({ source, today }: { source: EventsSource; today?: 
 /** The same cards in grey, so nothing moves when the data lands. */
 function EventsSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <Card key={i} pad="default" className="flex flex-col gap-2">

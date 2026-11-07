@@ -113,7 +113,7 @@ test('sign out is a full touch target directly under the separator', () => {
   const css = readFileSync(join(HERE, '..', 'src', 'styles.css'), 'utf8');
   const rule = css.slice(css.indexOf('.profile-item {'), css.indexOf('.profile-item[data-highlighted]'));
 
-  assert.match(rule, /min-height: var\(--ais-layout-touch-target\)/);
+  assert.match(rule, /min-height: var\(--cos-layout-touch-target\)/);
   // No max-height, no overflow on the menu itself: nothing that could put
   // sign out below a scroll line.
   const menu = css.slice(css.indexOf('.profile-menu {'), css.indexOf('.profile-who {'));

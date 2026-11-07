@@ -108,8 +108,8 @@ export function FindPersonScreen({ source }: { source: FindSource }) {
   return (
     <div className="flex min-w-0 flex-col gap-4" data-screen="find-person">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{f.title}</h1>
-        <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{f.lead}</p>
+        <h1 className="cos-type-page-title m-0">{f.title}</h1>
+        <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{f.lead}</p>
       </header>
       <form
         className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.55)]"

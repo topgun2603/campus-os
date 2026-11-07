@@ -286,7 +286,7 @@ export function AnswerSheetScreen({
   const nameOf = (studentId: string) => roster?.find((r) => r.studentId === studentId)?.studentName ?? studentId;
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="answer-sheets">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="answer-sheets">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <span className="min-w-0">
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t2.title}</h1>
@@ -301,7 +301,7 @@ export function AnswerSheetScreen({
       >
         {exams ? (
           <>
-            <Card className="flex flex-wrap items-end gap-[var(--ais-space-base)]" data-part="pickers">
+            <Card className="flex flex-wrap items-end gap-[var(--cos-space-base)]" data-part="pickers">
               <Picker label={t2.examLabel} id="sheets-exam" value={examId} onChange={(v) => { setExamId(v); setPaperId(''); }}>
                 <option value="">{t2.pickExam}</option>
                 {exams.map((e) => (
@@ -362,7 +362,7 @@ export function AnswerSheetScreen({
                   </p>
                 ) : null}
 
-                <Card className="flex flex-col gap-[var(--ais-space-base)]" data-part="upload">
+                <Card className="flex flex-col gap-[var(--cos-space-base)]" data-part="upload">
                   <SectionLabel>{t2.uploadTitle}</SectionLabel>
                   <p className="m-0 text-body text-muted-foreground">{t2.uploadLead}</p>
                   {attempted.length > 0 ? (
@@ -406,7 +406,7 @@ export function AnswerSheetScreen({
                   )}
                 </Card>
 
-                <Card className="flex flex-col gap-[var(--ais-space-tight)]" data-part="read" data-addon={addonOn ? 'on' : 'off'}>
+                <Card className="flex flex-col gap-[var(--cos-space-tight)]" data-part="read" data-addon={addonOn ? 'on' : 'off'}>
                   <SectionLabel>{t2.readAll}</SectionLabel>
                   {!addonOn ? (
                     <div className="flex flex-col gap-1" data-part="addon-off">
@@ -463,7 +463,7 @@ export function AnswerSheetScreen({
                   ) : null}
                 </Card>
 
-                <section className="flex flex-col gap-[var(--ais-space-base)]" aria-label={t2.queueTitle} data-part="queue">
+                <section className="flex flex-col gap-[var(--cos-space-base)]" aria-label={t2.queueTitle} data-part="queue">
                   <header className="flex flex-wrap items-center gap-2">
                     <h2 className="m-0 text-card-title font-bold">{t2.queueTitle}</h2>
                     {queue ? (
@@ -500,7 +500,7 @@ export function AnswerSheetScreen({
                       <p className="m-0 text-body text-muted-foreground">{t2.queueEmptyHint}</p>
                     </Card>
                   ) : (
-                    <ul className="m-0 flex list-none flex-col gap-[var(--ais-space-base)] p-0" data-part="queue-list">
+                    <ul className="m-0 flex list-none flex-col gap-[var(--cos-space-base)] p-0" data-part="queue-list">
                       <AnimatePresence initial={false}>
                         {queue.items.map((read) => (
                           <SheetReview
@@ -668,7 +668,7 @@ function PupilRow({
 
 function SheetsSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="sheets-loading">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="sheets-loading">
       <Card className="flex gap-4">
         <Skeleton width="30%" height={36} />
         <Skeleton width="30%" height={36} />

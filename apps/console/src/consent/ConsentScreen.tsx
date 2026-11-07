@@ -170,7 +170,7 @@ export function ConsentScreen({ source }: { source: ConsentSource }) {
   );
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="consent">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="consent">
       <header className="min-w-0">
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.consent.title}</h1>
         <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.consent.lead}</p>
@@ -182,10 +182,10 @@ export function ConsentScreen({ source }: { source: ConsentSource }) {
         skeleton={<ConsentSkeleton />}
       >
         {gaps ? (
-          <div className="flex flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-col gap-[var(--cos-space-base)]">
             {!mayWrite ? (
               <p
-                className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+                className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
                 data-part="read-only"
               >
                 {t.consent.readOnly}
@@ -211,7 +211,7 @@ export function ConsentScreen({ source }: { source: ConsentSource }) {
               ))}
             </div>
 
-            <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)]">
+            <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)]">
               <Card pad="default" className="flex min-w-0 flex-col gap-3" data-panel="gaps">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
@@ -863,13 +863,13 @@ function WithdrawForm({
 /** The same cards in grey, so nothing moves when the data lands. */
 function ConsentSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
       <div className="flex flex-wrap gap-1.5">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} width={150} height={32} />
         ))}
       </div>
-      <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)]">
+      <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)]">
         <Card pad="default" className="flex flex-col gap-3">
           <Skeleton width="35%" height={18} />
           <Skeleton height={44} />

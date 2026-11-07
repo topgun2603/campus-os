@@ -7,7 +7,7 @@ import 'package:campus_os_mobile_core/push/notification_settings_screen.dart';
 import 'package:campus_os_mobile_core/sync/needs_attention.dart';
 import 'package:campus_os_mobile_core/sync/sync_debug_screen.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/learn_style.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:flutter/foundation.dart';
@@ -181,24 +181,24 @@ class _Starting extends StatelessWidget {
                         Image.asset(mark, width: 120, height: 120)
                       else
                         const AppMark(size: 96, onInk: true),
-                      const SizedBox(height: AisSpace.loose),
+                      const SizedBox(height: CosSpace.loose),
                       Text(
                         AppIdentity.current.title.toUpperCase(),
                         textAlign: TextAlign.center,
                         style: context
-                            .scripted(AisMobileType.display)
+                            .scripted(CosMobileType.display)
                             .copyWith(
                               color: look.onHero,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 3,
                             ),
                       ),
-                      const SizedBox(height: AisSpace.tight),
+                      const SizedBox(height: CosSpace.tight),
                       Text(
                         l.learnTagline,
                         textAlign: TextAlign.center,
                         style: context
-                            .scripted(AisMobileType.subtitle)
+                            .scripted(CosMobileType.subtitle)
                             .copyWith(
                               color: look.onHero.withValues(alpha: 0.9),
                             ),

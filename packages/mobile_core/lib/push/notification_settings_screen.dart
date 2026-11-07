@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../parent/parent_failure.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../ui/kit.dart';
 import 'push_client.dart';
 import 'push_gateway.dart';
@@ -59,7 +59,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
         Text(
           l.notifIntro,
           style: context.style(
-            AisMobileType.body,
+            CosMobileType.body,
             context.tokens.colorTextMuted,
           ),
         ),
@@ -68,7 +68,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
           InlineNotice(
             key: const Key('needs-phone'),
             message: l.notifNeedsPhone,
-            tone: AisTone.info,
+            tone: CosTone.info,
           ),
         for (final event in view.choices.events)
           _EventCard(event: event, view: view),
@@ -76,17 +76,17 @@ class NotificationSettingsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AisAppBar(title: l.notifTitle),
+      appBar: CosAppBar(title: l.notifTitle),
       body: ListView(
         key: const Key('notification-settings'),
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(
-          top: AisSpace.loose,
-          bottom: AisSpace.section,
+          top: CosSpace.loose,
+          bottom: CosSpace.section,
         ),
         children: [
-          AisContent(
-            child: AisStack(gap: AisSpace.base, children: content),
+          CosContent(
+            child: CosStack(gap: CosSpace.base, children: content),
           ),
         ],
       ),
@@ -110,7 +110,7 @@ class _QuietCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    return AisCard(
+    return CosCard(
       child: _SwitchRow(
         key: const Key('quiet-hours'),
         title: l.notifQuietTitle,
@@ -147,20 +147,20 @@ class _EventCard extends ConsumerWidget {
       if (!saved && context.mounted) _saveFailed(context);
     }
 
-    return AisCard(
+    return CosCard(
       key: ValueKey('event-${event.kind}'),
       padding: const EdgeInsets.symmetric(
-        horizontal: AisMobileLayout.cardPadding,
-        vertical: AisSpace.tight,
+        horizontal: CosMobileLayout.cardPadding,
+        vertical: CosSpace.tight,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: AisSpace.tight),
+            padding: const EdgeInsets.only(top: CosSpace.tight),
             child: Semantics(
               header: true,
-              child: Text(name, style: context.style(AisMobileType.title)),
+              child: Text(name, style: context.style(CosMobileType.title)),
             ),
           ),
           _SwitchRow(
@@ -192,10 +192,10 @@ class _EventCard extends ConsumerWidget {
           ),
           if (!view.choices.hasPhone)
             Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.tight),
+              padding: const EdgeInsets.only(bottom: CosSpace.tight),
               child: Text(
                 l.notifNeedsPhoneShort,
-                style: context.style(AisMobileType.caption, t.colorTextMuted),
+                style: context.style(CosMobileType.caption, t.colorTextMuted),
               ),
             ),
         ],
@@ -231,7 +231,7 @@ class _SwitchRow extends StatelessWidget {
       toggled: value,
       enabled: enabled,
       child: ExcludeSemantics(
-        child: AisListRow(
+        child: CosListRow(
           title: title,
           subtitle: subtitle,
           dense: true,
@@ -258,29 +258,29 @@ class _PermissionBanner extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final canAsk = permission == PushPermission.notDetermined;
-    return AisCard(
+    return CosCard(
       key: const Key('permission-off'),
-      kind: AisCardKind.tinted,
-      tone: AisTone.attention,
+      kind: CosCardKind.tinted,
+      tone: CosTone.attention,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             l.notifPermissionOffTitle,
-            style: context.style(AisMobileType.subtitle),
+            style: context.style(CosMobileType.subtitle),
           ),
           const SizedBox(height: 2),
           Text(
             canAsk ? l.notifPermissionOffBody : l.notifPermissionBlocked,
-            style: context.style(AisMobileType.caption),
+            style: context.style(CosMobileType.caption),
           ),
           if (canAsk) ...[
-            const SizedBox(height: AisSpace.base),
-            AisButton(
+            const SizedBox(height: CosSpace.base),
+            CosButton(
               key: const Key('permission-allow'),
               label: l.notifPermissionAllow,
               icon: Icons.notifications_active_rounded,
-              size: AisButtonSize.small,
+              size: CosButtonSize.small,
               onPressed: () async {
                 await ref.read(pushServiceProvider).allowNotifications();
                 ref.invalidate(pushPermissionProvider);
@@ -301,8 +301,8 @@ class _Skeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Shimmer(
       key: Key('state-loading'),
-      child: AisStack(
-        gap: AisSpace.base,
+      child: CosStack(
+        gap: CosSpace.base,
         children: [
           SkeletonInsightCard(visual: false),
           SkeletonInsightCard(visual: false),

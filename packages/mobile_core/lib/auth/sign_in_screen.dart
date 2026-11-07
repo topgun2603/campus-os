@@ -9,7 +9,7 @@ import '../campus/campus_brand.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../locale.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../ui/kit.dart';
 import 'sign_in_controller.dart';
 
@@ -110,7 +110,7 @@ class SignInScreen extends ConsumerWidget {
                       l.signInTitle,
                       textAlign: TextAlign.center,
                       style: context
-                          .style(AisMobileType.headline)
+                          .style(CosMobileType.headline)
                           .copyWith(
                             color: CampusBrand.navy,
                             fontWeight: FontWeight.w800,
@@ -121,7 +121,7 @@ class SignInScreen extends ConsumerWidget {
                   Text(
                     tagline,
                     textAlign: TextAlign.center,
-                    style: AisMobileType.body.copyWith(
+                    style: CosMobileType.body.copyWith(
                       color: const Color(0xFF475569),
                     ),
                   ),
@@ -137,7 +137,7 @@ class SignInScreen extends ConsumerWidget {
                         SignInStep.code => l.codeStepTitle,
                       },
                       style: context
-                          .style(AisMobileType.title)
+                          .style(CosMobileType.title)
                           .copyWith(
                             color: CampusBrand.navy,
                             fontWeight: FontWeight.w700,
@@ -171,7 +171,7 @@ class SignInScreen extends ConsumerWidget {
                     ),
                   ),
                   if (state.error != null) ...[
-                    const SizedBox(height: AisSpace.base),
+                    const SizedBox(height: CosSpace.base),
                     InlineNotice(
                       message: signInErrorText(l, state.error!),
                       offline: state.error == SignInError.offline,
@@ -236,7 +236,7 @@ class _StepDots extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final duration = context.reduceMotion ? Duration.zero : AisMotion.slow;
+    final duration = context.reduceMotion ? Duration.zero : CosMotion.slow;
     return Semantics(
       label: l.signInStep(step, of),
       excludeSemantics: true,
@@ -248,7 +248,7 @@ class _StepDots extends StatelessWidget {
               for (var i = 1; i <= of; i++)
                 AnimatedContainer(
                   duration: duration,
-                  curve: AisMotion.ease,
+                  curve: CosMotion.ease,
                   margin: const EdgeInsets.symmetric(horizontal: 3),
                   width: i == step ? 28 : 12,
                   height: 6,
@@ -262,9 +262,9 @@ class _StepDots extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             l.signInStep(step, of),
-            style: AisMobileType.caption.copyWith(
+            style: CosMobileType.caption.copyWith(
               color: const Color(0xFF64748B),
-              fontWeight: AisWeight.semibold,
+              fontWeight: CosWeight.semibold,
             ),
           ),
         ],
@@ -434,7 +434,7 @@ class _SchoolStepState extends ConsumerState<_SchoolStep> {
           ),
           onSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: AisSpace.loose),
+        const SizedBox(height: CosSpace.loose),
         _Submit(
           buttonKey: const Key('school-continue'),
           label: l.continueAction,
@@ -519,7 +519,7 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           autofillHints: const [AutofillHints.telephoneNumber],
           inputFormatters: const [LocalMobileFormatter()],
           textInputAction: TextInputAction.done,
-          style: AisMobileType.body.copyWith(fontFeatures: tabularFigures),
+          style: CosMobileType.body.copyWith(fontFeatures: tabularFigures),
           decoration: InputDecoration(
             labelText: l.phoneLabel,
             prefixText: '+91 ',
@@ -529,14 +529,14 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           ),
           onSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: AisSpace.loose),
+        const SizedBox(height: CosSpace.loose),
         _Submit(
           buttonKey: const Key('phone-send'),
           label: l.sendCode,
           busy: state.busy,
           onPressed: _submit,
         ),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         TextButton(
           key: const Key('change-school'),
           onPressed: state.busy
@@ -600,9 +600,9 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
       children: [
         Text(
           l.codeSentTo(state.phone),
-          style: context.style(AisMobileType.body, t.colorTextSecondary),
+          style: context.style(CosMobileType.body, t.colorTextSecondary),
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         TextField(
           key: const Key('code-field'),
           controller: _controller,
@@ -615,7 +615,7 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
             LengthLimitingTextInputFormatter(6),
           ],
           // The code is read digit by digit off an SMS: wide and even.
-          style: AisMobileType.headline.copyWith(
+          style: CosMobileType.headline.copyWith(
             letterSpacing: 8,
             fontFeatures: tabularFigures,
             color: t.colorTextPrimary,
@@ -629,14 +629,14 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
           ),
           onSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: AisSpace.loose),
+        const SizedBox(height: CosSpace.loose),
         _Submit(
           buttonKey: const Key('code-verify'),
           label: l.verifyAction,
           busy: state.busy,
           onPressed: _submit,
         ),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           children: [

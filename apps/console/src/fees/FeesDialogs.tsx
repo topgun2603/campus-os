@@ -370,7 +370,7 @@ export function AddHeadDialog({
               type="checkbox"
               checked={waivable}
               onChange={(e) => setWaivable(e.target.checked)}
-              className="size-4 accent-[var(--ais-color-accent-indigo)]"
+              className="size-4 accent-[var(--cos-color-accent-indigo)]"
             />
             {t.fees.mayBeWaived}
           </label>
@@ -492,7 +492,7 @@ export function SchemeDialog({
           </Field>
 
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-1 p-0 text-[12.5px] font-medium text-[var(--ais-color-text-secondary)]">
+            <legend className="mb-1 p-0 text-[12.5px] font-medium text-[var(--cos-color-text-secondary)]">
               {t.fees.schemeMeasure}
             </legend>
             <div className="flex gap-4">
@@ -503,7 +503,7 @@ export function SchemeDialog({
                     name="measure"
                     checked={measure === which}
                     onChange={() => setMeasure(which)}
-                    className="size-4 accent-[var(--ais-color-accent-indigo)]"
+                    className="size-4 accent-[var(--cos-color-accent-indigo)]"
                   />
                   {which === 'percent' ? t.fees.measurePercent : t.fees.measureAmount}
                 </label>
@@ -549,7 +549,7 @@ export function SchemeDialog({
               type="checkbox"
               checked={active}
               onChange={(e) => setActive(e.target.checked)}
-              className="mt-0.5 size-4 accent-[var(--ais-color-accent-indigo)]"
+              className="mt-0.5 size-4 accent-[var(--cos-color-accent-indigo)]"
             />
             <span className="flex flex-col gap-0.5">
               {t.fees.schemeOffered}

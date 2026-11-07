@@ -290,7 +290,7 @@ export function SubjectClassesDialog({
                       sight is a tick against a guess. */}
                   <th
                     scope="col"
-                    className="sticky left-0 top-0 z-10 bg-card pb-2 pr-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]"
+                    className="sticky left-0 top-0 z-10 bg-card pb-2 pr-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-faint)]"
                   >
                     {t.academic.subjectName}
                   </th>
@@ -298,7 +298,7 @@ export function SubjectClassesDialog({
                     <th
                       key={c.id}
                       scope="col"
-                      className="sticky top-0 z-10 bg-card px-2 pb-2 text-center text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]"
+                      className="sticky top-0 z-10 bg-card px-2 pb-2 text-center text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-faint)]"
                     >
                       {c.name}
                     </th>
@@ -307,7 +307,7 @@ export function SubjectClassesDialog({
                       unexplained gutter at the end of the table. */}
                   <th
                     scope="col"
-                    className="sticky top-0 z-10 bg-card pb-2 pl-3 text-right text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]"
+                    className="sticky top-0 z-10 bg-card pb-2 pl-3 text-right text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-faint)]"
                   >
                     {t.academic.everyClass}
                   </th>
@@ -339,7 +339,7 @@ export function SubjectClassesDialog({
                         scope="row"
                         className="sticky left-0 bg-card py-2 pr-3 text-left text-[12.5px] font-semibold"
                       >
-                        <span className="mr-2 rounded-[4px] bg-[var(--ais-state-loading-bg)] px-1.5 py-0.5 font-mono text-[11px]">
+                        <span className="mr-2 rounded-[4px] bg-[var(--cos-state-loading-bg)] px-1.5 py-0.5 font-mono text-[11px]">
                           {subject.code}
                         </span>
                         {subject.name}

@@ -161,7 +161,7 @@ export interface DataTableProps<T extends RowData> {
 }
 
 /** Wrapper, pager and any sort control, stacked on the design system's rhythm. */
-const STACK = 'flex flex-col gap-[var(--ais-space-base)]';
+const STACK = 'flex flex-col gap-[var(--cos-space-base)]';
 
 export function DataTable<T extends RowData>({
   columns,
@@ -227,7 +227,7 @@ export function DataTable<T extends RowData>({
           two-dimensional navigation that does not work here.
         */}
         <ul
-          className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-[var(--ais-space-base)] p-0"
+          className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-[var(--cos-space-base)] p-0"
           role="list"
           aria-label={label}
           {...(cardMin ? { style: { gridTemplateColumns: `repeat(auto-fill, minmax(${cardMin}, 1fr))` } } : {})}
@@ -328,7 +328,7 @@ export function DataTable<T extends RowData>({
                               control nobody knows is there. */}
                           <span
                             className={
-                              active ? 'text-primary' : 'text-[var(--ais-color-text-disabled)]'
+                              active ? 'text-primary' : 'text-[var(--cos-color-text-disabled)]'
                             }
                             aria-hidden="true"
                           >
@@ -352,7 +352,7 @@ export function DataTable<T extends RowData>({
                 // it: the whole row is the hit target, which is the design
                 // system's mobile rule as well as its data-row rule.
                 className={cn(
-                  'h-[var(--ais-layout-touch-target)] text-[var(--ais-color-text-secondary)]',
+                  'h-[var(--cos-layout-touch-target)] text-[var(--cos-color-text-secondary)]',
                   // Inset, because a ring drawn outside a table row is clipped
                   // by the wrapper that scrolls it.
                   'focus-visible:outline focus-visible:outline-2',
@@ -426,11 +426,11 @@ function SortControl({
   const current = sort.by ?? '';
 
   return (
-    <div className="flex items-center gap-[var(--ais-space-tight)]">
+    <div className="flex items-center gap-[var(--cos-space-tight)]">
       <label className="flex items-center gap-1.5 text-muted-foreground">
         <span className="text-label font-bold uppercase tracking-label">Sort by</span>
         <select
-          className={cn(NATIVE_SELECT, 'h-8 px-[var(--ais-space-tight)] text-body')}
+          className={cn(NATIVE_SELECT, 'h-8 px-[var(--cos-space-tight)] text-body')}
           value={current}
           onChange={(event) => {
             const id = event.target.value;
@@ -473,7 +473,7 @@ function SortControl({
  * border, radius and ring instead.
  */
 const NATIVE_SELECT = cn(
-  'cursor-pointer rounded-chip border border-input bg-card text-[var(--ais-color-text-secondary)]',
+  'cursor-pointer rounded-chip border border-input bg-card text-[var(--cos-color-text-secondary)]',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
   'focus-visible:ring-offset-2 focus-visible:ring-offset-background',
 );
@@ -527,7 +527,7 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
     // bottom of a trail is a control that exists to be greyed out.
     if (!pager.hasMore) return null;
     return (
-      <div className="flex items-center gap-[var(--ais-space-base)]">
+      <div className="flex items-center gap-[var(--cos-space-base)]">
         <Button variant="secondary" size="sm" onClick={pager.onMore}>
           {pager.label ?? 'Show older'}
         </Button>
@@ -545,7 +545,7 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
     // Wrapping, because at 390px the row is wider than the phone and the page
     // size select was simply off the side of it.
     <nav
-      className="flex flex-wrap items-center gap-[var(--ais-space-base)]"
+      className="flex flex-wrap items-center gap-[var(--cos-space-base)]"
       aria-label="Pages"
     >
       {/*
@@ -603,7 +603,7 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
               className={cn(
                 'size-8 text-meta tabular-nums',
                 entry === pager.page &&
-                  'bg-[var(--ais-pill-selected-bg)] text-[var(--ais-pill-selected-ink)]',
+                  'bg-[var(--cos-pill-selected-bg)] text-[var(--cos-pill-selected-ink)]',
               )}
               onClick={() => pager.onPage(entry)}
               aria-label={`Page ${entry}`}
@@ -661,7 +661,7 @@ function PageSize({
     <label className="ml-auto inline-flex items-center gap-1.5 text-muted-foreground">
       <span className="text-meta">Show</span>
       <select
-        className={cn(NATIVE_SELECT, 'px-[var(--ais-space-tight)] py-1 text-meta')}
+        className={cn(NATIVE_SELECT, 'px-[var(--cos-space-tight)] py-1 text-meta')}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
       >

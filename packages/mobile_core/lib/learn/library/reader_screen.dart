@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../theme/ais_tokens.dart';
+import '../../theme/cos_tokens.dart';
 import '../../ui/kit.dart';
 import '../learn_files.dart';
 import 'library_providers.dart';
@@ -48,7 +48,7 @@ class ReaderScreen extends ConsumerWidget {
     final reader = ref.watch(_readerProvider(itemId));
     final title = reader.value?.item.title;
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: title ?? l.learnLibReaderTitle,
         subtitle: reader.value == null
             ? null
@@ -78,10 +78,10 @@ class ReaderScreen extends ConsumerWidget {
                       .round();
               return ListView.separated(
                 key: const Key('reader-pages'),
-                padding: const EdgeInsets.all(AisSpace.base),
+                padding: const EdgeInsets.all(CosSpace.base),
                 itemCount: value.pages,
                 separatorBuilder: (_, _) =>
-                    const SizedBox(height: AisSpace.base),
+                    const SizedBox(height: CosSpace.base),
                 itemBuilder: (context, i) => _Page(
                   page: (path: value.path, page: i, width: width),
                   label: l.learnLibReaderPage(i + 1, value.pages),
@@ -103,10 +103,10 @@ class ReaderScreen extends ConsumerWidget {
             ),
           ),
           _ => const Padding(
-            padding: EdgeInsets.all(AisSpace.base),
+            padding: EdgeInsets.all(CosSpace.base),
             child: Shimmer(
               key: Key('state-loading'),
-              child: SkeletonBox(height: 480, radius: AisRadius.inner),
+              child: SkeletonBox(height: 480, radius: CosRadius.inner),
             ),
           ),
         },
@@ -115,7 +115,7 @@ class ReaderScreen extends ConsumerWidget {
   }
 
   Widget _panel(Widget child) => ListView(
-    padding: const EdgeInsets.all(AisMobileLayout.gutter),
+    padding: const EdgeInsets.all(CosMobileLayout.gutter),
     children: [child],
   );
 }
@@ -136,7 +136,7 @@ class _Page extends ConsumerWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: t.colorSurfaceCard,
-          borderRadius: BorderRadius.circular(AisRadius.chip),
+          borderRadius: BorderRadius.circular(CosRadius.chip),
           boxShadow: t.shadowRaised,
         ),
         child: switch (png) {
@@ -147,7 +147,7 @@ class _Page extends ConsumerWidget {
               ),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(AisRadius.chip),
+              borderRadius: BorderRadius.circular(CosRadius.chip),
               child: Image.memory(
                 value,
                 fit: BoxFit.fitWidth,
@@ -178,7 +178,7 @@ class _Zoom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AisAppBar(title: label),
+    appBar: CosAppBar(title: label),
     body: InteractiveViewer(
       minScale: 1,
       maxScale: 5,

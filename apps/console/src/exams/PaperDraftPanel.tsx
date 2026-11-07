@@ -160,7 +160,7 @@ export function PaperDraftPanel({
   const capped = !off && capReached;
 
   return (
-    <Card surface="ink" className="flex flex-col gap-[var(--ais-space-base)]" data-part="ai-draft" data-state={capped ? 'cap-reached' : stateOf(off, canWrite, offline, phase, refusal)}>
+    <Card surface="ink" className="flex flex-col gap-[var(--cos-space-base)]" data-part="ai-draft" data-state={capped ? 'cap-reached' : stateOf(off, canWrite, offline, phase, refusal)}>
       <SectionLabel onInk>{t.exams.aiTitle}</SectionLabel>
 
       {off ? (
@@ -192,7 +192,7 @@ export function PaperDraftPanel({
           {refusal ? (
             <p
               role="alert"
-              className="m-0 rounded-inner border border-[var(--ais-color-border-on-ink)] px-3 py-2 text-body text-ink-foreground"
+              className="m-0 rounded-inner border border-[var(--cos-color-border-on-ink)] px-3 py-2 text-body text-ink-foreground"
               data-part="draft-refusal"
               data-refusal={refusal}
             >
@@ -224,7 +224,7 @@ export function PaperDraftPanel({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2, ease: EASE }}
-                className="flex flex-col gap-[var(--ais-space-base)]"
+                className="flex flex-col gap-[var(--cos-space-base)]"
                 data-part="draft-review"
               >
                 <DraftReview t={t} draft={phase.draft} bank={bank} locked={locked.length} />
@@ -362,7 +362,7 @@ function DraftReview({
   const t2 = t.exams.draft;
   const match = draft.blueprintMatch;
   return (
-    <section className="flex flex-col gap-[var(--ais-space-tight)]" aria-label={t2.reviewTitle} data-part="draft-items">
+    <section className="flex flex-col gap-[var(--cos-space-tight)]" aria-label={t2.reviewTitle} data-part="draft-items">
       <h3 className="m-0 text-body font-bold text-ink-foreground">{t2.reviewTitle}</h3>
       <p className="m-0 text-meta text-ink-muted" data-part="draft-summary">
         {t2.summary(draft.fromBank, draft.generated)} · {t2.match(match.overallPct, match.chapterWorstGapPct)}
@@ -380,14 +380,14 @@ function DraftReview({
         </p>
       ) : null}
 
-      <ol className="m-0 flex list-none flex-col gap-[var(--ais-space-tight)] p-0">
+      <ol className="m-0 flex list-none flex-col gap-[var(--cos-space-tight)] p-0">
         {draft.items.map((item, index) => {
           const written = item.source === 'generated';
           const text = item.prompt ?? bank?.find((b) => b.id === item.bankItemId)?.prompt ?? t2.bankText;
           return (
             <li
               key={`${item.bankItemId ?? 'new'}-${index}`}
-              className="flex flex-col gap-1 rounded-inner border border-[var(--ais-color-border-on-ink)] px-3 py-2"
+              className="flex flex-col gap-1 rounded-inner border border-[var(--cos-color-border-on-ink)] px-3 py-2"
               data-draft-item={index + 1}
               data-source={item.source}
             >

@@ -41,7 +41,7 @@ Future<void> main() async {
             const WorkmanagerBackgroundSync(),
           ),
       ],
-      child: AisApp(flavor: flavor),
+      child: CosApp(flavor: flavor),
     ),
   );
 }

@@ -39,13 +39,13 @@ for openapi-generator, then `build_runner`). It is not committed, and
 - **The look** is the kit in `lib/src/ui/` (S3-MOB-15): every screen is built
   from it, and [docs/design.md](docs/design.md) says what each piece is for.
   A debug build has a gallery of every component in every state - run with
-  `--dart-define=AIS_GALLERY=true`, or account menu → Design kit.
-- **The theme** is `lib/src/theme/ais_tokens.dart`, generated from
+  `--dart-define=COS_GALLERY=true`, or account menu → Design kit.
+- **The theme** is `lib/src/theme/cos_tokens.dart`, generated from
   `packages/tokens/src/tokens.json` by `pnpm --filter @campus-os/tokens
   build:dart` and committed, so running the app needs no Node. CI regenerates
   it and fails on a diff. Read it with `context.tokens` (or
-  `AisTokens.of(context)`), plus `AisMobileType`, `AisMobileLayout`,
-  `AisSpace`, `AisMobileRadius` and `AisMotion` for what does not change with
+  `CosTokens.of(context)`), plus `CosMobileType`, `CosMobileLayout`,
+  `CosSpace`, `CosMobileRadius` and `CosMotion` for what does not change with
   the theme. Each flavour lays its accent over it (`Flavor.accent`: parent
   plum, student indigo, teacher teal). A colour or size written into a widget
   is a bug.

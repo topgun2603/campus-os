@@ -209,11 +209,11 @@ export function QuoteBuilderScreen({ source }: QuoteBuilderProps) {
   const status = quotesStatus({ t, loaded, failure, roles: user.roles, onRetry: load });
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="quote-builder">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="quote-builder">
       <style>{PRINT_CSS}</style>
       <header className="flex flex-col gap-1" data-noprint="">
-        <h1 className="ais-type-page-title m-0">{t.quotes.title}</h1>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.quotes.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.quotes.title}</h1>
+        <p className="cos-type-body m-0 text-muted-foreground">{t.quotes.lead}</p>
       </header>
       {message ? (
         <p className="m-0 rounded-2xl bg-[#DCFCE7] px-4 py-2.5 text-body font-semibold text-[#166534]" role="status" data-part="quote-message">
@@ -223,13 +223,13 @@ export function QuoteBuilderScreen({ source }: QuoteBuilderProps) {
       <Screen status={status} skeleton={<QuotesSkeleton />}>
         {loaded && priced ? (
           <motion.div
-            className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+            className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
             <Stats data={loaded} t={t} />
-            <div className="grid grid-cols-1 gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="grid grid-cols-1 gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1fr)_360px]">
               <Builder data={loaded} draft={draft} setDraft={setDraft} t={t} onProduct={toggleProduct} onModule={toggleModule} />
               <Summary priced={priced} students={Number(draft.students) || 0} t={t} busy={busy} refused={refused} onSave={() => void save()} />
             </div>

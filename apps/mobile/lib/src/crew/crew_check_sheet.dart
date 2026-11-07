@@ -137,13 +137,13 @@ class _CrewCheckSheetState extends ConsumerState<CrewCheckSheet> {
                               ),
                             ),
                           ),
-                        AisButton(
+                        CosButton(
                           key: const Key('crew-check-photo'),
                           label: _photo == null
                               ? l.crewCheckPhotoAdd
                               : l.crewCheckPhotoAgain,
                           icon: Icons.photo_camera_outlined,
-                          variant: AisButtonVariant.secondary,
+                          variant: CosButtonVariant.secondary,
                           expand: true,
                           onPressed: () async {
                             final bytes = await ref.read(busPhotoCameraProvider)();
@@ -172,11 +172,11 @@ class _CrewCheckSheetState extends ConsumerState<CrewCheckSheet> {
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
-                  AisButton(
+                  CosButton(
                     key: const Key('crew-check-start'),
                     label: l.crewStart,
                     icon: Icons.play_arrow_rounded,
-                    size: AisButtonSize.large,
+                    size: CosButtonSize.large,
                     expand: true,
                     onPressed: _complete ? _finish : null,
                   ),

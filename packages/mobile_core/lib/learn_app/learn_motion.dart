@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../theme/learn_style.dart';
 import '../ui/kit.dart';
 
@@ -211,7 +211,7 @@ class LearnConfetti extends StatefulWidget {
 class _LearnConfettiState extends State<LearnConfetti>
     with SingleTickerProviderStateMixin, LearnOneShot<LearnConfetti> {
   @override
-  Duration get oneShotDuration => AisMobileMotion.celebrate;
+  Duration get oneShotDuration => CosMobileMotion.celebrate;
 
   late final List<_Bit> _bits = () {
     final r = math.Random(widget.seed);

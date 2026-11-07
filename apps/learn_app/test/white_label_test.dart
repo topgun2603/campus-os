@@ -1,5 +1,5 @@
 import 'package:campus_os_learn/src/white_label.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,17 +7,17 @@ import 'package:flutter_test/flutter_test.dart';
 /// was given a whole brand, and that brand's colours where Learn has its own.
 void main() {
   const defines = {
-    'AIS_APP_NAME': ' Meenakshi Academy ',
-    'AIS_BRAND_PRIMARY': '#2563EB',
-    'AIS_BRAND_DEEP': '#1E3A8A',
-    'AIS_BRAND_CTA': '#F97316',
-    'AIS_BRAND_INK': '#0F172A',
+    'COS_APP_NAME': ' Meenakshi Academy ',
+    'COS_BRAND_PRIMARY': '#2563EB',
+    'COS_BRAND_DEEP': '#1E3A8A',
+    'COS_BRAND_CTA': '#F97316',
+    'COS_BRAND_INK': '#0F172A',
   };
 
   test('no defines is the Learn app, unchanged', () {
     final id = AppIdentity.fromDefines(const {});
     expect(id.title, 'Learn');
-    expect(identical(id.brand, AisBrands.learn), isTrue);
+    expect(identical(id.brand, CosBrands.learn), isTrue);
     // And this test build was given none.
     expect(AppIdentity.current.title, 'Learn');
   });
@@ -36,8 +36,8 @@ void main() {
     expect(light.look!.onCta, const Color(0xFF000000));
     expect(light.look!.onHero, const Color(0xFFFFFFFF));
     // The shape and the subject covers stay the Learn app's.
-    expect(identical(id.brand.shape, AisBrands.learn.shape), isTrue);
-    expect(light.look!.cover3From, AisBrands.learn.light.look!.cover3From);
+    expect(identical(id.brand.shape, CosBrands.learn.shape), isTrue);
+    expect(light.look!.cover3From, CosBrands.learn.light.look!.cover3From);
     // The ink header is darker than deep, so white reads on it.
     expect(
       light.accent.ink.computeLuminance(),
@@ -47,15 +47,15 @@ void main() {
 
   test('half a brand is refused rather than shipped in mixed colours', () {
     expect(
-      () => AppIdentity.fromDefines({...defines, 'AIS_BRAND_CTA': ''}),
+      () => AppIdentity.fromDefines({...defines, 'COS_BRAND_CTA': ''}),
       throwsStateError,
     );
     expect(
-      () => AppIdentity.fromDefines({...defines, 'AIS_APP_NAME': ''}),
+      () => AppIdentity.fromDefines({...defines, 'COS_APP_NAME': ''}),
       throwsStateError,
     );
     expect(
-      () => AppIdentity.fromDefines({...defines, 'AIS_BRAND_INK': 'navy'}),
+      () => AppIdentity.fromDefines({...defines, 'COS_BRAND_INK': 'navy'}),
       throwsStateError,
     );
   });

@@ -42,19 +42,19 @@ function Bus() {
   return (
     <svg viewBox="0 0 220 96" className="h-auto w-[132px] sm:w-[210px]" role="img" aria-label="A yellow school bus">
       <path d="M8 22c0-8 6-14 14-14h146c10 0 18 5 24 14l18 30c3 5 4 9 4 14v8c0 4-3 6-6 6H12c-3 0-4-2-4-6z" fill="var(--home-sun)" />
-      <path d="M8 56h206v9H8z" fill="var(--ais-brand-transport-ink)" opacity=".9" />
+      <path d="M8 56h206v9H8z" fill="var(--cos-brand-transport-ink)" opacity=".9" />
       {[20, 58, 96, 134].map((x) => (
         <g key={x}>
-          <rect x={x} y="18" width="32" height="28" rx="4" fill="color-mix(in oklab, var(--ais-brand-transport-ink) 86%, white)" />
-          <circle cx={x + 16} cy="38" r="7" fill="color-mix(in oklab, var(--home-orange) 56%, var(--ais-brand-transport-ink))" />
+          <rect x={x} y="18" width="32" height="28" rx="4" fill="color-mix(in oklab, var(--cos-brand-transport-ink) 86%, white)" />
+          <circle cx={x + 16} cy="38" r="7" fill="color-mix(in oklab, var(--home-orange) 56%, var(--cos-brand-transport-ink))" />
         </g>
       ))}
-      <path d="M172 18h6c6 0 11 3 14 8l11 20h-31z" fill="color-mix(in oklab, var(--ais-brand-transport-ink) 86%, white)" />
+      <path d="M172 18h6c6 0 11 3 14 8l11 20h-31z" fill="color-mix(in oklab, var(--cos-brand-transport-ink) 86%, white)" />
       <circle cx="210" cy="72" r="3.5" fill="white" />
       <circle cx="52" cy="80" r="14" fill="var(--home-sil)" />
-      <circle cx="52" cy="80" r="5.5" fill="var(--ais-color-surface-paper)" />
+      <circle cx="52" cy="80" r="5.5" fill="var(--cos-color-surface-paper)" />
       <circle cx="170" cy="80" r="14" fill="var(--home-sil)" />
-      <circle cx="170" cy="80" r="5.5" fill="var(--ais-color-surface-paper)" />
+      <circle cx="170" cy="80" r="5.5" fill="var(--cos-color-surface-paper)" />
     </svg>
   );
 }
@@ -94,16 +94,16 @@ export function BusMoment({ dot }: { dot: string }) {
         </Reveal>
         <Reveal delay={0.12} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
           <div className="rounded-2xl bg-white p-4 shadow-[0_24px_50px_-24px_rgb(0_0_0/0.6)]">
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ais-color-text-muted)]">Parent app, Bus</p>
-            <p className="mt-1.5 font-display text-2xl font-bold tracking-[-0.02em] text-[var(--ais-brand-transport-ink)]">6 minutes to Gandhi Nagar</p>
-            <p className="text-sm text-[var(--ais-color-text-secondary)]">Bus 4. Diya boarded at 06:52.</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--cos-color-text-muted)]">Parent app, Bus</p>
+            <p className="mt-1.5 font-display text-2xl font-bold tracking-[-0.02em] text-[var(--cos-brand-transport-ink)]">6 minutes to Gandhi Nagar</p>
+            <p className="text-sm text-[var(--cos-color-text-secondary)]">Bus 4. Diya boarded at 06:52.</p>
           </div>
-          <div className="rounded-2xl bg-[var(--ais-brand-transport-ink)] p-4 text-white shadow-[0_24px_50px_-24px_rgb(0_0_0/0.6)]">
+          <div className="rounded-2xl bg-[var(--cos-brand-transport-ink)] p-4 text-white shadow-[0_24px_50px_-24px_rgb(0_0_0/0.6)]">
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-white/70">Crew mode, Ramesh</p>
             <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
               {['Aarav', 'Diya', 'Imran', 'Kavya'].map((n) => (
                 <li key={n} className="flex items-center gap-1.5">
-                  <Check aria-hidden="true" className="size-3.5 text-[var(--ais-color-semantic-live)]" strokeWidth={3} /> {n}
+                  <Check aria-hidden="true" className="size-3.5 text-[var(--cos-color-semantic-live)]" strokeWidth={3} /> {n}
                 </li>
               ))}
             </ul>
@@ -151,7 +151,7 @@ export function RegisterMoment({ dot }: { dot: string }) {
           </h2>
           <p className="mt-6 max-w-[42ch] text-lg leading-relaxed">The class teacher marks it once. The office, the parent app and the day's totals all read that same page. Press a name: this one is yours to mark.</p>
         </Reveal>
-        <div ref={ref} className="-rotate-1 rounded-[22px] bg-white p-5 shadow-[0_50px_90px_-44px_var(--ais-brand-transport-ink)] sm:p-7">
+        <div ref={ref} className="-rotate-1 rounded-[22px] bg-white p-5 shadow-[0_50px_90px_-44px_var(--cos-brand-transport-ink)] sm:p-7">
           <div className="flex items-baseline justify-between border-b-2 border-ink pb-3 text-ink">
             <p className="font-display text-2xl font-bold tracking-[-0.02em]">Class 5-B</p>
             <p aria-live="polite" className="font-mono text-sm tabular">
@@ -171,16 +171,16 @@ export function RegisterMoment({ dot }: { dot: string }) {
                     onClick={() => setAway(isAway ? away.filter((n) => n !== name) : [...away, name])}
                     className="flex min-h-11 w-full items-center gap-3 rounded-lg py-1.5 text-left text-ink outline-none transition-colors hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-ink"
                   >
-                    <span className="w-5 font-mono text-xs text-[var(--ais-color-text-muted)]">{i + 1}</span>
-                    <span className={cn('flex-1 truncate text-[15px] font-medium', isAway && 'text-[var(--ais-color-semantic-danger)]')}>{name}</span>
+                    <span className="w-5 font-mono text-xs text-[var(--cos-color-text-muted)]">{i + 1}</span>
+                    <span className={cn('flex-1 truncate text-[15px] font-medium', isAway && 'text-[var(--cos-color-semantic-danger)]')}>{name}</span>
                     <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden="true">
                       {isAway ? (
-                        <motion.path d="M7 7l10 10M17 7L7 17" fill="none" stroke="var(--ais-color-semantic-danger)" strokeWidth="2.6" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25 }} />
+                        <motion.path d="M7 7l10 10M17 7L7 17" fill="none" stroke="var(--cos-color-semantic-danger)" strokeWidth="2.6" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25 }} />
                       ) : (
                         <motion.path
                           d="M4 13.5l5 5L20 6"
                           fill="none"
-                          stroke="var(--ais-color-semantic-success)"
+                          stroke="var(--cos-color-semantic-success)"
                           strokeWidth="2.8"
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -227,7 +227,7 @@ export function FeeMoment({ dot }: { dot: string }) {
           </Reveal>
           <Reveal delay={0.1} className="rotate-1 drop-shadow-[0_24px_30px_rgb(0_0_0/0.22)]">
             <div className="home-torn bg-white px-6 py-8">
-              <p className="text-center font-mono text-xs uppercase tracking-[0.16em] text-[var(--ais-color-text-muted)]">Receipt</p>
+              <p className="text-center font-mono text-xs uppercase tracking-[0.16em] text-[var(--cos-color-text-muted)]">Receipt</p>
               <dl className="mt-4 space-y-2 font-mono text-sm">
                 {[
                   ['Student', 'Kavya Reddy, 5-B'],
@@ -236,12 +236,12 @@ export function FeeMoment({ dot }: { dot: string }) {
                   ['By', 'UPI, 12:40'],
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-4 border-b border-dashed border-ink/20 pb-2">
-                    <dt className="text-[var(--ais-color-text-muted)]">{k}</dt>
+                    <dt className="text-[var(--cos-color-text-muted)]">{k}</dt>
                     <dd className="text-right font-medium">{v}</dd>
                   </div>
                 ))}
               </dl>
-              <p className="mt-4 text-center text-sm font-semibold text-[var(--ais-color-semantic-success)]">Posted to the ledger, and the audit trail</p>
+              <p className="mt-4 text-center text-sm font-semibold text-[var(--cos-color-semantic-success)]">Posted to the ledger, and the audit trail</p>
             </div>
           </Reveal>
         </div>
@@ -273,7 +273,7 @@ export function ProposalMoment({ dot }: { dot: string }) {
         <Reveal delay={0.08}>
           <div className="mt-10 grid overflow-hidden rounded-[26px] bg-white text-ink shadow-[0_60px_110px_-50px_black] lg:grid-cols-[1.25fr_1fr]">
             <div className="p-6 sm:p-9">
-              <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--ais-color-text-muted)]">Proposal, fee-default risk</p>
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--cos-color-text-muted)]">Proposal, fee-default risk</p>
               <p className="mt-3 font-display text-[clamp(1.5rem,2.6vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.025em]">Remind Mr. Vikram Joshi on WhatsApp at 18:30?</p>
               <ul className="mt-6">
                 {REASONS.map((r) => (
@@ -291,15 +291,15 @@ export function ProposalMoment({ dot }: { dot: string }) {
                 <span className="font-mono tabular">{score}</span>
               </p>
             </div>
-            <div className="flex flex-col justify-between gap-8 bg-[color-mix(in_oklab,var(--ais-color-surface-ink)_8%,white)] p-6 sm:p-9">
+            <div className="flex flex-col justify-between gap-8 bg-[color-mix(in_oklab,var(--cos-color-surface-ink)_8%,white)] p-6 sm:p-9">
               <div aria-live="polite">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div key={state} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25 }}>
-                    <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--ais-color-text-muted)]">What has moved</p>
+                    <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--cos-color-text-muted)]">What has moved</p>
                     <p className="mt-2 font-serif text-[clamp(2rem,3.4vw,3rem)] italic leading-[1.02]">
                       {state === 'open' ? 'Nothing. Not until you say.' : state === 'approved' ? 'You said yes. Now it goes.' : 'You said no. Nothing went.'}
                     </p>
-                    <p className="mt-3 text-[15px] leading-relaxed text-[var(--ais-color-text-secondary)]">
+                    <p className="mt-3 text-[15px] leading-relaxed text-[var(--cos-color-text-secondary)]">
                       {state === 'open' ? 'The model wrote a proposal and nothing else. It has no way to touch marks, money or a child\'s record.' : state === 'approved' ? 'In the product your name goes on the audit trail beside it. This is only a demonstration: nothing was sent.' : 'In the product the proposal closes with your reason on it. This is only a demonstration: nothing was saved.'}
                     </p>
                   </motion.div>
@@ -331,8 +331,8 @@ export function ProposalMoment({ dot }: { dot: string }) {
 
 function LessonScreen() {
   return (
-    <div className="flex h-full flex-col bg-[var(--ais-brand-learn-paper)] pt-9 text-[var(--ais-brand-learn-ink)]">
-      <div className="relative mx-3 aspect-video overflow-hidden rounded-xl bg-[var(--ais-brand-learn-deep)]">
+    <div className="flex h-full flex-col bg-[var(--cos-brand-learn-paper)] pt-9 text-[var(--cos-brand-learn-ink)]">
+      <div className="relative mx-3 aspect-video overflow-hidden rounded-xl bg-[var(--cos-brand-learn-deep)]">
         <svg viewBox="0 0 240 135" className="size-full" aria-hidden="true">
           <g fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round">
             <circle cx="66" cy="66" r="36" />
@@ -345,10 +345,10 @@ function LessonScreen() {
         </svg>
       </div>
       <div className="px-4 pt-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--ais-brand-learn-base)]">Maths, Class 5</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--cos-brand-learn-base)]">Maths, Class 5</p>
         <p className="font-display text-lg font-bold leading-tight tracking-[-0.02em]">Fractions that are secretly the same</p>
-        <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[var(--ais-brand-learn-base)]/15">
-          <motion.div className="rv h-full origin-left rounded-full bg-[var(--ais-brand-learn-base)]" style={{ width: '62%' }} initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 1.4, ease: EASE }} />
+        <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[var(--cos-brand-learn-base)]/15">
+          <motion.div className="rv h-full origin-left rounded-full bg-[var(--cos-brand-learn-base)]" style={{ width: '62%' }} initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 1.4, ease: EASE }} />
         </div>
       </div>
       <ul className="mt-3 flex-1 space-y-1.5 px-3 text-[13px]">
@@ -358,7 +358,7 @@ function LessonScreen() {
           ['Quick quiz', ''],
           ['Homework sheet', ''],
         ].map(([n, s]) => (
-          <li key={n} className={cn('flex items-center justify-between rounded-lg px-2.5 py-2', s === 'now' ? 'bg-[var(--ais-brand-learn-base)] font-semibold text-white' : 'bg-white')}>
+          <li key={n} className={cn('flex items-center justify-between rounded-lg px-2.5 py-2', s === 'now' ? 'bg-[var(--cos-brand-learn-base)] font-semibold text-white' : 'bg-white')}>
             {n}
             {s === 'done' ? <Check className="size-4" strokeWidth={3} /> : null}
           </li>
@@ -388,7 +388,7 @@ export function LessonMoment({ dot }: { dot: string }) {
           </Phone>
         </motion.div>
         <Reveal delay={0.1} className="space-y-5">
-          <div className="flex min-h-12 items-center gap-2 rounded-2xl bg-white px-4 py-3 text-[var(--ais-brand-learn-ink)] shadow-lg" aria-label="Search inside the lesson: denominator, found at 4 minutes 12 seconds" role="img">
+          <div className="flex min-h-12 items-center gap-2 rounded-2xl bg-white px-4 py-3 text-[var(--cos-brand-learn-ink)] shadow-lg" aria-label="Search inside the lesson: denominator, found at 4 minutes 12 seconds" role="img">
             <Search aria-hidden="true" className="size-4 shrink-0" />
             <span className="flex-1 text-[15px] font-medium">denominator</span>
             <span className="font-mono text-xs font-semibold">04:12</span>
@@ -406,11 +406,11 @@ export function LessonMoment({ dot }: { dot: string }) {
 function Blazer() {
   return (
     <svg viewBox="0 0 160 170" className="mx-auto h-full max-h-[170px] w-auto" role="img" aria-label="A navy school blazer">
-      <path d="M50 12 22 28 8 138l24 6 8-62 4 76h72l4-76 8 62 24-6L138 28 110 12 80 56z" fill="var(--ais-color-surface-ink)" />
+      <path d="M50 12 22 28 8 138l24 6 8-62 4 76h72l4-76 8 62 24-6L138 28 110 12 80 56z" fill="var(--cos-color-surface-ink)" />
       <path d="M50 12 64 8h32l14 4-30 44z" fill="white" />
-      <path d="M50 12 44 42l12 12-8 8 32 42z" fill="color-mix(in oklab, var(--ais-color-surface-ink) 72%, black)" />
-      <path d="M110 12l6 30-12 12 8 8-32 42z" fill="color-mix(in oklab, var(--ais-color-surface-ink) 72%, black)" />
-      <path d="M80 56 72 44l8-6 8 6z" fill="var(--ais-color-semantic-danger)" />
+      <path d="M50 12 44 42l12 12-8 8 32 42z" fill="color-mix(in oklab, var(--cos-color-surface-ink) 72%, black)" />
+      <path d="M110 12l6 30-12 12 8 8-32 42z" fill="color-mix(in oklab, var(--cos-color-surface-ink) 72%, black)" />
+      <path d="M80 56 72 44l8-6 8 6z" fill="var(--cos-color-semantic-danger)" />
       <path d="M100 76h20v18l-10 6-10-6z" fill="var(--home-sun)" />
       <circle cx="80" cy="118" r="3" fill="var(--home-sun)" />
       <circle cx="80" cy="136" r="3" fill="var(--home-sun)" />
@@ -425,7 +425,7 @@ function Step({ p, i, label }: { p: MotionValue<number>; i: number; label: strin
   const on = useTransform(p, [at, at + 0.06], [0.28, 1]);
   return (
     <motion.li className="flex items-center gap-3 border-b border-white/15 py-3 text-[15px] font-medium text-white last:border-0" style={{ opacity: on }}>
-      <Check aria-hidden="true" className="size-4 text-[var(--ais-brand-vendor-look-cta)]" strokeWidth={3} /> {label}
+      <Check aria-hidden="true" className="size-4 text-[var(--cos-brand-vendor-look-cta)]" strokeWidth={3} /> {label}
     </motion.li>
   );
 }
@@ -449,10 +449,10 @@ export function ShopMoment({ dot }: { dot: string }) {
           </h2>
         </Reveal>
         <div ref={ref} className="mt-12 grid items-stretch lg:grid-cols-[1fr_140px_1fr]">
-          <div className="rounded-[26px] bg-white p-5 text-[var(--ais-brand-vendor-ink)] shadow-[0_50px_100px_-50px_black] sm:p-7">
-            <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--ais-color-text-muted)]">The school's store, for a parent</p>
+          <div className="rounded-[26px] bg-white p-5 text-[var(--cos-brand-vendor-ink)] shadow-[0_50px_100px_-50px_black] sm:p-7">
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--cos-color-text-muted)]">The school's store, for a parent</p>
             <div className="mt-4 grid items-center gap-5 sm:grid-cols-[150px_1fr]">
-              <div className="h-[170px] rounded-2xl bg-[var(--ais-brand-vendor-paper)] p-3">
+              <div className="h-[170px] rounded-2xl bg-[var(--cos-brand-vendor-paper)] p-3">
                 <Blazer />
               </div>
               <div>
@@ -466,13 +466,13 @@ export function ShopMoment({ dot }: { dot: string }) {
                       role="radio"
                       aria-checked={size === s}
                       onClick={() => setSize(s)}
-                      className={cn('size-11 rounded-xl border text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ais-brand-vendor-base)]', size === s ? 'border-[var(--ais-brand-vendor-base)] bg-[var(--ais-brand-vendor-base)] text-white' : 'border-black/15 hover:bg-black/5')}
+                      className={cn('size-11 rounded-xl border text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--cos-brand-vendor-base)]', size === s ? 'border-[var(--cos-brand-vendor-base)] bg-[var(--cos-brand-vendor-base)] text-white' : 'border-black/15 hover:bg-black/5')}
                     >
                       {s}
                     </button>
                   ))}
                 </div>
-                <p className="mt-3 text-sm text-[var(--ais-color-text-secondary)]">Size {size} for Sana, Class 5-B</p>
+                <p className="mt-3 text-sm text-[var(--cos-color-text-secondary)]">Size {size} for Sana, Class 5-B</p>
               </div>
             </div>
           </div>
@@ -480,14 +480,14 @@ export function ShopMoment({ dot }: { dot: string }) {
           <div aria-hidden="true" className="relative hidden items-center lg:flex">
             <svg viewBox="0 0 140 40" className="w-full overflow-visible">
               <path d="M0 20h140" stroke="white" strokeOpacity=".28" strokeWidth="10" strokeLinecap="round" />
-              <motion.path d="M0 20h140" stroke="var(--ais-brand-vendor-look-cta)" strokeWidth="10" strokeLinecap="round" style={{ pathLength: across }} />
+              <motion.path d="M0 20h140" stroke="var(--cos-brand-vendor-look-cta)" strokeWidth="10" strokeLinecap="round" style={{ pathLength: across }} />
             </svg>
           </div>
           <div aria-hidden="true" className="relative mx-auto h-14 w-2.5 overflow-hidden rounded-full bg-white/25 lg:hidden">
-            <motion.div className="h-full origin-top bg-[var(--ais-brand-vendor-look-cta)]" style={{ scaleY: across }} />
+            <motion.div className="h-full origin-top bg-[var(--cos-brand-vendor-look-cta)]" style={{ scaleY: across }} />
           </div>
 
-          <div className="rounded-[26px] bg-[color-mix(in_oklab,var(--ais-brand-vendor-look-hero-from)_86%,black)] p-5 shadow-[0_50px_100px_-50px_black] ring-1 ring-white/15 sm:p-7">
+          <div className="rounded-[26px] bg-[color-mix(in_oklab,var(--cos-brand-vendor-look-hero-from)_86%,black)] p-5 shadow-[0_50px_100px_-50px_black] ring-1 ring-white/15 sm:p-7">
             <p className="font-mono text-xs uppercase tracking-[0.14em] text-white/70">The seller's payouts, Meenakshi Uniforms</p>
             <ol className="mt-3">
               {STEPS.map((label, i) => (
@@ -542,13 +542,13 @@ export function VacancyMoment({ dot }: { dot: string }) {
         </h2>
         <Reveal delay={0.1}>
           <div className="mt-10 grid max-w-[960px] gap-8 sm:grid-cols-[minmax(0,380px)_1fr] sm:items-center">
-            <div className="rounded-2xl bg-white p-5 text-[var(--ais-brand-careers-ink)] shadow-[0_40px_80px_-40px_black]">
-              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ais-color-text-muted)]">Job board, sample listing</p>
+            <div className="rounded-2xl bg-white p-5 text-[var(--cos-brand-careers-ink)] shadow-[0_40px_80px_-40px_black]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--cos-color-text-muted)]">Job board, sample listing</p>
               <p className="mt-1.5 font-display text-2xl font-bold tracking-[-0.02em]">PGT Physics</p>
-              <p className="text-sm text-[var(--ais-color-text-secondary)]">Senior secondary, full time, Pune</p>
+              <p className="text-sm text-[var(--cos-color-text-secondary)]">Senior secondary, full time, Pune</p>
               <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold">
                 {['CBSE', 'M.Sc + B.Ed', '5+ years'].map((c) => (
-                  <span key={c} className="rounded-full bg-[var(--ais-brand-careers-paper)] px-2.5 py-1">
+                  <span key={c} className="rounded-full bg-[var(--cos-brand-careers-paper)] px-2.5 py-1">
                     {c}
                   </span>
                 ))}

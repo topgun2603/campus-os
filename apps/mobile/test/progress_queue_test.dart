@@ -131,7 +131,7 @@ void main() {
   });
 
   test('tallies and their unsent packets survive a restart', () async {
-    final dir = await Directory.systemTemp.createTemp('ais-progress-');
+    final dir = await Directory.systemTemp.createTemp('cos-progress-');
     addTearDown(() => dir.delete(recursive: true));
     final store = signedIn();
 

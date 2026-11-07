@@ -62,10 +62,10 @@ export function AddonScreen({ source }: AddonScreenProps) {
   const off = flagOff || failure?.code === 'addon_disabled' || (addon !== null && !addon.enabled);
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="claude-addon">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="claude-addon">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.claudeAddon.title}</h1>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.claudeAddon.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.claudeAddon.title}</h1>
+        <p className="cos-type-body m-0 text-muted-foreground">{t.claudeAddon.lead}</p>
       </header>
 
       {message ? (
@@ -104,7 +104,7 @@ export function AddonScreen({ source }: AddonScreenProps) {
           ) : addon ? (
             <motion.div
               key="on"
-              className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+              className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
@@ -152,7 +152,7 @@ function Spend({ addon, t }: { addon: ClaudeAddon; t: Strings }) {
   return (
     <Card pad="default" className="flex flex-col gap-2" data-part="spend">
       <CardTitle>{t.claudeAddon.spendTitle(addon.monthStartsAt.slice(0, 10))}</CardTitle>
-      <span className="ais-type-page-title tabular-nums" data-part="spent">
+      <span className="cos-type-page-title tabular-nums" data-part="spent">
         {usd(addon.spentThisMonthUsd)}
       </span>
       <span className="text-meta text-muted-foreground tabular-nums" data-part="spend-line">

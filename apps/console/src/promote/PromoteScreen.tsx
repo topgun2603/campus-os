@@ -58,7 +58,7 @@ function StepCard({ n, title, lead, children, part }: { n: number; title: string
         <header className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--ais-tint-blue-solid)] text-body font-extrabold text-white"
+            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--cos-tint-blue-solid)] text-body font-extrabold text-white"
           >
             {n}
           </span>
@@ -297,8 +297,8 @@ export function PromoteScreen({ source }: { source: PromoteSource }) {
     <div className="flex min-w-0 flex-col gap-4" data-screen="promote">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <span className="flex flex-col gap-1">
-          <h1 className="ais-type-page-title m-0">{p.title}</h1>
-          <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{p.lead}</p>
+          <h1 className="cos-type-page-title m-0">{p.title}</h1>
+          <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{p.lead}</p>
         </span>
         {board ? (
           <Select
@@ -373,8 +373,8 @@ export function PromoteScreen({ source }: { source: PromoteSource }) {
 
             {result ? (
               <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-                <Card className="flex flex-wrap items-center gap-3 border-[var(--ais-tint-green-solid)]" data-part="done" role="status">
-                  <span className="flex size-10 items-center justify-center rounded-[10px] bg-[var(--ais-tint-green-solid)] text-white">
+                <Card className="flex flex-wrap items-center gap-3 border-[var(--cos-tint-green-solid)]" data-part="done" role="status">
+                  <span className="flex size-10 items-center justify-center rounded-[10px] bg-[var(--cos-tint-green-solid)] text-white">
                     <CheckCircle2 className="size-5" aria-hidden="true" />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
@@ -389,8 +389,8 @@ export function PromoteScreen({ source }: { source: PromoteSource }) {
             ) : null}
 
             {board.nextClasses.length === 0 ? (
-              <Card className="flex flex-wrap items-center gap-3 border-[var(--ais-tint-amber-solid)]" data-part="no-next-year">
-                <span className="flex size-10 items-center justify-center rounded-[10px] bg-[var(--ais-tint-amber-solid)] text-white">
+              <Card className="flex flex-wrap items-center gap-3 border-[var(--cos-tint-amber-solid)]" data-part="no-next-year">
+                <span className="flex size-10 items-center justify-center rounded-[10px] bg-[var(--cos-tint-amber-solid)] text-white">
                   <CircleAlert className="size-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1 font-semibold text-foreground">{p.noNextYear(board.nextYear)}</span>
@@ -408,8 +408,8 @@ export function PromoteScreen({ source }: { source: PromoteSource }) {
                     data-class={c.id}
                     onClick={() => pick(c)}
                     className={cn(
-                      'flex min-w-0 flex-col gap-1 rounded-[14px] border bg-card p-3 text-left transition-colors hover:border-[var(--ais-tint-blue-solid)]',
-                      c.id === classId ? 'border-2 border-[var(--ais-tint-blue-solid)] bg-[var(--ais-tint-blue-bg)]' : 'border-border',
+                      'flex min-w-0 flex-col gap-1 rounded-[14px] border bg-card p-3 text-left transition-colors hover:border-[var(--cos-tint-blue-solid)]',
+                      c.id === classId ? 'border-2 border-[var(--cos-tint-blue-solid)] bg-[var(--cos-tint-blue-bg)]' : 'border-border',
                     )}
                   >
                     <span className="truncate font-bold text-foreground">{c.name}</span>
@@ -437,7 +437,7 @@ export function PromoteScreen({ source }: { source: PromoteSource }) {
                   <ul className="m-0 flex list-none flex-col gap-2 p-0">
                     {klass.sections.map((s) => (
                       <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-[14px] bg-muted/60 px-3 py-2" data-from={s.id}>
-                        <span className="flex size-9 items-center justify-center rounded-[10px] bg-[var(--ais-tint-teal-solid)] font-bold text-white" aria-hidden="true">
+                        <span className="flex size-9 items-center justify-center rounded-[10px] bg-[var(--cos-tint-teal-solid)] font-bold text-white" aria-hidden="true">
                           {s.name.slice(0, 2)}
                         </span>
                         <span className="flex min-w-40 flex-1 flex-col">
@@ -678,8 +678,8 @@ function PreviewCard({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {(
           [
-            ['moving', p.summary.moving, preview.moving, 'text-[var(--ais-tint-green-ink)]', ''],
-            ['held', p.summary.held, preview.held, 'text-[var(--ais-tint-amber-ink)]', ''],
+            ['moving', p.summary.moving, preview.moving, 'text-[var(--cos-tint-green-ink)]', ''],
+            ['held', p.summary.held, preview.held, 'text-[var(--cos-tint-amber-ink)]', ''],
             ['staying', p.summary.staying, preview.staying, 'text-foreground', p.summary.stayingNote],
             ['suspended', p.summary.suspended, preview.suspended, 'text-foreground', p.summary.suspendedNote],
           ] as const
@@ -721,7 +721,7 @@ function PreviewCard({
                 {share !== null ? (
                   <span className="h-2 overflow-hidden rounded-full bg-muted">
                     <span
-                      className={cn('block h-full rounded-full', s.over ? 'bg-destructive' : 'bg-[var(--ais-tint-green-solid)]')}
+                      className={cn('block h-full rounded-full', s.over ? 'bg-destructive' : 'bg-[var(--cos-tint-green-solid)]')}
                       style={{ width: `${share}%` }}
                     />
                   </span>

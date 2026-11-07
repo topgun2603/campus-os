@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/learn/learn_widgets.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn_app/learn_kit.dart';
 import 'package:campus_os_mobile_core/learn_app/open_models.dart';
@@ -31,7 +31,7 @@ class ConsentBlock extends ConsumerWidget {
     final t = context.tokens;
     final text = ref.watch(consentTextProvider(purpose));
     return switch (text) {
-      AsyncData(:final value) => AisCard(
+      AsyncData(:final value) => CosCard(
         key: const Key('consent-text'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -39,12 +39,12 @@ class ConsentBlock extends ConsumerWidget {
             Row(
               children: [
                 const LearnIconDisc(icon: Icons.shield_rounded, size: 40),
-                const SizedBox(width: AisSpace.base),
+                const SizedBox(width: CosSpace.base),
                 Expanded(
                   child: Text(
                     l.learnConsentTitle,
                     style: context
-                        .scripted(AisMobileType.subtitle)
+                        .scripted(CosMobileType.subtitle)
                         .copyWith(
                           color: t.colorTextPrimary,
                           fontWeight: FontWeight.w800,
@@ -53,18 +53,18 @@ class ConsentBlock extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             // In full, as the API asks: nothing folded away.
             Text(
               value.body,
-              style: AisMobileType.body.copyWith(color: t.colorTextSecondary),
+              style: CosMobileType.body.copyWith(color: t.colorTextSecondary),
             ),
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Text(
               l.learnConsentVersion(value.version),
-              style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
+              style: CosMobileType.caption.copyWith(color: t.colorTextMuted),
             ),
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             CheckboxListTile(
               key: const Key('consent-agree'),
               value: agreed,
@@ -74,7 +74,7 @@ class ConsentBlock extends ConsumerWidget {
               activeColor: t.colorAccentIndigo,
               title: Text(
                 l.learnConsentAgree,
-                style: AisMobileType.body.copyWith(
+                style: CosMobileType.body.copyWith(
                   color: t.colorTextPrimary,
                   fontWeight: FontWeight.w600,
                 ),
@@ -92,12 +92,12 @@ class ConsentBlock extends ConsumerWidget {
       ),
       _ => const Shimmer(
         key: Key('consent-loading'),
-        child: AisStack(
+        child: CosStack(
           children: [
-            SkeletonText(style: AisMobileType.subtitle, widthFactor: 0.5),
-            SkeletonText(style: AisMobileType.body),
-            SkeletonText(style: AisMobileType.body),
-            SkeletonText(style: AisMobileType.body, widthFactor: 0.7),
+            SkeletonText(style: CosMobileType.subtitle, widthFactor: 0.5),
+            SkeletonText(style: CosMobileType.body),
+            SkeletonText(style: CosMobileType.body),
+            SkeletonText(style: CosMobileType.body, widthFactor: 0.7),
           ],
         ),
       ),

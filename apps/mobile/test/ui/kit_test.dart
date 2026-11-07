@@ -2,7 +2,7 @@ import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile/src/gallery/gallery_samples.dart';
 import 'package:campus_os_mobile/src/gallery/gallery_sections.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/theme.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:flutter/material.dart';
@@ -30,7 +30,7 @@ Future<void> pumpKitWidget(
   }
   await tester.pumpWidget(
     MaterialApp(
-      theme: aisTheme(brightness, accent: Flavor.parent.accent),
+      theme: cosTheme(brightness, accent: Flavor.parent.accent),
       locale: Locale(language),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -113,8 +113,8 @@ void main() {
               days: const [DayMark.present, DayMark.absent],
               labels: const ['Mon', 'Tue'],
             ),
-            AisButton(label: 'Pay ₹4,200', onPressed: () {}),
-            const AisButton(label: 'Opens on 1 Dec', onPressed: null),
+            CosButton(label: 'Pay ₹4,200', onPressed: () {}),
+            const CosButton(label: 'Opens on 1 Dec', onPressed: null),
           ],
         ),
       );
@@ -149,15 +149,15 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpKitWidget(
         tester,
-        AisNavBar(
+        CosNavBar(
           destinations: const [
-            AisDestination(
+            CosDestination(
               id: 'home',
               label: 'Home',
               icon: Icons.home_outlined,
               selectedIcon: Icons.home_rounded,
             ),
-            AisDestination(
+            CosDestination(
               id: 'fees',
               label: 'Fees',
               icon: Icons.wallet_outlined,
@@ -236,7 +236,7 @@ void main() {
       );
       expect(now().opacity, 0);
       // Still waiting its turn after the three before it.
-      await tester.pump(AisMobileMotion.stagger * 2);
+      await tester.pump(CosMobileMotion.stagger * 2);
       expect(now().opacity, 0);
       await tester.pumpAndSettle();
       expect(now().opacity, 1);
@@ -274,10 +274,10 @@ void main() {
     });
 
     test('a name is the same colour every time', () {
-      expect(AisHueColors.of('Kavya Iyer'), AisHueColors.of('Kavya Iyer'));
+      expect(CosHueColors.of('Kavya Iyer'), CosHueColors.of('Kavya Iyer'));
       final hues = {
         for (final n in ['Aarav', 'Diya', 'Kabir', 'Meera', 'Rohan', 'Ira'])
-          AisHueColors.of(n),
+          CosHueColors.of(n),
       };
       expect(hues.length, greaterThan(1));
     });
@@ -288,7 +288,7 @@ void main() {
       var presses = 0;
       await pumpKitWidget(
         tester,
-        AisButton(
+        CosButton(
           label: 'Submit attendance',
           doneLabel: 'Attendance submitted',
           done: true,
@@ -297,7 +297,7 @@ void main() {
       );
       expect(find.text('Attendance submitted'), findsOneWidget);
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-      await tester.tap(find.byType(AisButton));
+      await tester.tap(find.byType(CosButton));
       expect(presses, 0);
     });
 
@@ -308,23 +308,23 @@ void main() {
       await pumpKitWidget(
         tester,
         Center(
-          child: AisButton(label: 'Send code', onPressed: () => presses++),
+          child: CosButton(label: 'Send code', onPressed: () => presses++),
         ),
       );
-      final idle = tester.getSize(find.byType(AisButton));
+      final idle = tester.getSize(find.byType(CosButton));
       await pumpKitWidget(
         tester,
         Center(
-          child: AisButton(
+          child: CosButton(
             label: 'Send code',
             busy: true,
             onPressed: () => presses++,
           ),
         ),
       );
-      expect(tester.getSize(find.byType(AisButton)), idle);
+      expect(tester.getSize(find.byType(CosButton)), idle);
       expect(find.byKey(const Key('busy')), findsOneWidget);
-      await tester.tap(find.byType(AisButton));
+      await tester.tap(find.byType(CosButton));
       expect(presses, 0);
     });
 
@@ -336,14 +336,14 @@ void main() {
       await pumpKitWidget(
         tester,
         Center(
-          child: AisButton(
+          child: CosButton(
             label: 'Mark all present',
-            size: AisButtonSize.small,
+            size: CosButtonSize.small,
             onPressed: () => presses++,
           ),
         ),
       );
-      final node = tester.getSemantics(find.byType(AisButton));
+      final node = tester.getSemantics(find.byType(CosButton));
       expect(node.rect.height, greaterThanOrEqualTo(48));
       expect(tester.getSize(find.byType(Pressable)).height, 40);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -430,15 +430,15 @@ void main() {
         tester,
         SizedBox(
           height: 700,
-          child: AisTabScaffold(
+          child: CosTabScaffold(
             destinations: const [
-              AisDestination(
+              CosDestination(
                 id: 'home',
                 label: 'Home',
                 icon: Icons.home_outlined,
                 selectedIcon: Icons.home_rounded,
               ),
-              AisDestination(
+              CosDestination(
                 id: 'fees',
                 label: 'Fees',
                 icon: Icons.wallet_outlined,
@@ -446,8 +446,8 @@ void main() {
               ),
             ],
             builder: (context, d) => d.id == 'home'
-                ? const AisHomeHeader(brand: 'Campus OS', title: 'Kavya')
-                : const AisPageHeader(title: 'Fees'),
+                ? const CosHomeHeader(brand: 'Campus OS', title: 'Kavya')
+                : const CosPageHeader(title: 'Fees'),
           ),
         ),
       );
@@ -463,10 +463,10 @@ void main() {
 
     test('every accent the apps use repaints the five things it should', () {
       for (final flavor in Flavor.values) {
-        final t = AisTokens.light.withAccent(flavor.accent.light);
+        final t = CosTokens.light.withAccent(flavor.accent.light);
         expect(t.colorAccentIndigo, flavor.accent.light.base);
         expect(t.colorSurfaceInk, flavor.accent.light.ink);
-        expect(t.colorSemanticDanger, AisTokens.light.colorSemanticDanger);
+        expect(t.colorSemanticDanger, CosTokens.light.colorSemanticDanger);
       }
     });
   });

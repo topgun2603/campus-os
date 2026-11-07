@@ -3,7 +3,7 @@ import 'package:campus_os_mobile_core/auth/auth_controller.dart';
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile/src/home/homes.dart';
 import 'package:campus_os_mobile_core/store.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,12 +18,12 @@ Future<void> boot(WidgetTester tester, Flavor flavor) => pumpApp(
   family: FakeFamilyGateway([kavya]),
 );
 
-AisTokens tokensOf(WidgetTester tester) =>
-    AisTokens.of(tester.element(find.byType(Scaffold).first));
+CosTokens tokensOf(WidgetTester tester) =>
+    CosTokens.of(tester.element(find.byType(Scaffold).first));
 
 /// [actual] is [base] with [accent] over it: the five accent colours moved,
 /// and the rest of the theme did not.
-void expectAccented(AisTokens actual, AisTokens base, AisAccentShades accent) {
+void expectAccented(CosTokens actual, CosTokens base, CosAccentShades accent) {
   expect(actual.colorAccentIndigo, accent.base);
   expect(actual.colorAccentIndigoDeep, accent.deep);
   expect(actual.pillSelectedBg, accent.selectedBg);
@@ -62,12 +62,12 @@ void main() {
         // The design system's light theme, with this flavour's accent laid
         // over it and nothing else changed.
         final accent = flavor.accent.light;
-        expectAccented(tokensOf(tester), AisTokens.light, accent);
+        expectAccented(tokensOf(tester), CosTokens.light, accent);
 
         final theme = Theme.of(tester.element(find.byType(Scaffold)));
         expect(
           theme.scaffoldBackgroundColor,
-          AisTokens.light.colorSurfacePaper,
+          CosTokens.light.colorSurfacePaper,
         );
         expect(theme.colorScheme.primary, accent.base);
         expect(theme.colorScheme.secondary, accent.ink);
@@ -83,9 +83,9 @@ void main() {
         await boot(tester, flavor);
 
         final accent = flavor.accent.dark;
-        expectAccented(tokensOf(tester), AisTokens.dark, accent);
+        expectAccented(tokensOf(tester), CosTokens.dark, accent);
         final theme = Theme.of(tester.element(find.byType(Scaffold)));
-        expect(theme.scaffoldBackgroundColor, AisTokens.dark.colorSurfacePaper);
+        expect(theme.scaffoldBackgroundColor, CosTokens.dark.colorSurfacePaper);
         expect(theme.colorScheme.primary, accent.base);
         expect(theme.colorScheme.brightness, Brightness.dark);
       });

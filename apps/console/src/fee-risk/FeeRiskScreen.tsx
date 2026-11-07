@@ -187,7 +187,7 @@ export function FeeRiskScreen({ source }: { source: FeeRiskSource }) {
   const write = allowed && !offline;
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="fee-risk">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="fee-risk">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.feeRisk.title}</h1>
@@ -226,7 +226,7 @@ export function FeeRiskScreen({ source }: { source: FeeRiskSource }) {
         skeleton={<FeeRiskSkeleton />}
       >
         {list ? (
-          <div className="flex flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-col gap-[var(--cos-space-base)]">
             {offline ? (
               <p className="m-0 text-body text-muted-foreground" data-part="offline-write">
                 {t.feeRisk.offlineWrite}
@@ -235,7 +235,7 @@ export function FeeRiskScreen({ source }: { source: FeeRiskSource }) {
             <p className="m-0 text-body text-muted-foreground" data-part="count">
               {t.feeRisk.count(list.items.length)}
             </p>
-            <ul className="m-0 flex list-none flex-col gap-[var(--ais-space-base)] p-0" data-part="nudges">
+            <ul className="m-0 flex list-none flex-col gap-[var(--cos-space-base)] p-0" data-part="nudges">
               <AnimatePresence initial={false}>
                 {list.items.map((item, index) => (
                   <motion.li
@@ -480,7 +480,7 @@ function NudgeCard({
 function FeeRiskSkeleton() {
   const t = useStrings();
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" role="status" aria-label={t.feeRisk.loading}>
+    <div className="flex flex-col gap-[var(--cos-space-base)]" role="status" aria-label={t.feeRisk.loading}>
       {[0, 1, 2].map((i) => (
         <Card key={i} pad="default" className="flex flex-col gap-3">
           <Skeleton width="40%" height={20} />

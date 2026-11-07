@@ -95,7 +95,7 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
       // card on it, not a multi-line text field's.
       scrollable: find
           .ancestor(
-            of: find.byType(AisCard).last,
+            of: find.byType(CosCard).last,
             matching: find.byWidgetPredicate(
               (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
             ),

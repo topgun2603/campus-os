@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../ui/kit.dart';
 import 'local_first.dart';
 
@@ -43,31 +43,31 @@ class MirrorBanner extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return Container(
       key: const ValueKey('stale-hint'),
-      margin: const EdgeInsets.only(bottom: AisSpace.base),
+      margin: const EdgeInsets.only(bottom: CosSpace.base),
       padding: const EdgeInsetsDirectional.only(
-        start: AisSpace.base + 2,
+        start: CosSpace.base + 2,
         top: 6,
         bottom: 6,
         end: 4,
       ),
       decoration: BoxDecoration(
         color: t.stateOfflineBg,
-        borderRadius: BorderRadius.circular(AisRadius.inner),
+        borderRadius: BorderRadius.circular(CosRadius.inner),
       ),
       child: Row(
         children: [
           Icon(Icons.history_rounded, size: 20, color: t.stateOfflineInk),
-          const SizedBox(width: AisSpace.tight + 2),
+          const SizedBox(width: CosSpace.tight + 2),
           Expanded(
             child: Text(
               l.mirrorStale(time),
               style: context
-                  .style(AisMobileType.caption, t.stateOfflineInk)
-                  .copyWith(fontWeight: AisWeight.semibold),
+                  .style(CosMobileType.caption, t.stateOfflineInk)
+                  .copyWith(fontWeight: CosWeight.semibold),
             ),
           ),
           if (onRetry != null)
-            AisIconButton(
+            CosIconButton(
               icon: Icons.refresh_rounded,
               tooltip: l.retry,
               onPressed: onRetry,

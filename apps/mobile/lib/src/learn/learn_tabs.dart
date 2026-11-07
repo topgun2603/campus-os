@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/sync_providers.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn/courses_view.dart';
 import 'package:campus_os_mobile_core/learn/doubts/doubts_providers.dart';
@@ -186,21 +186,21 @@ class _TabFrame extends StatelessWidget {
   final VoidCallback onRefresh;
 
   @override
-  Widget build(BuildContext context) => AisTabPage(
-    header: AisPageHeader(title: title, subtitle: subtitle),
+  Widget build(BuildContext context) => CosTabPage(
+    header: CosPageHeader(title: title, subtitle: subtitle),
     body: RefreshIndicator(
       onRefresh: () async => onRefresh(),
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          AisContent(
+          CosContent(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
+              padding: const EdgeInsets.only(bottom: CosSpace.section),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   segments,
-                  const SizedBox(height: AisSpace.base),
+                  const SizedBox(height: CosSpace.base),
                   child,
                 ],
               ),

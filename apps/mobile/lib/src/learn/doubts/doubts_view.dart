@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/outbox_handlers.dart';
 import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn/learn_failure.dart';
 import 'package:campus_os_mobile_core/learn/learn_parts.dart';
@@ -43,11 +43,11 @@ class _DoubtsViewState extends ConsumerState<DoubtsView> {
     final waiting = widget.staff ? ref.watch(awaitingGroupsProvider) : null;
     final me = ref.watch(learnUserIdProvider);
 
-    return AisStack(
-      gap: AisSpace.base,
+    return CosStack(
+      gap: CosSpace.base,
       children: [
         if (!widget.staff)
-          AisButton(
+          CosButton(
             key: const Key('ask-doubt'),
             label: l.learnDoubtAsk,
             icon: Icons.help_rounded,
@@ -74,8 +74,8 @@ class _DoubtsViewState extends ConsumerState<DoubtsView> {
               DoubtFilter.answered => answered,
               DoubtFilter.waiting => const <Doubt>[],
             };
-            return AisStack(
-              gap: AisSpace.base,
+            return CosStack(
+              gap: CosSpace.base,
               children: [
                 LearnSegments(
                   segments: [
@@ -106,7 +106,7 @@ class _DoubtsViewState extends ConsumerState<DoubtsView> {
                   StatePanel(
                     state: ScreenState.empty,
                     illustration: _filter == DoubtFilter.open
-                        ? AisIllustrationKind.success
+                        ? CosIllustrationKind.success
                         : null,
                     title: _filter == DoubtFilter.open
                         ? l.learnDoubtNoneOpenTitle
@@ -147,7 +147,7 @@ class DoubtCard extends StatelessWidget {
     final q = doubt.question;
     final mine = me != null && q.authorUserId == me;
     final staffAnswer = doubt.answers.where((a) => !a.withdrawn).lastOrNull;
-    return AisCard(
+    return CosCard(
       key: Key('doubt-${q.id}'),
       onTap: () => context.push('/learning/doubts/${q.channelId}/${q.id}'),
       child: Column(
@@ -155,21 +155,21 @@ class DoubtCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              AisAvatar(name: mine ? l.chatYou : q.authorLabel, size: 32),
-              const SizedBox(width: AisSpace.tight),
+              CosAvatar(name: mine ? l.chatYou : q.authorLabel, size: 32),
+              const SizedBox(width: CosSpace.tight),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       mine ? l.learnDoubtYours : q.authorLabel,
-                      style: context.style(AisMobileType.label),
+                      style: context.style(CosMobileType.label),
                     ),
                     Text(
                       '${doubt.channel.name} · ${agoOf(l, q.receivedAt)}',
                       maxLines: 2,
                       style: context.style(
-                        AisMobileType.caption,
+                        CosMobileType.caption,
                         t.colorTextMuted,
                       ),
                     ),
@@ -180,25 +180,25 @@ class DoubtCard extends StatelessWidget {
                 label: doubt.answered
                     ? l.learnDoubtAnsweredPill
                     : l.learnDoubtOpenPill,
-                tone: doubt.answered ? AisTone.positive : AisTone.attention,
+                tone: doubt.answered ? CosTone.positive : CosTone.attention,
                 icon: doubt.answered ? Icons.check_rounded : null,
               ),
             ],
           ),
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Text(
             q.body ?? '',
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
-            style: context.style(AisMobileType.body),
+            style: context.style(CosMobileType.body),
           ),
           if (staffAnswer != null) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Container(
-              padding: const EdgeInsets.all(AisSpace.tight + 2),
+              padding: const EdgeInsets.all(CosSpace.tight + 2),
               decoration: BoxDecoration(
                 color: t.colorSurfacePaper,
-                borderRadius: BorderRadius.circular(AisRadius.inner),
+                borderRadius: BorderRadius.circular(CosRadius.inner),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,7 +215,7 @@ class DoubtCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: context.style(
-                        AisMobileType.caption,
+                        CosMobileType.caption,
                         t.colorTextSecondary,
                       ),
                     ),
@@ -225,7 +225,7 @@ class DoubtCard extends StatelessWidget {
             ),
           ],
           if (q.queued) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             const QueuedMarker(),
           ],
         ],
@@ -294,10 +294,10 @@ class _WaitingGroupsState extends ConsumerState<WaitingGroups> {
               title: l.learnGroupNoneWaitingTitle,
               message: l.learnGroupNoneWaitingBody,
             )
-          : AisStack(
+          : CosStack(
               children: [
                 for (final c in groups)
-                  AisCard(
+                  CosCard(
                     key: Key('waiting-${c.id}'),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -308,7 +308,7 @@ class _WaitingGroupsState extends ConsumerState<WaitingGroups> {
                               icon: Icons.groups_rounded,
                               seed: c.name,
                             ),
-                            const SizedBox(width: AisSpace.base),
+                            const SizedBox(width: CosSpace.base),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,14 +316,14 @@ class _WaitingGroupsState extends ConsumerState<WaitingGroups> {
                                   Text(
                                     c.name,
                                     style: context.style(
-                                      AisMobileType.subtitle,
+                                      CosMobileType.subtitle,
                                     ),
                                   ),
                                   if (c.topic != null)
                                     Text(
                                       c.topic!,
                                       style: context.style(
-                                        AisMobileType.caption,
+                                        CosMobileType.caption,
                                         t.colorTextMuted,
                                       ),
                                     ),
@@ -332,19 +332,19 @@ class _WaitingGroupsState extends ConsumerState<WaitingGroups> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: AisSpace.base),
+                        const SizedBox(height: CosSpace.base),
                         Text(
                           l.learnGroupTakeOnHint,
                           style: context.style(
-                            AisMobileType.caption,
+                            CosMobileType.caption,
                             t.colorTextSecondary,
                           ),
                         ),
-                        const SizedBox(height: AisSpace.tight),
-                        AisButton(
+                        const SizedBox(height: CosSpace.tight),
+                        CosButton(
                           label: l.learnGroupTakeOn,
                           icon: Icons.verified_user_rounded,
-                          variant: AisButtonVariant.tonal,
+                          variant: CosButtonVariant.tonal,
                           busy: _busy.contains(c.id),
                           onPressed: _busy.contains(c.id)
                               ? null
@@ -439,10 +439,10 @@ class _AskDoubtState extends ConsumerState<_AskDoubt> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Wrap(
-                spacing: AisSpace.tight,
+                spacing: CosSpace.tight,
                 children: [
                   for (final c in where)
-                    AisChoiceChip(
+                    CosChoiceChip(
                       label: c.name,
                       icon: c.kind == ChannelKind.group
                           ? Icons.groups_rounded
@@ -452,7 +452,7 @@ class _AskDoubtState extends ConsumerState<_AskDoubt> {
                     ),
                 ],
               ),
-              const SizedBox(height: AisSpace.base),
+              const SizedBox(height: CosSpace.base),
               TextField(
                 key: const Key('doubt-text'),
                 controller: _text,
@@ -465,15 +465,15 @@ class _AskDoubtState extends ConsumerState<_AskDoubt> {
                   hintText: l.learnDoubtHint,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(
-                      AisMobileRadius.control,
+                      CosMobileRadius.control,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: AisSpace.tight),
+              const SizedBox(height: CosSpace.tight),
               const ModeratedBanner(),
-              const SizedBox(height: AisSpace.base),
-              AisButton(
+              const SizedBox(height: CosSpace.base),
+              CosButton(
                 key: const Key('doubt-send'),
                 label: l.learnDoubtSend,
                 icon: Icons.send_rounded,

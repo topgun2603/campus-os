@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'bus_live.dart';
 
@@ -54,7 +54,7 @@ class BusOffToday extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return StatusPill(
       key: const Key('bus-off-today'),
-      tone: AisTone.attention,
+      tone: CosTone.attention,
       icon: Icons.event_busy_rounded,
       label: switch (session) {
         'morning' => l.busOffMorning(name),
@@ -136,33 +136,33 @@ class _BusRequestsCardState extends ConsumerState<BusRequestsCard> {
     final waiting =
         value?.stopChanges.any((c) => c.status == 'pending') ?? false;
 
-    return AisCard(
+    return CosCard(
       key: const Key('bus-requests'),
-      child: AisStack(
-        gap: AisSpace.base,
+      child: CosStack(
+        gap: CosSpace.base,
         children: [
-          Text(l.busRequestsTitle, style: context.style(AisMobileType.title)),
+          Text(l.busRequestsTitle, style: context.style(CosMobileType.title)),
           Text(
             l.busRequestsLead,
-            style: context.style(AisMobileType.caption, t.colorTextMuted),
+            style: context.style(CosMobileType.caption, t.colorTextMuted),
           ),
           Row(
             children: [
               Expanded(
-                child: AisButton(
+                child: CosButton(
                   key: const Key('bus-not-riding'),
                   label: l.busNotRidingAction,
                   expand: true,
                   onPressed: value == null || _busy ? null : _notRiding,
                 ),
               ),
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               Expanded(
-                child: AisButton(
+                child: CosButton(
                   key: const Key('bus-change-stop'),
                   label: l.busChangeStopAction,
                   expand: true,
-                  variant: AisButtonVariant.secondary,
+                  variant: CosButtonVariant.secondary,
                   // One question at a time: the row below says it is waiting.
                   onPressed: value == null || waiting || _busy
                       ? null
@@ -175,13 +175,13 @@ class _BusRequestsCardState extends ConsumerState<BusRequestsCard> {
             Text(
               l.busRequestFailed,
               key: const Key('bus-requests-failed'),
-              style: context.style(AisMobileType.caption, t.colorSemanticDanger),
+              style: context.style(CosMobileType.caption, t.colorSemanticDanger),
             ),
           if (_failure != null)
             Text(
               _failure!,
               key: const Key('bus-request-failed'),
-              style: context.style(AisMobileType.caption, t.colorSemanticDanger),
+              style: context.style(CosMobileType.caption, t.colorSemanticDanger),
             ),
           for (final off in value?.notRiding ?? const <NotRidingDay>[])
             _Row(
@@ -215,9 +215,9 @@ class _BusRequestsCardState extends ConsumerState<BusRequestsCard> {
               pill: StatusPill(
                 key: Key('bus-change-status-${change.status}'),
                 tone: switch (change.status) {
-                  'approved' => AisTone.positive,
-                  'rejected' => AisTone.attention,
-                  _ => AisTone.info,
+                  'approved' => CosTone.positive,
+                  'rejected' => CosTone.attention,
+                  _ => CosTone.info,
                 },
                 label: switch (change.status) {
                   'pending' => l.busStopWaiting,
@@ -274,27 +274,27 @@ class _Row extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(title, style: context.style(AisMobileType.subtitle)),
+              child: Text(title, style: context.style(CosMobileType.subtitle)),
             ),
             ?pill,
           ],
         ),
         Text(
           subtitle,
-          style: context.style(AisMobileType.caption, t.colorTextMuted),
+          style: context.style(CosMobileType.caption, t.colorTextMuted),
         ),
         if (note != null && note!.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: AisSpace.tight),
-            child: Text(note!, style: context.style(AisMobileType.body)),
+            padding: const EdgeInsets.only(top: CosSpace.tight),
+            child: Text(note!, style: context.style(CosMobileType.body)),
           ),
         if (action != null)
           Padding(
-            padding: const EdgeInsets.only(top: AisSpace.tight),
-            child: AisButton(
+            padding: const EdgeInsets.only(top: CosSpace.tight),
+            child: CosButton(
               key: actionKey,
               label: action!,
-              variant: AisButtonVariant.secondary,
+              variant: CosButtonVariant.secondary,
               onPressed: onAction,
             ),
           ),
@@ -321,11 +321,11 @@ class _Sheet extends StatelessWidget {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
         key: sheetKey,
-        padding: const EdgeInsets.all(AisMobileLayout.gutter),
-        child: AisStack(
-          gap: AisSpace.base,
+        padding: const EdgeInsets.all(CosMobileLayout.gutter),
+        child: CosStack(
+          gap: CosSpace.base,
           children: [
-            Text(title, style: context.style(AisMobileType.title)),
+            Text(title, style: context.style(CosMobileType.title)),
             ...children,
           ],
         ),
@@ -414,9 +414,9 @@ class _NotRidingSheetState extends ConsumerState<_NotRidingSheet> {
       sheetKey: const Key('bus-not-riding-sheet'),
       title: l.busNotRidingSheetTitle(widget.name),
       children: [
-        Text(l.busWhichDays, style: context.style(AisMobileType.label)),
+        Text(l.busWhichDays, style: context.style(CosMobileType.label)),
         Wrap(
-          spacing: AisSpace.tight,
+          spacing: CosSpace.tight,
           children: [
             ChoiceChip(
               key: const Key('bus-day-today'),
@@ -442,9 +442,9 @@ class _NotRidingSheetState extends ConsumerState<_NotRidingSheet> {
             ),
           ],
         ),
-        Text(l.busWhichTrips, style: context.style(AisMobileType.label)),
+        Text(l.busWhichTrips, style: context.style(CosMobileType.label)),
         Wrap(
-          spacing: AisSpace.tight,
+          spacing: CosSpace.tight,
           children: [
             for (final session in const ['morning', 'evening', 'both'])
               ChoiceChip(
@@ -469,9 +469,9 @@ class _NotRidingSheetState extends ConsumerState<_NotRidingSheet> {
           Text(
             _failure!,
             key: const Key('bus-sheet-failed'),
-            style: context.style(AisMobileType.caption, t.colorSemanticDanger),
+            style: context.style(CosMobileType.caption, t.colorSemanticDanger),
           ),
-        AisButton(
+        CosButton(
           key: const Key('bus-off-send'),
           label: l.busTellBus,
           expand: true,
@@ -603,7 +603,7 @@ class _StopSheetState extends ConsumerState<_StopSheet> {
               : (id) => setState(() => _stopId = id),
         ),
         Wrap(
-          spacing: AisSpace.tight,
+          spacing: CosSpace.tight,
           children: [
             ChoiceChip(
               key: const Key('bus-stop-from-date'),
@@ -621,7 +621,7 @@ class _StopSheetState extends ConsumerState<_StopSheet> {
         ),
         if (_weekly)
           Wrap(
-            spacing: AisSpace.tight,
+            spacing: CosSpace.tight,
             children: [
               for (var day = 1; day <= 7; day++)
                 FilterChip(
@@ -634,10 +634,10 @@ class _StopSheetState extends ConsumerState<_StopSheet> {
                 ),
             ],
           ),
-        AisButton(
+        CosButton(
           key: const Key('bus-stop-first-day'),
           label: l.busStopFirstDay(_day(context, _iso(_first))),
-          variant: AisButtonVariant.secondary,
+          variant: CosButtonVariant.secondary,
           icon: Icons.event_rounded,
           onPressed: _pickFirst,
         ),
@@ -651,9 +651,9 @@ class _StopSheetState extends ConsumerState<_StopSheet> {
           Text(
             _failure!,
             key: const Key('bus-sheet-failed'),
-            style: context.style(AisMobileType.caption, t.colorSemanticDanger),
+            style: context.style(CosMobileType.caption, t.colorSemanticDanger),
           ),
-        AisButton(
+        CosButton(
           key: const Key('bus-stop-send'),
           label: l.busStopSend,
           expand: true,

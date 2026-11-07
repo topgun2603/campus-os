@@ -603,7 +603,7 @@ export function AttendanceScreen({
     // `register` is the hook register.css reaches into the table with: the rows
     // are DataTable's, so there is nowhere else to hang the stripe down a
     // marked row or the stacking on a phone.
-    <div className="register flex flex-col gap-[var(--ais-space-base)]">
+    <div className="register flex flex-col gap-[var(--cos-space-base)]">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">
@@ -798,7 +798,7 @@ export function AttendanceScreen({
               <p className="m-0 text-body font-medium text-muted-foreground">{t.register.noneMatch}</p>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-[var(--ais-space-base)]">
+            <div className="flex flex-wrap items-center gap-[var(--cos-space-base)]">
               <Button
                 done={done}
                 doneLabel={t.register.sent}
@@ -818,10 +818,10 @@ export function AttendanceScreen({
                 {t.register.sendingAll(roster.students.length)}
               </span>
               {waiting > 0 ? (
-                // --ais-state-offline-ink, not --ais-color-state-offline-ink:
+                // --cos-state-offline-ink, not --cos-color-state-offline-ink:
                 // the state tokens are not under the colour namespace.
                 <span
-                  className="text-meta font-medium text-[var(--ais-state-offline-ink)]"
+                  className="text-meta font-medium text-[var(--cos-state-offline-ink)]"
                   role="status"
                 >
                   {t.register.waiting(waiting)}
@@ -889,7 +889,7 @@ export function Toggle({
           key={option}
           type="button"
           className={cn(
-            'cursor-pointer rounded-pill border-0 px-[var(--ais-space-base)]',
+            'cursor-pointer rounded-pill border-0 px-[var(--cos-space-base)]',
             'min-h-7.5 text-meta font-semibold transition-colors',
             'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
             state === option
@@ -927,8 +927,8 @@ export function Toggle({
  */
 const ON: Record<State, string> = {
   present: 'bg-card text-foreground shadow-card',
-  absent: 'bg-[var(--ais-pill-high-risk-bg)] text-[var(--ais-pill-high-risk-ink)]',
-  late: 'bg-[var(--ais-pill-pending-bg)] text-[var(--ais-pill-pending-ink)]',
+  absent: 'bg-[var(--cos-pill-high-risk-bg)] text-[var(--cos-pill-high-risk-ink)]',
+  late: 'bg-[var(--cos-pill-pending-bg)] text-[var(--cos-pill-pending-ink)]',
 };
 
 /*
@@ -943,7 +943,7 @@ export function DayRecord({ marked, of }: { marked: number; of: number }) {
   const t = useStrings();
   return (
     <p
-      className="mt-1 mb-0 text-meta font-semibold text-[var(--ais-color-text-secondary)]"
+      className="mt-1 mb-0 text-meta font-semibold text-[var(--cos-color-text-secondary)]"
       data-recorded={marked > 0 ? 'true' : 'false'}
     >
       {marked === 0 ? t.register.dayNotTaken : t.register.dayRecorded(marked, of)}

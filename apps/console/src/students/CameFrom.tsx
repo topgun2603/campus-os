@@ -49,7 +49,7 @@ export function CameFrom({ source, studentId }: { source: StudentSource; student
     <Link
       to="/admissions"
       search={{ application: admission.applicationId }}
-      className="flex max-w-xl items-center gap-2.5 rounded-card border border-border bg-card px-3 py-2.5 text-body text-[var(--ais-color-text-secondary)] no-underline shadow-card hover:bg-[var(--ais-pill-selected-bg)] hover:text-[var(--ais-pill-selected-ink)]"
+      className="flex max-w-xl items-center gap-2.5 rounded-card border border-border bg-card px-3 py-2.5 text-body text-[var(--cos-color-text-secondary)] no-underline shadow-card hover:bg-[var(--cos-pill-selected-bg)] hover:text-[var(--cos-pill-selected-ink)]"
       title={t.students.openApplication}
     >
       <ClipboardList className="size-4 shrink-0" aria-hidden="true" />

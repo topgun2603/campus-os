@@ -6,34 +6,34 @@
  * without JavaScript gets them as plain section backgrounds.
  */
 [data-world='home'] {
-  --home-night: color-mix(in oklab, var(--ais-brand-careers-look-hero-from) 70%, var(--ais-color-surface-ink));
-  --home-ember: var(--ais-brand-careers-look-cta);
-  --home-sun: var(--ais-brand-learn-look-cta);
-  --home-orange: var(--ais-brand-transport-look-cta);
-  --home-sil: color-mix(in oklab, var(--ais-brand-careers-look-hero-from) 78%, black);
+  --home-night: color-mix(in oklab, var(--cos-brand-careers-look-hero-from) 70%, var(--cos-color-surface-ink));
+  --home-ember: var(--cos-brand-careers-look-cta);
+  --home-sun: var(--cos-brand-learn-look-cta);
+  --home-orange: var(--cos-brand-transport-look-cta);
+  --home-sil: color-mix(in oklab, var(--cos-brand-careers-look-hero-from) 78%, black);
 
   /* 05:30 before the sun */
   --sky-0: linear-gradient(
     180deg,
     var(--home-night) 0%,
-    color-mix(in oklab, var(--ais-color-surface-ink) 80%, var(--ais-brand-careers-look-hero-to)) 52%,
-    color-mix(in oklab, var(--home-ember) 62%, var(--ais-brand-careers-look-hero-to)) 84%,
+    color-mix(in oklab, var(--cos-color-surface-ink) 80%, var(--cos-brand-careers-look-hero-to)) 52%,
+    color-mix(in oklab, var(--home-ember) 62%, var(--cos-brand-careers-look-hero-to)) 84%,
     color-mix(in oklab, var(--home-ember) 88%, var(--home-sun)) 100%
   );
   /* 06:40 sunrise */
   --sky-1: linear-gradient(
     180deg,
-    var(--ais-brand-transport-look-hero-from) 0%,
-    color-mix(in oklab, var(--ais-brand-transport-look-hero-to) 70%, var(--home-ember)) 56%,
+    var(--cos-brand-transport-look-hero-from) 0%,
+    color-mix(in oklab, var(--cos-brand-transport-look-hero-to) 70%, var(--home-ember)) 56%,
     var(--home-ember) 82%,
     var(--home-sun) 100%
   );
   /* 08:55 clear morning */
   --sky-2: linear-gradient(
     180deg,
-    color-mix(in oklab, var(--ais-brand-transport-base) 58%, white) 0%,
-    color-mix(in oklab, var(--ais-brand-transport-base) 24%, white) 55%,
-    var(--ais-brand-transport-paper) 100%
+    color-mix(in oklab, var(--cos-brand-transport-base) 58%, white) 0%,
+    color-mix(in oklab, var(--cos-brand-transport-base) 24%, white) 55%,
+    var(--cos-brand-transport-paper) 100%
   );
   /* 12:40 hot noon */
   --sky-3: linear-gradient(
@@ -45,37 +45,37 @@
   /* 14:50 monsoon */
   --sky-4: linear-gradient(
     180deg,
-    color-mix(in oklab, var(--ais-color-surface-ink) 55%, var(--ais-color-text-primary)) 0%,
-    color-mix(in oklab, var(--ais-color-surface-ink) 56%, var(--ais-color-text-faint)) 60%,
-    color-mix(in oklab, var(--ais-color-text-faint) 74%, var(--ais-color-surface-ink)) 100%
+    color-mix(in oklab, var(--cos-color-surface-ink) 55%, var(--cos-color-text-primary)) 0%,
+    color-mix(in oklab, var(--cos-color-surface-ink) 56%, var(--cos-color-text-faint)) 60%,
+    color-mix(in oklab, var(--cos-color-text-faint) 74%, var(--cos-color-surface-ink)) 100%
   );
   /* 16:30 rinsed, the rain has gone */
   --sky-5: linear-gradient(
     180deg,
-    color-mix(in oklab, var(--ais-brand-learn-deep) 82%, var(--ais-color-surface-ink)) 0%,
-    var(--ais-brand-learn-look-hero-to) 62%,
-    color-mix(in oklab, var(--ais-brand-learn-look-hero-to) 34%, var(--home-sun)) 100%
+    color-mix(in oklab, var(--cos-brand-learn-deep) 82%, var(--cos-color-surface-ink)) 0%,
+    var(--cos-brand-learn-look-hero-to) 62%,
+    color-mix(in oklab, var(--cos-brand-learn-look-hero-to) 34%, var(--home-sun)) 100%
   );
   /* 19:10 dusk */
   --sky-6: linear-gradient(
     180deg,
-    var(--ais-brand-vendor-look-hero-from) 0%,
-    var(--ais-brand-vendor-look-hero-to) 56%,
-    color-mix(in oklab, var(--ais-brand-vendor-look-hero-to) 34%, var(--home-ember)) 82%,
+    var(--cos-brand-vendor-look-hero-from) 0%,
+    var(--cos-brand-vendor-look-hero-to) 56%,
+    color-mix(in oklab, var(--cos-brand-vendor-look-hero-to) 34%, var(--home-ember)) 82%,
     var(--home-orange) 100%
   );
   /* 21:00 night */
   --sky-7: linear-gradient(
     180deg,
-    var(--ais-brand-careers-look-hero-from) 0%,
-    color-mix(in oklab, var(--ais-brand-careers-look-hero-from) 62%, var(--ais-brand-careers-look-hero-to)) 72%,
-    var(--ais-brand-careers-look-hero-to) 100%
+    var(--cos-brand-careers-look-hero-from) 0%,
+    color-mix(in oklab, var(--cos-brand-careers-look-hero-from) 62%, var(--cos-brand-careers-look-hero-to)) 72%,
+    var(--cos-brand-careers-look-hero-to) 100%
   );
   /* 22:40 the school asleep */
   --sky-8: linear-gradient(
     180deg,
-    color-mix(in oklab, var(--ais-brand-careers-look-hero-from) 76%, black) 0%,
-    var(--ais-brand-careers-look-hero-from) 100%
+    color-mix(in oklab, var(--cos-brand-careers-look-hero-from) 76%, black) 0%,
+    var(--cos-brand-careers-look-hero-from) 100%
   );
   /* 05:30 again */
   --sky-9: var(--sky-0);

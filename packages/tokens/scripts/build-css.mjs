@@ -3,7 +3,7 @@
  * Emits dist/tokens.css from src/tokens.json.
  *
  * Walks the token tree and writes one custom property per string leaf, named
- * --ais-<dash-separated-path>. Keys beginning with $ are documentation and are
+ * --cos-<dash-separated-path>. Keys beginning with $ are documentation and are
  * skipped, which is what lets the source file explain itself without polluting
  * the output.
  *
@@ -22,7 +22,7 @@
  * wins on specificity grounds and the toggle appears broken in exactly one
  * configuration.
  *
- * Composite type styles additionally get a .ais-type-* utility class, because a
+ * Composite type styles additionally get a .cos-type-* utility class, because a
  * type style is four values that must travel together and a component that
  * picks three of them is a bug.
  *
@@ -42,13 +42,13 @@ const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
 /**
  * Not a token group, and skipped when flattening the light theme - otherwise
- * it would emit --ais-dark-color-surface-ink, which is a name nothing uses.
+ * it would emit --cos-dark-color-surface-ink, which is a name nothing uses.
  */
 const THEME_KEY = 'dark';
 
 /**
  * Also not a token group. The accents are emitted as override blocks further
- * down; flattened here they would become --ais-accent-teal-base and friends,
+ * down; flattened here they would become --cos-accent-teal-base and friends,
  * which is forty custom properties nothing reads.
  */
 const ACCENT_KEY = 'accent';
@@ -60,7 +60,7 @@ function flatten(node, path = []) {
     if (key.startsWith('$')) continue;
     if (path.length === 0 && (key === THEME_KEY || key === ACCENT_KEY)) continue;
     const next = [...path, kebab(key)];
-    if (typeof value === 'string') out.push([`--ais-${next.join('-')}`, value]);
+    if (typeof value === 'string') out.push([`--cos-${next.join('-')}`, value]);
     else if (value && typeof value === 'object') out.push(...flatten(value, next));
   }
   return out;
@@ -90,7 +90,7 @@ if (orphans.length) {
 // in devtools rather than a single undifferentiated wall.
 const groups = new Map();
 for (const [name, value] of vars) {
-  // '--ais-color-surface-ink' splits to ['', '', 'vd', 'color', ...] - the
+  // '--cos-color-surface-ink' splits to ['', '', 'vd', 'color', ...] - the
   // group is index 3, after the two empty leading segments and the prefix.
   const group = name.split('-')[3] ?? 'misc';
   if (!groups.has(group)) groups.set(group, []);
@@ -169,7 +169,7 @@ if (tokens.accent) {
 
   // Which token each field overrides: the table build-dart.mjs reads too, so
   // an accent repaints the same five things in the console and on a phone.
-  const prop = (path) => `--ais-${path.split('.').map(kebab).join('-')}`;
+  const prop = (path) => `--cos-${path.split('.').map(kebab).join('-')}`;
   const LIGHT = Object.fromEntries(
     Object.entries(ACCENT_FIELDS).map(([field, path]) => [field, prop(path)]),
   );
@@ -252,13 +252,13 @@ const faceOf = (name) =>
         : 'sans';
 for (const name of Object.keys(tokens.type)) {
   if (name.startsWith('$')) continue;
-  const p = `--ais-type-${kebab(name)}`;
-  lines.push(`.ais-type-${kebab(name)} {`);
+  const p = `--cos-type-${kebab(name)}`;
+  lines.push(`.cos-type-${kebab(name)} {`);
   lines.push(`  font-size: var(${p}-size);`);
   lines.push(`  font-weight: var(${p}-weight);`);
   lines.push(`  line-height: var(${p}-leading);`);
   lines.push(`  letter-spacing: var(${p}-tracking);`);
-  lines.push(`  font-family: var(--ais-font-${faceOf(name)});`);
+  lines.push(`  font-family: var(--cos-font-${faceOf(name)});`);
   if (name === 'sectionLabel') {
     // The design system's own sample is "TRANSPORT · LIVE" and the prototype
     // applies it. Without this, 0.08em of tracking on 10px sentence-case mono

@@ -6,7 +6,7 @@ import 'package:campus_os_mobile_core/learn_app/learn_kit.dart';
 import 'package:campus_os_mobile_core/learn_app/learn_motion.dart';
 import 'package:campus_os_learn/src/learn_app/welcome_screen.dart';
 import 'package:campus_os_mobile_core/store.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'dart:ui' show SemanticsFlag;
@@ -23,7 +23,7 @@ void main() {
   /// [child] in the learning app's theme, with the phone asking for less
   /// motion when [reduce].
   Widget harness(Widget child, {bool reduce = false}) => MaterialApp(
-    theme: aisTheme(Brightness.light, brand: AisBrands.learn),
+    theme: cosTheme(Brightness.light, brand: CosBrands.learn),
     home: Builder(
       builder: (context) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
@@ -117,7 +117,7 @@ void main() {
       await tester.pumpWidget(
         harness(const SizedBox(width: 200, child: LearnProgress(value: 0.5))),
       );
-      await tester.pump(AisMobileMotion.fill ~/ 4);
+      await tester.pump(CosMobileMotion.fill ~/ 4);
       expect(progressShown(tester), inExclusiveRange(0, 0.5));
       await tester.pumpAndSettle();
       expect(progressShown(tester), 0.5);
@@ -165,7 +165,7 @@ void main() {
       // The owner, 2026-11-01 (S4-MOB-22): the learning app's rising page
       // looked like the lesson crawling up the screen. It moves as the
       // platform does - Android fades forward, iOS slides with swipe-back.
-      final learn = aisTheme(Brightness.light, brand: AisBrands.learn);
+      final learn = cosTheme(Brightness.light, brand: CosBrands.learn);
       expect(
         learn.pageTransitionsTheme.builders[TargetPlatform.android],
         isA<FadeForwardsPageTransitionsBuilder>(),

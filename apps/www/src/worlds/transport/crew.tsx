@@ -230,7 +230,7 @@ export function CrewSection() {
                   ) : (
                     <>
                       <p className="flex items-center gap-2 rounded-[12px] bg-mint px-3 py-2 text-[12px] font-semibold leading-tight text-mint-ink">
-                        <motion.span aria-hidden="true" className="size-2 flex-none rounded-full bg-[var(--ais-color-semantic-live)]" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.4, repeat: Infinity }} />
+                        <motion.span aria-hidden="true" className="size-2 flex-none rounded-full bg-[var(--cos-color-semantic-live)]" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.4, repeat: Infinity }} />
                         {t.sharing}
                       </p>
                       <p className="text-[13px] font-bold">{t.stops}</p>

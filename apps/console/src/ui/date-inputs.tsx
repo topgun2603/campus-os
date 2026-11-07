@@ -146,7 +146,7 @@ function useTyped(value: string, show: (v: string) => string, parse: (t: string)
 
 const SHELL =
   'flex h-9 w-full items-center rounded-chip border border-input bg-card shadow-card focus-within:ring-2 focus-within:ring-ring';
-const TEXT = 'h-full min-w-0 flex-1 rounded-l-chip border-0 bg-transparent px-3 text-body text-foreground outline-none placeholder:text-[var(--ais-color-text-faint)] disabled:cursor-not-allowed';
+const TEXT = 'h-full min-w-0 flex-1 rounded-l-chip border-0 bg-transparent px-3 text-body text-foreground outline-none placeholder:text-[var(--cos-color-text-faint)] disabled:cursor-not-allowed';
 const BUTTON =
   'flex h-full w-9 flex-none cursor-pointer items-center justify-center rounded-r-chip border-0 border-l border-input bg-transparent text-muted-foreground hover:bg-muted disabled:cursor-not-allowed';
 

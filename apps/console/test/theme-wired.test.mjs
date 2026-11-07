@@ -105,7 +105,7 @@ test('every colour utility src/ui writes is one theme.css declares', () => {
   const missing = new Map();
   for (const file of walk(join(SRC, 'ui'))) {
     /*
-     * Arbitrary values are stripped first. `text-[var(--ais-color-text-faint)]`
+     * Arbitrary values are stripped first. `text-[var(--cos-color-text-faint)]`
      * names its own value and needs no theme entry - and scanning the raw text
      * would find "text-faint" inside the custom property and report a utility
      * nobody wrote. tokens-exist.test.mjs is what guards those names.

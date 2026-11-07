@@ -3,7 +3,7 @@
     <!-- values-v31/styles.xml, on the dark system theme. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
-        <item name="android:windowSplashScreenBackground">@color/ais_brand_ink</item>
+        <item name="android:windowSplashScreenBackground">@color/cos_brand_ink</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">

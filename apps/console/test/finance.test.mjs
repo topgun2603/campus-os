@@ -121,7 +121,7 @@ test("the figure in the hole takes its size from the type scale, not from a numb
   // in a stylesheet is the bug the token layer exists to prevent.
   const figure = /<text class="([^"]*)"/.exec(donut())?.[1] ?? "";
   assert.ok(
-    figure.split(" ").includes("ais-type-metric"),
+    figure.split(" ").includes("cos-type-metric"),
     `the figure is "${figure}"`,
   );
   // And no size of its own beside it, which would fight the step.

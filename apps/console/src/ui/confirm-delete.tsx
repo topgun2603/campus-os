@@ -75,7 +75,7 @@ export function ConfirmDelete({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--ais-pill-high-risk-bg)] text-[var(--ais-pill-high-risk-ink)]">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--cos-pill-high-risk-bg)] text-[var(--cos-pill-high-risk-ink)]">
               <TriangleAlert className="size-4" />
             </span>
             {title}
@@ -91,7 +91,7 @@ export function ConfirmDelete({
           }}
         >
           <label className="flex flex-col gap-1.5">
-            <span className="text-body font-medium text-[var(--ais-color-text-secondary)]">
+            <span className="text-body font-medium text-[var(--cos-color-text-secondary)]">
               {typePrompt}
             </span>
             <Input

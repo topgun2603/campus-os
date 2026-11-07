@@ -74,7 +74,7 @@ import type { ScreenStatus } from './ui/index.js';
 export function Gallery() {
   return (
     <div className="gallery">
-      <h1 className="ais-type-page-title">Components</h1>
+      <h1 className="cos-type-page-title">Components</h1>
 
       <ReferenceLook />
 
@@ -144,7 +144,7 @@ export function Gallery() {
               ].map((row) => (
                 <TableRow
                   key={row.name}
-                  className="h-[var(--ais-layout-touch-target)]"
+                  className="h-[var(--cos-layout-touch-target)]"
                   data-clickable="true"
                 >
                   <TableCell>
@@ -278,7 +278,7 @@ function ReferenceLook() {
       </Section>
 
       <Section label="Charts · bar, donut, funnel, ring (specimen numbers)">
-        <div className="grid gap-[var(--ais-space-base)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))]">
+        <div className="grid gap-[var(--cos-space-base)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))]">
           <ChartCard title="Examination overview" action={<span>View all →</span>}>
             <BarChart
               categories={['Unit test', 'Mid term', 'Pre final', 'Final']}
@@ -339,7 +339,7 @@ function ReferenceLook() {
       </Section>
 
       <Section label="Notices and upcoming events">
-        <div className="grid gap-[var(--ais-space-base)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))]">
+        <div className="grid gap-[var(--cos-space-base)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))]">
           <ListCard title="Important notices" icon={<Megaphone />} footer={<span>View all notices →</span>}>
             <NoticeList
               items={[
@@ -380,7 +380,7 @@ function ReferenceLook() {
                   { name: 'Mid term examination 2026-27', form: 'Class 9', n: 120, pass: '90.8%' },
                   { name: 'Unit test 3', form: 'Class 8', n: 110, pass: '88.2%' },
                 ].map((row) => (
-                  <TableRow key={row.name} className="h-[var(--ais-layout-touch-target)]" data-clickable="true">
+                  <TableRow key={row.name} className="h-[var(--cos-layout-touch-target)]" data-clickable="true">
                     <TableCell className="font-semibold">{row.name}</TableCell>
                     <TableCell>{row.form}</TableCell>
                     <TableCell className="text-right tabular-nums">{row.n}</TableCell>
@@ -428,7 +428,7 @@ function ThemeGallery() {
   const accent = useAccent();
   const t = useStrings();
   return (
-    <div className="grid gap-[var(--ais-space-base)] [grid-template-columns:repeat(auto-fit,minmax(128px,1fr))]">
+    <div className="grid gap-[var(--cos-space-base)] [grid-template-columns:repeat(auto-fit,minmax(128px,1fr))]">
       {ACCENTS.map((option) => {
         const on = accent?.accent === option;
         return (
@@ -448,15 +448,15 @@ function ThemeGallery() {
               <span className="flex w-14 flex-col gap-1.5 bg-ink p-2">
                 <span className="h-2 w-6 rounded-full bg-ai" />
                 <span className="h-3 rounded-[4px] bg-primary" />
-                <span className="h-1.5 w-8 rounded-full bg-[var(--ais-tint-green-on-rail)]" />
-                <span className="h-1.5 w-7 rounded-full bg-[var(--ais-tint-amber-on-rail)]" />
-                <span className="h-1.5 w-8 rounded-full bg-[var(--ais-tint-purple-on-rail)]" />
+                <span className="h-1.5 w-8 rounded-full bg-[var(--cos-tint-green-on-rail)]" />
+                <span className="h-1.5 w-7 rounded-full bg-[var(--cos-tint-amber-on-rail)]" />
+                <span className="h-1.5 w-8 rounded-full bg-[var(--cos-tint-purple-on-rail)]" />
               </span>
               <span className="flex flex-1 flex-col gap-1.5 bg-background p-2">
                 <span className="h-2 w-2/3 rounded-full bg-border-strong" />
                 <span className="flex gap-1">
-                  <span className="h-6 flex-1 rounded-[5px] bg-[var(--ais-tint-blue-bg)]" />
-                  <span className="h-6 flex-1 rounded-[5px] bg-[var(--ais-tint-green-bg)]" />
+                  <span className="h-6 flex-1 rounded-[5px] bg-[var(--cos-tint-blue-bg)]" />
+                  <span className="h-6 flex-1 rounded-[5px] bg-[var(--cos-tint-green-bg)]" />
                 </span>
                 <span className="mt-auto h-4 w-12 rounded-full bg-primary" />
               </span>
@@ -489,7 +489,7 @@ const OLD = {
 
 function TypeComparison() {
   return (
-    <div className="grid gap-[var(--ais-space-base)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))]">
+    <div className="grid gap-[var(--cos-space-base)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))]">
       <Card className="flex flex-col gap-3 opacity-90">
         <SectionLabel>Before · Plus Jakarta Sans, 800, −0.8px</SectionLabel>
         <span style={OLD.title}>Student records</span>
@@ -501,13 +501,13 @@ function TypeComparison() {
       </Card>
       <Card className="flex flex-col gap-3">
         <SectionLabel>After · Lexend titles, Figtree text, no negative tracking</SectionLabel>
-        <span className="ais-type-page-title">Student records</span>
-        <span className="ais-type-metric">1,248</span>
-        <span className="ais-type-card-title">Attendance this week</span>
-        <span className="ais-type-body">Aarav Khanna was absent on Monday and Tuesday. His guardian has been told by SMS.</span>
-        <span className="ais-type-body">आरव खन्ना सोमवार और मंगलवार को अनुपस्थित थे।</span>
-        <span className="ais-type-body">ஆரவ் கன்னா திங்கள், செவ்வாய் வரவில்லை.</span>
-        <span className="ais-type-meta">ADM-2026-0412 · Class 9-B · updated 14:32</span>
+        <span className="cos-type-page-title">Student records</span>
+        <span className="cos-type-metric">1,248</span>
+        <span className="cos-type-card-title">Attendance this week</span>
+        <span className="cos-type-body">Aarav Khanna was absent on Monday and Tuesday. His guardian has been told by SMS.</span>
+        <span className="cos-type-body">आरव खन्ना सोमवार और मंगलवार को अनुपस्थित थे।</span>
+        <span className="cos-type-body">ஆரவ் கன்னா திங்கள், செவ்வாய் வரவில்லை.</span>
+        <span className="cos-type-meta">ADM-2026-0412 · Class 9-B · updated 14:32</span>
       </Card>
     </div>
   );
@@ -516,14 +516,14 @@ function TypeComparison() {
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <section className="gallery-section">
-      <h2 className="ais-type-section-label gallery-heading">{label}</h2>
+      <h2 className="cos-type-section-label gallery-heading">{label}</h2>
       {children}
     </section>
   );
 }
 
 function Note({ children }: { children: React.ReactNode }) {
-  return <p className="gallery-note ais-type-body">{children}</p>;
+  return <p className="gallery-note cos-type-body">{children}</p>;
 }
 
 /**
@@ -583,7 +583,7 @@ function StateSwitcher() {
             {s.key}
           </Button>
         ))}
-        <label className="gallery-toggle ais-type-meta">
+        <label className="gallery-toggle cos-type-meta">
           <input type="checkbox" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
           Offline
         </label>
@@ -605,7 +605,7 @@ function StateSwitcher() {
           <Table>
             <TableBody>
               {['Aarav Khanna', 'Meera Nair'].map((name) => (
-                <TableRow key={name} className="h-[var(--ais-layout-touch-target)]">
+                <TableRow key={name} className="h-[var(--cos-layout-touch-target)]">
                   <TableCell>
                     <CellStack title={`${name} · 9-B`} meta="Present today" />
                   </TableCell>

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn/learn_failure.dart';
 import 'package:campus_os_mobile_core/learn/learn_parts.dart';
@@ -26,15 +26,15 @@ class GroupsView extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final channels = ref.watch(learnChannelsProvider);
     final waiting = staff ? ref.watch(awaitingGroupsProvider) : null;
-    return AisStack(
-      gap: AisSpace.base,
+    return CosStack(
+      gap: CosSpace.base,
       children: [
         if (!staff)
-          AisButton(
+          CosButton(
             key: const Key('request-group'),
             label: l.learnGroupRequest,
             icon: Icons.group_add_rounded,
-            variant: AisButtonVariant.secondary,
+            variant: CosButtonVariant.secondary,
             expand: true,
             onPressed: () => _requestGroup(context, ref),
           ),
@@ -55,20 +55,20 @@ class GroupsView extends ConsumerWidget {
                   if (at == null || bt == null) return at == null ? 1 : -1;
                   return bt.compareTo(at);
                 });
-            return AisStack(
-              gap: AisSpace.base,
+            return CosStack(
+              gap: CosSpace.base,
               children: [
                 if (groups.isEmpty)
                   StatePanel(
                     state: ScreenState.empty,
-                    illustration: AisIllustrationKind.messages,
+                    illustration: CosIllustrationKind.messages,
                     title: l.learnGroupNoneTitle,
                     message: staff
                         ? l.learnGroupNoneStaff
                         : l.learnGroupNoneBody,
                   )
                 else
-                  AisListGroup(
+                  CosListGroup(
                     children: [
                       for (final c in groups)
                         ChatListRow(
@@ -89,7 +89,7 @@ class GroupsView extends ConsumerWidget {
                     ],
                   ),
                 if (staff) ...[
-                  AisSectionHeader(title: l.learnGroupWaitingSection),
+                  CosSectionHeader(title: l.learnGroupWaitingSection),
                   WaitingGroups(groups: waiting!),
                 ],
               ],
@@ -173,7 +173,7 @@ class _RequestGroupState extends ConsumerState<_RequestGroup> {
       labelText: label,
       hintText: hint,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AisMobileRadius.control),
+        borderRadius: BorderRadius.circular(CosMobileRadius.control),
       ),
     );
     return LearnSheetBody(
@@ -203,9 +203,9 @@ class _RequestGroupState extends ConsumerState<_RequestGroup> {
               textCapitalization: TextCapitalization.sentences,
               decoration: field(l.learnGroupTopic, l.learnGroupTopicHint),
             ),
-            InlineNotice(message: l.learnGroupRequestNote, tone: AisTone.info),
-            const SizedBox(height: AisSpace.base),
-            AisButton(
+            InlineNotice(message: l.learnGroupRequestNote, tone: CosTone.info),
+            const SizedBox(height: CosSpace.base),
+            CosButton(
               key: const Key('group-send'),
               label: l.learnGroupRequestSend,
               icon: Icons.send_rounded,

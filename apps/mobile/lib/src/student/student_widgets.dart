@@ -64,7 +64,7 @@ class StudentFailurePanel extends StatelessWidget {
         state: ScreenState.empty,
         title: l.studentNotPupilTitle,
         message: l.studentNotPupilBody,
-        illustration: AisIllustrationKind.family,
+        illustration: CosIllustrationKind.family,
         compact: compact,
       ),
       // The router is already taking them to sign-in.

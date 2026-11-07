@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
 import 'package:campus_os_mobile_core/sync/sync_failure.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/transport/crew.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 
@@ -56,7 +56,7 @@ class CrewScreen extends ConsumerWidget {
           if (onThisRoute && crew.sharing == Sharing.noPermission)
             const _LocationAsk(),
           const _Unsent(),
-          AisSectionHeader(title: l.crewStops),
+          CosSectionHeader(title: l.crewStops),
           for (final stop in value.stops)
             _StopCard(
               routeId: routeId,
@@ -98,8 +98,8 @@ class CrewScreen extends ConsumerWidget {
           KeyedSubtree(
             key: ValueKey('crew-loading'),
             child: Shimmer(
-              child: AisStack(
-                gap: AisSpace.loose,
+              child: CosStack(
+                gap: CosSpace.loose,
                 children: [SkeletonInsightCard(), SkeletonList(rows: 4)],
               ),
             ),
@@ -108,20 +108,20 @@ class CrewScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AisAppBar(title: title),
+      appBar: CosAppBar(title: title),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(crewManifestProvider(routeId).future),
         child: ListView(
           key: const Key('crew-screen'),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
                 padding: const EdgeInsets.only(
-                  top: AisSpace.loose,
-                  bottom: AisSpace.section,
+                  top: CosSpace.loose,
+                  bottom: CosSpace.section,
                 ),
-                child: AisStack(gap: AisSpace.loose, children: body),
+                child: CosStack(gap: CosSpace.loose, children: body),
               ),
             ),
           ],
@@ -244,35 +244,35 @@ class _TripCardState extends ConsumerState<_TripCard> {
       );
     }
 
-    return AisCard(
+    return CosCard(
       key: const Key('crew-trip'),
-      kind: AisCardKind.ink,
-      child: AisStack(
-        gap: AisSpace.base,
+      kind: CosCardKind.ink,
+      child: CosStack(
+        gap: CosSpace.base,
         children: [
           if (route?.vehicle != null)
             Text(
               route!.vehicle!,
               style: context
-                  .style(AisMobileType.overline, t.colorTextOnInk)
+                  .style(CosMobileType.overline, t.colorTextOnInk)
                   .merge(onInk),
             ),
           if (!here) ...[
             Text(
               l.crewWhichWay,
-              style: context.style(AisMobileType.title, t.colorTextOnInk),
+              style: context.style(CosMobileType.title, t.colorTextOnInk),
             ),
             Wrap(
-              spacing: AisSpace.tight,
-              runSpacing: AisSpace.tight,
+              spacing: CosSpace.tight,
+              runSpacing: CosSpace.tight,
               children: [
-                AisChoiceChip(
+                CosChoiceChip(
                   key: const Key('crew-to-school'),
                   label: l.crewToSchool,
                   selected: _direction == 'to_school',
                   onTap: () => setState(() => _direction = 'to_school'),
                 ),
-                AisChoiceChip(
+                CosChoiceChip(
                   key: const Key('crew-from-school'),
                   label: l.crewFromSchool,
                   selected: _direction == 'from_school',
@@ -280,11 +280,11 @@ class _TripCardState extends ConsumerState<_TripCard> {
                 ),
               ],
             ),
-            AisButton(
+            CosButton(
               key: const Key('crew-start'),
               label: l.crewStart,
               icon: Icons.play_arrow_rounded,
-              size: AisButtonSize.large,
+              size: CosButtonSize.large,
               expand: true,
               busy: _busy,
               onPressed: route == null ? null : _start,
@@ -304,14 +304,14 @@ class _TripCardState extends ConsumerState<_TripCard> {
                       ? t.colorAccentLime
                       : t.colorTextOnInk,
                 ),
-                const SizedBox(width: AisSpace.tight),
+                const SizedBox(width: CosSpace.tight),
                 Expanded(
                   child: Text(
                     widget.crew.sharing == Sharing.on
                         ? l.crewSharingOn
                         : l.crewSharingWaiting,
                     style: context.style(
-                      AisMobileType.label,
+                      CosMobileType.label,
                       widget.crew.sharing == Sharing.on
                           ? t.colorAccentLime
                           : t.colorTextOnInk,
@@ -324,14 +324,14 @@ class _TripCardState extends ConsumerState<_TripCard> {
               trip.direction == 'from_school'
                   ? l.crewFromSchool
                   : l.crewToSchool,
-              style: context.style(AisMobileType.headline, t.colorTextOnInk),
+              style: context.style(CosMobileType.headline, t.colorTextOnInk),
             ),
-            AisButton(
+            CosButton(
               key: const Key('crew-end'),
               label: l.crewEnd,
               icon: Icons.stop_rounded,
-              variant: AisButtonVariant.tonal,
-              size: AisButtonSize.large,
+              variant: CosButtonVariant.tonal,
+              size: CosButtonSize.large,
               expand: true,
               busy: _busy,
               onPressed: _end,
@@ -405,7 +405,7 @@ class _Unsent extends ConsumerWidget {
     if (queued == 0) return const SizedBox.shrink();
     return StatusPill(
       key: const Key('crew-unsent'),
-      tone: AisTone.attention,
+      tone: CosTone.attention,
       icon: Icons.cloud_upload_outlined,
       label: l.crewQueued(queued),
     );
@@ -433,30 +433,30 @@ class _StopCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
-    return AisCard(
+    return CosCard(
       key: Key('crew-stop-${stop.id}'),
-      child: AisStack(
-        gap: AisSpace.base,
+      child: CosStack(
+        gap: CosSpace.base,
         children: [
           Row(
             children: [
               Expanded(
                 child: Text(
                   stop.name,
-                  style: context.style(AisMobileType.title, t.colorTextPrimary),
+                  style: context.style(CosMobileType.title, t.colorTextPrimary),
                 ),
               ),
               if (stop.pickupAt != null)
                 Text(
                   stop.pickupAt!,
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
             ],
           ),
           if (stop.pupils.isEmpty)
             Text(
               l.crewNoPupils,
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(CosMobileType.caption, t.colorTextMuted),
             ),
           for (final pupil in stop.pupils)
             _PupilRow(
@@ -504,13 +504,13 @@ class _PupilRow extends ConsumerWidget {
       children: [
         Row(
           children: [
-            AisAvatar(name: pupil.name),
-            const SizedBox(width: AisSpace.base),
+            CosAvatar(name: pupil.name),
+            const SizedBox(width: CosSpace.base),
             Expanded(
               child: Text(
                 pupil.name,
                 style: context.style(
-                  AisMobileType.subtitle,
+                  CosMobileType.subtitle,
                   t.colorTextPrimary,
                 ),
               ),
@@ -518,23 +518,23 @@ class _PupilRow extends ConsumerWidget {
             if (last != 'none')
               StatusPill(
                 key: Key('crew-last-${pupil.studentId}-$last'),
-                tone: last == 'board' ? AisTone.positive : AisTone.info,
+                tone: last == 'board' ? CosTone.positive : CosTone.info,
                 label: last == 'board' ? l.crewBoard : l.crewAlight,
               )
             else if (pupil.label != null)
               Text(
                 pupil.label!,
-                style: context.style(AisMobileType.caption, t.colorTextMuted),
+                style: context.style(CosMobileType.caption, t.colorTextMuted),
               ),
           ],
         ),
         if (pupil.notRiding != 'none') ...[
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Align(
             alignment: Alignment.centerLeft,
             child: StatusPill(
               key: Key('crew-not-riding-${pupil.studentId}'),
-              tone: AisTone.attention,
+              tone: CosTone.attention,
               icon: Icons.event_busy_rounded,
               label: switch (pupil.notRiding) {
                 'morning' => l.crewNotRidingMorning,
@@ -545,27 +545,27 @@ class _PupilRow extends ConsumerWidget {
           ),
         ],
         if (running) ...[
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Row(
             children: [
               Expanded(
-                child: AisButton(
+                child: CosButton(
                   key: Key('crew-board-${pupil.studentId}'),
                   label: l.crewBoard,
                   expand: true,
                   variant: last == 'board'
-                      ? AisButtonVariant.tonal
-                      : AisButtonVariant.primary,
+                      ? CosButtonVariant.tonal
+                      : CosButtonVariant.primary,
                   onPressed: () => tap('board'),
                 ),
               ),
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               Expanded(
-                child: AisButton(
+                child: CosButton(
                   key: Key('crew-alight-${pupil.studentId}'),
                   label: l.crewAlight,
                   expand: true,
-                  variant: AisButtonVariant.secondary,
+                  variant: CosButtonVariant.secondary,
                   onPressed: () => tap('alight'),
                 ),
               ),

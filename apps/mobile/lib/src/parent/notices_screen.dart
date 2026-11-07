@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'attendance_math.dart';
 import 'package:campus_os_mobile_core/parent/parent_failure.dart';
@@ -40,8 +40,8 @@ class NoticesScreen extends ConsumerWidget {
         else
           const Shimmer(
             key: Key('state-loading'),
-            child: AisStack(
-              gap: AisSpace.loose,
+            child: CosStack(
+              gap: CosSpace.loose,
               children: [
                 SkeletonInsightCard(visual: false),
                 SkeletonInsightCard(visual: false),
@@ -64,25 +64,25 @@ class NoticesScreen extends ConsumerWidget {
         StaleBanner(fetched: fetched, onRetry: notifier.refresh),
         for (var i = 0; i < notices.length; i++) ...[
           if (i == 0 || dayOnly(notices[i].at) != dayOnly(notices[i - 1].at))
-            AisSectionHeader(title: dayDate(context, notices[i].at)),
+            CosSectionHeader(title: dayDate(context, notices[i].at)),
           _NoticeCard(notice: notices[i]),
         ],
       ];
     }
 
     return Scaffold(
-      appBar: AisAppBar(title: l.parentNoticesTitle),
+      appBar: CosAppBar(title: l.parentNoticesTitle),
       body: RefreshIndicator(
         onRefresh: notifier.refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(
-            top: AisSpace.loose,
-            bottom: AisSpace.section,
+            top: CosSpace.loose,
+            bottom: CosSpace.section,
           ),
           children: [
-            AisContent(
-              child: AisStack(gap: AisSpace.base, children: content),
+            CosContent(
+              child: CosStack(gap: CosSpace.base, children: content),
             ),
           ],
         ),
@@ -101,7 +101,7 @@ class _NoticeCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
     final n = notice;
-    return AisCard(
+    return CosCard(
       key: ValueKey('notice-${n.id}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,27 +111,27 @@ class _NoticeCard extends StatelessWidget {
             children: [
               ModuleMark(
                 icon: Icons.campaign_rounded,
-                hue: AisHue.operations,
+                hue: CosHue.operations,
                 size: 28,
               ),
-              const SizedBox(width: AisSpace.tight),
-              Expanded(child: AisOverline(n.channelName)),
+              const SizedBox(width: CosSpace.tight),
+              Expanded(child: CosOverline(n.channelName)),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           if (n.withdrawn || n.body == null)
             Text(
               l.chatWithdrawn,
               style: context
-                  .style(AisMobileType.body, t.colorTextMuted)
+                  .style(CosMobileType.body, t.colorTextMuted)
                   .copyWith(fontStyle: FontStyle.italic),
             )
           else
-            SelectableText(n.body!, style: context.style(AisMobileType.body)),
-          const SizedBox(height: AisSpace.tight),
+            SelectableText(n.body!, style: context.style(CosMobileType.body)),
+          const SizedBox(height: CosSpace.tight),
           Text(
             l.parentNoticeBy(n.author, timeOfDay(context, n.at)),
-            style: context.style(AisMobileType.caption, t.colorTextMuted),
+            style: context.style(CosMobileType.caption, t.colorTextMuted),
           ),
         ],
       ),

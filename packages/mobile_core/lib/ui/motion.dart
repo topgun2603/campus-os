@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'foundation.dart';
 
 /// Motion with a purpose, and only that.
@@ -60,8 +60,8 @@ class _PressableState extends State<Pressable>
 
   static const _spring = SpringDescription(
     mass: 1,
-    stiffness: AisMotion.pressStiffness,
-    damping: AisMotion.pressDamping,
+    stiffness: CosMotion.pressStiffness,
+    damping: CosMotion.pressDamping,
   );
 
   void _press(bool down) {
@@ -70,7 +70,7 @@ class _PressableState extends State<Pressable>
       SpringSimulation(
         _spring,
         _scale.value,
-        down ? AisMotion.pressScale : 1,
+        down ? CosMotion.pressScale : 1,
         _scale.velocity,
       ),
     );
@@ -135,7 +135,7 @@ class _PressableState extends State<Pressable>
 
 /// Arrives: fades in and rises a few pixels, once, when first built.
 ///
-/// [index] staggers a list - each item [AisMobileMotion.stagger] after the
+/// [index] staggers a list - each item [CosMobileMotion.stagger] after the
 /// last, capped at the sixth so a long list is not still arriving when the
 /// reader has started scrolling.
 class Appear extends StatefulWidget {
@@ -152,17 +152,17 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
   // The delay is the front of one longer animation rather than a timer, so
   // nothing is left pending when the screen closes early.
   late final Duration _delay =
-      AisMobileMotion.stagger * math.min(widget.index, 6);
+      CosMobileMotion.stagger * math.min(widget.index, 6);
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: AisMobileMotion.enter + _delay,
+    duration: CosMobileMotion.enter + _delay,
   );
   late final Animation<double> _t = CurvedAnimation(
     parent: _c,
     curve: Interval(
-      _delay.inMicroseconds / (AisMobileMotion.enter + _delay).inMicroseconds,
+      _delay.inMicroseconds / (CosMobileMotion.enter + _delay).inMicroseconds,
       1,
-      curve: AisMotion.ease,
+      curve: CosMotion.ease,
     ),
   );
   bool _started = false;
@@ -191,7 +191,7 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
     builder: (context, child) => Opacity(
       opacity: _t.value,
       child: Transform.translate(
-        offset: Offset(0, (1 - _t.value) * AisSpace.tight),
+        offset: Offset(0, (1 - _t.value) * CosSpace.tight),
         child: child,
       ),
     ),
@@ -206,7 +206,7 @@ class AnimatedFill extends StatelessWidget {
     super.key,
     required this.value,
     required this.builder,
-    this.duration = AisMobileMotion.fill,
+    this.duration = CosMobileMotion.fill,
   });
 
   final double value;
@@ -220,7 +220,7 @@ class AnimatedFill extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: target),
       duration: duration,
-      curve: AisMotion.ease,
+      curve: CosMotion.ease,
       builder: (context, v, _) => builder(context, v),
     );
   }
@@ -247,8 +247,8 @@ class AnimatedCount extends StatelessWidget {
     if (context.reduceMotion) return Text(f(value), style: shown);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value.toDouble()),
-      duration: AisMobileMotion.fill,
-      curve: AisMotion.ease,
+      duration: CosMobileMotion.fill,
+      curve: CosMotion.ease,
       builder: (context, v, _) =>
           Text(f(v.round()), style: shown, semanticsLabel: f(value)),
     );
@@ -270,7 +270,7 @@ class PopIn extends StatelessWidget {
     if (context.reduceMotion) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.4, end: 1),
-      duration: AisMotion.slow,
+      duration: CosMotion.slow,
       curve: Curves.easeOutBack,
       builder: (context, s, child) => Opacity(
         opacity: ((s - 0.4) / 0.6).clamp(0.0, 1.0),
@@ -290,9 +290,9 @@ class Swap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: context.reduceMotion ? Duration.zero : AisMotion.base,
-    switchInCurve: AisMotion.ease,
-    switchOutCurve: AisMotion.ease,
+    duration: context.reduceMotion ? Duration.zero : CosMotion.base,
+    switchInCurve: CosMotion.ease,
+    switchOutCurve: CosMotion.ease,
     transitionBuilder: (child, a) => FadeTransition(
       opacity: a,
       child: ScaleTransition(

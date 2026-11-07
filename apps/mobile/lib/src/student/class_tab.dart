@@ -8,7 +8,7 @@ import '../chat/chat_entry.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_first.dart';
 import 'package:campus_os_mobile_core/sync/sync_providers.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'student_models.dart';
 import 'student_providers.dart';
@@ -30,8 +30,8 @@ class StudentClassTab extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final me = ref.watch(studentSelfProvider);
     final pupil = me.value;
-    return AisTabPage(
-      header: AisPageHeader(
+    return CosTabPage(
+      header: CosPageHeader(
         title: l.navClass,
         subtitle: pupil == null
             ? null
@@ -52,9 +52,9 @@ class StudentClassTab extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: AisSpace.section),
+                padding: const EdgeInsets.only(bottom: CosSpace.section),
                 child: me.when(
                   data: (p) => _Class(pupil: p),
                   error: (error, _) => StudentFailurePanel(
@@ -66,8 +66,8 @@ class StudentClassTab extends ConsumerWidget {
                   ),
                   loading: () => const Shimmer(
                     key: Key('state-loading'),
-                    child: AisStack(
-                      gap: AisSpace.loose,
+                    child: CosStack(
+                      gap: CosSpace.loose,
                       children: [
                         SkeletonInsightCard(visual: false),
                         SkeletonList(rows: 3),
@@ -97,35 +97,35 @@ class _Class extends ConsumerWidget {
     final week = ref.watch(studentWeekProvider);
     final cards = <Widget>[
       // Who and where.
-      AisCard(
+      CosCard(
         key: const Key('class-card'),
         child: Row(
           children: [
             ModuleMark(
               mark: _classMark(pupil),
-              hue: AisHue.academics,
+              hue: CosHue.academics,
               size: 56,
             ),
-            const SizedBox(width: AisSpace.base + 2),
+            const SizedBox(width: CosSpace.base + 2),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     pupil.classLabel ?? l.studentClassUnplaced,
-                    style: context.style(AisMobileType.headline),
+                    style: context.style(CosMobileType.headline),
                   ),
                   Text(
                     pupil.branchName,
                     style: context.style(
-                      AisMobileType.body,
+                      CosMobileType.body,
                       t.colorTextSecondary,
                     ),
                   ),
                   Text(
                     l.studentClassAdmission(pupil.admissionNo),
                     style: context
-                        .style(AisMobileType.caption, t.colorTextMuted)
+                        .style(CosMobileType.caption, t.colorTextMuted)
                         .copyWith(fontFeatures: tabularFigures),
                   ),
                 ],
@@ -139,7 +139,7 @@ class _Class extends ConsumerWidget {
       ...week.when(
         data: (w) => _week(context, w),
         error: (error, _) => [
-          AisSectionHeader(title: l.studentTeachersTitle),
+          CosSectionHeader(title: l.studentTeachersTitle),
           StudentFailurePanel(
             error: error,
             feature: l.studentTeachersTitle,
@@ -151,7 +151,7 @@ class _Class extends ConsumerWidget {
         loading: () => [
           const Shimmer(
             key: Key('state-loading'),
-            child: AisStack(
+            child: CosStack(
               children: [
                 SkeletonInsightCard(visual: false),
                 SkeletonList(rows: 3),
@@ -160,35 +160,35 @@ class _Class extends ConsumerWidget {
           ),
         ],
       ),
-      AisSectionHeader(title: l.studentClassAndSchool),
-      AisListGroup(
+      CosSectionHeader(title: l.studentClassAndSchool),
+      CosListGroup(
         key: const Key('class-links'),
         children: [
-          AisListRow(
+          CosListRow(
             key: const Key('open-timetable'),
             leading: const ModuleMark(
               icon: Icons.calendar_view_week_rounded,
-              hue: AisHue.academics,
+              hue: CosHue.academics,
             ),
             title: l.studentTimetableTitle,
             subtitle: l.studentRowTimetable,
             onTap: () => context.push(studentTimetablePath),
           ),
-          AisListRow(
+          CosListRow(
             key: const Key('open-results'),
             leading: const ModuleMark(
               icon: Icons.insights_rounded,
-              hue: AisHue.exams,
+              hue: CosHue.exams,
             ),
             title: l.studentResultsTitle,
             subtitle: l.studentRowResults,
             onTap: () => context.push(studentResultsPath),
           ),
-          AisListRow(
+          CosListRow(
             key: const Key('open-notices'),
             leading: const ModuleMark(
               icon: Icons.campaign_rounded,
-              hue: AisHue.operations,
+              hue: CosHue.operations,
             ),
             title: l.studentNoticesTitle,
             subtitle: l.studentRowNotices,
@@ -199,11 +199,11 @@ class _Class extends ConsumerWidget {
       InlineNotice(
         key: const Key('classmates-note'),
         message: l.studentClassmatesNote,
-        tone: AisTone.info,
+        tone: CosTone.info,
       ),
     ];
-    return AisStack(
-      gap: AisSpace.loose,
+    return CosStack(
+      gap: CosSpace.loose,
       children: [
         for (var i = 0; i < cards.length; i++)
           Appear(index: i, child: cards[i]),
@@ -221,7 +221,7 @@ class _Class extends ConsumerWidget {
           key: const Key('class-insight'),
           label: l.studentClassInsightLabel,
           icon: Icons.groups_rounded,
-          hue: AisHue.academics,
+          hue: CosHue.academics,
           sentence: l.studentClassWeek(
             l.studentSubjectsCount(load.length),
             l.studentTeachersCount(teachers.length),
@@ -244,7 +244,7 @@ class _Class extends ConsumerWidget {
                 ),
           placement: InsightVisualPlacement.below,
         ),
-      AisSectionHeader(title: l.studentTeachersTitle),
+      CosSectionHeader(title: l.studentTeachersTitle),
       if (teachers.isEmpty)
         StatePanel(
           state: ScreenState.empty,
@@ -252,12 +252,12 @@ class _Class extends ConsumerWidget {
           compact: true,
         )
       else
-        AisListGroup(
+        CosListGroup(
           key: const Key('teachers'),
           children: [
             for (final teacher in teachers)
-              AisListRow(
-                leading: AisAvatar(name: teacher.name),
+              CosListRow(
+                leading: CosAvatar(name: teacher.name),
                 title: teacher.name,
                 subtitle: teacher.subjects.join(', '),
               ),

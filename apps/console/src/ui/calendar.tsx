@@ -92,11 +92,11 @@ export function Calendar({
             ? 'min-h-[7.5rem] flex-col gap-1 p-2 text-left hover:bg-muted'
             : 'size-9 items-center justify-center rounded-chip hover:bg-muted',
         ),
-        today: large ? '' : 'font-extrabold text-[var(--ais-tint-blue-ink)]',
+        today: large ? '' : 'font-extrabold text-[var(--cos-tint-blue-ink)]',
         selected: large
-          ? 'bg-[var(--ais-tint-blue-bg)]'
+          ? 'bg-[var(--cos-tint-blue-bg)]'
           : '[&>button]:bg-primary [&>button]:text-primary-foreground [&>button:hover]:bg-primary',
-        outside: 'text-[var(--ais-color-text-faint)] bg-[var(--ais-state-loading-bg)]',
+        outside: 'text-[var(--cos-color-text-faint)] bg-[var(--cos-state-loading-bg)]',
         disabled: 'opacity-40',
         hidden: 'invisible',
         ...classNames,

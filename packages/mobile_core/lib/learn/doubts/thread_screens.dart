@@ -5,7 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../sync/local_database.dart';
 import '../../sync/outbox_handlers.dart';
 import '../../sync/outbox_providers.dart';
-import '../../theme/ais_tokens.dart';
+import '../../theme/cos_tokens.dart';
 import '../../ui/kit.dart';
 import '../learn_failure.dart';
 import '../learn_parts.dart';
@@ -68,7 +68,7 @@ class _DoubtScreenState extends ConsumerState<DoubtScreen> {
     final canPost = t?.channel.canPost ?? false;
 
     return Scaffold(
-      appBar: AisAppBar(title: l.learnDoubtTitle, subtitle: t?.channel.name),
+      appBar: CosAppBar(title: l.learnDoubtTitle, subtitle: t?.channel.name),
       body: SafeArea(
         top: false,
         child: Column(
@@ -79,10 +79,10 @@ class _DoubtScreenState extends ConsumerState<DoubtScreen> {
                     ref.invalidate(serverThreadProvider(widget.channelId)),
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(
-                    AisSpace.base,
-                    AisSpace.tight,
-                    AisSpace.base,
-                    AisSpace.base,
+                    CosSpace.base,
+                    CosSpace.tight,
+                    CosSpace.base,
+                    CosSpace.base,
                   ),
                   children: [
                     LearnAsync<ChannelThread>(
@@ -95,7 +95,7 @@ class _DoubtScreenState extends ConsumerState<DoubtScreen> {
                       data: (_) => doubt == null
                           ? StatePanel(
                               state: ScreenState.empty,
-                              illustration: AisIllustrationKind.search,
+                              illustration: CosIllustrationKind.search,
                               title: l.learnDoubtGoneTitle,
                               message: l.learnDoubtGoneBody,
                             )
@@ -109,7 +109,7 @@ class _DoubtScreenState extends ConsumerState<DoubtScreen> {
                                           t.moderatorName!,
                                         ),
                                 ),
-                                const SizedBox(height: AisSpace.tight),
+                                const SizedBox(height: CosSpace.tight),
                                 ...threadBubbles(
                                   context,
                                   messages: [doubt.question, ...doubt.answers],
@@ -118,7 +118,7 @@ class _DoubtScreenState extends ConsumerState<DoubtScreen> {
                                 if (doubt.answers.isEmpty)
                                   Padding(
                                     padding: const EdgeInsets.only(
-                                      top: AisSpace.base,
+                                      top: CosSpace.base,
                                     ),
                                     child: SystemNotice(
                                       text: l.learnDoubtNoAnswerYet,
@@ -145,7 +145,7 @@ class _DoubtScreenState extends ConsumerState<DoubtScreen> {
               )
             else if (t != null && !canPost)
               Padding(
-                padding: const EdgeInsets.all(AisSpace.base),
+                padding: const EdgeInsets.all(CosSpace.base),
                 child: AnnouncementBanner(
                   title: l.learnGroupReadOnlyTitle,
                   body: l.learnGroupReadOnlyBody,
@@ -204,13 +204,13 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
       builder: (context) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AisListRow(
+          CosListRow(
             leading: const Icon(Icons.reply_rounded),
             title: l.learnGroupReply,
             onTap: () => Navigator.of(context).pop('reply'),
           ),
           if (moderator)
-            AisListRow(
+            CosListRow(
               key: const Key('withdraw-message'),
               leading: const Icon(Icons.remove_circle_outline_rounded),
               title: l.learnGroupWithdraw,
@@ -272,7 +272,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        leading: AisIconButton(
+        leading: CosIconButton(
           icon: Icons.arrow_back_rounded,
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           filled: true,
@@ -296,7 +296,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
                 onRetry: () =>
                     ref.invalidate(serverThreadProvider(widget.channelId)),
                 loading: const Padding(
-                  padding: EdgeInsets.all(AisSpace.base),
+                  padding: EdgeInsets.all(CosSpace.base),
                   child: SkeletonList(rows: 4),
                 ),
                 data: (t) => RefreshIndicator(
@@ -305,7 +305,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
                   child: ListView(
                     controller: _scroll,
                     reverse: true,
-                    padding: const EdgeInsets.all(AisSpace.base),
+                    padding: const EdgeInsets.all(CosSpace.base),
                     children: [
                       // Reversed, so the newest is at the bottom and the
                       // list opens there.
@@ -317,7 +317,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
                         ),
                         if (t.channel.topic != null)
                           Padding(
-                            padding: const EdgeInsets.only(top: AisSpace.tight),
+                            padding: const EdgeInsets.only(top: CosSpace.tight),
                             child: SystemNotice(
                               text: t.channel.topic!,
                               icon: Icons.push_pin_rounded,
@@ -325,10 +325,10 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
                           ),
                         if (t.messages.isEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(top: AisSpace.loose),
+                            padding: const EdgeInsets.only(top: CosSpace.loose),
                             child: StatePanel(
                               state: ScreenState.empty,
-                              illustration: AisIllustrationKind.messages,
+                              illustration: CosIllustrationKind.messages,
                               title: l.learnGroupEmptyTitle,
                               message: l.learnGroupEmptyBody,
                             ),
@@ -350,29 +350,29 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
             for (final e in stuck)
               Padding(
                 key: Key('stuck-${e.id}'),
-                padding: const EdgeInsets.symmetric(horizontal: AisSpace.base),
-                child: AisCard(
-                  kind: AisCardKind.tinted,
-                  tone: AisTone.alert,
-                  padding: const EdgeInsets.all(AisSpace.tight + 2),
+                padding: const EdgeInsets.symmetric(horizontal: CosSpace.base),
+                child: CosCard(
+                  kind: CosCardKind.tinted,
+                  tone: CosTone.alert,
+                  padding: const EdgeInsets.all(CosSpace.tight + 2),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           l.learnGroupSendFailed,
-                          style: context.style(AisMobileType.caption),
+                          style: context.style(CosMobileType.caption),
                         ),
                       ),
-                      AisButton(
+                      CosButton(
                         label: l.outboxTryAgain,
-                        variant: AisButtonVariant.text,
-                        size: AisButtonSize.small,
+                        variant: CosButtonVariant.text,
+                        size: CosButtonSize.small,
                         onPressed: () => ref.read(outboxProvider)?.retry(e.id),
                       ),
-                      AisButton(
+                      CosButton(
                         label: l.outboxDiscard,
-                        variant: AisButtonVariant.text,
-                        size: AisButtonSize.small,
+                        variant: CosButtonVariant.text,
+                        size: CosButtonSize.small,
                         onPressed: () =>
                             ref.read(outboxProvider)?.discard(e.id),
                       ),
@@ -396,7 +396,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
               )
             else if (t != null)
               Padding(
-                padding: const EdgeInsets.all(AisSpace.base),
+                padding: const EdgeInsets.all(CosSpace.base),
                 child: AnnouncementBanner(
                   title: t.channel.status == ChannelStatus.archived
                       ? l.learnGroupArchivedTitle
@@ -447,15 +447,15 @@ class _WithdrawReasonState extends State<_WithdrawReason> {
             decoration: InputDecoration(
               hintText: l.learnGroupWithdrawReasonHint,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AisMobileRadius.control),
+                borderRadius: BorderRadius.circular(CosMobileRadius.control),
               ),
             ),
           ),
-          const SizedBox(height: AisSpace.tight),
-          AisButton(
+          const SizedBox(height: CosSpace.tight),
+          CosButton(
             key: const Key('withdraw-confirm'),
             label: l.learnGroupWithdraw,
-            variant: AisButtonVariant.destructive,
+            variant: CosButtonVariant.destructive,
             expand: true,
             onPressed: _reason.text.trim().isEmpty
                 ? null

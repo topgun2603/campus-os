@@ -91,11 +91,11 @@ export function SchoolSupportScreen({ source }: SchoolSupportScreenProps) {
   });
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="school-support">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="school-support">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
-          <h1 className="ais-type-page-title m-0">{t.schoolSupport.title}</h1>
-          <p className="ais-type-body m-0 text-muted-foreground">{t.schoolSupport.lead}</p>
+          <h1 className="cos-type-page-title m-0">{t.schoolSupport.title}</h1>
+          <p className="cos-type-body m-0 text-muted-foreground">{t.schoolSupport.lead}</p>
         </div>
         {tickets && tickets.length > 0 ? (
           <Button size="sm" data-part="raise" onClick={() => setRaising(true)}>
@@ -148,7 +148,7 @@ export function SchoolSupportScreen({ source }: SchoolSupportScreenProps) {
       >
         {tickets ? (
           <motion.div
-            className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+            className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}

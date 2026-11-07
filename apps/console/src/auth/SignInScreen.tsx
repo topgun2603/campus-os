@@ -107,7 +107,7 @@ const SIGNIN_PAGE =
  * The mobile minimum, on every field. The shadcn input is 36px tall, which is
  * right beside a table and wrong under a thumb.
  */
-const FIELD = 'min-h-[var(--ais-layout-touch-target)]';
+const FIELD = 'min-h-[var(--cos-layout-touch-target)]';
 
 /** One of the two ways in. Pressed is the selected pill, not a filled button. */
 const WAY =
@@ -121,8 +121,8 @@ const WAY =
  * is a loading state pretending to be a page.
  */
 const SIGNIN_CARD =
-  'flex w-full max-w-[380px] flex-col gap-[var(--ais-space-base)] rounded-card ' +
-  'border border-border bg-card p-[var(--ais-space-section)] shadow-raised';
+  'flex w-full max-w-[380px] flex-col gap-[var(--cos-space-base)] rounded-card ' +
+  'border border-border bg-card p-[var(--cos-space-section)] shadow-raised';
 
 export { SIGNIN_CARD, SIGNIN_PAGE };
 
@@ -362,7 +362,7 @@ export function SignInScreen({
         <path d="M0 230 C 260 200, 450 260, 700 190 S 920 110, 1000 120 L1000 260 L0 260 Z" fill="#0A66FF" opacity="0.55" />
       </svg>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-[460px] flex-1 grid-cols-[minmax(0,1fr)] items-center gap-[var(--ais-space-loose)] px-[var(--ais-space-base)] py-[var(--ais-space-loose)] min-[1080px]:max-w-[1500px] min-[1080px]:grid-cols-[minmax(0,0.62fr)_minmax(0,0.78fr)_460px] min-[1080px]:gap-10 min-[1080px]:px-10">
+      <div className="relative z-10 mx-auto grid w-full max-w-[460px] flex-1 grid-cols-[minmax(0,1fr)] items-center gap-[var(--cos-space-loose)] px-[var(--cos-space-base)] py-[var(--cos-space-loose)] min-[1080px]:max-w-[1500px] min-[1080px]:grid-cols-[minmax(0,0.62fr)_minmax(0,0.78fr)_460px] min-[1080px]:gap-10 min-[1080px]:px-10">
         <div aria-hidden="true" className="hidden min-[1080px]:block" />
 
         <div className="flex min-w-0 flex-col gap-6 text-white">
@@ -455,7 +455,7 @@ export function SignInScreen({
 
           {offline ? (
             <p
-              className="ais-type-meta m-0 rounded-inner bg-[var(--ais-state-offline-bg)] px-[var(--ais-space-base)] py-[var(--ais-space-tight)] text-[var(--ais-state-offline-ink)]"
+              className="cos-type-meta m-0 rounded-inner bg-[var(--cos-state-offline-bg)] px-[var(--cos-space-base)] py-[var(--cos-space-tight)] text-[var(--cos-state-offline-ink)]"
               data-state="offline"
               role="status"
             >
@@ -466,14 +466,14 @@ export function SignInScreen({
           {/* Why the sign-in is back (S4-WEB-31): nothing failed, a session ran its course. */}
           {sessionEnded ? (
             <div
-              className="flex items-start gap-[var(--ais-space-base)] rounded-inner bg-[var(--ais-tint-amber-bg)] px-[var(--ais-space-base)] py-[var(--ais-space-base)] text-[var(--ais-tint-amber-ink)]"
+              className="flex items-start gap-[var(--cos-space-base)] rounded-inner bg-[var(--cos-tint-amber-bg)] px-[var(--cos-space-base)] py-[var(--cos-space-base)] text-[var(--cos-tint-amber-ink)]"
               data-state="session-ended"
               role="status"
             >
-              <TimerReset className="mt-0.5 size-[var(--ais-type-body-size)] flex-none" aria-hidden="true" />
+              <TimerReset className="mt-0.5 size-[var(--cos-type-body-size)] flex-none" aria-hidden="true" />
               <p className="m-0 flex flex-col gap-1">
-                <strong className="ais-type-body font-bold">{t.signIn.sessionEnded}</strong>
-                <span className="ais-type-meta">{t.signIn.sessionEndedLead}</span>
+                <strong className="cos-type-body font-bold">{t.signIn.sessionEnded}</strong>
+                <span className="cos-type-meta">{t.signIn.sessionEndedLead}</span>
               </p>
             </div>
           ) : null}
@@ -527,7 +527,7 @@ export function SignInScreen({
                 <Field label={t.signIn.password}>
                   <IconInput icon={Lock}>
                     <Input
-                      className={cn(FIELD, 'pr-[var(--ais-layout-touch-target)]')}
+                      className={cn(FIELD, 'pr-[var(--cos-layout-touch-target)]')}
                       type={reveal ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -537,7 +537,7 @@ export function SignInScreen({
                     />
                     <Button
                       variant="ghost"
-                      className="absolute inset-y-0 right-0 h-auto w-[var(--ais-layout-touch-target)] rounded-chip px-0 text-[#0B1B3B] hover:bg-transparent [&_svg]:size-5"
+                      className="absolute inset-y-0 right-0 h-auto w-[var(--cos-layout-touch-target)] rounded-chip px-0 text-[#0B1B3B] hover:bg-transparent [&_svg]:size-5"
                       onClick={() => setReveal(!reveal)}
                       aria-label={reveal ? t.signIn.hidePassword : t.signIn.showPassword}
                     >
@@ -563,7 +563,7 @@ export function SignInScreen({
                 </Field>
                 {sent ? (
                   <Field label={t.signIn.code} hint={t.signIn.codeLate}>
-                    <span className="ais-type-meta text-success" role="status">
+                    <span className="cos-type-meta text-success" role="status">
                       {t.signIn.codeSent}
                     </span>
                     <Input
@@ -680,10 +680,10 @@ export function SignInProblem({ problem }: { problem: Problem }) {
   return (
     <p
       className={cn(
-        'ais-type-body m-0 rounded-inner px-[var(--ais-space-base)] py-[var(--ais-space-tight)]',
+        'cos-type-body m-0 rounded-inner px-[var(--cos-space-base)] py-[var(--cos-space-tight)]',
         problem.tone === 'error'
-          ? 'bg-[var(--ais-state-error-bg)] text-[var(--ais-state-error-ink)]'
-          : 'bg-[var(--ais-state-no-permission-bg)] text-[var(--ais-state-no-permission-ink)]',
+          ? 'bg-[var(--cos-state-error-bg)] text-[var(--cos-state-error-ink)]'
+          : 'bg-[var(--cos-state-no-permission-bg)] text-[var(--cos-state-no-permission-ink)]',
       )}
       data-state={problem.tone === 'error' ? 'error' : 'no-permission'}
       role="alert"

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../theme/learn_style.dart';
 import 'buttons.dart';
 import 'foundation.dart';
@@ -19,12 +19,12 @@ import 'surfaces.dart';
 enum ScreenState { loading, empty, offline, error, noPermission }
 
 extension on ScreenState {
-  AisIllustrationKind get picture => switch (this) {
-    ScreenState.loading => AisIllustrationKind.loading,
-    ScreenState.empty => AisIllustrationKind.empty,
-    ScreenState.offline => AisIllustrationKind.offline,
-    ScreenState.error => AisIllustrationKind.error,
-    ScreenState.noPermission => AisIllustrationKind.noPermission,
+  CosIllustrationKind get picture => switch (this) {
+    ScreenState.loading => CosIllustrationKind.loading,
+    ScreenState.empty => CosIllustrationKind.empty,
+    ScreenState.offline => CosIllustrationKind.offline,
+    ScreenState.error => CosIllustrationKind.error,
+    ScreenState.noPermission => CosIllustrationKind.noPermission,
   };
 
   IconData get icon => switch (this) {
@@ -35,7 +35,7 @@ extension on ScreenState {
     ScreenState.noPermission => Icons.lock_outline_rounded,
   };
 
-  (Color, Color) colours(AisTokens t) => switch (this) {
+  (Color, Color) colours(CosTokens t) => switch (this) {
     ScreenState.loading => (t.stateLoadingBg, t.stateLoadingInk),
     ScreenState.empty => (t.stateEmptyBg, t.stateEmptyInk),
     ScreenState.offline => (t.stateOfflineBg, t.stateOfflineInk),
@@ -81,7 +81,7 @@ class StatePanel extends StatelessWidget {
   final bool compact;
 
   /// A picture other than the state's own - "no children" draws a family.
-  final AisIllustrationKind? illustration;
+  final CosIllustrationKind? illustration;
 
   @override
   Widget build(BuildContext context) {
@@ -95,44 +95,44 @@ class StatePanel extends StatelessWidget {
 
   Widget _full(BuildContext context, Key key) {
     final t = context.tokens;
-    return AisCard(
+    return CosCard(
       key: key,
       padding: const EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
-        AisMobileLayout.gutter + 4,
-        AisMobileLayout.gutter,
-        AisMobileLayout.gutter,
+        CosMobileLayout.gutter,
+        CosMobileLayout.gutter + 4,
+        CosMobileLayout.gutter,
+        CosMobileLayout.gutter,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AisIllustration(illustration ?? state.picture),
-          const SizedBox(height: AisSpace.base),
+          CosIllustration(illustration ?? state.picture),
+          const SizedBox(height: CosSpace.base),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: context.style(AisMobileType.title),
+            style: context.style(CosMobileType.title),
           ),
           if (message != null) ...[
             const SizedBox(height: 6),
             Text(
               message!,
               textAlign: TextAlign.center,
-              style: context.style(AisMobileType.body, t.colorTextMuted),
+              style: context.style(CosMobileType.body, t.colorTextMuted),
             ),
           ],
           if (traceId != null) ...[
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             TraceReference(id: traceId!),
           ],
           if (action != null && onAction != null) ...[
-            const SizedBox(height: AisSpace.loose),
-            AisButton(
+            const SizedBox(height: CosSpace.loose),
+            CosButton(
               label: action!,
               onPressed: onAction,
               variant: state == ScreenState.empty
-                  ? AisButtonVariant.tonal
-                  : AisButtonVariant.primary,
+                  ? CosButtonVariant.tonal
+                  : CosButtonVariant.primary,
               icon: state == ScreenState.offline || state == ScreenState.error
                   ? Icons.refresh_rounded
                   : null,
@@ -149,43 +149,43 @@ class StatePanel extends StatelessWidget {
     return Container(
       key: key,
       width: double.infinity,
-      padding: const EdgeInsets.all(AisMobileLayout.cardPadding),
+      padding: const EdgeInsets.all(CosMobileLayout.cardPadding),
       decoration: BoxDecoration(
         color: bg,
         // The learning app's corners, where its theme is in force.
         borderRadius: BorderRadius.circular(
-          LearnStyle.maybeOf(context)?.shape.card ?? AisRadius.card,
+          LearnStyle.maybeOf(context)?.shape.card ?? CosRadius.card,
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(state.icon, color: ink, size: 22),
-          const SizedBox(width: AisSpace.base),
+          const SizedBox(width: CosSpace.base),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: context.style(AisMobileType.subtitle, ink)),
+                Text(title, style: context.style(CosMobileType.subtitle, ink)),
                 if (message != null) ...[
                   const SizedBox(height: 2),
                   Text(
                     message!,
-                    style: context.style(AisMobileType.caption, ink),
+                    style: context.style(CosMobileType.caption, ink),
                   ),
                 ],
                 if (traceId != null) ...[
-                  const SizedBox(height: AisSpace.tight),
+                  const SizedBox(height: CosSpace.tight),
                   TraceReference(id: traceId!),
                 ],
                 if (action != null && onAction != null) ...[
-                  const SizedBox(height: AisSpace.tight),
-                  AisButton(
+                  const SizedBox(height: CosSpace.tight),
+                  CosButton(
                     label: action!,
                     onPressed: onAction,
-                    variant: AisButtonVariant.secondary,
-                    size: AisButtonSize.small,
+                    variant: CosButtonVariant.secondary,
+                    size: CosButtonSize.small,
                     icon: Icons.refresh_rounded,
                   ),
                 ],
@@ -210,10 +210,10 @@ class TraceReference extends StatelessWidget {
     final t = context.tokens;
     final l = AppLocalizations.of(context);
     return Container(
-      padding: const EdgeInsetsDirectional.only(start: AisSpace.base),
+      padding: const EdgeInsetsDirectional.only(start: CosSpace.base),
       decoration: BoxDecoration(
         color: t.colorSurfacePaper,
-        borderRadius: BorderRadius.circular(AisRadius.inner),
+        borderRadius: BorderRadius.circular(CosRadius.inner),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -221,13 +221,13 @@ class TraceReference extends StatelessWidget {
           Flexible(
             child: Text(
               l.errorReference(id),
-              style: AisMobileType.overline.copyWith(
+              style: CosMobileType.overline.copyWith(
                 color: t.colorTextMuted,
                 letterSpacing: 0,
               ),
             ),
           ),
-          AisIconButton(
+          CosIconButton(
             icon: Icons.copy_rounded,
             tooltip: l.copyReference,
             onPressed: () {
@@ -256,7 +256,7 @@ class InlineNotice extends StatelessWidget {
   final bool offline;
 
   /// A notice that is not a problem - "Saved on this phone" is info.
-  final AisTone? tone;
+  final CosTone? tone;
 
   @override
   Widget build(BuildContext context) {
@@ -267,7 +267,7 @@ class InlineNotice extends StatelessWidget {
         t.stateOfflineInk,
         Icons.cloud_off_rounded,
       ),
-      (_, final AisTone tone) => (
+      (_, final CosTone tone) => (
         tone.bg(t),
         tone.ink(t),
         Icons.info_outline_rounded,
@@ -279,24 +279,24 @@ class InlineNotice extends StatelessWidget {
       child: Container(
         key: ValueKey(offline ? 'notice-offline' : 'notice-error'),
         padding: const EdgeInsets.symmetric(
-          horizontal: AisSpace.base + 2,
-          vertical: AisSpace.base,
+          horizontal: CosSpace.base + 2,
+          vertical: CosSpace.base,
         ),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(AisRadius.inner),
+          borderRadius: BorderRadius.circular(CosRadius.inner),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icon, color: ink, size: 20),
-            const SizedBox(width: AisSpace.tight + 2),
+            const SizedBox(width: CosSpace.tight + 2),
             Expanded(
               child: Text(
                 message,
                 style: context
-                    .style(AisMobileType.caption, ink)
-                    .copyWith(fontWeight: AisWeight.semibold),
+                    .style(CosMobileType.caption, ink)
+                    .copyWith(fontWeight: CosWeight.semibold),
               ),
             ),
           ],
@@ -331,21 +331,21 @@ class OfflineBanner extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final strip = Container(
       key: const ValueKey('offline-banner'),
-      margin: const EdgeInsets.only(bottom: AisSpace.base),
+      margin: const EdgeInsets.only(bottom: CosSpace.base),
       padding: const EdgeInsetsDirectional.only(
-        start: AisSpace.base + 2,
+        start: CosSpace.base + 2,
         top: 6,
         bottom: 6,
         end: 4,
       ),
       decoration: BoxDecoration(
         color: t.stateOfflineBg,
-        borderRadius: BorderRadius.circular(AisRadius.inner),
+        borderRadius: BorderRadius.circular(CosRadius.inner),
       ),
       child: Row(
         children: [
           Icon(Icons.cloud_off_rounded, size: 20, color: t.stateOfflineInk),
-          const SizedBox(width: AisSpace.tight + 2),
+          const SizedBox(width: CosSpace.tight + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,14 +354,14 @@ class OfflineBanner extends StatelessWidget {
                 Text(
                   l.offlineSince(savedAt),
                   style: context
-                      .style(AisMobileType.caption, t.stateOfflineInk)
-                      .copyWith(fontWeight: AisWeight.semibold),
+                      .style(CosMobileType.caption, t.stateOfflineInk)
+                      .copyWith(fontWeight: CosWeight.semibold),
                 ),
                 if (queued > 0)
                   Text(
                     l.queuedCount(queued),
                     style: context.style(
-                      AisMobileType.caption,
+                      CosMobileType.caption,
                       t.stateOfflineInk,
                     ),
                   ),
@@ -369,7 +369,7 @@ class OfflineBanner extends StatelessWidget {
             ),
           ),
           if (onRetry != null)
-            AisIconButton(
+            CosIconButton(
               icon: Icons.refresh_rounded,
               tooltip: l.retry,
               onPressed: onRetry,
@@ -386,8 +386,8 @@ class OfflineBanner extends StatelessWidget {
     // changes (a "waiting to send" line arriving), which Flutter asserts on.
     if (context.reduceMotion) return shown;
     return AnimatedSize(
-      duration: AisMotion.slow,
-      curve: AisMotion.ease,
+      duration: CosMotion.slow,
+      curve: CosMotion.ease,
       alignment: Alignment.topCenter,
       child: shown,
     );
@@ -414,8 +414,8 @@ class QueuedMarker extends StatelessWidget {
           child: Text(
             text,
             style: context
-                .style(AisMobileType.caption, t.stateOfflineInk)
-                .copyWith(fontWeight: AisWeight.semibold),
+                .style(CosMobileType.caption, t.stateOfflineInk)
+                .copyWith(fontWeight: CosWeight.semibold),
           ),
         ),
       ],
@@ -446,29 +446,29 @@ class ComingSoon extends StatelessWidget {
     super.key,
     required this.feature,
     required this.item,
-    this.illustration = AisIllustrationKind.empty,
+    this.illustration = CosIllustrationKind.empty,
   });
 
   final String feature;
   final String item;
-  final AisIllustrationKind illustration;
+  final CosIllustrationKind illustration;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l = AppLocalizations.of(context);
-    return AisCard(
+    return CosCard(
       key: ValueKey('coming-$item'),
-      padding: const EdgeInsets.all(AisMobileLayout.gutter),
+      padding: const EdgeInsets.all(CosMobileLayout.gutter),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AisIllustration(illustration),
-          const SizedBox(height: AisSpace.base),
+          CosIllustration(illustration),
+          const SizedBox(height: CosSpace.base),
           Text(
             l.comingSoonTitle(feature),
             textAlign: TextAlign.center,
-            style: context.style(AisMobileType.title),
+            style: context.style(CosMobileType.title),
           ),
           const SizedBox(height: 6),
           Text(
@@ -477,7 +477,7 @@ class ComingSoon extends StatelessWidget {
               null => l.comingSoonBodyLater,
             },
             textAlign: TextAlign.center,
-            style: context.style(AisMobileType.body, t.colorTextMuted),
+            style: context.style(CosMobileType.body, t.colorTextMuted),
           ),
         ],
       ),

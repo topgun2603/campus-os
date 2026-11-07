@@ -169,8 +169,8 @@ export function SystemScreen({ source, section }: { source: SystemSource; sectio
     <div className="flex min-w-0 flex-col gap-4" data-screen={`system-${section}`}>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <span className="flex flex-col gap-1">
-          <h1 className="ais-type-page-title m-0">{integrations ? s.integrationsTitle : s.healthTitle}</h1>
-          <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{integrations ? s.integrationsLead : s.healthLead}</p>
+          <h1 className="cos-type-page-title m-0">{integrations ? s.integrationsTitle : s.healthTitle}</h1>
+          <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{integrations ? s.integrationsLead : s.healthLead}</p>
         </span>
         <Button variant="secondary" data-part="refresh" onClick={load}>
           {s.refresh}

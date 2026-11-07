@@ -5,7 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../learn_app/learn_kit.dart';
 import '../../sync/outbox.dart' show newIdempotencyKey;
 import '../../sync/outbox_providers.dart';
-import '../../theme/ais_tokens.dart';
+import '../../theme/cos_tokens.dart';
 import '../../theme/learn_style.dart';
 import '../../ui/kit.dart';
 import '../learn_failure.dart';
@@ -65,7 +65,7 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final corner =
-        LearnStyle.maybeOf(context)?.shape.card ?? AisMobileRadius.card;
+        LearnStyle.maybeOf(context)?.shape.card ?? CosMobileRadius.card;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: t.colorSurfaceCard,
@@ -73,7 +73,7 @@ class _Panel extends StatelessWidget {
         border: Border.all(color: t.colorBorderHairline),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AisSpace.base),
+        padding: const EdgeInsets.all(CosSpace.base),
         child: child,
       ),
     );
@@ -101,7 +101,7 @@ class _Head extends StatelessWidget {
             children: [
               LearnSectionTitle(title: title),
               if (buttons.isNotEmpty) ...[
-                const SizedBox(height: AisSpace.tight),
+                const SizedBox(height: CosSpace.tight),
                 ...buttons,
               ],
             ],
@@ -135,7 +135,7 @@ class _Split extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             head,
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             bars,
           ],
         );
@@ -143,7 +143,7 @@ class _Split extends StatelessWidget {
       return Row(
         children: [
           head,
-          const SizedBox(width: AisSpace.loose),
+          const SizedBox(width: CosSpace.loose),
           Expanded(child: bars),
         ],
       );
@@ -255,20 +255,20 @@ class _CourseReviewsSectionState extends ConsumerState<CourseReviewsSection> {
           title: l.reviewsTitle,
           button: (expand) => [
             if (widget.seatId != null && (_mine?.mayReview ?? false))
-              AisButton(
+              CosButton(
                 key: const Key('rate-course'),
                 label: own == null ? l.rateCourse : l.rateYours(own.stars),
                 icon: Icons.star_rounded,
-                size: AisButtonSize.small,
+                size: CosButtonSize.small,
                 expand: expand,
                 variant: own == null
-                    ? AisButtonVariant.primary
-                    : AisButtonVariant.secondary,
+                    ? CosButtonVariant.primary
+                    : CosButtonVariant.secondary,
                 onPressed: _rate,
               ),
           ],
         ),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         if (summary != null && summary.count > 0) ...[
           _Panel(
             key: const Key('rating-summary'),
@@ -278,7 +278,7 @@ class _CourseReviewsSectionState extends ConsumerState<CourseReviewsSection> {
                   Text(
                     (summary.average ?? 0).toStringAsFixed(1),
                     style: context
-                        .style(AisMobileType.display)
+                        .style(CosMobileType.display)
                         .copyWith(fontWeight: FontWeight.w800, height: 1),
                   ),
                   const SizedBox(height: 4),
@@ -287,7 +287,7 @@ class _CourseReviewsSectionState extends ConsumerState<CourseReviewsSection> {
                   Text(
                     l.reviewsCount(summary.count),
                     style: context.style(
-                      AisMobileType.caption,
+                      CosMobileType.caption,
                       t.colorTextMuted,
                     ),
                   ),
@@ -314,8 +314,8 @@ class _CourseReviewsSectionState extends ConsumerState<CourseReviewsSection> {
                               child: Text(
                                 '$s',
                                 style: context
-                                    .style(AisMobileType.caption)
-                                    .copyWith(fontWeight: AisWeight.bold),
+                                    .style(CosMobileType.caption)
+                                    .copyWith(fontWeight: CosWeight.bold),
                               ),
                             ),
                             const Icon(
@@ -348,7 +348,7 @@ class _CourseReviewsSectionState extends ConsumerState<CourseReviewsSection> {
                                 '${summary.byStars[s - 1]}',
                                 textAlign: TextAlign.end,
                                 style: context.style(
-                                  AisMobileType.caption,
+                                  CosMobileType.caption,
                                   t.colorTextMuted,
                                 ),
                               ),
@@ -362,7 +362,7 @@ class _CourseReviewsSectionState extends ConsumerState<CourseReviewsSection> {
             ),
           ),
           if (_stars != null) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Wrap(
               children: [
                 LearnChip(
@@ -374,7 +374,7 @@ class _CourseReviewsSectionState extends ConsumerState<CourseReviewsSection> {
               ],
             ),
           ],
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
         ],
         if (_error != null && _items.isEmpty)
           LearnFailurePanel(
@@ -392,21 +392,21 @@ class _CourseReviewsSectionState extends ConsumerState<CourseReviewsSection> {
               (summary?.count ?? 0) == 0
                   ? l.reviewsEmpty
                   : l.reviewsNoneLikeThat,
-              style: context.style(AisMobileType.body, t.colorTextMuted),
+              style: context.style(CosMobileType.body, t.colorTextMuted),
             ),
           )
         else ...[
           for (final r in _items) ...[
             _ReviewCard(review: r),
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
           ],
           if (_last?.hasMore ?? false)
             Center(
-              child: AisButton(
+              child: CosButton(
                 key: const Key('reviews-more'),
                 label: l.reviewsMore,
-                variant: AisButtonVariant.secondary,
-                size: AisButtonSize.small,
+                variant: CosButtonVariant.secondary,
+                size: CosButtonSize.small,
                 busy: _loading,
                 onPressed: _loading ? null : () => _load(),
               ),
@@ -432,34 +432,34 @@ class _ReviewCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
-            spacing: AisSpace.tight,
+            spacing: CosSpace.tight,
             runSpacing: 2,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 r.reviewerName,
                 style: context
-                    .style(AisMobileType.label)
-                    .copyWith(fontWeight: AisWeight.bold),
+                    .style(CosMobileType.label)
+                    .copyWith(fontWeight: CosWeight.bold),
               ),
               _Stars(value: r.stars.toDouble(), size: 14),
               Text(
                 r.edited
                     ? '${_ago(context, r.createdAt)} · ${l.reviewEdited}'
                     : _ago(context, r.createdAt),
-                style: context.style(AisMobileType.caption, t.colorTextMuted),
+                style: context.style(CosMobileType.caption, t.colorTextMuted),
               ),
             ],
           ),
           if (r.body != null) ...[
             const SizedBox(height: 6),
-            Text(r.body!, style: context.style(AisMobileType.body)),
+            Text(r.body!, style: context.style(CosMobileType.body)),
           ],
           if (r.reply != null) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(AisSpace.tight + 2),
+              padding: const EdgeInsets.all(CosSpace.tight + 2),
               decoration: BoxDecoration(
                 color: t.colorSurfacePaper,
                 border: Border(
@@ -472,11 +472,11 @@ class _ReviewCard extends StatelessWidget {
                   Text(
                     l.reviewReplyFrom(r.reply!.sellerName),
                     style: context
-                        .style(AisMobileType.caption)
-                        .copyWith(fontWeight: AisWeight.bold),
+                        .style(CosMobileType.caption)
+                        .copyWith(fontWeight: CosWeight.bold),
                   ),
                   const SizedBox(height: 2),
-                  Text(r.reply!.body, style: context.style(AisMobileType.body)),
+                  Text(r.reply!.body, style: context.style(CosMobileType.body)),
                 ],
               ),
             ),
@@ -567,22 +567,22 @@ class _RateSheetState extends ConsumerState<_RateSheet> {
     ];
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
+        CosMobileLayout.gutter,
         0,
-        AisMobileLayout.gutter,
-        MediaQuery.viewInsetsOf(context).bottom + AisSpace.loose,
+        CosMobileLayout.gutter,
+        MediaQuery.viewInsetsOf(context).bottom + CosSpace.loose,
       ),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.rateTitle, style: context.style(AisMobileType.title)),
+            Text(l.rateTitle, style: context.style(CosMobileType.title)),
             const SizedBox(height: 4),
             Text(
               l.rateBody,
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(CosMobileType.caption, t.colorTextMuted),
             ),
-            const SizedBox(height: AisSpace.loose),
+            const SizedBox(height: CosSpace.loose),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -607,11 +607,11 @@ class _RateSheetState extends ConsumerState<_RateSheet> {
               child: Text(
                 _stars == 0 ? ' ' : names[_stars - 1],
                 style: context
-                    .style(AisMobileType.label)
-                    .copyWith(fontWeight: AisWeight.bold),
+                    .style(CosMobileType.label)
+                    .copyWith(fontWeight: CosWeight.bold),
               ),
             ),
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             TextField(
               key: const Key('rate-words'),
               controller: _words,
@@ -624,18 +624,18 @@ class _RateSheetState extends ConsumerState<_RateSheet> {
             if (widget.mine?.review?.hidden ?? false)
               Text(
                 l.rateHidden,
-                style: context.style(AisMobileType.caption, t.colorTextMuted),
+                style: context.style(CosMobileType.caption, t.colorTextMuted),
               ),
             if (_note != null) ...[
-              const SizedBox(height: AisSpace.tight),
+              const SizedBox(height: CosSpace.tight),
               Text(
                 _note!,
                 key: const Key('rate-note'),
-                style: context.style(AisMobileType.label),
+                style: context.style(CosMobileType.label),
               ),
             ],
-            const SizedBox(height: AisSpace.base),
-            AisButton(
+            const SizedBox(height: CosSpace.base),
+            CosButton(
               key: const Key('rate-save'),
               label: widget.mine?.review == null ? l.ratePost : l.rateUpdate,
               icon: Icons.send_rounded,
@@ -644,11 +644,11 @@ class _RateSheetState extends ConsumerState<_RateSheet> {
               onPressed: _stars == 0 || _busy ? null : _save,
             ),
             if (widget.mine?.review != null) ...[
-              const SizedBox(height: AisSpace.tight),
-              AisButton(
+              const SizedBox(height: CosSpace.tight),
+              CosButton(
                 key: const Key('rate-remove'),
                 label: l.rateRemove,
-                variant: AisButtonVariant.text,
+                variant: CosButtonVariant.text,
                 onPressed: _busy ? null : _remove,
               ),
             ],
@@ -758,17 +758,17 @@ class _CourseDoubtsSectionState extends ConsumerState<CourseDoubtsSection> {
         _Head(
           title: l.doubtsTitle,
           button: (expand) => [
-            AisButton(
+            CosButton(
               key: const Key('ask-doubt'),
               label: l.doubtAsk,
               icon: Icons.add_rounded,
-              size: AisButtonSize.small,
+              size: CosButtonSize.small,
               expand: expand,
               onPressed: _ask,
             ),
           ],
         ),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         Wrap(
           spacing: 6,
           runSpacing: 6,
@@ -819,7 +819,7 @@ class _CourseDoubtsSectionState extends ConsumerState<CourseDoubtsSection> {
             ),
           ],
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         if (_error != null && _items.isEmpty)
           LearnFailurePanel(
             error: _error!,
@@ -834,21 +834,21 @@ class _CourseDoubtsSectionState extends ConsumerState<CourseDoubtsSection> {
           _Panel(
             child: Text(
               l.doubtsEmpty,
-              style: context.style(AisMobileType.body, t.colorTextMuted),
+              style: context.style(CosMobileType.body, t.colorTextMuted),
             ),
           )
         else ...[
           for (final d in _items) ...[
             _DoubtCard(doubt: d, onTap: () => _open(d.id)),
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
           ],
           if (_last?.hasMore ?? false)
             Center(
-              child: AisButton(
+              child: CosButton(
                 key: const Key('doubts-more'),
                 label: l.doubtsMore,
-                variant: AisButtonVariant.secondary,
-                size: AisButtonSize.small,
+                variant: CosButtonVariant.secondary,
+                size: CosButtonSize.small,
                 busy: _loading,
                 onPressed: _loading ? null : () => _load(),
               ),
@@ -875,7 +875,7 @@ class _DoubtCard extends StatelessWidget {
         key: Key('doubt-${d.id}'),
         onTap: onTap,
         borderRadius: BorderRadius.circular(
-          LearnStyle.maybeOf(context)?.shape.card ?? AisMobileRadius.card,
+          LearnStyle.maybeOf(context)?.shape.card ?? CosMobileRadius.card,
         ),
         child: _Panel(
           child: Column(
@@ -884,8 +884,8 @@ class _DoubtCard extends StatelessWidget {
               Text(
                 d.title,
                 style: context
-                    .style(AisMobileType.subtitle)
-                    .copyWith(fontWeight: AisWeight.bold),
+                    .style(CosMobileType.subtitle)
+                    .copyWith(fontWeight: CosWeight.bold),
               ),
               if (d.answered) ...[
                 const SizedBox(height: 4),
@@ -896,31 +896,31 @@ class _DoubtCard extends StatelessWidget {
                 d.body.replaceAll(r'$', ''),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: context.style(AisMobileType.body, t.colorTextMuted),
+                style: context.style(CosMobileType.body, t.colorTextMuted),
               ),
               const SizedBox(height: 6),
               Wrap(
-                spacing: AisSpace.tight,
+                spacing: CosSpace.tight,
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     d.mine ? l.doubtYou : d.authorName,
                     style: context
-                        .style(AisMobileType.caption)
-                        .copyWith(fontWeight: AisWeight.bold),
+                        .style(CosMobileType.caption)
+                        .copyWith(fontWeight: CosWeight.bold),
                   ),
                   Text(
                     _ago(context, d.lastActivityAt),
                     style: context.style(
-                      AisMobileType.caption,
+                      CosMobileType.caption,
                       t.colorTextMuted,
                     ),
                   ),
                   Text(
                     l.doubtReplies(d.commentCount),
                     style: context.style(
-                      AisMobileType.caption,
+                      CosMobileType.caption,
                       t.colorTextMuted,
                     ),
                   ),
@@ -1009,25 +1009,25 @@ class _AskSheetState extends ConsumerState<_AskSheet> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
-    final bad = AisTone.alert.ink(t);
+    final bad = CosTone.alert.ink(t);
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
+        CosMobileLayout.gutter,
         0,
-        AisMobileLayout.gutter,
-        MediaQuery.viewInsetsOf(context).bottom + AisSpace.loose,
+        CosMobileLayout.gutter,
+        MediaQuery.viewInsetsOf(context).bottom + CosSpace.loose,
       ),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.doubtAsk, style: context.style(AisMobileType.title)),
+            Text(l.doubtAsk, style: context.style(CosMobileType.title)),
             const SizedBox(height: 4),
             Text(
               l.doubtAskBody,
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(CosMobileType.caption, t.colorTextMuted),
             ),
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             TextField(
               key: const Key('doubt-title'),
               controller: _title,
@@ -1038,9 +1038,9 @@ class _AskSheetState extends ConsumerState<_AskSheet> {
             if (_tried && _title.text.trim().length < 3)
               Text(
                 l.doubtTitleShort,
-                style: context.style(AisMobileType.caption, bad),
+                style: context.style(CosMobileType.caption, bad),
               ),
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             TextField(
               key: const Key('doubt-body'),
               controller: _body,
@@ -1053,7 +1053,7 @@ class _AskSheetState extends ConsumerState<_AskSheet> {
             if (_tried && _body.text.trim().isEmpty)
               Text(
                 l.doubtBodyRequired,
-                style: context.style(AisMobileType.caption, bad),
+                style: context.style(CosMobileType.caption, bad),
               ),
             if (widget.lesson != null)
               CheckboxListTile(
@@ -1066,19 +1066,19 @@ class _AskSheetState extends ConsumerState<_AskSheet> {
                     : (v) => setState(() => _onLesson = v ?? false),
                 title: Text(
                   l.doubtAboutLesson(widget.lesson!.title),
-                  style: context.style(AisMobileType.label),
+                  style: context.style(CosMobileType.label),
                 ),
               ),
             if (_note != null) ...[
-              const SizedBox(height: AisSpace.tight),
+              const SizedBox(height: CosSpace.tight),
               Text(
                 _note!,
                 key: const Key('doubt-note'),
-                style: context.style(AisMobileType.label),
+                style: context.style(CosMobileType.label),
               ),
             ],
-            const SizedBox(height: AisSpace.base),
-            AisButton(
+            const SizedBox(height: CosSpace.base),
+            CosButton(
               key: const Key('doubt-post'),
               label: l.doubtPost,
               icon: Icons.send_rounded,
@@ -1226,17 +1226,17 @@ class _DoubtThreadScreenState extends ConsumerState<DoubtThreadScreen> {
                 Expanded(
                   child: ListView(
                     key: const Key('doubt-thread'),
-                    padding: const EdgeInsets.all(AisMobileLayout.gutter),
+                    padding: const EdgeInsets.all(CosMobileLayout.gutter),
                     children: [
                       Text(
                         th.doubt.title,
-                        style: context.style(AisMobileType.title),
+                        style: context.style(CosMobileType.title),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         '${th.doubt.mine ? l.doubtYou : th.doubt.authorName} · ${_ago(context, th.doubt.lastActivityAt)}',
                         style: context.style(
-                          AisMobileType.caption,
+                          CosMobileType.caption,
                           t.colorTextMuted,
                         ),
                       ),
@@ -1252,31 +1252,31 @@ class _DoubtThreadScreenState extends ConsumerState<DoubtThreadScreen> {
                         ),
                       ],
                       if (th.doubt.hidden) ...[
-                        const SizedBox(height: AisSpace.tight),
+                        const SizedBox(height: CosSpace.tight),
                         Text(
                           l.doubtHiddenOwn,
                           style: context.style(
-                            AisMobileType.label,
-                            AisTone.alert.ink(t),
+                            CosMobileType.label,
+                            CosTone.alert.ink(t),
                           ),
                         ),
                       ],
-                      const SizedBox(height: AisSpace.base),
+                      const SizedBox(height: CosSpace.base),
                       LessonMarkdown(body: th.doubt.body),
-                      const SizedBox(height: AisSpace.loose),
+                      const SizedBox(height: CosSpace.loose),
                       Text(
                         l.doubtReplies(th.replies.length),
                         style: context
-                            .style(AisMobileType.label)
-                            .copyWith(fontWeight: AisWeight.bold),
+                            .style(CosMobileType.label)
+                            .copyWith(fontWeight: CosWeight.bold),
                       ),
-                      const SizedBox(height: AisSpace.tight),
+                      const SizedBox(height: CosSpace.tight),
                       if (th.replies.isEmpty)
                         _Panel(
                           child: Text(
                             l.doubtNoReplies,
                             style: context.style(
-                              AisMobileType.body,
+                              CosMobileType.body,
                               t.colorTextMuted,
                             ),
                           ),
@@ -1284,19 +1284,19 @@ class _DoubtThreadScreenState extends ConsumerState<DoubtThreadScreen> {
                       for (final r in th.replies) ...[
                         Container(
                           key: Key('reply-${r.id}'),
-                          padding: const EdgeInsets.all(AisSpace.base),
+                          padding: const EdgeInsets.all(CosSpace.base),
                           decoration: BoxDecoration(
                             color: r.isAnswer
-                                ? AisTone.positive.bg(t)
+                                ? CosTone.positive.bg(t)
                                 : (r.byTeacher
                                       ? t.colorSurfacePaper
                                       : t.colorSurfaceCard),
                             borderRadius: BorderRadius.circular(
-                              AisMobileRadius.control,
+                              CosMobileRadius.control,
                             ),
                             border: Border.all(
                               color: r.isAnswer
-                                  ? AisTone.positive.ink(t)
+                                  ? CosTone.positive.ink(t)
                                   : t.colorBorderHairline,
                             ),
                           ),
@@ -1310,25 +1310,25 @@ class _DoubtThreadScreenState extends ConsumerState<DoubtThreadScreen> {
                                   Text(
                                     r.mine ? l.doubtYou : r.authorName,
                                     style: context
-                                        .style(AisMobileType.label)
-                                        .copyWith(fontWeight: AisWeight.bold),
+                                        .style(CosMobileType.label)
+                                        .copyWith(fontWeight: CosWeight.bold),
                                   ),
                                   if (r.byTeacher)
                                     StatusPill(
                                       label: l.doubtTeacher,
-                                      tone: AisTone.info,
+                                      tone: CosTone.info,
                                       icon: Icons.school_rounded,
                                     ),
                                   if (r.isAnswer)
                                     StatusPill(
                                       label: l.doubtAnswer,
-                                      tone: AisTone.positive,
+                                      tone: CosTone.positive,
                                       icon: Icons.check_rounded,
                                     ),
                                   Text(
                                     _ago(context, r.createdAt),
                                     style: context.style(
-                                      AisMobileType.caption,
+                                      CosMobileType.caption,
                                       t.colorTextMuted,
                                     ),
                                   ),
@@ -1356,13 +1356,13 @@ class _DoubtThreadScreenState extends ConsumerState<DoubtThreadScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: AisSpace.tight),
+                        const SizedBox(height: CosSpace.tight),
                       ],
                       if (_note != null)
                         Text(
                           _note!,
                           key: const Key('reply-note'),
-                          style: context.style(AisMobileType.label),
+                          style: context.style(CosMobileType.label),
                         ),
                     ],
                   ),
@@ -1372,10 +1372,10 @@ class _DoubtThreadScreenState extends ConsumerState<DoubtThreadScreen> {
                     top: false,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
-                        AisMobileLayout.gutter,
-                        AisSpace.tight,
-                        AisMobileLayout.gutter,
-                        AisSpace.tight,
+                        CosMobileLayout.gutter,
+                        CosSpace.tight,
+                        CosMobileLayout.gutter,
+                        CosSpace.tight,
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
@@ -1394,7 +1394,7 @@ class _DoubtThreadScreenState extends ConsumerState<DoubtThreadScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: AisSpace.tight),
+                          const SizedBox(width: CosSpace.tight),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 2),
                             child: IconButton.filled(
@@ -1427,15 +1427,15 @@ class _ListSkeleton extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SkeletonText(
-                style: context.style(AisMobileType.subtitle),
+                style: context.style(CosMobileType.subtitle),
                 widthFactor: .6,
               ),
               const SizedBox(height: 6),
-              SkeletonText(style: context.style(AisMobileType.body)),
+              SkeletonText(style: context.style(CosMobileType.body)),
             ],
           ),
         ),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
       ],
     ],
   );

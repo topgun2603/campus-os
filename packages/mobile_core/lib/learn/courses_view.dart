@@ -6,7 +6,7 @@ import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../sync/local_first.dart';
 import '../sync/mirror_banner.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../ui/kit.dart';
 import 'learn_parts.dart';
 import 'learn_providers.dart';
@@ -36,8 +36,8 @@ class ChildCoursesView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final courses = ref.watch(childCoursesProvider(studentId));
-    return AisStack(
-      gap: AisSpace.base,
+    return CosStack(
+      gap: CosSpace.base,
       children: [
         LearnAsync<List<ChildCourse>>(
           value: courses,
@@ -46,7 +46,7 @@ class ChildCoursesView extends ConsumerWidget {
             ref.invalidate(catalogueProvider);
             ref.invalidate(childCoursesProvider(studentId));
           },
-          loading: const AisStack(
+          loading: const CosStack(
             children: [SkeletonInsightCard(), SkeletonInsightCard()],
           ),
           data: (all) => all.isEmpty
@@ -57,7 +57,7 @@ class ChildCoursesView extends ConsumerWidget {
                       : l.learnCoursesNone(name),
                   message: l.learnCoursesNoneBody,
                 )
-              : AisStack(
+              : CosStack(
                   children: [
                     for (var i = 0; i < all.length; i++)
                       Appear(
@@ -70,11 +70,11 @@ class ChildCoursesView extends ConsumerWidget {
                   ],
                 ),
         ),
-        AisButton(
+        CosButton(
           key: const Key('browse-store'),
           label: l.learnBrowse,
           icon: Icons.storefront_rounded,
-          variant: AisButtonVariant.tonal,
+          variant: CosButtonVariant.tonal,
           expand: true,
           onPressed: () => context.push('/learn'),
         ),
@@ -100,7 +100,7 @@ class CourseProgressCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
     final p = course.progress;
-    return AisCard(
+    return CosCard(
       key: Key('course-${course.course.id}'),
       onTap: () =>
           context.push('/learning/progress/${course.course.id}/$studentId'),
@@ -114,14 +114,14 @@ class CourseProgressCard extends StatelessWidget {
                 seed: course.course.title,
                 mark: initialsOf(course.course.title),
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       course.course.title,
-                      style: context.style(AisMobileType.subtitle),
+                      style: context.style(CosMobileType.subtitle),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -132,7 +132,7 @@ class CourseProgressCard extends StatelessWidget {
                               p.requiredTotal,
                             ),
                       style: context.style(
-                        AisMobileType.caption,
+                        CosMobileType.caption,
                         t.colorTextMuted,
                       ),
                     ),
@@ -145,10 +145,10 @@ class CourseProgressCard extends StatelessWidget {
                 LearnPill(label: l.learnOwned),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           ProgressBar(
             value: course.share,
-            tone: course.finished ? AisTone.positive : AisTone.accent,
+            tone: course.finished ? CosTone.positive : CosTone.accent,
             semanticLabel: p == null
                 ? l.courseProgressUnknown
                 : l.courseProgress(p.requiredComplete, p.requiredTotal),
@@ -157,7 +157,7 @@ class CourseProgressCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               l.courseWatched(minutes(p.watchedMs)),
-              style: context.style(AisMobileType.caption, t.colorTextSecondary),
+              style: context.style(CosMobileType.caption, t.colorTextSecondary),
             ),
           ],
         ],
@@ -189,7 +189,7 @@ class CourseLessonsScreen extends ConsumerWidget {
     );
     final course = ref.watch(courseProvider(courseId)).value;
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: course?.course.title ?? l.learnCourseTitle,
         subtitle: l.learnLessonByLesson,
       ),
@@ -203,11 +203,11 @@ class CourseLessonsScreen extends ConsumerWidget {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              AisContent(
+              CosContent(
                 child: Padding(
                   padding: const EdgeInsets.only(
-                    top: AisSpace.tight,
-                    bottom: AisSpace.section,
+                    top: CosSpace.tight,
+                    bottom: CosSpace.section,
                   ),
                   child: LearnAsync<List<LessonStep>>(
                     value: steps,
@@ -219,7 +219,7 @@ class CourseLessonsScreen extends ConsumerWidget {
                         studentId: studentId,
                       )),
                     ),
-                    loading: const AisStack(
+                    loading: const CosStack(
                       children: [SkeletonInsightCard(), SkeletonList(rows: 4)],
                     ),
                     data: (all) {
@@ -238,7 +238,7 @@ class CourseLessonsScreen extends ConsumerWidget {
                       final next = all
                           .where((s) => s.open && !s.completed)
                           .firstOrNull;
-                      return AisStack(
+                      return CosStack(
                         children: [
                           if (ref.watch(lessonsFeedProvider).stale) banner,
                           InsightCard(
@@ -259,8 +259,8 @@ class CourseLessonsScreen extends ConsumerWidget {
                               size: 56,
                               tone:
                                   done == required.length && required.isNotEmpty
-                                  ? AisTone.positive
-                                  : AisTone.accent,
+                                  ? CosTone.positive
+                                  : CosTone.accent,
                               semanticLabel: l.courseProgress(
                                 done,
                                 required.length,
@@ -273,10 +273,10 @@ class CourseLessonsScreen extends ConsumerWidget {
                               title: l.courseNoLessons,
                             )
                           else
-                            AisListGroup(
+                            CosListGroup(
                               children: [
                                 for (final s in all)
-                                  AisListRow(
+                                  CosListRow(
                                     key: Key('step-${s.contentItemId}'),
                                     leading: ModuleMark(
                                       icon: s.completed
@@ -285,10 +285,10 @@ class CourseLessonsScreen extends ConsumerWidget {
                                           ? Icons.lock_rounded
                                           : kindIcon(s.kind),
                                       tone: s.completed
-                                          ? AisTone.positive
+                                          ? CosTone.positive
                                           : !s.open
-                                          ? AisTone.neutral
-                                          : AisTone.accent,
+                                          ? CosTone.neutral
+                                          : CosTone.accent,
                                     ),
                                     title: '${s.position}. ${s.title}',
                                     subtitle: _status(l, s),
@@ -318,7 +318,7 @@ class CourseLessonsScreen extends ConsumerWidget {
                           Text(
                             l.learnCourseCountsNote,
                             style: context.style(
-                              AisMobileType.caption,
+                              CosMobileType.caption,
                               t.colorTextMuted,
                             ),
                           ),

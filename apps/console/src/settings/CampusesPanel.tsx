@@ -212,8 +212,8 @@ export function CampusesScreen({ source, onChanged }: { source: CampusesSource; 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-screen="campuses">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.campuses.title}</h1>
-        <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{t.campuses.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.campuses.title}</h1>
+        <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{t.campuses.lead}</p>
       </header>
       <CampusesPanel source={source} heading={false} onChanged={onChanged} />
     </div>

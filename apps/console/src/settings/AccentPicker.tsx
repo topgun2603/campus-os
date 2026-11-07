@@ -30,7 +30,7 @@ export function AccentPicker() {
   return (
     <Card className="flex flex-wrap items-center justify-between gap-6">
       <header className="flex min-w-0 items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-inner bg-[var(--ais-pill-selected-bg)] text-[var(--ais-pill-selected-ink)]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-inner bg-[var(--cos-pill-selected-bg)] text-[var(--cos-pill-selected-ink)]">
           <Palette className="size-5" />
         </span>
         <span className="min-w-0">
@@ -92,17 +92,17 @@ function Swatch({
         data-accent={accent}
         className={cn(
           'relative flex size-11 items-center justify-center rounded-full transition-all',
-          'bg-[var(--ais-color-accent-indigo)]',
-          'ring-offset-2 ring-offset-[var(--ais-color-surface-card)]',
+          'bg-[var(--cos-color-accent-indigo)]',
+          'ring-offset-2 ring-offset-[var(--cos-color-surface-card)]',
           selected
-            ? 'ring-2 ring-[var(--ais-color-accent-indigo)]'
+            ? 'ring-2 ring-[var(--cos-color-accent-indigo)]'
             : 'ring-0 group-hover:ring-2 group-hover:ring-border-strong',
-          'group-focus-visible:ring-2 group-focus-visible:ring-[var(--ais-color-accent-indigo)]',
+          'group-focus-visible:ring-2 group-focus-visible:ring-[var(--cos-color-accent-indigo)]',
         )}
         aria-hidden="true"
       >
         {selected ? (
-          <Check className="size-5 text-[var(--ais-color-text-on-accent)]" strokeWidth={3} />
+          <Check className="size-5 text-[var(--cos-color-text-on-accent)]" strokeWidth={3} />
         ) : null}
       </span>
       <span

@@ -10,7 +10,7 @@ import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_database.dart';
 import 'package:campus_os_mobile_core/sync/outbox_handlers.dart';
 import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'chat_controller.dart';
 import 'chat_failure.dart';
@@ -203,19 +203,19 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       builder: (context) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AisListRow(
+          CosListRow(
             chevron: false,
             title: l.messagesAttachCamera,
             leading: const Icon(Icons.photo_camera_outlined),
             onTap: () => Navigator.of(context).pop('camera'),
           ),
-          AisListRow(
+          CosListRow(
             chevron: false,
             title: l.messagesAttachPhoto,
             leading: const Icon(Icons.photo_library_outlined),
             onTap: () => Navigator.of(context).pop('gallery'),
           ),
-          AisListRow(
+          CosListRow(
             chevron: false,
             title: l.messagesAttachDocument,
             leading: const Icon(Icons.description_outlined),
@@ -304,7 +304,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (canWrite)
-            AisListRow(
+            CosListRow(
               chevron: false,
               title: l.outboxTryAgain,
               leading: const Icon(Icons.refresh_rounded),
@@ -313,7 +313,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 outbox?.retry(u.entryId);
               },
             ),
-          AisListRow(
+          CosListRow(
             chevron: false,
             title: l.outboxDiscard,
             leading: const Icon(Icons.delete_outline_rounded),
@@ -344,8 +344,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           if (channel.canReact && m.takesReaction)
             Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AisMobileLayout.gutter,
-                vertical: AisSpace.tight,
+                horizontal: CosMobileLayout.gutter,
+                vertical: CosSpace.tight,
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -361,35 +361,35 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               ),
             ),
           if (channel.canWrite && !m.withdrawn && !m.held)
-            AisListRow(
+            CosListRow(
               chevron: false,
               title: l.messagesReply,
               leading: const Icon(Icons.reply_rounded),
               onTap: () => Navigator.of(context).pop('reply'),
             ),
           if ((m.body ?? '').isNotEmpty)
-            AisListRow(
+            CosListRow(
               chevron: false,
               title: l.messagesCopy,
               leading: const Icon(Icons.copy_rounded),
               onTap: () => Navigator.of(context).pop('copy'),
             ),
           if (canEdit)
-            AisListRow(
+            CosListRow(
               chevron: false,
               title: l.messagesEdit,
               leading: const Icon(Icons.edit_outlined),
               onTap: () => Navigator.of(context).pop('edit'),
             ),
           if (channel.canPin && !m.withdrawn && !m.held)
-            AisListRow(
+            CosListRow(
               chevron: false,
               title: m.pinned ? l.messagesUnpinMessage : l.messagesPinMessage,
               leading: const Icon(Icons.push_pin_outlined),
               onTap: () => Navigator.of(context).pop('pin'),
             ),
           if (!mine && !m.withdrawn && !channel.seatEnded)
-            AisListRow(
+            CosListRow(
               chevron: false,
               title: l.messagesReport,
               leading: const Icon(Icons.flag_outlined),
@@ -398,7 +398,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           if ((mine || channel.isModerator) &&
               !m.withdrawn &&
               !channel.seatEnded)
-            AisListRow(
+            CosListRow(
               chevron: false,
               title: l.messagesWithdraw,
               leading: const Icon(Icons.undo_rounded),
@@ -528,9 +528,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           shrinkWrap: true,
           children: [
             for (final m in channel.members.where((m) => !m.left))
-              AisListRow(
+              CosListRow(
                 title: m.label,
-                leading: AisAvatar(name: m.label, size: 36),
+                leading: CosAvatar(name: m.label, size: 36),
                 trailing: m.memberRole == 'moderator'
                     ? const ModeratorBadge()
                     : null,
@@ -552,7 +552,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           shrinkWrap: true,
           children: [
             for (final m in thread.pins)
-              AisListRow(
+              CosListRow(
                 title: m.authorLabel,
                 subtitle: previewOf(l, m),
                 leading: const Icon(Icons.push_pin_rounded),
@@ -614,7 +614,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final typing = typingNames.firstOrNull;
     final members = channel?.members.where((m) => !m.left).length ?? 0;
     return PreferredSize(
-      preferredSize: const Size.fromHeight(AisMobileLayout.appBar),
+      preferredSize: const Size.fromHeight(CosMobileLayout.appBar),
       child: AppBar(
         titleSpacing: 0,
         title: GestureDetector(
@@ -635,7 +635,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         ),
         actions: [
           if (channel != null)
-            AisIconButton(
+            CosIconButton(
               icon: Icons.search_rounded,
               tooltip: l.messagesSearchTooltip,
               onPressed: () => context.push(
@@ -643,7 +643,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               ),
             ),
           if (channel != null && !channel.seatEnded)
-            AisIconButton(
+            CosIconButton(
               icon: Icons.more_vert_rounded,
               tooltip: l.messagesMute,
               onPressed: () => showChatActions(context, ref, channel),
@@ -665,9 +665,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     if (empty) {
       return ListView(
         children: [
-          AisContent(
+          CosContent(
             child: Padding(
-              padding: const EdgeInsets.all(AisSpace.base),
+              padding: const EdgeInsets.all(CosSpace.base),
               child: switch (thread.load) {
                 ChatLoad.loading => const SkeletonList(rows: 5),
                 ChatLoad.offline => StatePanel(
@@ -693,7 +693,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                   state: ScreenState.empty,
                   title: l.messagesThreadEmptyTitle,
                   message: l.messagesThreadEmptyBody,
-                  illustration: AisIllustrationKind.messages,
+                  illustration: CosIllustrationKind.messages,
                 ),
               },
             ),
@@ -771,7 +771,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       rows.add(
         const Padding(
           key: Key('moderated-banner'),
-          padding: EdgeInsets.only(top: AisSpace.tight, bottom: AisSpace.tight),
+          padding: EdgeInsets.only(top: CosSpace.tight, bottom: CosSpace.tight),
           child: ModeratedBanner(),
         ),
       );
@@ -779,7 +779,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     if (thread.loadingOlder) {
       rows.add(
         const Padding(
-          padding: EdgeInsets.all(AisSpace.base),
+          padding: EdgeInsets.all(CosSpace.base),
           child: Center(
             child: SizedBox(
               width: 24,
@@ -796,8 +796,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       controller: _scroll,
       reverse: true,
       padding: const EdgeInsets.symmetric(
-        horizontal: AisSpace.base,
-        vertical: AisSpace.tight,
+        horizontal: CosSpace.base,
+        vertical: CosSpace.tight,
       ),
       children: rows,
     );
@@ -862,7 +862,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           background: const Align(
             alignment: AlignmentDirectional.centerStart,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: AisSpace.base),
+              padding: EdgeInsets.symmetric(horizontal: CosSpace.base),
               child: Icon(Icons.reply_rounded),
             ),
           ),
@@ -1018,8 +1018,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       return SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.all(AisSpace.base),
-          child: InlineNotice(message: notice, tone: AisTone.info),
+          padding: const EdgeInsets.all(CosSpace.base),
+          child: InlineNotice(message: notice, tone: CosTone.info),
         ),
       );
     }
@@ -1034,7 +1034,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (_uploading > 0)
-          InlineNotice(message: l.messagesUploading, tone: AisTone.info),
+          InlineNotice(message: l.messagesUploading, tone: CosTone.info),
         ChatComposer(
           controller: _composer,
           onSend: _send,
@@ -1075,19 +1075,19 @@ class _PinnedBar extends StatelessWidget {
         key: const Key('pinned-bar'),
         color: t.colorSurfaceCard,
         padding: const EdgeInsets.symmetric(
-          horizontal: AisMobileLayout.gutter,
-          vertical: AisSpace.tight,
+          horizontal: CosMobileLayout.gutter,
+          vertical: CosSpace.tight,
         ),
         child: Row(
           children: [
             Icon(Icons.push_pin_rounded, size: 18, color: t.colorTextMuted),
-            const SizedBox(width: AisSpace.tight),
+            const SizedBox(width: CosSpace.tight),
             Expanded(
               child: Text(
                 '${l.messagesPinnedBar}: $text',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AisMobileType.caption.copyWith(
+                style: CosMobileType.caption.copyWith(
                   color: t.colorTextPrimary,
                 ),
               ),
@@ -1204,7 +1204,7 @@ class _ImageViewer extends ConsumerWidget {
           SafeArea(
             child: Align(
               alignment: AlignmentDirectional.topEnd,
-              child: AisIconButton(
+              child: CosIconButton(
                 icon: Icons.close_rounded,
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                 onPressed: () => Navigator.of(context).pop(),
@@ -1277,7 +1277,7 @@ class _RecordingBarState extends ConsumerState<_RecordingBar> {
           child: Row(
             key: const Key('recording-bar'),
             children: [
-              AisIconButton(
+              CosIconButton(
                 icon: Icons.delete_outline_rounded,
                 tooltip: l.messagesRecordCancel,
                 onPressed: widget.onCancel,
@@ -1291,10 +1291,10 @@ class _RecordingBarState extends ConsumerState<_RecordingBar> {
               Text(
                 clockDuration(_ms),
                 style: context
-                    .style(AisMobileType.body, t.colorTextPrimary)
+                    .style(CosMobileType.body, t.colorTextPrimary)
                     .copyWith(fontFeatures: tabularFigures),
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(4),
@@ -1307,7 +1307,7 @@ class _RecordingBarState extends ConsumerState<_RecordingBar> {
                 ),
               ),
               const SizedBox(width: 4),
-              AisIconButton(
+              CosIconButton(
                 icon: Icons.send_rounded,
                 tooltip: l.messagesRecordSend,
                 filled: true,
@@ -1352,10 +1352,10 @@ class _ReasonFormState extends State<_ReasonForm> {
     final t = context.tokens;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
+        CosMobileLayout.gutter,
         0,
-        AisMobileLayout.gutter,
-        MediaQuery.viewInsetsOf(context).bottom + AisSpace.base,
+        CosMobileLayout.gutter,
+        MediaQuery.viewInsetsOf(context).bottom + CosSpace.base,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1363,9 +1363,9 @@ class _ReasonFormState extends State<_ReasonForm> {
         children: [
           Text(
             widget.body,
-            style: AisMobileType.body.copyWith(color: t.colorTextMuted),
+            style: CosMobileType.body.copyWith(color: t.colorTextMuted),
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           TextField(
             key: const Key('reason-field'),
             controller: _field,
@@ -1375,8 +1375,8 @@ class _ReasonFormState extends State<_ReasonForm> {
             decoration: InputDecoration(hintText: widget.hint),
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: AisSpace.tight),
-          AisButton(
+          const SizedBox(height: CosSpace.tight),
+          CosButton(
             label: widget.action,
             expand: true,
             onPressed: _field.text.trim().isEmpty

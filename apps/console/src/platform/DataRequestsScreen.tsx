@@ -222,8 +222,8 @@ export function DataRequestsScreen({ source, seat }: { source: DataRequestsSourc
   return (
     <div className="flex min-w-0 flex-col gap-4" data-screen={`data-requests-${seat}`}>
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{seat === 'platform' ? d.platformTitle : d.schoolTitle}</h1>
-        <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{seat === 'platform' ? d.platformLead : d.schoolLead}</p>
+        <h1 className="cos-type-page-title m-0">{seat === 'platform' ? d.platformTitle : d.schoolTitle}</h1>
+        <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{seat === 'platform' ? d.platformLead : d.schoolLead}</p>
       </header>
       {message ? (
         <p className="m-0 rounded-2xl bg-[#EEF2FF] px-4 py-3 text-body text-[#3730A3]" role="status" data-part="requests-message">

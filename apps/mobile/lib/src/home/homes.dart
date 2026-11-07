@@ -76,7 +76,7 @@ class _FlavorShell extends ConsumerWidget {
       destinationsFor(flavor, l),
       ref.watch(heldModulesProvider),
     );
-    return AisTabScaffold(
+    return CosTabScaffold(
       // A new set of tabs is a new scaffold, so the selected index never
       // points past the end of a shorter list.
       key: ValueKey(shown.map((d) => d.id).join('|')),

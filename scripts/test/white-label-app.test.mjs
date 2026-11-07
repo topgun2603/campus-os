@@ -23,18 +23,18 @@ test('a brand record becomes a flat file Gradle and Dart both read', () => {
   const file = wl.brandFile({ key: 'meenakshi', appId: 'com.meenakshi.learn', brand: BRAND, api: 'https://api.meenakshi.example' });
   assert.equal(file.key, 'meenakshi');
   assert.equal(file.applicationId, 'com.meenakshi.learn');
-  assert.equal(file.AIS_APP_NAME, 'Meenakshi Academy');
-  assert.equal(file.AIS_BRAND_PRIMARY, '#2563EB');
+  assert.equal(file.COS_APP_NAME, 'Meenakshi Academy');
+  assert.equal(file.COS_BRAND_PRIMARY, '#2563EB');
   assert.equal(file.API_BASE_URL, 'https://api.meenakshi.example');
   assert.equal(file.brandId, BRAND.id);
   // The catalogue is the customer's: their domain, and their own courses (S4-MOB-18).
-  assert.equal(file.AIS_BRAND_HOST, 'learn.meenakshi.example');
-  assert.equal(file.AIS_BRAND_SHOWS_MARKETPLACE, 'false');
+  assert.equal(file.COS_BRAND_HOST, 'learn.meenakshi.example');
+  assert.equal(file.COS_BRAND_SHOWS_MARKETPLACE, 'false');
   assert.equal(
-    wl.brandFile({ key: 'meenakshi', appId: 'com.meenakshi.learn', brand: { ...BRAND, showMarketplace: true } }).AIS_BRAND_SHOWS_MARKETPLACE,
+    wl.brandFile({ key: 'meenakshi', appId: 'com.meenakshi.learn', brand: { ...BRAND, showMarketplace: true } }).COS_BRAND_SHOWS_MARKETPLACE,
     'true',
   );
-  assert.equal(wl.brandFile({ key: 'meenakshi', appId: 'com.meenakshi.learn', brand: { ...BRAND, domain: null } }).AIS_BRAND_HOST, undefined);
+  assert.equal(wl.brandFile({ key: 'meenakshi', appId: 'com.meenakshi.learn', brand: { ...BRAND, domain: null } }).COS_BRAND_HOST, undefined);
   // The leaf, read from the Learn flavor's own brand.xml.
   assert.match(file.glyph, /^M6\.05,8\.05/);
   // Flat: every value a string or null, as --dart-define-from-file takes them.

@@ -55,7 +55,7 @@ void main() {
   late MemoryKeyValueStore keys;
   setUp(() async {
     keys = MemoryKeyValueStore();
-    dir = await Directory.systemTemp.createTemp('ais-local-');
+    dir = await Directory.systemTemp.createTemp('cos-local-');
     addTearDown(() async {
       if (await dir.exists()) await dir.delete(recursive: true);
     });
@@ -109,14 +109,14 @@ void main() {
       const b = LocalIdentity(tenant: 't', user: 'b');
 
       await addStudent(host.open(a), 's1');
-      expect(await filesIn(dir), contains('ais-t_a.sqlite'));
+      expect(await filesIn(dir), contains('cos-t_a.sqlite'));
       await host.close();
 
       final dbB = host.open(b);
       expect(await dbB.select(dbB.students).get(), isEmpty);
       final names = await filesIn(dir);
-      expect(names, contains('ais-t_b.sqlite'));
-      expect(names.where((n) => n.startsWith('ais-t_a')), isEmpty);
+      expect(names, contains('cos-t_b.sqlite'));
+      expect(names.where((n) => n.startsWith('cos-t_a')), isEmpty);
       await host.close();
     });
 

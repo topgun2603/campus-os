@@ -159,8 +159,8 @@ export function TemplatesScreen({ source }: { source: TemplatesSource }) {
   return (
     <div className="flex min-w-0 flex-col gap-4" data-screen="templates">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{s.title}</h1>
-        <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{s.lead}</p>
+        <h1 className="cos-type-page-title m-0">{s.title}</h1>
+        <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{s.lead}</p>
       </header>
       <Screen
         status={status}
@@ -597,7 +597,7 @@ function PlanView({ plan }: { plan: TemplatePlan }) {
     </span>
   );
   return (
-    <div className={cn('flex flex-col gap-3 rounded-2xl p-4', plan.applied ? 'bg-[var(--ais-tint-green-bg)]' : 'bg-muted/50')} data-part="plan">
+    <div className={cn('flex flex-col gap-3 rounded-2xl p-4', plan.applied ? 'bg-[var(--cos-tint-green-bg)]' : 'bg-muted/50')} data-part="plan">
       <span className="text-body font-bold text-foreground" data-part="plan-head">
         {plan.applied ? s.appliedHead : nothing ? s.nothingToAdd : s.previewHead(plan.campuses)}
       </span>

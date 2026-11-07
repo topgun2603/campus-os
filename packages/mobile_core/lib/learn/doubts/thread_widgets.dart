@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../theme/ais_tokens.dart';
+import '../../theme/cos_tokens.dart';
 import '../../ui/kit.dart';
 import '../learn_parts.dart';
 import 'doubts_models.dart';
@@ -77,7 +77,7 @@ List<Widget> threadBubbles(
           top:
               position == BubblePosition.single ||
                   position == BubblePosition.first
-              ? AisSpace.tight
+              ? CosSpace.tight
               : 2,
         ),
         child: MessageBubble(

@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_os_mobile_core/auth/firebase_prover.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/learn_style.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'learn_proof.dart';
@@ -42,7 +42,7 @@ Widget proofNotice(BuildContext context, ProofError e, String email) {
     key: const Key('proof-error'),
     message: proofErrorText(l, e, email),
     offline: e == ProofError.offline,
-    tone: quiet ? AisTone.info : null,
+    tone: quiet ? CosTone.info : null,
   );
 }
 
@@ -67,7 +67,7 @@ class ProofWays extends ConsumerWidget {
     final on = prover.available && serverOn;
 
     final divider = Padding(
-      padding: const EdgeInsets.symmetric(vertical: AisSpace.base),
+      padding: const EdgeInsets.symmetric(vertical: CosSpace.base),
       // The words take what they need, up to most of the row, and wrap
       // rather than push the rules off a narrow phone at large text.
       child: LayoutBuilder(
@@ -78,12 +78,12 @@ class ProofWays extends ConsumerWidget {
               constraints: BoxConstraints(maxWidth: box.maxWidth * 0.75),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: AisSpace.tight,
+                  horizontal: CosSpace.tight,
                 ),
                 child: Text(
                   l.proofOrPhone,
                   textAlign: TextAlign.center,
-                  style: AisMobileType.caption.copyWith(
+                  style: CosMobileType.caption.copyWith(
                     color: t.colorTextMuted,
                     fontWeight: FontWeight.w600,
                   ),
@@ -101,8 +101,8 @@ class ProofWays extends ConsumerWidget {
         key: const Key('proof-ways-off'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InlineNotice(message: l.proofWaysOff, tone: AisTone.info),
-          const SizedBox(height: AisSpace.base),
+          InlineNotice(message: l.proofWaysOff, tone: CosTone.info),
+          const SizedBox(height: CosSpace.base),
         ],
       );
     }
@@ -123,7 +123,7 @@ class ProofWays extends ConsumerWidget {
               : () => controller.google(returning: returning),
         ),
         if (prover.emailLinkAvailable) ...[
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           _WayButton(
             key: const Key('proof-email'),
             label: l.proofEmail,
@@ -138,7 +138,7 @@ class ProofWays extends ConsumerWidget {
           ),
         ],
         if (state.error != null && state.step == ProofStep.idle) ...[
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           proofNotice(context, state.error!, state.email),
         ],
         divider,
@@ -184,19 +184,19 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
             text,
             textAlign: TextAlign.center,
             style: context
-                .scripted(AisMobileType.headline)
+                .scripted(CosMobileType.headline)
                 .copyWith(color: t.colorTextPrimary, fontWeight: FontWeight.w800),
           ),
         ),
         if (lead != null) ...[
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Text(
             lead,
             textAlign: TextAlign.center,
-            style: AisMobileType.body.copyWith(color: t.colorTextMuted),
+            style: CosMobileType.body.copyWith(color: t.colorTextMuted),
           ),
         ],
-        const SizedBox(height: AisSpace.loose),
+        const SizedBox(height: CosSpace.loose),
       ],
     );
   }
@@ -207,8 +207,8 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     final look = LearnStyle.of(context).look;
     return Container(
       key: const Key('proof-chip'),
-      margin: const EdgeInsets.only(bottom: AisSpace.base),
-      padding: const EdgeInsets.all(AisSpace.tight),
+      margin: const EdgeInsets.only(bottom: CosSpace.base),
+      padding: const EdgeInsets.all(CosSpace.tight),
       decoration: BoxDecoration(
         color: look.mint,
         borderRadius: BorderRadius.circular(18),
@@ -227,11 +227,11 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
               style: TextStyle(color: t.colorTextOnAccent, fontWeight: FontWeight.w800),
             ),
           ),
-          const SizedBox(width: AisSpace.tight),
+          const SizedBox(width: CosSpace.tight),
           Expanded(
             child: Text(
               l.proofContinuingAs(proof.email),
-              style: AisMobileType.body.copyWith(
+              style: CosMobileType.body.copyWith(
                 color: look.mintInk,
                 fontWeight: FontWeight.w700,
               ),
@@ -251,7 +251,7 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
     final error = state.error == null
         ? null
         : Padding(
-            padding: const EdgeInsets.only(top: AisSpace.base),
+            padding: const EdgeInsets.only(top: CosSpace.base),
             child: proofNotice(context, state.error!, state.email),
           );
     final back = Align(
@@ -289,12 +289,12 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
               onSubmitted: (_) => c.sendLink(_email.text),
             ),
             ?error,
-            const SizedBox(height: AisSpace.loose),
-            AisButton(
+            const SizedBox(height: CosSpace.loose),
+            CosButton(
               key: const Key('proof-send-link'),
               label: l.proofSendLink,
               busy: state.busy,
-              size: AisButtonSize.large,
+              size: CosButtonSize.large,
               trailingIcon: Icons.arrow_forward_rounded,
               expand: true,
               onPressed: () => c.sendLink(_email.text),
@@ -310,10 +310,10 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Icon(Icons.mark_email_read_rounded, size: 48, color: t.colorAccentIndigo),
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             _title(l.proofSentTitle, lead: l.proofSentLead(state.email)),
-            Text(l.proofSentHow, style: AisMobileType.body.copyWith(color: t.colorTextPrimary)),
-            const SizedBox(height: AisSpace.base),
+            Text(l.proofSentHow, style: CosMobileType.body.copyWith(color: t.colorTextPrimary)),
+            const SizedBox(height: CosSpace.base),
             TextField(
               key: const Key('proof-link-field'),
               controller: _link,
@@ -334,17 +334,17 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
               onSubmitted: (_) => c.completeLink(_link.text),
             ),
             ?error,
-            const SizedBox(height: AisSpace.loose),
-            AisButton(
+            const SizedBox(height: CosSpace.loose),
+            CosButton(
               key: const Key('proof-paste-link'),
               label: l.proofPasteAction,
               busy: state.busy,
-              size: AisButtonSize.large,
+              size: CosButtonSize.large,
               trailingIcon: Icons.arrow_forward_rounded,
               expand: true,
               onPressed: () => c.completeLink(_link.text),
             ),
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               children: [
@@ -366,17 +366,17 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
         return Column(
           key: const Key('proof-resolving'),
           children: [
-            const SizedBox(height: AisSpace.loose),
+            const SizedBox(height: CosSpace.loose),
             const CircularProgressIndicator(),
-            const SizedBox(height: AisSpace.base),
-            Text(l.proofSigningIn, style: AisMobileType.body.copyWith(color: t.colorTextMuted)),
+            const SizedBox(height: CosSpace.base),
+            Text(l.proofSigningIn, style: CosMobileType.body.copyWith(color: t.colorTextMuted)),
           ],
         );
       case ProofStep.noAccount:
         final proof = state.proof!;
         Widget choice(Key key, IconData icon, String title, String? body, VoidCallback onTap) =>
             Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.tight),
+              padding: const EdgeInsets.only(bottom: CosSpace.tight),
               child: Material(
                 color: t.colorSurfaceCard,
                 shape: RoundedRectangleBorder(
@@ -385,9 +385,9 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
                 ),
                 child: ListTile(
                   key: key,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: AisSpace.base, vertical: 4),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: CosSpace.base, vertical: 4),
                   leading: Icon(icon, color: t.colorAccentIndigo),
-                  title: Text(title, style: AisMobileType.body.copyWith(fontWeight: FontWeight.w700)),
+                  title: Text(title, style: CosMobileType.body.copyWith(fontWeight: FontWeight.w700)),
                   subtitle: body == null ? null : Text(body),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: onTap,
@@ -434,7 +434,7 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
                 prefixIcon: const Icon(Icons.person_rounded),
               ),
             ),
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             CheckboxListTile(
               key: const Key('proof-adult'),
               value: state.adultConfirmed,
@@ -444,16 +444,16 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
                 borderRadius: BorderRadius.circular(18),
                 side: BorderSide(color: t.colorBorderStrong),
               ),
-              title: Text(l.adultConfirm, style: AisMobileType.body.copyWith(fontWeight: FontWeight.w600)),
+              title: Text(l.adultConfirm, style: CosMobileType.body.copyWith(fontWeight: FontWeight.w600)),
             ),
             ?error,
-            const SizedBox(height: AisSpace.loose),
+            const SizedBox(height: CosSpace.loose),
             // Asleep until the confirmation is ticked: only adults sign up.
-            AisButton(
+            CosButton(
               key: const Key('proof-create-account'),
               label: l.proofCreateAction,
               busy: state.busy,
-              size: AisButtonSize.large,
+              size: CosButtonSize.large,
               trailingIcon: Icons.arrow_forward_rounded,
               expand: true,
               onPressed: state.adultConfirmed ? () => c.create(_name.text) : null,
@@ -481,12 +481,12 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
               onSubmitted: (_) => c.requestLinkCode(_phone.text),
             ),
             ?error,
-            const SizedBox(height: AisSpace.loose),
-            AisButton(
+            const SizedBox(height: CosSpace.loose),
+            CosButton(
               key: const Key('proof-link-send'),
               label: l.sendCode,
               busy: state.busy,
-              size: AisButtonSize.large,
+              size: CosButtonSize.large,
               trailingIcon: Icons.arrow_forward_rounded,
               expand: true,
               onPressed: () => c.requestLinkCode(_phone.text),
@@ -512,17 +512,17 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
                 LengthLimitingTextInputFormatter(6),
               ],
               textAlign: TextAlign.center,
-              style: AisMobileType.headline.copyWith(letterSpacing: 10),
+              style: CosMobileType.headline.copyWith(letterSpacing: 10),
               decoration: InputDecoration(labelText: l.codeLabel),
               onSubmitted: (_) => c.verifyLinkCode(_code.text),
             ),
             ?error,
-            const SizedBox(height: AisSpace.loose),
-            AisButton(
+            const SizedBox(height: CosSpace.loose),
+            CosButton(
               key: const Key('proof-link-verify'),
               label: l.verifyAction,
               busy: state.busy,
-              size: AisButtonSize.large,
+              size: CosButtonSize.large,
               trailingIcon: Icons.arrow_forward_rounded,
               expand: true,
               onPressed: () => c.verifyLinkCode(_code.text),
@@ -534,12 +534,12 @@ class _ProofPanelState extends ConsumerState<ProofPanel> {
           key: const Key('proof-linked-not'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            InlineNotice(message: l.proofLinkedNot(state.proof!.email), tone: AisTone.info),
-            const SizedBox(height: AisSpace.loose),
-            AisButton(
+            InlineNotice(message: l.proofLinkedNot(state.proof!.email), tone: CosTone.info),
+            const SizedBox(height: CosSpace.loose),
+            CosButton(
               key: const Key('proof-carry-on'),
               label: l.learnContinue,
-              size: AisButtonSize.large,
+              size: CosButtonSize.large,
               trailingIcon: Icons.arrow_forward_rounded,
               expand: true,
               onPressed: c.carryOn,
@@ -588,7 +588,7 @@ class _WayButton extends StatelessWidget {
           child: Container(
             constraints: BoxConstraints(minHeight: height),
             padding: const EdgeInsets.symmetric(
-              horizontal: AisMobileLayout.gutter,
+              horizontal: CosMobileLayout.gutter,
               vertical: 6,
             ),
             alignment: Alignment.center,
@@ -602,12 +602,12 @@ class _WayButton extends StatelessWidget {
                   )
                 else
                   leading,
-                const SizedBox(width: AisSpace.tight + 2),
+                const SizedBox(width: CosSpace.tight + 2),
                 Flexible(
                   child: Text(
                     label,
                     textAlign: TextAlign.center,
-                    style: AisMobileType.subtitle.copyWith(
+                    style: CosMobileType.subtitle.copyWith(
                       color: t.colorTextPrimary,
                       fontWeight: FontWeight.w700,
                     ),

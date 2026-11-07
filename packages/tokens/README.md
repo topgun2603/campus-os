@@ -4,8 +4,8 @@ The design system, written down once.
 
 Every colour, type style, radius and spacing value in the product comes from
 `src/tokens.json`. The React console consumes the generated CSS custom
-properties; the Flutter apps consume `AisTokens`, a `ThemeExtension` generated
-from the same file into `packages/mobile_core/lib/theme/ais_tokens.dart`
+properties; the Flutter apps consume `CosTokens`, a `ThemeExtension` generated
+from the same file into `packages/mobile_core/lib/theme/cos_tokens.dart`
 (`pnpm --filter @campus-os/tokens build:dart`, committed, checked in CI). Choosing Flutter for mobile means the design system is implemented
 twice — this package is what stops it being *decided* twice.
 
@@ -16,10 +16,10 @@ twice — this package is what stops it being *decided* twice.
 @import "@campus-os/tokens/tokens.css";
 
 .card {
-  background: var(--ais-color-surface-card);
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
-  padding: var(--ais-space-loose);
+  background: var(--cos-color-surface-card);
+  border: 1px solid var(--cos-color-border-hairline);
+  border-radius: var(--cos-radius-card);
+  padding: var(--cos-space-loose);
 }
 ```
 
@@ -27,7 +27,7 @@ Type styles travel as a set of four values, so use the utility class rather than
 assembling them by hand:
 
 ```html
-<div class="ais-type-metric">₹3.56 Cr</div>
+<div class="cos-type-metric">₹3.56 Cr</div>
 ```
 
 In TypeScript, only where CSS cannot reach — a canvas drawing, an SVG chart
@@ -37,7 +37,7 @@ series, a value handed to a charting library:
 import { tokens, cssVar } from '@campus-os/tokens';
 
 const series = tokens.color.accent.indigo;      // '#4F46E5'
-const border = cssVar('color', 'border', 'hairline');  // 'var(--ais-color-border-hairline)'
+const border = cssVar('color', 'border', 'hairline');  // 'var(--cos-color-border-hairline)'
 ```
 
 ## Change it
@@ -67,9 +67,9 @@ widens the system without arguing for it:
 | Hindi has a face of its own in both stacks | Noto Sans Devanagari is second in `font.sans` and `font.mono` |
 
 `mobile` is the phone's register (S3-MOB-15): a larger type scale, layout,
-corners and durations. `build-dart.mjs` emits it as `AisMobileType`,
-`AisMobileLayout`, `AisMobileRadius` and `AisMobileMotion`, and emits the eight
-school accents as `AisAccents` with `AisTokens.withAccent` - the same five
+corners and durations. `build-dart.mjs` emits it as `CosMobileType`,
+`CosMobileLayout`, `CosMobileRadius` and `CosMobileMotion`, and emits the eight
+school accents as `CosAccents` with `CosTokens.withAccent` - the same five
 overrides `[data-accent]` makes, from one table (`scripts/accent-fields.mjs`).
 
 Adding a fifth module tint should fail CI. If the product genuinely needs one,

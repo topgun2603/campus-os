@@ -112,12 +112,12 @@ export function PlatformTenantsScreen({
   const status = tenantsStatus({ t, loaded, failure, roles: user.roles, onRetry: load });
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="platform-tenants" data-section={section}>
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="platform-tenants" data-section={section}>
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">
+        <h1 className="cos-type-page-title m-0">
           {section === 'plans' ? t.platformTenants.plansPageTitle : t.platformTenants.title}
         </h1>
-        <p className="ais-type-body m-0 text-muted-foreground">
+        <p className="cos-type-body m-0 text-muted-foreground">
           {section === 'plans' ? t.platformTenants.plansLead : t.platformTenants.lead}
         </p>
       </header>
@@ -149,7 +149,7 @@ export function PlatformTenantsScreen({
       >
         {loaded ? (
           <motion.div
-            className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+            className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}

@@ -17,12 +17,12 @@ import { cn } from '../lib/cn.js';
 export type StatTint = 'academics' | 'exams' | 'finance' | 'operations' | 'danger' | 'success';
 
 const TINTS: Record<StatTint, string> = {
-  academics: 'bg-[var(--ais-module-academics-bg)] text-[var(--ais-module-academics-ink)]',
-  exams: 'bg-[var(--ais-module-exams-bg)] text-[var(--ais-module-exams-ink)]',
-  finance: 'bg-[var(--ais-module-finance-bg)] text-[var(--ais-module-finance-ink)]',
-  operations: 'bg-[var(--ais-module-operations-bg)] text-[var(--ais-module-operations-ink)]',
-  danger: 'bg-[var(--ais-pill-high-risk-bg)] text-[var(--ais-pill-high-risk-ink)]',
-  success: 'bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]',
+  academics: 'bg-[var(--cos-module-academics-bg)] text-[var(--cos-module-academics-ink)]',
+  exams: 'bg-[var(--cos-module-exams-bg)] text-[var(--cos-module-exams-ink)]',
+  finance: 'bg-[var(--cos-module-finance-bg)] text-[var(--cos-module-finance-ink)]',
+  operations: 'bg-[var(--cos-module-operations-bg)] text-[var(--cos-module-operations-ink)]',
+  danger: 'bg-[var(--cos-pill-high-risk-bg)] text-[var(--cos-pill-high-risk-ink)]',
+  success: 'bg-[var(--cos-pill-paid-bg)] text-[var(--cos-pill-paid-ink)]',
 };
 
 export function StatTile({
@@ -94,7 +94,7 @@ export function StatTile({
           <span
             className={cn(
               'block text-metric font-extrabold tracking-metric',
-              muted && 'text-[var(--ais-color-text-disabled)]',
+              muted && 'text-[var(--cos-color-text-disabled)]',
             )}
           >
             {value}
@@ -115,10 +115,10 @@ export function StatTile({
                * pill of good news.
                */
               deltaTone === 'down' || deltaTone === 'bad'
-                ? 'bg-[var(--ais-pill-high-risk-bg)] text-[var(--ais-pill-high-risk-ink)]'
+                ? 'bg-[var(--cos-pill-high-risk-bg)] text-[var(--cos-pill-high-risk-ink)]'
                 : deltaTone === 'neutral'
                   ? 'bg-muted text-muted-foreground'
-                  : 'bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]',
+                  : 'bg-[var(--cos-pill-paid-bg)] text-[var(--cos-pill-paid-ink)]',
             )}
             data-tone={deltaTone ?? undefined}
           >

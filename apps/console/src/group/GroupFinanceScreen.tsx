@@ -177,7 +177,7 @@ export function GroupFinanceScreen({ source, now }: { source: FinanceSource; now
   const shownScope = data && data.branches.some((b) => b.branchId === scope) ? scope : GROUP;
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="group-finance">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="group-finance">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{f.title}</h1>
@@ -216,7 +216,7 @@ export function GroupFinanceScreen({ source, now }: { source: FinanceSource; now
               </div>
             ) : null}
             {exporting === 'failed' ? (
-              <p className="m-0 text-meta text-[var(--ais-pill-high-risk-ink)]" role="alert" data-part="export-failed">
+              <p className="m-0 text-meta text-[var(--cos-pill-high-risk-ink)]" role="alert" data-part="export-failed">
                 {f.exportFailed}
               </p>
             ) : null}
@@ -287,7 +287,7 @@ function Amount({ t, paise, strong = false }: { t: Strings; paise: number | null
     );
   }
   return (
-    <span className={`tabular-nums ${strong ? 'font-bold' : ''} ${paise < 0 ? 'text-[var(--ais-pill-high-risk-ink)]' : ''}`} data-paise={paise}>
+    <span className={`tabular-nums ${strong ? 'font-bold' : ''} ${paise < 0 ? 'text-[var(--cos-pill-high-risk-ink)]' : ''}`} data-paise={paise}>
       {inr(paise)}
     </span>
   );
@@ -310,7 +310,7 @@ function Statement({ t, data, scope }: { t: Strings; data: GroupFinance; scope: 
   return (
     <motion.div
       key={scope}
-      className="flex flex-col gap-[var(--ais-space-base)]"
+      className="flex flex-col gap-[var(--cos-space-base)]"
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease }}
@@ -489,7 +489,7 @@ function Ageing({ t, receivables }: { t: Strings; receivables: Receivables | nul
               <span className="text-body">{f.buckets[bucket]}</span>
               <div className="h-4 min-w-0 overflow-hidden rounded-md bg-muted">
                 <motion.div
-                  className={`h-full rounded-md ${bucket === 'notDuePaise' ? 'bg-primary' : 'bg-[var(--ais-pill-high-risk-ink)]'}`}
+                  className={`h-full rounded-md ${bucket === 'notDuePaise' ? 'bg-primary' : 'bg-[var(--cos-pill-high-risk-ink)]'}`}
                   initial={{ width: 0 }}
                   animate={{ width: `${share(receivables[bucket], receivables.totalPaise)}%` }}
                   transition={{ duration: 0.45, ease, delay: index * 0.04 }}
@@ -511,7 +511,7 @@ function Ageing({ t, receivables }: { t: Strings; receivables: Receivables | nul
 function FinanceSkeleton() {
   const t = useStrings();
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" role="status" aria-label={t.groupFinance.loading}>
+    <div className="flex flex-col gap-[var(--cos-space-base)]" role="status" aria-label={t.groupFinance.loading}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <Card key={i} pad="default" className="flex flex-col gap-2">

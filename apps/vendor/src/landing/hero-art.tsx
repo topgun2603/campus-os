@@ -37,15 +37,15 @@ function SalesLine() {
     <svg viewBox="0 0 264 84" preserveAspectRatio="none" className="mt-2 h-24 w-full overflow-visible" aria-hidden="true">
       <defs>
         <linearGradient id="ha-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--ais-brand-vendor-base)" stopOpacity="0.28" />
-          <stop offset="1" stopColor="var(--ais-brand-vendor-base)" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--cos-brand-vendor-base)" stopOpacity="0.28" />
+          <stop offset="1" stopColor="var(--cos-brand-vendor-base)" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={`${d} L 264 84 L 0 84 Z`} fill="url(#ha-fill)" />
       <motion.path
         d={d}
         fill="none"
-        stroke="var(--ais-brand-vendor-base)"
+        stroke="var(--cos-brand-vendor-base)"
         strokeWidth="2.6"
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"

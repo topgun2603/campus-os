@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../l10n/app_localizations.dart';
 import '../../sync/local_first.dart';
 import '../../sync/mirror_banner.dart';
-import '../../theme/ais_tokens.dart';
+import '../../theme/cos_tokens.dart';
 import '../../ui/kit.dart';
 import '../learn_failure.dart';
 import '../learn_models.dart';
@@ -69,8 +69,8 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
         page.hasError &&
         LearnFailure.of(page.error!).kind == LearnFailureKind.offline;
 
-    return AisStack(
-      gap: AisSpace.base,
+    return CosStack(
+      gap: CosSpace.base,
       children: [
         TextField(
           key: const Key('library-search'),
@@ -81,15 +81,15 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
             hintText: l.learnLibSearchHint,
             prefixIcon: const Icon(Icons.search_rounded),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AisMobileRadius.control),
+              borderRadius: BorderRadius.circular(CosMobileRadius.control),
             ),
           ),
         ),
         Wrap(
-          spacing: AisSpace.tight,
+          spacing: CosSpace.tight,
           children: [
             for (final (kind, label, icon) in kinds)
-              AisChoiceChip(
+              CosChoiceChip(
                 key: Key('library-kind-${kind?.name ?? 'all'}'),
                 label: label,
                 icon: icon,
@@ -105,16 +105,16 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
         ),
         if (subjects.isNotEmpty)
           SizedBox(
-            height: AisMobileLayout.touchTarget,
+            height: CosMobileLayout.touchTarget,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
                 for (final s in subjects)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(
-                      end: AisSpace.tight,
+                      end: CosSpace.tight,
                     ),
-                    child: AisChoiceChip(
+                    child: CosChoiceChip(
                       label: s.name,
                       selected: _subject == s.name,
                       onTap: () => setState(
@@ -165,7 +165,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
           subject != null;
       return StatePanel(
         state: ScreenState.empty,
-        illustration: filtered ? AisIllustrationKind.search : null,
+        illustration: filtered ? CosIllustrationKind.search : null,
         title: filtered ? l.learnLibNoMatchTitle : l.learnLibEmptyTitle,
         message: filtered ? l.learnLibNoMatchBody : l.learnLibEmptyBody,
         action: filtered ? l.learnClearFilters : null,
@@ -182,7 +182,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     }
     String? subjectName(String? id) =>
         subjects.where((s) => s.matches(id)).firstOrNull?.name;
-    return AisListGroup(
+    return CosListGroup(
       children: [
         for (final item in shown)
           LibraryRow(
@@ -205,18 +205,18 @@ class _Saved extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AisStack(
-      gap: AisSpace.tight,
+    return CosStack(
+      gap: CosSpace.tight,
       children: [
-        AisSectionHeader(title: l.learnLibSaved(saved.length)),
-        AisListGroup(
+        CosSectionHeader(title: l.learnLibSaved(saved.length)),
+        CosListGroup(
           children: [
             for (final d in saved)
-              AisListRow(
+              CosListRow(
                 key: Key('saved-${d.id}'),
                 leading: const ModuleMark(
                   icon: Icons.offline_pin_rounded,
-                  tone: AisTone.positive,
+                  tone: CosTone.positive,
                 ),
                 title: d.title,
                 subtitle: l.learnLibSavedMeta(sizeOf(d.sizeBytes)),
@@ -258,16 +258,16 @@ class LibraryRow extends StatelessWidget {
       if (item.fromAi) l.learnLibAi,
     ].join(' · ');
     final t = context.tokens;
-    return AisListRow(
+    return CosListRow(
       key: Key('library-${item.id}'),
       leading: switch (item.reviewState) {
         ReviewState.pending => const ModuleMark(
           icon: Icons.hourglass_top_rounded,
-          tone: AisTone.attention,
+          tone: CosTone.attention,
         ),
         ReviewState.rejected => const ModuleMark(
           icon: Icons.block_rounded,
-          tone: AisTone.alert,
+          tone: CosTone.alert,
         ),
         ReviewState.approved => ModuleMark(
           icon: kindIcon(item.kind),
@@ -279,7 +279,7 @@ class LibraryRow extends StatelessWidget {
       trailing: saved
           ? Icon(
               Icons.offline_pin_rounded,
-              color: AisTone.positive.mark(t),
+              color: CosTone.positive.mark(t),
               semanticLabel: l.learnLibSavedLabel,
             )
           : item.fromAi

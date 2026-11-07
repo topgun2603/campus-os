@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_first.dart';
 import 'package:campus_os_mobile_core/sync/mirror_banner.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'student_insights.dart';
 import 'student_models.dart';
@@ -33,16 +33,16 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     final l = AppLocalizations.of(context);
     final results = ref.watch(studentResultsProvider);
     return Scaffold(
-      appBar: AisAppBar(title: l.studentResultsTitle),
+      appBar: CosAppBar(title: l.studentResultsTitle),
       body: ListView(
         key: const Key('results'),
         padding: const EdgeInsets.only(
-          top: AisSpace.base,
-          bottom: AisSpace.section,
+          top: CosSpace.base,
+          bottom: CosSpace.section,
         ),
         children: [
-          AisContent(
-            child: AisStack(
+          CosContent(
+            child: CosStack(
               children: [
                 if (results.hasValue &&
                     ref.watch(studentResultsFeedProvider).stale)
@@ -62,8 +62,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                   ),
                   loading: () => const Shimmer(
                     key: Key('state-loading'),
-                    child: AisStack(
-                      gap: AisSpace.loose,
+                    child: CosStack(
+                      gap: CosSpace.loose,
                       children: [SkeletonInsightCard(), SkeletonList(rows: 4)],
                     ),
                   ),
@@ -87,8 +87,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
     }
     final exam =
         r.exams.where((e) => e.examId == _examId).firstOrNull ?? r.latest!;
-    return AisStack(
-      gap: AisSpace.loose,
+    return CosStack(
+      gap: CosSpace.loose,
       children: [
         if (r.exams.length > 1)
           // Sideways rather than wrapped: an exam's name at 200% can be
@@ -101,9 +101,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                 for (final e in r.exams.reversed)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(
-                      end: AisSpace.tight,
+                      end: CosSpace.tight,
                     ),
-                    child: AisChoiceChip(
+                    child: CosChoiceChip(
                       key: Key('exam-${e.examId}'),
                       label: e.examName,
                       selected: e.examId == exam.examId,
@@ -114,7 +114,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
             ),
           ),
         _Overview(results: r, exam: exam),
-        AisSectionHeader(title: l.studentBySubject),
+        CosSectionHeader(title: l.studentBySubject),
         for (final s in exam.subjects)
           _SubjectCard(
             result: s,
@@ -149,7 +149,7 @@ class _Overview extends StatelessWidget {
       key: const Key('results-overview'),
       label: l.studentExamOverall(exam.examName),
       icon: Icons.insights_rounded,
-      hue: AisHue.academics,
+      hue: CosHue.academics,
       sentence: overall == null
           ? l.studentResultsOut(exam.examName)
           : l.studentScored(pct(overall), exam.examName),
@@ -208,13 +208,13 @@ class _SubjectCard extends ConsumerWidget {
         scale.bands.isNotEmpty &&
         scale.bands.first.holds(percentage);
 
-    final AisTone tone = r.absent
-        ? AisTone.neutral
+    final CosTone tone = r.absent
+        ? CosTone.neutral
         : r.passed == false
-        ? AisTone.attention
+        ? CosTone.attention
         : top
-        ? AisTone.positive
-        : AisTone.accent;
+        ? CosTone.positive
+        : CosTone.accent;
     final pill = r.absent
         ? l.studentAbsent
         : r.grade ?? (percentage == null ? l.studentNoGrade : pct(percentage));
@@ -223,7 +223,7 @@ class _SubjectCard extends ConsumerWidget {
         ? trend.last - trend[trend.length - 2]
         : null;
 
-    return AisCard(
+    return CosCard(
       key: Key('subject-${r.subjectId}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -231,14 +231,14 @@ class _SubjectCard extends ConsumerWidget {
           Row(
             children: [
               ModuleMark(mark: markOf(r.subjectName), seed: r.subjectName),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       r.subjectName,
-                      style: context.style(AisMobileType.subtitle),
+                      style: context.style(CosMobileType.subtitle),
                     ),
                     Text(
                       r.absent || r.marks == null
@@ -249,13 +249,13 @@ class _SubjectCard extends ConsumerWidget {
                               if (r.gradeRemark != null) r.gradeRemark!,
                             ].join(' · '),
                       style: context
-                          .style(AisMobileType.caption, t.colorTextMuted)
+                          .style(CosMobileType.caption, t.colorTextMuted)
                           .copyWith(fontFeatures: tabularFigures),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               StatusPill(
                 key: Key('grade-${r.subjectId}'),
                 label: pill,
@@ -265,7 +265,7 @@ class _SubjectCard extends ConsumerWidget {
             ],
           ),
           if (trend.length >= 2) ...[
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             Row(
               children: [
                 Expanded(
@@ -273,7 +273,7 @@ class _SubjectCard extends ConsumerWidget {
                     values: trend,
                     height: 36,
                     minSpan: Sparkline.percentSpan,
-                    tone: tone == AisTone.neutral ? AisTone.accent : tone,
+                    tone: tone == CosTone.neutral ? CosTone.accent : tone,
                     semanticLabel: l.studentSubjectTrend(
                       r.subjectName,
                       trend.map(pct).join(', '),
@@ -281,7 +281,7 @@ class _SubjectCard extends ConsumerWidget {
                   ),
                 ),
                 if (change != null) ...[
-                  const SizedBox(width: AisSpace.base),
+                  const SizedBox(width: CosSpace.base),
                   DeltaChip(
                     label: '${points(change)}%',
                     direction: points(change) == 0 ? 0 : (change > 0 ? 1 : -1),
@@ -292,13 +292,13 @@ class _SubjectCard extends ConsumerWidget {
             ),
           ],
           if (!r.absent && (step != null || top)) ...[
-            const SizedBox(height: AisSpace.tight + 2),
+            const SizedBox(height: CosSpace.tight + 2),
             Row(
               children: [
                 Icon(
                   top ? Icons.emoji_events_rounded : Icons.trending_up_rounded,
                   size: 18,
-                  color: (top ? AisTone.positive : AisTone.accent).ink(t),
+                  color: (top ? CosTone.positive : CosTone.accent).ink(t),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -308,8 +308,8 @@ class _SubjectCard extends ConsumerWidget {
                         : l.studentNextBand(pct(step!.points), step.band.label),
                     key: Key('next-step-${r.subjectId}'),
                     style: context.style(
-                      AisMobileType.caption,
-                      (top ? AisTone.positive : AisTone.accent).ink(t),
+                      CosMobileType.caption,
+                      (top ? CosTone.positive : CosTone.accent).ink(t),
                     ),
                   ),
                 ),
@@ -317,17 +317,17 @@ class _SubjectCard extends ConsumerWidget {
             ),
           ],
           if (r.grade == null && !r.absent && r.gradeNote != null) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Text(
               r.gradeNote!,
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(CosMobileType.caption, t.colorTextMuted),
             ),
           ],
           if (r.remark != null && r.remark!.trim().isNotEmpty) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Text(
               l.studentTeacherSays(r.remark!.trim()),
-              style: context.style(AisMobileType.body, t.colorTextSecondary),
+              style: context.style(CosMobileType.body, t.colorTextSecondary),
             ),
           ],
         ],
@@ -356,25 +356,25 @@ class _GradeMeaning extends ConsumerWidget {
     return KeyedSubtree(
       key: Key('grade-meaning-$scaleId'),
       child: scale.when(
-        data: (s) => AisCard(
+        data: (s) => CosCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 l.studentGradeMeaningTitle,
-                style: context.style(AisMobileType.title),
+                style: context.style(CosMobileType.title),
               ),
               const SizedBox(height: 2),
               Text(
                 l.studentScaleName(s.name, s.revision),
-                style: context.style(AisMobileType.caption, t.colorTextMuted),
+                style: context.style(CosMobileType.caption, t.colorTextMuted),
               ),
-              const SizedBox(height: AisSpace.tight),
+              const SizedBox(height: CosSpace.tight),
               Text(
                 l.studentGradeMeaningBody,
-                style: context.style(AisMobileType.body, t.colorTextSecondary),
+                style: context.style(CosMobileType.body, t.colorTextSecondary),
               ),
-              const SizedBox(height: AisSpace.base),
+              const SizedBox(height: CosSpace.base),
               for (final b in s.bands)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
@@ -389,17 +389,17 @@ class _GradeMeaning extends ConsumerWidget {
                           child: StatusPill(
                             label: b.label,
                             tone: held.contains(b.label)
-                                ? AisTone.accent
+                                ? CosTone.accent
                                 : b.passes
-                                ? AisTone.neutral
-                                : AisTone.attention,
+                                ? CosTone.neutral
+                                : CosTone.attention,
                             icon: held.contains(b.label)
                                 ? Icons.check_rounded
                                 : null,
                           ),
                         ),
                       ),
-                      const SizedBox(width: AisSpace.tight),
+                      const SizedBox(width: CosSpace.tight),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,7 +414,7 @@ class _GradeMeaning extends ConsumerWidget {
                                   l.studentGradePoint(_num(b.gradePoint!)),
                               ].join(' · '),
                               style: context
-                                  .style(AisMobileType.caption)
+                                  .style(CosMobileType.caption)
                                   .copyWith(fontFeatures: tabularFigures),
                             ),
                             if (b.remark != null || !b.passes)
@@ -424,7 +424,7 @@ class _GradeMeaning extends ConsumerWidget {
                                   if (!b.passes) l.studentBelowPass,
                                 ].join(' · '),
                                 style: context.style(
-                                  AisMobileType.caption,
+                                  CosMobileType.caption,
                                   t.colorTextMuted,
                                 ),
                               ),

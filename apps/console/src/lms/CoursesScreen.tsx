@@ -93,14 +93,14 @@ export function CoursesScreen({ source }: { source: CoursesSource }) {
   const current = listed ? (listed.items.find((c) => c.id === chosen) ?? listed.items[0] ?? null) : null;
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="courses">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="courses">
       <header className="min-w-0">
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.courses.title}</h1>
         <p className="m-0 mt-1 text-body text-muted-foreground">{t.courses.lead}</p>
       </header>
 
-      <div className="grid items-start gap-[var(--ais-space-base)] xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.5fr)]">
-        <Card pad="default" className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-panel="courses">
+      <div className="grid items-start gap-[var(--cos-space-base)] xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.5fr)]">
+        <Card pad="default" className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-panel="courses">
           <CardTitle>{t.courses.listTitle}</CardTitle>
           <Screen
             status={status}
@@ -175,7 +175,7 @@ export function CourseRow({
       onClick={onClick}
       aria-current={on ? 'true' : undefined}
       data-course={course.id}
-      className={cn(ROW, on ? 'border-primary bg-[var(--ais-pill-selected-bg)]' : 'border-border bg-card hover:bg-muted')}
+      className={cn(ROW, on ? 'border-primary bg-[var(--cos-pill-selected-bg)]' : 'border-border bg-card hover:bg-muted')}
     >
       <span className="flex items-center justify-between gap-2">
         <span className="text-row-title font-semibold text-foreground">{course.title}</span>
@@ -245,8 +245,8 @@ function CoursePane({
   const status = courseStatus({ t, course, failure, offline: isOffline(), roles, onRetry: load });
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
-      <Card pad="default" className="flex min-w-0 flex-col gap-[var(--ais-space-tight)]" data-panel="course">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]">
+      <Card pad="default" className="flex min-w-0 flex-col gap-[var(--cos-space-tight)]" data-panel="course">
         <Screen status={status} skeleton={<CourseSkeleton />}>
           {course ? <CourseHeader course={course} t={t} /> : null}
         </Screen>
@@ -362,7 +362,7 @@ export function DiscussionPanel({
   const discussion = course.discussion ?? null;
 
   return (
-    <Card pad="default" className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-panel="discussion">
+    <Card pad="default" className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-panel="discussion">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <span className="flex min-w-0 items-center gap-3">
           <span
@@ -674,7 +674,7 @@ export function RosterBody({
   ] as const;
 
   return (
-    <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-2">
+    <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-2">
       <section className="flex min-w-0 flex-col gap-2" data-part="seated" aria-label={t.courses.seated}>
         <h3 className="m-0 text-label font-bold uppercase tracking-label text-muted-foreground">
           {t.courses.seated} <span className="tabular-nums">{t.courses.count(members.filter((m) => !m.leftAt).length)}</span>
@@ -770,7 +770,7 @@ export function CourseListSkeleton({ count = 5 }: { count?: number }) {
 
 function CourseSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-tight)]" aria-hidden="true" data-skeleton="course">
+    <div className="flex flex-col gap-[var(--cos-space-tight)]" aria-hidden="true" data-skeleton="course">
       <span className="flex items-center justify-between">
         <Skeleton width={220} height={18} />
         <Skeleton width={64} height={18} />
@@ -783,7 +783,7 @@ function CourseSkeleton() {
 
 function RosterSkeleton() {
   return (
-    <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-2" aria-hidden="true" data-skeleton="roster">
+    <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-2" aria-hidden="true" data-skeleton="roster">
       {[0, 1].map((col) => (
         <div key={col} className="flex flex-col gap-2">
           <Skeleton width={90} height={10} />

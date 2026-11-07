@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/auth/auth_controller.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/learn_style.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'language_menu.dart';
@@ -48,7 +48,7 @@ class LearnAppBar extends StatelessWidget implements PreferredSizeWidget {
     final t = context.tokens;
     final look = LearnStyle.of(context).look;
     final ink = dark || hero ? Colors.white : t.colorTextPrimary;
-    final duration = context.reduceMotion ? Duration.zero : AisMotion.slow;
+    final duration = context.reduceMotion ? Duration.zero : CosMotion.slow;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: learnSystemBars(onDark: dark || hero),
       child: AnimatedContainer(
@@ -62,7 +62,7 @@ class LearnAppBar extends StatelessWidget implements PreferredSizeWidget {
           child: SizedBox(
             height: height,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AisSpace.tight),
+              padding: const EdgeInsets.symmetric(horizontal: CosSpace.tight),
               child: Row(
                 children: [
                   Builder(
@@ -96,14 +96,14 @@ class LearnAppBar extends StatelessWidget implements PreferredSizeWidget {
                         size: 20,
                       ),
                     ),
-                  const SizedBox(width: AisSpace.tight + 2),
+                  const SizedBox(width: CosSpace.tight + 2),
                   Expanded(
                     child: Text(
                       AppIdentity.current.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context
-                          .scripted(AisMobileType.title)
+                          .scripted(CosMobileType.title)
                           .copyWith(color: ink, fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -211,7 +211,7 @@ class LearnDrawer extends ConsumerWidget {
     required this.onSelect,
   });
 
-  final List<AisDestination> destinations;
+  final List<CosDestination> destinations;
   final int index;
   final ValueChanged<int> onSelect;
 
@@ -264,23 +264,23 @@ class LearnDrawer extends ConsumerWidget {
                   painter: _Sweep(from: const Color(0xFF00A651), to: look.cta),
                 ),
                 Positioned(
-                  left: AisSpace.loose,
-                  right: AisSpace.loose,
-                  top: top + AisSpace.base,
+                  left: CosSpace.loose,
+                  right: CosSpace.loose,
+                  top: top + CosSpace.base,
                   child: Row(
                     children: [
                       if (AppIdentity.current.mark case final mark?)
                         Image.asset(mark, width: 40, height: 40)
                       else
                         Icon(Icons.eco_rounded, color: look.cta, size: 36),
-                      const SizedBox(width: AisSpace.tight + 2),
+                      const SizedBox(width: CosSpace.tight + 2),
                       Flexible(
                         child: Text(
                           AppIdentity.current.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context
-                              .scripted(AisMobileType.headline)
+                              .scripted(CosMobileType.headline)
                               .copyWith(
                                 color: look.onHero,
                                 fontWeight: FontWeight.w700,
@@ -312,10 +312,10 @@ class LearnDrawer extends ConsumerWidget {
           // Who is signed in: tapping it opens Profile.
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AisSpace.base,
+              CosSpace.base,
               0,
-              AisSpace.base,
-              AisSpace.tight,
+              CosSpace.base,
+              CosSpace.tight,
             ),
             child: Pressable(
               key: const Key('drawer-profile'),
@@ -327,7 +327,7 @@ class LearnDrawer extends ConsumerWidget {
                       onSelect(you);
                     },
               child: Padding(
-                padding: const EdgeInsets.all(AisSpace.tight),
+                padding: const EdgeInsets.all(CosSpace.tight),
                 child: Row(
                   children: [
                     Container(
@@ -338,7 +338,7 @@ class LearnDrawer extends ConsumerWidget {
                       ),
                       child: const LearnAvatar(size: 50),
                     ),
-                    const SizedBox(width: AisSpace.base - 2),
+                    const SizedBox(width: CosSpace.base - 2),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -349,7 +349,7 @@ class LearnDrawer extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context
-                                .scripted(AisMobileType.subtitle)
+                                .scripted(CosMobileType.subtitle)
                                 .copyWith(
                                   color: t.colorTextPrimary,
                                   fontWeight: FontWeight.w700,
@@ -359,7 +359,7 @@ class LearnDrawer extends ConsumerWidget {
                             Text(
                               phone,
                               maxLines: 1,
-                              style: AisMobileType.caption.copyWith(
+                              style: CosMobileType.caption.copyWith(
                                 color: t.colorTextMuted,
                                 fontFeatures: tabularFigures,
                               ),
@@ -381,10 +381,10 @@ class LearnDrawer extends ConsumerWidget {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
-                AisSpace.base,
-                AisSpace.tight,
-                AisSpace.base,
-                AisSpace.base,
+                CosSpace.base,
+                CosSpace.tight,
+                CosSpace.base,
+                CosSpace.base,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -417,8 +417,8 @@ class LearnDrawer extends ConsumerWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AisSpace.base,
-                      vertical: AisSpace.tight,
+                      horizontal: CosSpace.base,
+                      vertical: CosSpace.tight,
                     ),
                     child: Divider(height: 1, color: t.colorBorderHairline),
                   ),
@@ -436,9 +436,9 @@ class LearnDrawer extends ConsumerWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      AisSpace.base,
+                      CosSpace.base,
                       0,
-                      AisSpace.tight,
+                      CosSpace.tight,
                       0,
                     ),
                     child: Row(
@@ -448,12 +448,12 @@ class LearnDrawer extends ConsumerWidget {
                           color: t.colorTextPrimary,
                           size: 24,
                         ),
-                        const SizedBox(width: AisSpace.base + 4),
+                        const SizedBox(width: CosSpace.base + 4),
                         Expanded(
                           child: Text(
                             l.youLanguage,
                             style: context
-                                .scripted(AisMobileType.body)
+                                .scripted(CosMobileType.body)
                                 .copyWith(
                                   color: t.colorTextPrimary,
                                   fontWeight: FontWeight.w500,
@@ -478,10 +478,10 @@ class LearnDrawer extends ConsumerWidget {
           // plus a gap, never one in place of the other.
           Padding(
             padding: EdgeInsets.fromLTRB(
-              AisSpace.base,
+              CosSpace.base,
               0,
-              AisSpace.base,
-              learnBottomInset(context) + AisSpace.base,
+              CosSpace.base,
+              learnBottomInset(context) + CosSpace.base,
             ),
             child: _DrawerRow(
               key: const Key('drawer-sign-out'),
@@ -585,17 +585,17 @@ class _DrawerRow extends StatelessWidget {
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            minHeight: AisMobileLayout.touchTarget + 2,
+            minHeight: CosMobileLayout.touchTarget + 2,
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AisSpace.base,
+              horizontal: CosSpace.base,
               vertical: 6,
             ),
             child: Row(
               children: [
                 Icon(icon, size: 24, color: ink),
-                const SizedBox(width: AisSpace.base + 4),
+                const SizedBox(width: CosSpace.base + 4),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -604,7 +604,7 @@ class _DrawerRow extends StatelessWidget {
                       Text(
                         label,
                         style: context
-                            .scripted(AisMobileType.body)
+                            .scripted(CosMobileType.body)
                             .copyWith(
                               color: ink,
                               fontWeight: selected
@@ -615,7 +615,7 @@ class _DrawerRow extends StatelessWidget {
                       if (detail != null)
                         Text(
                           detail!,
-                          style: AisMobileType.caption.copyWith(
+                          style: CosMobileType.caption.copyWith(
                             color: t.colorTextMuted,
                           ),
                         ),

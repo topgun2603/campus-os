@@ -120,7 +120,7 @@ export function EnrolForm({
             is about to appear on the roster before pressing it, not discover
             it afterwards.
           */}
-          <p className="m-0 rounded-inner bg-[var(--ais-state-loading-bg)] px-3 py-2 text-meta text-muted-foreground">
+          <p className="m-0 rounded-inner bg-[var(--cos-state-loading-bg)] px-3 py-2 text-meta text-muted-foreground">
             {t.admissions.enrolNote}
           </p>
 

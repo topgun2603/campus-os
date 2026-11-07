@@ -15,7 +15,7 @@ import { Card, CardTitle } from './card.js';
  * the four shapes the reference uses are a few hundred lines between them,
  * where Recharts is ~100 kB gzipped plus d3 pieces and its own idea of colour.
  * Owning them buys two things a library would fight: every mark is a token
- * (`--ais-tint-*-solid`), so a theme or a dark switch repaints them with
+ * (`--cos-tint-*-solid`), so a theme or a dark switch repaints them with
  * nothing in JavaScript; and every movement is a Framer transform - scale and
  * rotate, never height or path length - which is exactly what MotionConfig's
  * reducedMotion="user" in main.tsx stills. That is the one place
@@ -53,7 +53,7 @@ export function ChartCard({
   className?: string | undefined;
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'title'>) {
   return (
-    <Card className={cn('flex min-w-0 flex-col gap-[var(--ais-space-base)]', className)} {...rest}>
+    <Card className={cn('flex min-w-0 flex-col gap-[var(--cos-space-base)]', className)} {...rest}>
       <header className="flex items-center justify-between gap-3">
         <CardTitle>{title}</CardTitle>
         {action ? <span className="shrink-0 text-meta font-semibold text-primary">{action}</span> : null}
@@ -135,7 +135,7 @@ export function DonutChart({
   let at = 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-[var(--ais-space-loose)]" data-part="donut">
+    <div className="flex flex-wrap items-center gap-[var(--cos-space-loose)]" data-part="donut">
       <div className="relative shrink-0" style={{ width: size, height: size }}>
         <motion.svg
           viewBox={`0 0 ${size} ${size}`}
@@ -212,7 +212,7 @@ export function RingGauge({
   const c = 2 * Math.PI * r;
 
   return (
-    <div className="flex flex-wrap items-center gap-[var(--ais-space-loose)]" data-part="ring">
+    <div className="flex flex-wrap items-center gap-[var(--cos-space-loose)]" data-part="ring">
       <div className="relative shrink-0" style={{ width: size, height: size }}>
         <motion.svg
           viewBox={`0 0 ${size} ${size}`}
@@ -242,7 +242,7 @@ export function RingGauge({
           <span
             className={cn(
               'font-semibold tabular-nums',
-              known ? 'text-metric' : 'text-meta text-[var(--ais-color-text-faint)]',
+              known ? 'text-metric' : 'text-meta text-[var(--cos-color-text-faint)]',
             )}
           >
             {known ? `${Math.round(share * 100)}%` : t.look.unavailable}
@@ -329,7 +329,7 @@ export function BarChart({
                   const v = s.values[ci] ?? 0;
                   return (
                     <div key={s.label} className="flex h-full max-w-6 flex-1 flex-col items-center justify-end">
-                      <span className="mb-1 text-[length:var(--ais-type-section-label-size)] font-semibold text-muted-foreground tabular-nums">
+                      <span className="mb-1 text-[length:var(--cos-type-section-label-size)] font-semibold text-muted-foreground tabular-nums">
                         {v > 0 ? fmt(v) : ''}
                       </span>
                       <motion.span
@@ -383,7 +383,7 @@ export function FunnelChart({
   return (
     <div className="flex flex-col gap-3" data-part="funnel">
       <div
-        className="grid items-center gap-x-[var(--ais-space-loose)] gap-y-1.5"
+        className="grid items-center gap-x-[var(--cos-space-loose)] gap-y-1.5"
         style={{ gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr)' }}
         role="img"
         aria-label={stages.map((s) => `${s.label} ${fmt(s.value)}`).join(', ')}
@@ -415,7 +415,7 @@ export function FunnelChart({
       {conversionLabel ? (
         <p className="m-0 flex items-center justify-between border-t border-border pt-2 text-meta text-muted-foreground">
           <span>{conversionLabel}</span>
-          <span className="font-bold text-[var(--ais-color-semantic-success)] tabular-nums">{pct(last, first)}</span>
+          <span className="font-bold text-[var(--cos-color-semantic-success)] tabular-nums">{pct(last, first)}</span>
         </p>
       ) : null}
     </div>

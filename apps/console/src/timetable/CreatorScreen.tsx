@@ -157,7 +157,7 @@ export function CreatorScreen({
   };
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="timetable-creator">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="timetable-creator">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <button type="button" className="mb-1 inline-flex items-center gap-1 text-meta font-semibold text-primary" onClick={() => onBack(branchId)} data-action="back">
@@ -183,9 +183,9 @@ export function CreatorScreen({
 
       <Screen status={status} skeleton={<CreatorSkeleton />}>
         {data ? (
-          <div className="flex flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-col gap-[var(--cos-space-base)]">
             {!mayWrite ? (
-              <p className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground" data-part="read-only">
+              <p className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground" data-part="read-only">
                 {c.readOnly}
               </p>
             ) : null}
@@ -312,7 +312,7 @@ function Stepper({ step, onStep, t, hasProposal }: { step: Step; onStep: (s: Ste
                 s === step
                   ? 'border-primary bg-primary text-primary-foreground shadow-sm'
                   : i < at
-                    ? 'border-[var(--ais-pill-paid-ink)]/30 bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]'
+                    ? 'border-[var(--cos-pill-paid-ink)]/30 bg-[var(--cos-pill-paid-bg)] text-[var(--cos-pill-paid-ink)]'
                     : 'border-border bg-card text-foreground hover:border-primary/50',
               )}
             >
@@ -453,7 +453,7 @@ function DayStep({
   const breaks = rows.filter((r) => r.kind !== 'teaching').length;
 
   return (
-    <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Card pad="default" className="flex flex-col gap-4" data-panel="day-form">
         <div>
           <CardTitle>{c.dayTitle}</CardTitle>
@@ -523,7 +523,7 @@ function DayStep({
         ) : null}
       </Card>
 
-      <div className="flex flex-col gap-[var(--ais-space-base)]">
+      <div className="flex flex-col gap-[var(--cos-space-base)]">
         <StatRow>
           <StatCard label={c.dayStats.teaching} value={String(spec.periods)} icon={<BookOpen />} tint="blue" />
           <StatCard label={c.dayStats.breaks} value={String(breaks)} icon={<Coffee />} tint="amber" />
@@ -745,7 +745,7 @@ function TeachersStep({
   }
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
       <Card pad="default" className="flex flex-col gap-3" data-panel="balance">
         <div>
           <CardTitle>{c.balanceTitle}</CardTitle>
@@ -849,7 +849,7 @@ function TeacherCard({
         <motion.span className={cn('block h-full rounded-full', over ? 'bg-destructive' : 'bg-[#8B5CF6]')} animate={{ width: `${cap ? pct : 0}%` }} transition={{ duration: 0.3, ease }} />
       </span>
       <div>
-        <span className="mb-1.5 block text-meta font-medium text-[var(--ais-color-text-secondary)]">{c.subjects}</span>
+        <span className="mb-1.5 block text-meta font-medium text-[var(--cos-color-text-secondary)]">{c.subjects}</span>
         <div className="flex flex-wrap gap-1.5">
           {subjects.map((s) => {
             const on = chosen.includes(s.id);
@@ -927,7 +927,7 @@ function GenerateStep({
   const used = [...planned.load.values()].filter((n) => n > 0).length;
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
       <StatRow>
         <StatCard label={c.planStats.lessons} value={String(planned.lessons.length)} icon={<BookOpen />} tint="blue" />
         <StatCard label={c.planStats.periods} value={String(periods)} icon={<Layers />} tint="teal" />
@@ -1026,7 +1026,7 @@ function ReviewStep({
   const outcome = proposal.outcome === 'optimal' ? c.outcome.optimal : c.outcome.feasible;
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
       <Card pad="default" className="flex flex-col gap-3" data-panel="review">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -1170,13 +1170,13 @@ function ReviewStep({
 /** The stepper and two cards in grey, so nothing moves when the data lands. */
 function CreatorSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {[0, 1, 2, 3, 4].map((i) => (
           <Skeleton key={i} height={56} />
         ))}
       </div>
-      <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-2">
+      <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-2">
         <Card pad="default" className="flex flex-col gap-3">
           <Skeleton width="40%" height={18} />
           <Skeleton height={40} />

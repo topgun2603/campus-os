@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/upgrade/upgrade_gate.dart';
 import 'chat_controller.dart';
@@ -69,7 +69,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final r in c.reasons)
-              AisListRow(
+              CosListRow(
                 title: r.studentLabel ?? reasonLine(l, r, pupil: _pupil),
                 subtitle: reasonLine(l, r, pupil: _pupil),
                 onTap: () => Navigator.of(context).pop(r),
@@ -107,16 +107,16 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
     final l = AppLocalizations.of(context);
     final contacts = ref.watch(chatContactsProvider(_q));
     return Scaffold(
-      appBar: AisAppBar(title: l.messagesNewTitle),
+      appBar: CosAppBar(title: l.messagesNewTitle),
       body: SafeArea(
         top: false,
         child: ListView(
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AisSpace.base),
-                child: AisStack(
-                  gap: AisSpace.base,
+                padding: const EdgeInsets.symmetric(vertical: CosSpace.base),
+                child: CosStack(
+                  gap: CosSpace.base,
                   children: [
                     TextField(
                       key: const Key('contact-search'),
@@ -130,7 +130,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
                     ),
                     InlineNotice(
                       message: l.messagesNewSafety,
-                      tone: AisTone.info,
+                      tone: CosTone.info,
                     ),
                     contacts.when(
                       loading: () => const SkeletonList(rows: 4),
@@ -142,23 +142,23 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
                                     state: ScreenState.empty,
                                     title: l.messagesNewEmptyTitle,
                                     message: l.messagesNewEmptyBody,
-                                    illustration: AisIllustrationKind.messages,
+                                    illustration: CosIllustrationKind.messages,
                                   )
                                 : StatePanel(
                                     state: ScreenState.empty,
                                     title: l.messagesNewNoMatch,
                                     message: l.messagesNewNoMatchBody,
-                                    illustration: AisIllustrationKind.search,
+                                    illustration: CosIllustrationKind.search,
                                   ))
-                          : AisStack(
-                              gap: AisSpace.tight,
+                          : CosStack(
+                              gap: CosSpace.tight,
                               children: [
                                 for (final c in list)
-                                  AisListRow(
+                                  CosListRow(
                                     key: Key('contact-${c.userId}'),
                                     title: c.label,
                                     subtitle: _subtitle(l, c),
-                                    leading: AisAvatar(name: c.label),
+                                    leading: CosAvatar(name: c.label),
                                     boxed: true,
                                     enabled: !_opening,
                                     onTap: () => _pick(c),

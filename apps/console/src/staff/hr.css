@@ -10,7 +10,7 @@
 .hr {
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
 }
 
 .hr-head h1 {
@@ -23,9 +23,9 @@
   display: flex;
   gap: 2px;
   padding: 3px;
-  border-radius: var(--ais-radius-pill);
-  background: var(--ais-color-surface-paper);
-  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--cos-radius-pill);
+  background: var(--cos-color-surface-paper);
+  border: 1px solid var(--cos-color-border-hairline);
   align-self: flex-start;
 }
 
@@ -33,15 +33,15 @@
   position: relative;
   border: none;
   background: none;
-  color: var(--ais-color-text-muted);
-  padding: var(--ais-space-tight) var(--ais-space-loose);
-  border-radius: var(--ais-radius-pill);
+  color: var(--cos-color-text-muted);
+  padding: var(--cos-space-tight) var(--cos-space-loose);
+  border-radius: var(--cos-radius-pill);
   cursor: pointer;
   font: inherit;
 }
 
 .hr-tab:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
+  outline: 2px solid var(--cos-color-accent-indigo);
   outline-offset: 2px;
 }
 
@@ -49,8 +49,8 @@
 .hr-tab-marker {
   position: absolute;
   inset: 0;
-  border-radius: var(--ais-radius-pill);
-  background: var(--ais-color-surface-card);
+  border-radius: var(--cos-radius-pill);
+  background: var(--cos-color-surface-card);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
 }
 
@@ -59,7 +59,7 @@
 }
 
 .hr-tab--on {
-  color: var(--ais-color-text-primary);
+  color: var(--cos-color-text-primary);
 }
 
 /* --------------------------------------------------------- the panels */
@@ -67,22 +67,22 @@
 .hr-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
 }
 
 .hr-filters {
   display: flex;
-  gap: var(--ais-space-tight);
+  gap: var(--cos-space-tight);
   align-items: flex-end;
   flex-wrap: wrap;
 }
 
 .hr-search-input {
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-pill);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
-  padding: var(--ais-space-tight) var(--ais-space-base);
+  border: 1px solid var(--cos-color-border-strong);
+  border-radius: var(--cos-radius-pill);
+  background: var(--cos-color-surface-card);
+  color: var(--cos-color-text-primary);
+  padding: var(--cos-space-tight) var(--cos-space-base);
   min-width: 240px;
   font: inherit;
 }
@@ -91,7 +91,7 @@
 .hr-open-input:focus-visible,
 .hr-line-input:focus-visible,
 .hr-leave-input:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
+  outline: 2px solid var(--cos-color-accent-indigo);
   outline-offset: 1px;
 }
 
@@ -104,8 +104,8 @@
 /* An employee number is a code, and the design system reserves mono for
    codes. */
 .hr-empno {
-  font-family: var(--ais-font-mono);
-  color: var(--ais-color-text-faint);
+  font-family: var(--cos-font-mono);
+  color: var(--cos-color-text-faint);
 }
 
 .hr-date {
@@ -117,7 +117,7 @@
 .hr-open {
   display: flex;
   align-items: flex-end;
-  gap: var(--ais-space-tight);
+  gap: var(--cos-space-tight);
   flex-wrap: wrap;
 }
 
@@ -128,21 +128,21 @@
 }
 
 .hr-open-month span {
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
 }
 
 .hr-open-input {
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-inner);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
-  padding: var(--ais-space-tight) var(--ais-space-base);
+  border: 1px solid var(--cos-color-border-strong);
+  border-radius: var(--cos-radius-inner);
+  background: var(--cos-color-surface-card);
+  color: var(--cos-color-text-primary);
+  padding: var(--cos-space-tight) var(--cos-space-base);
   font: inherit;
 }
 
 .hr-needs-branch {
   margin: 0;
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
 }
 
 .hr-runs {
@@ -151,7 +151,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-tight);
+  gap: var(--cos-space-tight);
 }
 
 .hr-run {
@@ -159,24 +159,24 @@
   display: grid;
   grid-template-columns: 1fr auto auto auto;
   align-items: center;
-  gap: var(--ais-space-base);
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-inner);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
-  padding: var(--ais-space-base);
+  gap: var(--cos-space-base);
+  border: 1px solid var(--cos-color-border-hairline);
+  border-radius: var(--cos-radius-inner);
+  background: var(--cos-color-surface-card);
+  color: var(--cos-color-text-primary);
+  padding: var(--cos-space-base);
   cursor: pointer;
   font: inherit;
   text-align: left;
 }
 
 .hr-run:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
+  outline: 2px solid var(--cos-color-accent-indigo);
   outline-offset: 2px;
 }
 
 .hr-run--on {
-  border-color: var(--ais-color-border-strong);
+  border-color: var(--cos-color-border-strong);
   /* The open one keeps its own bottom edge square against the body below
      it, so the two read as one object rather than two stacked. */
   border-bottom-left-radius: 0;
@@ -188,19 +188,19 @@
 }
 
 .hr-run-count {
-  color: var(--ais-color-text-faint);
+  color: var(--cos-color-text-faint);
 }
 
 .hr-run-body {
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
   align-items: flex-start;
-  border: 1px solid var(--ais-color-border-strong);
+  border: 1px solid var(--cos-color-border-strong);
   border-top: none;
-  border-radius: 0 0 var(--ais-radius-inner) var(--ais-radius-inner);
-  background: var(--ais-color-surface-card);
-  padding: var(--ais-space-loose);
+  border-radius: 0 0 var(--cos-radius-inner) var(--cos-radius-inner);
+  background: var(--cos-color-surface-card);
+  padding: var(--cos-space-loose);
 }
 
 .hr-slips {
@@ -211,12 +211,12 @@
 .hr-slips th,
 .hr-slips td {
   text-align: left;
-  padding: var(--ais-space-tight) var(--ais-space-base) var(--ais-space-tight) 0;
-  border-bottom: 1px solid var(--ais-color-border-hairline);
+  padding: var(--cos-space-tight) var(--cos-space-base) var(--cos-space-tight) 0;
+  border-bottom: 1px solid var(--cos-color-border-hairline);
 }
 
 .hr-slips thead th {
-  color: var(--ais-color-text-faint);
+  color: var(--cos-color-text-faint);
   font-weight: 500;
 }
 
@@ -233,44 +233,44 @@
 }
 
 .hr-net {
-  color: var(--ais-color-text-primary);
+  color: var(--cos-color-text-primary);
 }
 
 .hr-lop {
-  color: var(--ais-color-semantic-warning);
+  color: var(--cos-color-semantic-warning);
 }
 
 .hr-run-totals,
 .hr-sealed {
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
 .hr-run-actions {
   display: flex;
-  gap: var(--ais-space-tight);
+  gap: var(--cos-space-tight);
   flex-wrap: wrap;
 }
 
 .hr-empty-run {
   margin: 0;
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
 }
 
 .hr-add {
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-tight);
+  gap: var(--cos-space-tight);
   width: 100%;
-  border-top: 1px solid var(--ais-color-border-hairline);
-  padding-top: var(--ais-space-base);
+  border-top: 1px solid var(--cos-color-border-hairline);
+  padding-top: var(--cos-space-base);
 }
 
 .hr-lines {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--ais-space-tight);
+  gap: var(--cos-space-tight);
 }
 
 .hr-line {
@@ -280,15 +280,15 @@
 }
 
 .hr-line span {
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
 }
 
 .hr-line-input {
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-inner);
-  background: var(--ais-color-surface-paper);
-  color: var(--ais-color-text-primary);
-  padding: var(--ais-space-tight) var(--ais-space-base);
+  border: 1px solid var(--cos-color-border-strong);
+  border-radius: var(--cos-radius-inner);
+  background: var(--cos-color-surface-paper);
+  color: var(--cos-color-text-primary);
+  padding: var(--cos-space-tight) var(--cos-space-base);
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
@@ -304,7 +304,7 @@
 }
 
 .hr-leave {
-  border-bottom: 1px solid var(--ais-color-border-hairline);
+  border-bottom: 1px solid var(--cos-color-border-hairline);
 }
 
 .hr-leave:last-child {
@@ -314,9 +314,9 @@
 .hr-leave-row {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
   align-items: start;
-  padding: var(--ais-space-base) 0;
+  padding: var(--cos-space-base) 0;
 }
 
 .hr-leave-what {
@@ -327,18 +327,18 @@
 }
 
 .hr-leave-what > span:nth-child(2) {
-  color: var(--ais-color-text-faint);
+  color: var(--cos-color-text-faint);
 }
 
 .hr-leave-why {
   margin: 6px 0 0;
-  color: var(--ais-color-text-secondary);
+  color: var(--cos-color-text-secondary);
   max-width: 62ch;
 }
 
 .hr-leave-note {
   margin: 2px 0 0;
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
 }
 
 .hr-leave-act {
@@ -354,7 +354,7 @@
 .hr-leave-ask {
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-tight);
+  gap: var(--cos-space-tight);
   width: 100%;
 }
 
@@ -365,24 +365,24 @@
 }
 
 .hr-leave-note-field span {
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
 }
 
 .hr-leave-input {
   width: 100%;
   box-sizing: border-box;
   resize: vertical;
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-inner);
-  background: var(--ais-color-surface-paper);
-  color: var(--ais-color-text-primary);
-  padding: var(--ais-space-tight) var(--ais-space-base);
+  border: 1px solid var(--cos-color-border-strong);
+  border-radius: var(--cos-radius-inner);
+  background: var(--cos-color-surface-paper);
+  color: var(--cos-color-text-primary);
+  padding: var(--cos-space-tight) var(--cos-space-base);
   font: inherit;
 }
 
 .hr-leave-buttons {
   display: flex;
-  gap: var(--ais-space-tight);
+  gap: var(--cos-space-tight);
   flex-wrap: wrap;
 }
 
@@ -397,7 +397,7 @@
 
 .hr-refused {
   margin: 0;
-  color: var(--ais-color-semantic-danger);
+  color: var(--cos-color-semantic-danger);
 }
 
 @media (max-width: 640px) {

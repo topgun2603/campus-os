@@ -123,10 +123,10 @@ export function ShortsReviewScreen({ source, loadHls = loadHlsJs }: ShortsReview
   const count = (n: number | undefined) => (n === undefined ? null : String(n));
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="shorts-review">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="shorts-review">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.title}</h1>
-        <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{t.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.title}</h1>
+        <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{t.lead}</p>
       </header>
 
       {failure === 403 ? null : (
@@ -167,7 +167,7 @@ export function ShortsReviewScreen({ source, loadHls = loadHlsJs }: ShortsReview
       <Screen
         status={status}
         skeleton={
-          <ul className="m-0 grid list-none gap-[var(--ais-space-base)] p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))]" aria-hidden="true">
+          <ul className="m-0 grid list-none gap-[var(--cos-space-base)] p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))]" aria-hidden="true">
             {Array.from({ length: 3 }, (_, i) => (
               <li key={i}>
                 <Card pad="default" className="flex gap-4">
@@ -183,7 +183,7 @@ export function ShortsReviewScreen({ source, loadHls = loadHlsJs }: ShortsReview
           </ul>
         }
       >
-        <ul className="m-0 grid list-none gap-[var(--ais-space-base)] p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]" aria-label={t.title}>
+        <ul className="m-0 grid list-none gap-[var(--cos-space-base)] p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]" aria-label={t.title}>
           {(shorts ?? []).map((short, index) => (
             <motion.li
               key={short.id}
@@ -416,7 +416,7 @@ function ReasonForm({
 
   return (
     <section className="mt-2 flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form={kind}>
-      <h2 className="ais-type-section-label m-0">{rejecting ? t.rejectTitle(short.caption) : t.delistTitle(short.caption)}</h2>
+      <h2 className="cos-type-section-label m-0">{rejecting ? t.rejectTitle(short.caption) : t.delistTitle(short.caption)}</h2>
       <Label htmlFor={`reason-${short.id}`}>{t.reasonLabel}</Label>
       <Textarea
         id={`reason-${short.id}`}

@@ -34,8 +34,8 @@ enum AuthStatus {
 
 /// The design kit's gallery (S3-MOB-15): every component in every state.
 /// Debug builds only - a release build has no route to it at all. Open it at
-/// launch with `--dart-define=AIS_GALLERY=true`, or from the account menu.
-const bool galleryAtLaunch = bool.fromEnvironment('AIS_GALLERY');
+/// launch with `--dart-define=COS_GALLERY=true`, or from the account menu.
+const bool galleryAtLaunch = bool.fromEnvironment('COS_GALLERY');
 const String galleryPath = '/gallery';
 
 /// The sync debug screen's path. Registered in debug builds only.

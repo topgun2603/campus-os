@@ -16,10 +16,10 @@
  * something a person needs to read.
  */
 const HUES = [
-  'var(--ais-tint-rose-on-rail)',
-  'var(--ais-tint-amber-on-rail)',
-  'var(--ais-tint-teal-on-rail)',
-  'var(--ais-tint-purple-on-rail)',
+  'var(--cos-tint-rose-on-rail)',
+  'var(--cos-tint-amber-on-rail)',
+  'var(--cos-tint-teal-on-rail)',
+  'var(--cos-tint-purple-on-rail)',
 ];
 
 const OUTER = Array.from({ length: 16 }, (_, i) => ({
@@ -44,11 +44,11 @@ export function Rangoli({ className }: { className?: string }) {
           </feMerge>
         </filter>
         <radialGradient id="signin-rangoli-flame" cx="50%" cy="60%" r="50%">
-          <stop offset="0%" style={{ stopColor: 'var(--ais-color-text-on-ink)' }} />
-          <stop offset="60%" style={{ stopColor: 'var(--ais-tint-amber-on-rail)' }} />
+          <stop offset="0%" style={{ stopColor: 'var(--cos-color-text-on-ink)' }} />
+          <stop offset="60%" style={{ stopColor: 'var(--cos-tint-amber-on-rail)' }} />
           <stop
             offset="100%"
-            style={{ stopColor: 'var(--ais-tint-amber-solid)', stopOpacity: 0 }}
+            style={{ stopColor: 'var(--cos-tint-amber-solid)', stopOpacity: 0 }}
           />
         </radialGradient>
       </defs>
@@ -76,14 +76,14 @@ export function Rangoli({ className }: { className?: string }) {
             style={{ fill: p.hue }}
           />
         ))}
-        <circle r="110" style={{ fill: 'var(--ais-tint-rose-on-rail)' }} />
+        <circle r="110" style={{ fill: 'var(--cos-tint-rose-on-rail)' }} />
         <circle
           r="110"
           strokeWidth="5"
           strokeDasharray="3 12"
-          style={{ fill: 'none', stroke: 'var(--ais-color-text-on-ink)' }}
+          style={{ fill: 'none', stroke: 'var(--cos-color-text-on-ink)' }}
         />
-        <circle r="56" style={{ fill: 'var(--ais-tint-amber-on-rail)' }} />
+        <circle r="56" style={{ fill: 'var(--cos-tint-amber-on-rail)' }} />
       </g>
 
       {/* The lamps: a diya's bowl and its flame, in the gaps between the
@@ -92,10 +92,10 @@ export function Rangoli({ className }: { className?: string }) {
         {LAMPS.map((angle) => (
           <g key={angle} transform={`rotate(${angle}) translate(0 -450)`}>
             <circle r="26" fill="url(#signin-rangoli-flame)" />
-            <path d="M-14 4 Q 0 18, 14 4 Z" style={{ fill: 'var(--ais-tint-amber-ink)' }} />
+            <path d="M-14 4 Q 0 18, 14 4 Z" style={{ fill: 'var(--cos-tint-amber-ink)' }} />
             <path
               d="M0 -14 Q 6 -4, 0 2 Q -6 -4, 0 -14 Z"
-              style={{ fill: 'var(--ais-color-text-on-ink)' }}
+              style={{ fill: 'var(--cos-color-text-on-ink)' }}
             />
           </g>
         ))}

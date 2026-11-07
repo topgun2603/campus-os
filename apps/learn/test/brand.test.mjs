@@ -83,10 +83,10 @@ test('an answer that is not a brand is not worn, and an API that is down is the 
 test("the CSS is the brand's colours over the learn brand's names, and nothing else", () => {
   const css = brand.brandCss({ ...BRIGHT, host: 'learn.bright.example' });
   assert.match(css, /^html:root\{[^{}]*\}$/);
-  assert.match(css, /--ais-brand-learn-base:#1F6FEB;/);
-  assert.match(css, /--ais-brand-learn-look-cta:#FFB020;/);
-  assert.match(css, /--ais-brand-learn-look-on-cta:#000000;/);
-  assert.match(css, /--ais-brand-learn-ink:#0F172A;/);
+  assert.match(css, /--cos-brand-learn-base:#1F6FEB;/);
+  assert.match(css, /--cos-brand-learn-look-cta:#FFB020;/);
+  assert.match(css, /--cos-brand-learn-look-on-cta:#000000;/);
+  assert.match(css, /--cos-brand-learn-ink:#0F172A;/);
   assert.doesNotMatch(css, /url\(|@import|<|>/);
 });
 

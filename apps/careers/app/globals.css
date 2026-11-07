@@ -30,48 +30,48 @@
 
 :root,
 [data-theme='light'] {
-  --background: var(--ais-brand-careers-paper);
-  --foreground: var(--ais-brand-careers-ink);
-  --card: var(--ais-brand-careers-card);
-  --card-foreground: var(--ais-brand-careers-ink);
-  --popover: var(--ais-brand-careers-card);
-  --popover-foreground: var(--ais-brand-careers-ink);
-  --primary: var(--ais-brand-careers-base);
-  --primary-foreground: var(--ais-brand-careers-card);
-  --deep: var(--ais-brand-careers-deep);
-  --secondary: var(--ais-brand-careers-look-mint);
-  --secondary-foreground: var(--ais-brand-careers-look-mint-ink);
-  --muted: color-mix(in oklab, var(--ais-brand-careers-base) 6%, var(--ais-brand-careers-card));
-  --muted-foreground: color-mix(in oklab, var(--ais-brand-careers-ink) 70%, var(--ais-brand-careers-card));
-  --accent: var(--ais-brand-careers-selected-bg);
-  --accent-foreground: var(--ais-brand-careers-selected-ink);
-  --cta: var(--ais-brand-careers-look-cta);
-  --cta-foreground: var(--ais-brand-careers-look-on-cta);
-  --highlight: var(--ais-brand-careers-look-highlight);
-  --highlight-foreground: var(--ais-brand-careers-look-highlight-ink);
-  --ink: var(--ais-brand-careers-ink);
-  --hero-from: var(--ais-brand-careers-look-hero-from);
-  --hero-to: var(--ais-brand-careers-look-hero-to);
-  --on-hero: var(--ais-brand-careers-look-on-hero);
-  --border: color-mix(in oklab, var(--ais-brand-careers-ink) 10%, var(--ais-brand-careers-card));
-  --input: color-mix(in oklab, var(--ais-brand-careers-ink) 18%, var(--ais-brand-careers-card));
-  --ring: var(--ais-brand-careers-base);
-  --destructive: var(--ais-color-semantic-danger);
-  --success: var(--ais-color-semantic-success);
-  --shadow-tint: color-mix(in srgb, var(--ais-brand-careers-look-hero-from) calc(var(--ais-brand-careers-shape-shadow-alpha) * 100%), transparent);
+  --background: var(--cos-brand-careers-paper);
+  --foreground: var(--cos-brand-careers-ink);
+  --card: var(--cos-brand-careers-card);
+  --card-foreground: var(--cos-brand-careers-ink);
+  --popover: var(--cos-brand-careers-card);
+  --popover-foreground: var(--cos-brand-careers-ink);
+  --primary: var(--cos-brand-careers-base);
+  --primary-foreground: var(--cos-brand-careers-card);
+  --deep: var(--cos-brand-careers-deep);
+  --secondary: var(--cos-brand-careers-look-mint);
+  --secondary-foreground: var(--cos-brand-careers-look-mint-ink);
+  --muted: color-mix(in oklab, var(--cos-brand-careers-base) 6%, var(--cos-brand-careers-card));
+  --muted-foreground: color-mix(in oklab, var(--cos-brand-careers-ink) 70%, var(--cos-brand-careers-card));
+  --accent: var(--cos-brand-careers-selected-bg);
+  --accent-foreground: var(--cos-brand-careers-selected-ink);
+  --cta: var(--cos-brand-careers-look-cta);
+  --cta-foreground: var(--cos-brand-careers-look-on-cta);
+  --highlight: var(--cos-brand-careers-look-highlight);
+  --highlight-foreground: var(--cos-brand-careers-look-highlight-ink);
+  --ink: var(--cos-brand-careers-ink);
+  --hero-from: var(--cos-brand-careers-look-hero-from);
+  --hero-to: var(--cos-brand-careers-look-hero-to);
+  --on-hero: var(--cos-brand-careers-look-on-hero);
+  --border: color-mix(in oklab, var(--cos-brand-careers-ink) 10%, var(--cos-brand-careers-card));
+  --input: color-mix(in oklab, var(--cos-brand-careers-ink) 18%, var(--cos-brand-careers-card));
+  --ring: var(--cos-brand-careers-base);
+  --destructive: var(--cos-color-semantic-danger);
+  --success: var(--cos-color-semantic-success);
+  --shadow-tint: color-mix(in srgb, var(--cos-brand-careers-look-hero-from) calc(var(--cos-brand-careers-shape-shadow-alpha) * 100%), transparent);
 
-  --crest0-from: var(--ais-brand-careers-look-cover0-from);
-  --crest0-to: var(--ais-brand-careers-look-cover0-to);
-  --crest1-from: var(--ais-brand-careers-look-cover1-from);
-  --crest1-to: var(--ais-brand-careers-look-cover1-to);
-  --crest2-from: var(--ais-brand-careers-look-cover2-from);
-  --crest2-to: var(--ais-brand-careers-look-cover2-to);
-  --crest3-from: var(--ais-brand-careers-look-cover3-from);
-  --crest3-to: var(--ais-brand-careers-look-cover3-to);
-  --crest4-from: var(--ais-brand-careers-look-cover4-from);
-  --crest4-to: var(--ais-brand-careers-look-cover4-to);
-  --crest5-from: var(--ais-brand-careers-look-cover5-from);
-  --crest5-to: var(--ais-brand-careers-look-cover5-to);
+  --crest0-from: var(--cos-brand-careers-look-cover0-from);
+  --crest0-to: var(--cos-brand-careers-look-cover0-to);
+  --crest1-from: var(--cos-brand-careers-look-cover1-from);
+  --crest1-to: var(--cos-brand-careers-look-cover1-to);
+  --crest2-from: var(--cos-brand-careers-look-cover2-from);
+  --crest2-to: var(--cos-brand-careers-look-cover2-to);
+  --crest3-from: var(--cos-brand-careers-look-cover3-from);
+  --crest3-to: var(--cos-brand-careers-look-cover3-to);
+  --crest4-from: var(--cos-brand-careers-look-cover4-from);
+  --crest4-to: var(--cos-brand-careers-look-cover4-to);
+  --crest5-from: var(--cos-brand-careers-look-cover5-from);
+  --crest5-to: var(--cos-brand-careers-look-cover5-to);
 
   color-scheme: light;
 }
@@ -106,17 +106,17 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
 
-  --radius-card: var(--ais-brand-careers-shape-card);
-  --radius-sheet: var(--ais-brand-careers-shape-sheet);
-  --radius-control: var(--ais-brand-careers-shape-control);
-  --radius-cover: var(--ais-brand-careers-shape-cover);
-  --radius-button: var(--ais-brand-careers-shape-button);
+  --radius-card: var(--cos-brand-careers-shape-card);
+  --radius-sheet: var(--cos-brand-careers-shape-sheet);
+  --radius-control: var(--cos-brand-careers-shape-control);
+  --radius-cover: var(--cos-brand-careers-shape-cover);
+  --radius-button: var(--cos-brand-careers-shape-button);
 
-  --shadow-card: 0 var(--ais-brand-careers-shape-shadow-drop) var(--ais-brand-careers-shape-shadow-blur) var(--shadow-tint);
+  --shadow-card: 0 var(--cos-brand-careers-shape-shadow-drop) var(--cos-brand-careers-shape-shadow-blur) var(--shadow-tint);
   --shadow-soft: 0 1px 2px color-mix(in srgb, var(--shadow-tint) 60%, transparent), 0 6px 18px -8px var(--shadow-tint);
   --shadow-glow: 0 18px 50px -12px color-mix(in srgb, var(--cta) 55%, transparent);
 
-  --font-sans: 'Plus Jakarta Sans', var(--ais-font-sans);
+  --font-sans: 'Plus Jakarta Sans', var(--cos-font-sans);
   --font-display: 'Fraunces', 'Noto Serif Devanagari', Georgia, 'Times New Roman', serif;
 }
 

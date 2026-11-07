@@ -228,7 +228,7 @@ export function StudentForm({
                 // a circular crop takes the top of the head off every one.
                 'group relative flex h-[88px] w-[72px] shrink-0 items-center justify-center',
                 'overflow-hidden rounded-inner border border-border',
-                'bg-[var(--ais-module-academics-bg)] transition-colors',
+                'bg-[var(--cos-module-academics-bg)] transition-colors',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 dragging && 'border-primary ring-2 ring-ring',
               )}
@@ -242,7 +242,7 @@ export function StudentForm({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="text-card-title font-bold tracking-card-title text-[var(--ais-module-academics-ink)]">
+                <span className="text-card-title font-bold tracking-card-title text-[var(--cos-module-academics-ink)]">
                   {initials(fullName)}
                 </span>
               )}

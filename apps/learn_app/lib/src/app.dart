@@ -64,12 +64,12 @@ class _LearnAppState extends ConsumerState<LearnApp> {
       debugShowCheckedModeBanner: false,
       // A brand of its own rather than a school accent: Learn's, or a
       // white-label customer's.
-      theme: aisTheme(
+      theme: cosTheme(
         Brightness.light,
         accent: _flavor.accent,
         brand: _identity.brand,
       ),
-      darkTheme: aisTheme(
+      darkTheme: cosTheme(
         Brightness.dark,
         accent: _flavor.accent,
         brand: _identity.brand,
@@ -89,7 +89,7 @@ class _LearnAppState extends ConsumerState<LearnApp> {
       // The compact type of the Learn app (S4-MOB-22), over every screen it
       // draws, a step smaller again in Tamil.
       builder: (context, child) => LearnTextScale(
-        child: AisBrand(
+        child: CosBrand(
           glyph: _flavor.glyph,
           child: _UpgradeGateView(child: child),
         ),

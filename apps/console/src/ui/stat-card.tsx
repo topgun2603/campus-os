@@ -71,7 +71,7 @@ export function StatCard({
     <Card
       data-tint={tint}
       data-part="stat-card"
-      className={cn('flex min-w-0 items-start gap-[var(--ais-space-base)]', tintCard({ tint }), className)}
+      className={cn('flex min-w-0 items-start gap-[var(--cos-space-base)]', tintCard({ tint }), className)}
     >
       <span
         aria-hidden="true"
@@ -88,7 +88,7 @@ export function StatCard({
         <span
           className={cn(
             'text-metric font-semibold tabular-nums',
-            missing && 'text-row-title text-[var(--ais-color-text-faint)]',
+            missing && 'text-row-title text-[var(--cos-color-text-faint)]',
           )}
           data-part="stat-value"
         >
@@ -114,7 +114,7 @@ export function StatRow({ children, className }: { children: ReactNode; classNam
   return (
     <div
       className={cn(
-        'grid gap-[var(--ais-space-base)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))]',
+        'grid gap-[var(--cos-space-base)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))]',
         className,
       )}
     >

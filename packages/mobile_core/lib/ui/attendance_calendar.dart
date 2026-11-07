@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'foundation.dart';
 
 /// A school day as a register records it - including the two facts a
@@ -47,7 +47,7 @@ extension AttendanceDayWords on AttendanceDay {
 /// Colours and the icon for one day. Never colour alone: every marked state
 /// has its own icon as well (design.md, charts).
 ({Color bg, Color ink, IconData? icon, Color? border}) _look(
-  AisTokens t,
+  CosTokens t,
   AttendanceDay d,
 ) => switch (d) {
   AttendanceDay.present => (
@@ -160,12 +160,12 @@ class AttendanceWeek extends StatelessWidget {
                     labels[i],
                     maxLines: 1,
                     overflow: TextOverflow.clip,
-                    style: AisMobileType.caption.copyWith(
+                    style: CosMobileType.caption.copyWith(
                       fontSize: 12,
                       color: i == today ? t.colorTextPrimary : t.colorTextMuted,
                       fontWeight: i == today
-                          ? AisWeight.bold
-                          : AisWeight.medium,
+                          ? CosWeight.bold
+                          : CosWeight.medium,
                     ),
                   ),
                 ],
@@ -245,9 +245,9 @@ class AttendanceMonth extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       '$n',
-                      style: AisMobileType.caption.copyWith(
+                      style: CosMobileType.caption.copyWith(
                         color: look.ink,
-                        fontWeight: AisWeight.bold,
+                        fontWeight: CosWeight.bold,
                         fontFeatures: tabularFigures,
                       ),
                     ),
@@ -288,17 +288,17 @@ class AttendanceMonth extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.clip,
-                    style: AisMobileType.caption.copyWith(
+                    style: CosMobileType.caption.copyWith(
                       fontSize: 12,
                       color: t.colorTextMuted,
-                      fontWeight: AisWeight.semibold,
+                      fontWeight: CosWeight.semibold,
                     ),
                   ),
                 ),
             ],
           ),
         ),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         for (var r = 0; r < rows; r++)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,8 +332,8 @@ class AttendanceLegend extends StatelessWidget {
     final t = context.tokens;
     final l = AppLocalizations.of(context);
     return Wrap(
-      spacing: AisSpace.base,
-      runSpacing: AisSpace.tight,
+      spacing: CosSpace.base,
+      runSpacing: CosSpace.tight,
       children: [
         for (final d in days)
           // Text.rich rather than a Row, so a word too long for the line at
@@ -351,7 +351,7 @@ class AttendanceLegend extends StatelessWidget {
                 TextSpan(text: d.word(l)),
               ],
             ),
-            style: context.style(AisMobileType.caption, t.colorTextMuted),
+            style: context.style(CosMobileType.caption, t.colorTextMuted),
           ),
       ],
     );

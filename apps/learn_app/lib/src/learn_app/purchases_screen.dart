@@ -6,7 +6,7 @@ import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/learn/learn_failure.dart';
 import 'package:campus_os_mobile_core/learn/learn_providers.dart';
 import 'package:campus_os_mobile_core/learn/learn_widgets.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/learn_style.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn_app/learn_kit.dart';
@@ -42,7 +42,7 @@ class OpenPurchasesScreen extends ConsumerWidget {
         AsyncData(:final value) => [
           for (var i = 0; i < value.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.base),
+              padding: const EdgeInsets.only(bottom: CosSpace.base),
               child: Appear(
                 index: i,
                 child: _PurchaseRow(purchase: value[i]),
@@ -70,17 +70,17 @@ String purchaseFor(AppLocalizations l, OpenFamily? family, String? learnerId) {
 }
 
 /// A purchase's state as a pill: the refund's, once one was asked for.
-(String, AisTone) purchasePill(AppLocalizations l, OpenPurchase p) =>
+(String, CosTone) purchasePill(AppLocalizations l, OpenPurchase p) =>
     switch ((p.refundStatus, p.status)) {
       (RefundStatus.refunded, _) ||
-      (_, OpenPurchaseStatus.refunded) => (l.learnRefunded, AisTone.neutral),
-      (RefundStatus.refunding, _) => (l.learnRefunding, AisTone.attention),
-      (RefundStatus.open, _) => (l.learnRefundOpen, AisTone.attention),
-      (RefundStatus.declined, _) => (l.learnRefundDeclined, AisTone.alert),
-      (RefundStatus.failed, _) => (l.learnRefundFailed, AisTone.alert),
-      (_, OpenPurchaseStatus.paid) => (l.learnPaid, AisTone.positive),
-      (_, OpenPurchaseStatus.failed) => (l.learnPayFailed, AisTone.alert),
-      (_, OpenPurchaseStatus.pending) => (l.learnPayPending, AisTone.attention),
+      (_, OpenPurchaseStatus.refunded) => (l.learnRefunded, CosTone.neutral),
+      (RefundStatus.refunding, _) => (l.learnRefunding, CosTone.attention),
+      (RefundStatus.open, _) => (l.learnRefundOpen, CosTone.attention),
+      (RefundStatus.declined, _) => (l.learnRefundDeclined, CosTone.alert),
+      (RefundStatus.failed, _) => (l.learnRefundFailed, CosTone.alert),
+      (_, OpenPurchaseStatus.paid) => (l.learnPaid, CosTone.positive),
+      (_, OpenPurchaseStatus.failed) => (l.learnPayFailed, CosTone.alert),
+      (_, OpenPurchaseStatus.pending) => (l.learnPayPending, CosTone.attention),
     };
 
 class _PurchaseRow extends ConsumerWidget {
@@ -95,13 +95,13 @@ class _PurchaseRow extends ConsumerWidget {
     final family = ref.watch(openFamilyProvider).value;
     final (pill, tone) = purchasePill(l, purchase);
     final who = purchaseFor(l, family, purchase.learnerId);
-    return AisCard(
+    return CosCard(
       key: Key('purchase-${purchase.id}'),
       onTap: () => context.push('/you/purchases/${purchase.id}'),
       semanticLabel: '${purchase.courseTitle}. $who. $pill',
-      padding: const EdgeInsets.all(AisSpace.base),
+      padding: const EdgeInsets.all(CosSpace.base),
       child: LearnFlexRow(
-        reserve: 64 + AisSpace.base + 24,
+        reserve: 64 + CosSpace.base + 24,
         trailingGap: 0,
         leading: LearnCover(
           seed: purchase.courseTitle,
@@ -118,7 +118,7 @@ class _PurchaseRow extends ConsumerWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: context
-                  .scripted(AisMobileType.subtitle)
+                  .scripted(CosMobileType.subtitle)
                   .copyWith(
                     color: t.colorTextPrimary,
                     fontWeight: FontWeight.w800,
@@ -126,18 +126,18 @@ class _PurchaseRow extends ConsumerWidget {
             ),
             Text(
               l.learnBoughtFor(who),
-              style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
+              style: CosMobileType.caption.copyWith(color: t.colorTextMuted),
             ),
             const SizedBox(height: 6),
             Wrap(
-              spacing: AisSpace.tight,
+              spacing: CosSpace.tight,
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 StatusPill(label: pill, tone: tone),
                 Text(
                   rupees(purchase.totalPaise),
-                  style: AisMobileType.label.copyWith(
+                  style: CosMobileType.label.copyWith(
                     color: t.colorTextPrimary,
                     fontFeatures: tabularFigures,
                   ),
@@ -184,12 +184,12 @@ class OpenPurchaseScreen extends ConsumerWidget {
             state: ScreenState.empty,
             title: l.learnPurchaseMissingTitle,
             message: l.learnPurchaseMissingBody,
-            illustration: AisIllustrationKind.search,
+            illustration: CosIllustrationKind.search,
           ),
         ],
         AsyncData() => [
           Appear(child: _Invoice(purchase: purchase!)),
-          const SizedBox(height: AisSpace.loose),
+          const SizedBox(height: CosSpace.loose),
           Appear(index: 1, child: _Refund(purchase: purchase)),
         ],
         AsyncError(:final error) => [
@@ -218,7 +218,7 @@ class _Invoice extends ConsumerWidget {
     final look = LearnStyle.of(context).look;
     final family = ref.watch(openFamilyProvider).value;
     final (pill, tone) = purchasePill(l, purchase);
-    TextStyle quiet() => AisMobileType.body.copyWith(
+    TextStyle quiet() => CosMobileType.body.copyWith(
       color: t.colorTextSecondary,
       fontFeatures: tabularFigures,
     );
@@ -231,7 +231,7 @@ class _Invoice extends ConsumerWidget {
         child: Wrap(
           key: key,
           alignment: WrapAlignment.spaceBetween,
-          spacing: AisSpace.tight,
+          spacing: CosSpace.tight,
           children: [
             Text(label, style: quiet()),
             Text(value, textAlign: TextAlign.end, style: quiet()),
@@ -239,13 +239,13 @@ class _Invoice extends ConsumerWidget {
         ),
       ),
     );
-    return AisCard(
+    return CosCard(
       key: const Key('purchase-invoice'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           LearnFlexRow(
-            reserve: 44 + AisSpace.base,
+            reserve: 44 + CosSpace.base,
             leading: const LearnIconDisc(
               icon: Icons.receipt_long_rounded,
               size: 44,
@@ -256,14 +256,14 @@ class _Invoice extends ConsumerWidget {
               children: [
                 Text(
                   l.courseTotal,
-                  style: AisMobileType.caption.copyWith(
+                  style: CosMobileType.caption.copyWith(
                     color: t.colorTextMuted,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 LearnAmount(
                   rupees(purchase.totalPaise),
-                  style: AisMobileType.display.copyWith(
+                  style: CosMobileType.display.copyWith(
                     color: t.colorTextPrimary,
                     fontWeight: FontWeight.w800,
                     fontFeatures: tabularFigures,
@@ -272,14 +272,14 @@ class _Invoice extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: StatusPill(label: pill, tone: tone),
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Container(
-            padding: const EdgeInsets.all(AisSpace.base),
+            padding: const EdgeInsets.all(CosSpace.base),
             decoration: BoxDecoration(
               color: look.mint.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(18),
@@ -291,7 +291,7 @@ class _Invoice extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           line(
             l.learnBoughtForLabel,
             purchaseFor(l, family, purchase.learnerId),
@@ -402,7 +402,7 @@ class _RefundState extends ConsumerState<_Refund> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           title,
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           _RefundStatusCard(purchase: p),
         ],
       );
@@ -420,11 +420,11 @@ class _RefundState extends ConsumerState<_Refund> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           title,
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           InlineNotice(
             key: const Key('refund-refused'),
             message: why,
-            tone: AisTone.neutral,
+            tone: CosTone.neutral,
           ),
         ],
       );
@@ -432,7 +432,7 @@ class _RefundState extends ConsumerState<_Refund> {
 
     final watched = (p.watchedBp / 100).round();
     final reasonOk = _reason.text.trim().length >= 3;
-    return AisCard(
+    return CosCard(
       key: const Key('refund-form'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -440,12 +440,12 @@ class _RefundState extends ConsumerState<_Refund> {
           Row(
             children: [
               const LearnIconDisc(icon: Icons.undo_rounded, size: 40),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Text(
                   l.learnRefundTitle,
                   style: context
-                      .scripted(AisMobileType.subtitle)
+                      .scripted(CosMobileType.subtitle)
                       .copyWith(
                         color: t.colorTextPrimary,
                         fontWeight: FontWeight.w800,
@@ -454,7 +454,7 @@ class _RefundState extends ConsumerState<_Refund> {
               ),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Text(
             p.refundableUntil == null
                 ? l.learnRefundOpenNow(watched)
@@ -462,9 +462,9 @@ class _RefundState extends ConsumerState<_Refund> {
                     learnDate(context, p.refundableUntil!),
                     watched,
                   ),
-            style: AisMobileType.body.copyWith(color: t.colorTextSecondary),
+            style: CosMobileType.body.copyWith(color: t.colorTextSecondary),
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           TextField(
             key: const Key('refund-reason'),
             controller: _reason,
@@ -478,19 +478,19 @@ class _RefundState extends ConsumerState<_Refund> {
             onChanged: (_) => setState(() {}),
           ),
           if (_message != null) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             InlineNotice(
               key: const Key('refund-failed'),
               message: _message!,
               offline: _offline,
             ),
           ],
-          const SizedBox(height: AisSpace.base),
-          AisButton(
+          const SizedBox(height: CosSpace.base),
+          CosButton(
             key: const Key('refund-ask'),
             label: l.learnRefundAsk,
             icon: Icons.undo_rounded,
-            variant: AisButtonVariant.tonal,
+            variant: CosButtonVariant.tonal,
             expand: true,
             busy: _busy,
             onPressed: reasonOk ? _ask : null,
@@ -521,7 +521,7 @@ class _RefundStatusCard extends ConsumerWidget {
       RefundStatus.declined => l.learnRefundDeclinedBody,
       RefundStatus.failed => l.learnRefundFailedBody,
     };
-    return AisCard(
+    return CosCard(
       key: const Key('refund-status'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -530,26 +530,26 @@ class _RefundStatusCard extends ConsumerWidget {
             alignment: AlignmentDirectional.centerStart,
             child: StatusPill(label: pill, tone: tone),
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Text(
             body,
-            style: AisMobileType.body.copyWith(color: t.colorTextSecondary),
+            style: CosMobileType.body.copyWith(color: t.colorTextSecondary),
           ),
           if (refund?.decisionNote case final note?) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Text(
               note,
-              style: AisMobileType.body.copyWith(
+              style: CosMobileType.body.copyWith(
                 color: t.colorTextPrimary,
                 fontStyle: FontStyle.italic,
               ),
             ),
           ],
           if (refund?.creditNoteNumber case final note?) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Text(
               '${l.learnCreditNote}: $note',
-              style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
+              style: CosMobileType.caption.copyWith(color: t.colorTextMuted),
             ),
           ],
         ],

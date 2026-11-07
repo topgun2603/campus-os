@@ -53,7 +53,7 @@ test.before(async () => {
    * The platform tenant and its operator role exist before 0114, as they do
    * on a real deployment, so the preset cell is the migration's to write.
    */
-  const before0114 = await mkdtemp(join(tmpdir(), 'ais-rates-'));
+  const before0114 = await mkdtemp(join(tmpdir(), 'cos-rates-'));
   for (const file of await readdir(MIGRATIONS)) {
     if (/^\d{4}_.*\.sql$/.test(file) && file < '0114') await copyFile(join(MIGRATIONS, file), join(before0114, file));
   }

@@ -150,7 +150,7 @@ export function SellersScreen({ source }: { source: SellersSource }) {
           : { kind: 'ready' };
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-view="sellers">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-view="sellers">
       <header>
         <h1 className="m-0 text-page-title font-bold tracking-page-title">Sellers and pricing</h1>
         <p className="m-0 mt-1 text-body text-muted-foreground">Who sells on the marketplace, what each owes, and the numbers sellers and buyers are charged.</p>
@@ -492,7 +492,7 @@ function PricingTab({ source, onSaid }: { source: SellersSource; onSaid: (s: str
   if (!pricing || !fee) return <TableSkeleton />;
 
   return (
-    <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-2">
+    <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-2">
       <SellerPricingCard pricing={pricing} source={source} onSaved={(p) => { setPricing(p); onSaid('Seller pricing changed. It applies to orders from now on, and to the month when it closes.'); }} />
       <FeeCard fee={fee} history={history} source={source} onSaved={() => { onSaid('The buyer’s platform fee has changed. Orders already placed keep what they were charged.'); load(); }} />
     </div>

@@ -15,7 +15,7 @@ export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTML
       className={cn(
         'flex h-9 w-full rounded-chip border border-input bg-card px-3 py-1 text-body',
         'text-foreground shadow-card transition-colors',
-        'placeholder:text-[var(--ais-color-text-faint)]',
+        'placeholder:text-[var(--cos-color-text-faint)]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         'disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground',
         // The date and file pickers bring their own chrome, and without this
@@ -38,7 +38,7 @@ export const Textarea = forwardRef<
     className={cn(
       'flex min-h-16 w-full rounded-chip border border-input bg-card px-3 py-2 text-body',
       'text-foreground shadow-card transition-colors resize-y',
-      'placeholder:text-[var(--ais-color-text-faint)]',
+      'placeholder:text-[var(--cos-color-text-faint)]',
       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
       'disabled:cursor-not-allowed disabled:bg-muted',
       className,
@@ -64,7 +64,7 @@ export function Label({
 }: React.LabelHTMLAttributes<HTMLLabelElement>): React.ReactElement {
   return (
     <label
-      className={cn('text-body font-medium text-[var(--ais-color-text-secondary)]', className)}
+      className={cn('text-body font-medium text-[var(--cos-color-text-secondary)]', className)}
       {...props}
     />
   );
@@ -97,7 +97,7 @@ export function Field({
 }): React.ReactElement {
   return (
     <label className={cn('flex flex-col gap-1.5', className)}>
-      <span className="text-body font-medium text-[var(--ais-color-text-secondary)]">
+      <span className="text-body font-medium text-[var(--cos-color-text-secondary)]">
         {label}
       </span>
       {children}

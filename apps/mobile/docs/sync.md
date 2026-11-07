@@ -93,7 +93,7 @@ missing what it needs fails the page (nothing of it is applied).
 
 ### One person per database
 
-- One file per person: `<app support dir>/local/ais-<tenantId>_<userId>.sqlite`,
+- One file per person: `<app support dir>/local/cos-<tenantId>_<userId>.sqlite`,
   named from the access token's `tid` and `sub` claims (`LocalIdentity`).
   A token refresh keeps the same file; a different person gets a different one.
 - Opening a database deletes every other person's file first. A phone holds
@@ -193,7 +193,7 @@ whether or not the app is open (`background_sync.dart`, `workmanager`).
 `SyncController` (`sync_providers.dart`) runs it:
 
 - at sign-in, when the app comes to the foreground (`SyncLifecycle`, wrapped
-  around every screen in `AisApp`), and every 5 minutes while it is open;
+  around every screen in `CosApp`), and every 5 minutes while it is open;
 - after a failure, with exponential backoff and jitter (2 s doubling to
   5 min, the wait drawn from the upper half; a 429's `Retry-After` is the
   floor) - so a school's phones that lost the network together do not come

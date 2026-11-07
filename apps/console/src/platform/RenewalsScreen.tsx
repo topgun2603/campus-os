@@ -132,8 +132,8 @@ export function RenewalsScreen({ source }: { source: RenewalsSource }) {
     <div className="flex min-w-0 flex-col gap-4" data-screen="renewals">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <span className="flex flex-col gap-1">
-          <h1 className="ais-type-page-title m-0">{r.title}</h1>
-          <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{r.lead}</p>
+          <h1 className="cos-type-page-title m-0">{r.title}</h1>
+          <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{r.lead}</p>
         </span>
         <span className="flex flex-wrap items-center justify-end gap-2">
           {period === 'custom' ? (

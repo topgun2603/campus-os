@@ -42,10 +42,10 @@ export function InkPanel({
   return (
     <Card
       surface="ink"
-      className={cn('flex flex-col gap-[var(--ais-space-base)]', className)}
+      className={cn('flex flex-col gap-[var(--cos-space-base)]', className)}
       data-kind={kind}
     >
-      <header className="flex items-baseline justify-between gap-[var(--ais-space-tight)]">
+      <header className="flex items-baseline justify-between gap-[var(--cos-space-tight)]">
         {/*
           Lime on ink for AI and platform, soft white for live.
 
@@ -55,7 +55,7 @@ export function InkPanel({
         */}
         <SectionLabel
           onInk={kind !== 'live'}
-          className={kind === 'live' ? 'text-[var(--ais-color-text-on-ink-soft)]' : undefined}
+          className={kind === 'live' ? 'text-[var(--cos-color-text-on-ink-soft)]' : undefined}
         >
           {title} · {LABEL[kind]}
         </SectionLabel>
@@ -68,7 +68,7 @@ export function InkPanel({
         // The non-negotiable, on the component rather than on each screen: an
         // AI panel always says the thing is a proposal, because a screen that
         // forgets is a screen where a model appears to have decided something.
-        <footer className="border-t border-[var(--ais-color-border-on-ink)] pt-[var(--ais-space-tight)] text-meta text-ink-muted">
+        <footer className="border-t border-[var(--cos-color-border-on-ink)] pt-[var(--cos-space-tight)] text-meta text-ink-muted">
           Advisory. Nothing is recorded until a named person confirms it.
         </footer>
       ) : null}

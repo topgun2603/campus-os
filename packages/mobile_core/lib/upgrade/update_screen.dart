@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'upgrade_gate.dart';
 
 /// Shown in place of every screen once the API has said this build is too old.
@@ -16,7 +16,7 @@ class UpdateScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = AisTokens.of(context);
+    final t = CosTokens.of(context);
     final text = Theme.of(context).textTheme;
 
     return PopScope(
@@ -24,38 +24,38 @@ class UpdateScreen extends ConsumerWidget {
       child: Scaffold(
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(AisSpace.loose),
+            padding: const EdgeInsets.all(CosSpace.loose),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Icon(
                   Icons.system_update_outlined,
-                  size: AisSpace.section * 1.5,
+                  size: CosSpace.section * 1.5,
                   color: t.colorAccentIndigo,
                 ),
-                const SizedBox(height: AisSpace.loose),
+                const SizedBox(height: CosSpace.loose),
                 Text(
                   'Update required',
                   textAlign: TextAlign.center,
                   style: text.titleLarge,
                 ),
-                const SizedBox(height: AisSpace.tight),
+                const SizedBox(height: CosSpace.tight),
                 Text(
                   'This version of the app is no longer supported. Update it '
                   'from the Play Store to carry on.',
                   textAlign: TextAlign.center,
                   style: text.bodyMedium?.copyWith(color: t.colorTextMuted),
                 ),
-                const SizedBox(height: AisSpace.tight),
+                const SizedBox(height: CosSpace.tight),
                 Text(
                   'Build ${required.build} · needs ${required.minimumBuild} or later',
                   textAlign: TextAlign.center,
                   style: text.labelSmall?.copyWith(color: t.colorTextFaint),
                 ),
-                const SizedBox(height: AisSpace.section),
+                const SizedBox(height: CosSpace.section),
                 SizedBox(
-                  height: AisLayout.touchTarget,
+                  height: CosLayout.touchTarget,
                   child: FilledButton(
                     key: const Key('update-now'),
                     onPressed: () =>

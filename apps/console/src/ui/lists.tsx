@@ -104,7 +104,7 @@ export function DateChip({ date, tint = 'blue' }: { date: string | Date; tint?: 
       aria-hidden="true"
     >
       <span className="text-card-title font-semibold tabular-nums">{d.toLocaleDateString(locale, { day: '2-digit' })}</span>
-      <span className="mt-0.5 text-[length:var(--ais-type-section-label-size)] font-bold uppercase tracking-label">
+      <span className="mt-0.5 text-[length:var(--cos-type-section-label-size)] font-bold uppercase tracking-label">
         {d.toLocaleDateString(locale, { month: 'short' })}
       </span>
     </span>
@@ -162,7 +162,7 @@ export function ListCard({
   className?: string | undefined;
 }) {
   return (
-    <Card className={cn('flex min-w-0 flex-col gap-[var(--ais-space-base)]', className)}>
+    <Card className={cn('flex min-w-0 flex-col gap-[var(--cos-space-base)]', className)}>
       <CardTitle className="flex items-center gap-2">
         {icon ? <span className="flex text-primary [&_svg]:size-[18px]" aria-hidden="true">{icon}</span> : null}
         {title}

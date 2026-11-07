@@ -7,7 +7,7 @@ import '../../sync/local_database.dart';
 import '../../sync/local_reads.dart';
 import '../../sync/outbox_providers.dart';
 import '../../sync/sync_providers.dart';
-import '../../theme/ais_tokens.dart';
+import '../../theme/cos_tokens.dart';
 import '../../ui/kit.dart';
 import '../learn_outbox.dart';
 import '../learn_parts.dart';
@@ -182,35 +182,35 @@ class _SetHomeworkScreenState extends ConsumerState<SetHomeworkScreen> {
           hintText: hint,
           errorText: error,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AisMobileRadius.control),
+            borderRadius: BorderRadius.circular(CosMobileRadius.control),
           ),
         );
 
     final sectionList = sections.value ?? const <SectionChoice>[];
     return Scaffold(
-      appBar: AisAppBar(title: l.learnHwSetNew),
+      appBar: CosAppBar(title: l.learnHwSetNew),
       body: SafeArea(
         top: false,
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
                 padding: const EdgeInsets.only(
-                  top: AisSpace.tight,
-                  bottom: AisSpace.section,
+                  top: CosSpace.tight,
+                  bottom: CosSpace.section,
                 ),
-                child: AisStack(
+                child: CosStack(
                   children: [
                     if (ref.watch(learnPreviewProvider))
                       PreviewBanner(message: l.learnHwTeacherPreview),
                     if (offline)
                       InlineNotice(message: l.learnSetOffline, offline: true),
                     Wrap(
-                      spacing: AisSpace.tight,
+                      spacing: CosSpace.tight,
                       children: [
                         for (final k in HomeworkKind.values)
-                          AisChoiceChip(
+                          CosChoiceChip(
                             key: Key('kind-${k.name}'),
                             label: k == HomeworkKind.homework
                                 ? l.learnHwHomework
@@ -247,10 +247,10 @@ class _SetHomeworkScreenState extends ConsumerState<SetHomeworkScreen> {
                     ),
                     if (subjects.isNotEmpty)
                       Wrap(
-                        spacing: AisSpace.tight,
+                        spacing: CosSpace.tight,
                         children: [
                           for (final s in subjects.take(8))
-                            AisChoiceChip(
+                            CosChoiceChip(
                               label: s.name,
                               selected: _subject.text.trim() == s.name,
                               onTap: () =>
@@ -258,7 +258,7 @@ class _SetHomeworkScreenState extends ConsumerState<SetHomeworkScreen> {
                             ),
                         ],
                       ),
-                    AisSectionHeader(title: l.learnSetFor),
+                    CosSectionHeader(title: l.learnSetFor),
                     if (sections.isLoading && sectionList.isEmpty)
                       const Shimmer(child: SkeletonListRow())
                     else if (sectionList.isEmpty)
@@ -269,10 +269,10 @@ class _SetHomeworkScreenState extends ConsumerState<SetHomeworkScreen> {
                       )
                     else
                       Wrap(
-                        spacing: AisSpace.tight,
+                        spacing: CosSpace.tight,
                         children: [
                           for (final s in sectionList)
-                            AisChoiceChip(
+                            CosChoiceChip(
                               key: Key('section-${s.id}'),
                               label: s.name,
                               selected: _sections.contains(s.id),
@@ -288,11 +288,11 @@ class _SetHomeworkScreenState extends ConsumerState<SetHomeworkScreen> {
                       Text(
                         l.learnSetPickSection,
                         style: context.style(
-                          AisMobileType.caption,
-                          AisTone.alert.ink(t),
+                          CosMobileType.caption,
+                          CosTone.alert.ink(t),
                         ),
                       ),
-                    AisListRow(
+                    CosListRow(
                       key: const Key('set-due'),
                       boxed: true,
                       leading: Icon(
@@ -304,29 +304,29 @@ class _SetHomeworkScreenState extends ConsumerState<SetHomeworkScreen> {
                           '${dayOf(context, _due)}, ${timeOf(context, _due)}',
                       onTap: _pickDue,
                     ),
-                    AisSectionHeader(title: l.learnSetMarks),
+                    CosSectionHeader(title: l.learnSetMarks),
                     Wrap(
-                      spacing: AisSpace.tight,
+                      spacing: CosSpace.tight,
                       children: [
                         for (final m in const [5, 10, 20, 25, 50])
-                          AisChoiceChip(
+                          CosChoiceChip(
                             label: '$m',
                             selected: _maxMarks == m,
                             onTap: () => setState(() => _maxMarks = m),
                           ),
-                        AisChoiceChip(
+                        CosChoiceChip(
                           label: l.learnSetNoMarks,
                           selected: _maxMarks == null,
                           onTap: () => setState(() => _maxMarks = null),
                         ),
                       ],
                     ),
-                    AisSectionHeader(title: l.learnSetHandIn),
+                    CosSectionHeader(title: l.learnSetHandIn),
                     Wrap(
-                      spacing: AisSpace.tight,
+                      spacing: CosSpace.tight,
                       children: [
                         for (final f in SubmissionFormat.values)
-                          AisChoiceChip(
+                          CosChoiceChip(
                             label: switch (f) {
                               SubmissionFormat.text => l.learnSetFormatText,
                               SubmissionFormat.photo => l.learnSetFormatPhoto,
@@ -350,11 +350,11 @@ class _SetHomeworkScreenState extends ConsumerState<SetHomeworkScreen> {
                         hint: l.learnSetInstructionsHint,
                       ),
                     ),
-                    AisButton(
+                    CosButton(
                       key: const Key('set-submit'),
                       label: l.learnHwSetNew,
                       icon: Icons.send_rounded,
-                      size: AisButtonSize.large,
+                      size: CosButtonSize.large,
                       expand: true,
                       busy: _busy,
                       onPressed: _busy ? null : () => _submit(sectionList),

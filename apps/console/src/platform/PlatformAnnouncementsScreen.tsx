@@ -113,8 +113,8 @@ export function PlatformAnnouncementsScreen({ source }: PlatformAnnouncementsScr
   return (
     <div className="flex min-w-0 flex-col gap-4" data-screen="announcements">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{a.title}</h1>
-        <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{a.lead}</p>
+        <h1 className="cos-type-page-title m-0">{a.title}</h1>
+        <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{a.lead}</p>
       </header>
       {message ? (
         <p className="m-0 rounded-2xl bg-[#EEF2FF] px-4 py-3 text-body text-[#3730A3]" role="status" data-part="news-message">

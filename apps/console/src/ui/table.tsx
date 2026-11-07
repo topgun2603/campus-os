@@ -82,7 +82,7 @@ export function TableHead({
         // The section-label type. A column header is a standing label for
         // everything beneath it, which is what that type is for - unlike a
         // form field's label, which is read once and belongs in sentence case.
-        'text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]',
+        'text-label font-bold uppercase tracking-label text-[var(--cos-color-text-faint)]',
         className,
       )}
       {...props}

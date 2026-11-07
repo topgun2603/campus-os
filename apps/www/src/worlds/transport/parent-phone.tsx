@@ -35,7 +35,7 @@ export function BusAnswer({ view, compact = false }: { view: View; compact?: boo
         <Bus className={running ? 'size-4 text-cta' : 'size-4 text-white'} aria-hidden="true" />
         <span className="flex-1 text-[12px] font-semibold">Route {ROUTE_CODE}</span>
         {running && !view.stale ? (
-          <motion.span aria-hidden="true" className="size-2 rounded-full bg-[var(--ais-color-semantic-live)]" animate={{ opacity: [1, 0.35, 1] }} transition={{ duration: 1.6, repeat: Infinity }} />
+          <motion.span aria-hidden="true" className="size-2 rounded-full bg-[var(--cos-color-semantic-live)]" animate={{ opacity: [1, 0.35, 1] }} transition={{ duration: 1.6, repeat: Infinity }} />
         ) : null}
       </div>
       <AnimatePresence mode="popLayout" initial={false}>
@@ -53,7 +53,7 @@ export function BusAnswer({ view, compact = false }: { view: View; compact?: boo
 function Event({ kind, stop, time }: { kind: 'board' | 'drop'; stop: string; time: string }) {
   return (
     <motion.li className="flex items-center gap-2" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}>
-      {kind === 'board' ? <LogIn className="size-4 text-[var(--ais-color-semantic-success)]" aria-hidden="true" /> : <LogOut className="size-4 text-primary" aria-hidden="true" />}
+      {kind === 'board' ? <LogIn className="size-4 text-[var(--cos-color-semantic-success)]" aria-hidden="true" /> : <LogOut className="size-4 text-primary" aria-hidden="true" />}
       <span className="flex-1 text-[12px] leading-tight text-ink">{kind === 'board' ? 'Boarded' : 'Dropped'} at {stop}</span>
       <span className="tabular text-[11px] text-ink/70">{time}</span>
     </motion.li>

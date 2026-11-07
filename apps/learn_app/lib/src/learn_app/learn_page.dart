@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/learn_style.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn_app/learn_course_parts.dart';
@@ -38,19 +38,19 @@ class LearnPage extends StatelessWidget {
     final end = bottom == null ? learnBottomInset(context) : 0.0;
     Widget list = ListView(
       padding: EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
-        AisSpace.base,
-        AisMobileLayout.gutter,
-        AisSpace.section + end,
+        CosMobileLayout.gutter,
+        CosSpace.base,
+        CosMobileLayout.gutter,
+        CosSpace.section + end,
       ),
       children: [
         // The name is the top bar's; a page with more to say says it here.
         if (subtitle != null) ...[
           Text(
             subtitle!,
-            style: AisMobileType.body.copyWith(color: t.colorTextMuted),
+            style: CosMobileType.body.copyWith(color: t.colorTextMuted),
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
         ],
         ...children,
       ],
@@ -83,7 +83,7 @@ class LearnListSkeleton extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.5);
     return Shimmer(
       key: const Key('state-loading'),
-      child: AisStack(
+      child: CosStack(
         children: [
           for (var i = 0; i < rows; i++)
             SkeletonBox(
@@ -118,15 +118,15 @@ class LearnMenuCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return AisCard(
+    return CosCard(
       onTap: onTap,
       semanticLabel: subtitle == null ? title : '$title. $subtitle',
       padding: const EdgeInsets.symmetric(
-        horizontal: AisMobileLayout.cardPadding,
-        vertical: AisSpace.base,
+        horizontal: CosMobileLayout.cardPadding,
+        vertical: CosSpace.base,
       ),
       child: LearnFlexRow(
-        reserve: 44 + AisSpace.base + 24,
+        reserve: 44 + CosSpace.base + 24,
         trailingGap: 0,
         leading: LearnIconDisc(icon: icon, size: 44, warm: warm),
         body: Column(
@@ -135,7 +135,7 @@ class LearnMenuCard extends StatelessWidget {
             Text(
               title,
               style: context
-                  .scripted(AisMobileType.subtitle)
+                  .scripted(CosMobileType.subtitle)
                   .copyWith(
                     color: t.colorTextPrimary,
                     fontWeight: FontWeight.w700,
@@ -144,7 +144,7 @@ class LearnMenuCard extends StatelessWidget {
             if (subtitle != null)
               Text(
                 subtitle!,
-                style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
+                style: CosMobileType.caption.copyWith(color: t.colorTextMuted),
               ),
           ],
         ),

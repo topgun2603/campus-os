@@ -65,8 +65,8 @@ class ChildDayCard extends ConsumerWidget {
         key: const Key('insight-day'),
         label: l.parentDayLabel,
         icon: Icons.calendar_today_rounded,
-        hue: AisHue.academics,
-        tone: AisTone.attention,
+        hue: CosHue.academics,
+        tone: CosTone.attention,
         sentence: l.parentDayClosed(closure.title),
         support: l.parentDayClosedSupport(name),
       );
@@ -76,7 +76,7 @@ class ChildDayCard extends ConsumerWidget {
         key: const Key('insight-day'),
         label: l.parentDayLabel,
         icon: Icons.calendar_today_rounded,
-        hue: AisHue.academics,
+        hue: CosHue.academics,
         sentence: l.parentDayNone(name),
         support: also == null
             ? l.parentDayNoneSupport
@@ -95,7 +95,7 @@ class ChildDayCard extends ConsumerWidget {
       key: const Key('insight-day'),
       label: l.parentDayLabel,
       icon: Icons.calendar_today_rounded,
-      hue: AisHue.academics,
+      hue: CosHue.academics,
       sentence: l.parentDayLessons(name, d.lessons.length),
       support: also == null ? hours : '$hours · ${l.parentDayAlso(also.title)}',
     );

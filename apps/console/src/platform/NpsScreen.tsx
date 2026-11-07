@@ -142,16 +142,16 @@ export function NpsPrompt({ source: given }: { source?: MyNpsSource | undefined 
       {ask ? (
         <motion.div
           key="nps"
-          className="px-[var(--ais-space-base)] pt-[var(--ais-space-base)]"
+          className="px-[var(--cos-space-base)] pt-[var(--cos-space-base)]"
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.2 }}
         >
-          <Card pad="default" className="flex flex-col gap-3 border-[color-mix(in_srgb,var(--ais-tint-purple-solid)_25%,var(--ais-color-border-hairline))]" data-part="nps-prompt">
+          <Card pad="default" className="flex flex-col gap-3 border-[color-mix(in_srgb,var(--cos-tint-purple-solid)_25%,var(--cos-color-border-hairline))]" data-part="nps-prompt">
             {done ? (
               <span className="flex items-center gap-2 text-body font-semibold text-foreground" role="status">
-                <Smile className="size-5 text-[var(--ais-tint-green-ink)]" /> {s.thanks}
+                <Smile className="size-5 text-[var(--cos-tint-green-ink)]" /> {s.thanks}
               </span>
             ) : (
               <>
@@ -254,8 +254,8 @@ export function NpsScreen({ source }: { source: NpsSource }) {
     <div className="flex min-w-0 flex-col gap-4" data-screen="nps">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <span className="flex flex-col gap-1">
-          <h1 className="ais-type-page-title m-0">{s.title}</h1>
-          <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{s.lead}</p>
+          <h1 className="cos-type-page-title m-0">{s.title}</h1>
+          <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{s.lead}</p>
         </span>
         <FilterPills label={s.period} value={months} onChange={setMonths} attr="data-months" options={(['3', '12', '24'] as const).map((k) => ({ key: k, label: s.months(Number(k)) }))} />
       </header>
@@ -400,7 +400,7 @@ function AnswerList({ title, empty, items, day, part }: { title: string; empty: 
                 ) : null}
                 <span className="text-meta" data-part="contact">
                   {a.contactName ? (
-                    <span className="font-semibold text-[var(--ais-tint-green-ink)]">{s.callable(a.contactName, a.contactPhone ?? s.noPhone)}</span>
+                    <span className="font-semibold text-[var(--cos-tint-green-ink)]">{s.callable(a.contactName, a.contactPhone ?? s.noPhone)}</span>
                   ) : (
                     <span className="text-muted-foreground">{s.anonymous}</span>
                   )}

@@ -203,10 +203,10 @@ export function CreatorPayoutsScreen({ source }: CreatorPayoutsScreenProps) {
             : { kind: 'ready' };
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="creator-payouts">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="creator-payouts">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.title}</h1>
-        <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{t.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.title}</h1>
+        <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{t.lead}</p>
       </header>
 
       {creator ? (
@@ -374,7 +374,7 @@ function FlagForm({
 
   return (
     <section className="flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form="flag">
-      <h2 className="ais-type-section-label m-0">{t.flagTitle(line.sellerName)}</h2>
+      <h2 className="cos-type-section-label m-0">{t.flagTitle(line.sellerName)}</h2>
       <p className="m-0 text-meta text-muted-foreground">
         {t.states[line.state]} · {rupees(line.netPaise)} · {t.flagLead}
       </p>

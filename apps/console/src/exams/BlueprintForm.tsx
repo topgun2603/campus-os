@@ -55,7 +55,7 @@ export function BlueprintForm({
 
   return (
     <form
-      className="flex flex-col gap-[var(--ais-space-base)]"
+      className="flex flex-col gap-[var(--cos-space-base)]"
       data-part="blueprint-form"
       onSubmit={(event) => {
         event.preventDefault();
@@ -97,7 +97,7 @@ export function BlueprintForm({
       </div>
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-1.5 text-body font-medium text-[var(--ais-color-text-secondary)]">{t.exams.mixLegend}</legend>
+        <legend className="mb-1.5 text-body font-medium text-[var(--cos-color-text-secondary)]">{t.exams.mixLegend}</legend>
         <div className="grid grid-cols-3 gap-3">
           {MIX_FIELDS.map(([band, key]) => (
             <Field key={key} label={t.exams.difficulty[band]}>
@@ -111,7 +111,7 @@ export function BlueprintForm({
       </fieldset>
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-1.5 text-body font-medium text-[var(--ais-color-text-secondary)]">{t.exams.weightageLegend}</legend>
+        <legend className="mb-1.5 text-body font-medium text-[var(--cos-color-text-secondary)]">{t.exams.weightageLegend}</legend>
         {draft.chapters.length === 0 ? <p className="m-0 text-meta text-muted-foreground">{t.exams.weightageNone}</p> : null}
         {draft.chapters.map((c, index) => (
           <div key={index} className="flex items-center gap-2" data-chapter-row={index}>
@@ -153,7 +153,7 @@ export function BlueprintForm({
       </fieldset>
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-1.5 text-body font-medium text-[var(--ais-color-text-secondary)]">{t.exams.typesLegend}</legend>
+        <legend className="mb-1.5 text-body font-medium text-[var(--cos-color-text-secondary)]">{t.exams.typesLegend}</legend>
         <div className="flex flex-wrap gap-2">
           {QUESTION_TYPES.map((type) => {
             const on = draft.questionTypes.includes(type);

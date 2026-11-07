@@ -10,10 +10,10 @@ import { Reveal } from '../../ui/motion.tsx';
 type Key = 'erp' | 'learn' | 'transport' | 'vendor' | 'careers';
 
 const BOARD: { key: Key; name: string; href: string; color: string; note: string; uses: string[] }[] = [
-  { key: 'erp', name: 'School ERP', href: '/erp', color: 'var(--ais-color-accent-lime)', note: 'Admissions to payroll', uses: ['Campuses', 'Classes and sections', 'Students', 'Guardians', 'Staff'] },
+  { key: 'erp', name: 'School ERP', href: '/erp', color: 'var(--cos-color-accent-lime)', note: 'Admissions to payroll', uses: ['Campuses', 'Classes and sections', 'Students', 'Guardians', 'Staff'] },
   { key: 'learn', name: 'Learn', href: '/learn', color: 'var(--home-sun)', note: 'Courses, app, marketplace', uses: ['Classes and sections', 'Students', 'Guardians'] },
   { key: 'transport', name: 'Transport', href: '/transport', color: 'var(--home-orange)', note: 'Routes, crew, live bus', uses: ['Campuses', 'Students', 'Guardians', 'Staff'] },
-  { key: 'vendor', name: 'Vendor', href: '/vendor', color: 'var(--ais-brand-vendor-look-cta)', note: 'A catalogue we run', uses: ['Campuses', 'Guardians'] },
+  { key: 'vendor', name: 'Vendor', href: '/vendor', color: 'var(--cos-brand-vendor-look-cta)', note: 'A catalogue we run', uses: ['Campuses', 'Guardians'] },
   { key: 'careers', name: 'Careers', href: '/careers', color: 'var(--home-ember)', note: 'A network we run', uses: ['Campuses', 'Staff'] },
 ];
 
@@ -116,7 +116,7 @@ export function Switchboard() {
           </div>
 
           {/* The roster */}
-          <div className="flex flex-col rounded-[22px] border-2 border-white/25 bg-[color-mix(in_oklab,var(--ais-brand-careers-look-hero-from)_78%,black)] p-5 lg:h-[460px]">
+          <div className="flex flex-col rounded-[22px] border-2 border-white/25 bg-[color-mix(in_oklab,var(--cos-brand-careers-look-hero-from)_78%,black)] p-5 lg:h-[460px]">
             <p className="font-serif text-[2.25rem] italic leading-none">The roster</p>
             <ul className="mt-4">
               {ROSTER.map((row) => {
@@ -149,18 +149,18 @@ export function Switchboard() {
           {/* The parent's phone */}
           <div className="mx-auto w-[236px] lg:mx-0">
             <div className="h-[460px] rounded-[34px] bg-black p-2 ring-1 ring-white/25">
-              <div className="flex h-full flex-col overflow-hidden rounded-[27px] bg-[var(--ais-color-surface-paper)] text-ink">
+              <div className="flex h-full flex-col overflow-hidden rounded-[27px] bg-[var(--cos-color-surface-paper)] text-ink">
                 <p className="px-4 pb-2 pt-5 font-display text-lg font-bold tracking-[-0.02em]">Sana's parent</p>
                 <div className="flex-1 space-y-2 overflow-hidden px-3">
                   <AnimatePresence initial={false}>
                     {tabs.map((t) => (
                       <motion.div key={t.name} layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.3 }} className="rounded-xl bg-white p-3 shadow-sm">
-                        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-muted)]">{t.name}</p>
+                        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-muted)]">{t.name}</p>
                         <p className="text-sm font-semibold leading-snug">{t.line}</p>
                       </motion.div>
                     ))}
                   </AnimatePresence>
-                  {!tabs.length ? <p className="px-1 pt-2 text-sm text-[var(--ais-color-text-secondary)]">Nothing here yet. {on.size ? 'Vendor and Careers have their own sites.' : 'Switch a product on.'}</p> : null}
+                  {!tabs.length ? <p className="px-1 pt-2 text-sm text-[var(--cos-color-text-secondary)]">Nothing here yet. {on.size ? 'Vendor and Careers have their own sites.' : 'Switch a product on.'}</p> : null}
                 </div>
                 <ul className="flex justify-around border-t border-ink/10 bg-white px-1 py-2" aria-label="The tabs this school's parents see">
                   {tabs.map((t) => (

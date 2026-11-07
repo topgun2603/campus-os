@@ -24,7 +24,7 @@ node scripts/white-label-app.mjs list
 `add` writes `brands/<key>.json`: Gradle makes a flavor of each file
 (`android/app/build.gradle.kts`), and the same file is the build's
 `--dart-define-from-file`, which `lib/src/white_label.dart` turns into the
-app's name and look. The brand's proven domain (`AIS_BRAND_HOST`) goes with
+app's name and look. The brand's proven domain (`COS_BRAND_HOST`) goes with
 every catalogue read (`packages/mobile_core/lib/brand_scope.dart`), so the app
 lists the customer's courses alone, as their LMS site does; a brand that does
 not list the whole marketplace has no Shorts tab (S4-MOB-18). Add the brand

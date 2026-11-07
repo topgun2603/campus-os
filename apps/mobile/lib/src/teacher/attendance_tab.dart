@@ -9,7 +9,7 @@ import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_database.dart';
 import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
 import 'package:campus_os_mobile_core/sync/sync_providers.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'register_controller.dart';
 import 'teacher_data.dart';
@@ -73,8 +73,8 @@ class AttendanceTab extends ConsumerWidget {
     final date = selection.date ?? today;
 
     Widget page(List<Widget> children, {Widget? bottom, bool days = false}) =>
-        AisTabPage(
-          header: AisPageHeader(
+        CosTabPage(
+          header: CosPageHeader(
             title: l.teacherAttendanceTitle,
             subtitle: _dayWord(context, date, today),
             actions: [if (days) _DayArrows(date: date, today: today)],
@@ -86,12 +86,12 @@ class AttendanceTab extends ConsumerWidget {
                   key: const Key('attendance-scroll'),
                   padding: EdgeInsets.zero,
                   children: [
-                    AisContent(
+                    CosContent(
                       child: Padding(
                         padding: const EdgeInsets.only(
-                          bottom: AisSpace.section,
+                          bottom: CosSpace.section,
                         ),
-                        child: AisStack(children: children),
+                        child: CosStack(children: children),
                       ),
                     ),
                   ],
@@ -147,7 +147,7 @@ class AttendanceTab extends ConsumerWidget {
       if (date != today)
         InlineNotice(
           message: l.teacherPastDayNotice(longDay(context, date)),
-          tone: AisTone.info,
+          tone: CosTone.info,
         ),
     ];
 
@@ -211,10 +211,10 @@ class _SectionChips extends ConsumerWidget {
       label: l.teacherChooseSection,
       container: true,
       child: Wrap(
-        spacing: AisSpace.tight,
+        spacing: CosSpace.tight,
         children: [
           for (final s in sections)
-            AisChoiceChip(
+            CosChoiceChip(
               key: Key('section-${s.id}'),
               label: s.label,
               selected: s.id == selected,
@@ -261,14 +261,14 @@ class _DayArrows extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AisIconButton(
+        CosIconButton(
           key: const Key('day-previous'),
           icon: Icons.chevron_left_rounded,
           tooltip: l.teacherPreviousDay,
           filled: true,
           onPressed: () => go(-1),
         ),
-        AisIconButton(
+        CosIconButton(
           key: const Key('day-next'),
           icon: Icons.chevron_right_rounded,
           tooltip: l.teacherNextDay,
@@ -312,27 +312,27 @@ class _Summary extends StatelessWidget {
         ? l.teacherRegisterPartial(marked, view.size)
         : l.teacherRegisterNew;
 
-    Widget count(String key, int n, String label, AisTone tone) => Expanded(
+    Widget count(String key, int n, String label, CosTone tone) => Expanded(
       child: Column(
         key: Key(key),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             '$n',
-            style: AisMobileType.metric.copyWith(
+            style: CosMobileType.metric.copyWith(
               color: n == 0 ? t.colorTextMuted : tone.mark(t),
               fontFeatures: tabularFigures,
             ),
           ),
           Text(
             label,
-            style: context.style(AisMobileType.caption, t.colorTextMuted),
+            style: context.style(CosMobileType.caption, t.colorTextMuted),
           ),
         ],
       ),
     );
 
-    return AisCard(
+    return CosCard(
       child: Semantics(
         container: true,
         label: l.teacherSummarySemantics(present, absent, late, view.size),
@@ -347,21 +347,21 @@ class _Summary extends StatelessWidget {
                     'count-present',
                     present,
                     l.dayPresent,
-                    AisTone.positive,
+                    CosTone.positive,
                   ),
-                  count('count-absent', absent, l.dayAbsent, AisTone.alert),
-                  count('count-late', late, l.dayLate, AisTone.attention),
+                  count('count-absent', absent, l.dayAbsent, CosTone.alert),
+                  count('count-late', late, l.dayLate, CosTone.attention),
                   Text(
                     l.teacherOfTotal(view.size),
                     style: context.style(
-                      AisMobileType.caption,
+                      CosMobileType.caption,
                       t.colorTextMuted,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             SegmentBar(
               semanticLabel: l.teacherSummarySemantics(
                 present,
@@ -370,16 +370,16 @@ class _Summary extends StatelessWidget {
                 view.size,
               ),
               segments: [
-                (value: present.toDouble(), tone: AisTone.positive),
-                (value: late.toDouble(), tone: AisTone.attention),
-                (value: absent.toDouble(), tone: AisTone.alert),
+                (value: present.toDouble(), tone: CosTone.positive),
+                (value: late.toDouble(), tone: CosTone.attention),
+                (value: absent.toDouble(), tone: CosTone.alert),
               ],
             ),
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             Text(
               status,
               key: const Key('register-status'),
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(CosMobileType.caption, t.colorTextMuted),
             ),
             if (view.waiting > 0) ...[
               const SizedBox(height: 4),
@@ -409,14 +409,14 @@ class _Confirmation extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
-    final ink = AisTone.positive.ink(t);
+    final ink = CosTone.positive.ink(t);
     return Semantics(
       liveRegion: true,
       container: true,
-      child: AisCard(
+      child: CosCard(
         key: const Key('register-confirmation'),
-        kind: AisCardKind.tinted,
-        tone: AisTone.positive,
+        kind: CosCardKind.tinted,
+        tone: CosTone.positive,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -435,21 +435,21 @@ class _Confirmation extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: AisSpace.base),
+            const SizedBox(width: CosSpace.base),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     l.teacherConfirmTitle(section.label),
-                    style: context.style(AisMobileType.subtitle, ink),
+                    style: context.style(CosMobileType.subtitle, ink),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     l.teacherConfirmBody(done.present, done.absent, done.late),
-                    style: context.style(AisMobileType.caption, ink),
+                    style: context.style(CosMobileType.caption, ink),
                   ),
-                  const SizedBox(height: AisSpace.tight),
+                  const SizedBox(height: CosSpace.tight),
                   Swap(
                     child: waiting > 0
                         ? QueuedMarker(
@@ -470,8 +470,8 @@ class _Confirmation extends StatelessWidget {
                                 child: Text(
                                   l.teacherConfirmSent,
                                   style: context
-                                      .style(AisMobileType.caption, ink)
-                                      .copyWith(fontWeight: AisWeight.semibold),
+                                      .style(CosMobileType.caption, ink)
+                                      .copyWith(fontWeight: CosWeight.semibold),
                                 ),
                               ),
                             ],
@@ -502,24 +502,24 @@ class _BulkActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Wrap(
-      spacing: AisSpace.tight,
+      spacing: CosSpace.tight,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        AisButton(
+        CosButton(
           key: const Key('all-present'),
           label: l.teacherAllPresent,
           icon: Icons.done_all_rounded,
-          variant: AisButtonVariant.secondary,
+          variant: CosButtonVariant.secondary,
           onPressed: onAllPresent,
         ),
-        AisButton(
+        CosButton(
           key: const Key('all-absent'),
           label: l.teacherAllAbsent,
-          variant: AisButtonVariant.secondary,
+          variant: CosButtonVariant.secondary,
           onPressed: onAllAbsent,
         ),
         if (onUndo != null)
-          AisIconButton(
+          CosIconButton(
             key: const Key('undo-changes'),
             icon: Icons.undo_rounded,
             tooltip: l.teacherUndoChanges,
@@ -545,7 +545,7 @@ class _Roster extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(registerDraftProvider(registerKey).notifier);
     final outbox = ref.read(outboxProvider);
-    return AisListGroup(
+    return CosListGroup(
       children: [
         for (final line in view.lines)
           RegisterTile(
@@ -654,22 +654,22 @@ class RegisterTile extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: context
-              .style(AisMobileType.caption, t.colorTextSecondary)
+              .style(CosMobileType.caption, t.colorTextSecondary)
               .copyWith(fontStyle: FontStyle.italic),
         ),
       if (changed)
         Text(
           l.teacherRowChanged,
           style: context
-              .style(AisMobileType.caption, t.colorAccentIndigo)
-              .copyWith(fontWeight: AisWeight.semibold),
+              .style(CosMobileType.caption, t.colorAccentIndigo)
+              .copyWith(fontWeight: CosWeight.semibold),
         )
       else if (line.byMachine)
         Text(
           line.server!.source == 'bus'
               ? l.teacherMarkedByBus
               : l.teacherMarkedByGate,
-          style: context.style(AisMobileType.caption, t.colorTextMuted),
+          style: context.style(CosMobileType.caption, t.colorTextMuted),
         ),
     ];
 
@@ -677,13 +677,13 @@ class RegisterTile extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 64),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AisMobileLayout.cardPadding,
+          horizontal: CosMobileLayout.cardPadding,
           vertical: 10,
         ),
         child: Row(
           children: [
-            AisAvatar(name: student.fullName),
-            const SizedBox(width: AisSpace.base),
+            CosAvatar(name: student.fullName),
+            const SizedBox(width: CosSpace.base),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -691,12 +691,12 @@ class RegisterTile extends StatelessWidget {
                 children: [
                   Text(
                     student.fullName,
-                    style: context.style(AisMobileType.subtitle),
+                    style: context.style(CosMobileType.subtitle),
                   ),
                   Text(
                     student.admissionNo,
                     style: context.style(
-                      AisMobileType.caption,
+                      CosMobileType.caption,
                       t.colorTextMuted,
                     ),
                   ),
@@ -704,7 +704,7 @@ class RegisterTile extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: AisSpace.tight),
+            const SizedBox(width: CosSpace.tight),
             // Waiting to send: a clock beside the mark. The words are said
             // once, over the register, rather than on every row.
             if (queued != null && queued.waiting)
@@ -771,13 +771,13 @@ class RegisterTile extends StatelessWidget {
         return false;
       },
       background: _SwipeHint(
-        tone: AisTone.attention,
+        tone: CosTone.attention,
         icon: Icons.schedule_rounded,
         label: l.dayLate,
         alignment: AlignmentDirectional.centerStart,
       ),
       secondaryBackground: _SwipeHint(
-        tone: AisTone.info,
+        tone: CosTone.info,
         icon: Icons.edit_note_rounded,
         label: l.teacherSwipeRemark,
         alignment: AlignmentDirectional.centerEnd,
@@ -793,10 +793,10 @@ class RegisterTile extends StatelessWidget {
         swipe,
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(
-            AisMobileLayout.cardPadding + 52,
+            CosMobileLayout.cardPadding + 52,
             0,
-            AisMobileLayout.cardPadding,
-            AisSpace.tight,
+            CosMobileLayout.cardPadding,
+            CosSpace.tight,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -806,23 +806,23 @@ class RegisterTile extends StatelessWidget {
                 message: failed ? l.teacherRowNotSent : l.outboxConflict,
               ),
               Wrap(
-                spacing: AisSpace.tight,
+                spacing: CosSpace.tight,
                 children: [
                   if (failed) ...[
-                    AisButton(
+                    CosButton(
                       label: l.outboxTryAgain,
-                      variant: AisButtonVariant.text,
+                      variant: CosButtonVariant.text,
                       onPressed: onRetry,
                     ),
-                    AisButton(
+                    CosButton(
                       label: l.outboxDiscard,
-                      variant: AisButtonVariant.text,
+                      variant: CosButtonVariant.text,
                       onPressed: onDiscard,
                     ),
                   ] else
-                    AisButton(
+                    CosButton(
                       label: l.teacherConflictOk,
-                      variant: AisButtonVariant.text,
+                      variant: CosButtonVariant.text,
                       onPressed: onDismissConflict,
                     ),
                 ],
@@ -849,7 +849,7 @@ class _SwipeHint extends StatelessWidget {
     required this.alignment,
   });
 
-  final AisTone tone;
+  final CosTone tone;
   final IconData icon;
   final String label;
   final AlignmentGeometry alignment;
@@ -860,13 +860,13 @@ class _SwipeHint extends StatelessWidget {
     return Container(
       color: tone.bg(t),
       alignment: alignment,
-      padding: const EdgeInsets.symmetric(horizontal: AisMobileLayout.gutter),
+      padding: const EdgeInsets.symmetric(horizontal: CosMobileLayout.gutter),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, color: tone.ink(t), size: 20),
-          const SizedBox(width: AisSpace.tight),
-          Text(label, style: context.style(AisMobileType.label, tone.ink(t))),
+          const SizedBox(width: CosSpace.tight),
+          Text(label, style: context.style(CosMobileType.label, tone.ink(t))),
         ],
       ),
     );
@@ -922,10 +922,10 @@ class _SubmitBarState extends ConsumerState<_SubmitBar> {
         color: t.colorSurfaceCard,
         border: Border(top: BorderSide(color: t.colorBorderHairline)),
       ),
-      child: AisContent(
+      child: CosContent(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AisSpace.base),
-          child: AisButton(
+          padding: const EdgeInsets.symmetric(vertical: CosSpace.base),
+          child: CosButton(
             key: const Key('submit-register'),
             label: label,
             doneLabel: l.teacherRegisterTaken,
@@ -1002,10 +1002,10 @@ class _RemarkSheetState extends State<_RemarkSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
-            spacing: AisSpace.tight,
+            spacing: CosSpace.tight,
             children: [
               for (final s in MarkState.values)
-                AisChoiceChip(
+                CosChoiceChip(
                   key: Key('remark-state-${s.name}'),
                   label: markWord(l, s),
                   selected: s == _state,
@@ -1013,7 +1013,7 @@ class _RemarkSheetState extends State<_RemarkSheet> {
                 ),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           TextField(
             key: const Key('remark-text'),
             controller: _text,
@@ -1028,19 +1028,19 @@ class _RemarkSheetState extends State<_RemarkSheet> {
           ),
           Text(
             l.teacherRemarkHelp,
-            style: context.style(AisMobileType.caption, t.colorTextMuted),
+            style: context.style(CosMobileType.caption, t.colorTextMuted),
           ),
           if (widget.saved != null) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Text(
               l.teacherRemarkKept,
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(CosMobileType.caption, t.colorTextMuted),
             ),
-            const SizedBox(height: AisSpace.tight),
-            AisButton(
+            const SizedBox(height: CosSpace.tight),
+            CosButton(
               key: const Key('remark-clear'),
               label: l.teacherRemarkRemove,
-              variant: AisButtonVariant.secondary,
+              variant: CosButtonVariant.secondary,
               icon: Icons.delete_outline_rounded,
               expand: true,
               onPressed: () => Navigator.of(
@@ -1048,8 +1048,8 @@ class _RemarkSheetState extends State<_RemarkSheet> {
               ).pop<RemarkResult>((state: _state, note: '', clear: true)),
             ),
           ],
-          const SizedBox(height: AisSpace.loose),
-          AisButton(
+          const SizedBox(height: CosSpace.loose),
+          CosButton(
             key: const Key('remark-done'),
             label: l.done,
             expand: true,

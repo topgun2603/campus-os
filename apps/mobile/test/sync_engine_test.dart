@@ -342,7 +342,7 @@ void main() {
   group('resume', () {
     late Directory dir;
     setUp(() async {
-      dir = await Directory.systemTemp.createTemp('ais-sync-');
+      dir = await Directory.systemTemp.createTemp('cos-sync-');
       addTearDown(() => dir.delete(recursive: true));
     });
 

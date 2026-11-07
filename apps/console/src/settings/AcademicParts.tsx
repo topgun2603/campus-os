@@ -60,12 +60,12 @@ type Strings = ReturnType<typeof useStrings>;
  * so the eye can come back to the row it was on.
  */
 const TINTS = [
-  'bg-[var(--ais-module-academics-bg)] text-[var(--ais-module-academics-ink)]',
-  'bg-[var(--ais-pill-high-risk-bg)] text-[var(--ais-pill-high-risk-ink)]',
-  'bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]',
-  'bg-[var(--ais-module-exams-bg)] text-[var(--ais-module-exams-ink)]',
-  'bg-[var(--ais-module-operations-bg)] text-[var(--ais-module-operations-ink)]',
-  'bg-[var(--ais-pill-pending-bg)] text-[var(--ais-pill-pending-ink)]',
+  'bg-[var(--cos-module-academics-bg)] text-[var(--cos-module-academics-ink)]',
+  'bg-[var(--cos-pill-high-risk-bg)] text-[var(--cos-pill-high-risk-ink)]',
+  'bg-[var(--cos-pill-paid-bg)] text-[var(--cos-pill-paid-ink)]',
+  'bg-[var(--cos-module-exams-bg)] text-[var(--cos-module-exams-ink)]',
+  'bg-[var(--cos-module-operations-bg)] text-[var(--cos-module-operations-ink)]',
+  'bg-[var(--cos-pill-pending-bg)] text-[var(--cos-pill-pending-ink)]',
 ] as const;
 
 export const tintAt = (index: number): string => TINTS[index % TINTS.length] as string;
@@ -110,7 +110,7 @@ export function PickerCard({
         {icon}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+        <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-faint)]">
           {label}
         </span>
         {/*
@@ -257,7 +257,7 @@ export function ClassRail({
       </div>
 
       <label className="relative flex items-center">
-        <Search className="pointer-events-none absolute left-3 size-3.5 text-[var(--ais-color-text-faint)]" />
+        <Search className="pointer-events-none absolute left-3 size-3.5 text-[var(--cos-color-text-faint)]" />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -371,7 +371,7 @@ function ClassRow({
           ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
-          className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-[6px] text-[var(--ais-color-text-faint)] hover:text-foreground active:cursor-grabbing"
+          className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-[6px] text-[var(--cos-color-text-faint)] hover:text-foreground active:cursor-grabbing"
           // The keyboard path, spelled out: an icon cannot say "space to lift".
           aria-label={t.academic.dragClass(klass.name)}
         >
@@ -659,7 +659,7 @@ function SectionsTable({
                     key={head}
                     scope="col"
                     className={cn(
-                      'pb-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]',
+                      'pb-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-faint)]',
                       i === 4 && 'text-right',
                       i === 0 && 'w-10',
                     )}
@@ -812,7 +812,7 @@ function ClassFacts({ klass, campus }: { klass: AcademicClass; campus: string })
     <dl className="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-2">
       {facts.map(([label, value]) => (
         <div key={label} className="flex flex-col border-b border-border pb-2">
-          <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+          <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--cos-color-text-faint)]">
             {label}
           </dt>
           <dd className="m-0 mt-0.5 text-[13px] font-semibold">{value}</dd>
@@ -889,7 +889,7 @@ export function SubjectsPanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-inner bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-inner bg-[var(--cos-pill-paid-bg)] text-[var(--cos-pill-paid-ink)]">
             <BookOpen className="size-4" />
           </span>
           <div className="min-w-0">
@@ -914,7 +914,7 @@ export function SubjectsPanel({
 
       {subjects.length === 0 ? (
         <div className="flex flex-col items-center gap-1.5 rounded-inner border border-dashed border-border px-3 py-10 text-center">
-          <FileQuestion className="size-6 text-[var(--ais-color-text-faint)]" />
+          <FileQuestion className="size-6 text-[var(--cos-color-text-faint)]" />
           <p className="m-0 text-[13px] font-semibold">{t.academic.noSubjects}</p>
           <p className="m-0 text-[11.5px] text-muted-foreground">{t.academic.noSubjectsLead}</p>
         </div>
@@ -936,7 +936,7 @@ export function SubjectsPanel({
                 {/* Monospace, because a code is an identifier rather than a
                     word: MATH and MATHS differ by one character, and a
                     proportional font hides exactly that difference. */}
-                <span className="shrink-0 rounded-[6px] bg-[var(--ais-state-loading-bg)] px-2 py-1 font-mono text-[11.5px] font-semibold tracking-[0.02em]">
+                <span className="shrink-0 rounded-[6px] bg-[var(--cos-state-loading-bg)] px-2 py-1 font-mono text-[11.5px] font-semibold tracking-[0.02em]">
                   {subject.code}
                 </span>
 

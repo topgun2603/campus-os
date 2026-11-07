@@ -141,7 +141,7 @@ export function WelcomeStrip({ date }: { date: string }) {
     : '';
 
   return (
-    <Card className="flex flex-wrap items-center gap-[var(--ais-space-base)]" data-part="welcome">
+    <Card className="flex flex-wrap items-center gap-[var(--cos-space-base)]" data-part="welcome">
       <Avatar name={user.name} size="lg" />
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className="m-0 truncate text-page-title font-extrabold tracking-page-title">
@@ -274,7 +274,7 @@ export function WaitingOnYou({
     count !== null && (!canDecideHr || (leave.kind !== 'loading' && payroll.kind !== 'loading'));
 
   return (
-    <Card className={cn('flex min-w-0 flex-col gap-[var(--ais-space-base)]', className)} data-part="waiting">
+    <Card className={cn('flex min-w-0 flex-col gap-[var(--cos-space-base)]', className)} data-part="waiting">
       <header className="flex items-center justify-between gap-3">
         <CardTitle className="flex items-center gap-2">
           <span className="flex text-primary [&_svg]:size-[18px]" aria-hidden="true">
@@ -319,7 +319,7 @@ export function WaitingOnYou({
       <ApprovalsQueue source={approvals} bare onCount={onCount} />
 
       {settled && total === 0 ? (
-        <div className="flex items-center gap-3 rounded-inner bg-[var(--ais-tint-green-bg)] p-3 text-[var(--ais-tint-green-ink)]" data-state="empty">
+        <div className="flex items-center gap-3 rounded-inner bg-[var(--cos-tint-green-bg)] p-3 text-[var(--cos-tint-green-ink)]" data-state="empty">
           <CircleCheck className="size-5 shrink-0" aria-hidden="true" />
           <span className="text-body font-semibold">{t.dash.waitingClear}</span>
         </div>

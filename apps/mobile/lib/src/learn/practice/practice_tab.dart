@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn/learn_parts.dart';
 import 'package:campus_os_mobile_core/learn/learner.dart';
@@ -31,8 +31,8 @@ class PracticeTab extends ConsumerWidget {
     final learner = ref.watch(learnerProvider(Flavor.student));
     final log = ref.watch(practiceLogProvider).value ?? const PracticeLog();
 
-    return AisTabPage(
-      header: AisPageHeader(
+    return CosTabPage(
+      header: CosPageHeader(
         title: l.navPractice,
         subtitle: l.learnPracticeSubtitle,
       ),
@@ -44,14 +44,14 @@ class PracticeTab extends ConsumerWidget {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: AisSpace.section),
+                padding: const EdgeInsets.only(bottom: CosSpace.section),
                 child: LearnAsync<LearnerRef?>(
                   value: learner,
                   errorTitle: l.learnPracticeErrorTitle,
                   onRetry: () => ref.invalidate(learnSelfProvider),
-                  loading: const AisStack(
+                  loading: const CosStack(
                     children: [SkeletonInsightCard(), SkeletonList()],
                   ),
                   data: (who) => who == null
@@ -81,7 +81,7 @@ class _Body extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final sets = ref.watch(practiceSetsProvider(studentId));
-    return AisStack(
+    return CosStack(
       children: [
         if (ref.watch(learnPreviewProvider))
           PreviewBanner(message: l.learnPracticePreview),
@@ -91,7 +91,7 @@ class _Body extends ConsumerWidget {
           comingTitle: l.learnPracticeComingTitle,
           comingBody: l.learnPracticeComingBody,
           onRetry: () => ref.invalidate(practiceSetsProvider(studentId)),
-          loading: const AisStack(
+          loading: const CosStack(
             children: [SkeletonInsightCard(), SkeletonList()],
           ),
           data: (all) {
@@ -103,7 +103,7 @@ class _Body extends ConsumerWidget {
               for (final s in all)
                 if (s.source == PracticeSource.teacher) s,
             ];
-            return AisStack(
+            return CosStack(
               children: [
                 _StreakCard(
                   log: log,
@@ -111,7 +111,7 @@ class _Body extends ConsumerWidget {
                 ),
                 _WeekStats(log: log),
                 if (suggested.isNotEmpty) ...[
-                  AisSectionHeader(title: l.learnPracticeSuggested),
+                  CosSectionHeader(title: l.learnPracticeSuggested),
                   for (var i = 0; i < suggested.length; i++)
                     Appear(
                       index: i,
@@ -119,7 +119,7 @@ class _Body extends ConsumerWidget {
                     ),
                 ],
                 if (teachers.isNotEmpty) ...[
-                  AisSectionHeader(title: l.learnPracticeFromTeachers),
+                  CosSectionHeader(title: l.learnPracticeFromTeachers),
                   for (var i = 0; i < teachers.length; i++)
                     Appear(
                       index: i,
@@ -132,7 +132,7 @@ class _Body extends ConsumerWidget {
                     title: l.learnPracticeEmptyTitle,
                     message: l.learnPracticeEmptyBody,
                   ),
-                AisSectionHeader(title: l.learnPracticeBadges),
+                CosSectionHeader(title: l.learnPracticeBadges),
                 _Badges(log: log),
               ],
             );
@@ -156,9 +156,9 @@ class _StreakCard extends StatelessWidget {
     final t = context.tokens;
     final streak = log.streak;
     final today = log.practisedToday;
-    return AisCard(
+    return CosCard(
       key: const Key('practice-streak'),
-      kind: AisCardKind.ink,
+      kind: CosCardKind.ink,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -166,10 +166,10 @@ class _StreakCard extends StatelessWidget {
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AisSpace.tight,
-            runSpacing: AisSpace.tight,
+            spacing: CosSpace.tight,
+            runSpacing: CosSpace.tight,
             children: [
-              AisOverline(
+              CosOverline(
                 l.learnPracticeStreakLabel,
                 color: t.colorTextOnInkMuted,
               ),
@@ -179,24 +179,24 @@ class _StreakCard extends StatelessWidget {
               if (streak > 0) StreakCounter(days: streak),
             ],
           ),
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Text(
             streak == 0
                 ? l.learnPracticeStreakStart
                 : today
                 ? l.learnPracticeStreakKept(streak)
                 : l.learnPracticeStreakKeep(streak),
-            style: context.style(AisMobileType.title, t.colorTextOnInk),
+            style: context.style(CosMobileType.title, t.colorTextOnInk),
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           _PracticeWeek(week: log.thisWeek),
           if (!today && firstSet != null) ...[
-            const SizedBox(height: AisSpace.base),
-            AisButton(
+            const SizedBox(height: CosSpace.base),
+            CosButton(
               key: const Key('practice-now'),
               label: l.learnPracticeNow(firstSet!.minutes),
               icon: Icons.bolt_rounded,
-              variant: AisButtonVariant.onInk,
+              variant: CosButtonVariant.onInk,
               expand: true,
               onPressed: () =>
                   context.push('/learning/practice/${firstSet!.id}'),
@@ -274,14 +274,14 @@ class _PracticeWeek extends StatelessWidget {
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.clip,
-                        style: AisMobileType.caption.copyWith(
+                        style: CosMobileType.caption.copyWith(
                           fontSize: 12,
                           color: isToday
                               ? t.colorTextOnInk
                               : t.colorTextOnInkMuted,
                           fontWeight: isToday
-                              ? AisWeight.bold
-                              : AisWeight.medium,
+                              ? CosWeight.bold
+                              : CosWeight.medium,
                         ),
                       ),
                     ],
@@ -310,7 +310,7 @@ class _WeekStats extends StatelessWidget {
       key: const Key('practice-week'),
       label: l.learnPracticeWeekLabel,
       icon: Icons.insights_rounded,
-      hue: AisHue.exams,
+      hue: CosHue.exams,
       sentence: r.thisWeek == 0
           ? l.learnPracticeWeekNone
           : l.learnPracticeWeekRight(r.thisWeek),
@@ -341,7 +341,7 @@ class PracticeSetCard extends StatelessWidget {
     final t = context.tokens;
     final best = log.bestFor(set.id);
     void start() => context.push('/learning/practice/${set.id}');
-    return AisCard(
+    return CosCard(
       key: Key('practice-${set.id}'),
       onTap: start,
       child: Column(
@@ -351,47 +351,47 @@ class PracticeSetCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SubjectMark(subject: set.subjectName),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AisOverline([set.subjectName, ?set.topic].join(' · ')),
+                    CosOverline([set.subjectName, ?set.topic].join(' · ')),
                     const SizedBox(height: 2),
                     Text(
                       set.title,
-                      style: context.style(AisMobileType.subtitle),
+                      style: context.style(CosMobileType.subtitle),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       l.learnPracticeSize(set.questions.length, set.minutes),
                       style: context.style(
-                        AisMobileType.caption,
+                        CosMobileType.caption,
                         t.colorTextMuted,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               if (best == null)
-                StatusPill(label: l.learnPracticeNew, tone: AisTone.accent)
+                StatusPill(label: l.learnPracticeNew, tone: CosTone.accent)
               else
                 ProgressRing(
                   value: best.score,
                   size: 48,
                   tone: best.score >= 0.8
-                      ? AisTone.positive
+                      ? CosTone.positive
                       : best.score >= 0.5
-                      ? AisTone.accent
-                      : AisTone.attention,
+                      ? CosTone.accent
+                      : CosTone.attention,
                   semanticLabel: l.learnPracticeBest(best.percent),
                   center: Text(
                     '${best.percent}',
                     style: context
-                        .style(AisMobileType.caption)
+                        .style(CosMobileType.caption)
                         .copyWith(
-                          fontWeight: AisWeight.bold,
+                          fontWeight: CosWeight.bold,
                           fontFeatures: tabularFigures,
                         ),
                   ),
@@ -399,7 +399,7 @@ class PracticeSetCard extends StatelessWidget {
             ],
           ),
           if (set.reason != null) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -413,7 +413,7 @@ class PracticeSetCard extends StatelessWidget {
                   child: Text(
                     set.reason!,
                     style: context.style(
-                      AisMobileType.caption,
+                      CosMobileType.caption,
                       t.colorTextSecondary,
                     ),
                   ),
@@ -421,14 +421,14 @@ class PracticeSetCard extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: AisSpace.base),
-          AisButton(
+          const SizedBox(height: CosSpace.base),
+          CosButton(
             label: best == null ? l.learnPracticeStart : l.learnPracticeAgain,
             icon: best == null
                 ? Icons.play_arrow_rounded
                 : Icons.replay_rounded,
-            variant: AisButtonVariant.tonal,
-            size: AisButtonSize.small,
+            variant: CosButtonVariant.tonal,
+            size: CosButtonSize.small,
             onPressed: start,
           ),
         ],
@@ -451,32 +451,32 @@ class _Badges extends StatelessWidget {
         ? 0
         : log.attempts.map((a) => a.percent).reduce((a, b) => a > b ? a : b);
     return Wrap(
-      spacing: AisSpace.base,
-      runSpacing: AisSpace.base,
+      spacing: CosSpace.base,
+      runSpacing: CosSpace.base,
       children: [
         AchievementBadge(
           label: l.learnBadgeFirst,
           icon: Icons.flag_rounded,
           earned: log.attempts.isNotEmpty,
-          hue: AisHue.academics,
+          hue: CosHue.academics,
         ),
         AchievementBadge(
           label: l.learnBadgeStreak3,
           icon: Icons.local_fire_department_rounded,
           earned: streak >= 3,
-          hue: AisHue.finance,
+          hue: CosHue.finance,
         ),
         AchievementBadge(
           label: l.learnBadgePerfect,
           icon: Icons.workspace_premium_rounded,
           earned: best == 100,
-          hue: AisHue.exams,
+          hue: CosHue.exams,
         ),
         AchievementBadge(
           label: l.learnBadgeStreak7,
           icon: Icons.emoji_events_rounded,
           earned: streak >= 7,
-          hue: AisHue.operations,
+          hue: CosHue.operations,
         ),
       ],
     );

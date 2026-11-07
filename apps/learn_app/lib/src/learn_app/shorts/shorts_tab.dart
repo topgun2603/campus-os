@@ -6,7 +6,7 @@ import 'package:campus_os_mobile_core/auth/auth_controller.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/learn/learn_widgets.dart' show rupees;
 import 'package:campus_os_mobile_core/learn/lesson_video.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/states.dart';
 import 'shorts_gateway.dart';
 
@@ -211,10 +211,10 @@ class _ShortsTabState extends ConsumerState<ShortsTab> {
       // bar under it, as docs/design/learn-app-design-system.png draws it.
       _Ready() => Padding(
         padding: EdgeInsets.fromLTRB(
-          AisMobileLayout.gutter - 4,
-          AisSpace.base - 4,
-          AisMobileLayout.gutter - 4,
-          MediaQuery.paddingOf(context).bottom + AisSpace.tight,
+          CosMobileLayout.gutter - 4,
+          CosSpace.base - 4,
+          CosMobileLayout.gutter - 4,
+          MediaQuery.paddingOf(context).bottom + CosSpace.tight,
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(22),

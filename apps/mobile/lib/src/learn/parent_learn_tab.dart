@@ -6,7 +6,7 @@ import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import '../parent/child_switcher.dart';
 import 'package:campus_os_mobile_core/parent/children.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn/courses_view.dart';
 import 'package:campus_os_mobile_core/learn/homework/homework_providers.dart';
@@ -29,8 +29,8 @@ class ParentLearnTab extends ConsumerWidget {
     final learner = ref.watch(learnerProvider(Flavor.parent));
     final children = ref.watch(childrenProvider).value ?? const <Child>[];
 
-    return AisTabPage(
-      header: AisPageHeader(title: l.navLearn, subtitle: l.learnParentSubtitle),
+    return CosTabPage(
+      header: CosPageHeader(title: l.navLearn, subtitle: l.learnParentSubtitle),
       body: RefreshIndicator(
         onRefresh: () async {
           final id = learner.value?.studentId;
@@ -43,20 +43,20 @@ class ParentLearnTab extends ConsumerWidget {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: AisSpace.section),
+                padding: const EdgeInsets.only(bottom: CosSpace.section),
                 child: LearnAsync<LearnerRef?>(
                   value: learner,
                   errorTitle: l.childrenErrorTitle,
                   onRetry: () => ref.invalidate(childrenProvider),
-                  loading: const AisStack(
+                  loading: const CosStack(
                     children: [SkeletonListRow(), SkeletonInsightCard()],
                   ),
                   data: (child) => child == null
                       ? StatePanel(
                           state: ScreenState.empty,
-                          illustration: AisIllustrationKind.family,
+                          illustration: CosIllustrationKind.family,
                           title: l.noChildrenTitle,
                           message: l.noChildrenBody,
                         )
@@ -86,42 +86,42 @@ class _ChildLearning extends ConsumerWidget {
     final all = ref.watch(studentHomeworkProvider(id));
     final preview = ref.watch(learnPreviewProvider);
 
-    return AisStack(
+    return CosStack(
       children: [
-        AisCard(
-          kind: AisCardKind.outline,
+        CosCard(
+          kind: CosCardKind.outline,
           padding: const EdgeInsets.symmetric(
-            horizontal: AisSpace.base,
-            vertical: AisSpace.tight,
+            horizontal: CosSpace.base,
+            vertical: CosSpace.tight,
           ),
           child: Row(
             children: [
-              AisAvatar(name: child.name, size: 36),
-              const SizedBox(width: AisSpace.base),
+              CosAvatar(name: child.name, size: 36),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       child.name,
-                      style: context.style(AisMobileType.subtitle),
+                      style: context.style(CosMobileType.subtitle),
                     ),
                     if (child.className != null)
                       Text(
                         [child.className!, ?child.sectionName].join(' · '),
                         style: context.style(
-                          AisMobileType.caption,
+                          CosMobileType.caption,
                           t.colorTextMuted,
                         ),
                       ),
                     // Under the name, not beside it: at 200% there is no
                     // room beside it.
                     if (siblings > 1)
-                      AisButton(
+                      CosButton(
                         key: const Key('learn-switch-child'),
                         label: l.switchChild,
-                        variant: AisButtonVariant.text,
-                        size: AisButtonSize.small,
+                        variant: CosButtonVariant.text,
+                        size: CosButtonSize.small,
                         onPressed: () => showChildPicker(context),
                       ),
                   ],
@@ -152,14 +152,14 @@ class _ChildLearning extends ConsumerWidget {
         // due" (seen on the phone, S3-MOB-18).
         if (all.value?.isNotEmpty == true &&
             homework.value?.available == true) ...[
-          AisSectionHeader(title: l.learnParentHomework(child.firstName)),
+          CosSectionHeader(title: l.learnParentHomework(child.firstName)),
           for (final h in all.value!.take(10))
             HomeworkCard(
               homework: h,
               onTap: () => context.push('/learning/homework/${h.homework.id}'),
             ),
         ],
-        AisSectionHeader(title: l.learnParentCourses(child.firstName)),
+        CosSectionHeader(title: l.learnParentCourses(child.firstName)),
         ChildCoursesView(studentId: id, name: child.firstName),
       ],
     );
@@ -179,14 +179,14 @@ class _HomeworkInsights extends StatelessWidget {
     final name = child.firstName;
     final avg = due.averageScore;
     final marked = due.recentlyMarked.where((h) => h.score != null).toList();
-    return AisStack(
+    return CosStack(
       children: [
         InsightCard(
           key: const Key('parent-due'),
           label: l.learnHwWeekLabel,
           icon: Icons.event_note_rounded,
-          hue: AisHue.academics,
-          tone: due.overdue > 0 ? AisTone.attention : null,
+          hue: CosHue.academics,
+          tone: due.overdue > 0 ? CosTone.attention : null,
           sentence: due.open.isEmpty
               ? l.learnParentAllDone(name)
               : due.overdue > 0
@@ -204,7 +204,7 @@ class _HomeworkInsights extends StatelessWidget {
             key: const Key('parent-scores'),
             label: l.learnParentScoresLabel,
             icon: Icons.grading_rounded,
-            hue: AisHue.exams,
+            hue: CosHue.exams,
             sentence: l.learnParentAverage(name, (avg * 100).round()),
             support: l.learnParentAcross(marked.length),
             placement: InsightVisualPlacement.below,
@@ -241,7 +241,7 @@ class _CoursesInsight extends ConsumerWidget {
       key: const Key('parent-courses'),
       label: l.learnParentCoursesLabel,
       icon: Icons.auto_stories_rounded,
-      hue: AisHue.operations,
+      hue: CosHue.operations,
       sentence: l.learnParentLessons(
         child.firstName,
         lessons.done,

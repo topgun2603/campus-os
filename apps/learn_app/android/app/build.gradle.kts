@@ -60,9 +60,9 @@ android {
                 dimension = "app"
                 applicationId = brand.applicationId
                 resValue("string", "app_name", brand.appName)
-                resValue("color", "ais_brand_ink", brand.ink)
-                resValue("color", "ais_brand_mark", brand.mark)
-                resValue("string", "ais_brand_glyph", brand.glyph)
+                resValue("color", "cos_brand_ink", brand.ink)
+                resValue("color", "cos_brand_mark", brand.mark)
+                resValue("string", "cos_brand_glyph", brand.glyph)
                 // The customer's upload key when brands/<key>.keystore.properties
                 // is on this machine (never committed); the debug key otherwise,
                 // which Play refuses - the script says which it used.
@@ -99,9 +99,9 @@ fun whiteLabelBrands(): List<WhiteLabelBrand> {
         WhiteLabelBrand(
             key = key,
             applicationId = field("applicationId"),
-            appName = field("AIS_APP_NAME"),
-            ink = field("AIS_BRAND_DEEP"),
-            mark = field("AIS_BRAND_CTA"),
+            appName = field("COS_APP_NAME"),
+            ink = field("COS_BRAND_DEEP"),
+            mark = field("COS_BRAND_CTA"),
             glyph = field("glyph"),
         )
     }

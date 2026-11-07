@@ -211,7 +211,7 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
   };
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="library">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="library">
       <header className="min-w-0">
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.library.title}</h1>
         <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.library.lead}</p>
@@ -223,10 +223,10 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
         skeleton={<LibrarySkeleton />}
       >
         {snapshot ? (
-          <div className="flex flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-col gap-[var(--cos-space-base)]">
             {!mayWrite ? (
               <p
-                className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+                className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
                 data-part="read-only"
               >
                 {t.library.readOnly}
@@ -243,7 +243,7 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
 
             <Stats snapshot={snapshot} t={t} />
 
-            <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
+            <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
               <Card pad="default" className="flex min-w-0 flex-col gap-3" data-panel="catalogue">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <CardTitle>{t.library.catalogue}</CardTitle>
@@ -292,7 +292,7 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
                 )}
               </Card>
 
-              <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
+              <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]">
                 <Card pad="default" className="flex flex-col gap-3" data-panel="loans">
                   <div>
                     <CardTitle>{t.library.loansHeading}</CardTitle>
@@ -366,7 +366,7 @@ export function LibraryScreen({ source }: { source: LibrarySource }) {
 /** The same cards in grey, so nothing moves when the data lands. */
 function LibrarySkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {[0, 1, 2, 3, 4].map((i) => (
           <Card key={i} pad="default" className="flex flex-col gap-2">
@@ -375,7 +375,7 @@ function LibrarySkeleton() {
           </Card>
         ))}
       </div>
-      <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
+      <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
         <Card pad="default" className="flex flex-col gap-3">
           <Skeleton width="30%" height={18} />
           <Skeleton height={56} />
@@ -588,7 +588,7 @@ function IssuePanel({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] p-3"
+      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
       data-form="issue"
       data-borrower-kind={kind}
       noValidate

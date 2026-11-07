@@ -3239,6 +3239,15 @@
       "notes": "Owner, 2026-11-07: nothing is live, so change everything. Follows S1-INF-15 and S1-INF-16. Applied migrations were edited on purpose, which breaks any existing database's checksum ledger; every database must be rebuilt, and the old local Docker volumes ai-school_pgdata and ai-school_redisdata were kept untouched. Infra now names account 075473781955 and the repository topgun2603/campus-os; the state bucket still has to be created in the AWS move. Default domain campusos.in and app IDs in.campusos.* are assumptions until the owner confirms the domain and registers the apps. backlog/items.json keeps old names as history."
     },
     {
+      "id": "S1-INF-18",
+      "slice": 1,
+      "area": "INF",
+      "days": 0.5,
+      "title": "The design system prefix is Cos, not Ais",
+      "deps": [],
+      "notes": "The Ais prefix (AisSpace, --ais-color, AIS_APP_NAME) was short for AI School. Same length, so generated code and alignment stay as they were. AIS-140, the vehicle-tracking standard, is not this prefix."
+    },
+    {
       "id": "S1-INF-15",
       "slice": 1,
       "area": "INF",

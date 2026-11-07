@@ -91,7 +91,7 @@ void main() {
     await pull(tester, c);
     await tester.tap(
       find.descendant(
-        of: find.byType(AisNavBar),
+        of: find.byType(CosNavBar),
         matching: find.text('Messages'),
       ),
     );

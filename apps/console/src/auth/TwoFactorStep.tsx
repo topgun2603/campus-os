@@ -145,7 +145,7 @@ export function TwoFactorStep({
       </div>
 
       {offline ? (
-        <p className="ais-type-meta m-0 rounded-inner bg-[var(--ais-state-offline-bg)] px-3 py-2" data-state="offline" role="status">
+        <p className="cos-type-meta m-0 rounded-inner bg-[var(--cos-state-offline-bg)] px-3 py-2" data-state="offline" role="status">
           {t.signIn.offline}
         </p>
       ) : null}

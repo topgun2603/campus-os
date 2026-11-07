@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn/learn_parts.dart';
 import 'package:campus_os_mobile_core/learn/homework/homework_models.dart';
@@ -30,7 +30,7 @@ class HomeworkCard extends StatelessWidget {
     final h = homework.homework;
     final score = homework.score;
     final late = homework.due() == Due.overdue && !queued;
-    return AisCard(
+    return CosCard(
       key: Key('homework-${h.id}'),
       onTap: onTap,
       semanticLabel:
@@ -42,18 +42,18 @@ class HomeworkCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SubjectMark(subject: h.subjectName),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AisOverline(
+                    CosOverline(
                       h.kind == HomeworkKind.assignment
                           ? l.learnHwAssignmentOf(h.subjectName)
                           : h.subjectName,
                     ),
                     const SizedBox(height: 2),
-                    Text(h.title, style: context.style(AisMobileType.subtitle)),
+                    Text(h.title, style: context.style(CosMobileType.subtitle)),
                     const SizedBox(height: 4),
                     Row(
                       children: [
@@ -62,7 +62,7 @@ class HomeworkCard extends StatelessWidget {
                               ? Icons.error_outline_rounded
                               : Icons.schedule_rounded,
                           size: 15,
-                          color: late ? AisTone.alert.ink(t) : t.colorTextMuted,
+                          color: late ? CosTone.alert.ink(t) : t.colorTextMuted,
                         ),
                         const SizedBox(width: 4),
                         Flexible(
@@ -70,13 +70,13 @@ class HomeworkCard extends StatelessWidget {
                             dueLine(context, homework),
                             style: context
                                 .style(
-                                  AisMobileType.caption,
+                                  CosMobileType.caption,
                                   late
-                                      ? AisTone.alert.ink(t)
+                                      ? CosTone.alert.ink(t)
                                       : t.colorTextMuted,
                                 )
                                 .copyWith(
-                                  fontWeight: late ? AisWeight.semibold : null,
+                                  fontWeight: late ? CosWeight.semibold : null,
                                 ),
                           ),
                         ),
@@ -87,30 +87,30 @@ class HomeworkCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Wrap(
-            spacing: AisSpace.tight,
-            runSpacing: AisSpace.tight,
+            spacing: CosSpace.tight,
+            runSpacing: CosSpace.tight,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               HomeworkStatePill(homework: homework, queued: queued),
               if (h.setByName != null)
                 Text(
                   l.learnHwSetBy(h.setByName!),
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
             ],
           ),
           if (score != null) ...[
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             ProgressBar(
               value: score,
-              tone: score >= 0.5 ? AisTone.positive : AisTone.attention,
+              tone: score >= 0.5 ? CosTone.positive : CosTone.attention,
               semanticLabel: l.percentValue((score * 100).round()),
             ),
           ],
           if (queued) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             const QueuedMarker(),
           ],
         ],
@@ -126,28 +126,28 @@ class HomeworkListSkeleton extends StatelessWidget {
   final int cards;
 
   @override
-  Widget build(BuildContext context) => AisStack(
+  Widget build(BuildContext context) => CosStack(
     children: [
       for (var i = 0; i < cards; i++)
-        const AisCard(
+        const CosCard(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SkeletonBox(width: 44, height: 44, radius: AisRadius.inner),
-              SizedBox(width: AisSpace.base),
+              SkeletonBox(width: 44, height: 44, radius: CosRadius.inner),
+              SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SkeletonText(
-                      style: AisMobileType.overline,
+                      style: CosMobileType.overline,
                       widthFactor: 0.3,
                     ),
                     SizedBox(height: 6),
-                    SkeletonText(style: AisMobileType.subtitle, strong: true),
+                    SkeletonText(style: CosMobileType.subtitle, strong: true),
                     SizedBox(height: 6),
                     SkeletonText(
-                      style: AisMobileType.caption,
+                      style: CosMobileType.caption,
                       widthFactor: 0.5,
                     ),
                   ],

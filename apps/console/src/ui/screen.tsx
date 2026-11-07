@@ -91,7 +91,7 @@ export interface ScreenProps {
 
 export function Screen({ status, skeleton, offline, className, children }: ScreenProps) {
   return (
-    <div data-slot="screen" className={cn('flex flex-col gap-[var(--ais-space-base)]', className)}>
+    <div data-slot="screen" className={cn('flex flex-col gap-[var(--cos-space-base)]', className)}>
       {offline ? <OfflineBanner since={offline.since} queued={offline.queued ?? 0} /> : null}
       {body(status, skeleton, children)}
     </div>
@@ -169,8 +169,8 @@ const MARKS: Record<StateKind, ReactNode> = {
 };
 
 const MARK_TONE: Record<StateKind, string> = {
-  empty: 'bg-[var(--ais-state-empty-bg)] text-[var(--ais-state-empty-ink)]',
-  noPermission: 'bg-[var(--ais-state-no-permission-bg)] text-[var(--ais-state-no-permission-ink)]',
+  empty: 'bg-[var(--cos-state-empty-bg)] text-[var(--cos-state-empty-ink)]',
+  noPermission: 'bg-[var(--cos-state-no-permission-bg)] text-[var(--cos-state-no-permission-ink)]',
 };
 
 /**
@@ -196,7 +196,7 @@ function StateFrame({
   return (
     <motion.section
       data-state={kind}
-      className="flex w-full flex-col items-center gap-[var(--ais-space-base)] px-[var(--ais-space-loose)] py-[var(--ais-space-section)] text-center"
+      className="flex w-full flex-col items-center gap-[var(--cos-space-base)] px-[var(--cos-space-loose)] py-[var(--cos-space-section)] text-center"
       // It rises into place; it does not fade in from nothing. A state whose
       // resting frame is invisible is a blank page in any static render.
       initial={{ y: 6 }}
@@ -223,14 +223,14 @@ function StateFrame({
         </span>
       )}
       <h2 className="m-0 max-w-[46ch] text-card-title font-bold text-balance">{title}</h2>
-      <div className="flex flex-col items-center gap-[var(--ais-space-base)]">{children}</div>
+      <div className="flex flex-col items-center gap-[var(--cos-space-base)]">{children}</div>
     </motion.section>
   );
 }
 
 function StateActions({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-[var(--ais-space-tight)]">{children}</div>
+    <div className="flex flex-wrap items-center justify-center gap-[var(--cos-space-tight)]">{children}</div>
   );
 }
 
@@ -275,7 +275,7 @@ export function EmptyPanel({
           </Button>
         ) : null}
       </StateActions>
-      {note ? <p className="mx-auto mt-[var(--ais-space-tight)] mb-0 max-w-[56ch] text-meta text-muted-foreground">{note}</p> : null}
+      {note ? <p className="mx-auto mt-[var(--cos-space-tight)] mb-0 max-w-[56ch] text-meta text-muted-foreground">{note}</p> : null}
     </StateFrame>
   );
 }
@@ -321,19 +321,19 @@ export function ErrorState({
     <motion.section
       data-state="error"
       role="alert"
-      className="@container flex w-full justify-center px-[var(--ais-space-loose)] py-[var(--ais-space-section)]"
+      className="@container flex w-full justify-center px-[var(--cos-space-loose)] py-[var(--cos-space-section)]"
       initial={{ y: 6 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div className="flex flex-col items-center gap-[var(--ais-space-loose)] text-center @[560px]:flex-row @[560px]:gap-[var(--ais-space-section)] @[560px]:text-left">
+      <div className="flex flex-col items-center gap-[var(--cos-space-loose)] text-center @[560px]:flex-row @[560px]:gap-[var(--cos-space-section)] @[560px]:text-left">
         <ErrorArt />
-        <div className="flex max-w-[400px] flex-col items-center gap-[var(--ais-space-base)] @[560px]:items-start">
+        <div className="flex max-w-[400px] flex-col items-center gap-[var(--cos-space-base)] @[560px]:items-start">
           <h2 className="m-0 font-display text-page-title leading-tight font-semibold text-balance">
             {what}
           </h2>
           <StateLine>{wrote_}</StateLine>
-          <div className="mt-[var(--ais-space-tight)] flex flex-wrap justify-center gap-[var(--ais-space-tight)] @[560px]:justify-start">
+          <div className="mt-[var(--cos-space-tight)] flex flex-wrap justify-center gap-[var(--cos-space-tight)] @[560px]:justify-start">
             {onRetry ? <Button onClick={onRetry}>{t.states.retry}</Button> : null}
             {/* Somewhere that works. A plain link rather than the router's,
                 because this component sits below the router and must render
@@ -362,14 +362,14 @@ function ErrorArt() {
       viewBox="0 0 220 200"
       className="h-auto w-[180px] flex-none @[560px]:w-[200px]"
     >
-      <circle cx="110" cy="100" r="92" className="fill-[var(--ais-tint-amber-bg)]" />
+      <circle cx="110" cy="100" r="92" className="fill-[var(--cos-tint-amber-bg)]" />
       <g transform="translate(62 46) rotate(-6)">
         <rect
           width="100"
           height="124"
           rx="10"
           strokeWidth="2"
-          className="fill-[var(--ais-color-surface-card)] stroke-[var(--ais-color-border-hairline)]"
+          className="fill-[var(--cos-color-surface-card)] stroke-[var(--cos-color-border-hairline)]"
         />
         <rect
           x="16"
@@ -377,7 +377,7 @@ function ErrorArt() {
           width="56"
           height="8"
           rx="4"
-          className="fill-[var(--ais-tint-purple-on-rail)]"
+          className="fill-[var(--cos-tint-purple-on-rail)]"
         />
         {[40, 54, 68, 82].map((y, i) => (
           <rect
@@ -387,7 +387,7 @@ function ErrorArt() {
             width={[68, 60, 64, 40][i]}
             height="6"
             rx="3"
-            className="fill-[var(--ais-color-border-hairline)]"
+            className="fill-[var(--cos-color-border-hairline)]"
           />
         ))}
       </g>
@@ -395,16 +395,16 @@ function ErrorArt() {
         d="M150 58 l14 -14 M158 70 l20 -4 M146 48 l2 -18"
         strokeWidth="4"
         strokeLinecap="round"
-        className="stroke-[var(--ais-tint-amber-solid)]"
+        className="stroke-[var(--cos-tint-amber-solid)]"
       />
-      <circle cx="152" cy="140" r="26" className="fill-[var(--ais-tint-rose-solid)]" />
+      <circle cx="152" cy="140" r="26" className="fill-[var(--cos-tint-rose-solid)]" />
       <path
         d="M152 128 v14"
         strokeWidth="4"
         strokeLinecap="round"
-        className="stroke-[var(--ais-color-text-on-ink)]"
+        className="stroke-[var(--cos-color-text-on-ink)]"
       />
-      <circle cx="152" cy="151" r="2.6" className="fill-[var(--ais-color-text-on-ink)]" />
+      <circle cx="152" cy="151" r="2.6" className="fill-[var(--cos-color-text-on-ink)]" />
     </svg>
   );
 }
@@ -422,7 +422,7 @@ export function TraceId({ value }: { value: string }) {
   return (
     <span
       data-slot="trace"
-      className="inline-flex items-center gap-[var(--ais-space-tight)] text-meta text-[var(--ais-color-text-faint)]"
+      className="inline-flex items-center gap-[var(--cos-space-tight)] text-meta text-[var(--cos-color-text-faint)]"
     >
       {t.states.reference}
       <code className="select-all font-mono text-muted-foreground">{value}</code>
@@ -510,7 +510,7 @@ export function OfflineBanner({
       role="status"
       aria-live="polite"
       data-state="offline"
-      className="flex items-center gap-[var(--ais-space-tight)] rounded-inner bg-[var(--ais-state-offline-bg)] px-[var(--ais-space-base)] py-[var(--ais-space-tight)] text-[var(--ais-state-offline-ink)]"
+      className="flex items-center gap-[var(--cos-space-tight)] rounded-inner bg-[var(--cos-state-offline-bg)] px-[var(--cos-space-base)] py-[var(--cos-space-tight)] text-[var(--cos-state-offline-ink)]"
     >
       <span aria-hidden="true" className="size-2 flex-none rounded-pill bg-current" />
       <span className="text-meta">

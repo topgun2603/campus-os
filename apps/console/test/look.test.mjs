@@ -93,7 +93,7 @@ test('every nav section has its own icon, and a colour from the tint set', () =>
 
 test('the rail paints each glyph with its section colour, by token', async () => {
   const html = await render();
-  assert.match(html, /\[--rail-hue:var\(--ais-tint-blue-on-rail\)\]/);
+  assert.match(html, /\[--rail-hue:var\(--cos-tint-blue-on-rail\)\]/);
 });
 
 test('no badge on the rail unless somebody counted it', async () => {
@@ -208,9 +208,9 @@ test('the whole-screen empty state offers exactly one action', () => {
 test('the rail and its pill wear the chosen colour, and navy keeps its own look', () => {
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   const rail = css.slice(css.indexOf('\n.rail {'), css.indexOf("[data-accent='navy'] .rail {"));
-  assert.match(rail, /--rail-top: [^;]*var\(--ais-color-surface-ink\)/);
-  assert.match(rail, /--rail-pill-mid: var\(--ais-color-accent-indigo\)/);
-  assert.match(rail, /--rail-pill-ink: var\(--ais-color-text-on-accent\)/);
+  assert.match(rail, /--rail-top: [^;]*var\(--cos-color-surface-ink\)/);
+  assert.match(rail, /--rail-pill-mid: var\(--cos-color-accent-indigo\)/);
+  assert.match(rail, /--rail-pill-ink: var\(--cos-color-text-on-accent\)/);
   const background = rail.slice(rail.indexOf('background:'));
   assert.doesNotMatch(background.slice(0, background.indexOf('color: #fff')), /#[0-9a-f]{3,6}|rgb\(/i, 'the rail holds a colour of its own again');
 

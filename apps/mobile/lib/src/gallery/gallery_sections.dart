@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'gallery_samples.dart';
 
@@ -72,14 +72,14 @@ class GalleryFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(
-      horizontal: AisMobileLayout.gutter,
-      vertical: AisSpace.loose,
+      horizontal: CosMobileLayout.gutter,
+      vertical: CosSpace.loose,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: context.style(AisMobileType.headline)),
-        const SizedBox(height: AisSpace.base),
+        Text(title, style: context.style(CosMobileType.headline)),
+        const SizedBox(height: CosSpace.base),
         ...children,
       ],
     ),
@@ -94,14 +94,14 @@ class _Spec extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: AisSpace.loose, bottom: AisSpace.tight),
-    child: AisOverline(text),
+    padding: const EdgeInsets.only(top: CosSpace.loose, bottom: CosSpace.tight),
+    child: CosOverline(text),
   );
 }
 
 Widget _wrap(List<Widget> children) => Wrap(
-  spacing: AisSpace.tight,
-  runSpacing: AisSpace.tight,
+  spacing: CosSpace.tight,
+  runSpacing: CosSpace.tight,
   crossAxisAlignment: WrapCrossAlignment.center,
   children: children,
 );
@@ -127,14 +127,14 @@ class _TypeSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final styles = {
-      'display 32/800': AisMobileType.display,
-      'metric 28/800': AisMobileType.metric,
-      'headline 24/800': AisMobileType.headline,
-      'title 18/700': AisMobileType.title,
-      'subtitle 16/700': AisMobileType.subtitle,
-      'body 15/500': AisMobileType.body,
-      'label 14/700': AisMobileType.label,
-      'caption 13/500': AisMobileType.caption,
+      'display 32/800': CosMobileType.display,
+      'metric 28/800': CosMobileType.metric,
+      'headline 24/800': CosMobileType.headline,
+      'title 18/700': CosMobileType.title,
+      'subtitle 16/700': CosMobileType.subtitle,
+      'body 15/500': CosMobileType.body,
+      'label 14/700': CosMobileType.label,
+      'caption 13/500': CosMobileType.caption,
     };
     return GalleryFrame(
       title: 'Type',
@@ -147,7 +147,7 @@ class _TypeSection extends StatelessWidget {
           ),
         ],
         const _Spec('overline 11/700 mono'),
-        AisOverline(s.attendanceLabel),
+        CosOverline(s.attendanceLabel),
       ],
     );
   }
@@ -164,18 +164,18 @@ class _ColourSection extends StatelessWidget {
     Widget swatch(String name, Color bg, Color ink) => Container(
       width: 104,
       height: 64,
-      padding: const EdgeInsets.all(AisSpace.tight),
+      padding: const EdgeInsets.all(CosSpace.tight),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(AisRadius.inner),
+        borderRadius: BorderRadius.circular(CosRadius.inner),
         border: Border.all(color: t.colorBorderHairline),
       ),
       alignment: Alignment.bottomLeft,
       child: Text(
         name,
-        style: AisMobileType.caption.copyWith(
+        style: CosMobileType.caption.copyWith(
           color: ink,
-          fontWeight: AisWeight.bold,
+          fontWeight: CosWeight.bold,
           height: 1.2,
         ),
       ),
@@ -195,17 +195,17 @@ class _ColourSection extends StatelessWidget {
         const _Spec('semantic'),
         _wrap([
           for (final tone in [
-            AisTone.positive,
-            AisTone.attention,
-            AisTone.alert,
-            AisTone.info,
-            AisTone.neutral,
+            CosTone.positive,
+            CosTone.attention,
+            CosTone.alert,
+            CosTone.info,
+            CosTone.neutral,
           ])
             swatch(tone.name, tone.bg(t), tone.ink(t)),
         ]),
         const _Spec('module tints'),
         _wrap([
-          for (final hue in AisHue.values)
+          for (final hue in CosHue.values)
             swatch(hue.name, hue.bg(t), hue.ink(t)),
         ]),
       ],
@@ -229,75 +229,75 @@ class _ButtonsSection extends StatelessWidget {
       title: 'Buttons',
       children: [
         const _Spec('primary · large · full width'),
-        AisButton(
+        CosButton(
           label: s.payButton,
           onPressed: none,
-          size: AisButtonSize.large,
+          size: CosButtonSize.large,
           expand: true,
           icon: Icons.lock_rounded,
         ),
         const _Spec('variants'),
         _wrap([
-          AisButton(label: s.payButton, onPressed: none),
-          AisButton(
+          CosButton(label: s.payButton, onPressed: none),
+          CosButton(
             label: s.receiptsButton,
             onPressed: none,
-            variant: AisButtonVariant.secondary,
+            variant: CosButtonVariant.secondary,
           ),
-          AisButton(
+          CosButton(
             label: s.browseButton,
             onPressed: none,
-            variant: AisButtonVariant.tonal,
+            variant: CosButtonVariant.tonal,
             icon: Icons.storefront_rounded,
           ),
-          AisButton(
+          CosButton(
             label: s.seeMore,
             onPressed: none,
-            variant: AisButtonVariant.text,
+            variant: CosButtonVariant.text,
             trailingIcon: Icons.arrow_forward_rounded,
           ),
-          AisButton(
+          CosButton(
             label: s.withdrawButton,
             onPressed: none,
-            variant: AisButtonVariant.destructive,
+            variant: CosButtonVariant.destructive,
           ),
         ]),
         const _Spec('states: busy · done · disabled'),
         _wrap([
-          AisButton(label: s.submitButton, onPressed: none, busy: true),
-          AisButton(
+          CosButton(label: s.submitButton, onPressed: none, busy: true),
+          CosButton(
             label: s.submitButton,
             doneLabel: s.submittedButton,
             onPressed: none,
             done: true,
           ),
-          AisButton(label: s.disabledButton, onPressed: null),
+          CosButton(label: s.disabledButton, onPressed: null),
         ]),
         const _Spec('sizes'),
         _wrap([
-          AisButton(label: l.done, onPressed: none, size: AisButtonSize.small),
-          AisButton(label: l.done, onPressed: none),
-          AisButton(label: l.done, onPressed: none, size: AisButtonSize.large),
+          CosButton(label: l.done, onPressed: none, size: CosButtonSize.small),
+          CosButton(label: l.done, onPressed: none),
+          CosButton(label: l.done, onPressed: none, size: CosButtonSize.large),
         ]),
         const _Spec('on ink'),
-        AisCard(
-          kind: AisCardKind.ink,
+        CosCard(
+          kind: CosCardKind.ink,
           child: Row(
             children: [
               Expanded(
-                child: AisButton(
+                child: CosButton(
                   label: s.trackButton,
                   onPressed: none,
-                  variant: AisButtonVariant.onInk,
+                  variant: CosButtonVariant.onInk,
                   expand: true,
                 ),
               ),
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               Expanded(
-                child: AisButton(
+                child: CosButton(
                   label: s.receiptsButton,
                   onPressed: none,
-                  variant: AisButtonVariant.ghostOnInk,
+                  variant: CosButtonVariant.ghostOnInk,
                   expand: true,
                 ),
               ),
@@ -306,20 +306,20 @@ class _ButtonsSection extends StatelessWidget {
         ),
         const _Spec('icon buttons'),
         _wrap([
-          AisIconButton(
+          CosIconButton(
             icon: Icons.notifications_none_rounded,
             tooltip: l.notifications,
             onPressed: none,
             badge: true,
             filled: true,
           ),
-          AisIconButton(
+          CosIconButton(
             icon: Icons.arrow_back_rounded,
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onPressed: none,
             filled: true,
           ),
-          AisIconButton(
+          CosIconButton(
             icon: Icons.copy_rounded,
             tooltip: l.copyReference,
             onPressed: null,
@@ -327,9 +327,9 @@ class _ButtonsSection extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               color: t.colorSurfaceInk,
-              borderRadius: BorderRadius.circular(AisRadius.card),
+              borderRadius: BorderRadius.circular(CosRadius.card),
             ),
-            child: AisIconButton(
+            child: CosIconButton(
               icon: Icons.notifications_none_rounded,
               tooltip: l.notifications,
               onPressed: none,
@@ -362,12 +362,12 @@ class _PillsSectionState extends State<_PillsSection> {
   Widget build(BuildContext context) {
     final s = widget.s;
     const tones = [
-      AisTone.positive,
-      AisTone.attention,
-      AisTone.alert,
-      AisTone.accent,
-      AisTone.info,
-      AisTone.neutral,
+      CosTone.positive,
+      CosTone.attention,
+      CosTone.alert,
+      CosTone.accent,
+      CosTone.info,
+      CosTone.neutral,
     ];
     return GalleryFrame(
       title: 'Pills, chips and badges',
@@ -378,7 +378,7 @@ class _PillsSectionState extends State<_PillsSection> {
             StatusPill(label: s.pills[i], tone: tones[i]),
           StatusPill(
             label: s.pills[0],
-            tone: AisTone.positive,
+            tone: CosTone.positive,
             icon: Icons.check_rounded,
           ),
         ]),
@@ -392,7 +392,7 @@ class _PillsSectionState extends State<_PillsSection> {
         const _Spec('choice chips'),
         _wrap([
           for (var i = 0; i < s.classes.length; i++)
-            AisChoiceChip(
+            CosChoiceChip(
               label: s.classes[i],
               selected: i == _selected,
               onTap: () => setState(() => _selected = i),
@@ -426,48 +426,48 @@ class _CardsSection extends StatelessWidget {
       children: [
         Text(
           title,
-          style: AisMobileType.title.copyWith(
+          style: CosMobileType.title.copyWith(
             color: onInk ? t.colorTextOnInk : t.colorTextPrimary,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           text,
-          style: AisMobileType.body.copyWith(
+          style: CosMobileType.body.copyWith(
             color: onInk ? t.colorTextOnInkSoft : t.colorTextMuted,
           ),
         ),
       ],
     );
-    final tones = [AisTone.attention, AisTone.positive, AisTone.accent];
+    final tones = [CosTone.attention, CosTone.positive, CosTone.accent];
     return GalleryFrame(
       title: 'Cards and rows',
       children: [
         const _Spec('surface card · tappable'),
-        AisCard(onTap: () {}, child: body(s.cardTitle, s.cardBody)),
+        CosCard(onTap: () {}, child: body(s.cardTitle, s.cardBody)),
         const _Spec('ink card · one per screen'),
-        AisCard(
-          kind: AisCardKind.ink,
+        CosCard(
+          kind: CosCardKind.ink,
           child: body(s.inkTitle, s.inkBody, onInk: true),
         ),
         const _Spec('tinted card'),
-        AisCard(
-          kind: AisCardKind.tinted,
-          tone: AisTone.attention,
+        CosCard(
+          kind: CosCardKind.tinted,
+          tone: CosTone.attention,
           child: Text(
             s.homeworkSupport,
-            style: AisMobileType.subtitle.copyWith(color: t.pillPendingInk),
+            style: CosMobileType.subtitle.copyWith(color: t.pillPendingInk),
           ),
         ),
-        AisSectionHeader(
+        CosSectionHeader(
           title: s.homeworkLabel,
           action: s.seeMore,
           onAction: () {},
         ),
-        AisListGroup(
+        CosListGroup(
           children: [
             for (var i = 0; i < s.rows.length; i++)
-              AisListRow(
+              CosListRow(
                 title: s.rows[i].$1,
                 subtitle: s.rows[i].$2,
                 leading: ModuleMark(
@@ -478,7 +478,7 @@ class _CardsSection extends StatelessWidget {
                 trailingTone: tones[i],
                 onTap: () {},
               ),
-            AisListRow(
+            CosListRow(
               title: l.courseDiscussion,
               subtitle: switch (backlogItem('S3-API-17')) {
                 final item? => l.courseDiscussionArrives(item),
@@ -486,31 +486,31 @@ class _CardsSection extends StatelessWidget {
               },
               leading: const ModuleMark(
                 icon: Icons.forum_rounded,
-                hue: AisHue.operations,
+                hue: CosHue.operations,
               ),
               enabled: false,
             ),
           ],
         ),
         const _Spec('boxed row · with a pill'),
-        AisListRow(
+        CosListRow(
           boxed: true,
           title: s.rows.first.$1,
           subtitle: s.rows.first.$2,
-          leading: const ModuleMark(mark: 'MA', hue: AisHue.finance),
-          trailing: StatusPill(label: s.pills[1], tone: AisTone.attention),
+          leading: const ModuleMark(mark: 'MA', hue: CosHue.finance),
+          trailing: StatusPill(label: s.pills[1], tone: CosTone.attention),
           onTap: () {},
         ),
         const _Spec('quick tiles'),
         Row(
           children: [
             for (final (i, (icon, hue)) in [
-              (Icons.directions_bus_rounded, AisHue.operations),
-              (Icons.account_balance_wallet_rounded, AisHue.finance),
-              (Icons.auto_stories_rounded, AisHue.academics),
-              (Icons.chat_bubble_rounded, AisHue.exams),
+              (Icons.directions_bus_rounded, CosHue.operations),
+              (Icons.account_balance_wallet_rounded, CosHue.finance),
+              (Icons.auto_stories_rounded, CosHue.academics),
+              (Icons.chat_bubble_rounded, CosHue.exams),
             ].indexed) ...[
-              if (i > 0) const SizedBox(width: AisSpace.tight + 2),
+              if (i > 0) const SizedBox(width: CosSpace.tight + 2),
               Expanded(
                 child: QuickTile(
                   label: [l.navBus, l.navFees, l.navLearn, l.navMessages][i],
@@ -543,21 +543,21 @@ class _IdentitySection extends StatelessWidget {
       children: [
         const _Spec('avatars · sizes, online, selected'),
         _wrap([
-          AisAvatar(name: s.childA, size: 56, ring: true),
-          AisAvatar(name: s.childB, size: 48),
-          AisAvatar(name: s.teacher, online: true),
-          AisAvatar(name: s.teacher2, size: 32),
-          AisAvatar(name: s.groupName, icon: Icons.groups_rounded),
+          CosAvatar(name: s.childA, size: 56, ring: true),
+          CosAvatar(name: s.childB, size: 48),
+          CosAvatar(name: s.teacher, online: true),
+          CosAvatar(name: s.teacher2, size: 32),
+          CosAvatar(name: s.groupName, icon: Icons.groups_rounded),
         ]),
         const _Spec('avatar stack'),
         AvatarStack(names: names),
         const _Spec('module marks'),
         _wrap([
-          const ModuleMark(mark: 'MA', hue: AisHue.academics),
-          const ModuleMark(mark: 'SC', hue: AisHue.exams),
-          const ModuleMark(mark: 'FE', hue: AisHue.finance),
-          const ModuleMark(mark: 'TT', hue: AisHue.operations),
-          const ModuleMark(icon: Icons.quiz_rounded, tone: AisTone.positive),
+          const ModuleMark(mark: 'MA', hue: CosHue.academics),
+          const ModuleMark(mark: 'SC', hue: CosHue.exams),
+          const ModuleMark(mark: 'FE', hue: CosHue.finance),
+          const ModuleMark(mark: 'TT', hue: CosHue.operations),
+          const ModuleMark(icon: Icons.quiz_rounded, tone: CosTone.positive),
           ModuleMark(mark: markOf(s.childA), seed: s.childA, size: 52),
         ]),
         const _Spec('achievements · earned and not yet'),
@@ -566,12 +566,12 @@ class _IdentitySection extends StatelessWidget {
           AchievementBadge(
             label: s.badges[1],
             icon: Icons.local_fire_department_rounded,
-            hue: AisHue.finance,
+            hue: CosHue.finance,
           ),
           AchievementBadge(
             label: s.badges[2],
             icon: Icons.quiz_rounded,
-            hue: AisHue.academics,
+            hue: CosHue.academics,
           ),
           AchievementBadge(
             label: s.badges[3],
@@ -616,7 +616,7 @@ class _ChartsSection extends StatelessWidget {
                 delta: DeltaChip(label: '4%', direction: 1, good: true),
               ),
             ),
-            const SizedBox(width: AisSpace.base),
+            const SizedBox(width: CosSpace.base),
             Expanded(
               child: StatTile(
                 label: s.homeworkLabel.split(' · ').first,
@@ -626,7 +626,7 @@ class _ChartsSection extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         StatTile(
           label: s.feesLabel,
           value: s.statDue,
@@ -637,24 +637,24 @@ class _ChartsSection extends StatelessWidget {
         _wrap(const [
           ProgressRing(value: 0.25),
           ProgressRing(value: 0.62, size: 80),
-          ProgressRing(value: 1, tone: AisTone.positive),
-          ProgressRing(value: 0.4, tone: AisTone.attention, size: 48),
+          ProgressRing(value: 1, tone: CosTone.positive),
+          ProgressRing(value: 0.4, tone: CosTone.attention, size: 48),
         ]),
         const _Spec('progress bars'),
-        const AisStack(
-          gap: AisSpace.base,
+        const CosStack(
+          gap: CosSpace.base,
           children: [
             ProgressBar(value: 0.75),
-            ProgressBar(value: 0.3, tone: AisTone.attention),
-            ProgressBar(value: 1, tone: AisTone.positive),
+            ProgressBar(value: 0.3, tone: CosTone.attention),
+            ProgressBar(value: 1, tone: CosTone.positive),
           ],
         ),
         const _Spec('segments · paid and due'),
         SegmentBar(
           semanticLabel: s.feesSupport,
           segments: const [
-            (value: 12600, tone: AisTone.positive),
-            (value: 4200, tone: AisTone.attention),
+            (value: 12600, tone: CosTone.positive),
+            (value: 4200, tone: CosTone.attention),
           ],
         ),
         const _Spec('sparkline · with a target'),
@@ -703,12 +703,12 @@ class _InsightsSection extends StatelessWidget {
     return GalleryFrame(
       title: 'Insight cards',
       children: [
-        AisStack(
+        CosStack(
           children: [
             InsightCard(
               label: s.attendanceLabel,
               icon: Icons.event_available_rounded,
-              hue: AisHue.academics,
+              hue: CosHue.academics,
               sentence: s.attendanceSentence,
               support: s.attendanceSupport,
               delta: DeltaChip(
@@ -728,17 +728,17 @@ class _InsightsSection extends StatelessWidget {
             InsightCard(
               label: s.feesLabel,
               icon: Icons.account_balance_wallet_rounded,
-              hue: AisHue.finance,
+              hue: CosHue.finance,
               sentence: s.feesSentence,
               support: s.feesSupport,
-              visual: const ProgressRing(value: 0.75, tone: AisTone.attention),
-              tone: AisTone.attention,
+              visual: const ProgressRing(value: 0.75, tone: CosTone.attention),
+              tone: CosTone.attention,
               onTap: () {},
             ),
             InsightCard(
               label: s.marksLabel,
               icon: Icons.trending_up_rounded,
-              hue: AisHue.exams,
+              hue: CosHue.exams,
               sentence: s.marksSentence,
               support: s.marksSupport,
               delta: DeltaChip(label: s.marksDelta, direction: 1, good: true),
@@ -746,14 +746,14 @@ class _InsightsSection extends StatelessWidget {
                 values: const [64, 68, 66, 71, 74, 78],
                 target: 71,
                 semanticLabel: s.marksTrend,
-                tone: AisTone.positive,
+                tone: CosTone.positive,
               ),
               placement: InsightVisualPlacement.below,
             ),
             InsightCard(
               label: s.studyLabel,
               icon: Icons.timer_rounded,
-              hue: AisHue.operations,
+              hue: CosHue.operations,
               sentence: s.studySentence,
               support: s.studySupport,
               visual: MiniBarChart(
@@ -767,7 +767,7 @@ class _InsightsSection extends StatelessWidget {
             InsightCard(
               label: s.homeworkLabel,
               icon: Icons.edit_note_rounded,
-              hue: AisHue.academics,
+              hue: CosHue.academics,
               sentence: s.homeworkSentence,
               support: s.homeworkSupport,
             ),
@@ -789,13 +789,13 @@ class _LoadingSection extends StatelessWidget {
     children: [
       _Spec('skeletons mirror the final layout'),
       Shimmer(
-        child: AisStack(
+        child: CosStack(
           children: [
             SkeletonInsightCard(),
             Row(
               children: [
                 Expanded(child: SkeletonStatTile()),
-                SizedBox(width: AisSpace.base),
+                SizedBox(width: CosSpace.base),
                 Expanded(child: SkeletonStatTile()),
               ],
             ),
@@ -869,9 +869,9 @@ class _StatesSection extends StatelessWidget {
           onAction: none,
           compact: true,
         ),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         InlineNotice(message: l.errWrongCode),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         InlineNotice(message: l.lessonProgressKept, offline: true),
         const _Spec('coming soon'),
         ComingSoon(feature: s.feature, item: 'S3-MOB-06'),
@@ -905,32 +905,32 @@ class _ShellSectionState extends State<_ShellSection> {
     ];
     final shown = children.firstWhere((c) => c.id == _child);
     final destinations = [
-      AisDestination(
+      CosDestination(
         id: 'home',
         label: l.navHome,
         icon: Icons.home_outlined,
         selectedIcon: Icons.home_rounded,
       ),
-      AisDestination(
+      CosDestination(
         id: 'bus',
         label: l.navBus,
         icon: Icons.directions_bus_outlined,
         selectedIcon: Icons.directions_bus_rounded,
       ),
-      AisDestination(
+      CosDestination(
         id: 'fees',
         label: l.navFees,
         icon: Icons.account_balance_wallet_outlined,
         selectedIcon: Icons.account_balance_wallet_rounded,
         badge: 1,
       ),
-      AisDestination(
+      CosDestination(
         id: 'learn',
         label: l.navLearn,
         icon: Icons.auto_stories_outlined,
         selectedIcon: Icons.auto_stories_rounded,
       ),
-      AisDestination(
+      CosDestination(
         id: 'messages',
         label: l.navMessages,
         icon: Icons.chat_bubble_outline_rounded,
@@ -947,15 +947,15 @@ class _ShellSectionState extends State<_ShellSection> {
         MediaQuery.removePadding(
           context: context,
           removeTop: true,
-          child: AisHomeHeader(
+          child: CosHomeHeader(
             brand: 'Campus OS Parent',
             kicker: l.parentOf,
             title: shown.name,
             subtitle: shown.detail,
-            leading: AisAvatar(name: shown.name, size: 48),
+            leading: CosAvatar(name: shown.name, size: 48),
             onTitleTap: () {},
             actions: [
-              AisIconButton(
+              CosIconButton(
                 icon: Icons.notifications_none_rounded,
                 tooltip: l.notifications,
                 onInk: true,
@@ -974,15 +974,15 @@ class _ShellSectionState extends State<_ShellSection> {
         MediaQuery.removePadding(
           context: context,
           removeTop: true,
-          child: const AisHomeHeader(
+          child: const CosHomeHeader(
             brand: 'Campus OS Parent',
             title: '',
             loading: true,
           ),
         ),
         const _Spec('child picker · the sheet\'s list'),
-        AisCard(
-          padding: const EdgeInsets.symmetric(vertical: AisSpace.tight),
+        CosCard(
+          padding: const EdgeInsets.symmetric(vertical: CosSpace.tight),
           child: ChildPickerList(
             children: children,
             selectedId: _child,
@@ -993,7 +993,7 @@ class _ShellSectionState extends State<_ShellSection> {
         MediaQuery.removePadding(
           context: context,
           removeTop: true,
-          child: AisPageHeader(
+          child: CosPageHeader(
             title: l.learnTitle,
             subtitle: l.learnFor(shown.name),
           ),
@@ -1002,7 +1002,7 @@ class _ShellSectionState extends State<_ShellSection> {
         MediaQuery.removePadding(
           context: context,
           removeBottom: true,
-          child: AisNavBar(
+          child: CosNavBar(
             destinations: destinations,
             selected: _tab,
             onSelect: (i) => setState(() => _tab = i),
@@ -1028,16 +1028,16 @@ class _FeedbackSection extends StatelessWidget {
       children: [
         const _Spec('try them'),
         _wrap([
-          AisButton(
+          CosButton(
             label: 'Toast',
-            variant: AisButtonVariant.secondary,
+            variant: CosButtonVariant.secondary,
             icon: Icons.notifications_rounded,
             onPressed: () =>
                 showAisToast(context, s.toast, icon: Icons.schedule_rounded),
           ),
-          AisButton(
+          CosButton(
             label: 'Sheet',
-            variant: AisButtonVariant.secondary,
+            variant: CosButtonVariant.secondary,
             icon: Icons.expand_less_rounded,
             onPressed: () => showAisSheet<void>(
               context,
@@ -1052,9 +1052,9 @@ class _FeedbackSection extends StatelessWidget {
               ),
             ),
           ),
-          AisButton(
+          CosButton(
             label: 'Celebrate',
-            variant: AisButtonVariant.tonal,
+            variant: CosButtonVariant.tonal,
             icon: Icons.celebration_rounded,
             onPressed: () => showCelebration(
               context,
@@ -1067,7 +1067,7 @@ class _FeedbackSection extends StatelessWidget {
         SizedBox(
           height: 440,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(AisMobileRadius.card),
+            borderRadius: BorderRadius.circular(CosMobileRadius.card),
             child: ColoredBox(
               color: context.tokens.colorSurfaceInk,
               child: CelebrationView(
@@ -1097,7 +1097,7 @@ class _ChatListSection extends StatelessWidget {
     return GalleryFrame(
       title: 'Chat list',
       children: [
-        AisCard(
+        CosCard(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             children: [
@@ -1203,21 +1203,21 @@ class _ChatThreadSectionState extends State<_ChatThreadSection> {
           group: true,
           moderated: true,
         ),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         ChatHeaderTitle(name: s.teacher2, typing: s.teacher2),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         const ModeratedBanner(),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         const Align(
           alignment: AlignmentDirectional.centerStart,
           child: ModeratorBadge(),
         ),
         const _Spec('a conversation'),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: AisSpace.base),
+          padding: const EdgeInsets.symmetric(horizontal: CosSpace.base),
           decoration: BoxDecoration(
             color: t.colorSurfacePaper,
-            borderRadius: BorderRadius.circular(AisMobileRadius.card),
+            borderRadius: BorderRadius.circular(CosMobileRadius.card),
             border: Border.all(color: t.colorBorderHairline),
           ),
           child: Column(
@@ -1303,13 +1303,13 @@ class _ChatThreadSectionState extends State<_ChatThreadSection> {
                 withdrawn: true,
               ),
               TypingIndicator(name: s.teacher),
-              const SizedBox(height: AisSpace.tight),
+              const SizedBox(height: CosSpace.tight),
             ],
           ),
         ),
         const _Spec('composer · replying'),
         ClipRRect(
-          borderRadius: BorderRadius.circular(AisMobileRadius.card),
+          borderRadius: BorderRadius.circular(CosMobileRadius.card),
           child: MediaQuery.removePadding(
             context: context,
             removeBottom: true,
@@ -1325,7 +1325,7 @@ class _ChatThreadSectionState extends State<_ChatThreadSection> {
         ),
         const _Spec('announcement channel'),
         ClipRRect(
-          borderRadius: BorderRadius.circular(AisMobileRadius.card),
+          borderRadius: BorderRadius.circular(CosMobileRadius.card),
           child: MediaQuery.removePadding(
             context: context,
             removeBottom: true,
@@ -1347,15 +1347,15 @@ class _IllustrationsSection extends StatelessWidget {
     title: 'Illustrations',
     children: [
       _wrap([
-        for (final kind in AisIllustrationKind.values)
+        for (final kind in CosIllustrationKind.values)
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AisIllustration(kind, size: 104),
+              CosIllustration(kind, size: 104),
               Text(
                 kind.name,
                 style: context.style(
-                  AisMobileType.caption,
+                  CosMobileType.caption,
                   context.tokens.colorTextMuted,
                 ),
               ),
@@ -1411,7 +1411,7 @@ class _AttendanceSection extends StatelessWidget {
           today: 3,
         ),
         const _Spec('month'),
-        AisCard(
+        CosCard(
           child: AttendanceMonth(
             month: DateTime(2026, 10),
             dayOf: _october,

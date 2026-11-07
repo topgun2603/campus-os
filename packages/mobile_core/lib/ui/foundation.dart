@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 
 /// What every kit widget reaches for, in one line.
 ///
 ///     final t = context.tokens;
-///     Text(name, style: context.style(AisMobileType.subtitle));
-extension AisContext on BuildContext {
+///     Text(name, style: context.style(CosMobileType.subtitle));
+extension CosContext on BuildContext {
   /// The theme's tokens, with the flavour's accent already laid over them.
-  AisTokens get tokens => AisTokens.of(this);
+  CosTokens get tokens => CosTokens.of(this);
 
   /// Whether the phone asked for less motion (Android's "Remove animations").
   /// The kit's one switch for it: every animation in lib/src/ui reads this,
@@ -42,68 +42,68 @@ const List<FontFeature> tabularFigures = [FontFeature.tabularFigures()];
 /// The six tints the kit draws from when something needs a colour of its own
 /// but means nothing by it: an avatar, a subject's mark, a chat sender's name.
 /// The module tints, which every theme already balances for contrast.
-enum AisHue { academics, exams, finance, operations }
+enum CosHue { academics, exams, finance, operations }
 
-extension AisHueColors on AisHue {
-  Color bg(AisTokens t) => switch (this) {
-    AisHue.academics => t.moduleAcademicsBg,
-    AisHue.exams => t.moduleExamsBg,
-    AisHue.finance => t.moduleFinanceBg,
-    AisHue.operations => t.moduleOperationsBg,
+extension CosHueColors on CosHue {
+  Color bg(CosTokens t) => switch (this) {
+    CosHue.academics => t.moduleAcademicsBg,
+    CosHue.exams => t.moduleExamsBg,
+    CosHue.finance => t.moduleFinanceBg,
+    CosHue.operations => t.moduleOperationsBg,
   };
 
-  Color ink(AisTokens t) => switch (this) {
-    AisHue.academics => t.moduleAcademicsInk,
-    AisHue.exams => t.moduleExamsInk,
-    AisHue.finance => t.moduleFinanceInk,
-    AisHue.operations => t.moduleOperationsInk,
+  Color ink(CosTokens t) => switch (this) {
+    CosHue.academics => t.moduleAcademicsInk,
+    CosHue.exams => t.moduleExamsInk,
+    CosHue.finance => t.moduleFinanceInk,
+    CosHue.operations => t.moduleOperationsInk,
   };
 
   /// A stable hue for [seed] - the same name is the same colour on every
   /// screen and every launch, because people learn colours faster than
   /// names.
-  static AisHue of(String seed) {
+  static CosHue of(String seed) {
     var h = 0;
     for (final unit in seed.codeUnits) {
       h = (h * 31 + unit) & 0x7fffffff;
     }
-    return AisHue.values[h % AisHue.values.length];
+    return CosHue.values[h % CosHue.values.length];
   }
 }
 
 /// What a value means, which decides its colour: a fact that is good, one
 /// that needs a look, one that needs action, or one that is only information.
-enum AisTone { positive, attention, alert, info, neutral, accent }
+enum CosTone { positive, attention, alert, info, neutral, accent }
 
-extension AisToneColors on AisTone {
+extension CosToneColors on CosTone {
   /// The tinted background for this tone (a pill, a chip, a tinted card).
-  Color bg(AisTokens t) => switch (this) {
-    AisTone.positive => t.pillPaidBg,
-    AisTone.attention => t.pillPendingBg,
-    AisTone.alert => t.pillHighRiskBg,
-    AisTone.info => t.pillReadBg,
-    AisTone.neutral => t.pillSkippedBg,
-    AisTone.accent => t.pillSelectedBg,
+  Color bg(CosTokens t) => switch (this) {
+    CosTone.positive => t.pillPaidBg,
+    CosTone.attention => t.pillPendingBg,
+    CosTone.alert => t.pillHighRiskBg,
+    CosTone.info => t.pillReadBg,
+    CosTone.neutral => t.pillSkippedBg,
+    CosTone.accent => t.pillSelectedBg,
   };
 
   /// The ink that reads on [bg], and the colour of a chart in this tone.
-  Color ink(AisTokens t) => switch (this) {
-    AisTone.positive => t.pillPaidInk,
-    AisTone.attention => t.pillPendingInk,
-    AisTone.alert => t.pillHighRiskInk,
-    AisTone.info => t.pillReadInk,
-    AisTone.neutral => t.pillSkippedInk,
-    AisTone.accent => t.pillSelectedInk,
+  Color ink(CosTokens t) => switch (this) {
+    CosTone.positive => t.pillPaidInk,
+    CosTone.attention => t.pillPendingInk,
+    CosTone.alert => t.pillHighRiskInk,
+    CosTone.info => t.pillReadInk,
+    CosTone.neutral => t.pillSkippedInk,
+    CosTone.accent => t.pillSelectedInk,
   };
 
   /// The tone's colour as a mark on a card - an arc, a bar, an icon.
-  Color mark(AisTokens t) => switch (this) {
-    AisTone.positive => t.colorSemanticSuccess,
-    AisTone.attention => t.colorSemanticWarning,
-    AisTone.alert => t.colorSemanticDanger,
-    AisTone.info => t.pillReadInk,
-    AisTone.neutral => t.colorTextMuted,
-    AisTone.accent => t.colorAccentIndigo,
+  Color mark(CosTokens t) => switch (this) {
+    CosTone.positive => t.colorSemanticSuccess,
+    CosTone.attention => t.colorSemanticWarning,
+    CosTone.alert => t.colorSemanticDanger,
+    CosTone.info => t.pillReadInk,
+    CosTone.neutral => t.colorTextMuted,
+    CosTone.accent => t.colorAccentIndigo,
   };
 }
 

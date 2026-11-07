@@ -433,13 +433,13 @@ test('a failed sign-in is said beside the button, tinted as the fact it is', asy
   const wrong = draw(401);
   assert.match(wrong, /role="alert"/);
   assert.match(wrong, /data-state="error"/);
-  assert.match(wrong, /--ais-state-error-bg/);
+  assert.match(wrong, /--cos-state-error-bg/);
   assert.ok(wrong.includes(en.signIn.wrongDetails.replace(/'/g, '&#x27;')));
 
   const refused = draw(403);
   assert.match(refused, /data-state="no-permission"/);
-  assert.match(refused, /--ais-state-no-permission-bg/);
-  assert.ok(!refused.includes('--ais-state-error-bg'));
+  assert.match(refused, /--cos-state-no-permission-bg/);
+  assert.ok(!refused.includes('--cos-state-error-bg'));
 
   // And the screen does not draw one before anything has been tried.
   assert.ok(!render().includes('role="alert"'));

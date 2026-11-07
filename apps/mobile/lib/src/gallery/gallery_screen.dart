@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:campus_os_mobile_core/flavor.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/theme.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'gallery_samples.dart';
@@ -12,7 +12,7 @@ import 'gallery_sections.dart';
 /// large the text, and whether the phone asked for less motion.
 ///
 /// Debug builds only: the route does not exist in a release build
-/// (lib/src/router.dart). Open it with `--dart-define=AIS_GALLERY=true`, or
+/// (lib/src/router.dart). Open it with `--dart-define=COS_GALLERY=true`, or
 /// from the account menu on any home.
 class GalleryScreen extends StatefulWidget {
   const GalleryScreen({super.key, required this.flavor});
@@ -42,7 +42,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         : gallerySections.where((s) => s.id == _only).toList();
 
     return Theme(
-      data: aisTheme(brightness, accent: _flavor.accent),
+      data: cosTheme(brightness, accent: _flavor.accent),
       child: Localizations.override(
         context: context,
         locale: Locale(language),
@@ -53,7 +53,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
           ),
           child: Builder(
             builder: (context) => Scaffold(
-              appBar: AisAppBar(
+              appBar: CosAppBar(
                 title: 'Design kit',
                 subtitle: '${_flavor.name} · ${brightness.name} · $language',
               ),
@@ -96,7 +96,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxWidth: AisMobileLayout.contentMax,
+              maxWidth: CosMobileLayout.contentMax,
             ),
             child: KeyedSubtree(
               key: ValueKey('gallery-${section.id}'),
@@ -104,31 +104,31 @@ class _GalleryScreenState extends State<GalleryScreen> {
             ),
           ),
         ),
-      const SizedBox(height: AisSpace.section),
+      const SizedBox(height: CosSpace.section),
     ],
   );
 
   static Widget _group(List<Widget> chips) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(horizontal: AisMobileLayout.gutter),
+    padding: const EdgeInsets.symmetric(horizontal: CosMobileLayout.gutter),
     child: Row(
       children: [
         for (final chip in chips) ...[
           chip,
-          const SizedBox(width: AisSpace.tight),
+          const SizedBox(width: CosSpace.tight),
         ],
       ],
     ),
   );
 
   Widget _picker() => _group([
-    AisChoiceChip(
+    CosChoiceChip(
       label: 'all',
       selected: _only == null,
       onTap: () => setState(() => _only = null),
     ),
     for (final section in gallerySections)
-      AisChoiceChip(
+      CosChoiceChip(
         label: section.title,
         selected: _only == section.id,
         onTap: () => setState(() => _only = section.id),
@@ -139,45 +139,45 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final group = _group;
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 2),
-      child: AisStack(
+      child: CosStack(
         gap: 0,
         children: [
           group([
             for (final f in Flavor.values)
-              AisChoiceChip(
+              CosChoiceChip(
                 label: f.name,
                 selected: _flavor == f,
                 onTap: () => setState(() => _flavor = f),
               ),
-            AisChoiceChip(
+            CosChoiceChip(
               label: 'light',
               selected: brightness == Brightness.light,
               onTap: () => setState(() => _brightness = Brightness.light),
             ),
-            AisChoiceChip(
+            CosChoiceChip(
               label: 'dark',
               selected: brightness == Brightness.dark,
               onTap: () => setState(() => _brightness = Brightness.dark),
             ),
           ]),
           group([
-            AisChoiceChip(
+            CosChoiceChip(
               label: 'English',
               selected: lang == 'en',
               onTap: () => setState(() => _language = 'en'),
             ),
-            AisChoiceChip(
+            CosChoiceChip(
               label: 'हिन्दी',
               selected: lang == 'hi',
               onTap: () => setState(() => _language = 'hi'),
             ),
             for (final scale in const [1.0, 1.3, 2.0])
-              AisChoiceChip(
+              CosChoiceChip(
                 label: '${scale}x',
                 selected: _scale == scale,
                 onTap: () => setState(() => _scale = scale),
               ),
-            AisChoiceChip(
+            CosChoiceChip(
               label: 'still',
               selected: _still,
               onTap: () => setState(() => _still = !_still),

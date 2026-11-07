@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 /**
- * Every `--ais-*` this console names must be a custom property that exists.
+ * Every `--cos-*` this console names must be a custom property that exists.
  *
  * Written because a whole screen's highlighting was invisible and nothing
- * failed. The academic settings panel asked for `--ais-color-accent-selected-bg`,
- * which was never generated - the accent palettes emit `--ais-pill-selected-bg`
+ * failed. The academic settings panel asked for `--cos-color-accent-selected-bg`,
+ * which was never generated - the accent palettes emit `--cos-pill-selected-bg`
  * - and CSS answers a missing custom property with silence. The selected class
  * simply had no background, the tabs had no fill, and the build, the typecheck
  * and 361 tests were all perfectly happy.
@@ -47,20 +47,20 @@ test('every --ais token the console names is one that exists', () => {
    * declared at all, which is always a typo or a token that was renamed.
    */
   const declared = new Set(
-    [...generated.matchAll(/(--ais-[a-z0-9-]+)\s*:/g)].map((m) => m[1]),
+    [...generated.matchAll(/(--cos-[a-z0-9-]+)\s*:/g)].map((m) => m[1]),
   );
 
   // theme.css and styles.css define some of their own on top of the generated
   // set; a screen naming one of those is naming something real too.
   for (const local of ['theme.css', 'styles.css']) {
     const text = readFileSync(join(SRC, local), 'utf8');
-    for (const m of text.matchAll(/(--ais-[a-z0-9-]+)\s*:/g)) declared.add(m[1]);
+    for (const m of text.matchAll(/(--cos-[a-z0-9-]+)\s*:/g)) declared.add(m[1]);
   }
 
   const missing = new Map();
   for (const file of walk(SRC)) {
     const text = readFileSync(file, 'utf8');
-    for (const m of text.matchAll(/var\((--ais-[a-z0-9-]+)/g)) {
+    for (const m of text.matchAll(/var\((--cos-[a-z0-9-]+)/g)) {
       const name = m[1];
       if (declared.has(name)) continue;
       const where = missing.get(name) ?? new Set();
@@ -88,7 +88,7 @@ test('the accent palettes all define the same properties', () => {
 
   const shape = new Map();
   for (const [, name, body] of blocks) {
-    const props = [...body.matchAll(/(--ais-[a-z0-9-]+)\s*:/g)].map((m) => m[1]).sort();
+    const props = [...body.matchAll(/(--cos-[a-z0-9-]+)\s*:/g)].map((m) => m[1]).sort();
     const key = props.join(',');
     (shape.get(key) ?? shape.set(key, []).get(key)).push(name);
   }

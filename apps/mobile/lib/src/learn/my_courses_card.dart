@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn/learn_models.dart';
 import 'package:campus_os_mobile_core/learn/learn_providers.dart';
@@ -42,10 +42,10 @@ class MyCoursesCard extends ConsumerWidget {
     // and the store is one screen of it.
     void browse() => context.push('/learn');
 
-    return AisStack(
+    return CosStack(
       key: const Key('my-courses'),
       children: [
-        AisSectionHeader(title: title),
+        CosSectionHeader(title: title),
         ...switch (entitlements) {
           AsyncData(:final value) => _cards(context, value, learner),
           AsyncError(:final error) => [
@@ -64,10 +64,10 @@ class MyCoursesCard extends ConsumerWidget {
             ),
           ],
         },
-        AisButton(
+        CosButton(
           key: const Key('browse-courses'),
           label: l.learnBrowse,
-          variant: AisButtonVariant.tonal,
+          variant: CosButtonVariant.tonal,
           icon: Icons.storefront_rounded,
           expand: true,
           onPressed: browse,
@@ -88,9 +88,9 @@ class MyCoursesCard extends ConsumerWidget {
     ];
     if (mine.isEmpty) {
       return [
-        AisCard(
-          kind: AisCardKind.tinted,
-          tone: AisTone.accent,
+        CosCard(
+          kind: CosCardKind.tinted,
+          tone: CosTone.accent,
           child: Row(
             children: [
               // On the card's own colour: in the student's indigo the
@@ -100,7 +100,7 @@ class MyCoursesCard extends ConsumerWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   color: context.tokens.colorSurfaceCard,
-                  borderRadius: BorderRadius.circular(AisRadius.inner),
+                  borderRadius: BorderRadius.circular(CosRadius.inner),
                 ),
                 child: Icon(
                   Icons.auto_stories_rounded,
@@ -108,7 +108,7 @@ class MyCoursesCard extends ConsumerWidget {
                   color: context.tokens.pillSelectedInk,
                 ),
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Text(
                   learner.name == null
@@ -116,7 +116,7 @@ class MyCoursesCard extends ConsumerWidget {
                       : l.childCoursesEmpty(_first(learner.name!)),
                   key: const Key('my-courses-empty'),
                   style: context.style(
-                    AisMobileType.body,
+                    CosMobileType.body,
                     context.tokens.pillSelectedInk,
                   ),
                 ),
@@ -187,19 +187,19 @@ class _CourseInsight extends ConsumerWidget {
       key: Key('my-course-${entitlement.courseId}'),
       label: l.homeLearningTitle,
       icon: Icons.auto_stories_rounded,
-      hue: AisHue.academics,
+      hue: CosHue.academics,
       sentence: sentence,
       support: status,
       delta: finished
           ? StatusPill(
               label: l.courseFinished,
-              tone: AisTone.positive,
+              tone: CosTone.positive,
               icon: Icons.check_rounded,
             )
           : null,
       visual: ProgressRing(
         value: finished ? 1 : share,
-        tone: finished ? AisTone.positive : AisTone.accent,
+        tone: finished ? CosTone.positive : CosTone.accent,
         center: finished
             ? Icon(
                 Icons.emoji_events_rounded,

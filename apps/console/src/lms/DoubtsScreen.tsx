@@ -169,14 +169,14 @@ export function DoubtsScreen({ source }: { source: LmsSource }) {
   const campus = branch?.id ?? branches[0]?.id ?? null;
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="doubts">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="doubts">
       <header className="min-w-0">
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.doubts.title}</h1>
         <p className="m-0 mt-1 text-body text-muted-foreground">{t.doubts.lead}</p>
       </header>
 
-      <div className="grid items-start gap-[var(--ais-space-base)] xl:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.4fr)]">
-        <Card pad="default" className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-panel="doubts">
+      <div className="grid items-start gap-[var(--cos-space-base)] xl:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.4fr)]">
+        <Card pad="default" className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-panel="doubts">
           <DoubtFilters filter={filter} counts={counts} t={t} onSelect={(f) => { setFilter(f); setChosen(null); }} />
           <Screen
             status={status}
@@ -199,7 +199,7 @@ export function DoubtsScreen({ source }: { source: LmsSource }) {
           </Screen>
         </Card>
 
-        <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
+        <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]">
           {status.kind === 'ready' && current ? (
             <DoubtDetail
               key={current.message.id}
@@ -309,7 +309,7 @@ export function DoubtRow({ doubt, on, t, onClick }: { doubt: Doubt; on: boolean;
       aria-current={on ? 'true' : undefined}
       data-doubt={doubt.message.id}
       data-state={doubt.state}
-      className={cn(ROW, on ? 'border-primary bg-[var(--ais-pill-selected-bg)]' : 'border-border bg-card hover:bg-muted')}
+      className={cn(ROW, on ? 'border-primary bg-[var(--cos-pill-selected-bg)]' : 'border-border bg-card hover:bg-muted')}
     >
       <span className="flex items-center justify-between gap-2">
         <Badge tone="selected">{doubt.channel.name}</Badge>
@@ -330,7 +330,7 @@ function RequestRow({ request, on, t, onClick }: { request: ChatChannel; on: boo
       onClick={onClick}
       aria-current={on ? 'true' : undefined}
       data-request={request.id}
-      className={cn(ROW, on ? 'border-primary bg-[var(--ais-pill-selected-bg)]' : 'border-border bg-card hover:bg-muted')}
+      className={cn(ROW, on ? 'border-primary bg-[var(--cos-pill-selected-bg)]' : 'border-border bg-card hover:bg-muted')}
     >
       <span className="flex items-center justify-between gap-2">
         <Badge tone="highRisk">{t.doubts.escalated}</Badge>
@@ -395,7 +395,7 @@ export function DoubtDetail({
   );
 
   return (
-    <Card pad="default" className="flex flex-col gap-[var(--ais-space-base)]" data-panel="doubt" data-doubt={message.id}>
+    <Card pad="default" className="flex flex-col gap-[var(--cos-space-base)]" data-panel="doubt" data-doubt={message.id}>
       <header className="flex flex-wrap items-center gap-2">
         <Badge tone="selected">{doubt.channel.name}</Badge>
         <span className="text-meta text-muted-foreground">
@@ -515,7 +515,7 @@ export function GroupsPanel({
   };
 
   return (
-    <Card pad="default" className="flex flex-col gap-[var(--ais-space-base)]" data-panel="groups">
+    <Card pad="default" className="flex flex-col gap-[var(--cos-space-base)]" data-panel="groups">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <span className="flex flex-col">
           <CardTitle>{t.doubts.groups}</CardTitle>
@@ -550,7 +550,7 @@ export function GroupsPanel({
           {t.doubts.noGroups}
         </p>
       ) : (
-        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-[var(--ais-space-tight)] p-0">
+        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-[var(--cos-space-tight)] p-0">
           {groups.map((g) => {
             const moderator = moderatorOf(g);
             const accountable = moderatesChannel(level, g, userId);
@@ -610,7 +610,7 @@ export function GroupsPanel({
   );
 }
 
-const GROUP = 'flex h-full flex-col gap-1.5 rounded-inner border border-border bg-card p-[var(--ais-space-base)]';
+const GROUP = 'flex h-full flex-col gap-1.5 rounded-inner border border-border bg-card p-[var(--cos-space-base)]';
 
 function NewGroupForm({
   t,
@@ -685,7 +685,7 @@ export function DoubtListSkeleton({ count = 4 }: { count?: number }) {
 
 function GroupGridSkeleton() {
   return (
-    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-[var(--ais-space-tight)] p-0" aria-hidden="true" data-skeleton="groups">
+    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-[var(--cos-space-tight)] p-0" aria-hidden="true" data-skeleton="groups">
       {Array.from({ length: 3 }, (_, i) => (
         <li key={i} className={GROUP}>
           <span className="flex items-center justify-between">

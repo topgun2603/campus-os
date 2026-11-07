@@ -188,7 +188,7 @@ export function FacilitiesScreen({ source }: { source: FacilitiesSource }) {
   const shown: Tab = tabs.includes(tab) ? tab : (tabs[0] ?? 'hostel');
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="facilities">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="facilities">
       <header className="min-w-0">
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.facilities.title}</h1>
         <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.facilities.lead}</p>
@@ -264,10 +264,10 @@ function TabFrame({
   const t = useStrings();
   return (
     <Screen status={status} {...(offline && hasData && loadedAt ? { offline: { since: loadedAt } } : {})} skeleton={skeleton}>
-      <div className="flex flex-col gap-[var(--ais-space-base)]">
+      <div className="flex flex-col gap-[var(--cos-space-base)]">
         {!write ? (
           <p
-            className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+            className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
             data-part="read-only"
           >
             {t.facilities.readOnly}
@@ -373,7 +373,7 @@ function HostelTab({ source, write }: { source: FacilitiesSource; write: boolean
       write={write}
       notice={notice}
       skeleton={
-        <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+        <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
               <Card key={i} pad="default" className="flex flex-col gap-2">
@@ -400,8 +400,8 @@ function HostelTab({ source, write }: { source: FacilitiesSource; write: boolean
             ]}
           />
           <Legend t={t} />
-          <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-            <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-panel="grid">
+          <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+            <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-panel="grid">
               {grid.blocks.length === 0 ? (
                 <Card pad="default">
                   <p className="m-0 text-body text-muted-foreground" data-part="no-blocks">
@@ -497,14 +497,14 @@ function Legend({ t }: { t: Strings }) {
 
 /** Green occupied, outline free, peach in maintenance (the prototype's key), grey retired. */
 function bedClass(state: BedView['state'], chosen: boolean): string {
-  const ring = chosen ? ' ring-2 ring-[var(--ais-pill-selected-ink)]' : '';
+  const ring = chosen ? ' ring-2 ring-[var(--cos-pill-selected-ink)]' : '';
   switch (state) {
     case 'occupied':
-      return `bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)] border border-[var(--ais-pill-paid-ink)]${ring}`;
+      return `bg-[var(--cos-pill-paid-bg)] text-[var(--cos-pill-paid-ink)] border border-[var(--cos-pill-paid-ink)]${ring}`;
     case 'maintenance':
-      return `bg-[var(--ais-pill-pending-bg)] text-[var(--ais-pill-pending-ink)] border border-[var(--ais-pill-pending-ink)]${ring}`;
+      return `bg-[var(--cos-pill-pending-bg)] text-[var(--cos-pill-pending-ink)] border border-[var(--cos-pill-pending-ink)]${ring}`;
     case 'retired':
-      return `bg-[var(--ais-pill-skipped-bg)] text-[var(--ais-pill-skipped-ink)] border border-border opacity-60${ring}`;
+      return `bg-[var(--cos-pill-skipped-bg)] text-[var(--cos-pill-skipped-ink)] border border-border opacity-60${ring}`;
     default:
       return `bg-card text-foreground border border-border-strong${ring}`;
   }
@@ -732,7 +732,7 @@ function RoomForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] p-3"
+      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
       data-form="room"
       noValidate
       onSubmit={(e) => {
@@ -1103,7 +1103,7 @@ function MaintenanceTab({ source, write, admin }: { source: FacilitiesSource; wr
       write={write}
       notice={notice}
       skeleton={
-        <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+        <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
           <div className="grid gap-3 sm:grid-cols-3">
             {[0, 1, 2].map((i) => (
               <Card key={i} pad="default" className="flex flex-col gap-2">
@@ -1242,7 +1242,7 @@ function RaiseForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] p-3"
+      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
       data-form="raise"
       noValidate
       onSubmit={(e) => {
@@ -1578,14 +1578,14 @@ function SpacesTab({ source, write, admin }: { source: FacilitiesSource; write: 
       write={write}
       notice={notice}
       skeleton={
-        <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-2" data-part="skeleton">
+        <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-2" data-part="skeleton">
           <CardSkeleton rows={3} />
           <CardSkeleton rows={3} />
         </div>
       }
     >
       {snapshot ? (
-        <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-2">
+        <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-2">
           <Card pad="default" className="flex flex-col gap-3" data-panel="spaces">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle>{t.facilities.spaces.heading}</CardTitle>
@@ -1747,7 +1747,7 @@ function SpaceForm({ source, onDone, onCancel }: { source: FacilitiesSource; onD
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] p-3"
+      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
       data-form="space"
       noValidate
       onSubmit={(e) => {
@@ -1842,7 +1842,7 @@ function BookForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] p-3"
+      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3"
       data-form="book"
       noValidate
       onSubmit={(e) => {

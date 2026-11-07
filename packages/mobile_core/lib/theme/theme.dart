@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'ais_tokens.dart';
+import 'cos_tokens.dart';
 import 'learn_style.dart';
 
 /// The Material theme, built from the design tokens and nothing else.
 ///
-/// `ais_tokens.dart` is generated from packages/tokens; this file only decides
+/// `cos_tokens.dart` is generated from packages/tokens; this file only decides
 /// which token fills which Material slot. It holds no colour and no size of its
 /// own - one written here is one the console never sees.
 ///
@@ -16,12 +16,12 @@ import 'learn_style.dart';
 /// [brand] is the look of an app that is not a school's (the learning app): it
 /// repaints the same five things and the paper and card under them, and wins
 /// over [accent].
-ThemeData aisTheme(
+ThemeData cosTheme(
   Brightness brightness, {
-  AisAccent? accent,
-  AisBrand? brand,
+  CosAccent? accent,
+  CosBrand? brand,
 }) {
-  final base = brightness == Brightness.dark ? AisTokens.dark : AisTokens.light;
+  final base = brightness == Brightness.dark ? CosTokens.dark : CosTokens.light;
   final t = brand != null
       ? base.withBrand(brand.of(brightness))
       : accent == null
@@ -59,38 +59,38 @@ ThemeData aisTheme(
     scrim: t.colorTextPrimary,
   );
 
-  // The phone's scale (AisMobileType), placed in Material's roles so that a
+  // The phone's scale (CosMobileType), placed in Material's roles so that a
   // stock widget - a ListTile, a dialog, a text field - draws in it too.
   final text = const TextTheme(
-    displayLarge: AisMobileType.display,
-    displayMedium: AisMobileType.display,
-    displaySmall: AisMobileType.display,
-    headlineLarge: AisMobileType.metric,
-    headlineMedium: AisMobileType.headline,
-    headlineSmall: AisMobileType.headline,
-    titleLarge: AisMobileType.title,
-    titleMedium: AisMobileType.subtitle,
-    titleSmall: AisMobileType.label,
-    bodyLarge: AisMobileType.body,
-    bodyMedium: AisMobileType.body,
-    bodySmall: AisMobileType.caption,
-    labelLarge: AisMobileType.label,
-    labelMedium: AisMobileType.caption,
-    labelSmall: AisMobileType.overline,
+    displayLarge: CosMobileType.display,
+    displayMedium: CosMobileType.display,
+    displaySmall: CosMobileType.display,
+    headlineLarge: CosMobileType.metric,
+    headlineMedium: CosMobileType.headline,
+    headlineSmall: CosMobileType.headline,
+    titleLarge: CosMobileType.title,
+    titleMedium: CosMobileType.subtitle,
+    titleSmall: CosMobileType.label,
+    bodyLarge: CosMobileType.body,
+    bodyMedium: CosMobileType.body,
+    bodySmall: CosMobileType.caption,
+    labelLarge: CosMobileType.label,
+    labelMedium: CosMobileType.caption,
+    labelSmall: CosMobileType.overline,
   ).apply(bodyColor: t.colorTextPrimary, displayColor: t.colorTextPrimary);
 
   final pill = WidgetStateProperty.all(const StadiumBorder());
   final buttonSize = WidgetStateProperty.all(
-    const Size(AisMobileLayout.touchTarget, AisMobileLayout.touchTarget),
+    const Size(CosMobileLayout.touchTarget, CosMobileLayout.touchTarget),
   );
   const buttonPadding = WidgetStatePropertyAll(
-    EdgeInsets.symmetric(horizontal: AisMobileLayout.gutter),
+    EdgeInsets.symmetric(horizontal: CosMobileLayout.gutter),
   );
-  final label = WidgetStateProperty.all(AisMobileType.label);
+  final label = WidgetStateProperty.all(CosMobileType.label);
 
   OutlineInputBorder field(Color color, [double width = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AisMobileRadius.control),
+        borderRadius: BorderRadius.circular(CosMobileRadius.control),
         borderSide: BorderSide(color: color, width: width),
       );
 
@@ -100,8 +100,8 @@ ThemeData aisTheme(
     colorScheme: scheme,
     scaffoldBackgroundColor: t.colorSurfacePaper,
     canvasColor: t.colorSurfacePaper,
-    fontFamily: AisFont.sans,
-    fontFamilyFallback: AisFont.sansFallback,
+    fontFamily: CosFont.sans,
+    fontFamilyFallback: CosFont.sansFallback,
     textTheme: text,
     primaryTextTheme: text,
     // The cheaper ripple: InkSparkle compiles a shader on first touch, and the
@@ -115,15 +115,15 @@ ThemeData aisTheme(
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      toolbarHeight: AisMobileLayout.appBar,
-      titleTextStyle: AisMobileType.title.copyWith(color: t.colorTextPrimary),
+      toolbarHeight: CosMobileLayout.appBar,
+      titleTextStyle: CosMobileType.title.copyWith(color: t.colorTextPrimary),
     ),
     cardTheme: CardThemeData(
       color: t.colorSurfaceCard,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AisMobileRadius.card),
+        borderRadius: BorderRadius.circular(CosMobileRadius.card),
         side: BorderSide(color: t.colorBorderHairline),
       ),
     ),
@@ -178,18 +178,18 @@ ThemeData aisTheme(
       filled: true,
       fillColor: t.colorSurfaceCard,
       contentPadding: const EdgeInsets.symmetric(
-        horizontal: AisMobileLayout.cardPadding,
-        vertical: AisSpace.base + 2,
+        horizontal: CosMobileLayout.cardPadding,
+        vertical: CosSpace.base + 2,
       ),
-      labelStyle: AisMobileType.body.copyWith(color: t.colorTextMuted),
-      floatingLabelStyle: AisMobileType.caption.copyWith(
+      labelStyle: CosMobileType.body.copyWith(color: t.colorTextMuted),
+      floatingLabelStyle: CosMobileType.caption.copyWith(
         color: t.colorAccentIndigo,
-        fontWeight: AisWeight.bold,
+        fontWeight: CosWeight.bold,
       ),
-      hintStyle: AisMobileType.body.copyWith(color: t.colorTextFaint),
-      helperStyle: AisMobileType.caption.copyWith(color: t.colorTextMuted),
-      errorStyle: AisMobileType.caption.copyWith(color: t.colorSemanticDanger),
-      prefixStyle: AisMobileType.body.copyWith(color: t.colorTextSecondary),
+      hintStyle: CosMobileType.body.copyWith(color: t.colorTextFaint),
+      helperStyle: CosMobileType.caption.copyWith(color: t.colorTextMuted),
+      errorStyle: CosMobileType.caption.copyWith(color: t.colorSemanticDanger),
+      prefixStyle: CosMobileType.body.copyWith(color: t.colorTextSecondary),
       prefixIconColor: t.colorTextMuted,
       suffixIconColor: t.colorTextMuted,
       border: field(t.colorBorderStrong),
@@ -207,7 +207,7 @@ ThemeData aisTheme(
     chipTheme: ChipThemeData(
       backgroundColor: t.colorSurfaceCard,
       selectedColor: t.pillSelectedBg,
-      labelStyle: AisMobileType.label.copyWith(color: t.colorTextSecondary),
+      labelStyle: CosMobileType.label.copyWith(color: t.colorTextSecondary),
       side: BorderSide(color: t.colorBorderStrong),
       shape: const StadiumBorder(),
       checkmarkColor: t.pillSelectedInk,
@@ -220,27 +220,27 @@ ThemeData aisTheme(
       dragHandleColor: t.colorBorderStrong,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AisMobileRadius.sheet),
+          top: Radius.circular(CosMobileRadius.sheet),
         ),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: t.colorSurfaceInk,
-      contentTextStyle: AisMobileType.body.copyWith(color: t.colorTextOnInk),
+      contentTextStyle: CosMobileType.body.copyWith(color: t.colorTextOnInk),
       actionTextColor: t.colorAccentLime,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AisRadius.card),
+        borderRadius: BorderRadius.circular(CosRadius.card),
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: t.colorSurfaceCard,
       surfaceTintColor: t.colorSurfaceCard,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AisMobileRadius.sheet),
+        borderRadius: BorderRadius.circular(CosMobileRadius.sheet),
       ),
-      titleTextStyle: AisMobileType.title.copyWith(color: t.colorTextPrimary),
-      contentTextStyle: AisMobileType.body.copyWith(
+      titleTextStyle: CosMobileType.title.copyWith(color: t.colorTextPrimary),
+      contentTextStyle: CosMobileType.body.copyWith(
         color: t.colorTextSecondary,
       ),
     ),
@@ -248,9 +248,9 @@ ThemeData aisTheme(
       color: t.colorSurfaceCard,
       surfaceTintColor: t.colorSurfaceCard,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AisRadius.card),
+        borderRadius: BorderRadius.circular(CosRadius.card),
       ),
-      textStyle: AisMobileType.body.copyWith(color: t.colorTextPrimary),
+      textStyle: CosMobileType.body.copyWith(color: t.colorTextPrimary),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: t.colorAccentIndigo,
@@ -258,16 +258,16 @@ ThemeData aisTheme(
       circularTrackColor: t.colorBorderHairline,
     ),
     listTileTheme: ListTileThemeData(
-      minTileHeight: AisMobileLayout.touchTarget,
+      minTileHeight: CosMobileLayout.touchTarget,
       iconColor: t.colorTextMuted,
-      titleTextStyle: AisMobileType.subtitle.copyWith(
+      titleTextStyle: CosMobileType.subtitle.copyWith(
         color: t.colorTextPrimary,
       ),
-      subtitleTextStyle: AisMobileType.caption.copyWith(
+      subtitleTextStyle: CosMobileType.caption.copyWith(
         color: t.colorTextMuted,
       ),
       contentPadding: const EdgeInsets.symmetric(
-        horizontal: AisMobileLayout.cardPadding,
+        horizontal: CosMobileLayout.cardPadding,
       ),
     ),
     switchTheme: SwitchThemeData(
@@ -285,9 +285,9 @@ ThemeData aisTheme(
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
         color: t.colorSurfaceInk,
-        borderRadius: BorderRadius.circular(AisRadius.chip),
+        borderRadius: BorderRadius.circular(CosRadius.chip),
       ),
-      textStyle: AisMobileType.caption.copyWith(color: t.colorTextOnInk),
+      textStyle: CosMobileType.caption.copyWith(color: t.colorTextOnInk),
     ),
     dividerTheme: DividerThemeData(
       color: t.colorBorderHairline,
@@ -315,7 +315,7 @@ ThemeData aisTheme(
 /// buttons and a deep shadow suit a wide marketplace page. On a 360dp phone
 /// they made every card a slab and every button a bar. The phone keeps the
 /// brand's character (rounder than the school apps) at a phone's size.
-AisBrandShape phoneShape(AisBrandShape web) => const AisBrandShape(
+CosBrandShape phoneShape(CosBrandShape web) => const CosBrandShape(
   card: 16,
   sheet: 20,
   control: 12,
@@ -330,7 +330,7 @@ AisBrandShape phoneShape(AisBrandShape web) => const AisBrandShape(
 /// The learning app's corners over the school theme's: softer, rounder and
 /// borderless, so a stock widget (a text field, a chip, a sheet) is already
 /// in the other family before any screen styles it.
-ThemeData _learnOverrides(ThemeData base, AisTokens t, AisBrandShape shape) {
+ThemeData _learnOverrides(ThemeData base, CosTokens t, CosBrandShape shape) {
   OutlineInputBorder field(Color color, [double width = 0]) =>
       OutlineInputBorder(
         borderRadius: BorderRadius.circular(shape.control),
@@ -361,7 +361,7 @@ ThemeData _learnOverrides(ThemeData base, AisTokens t, AisBrandShape shape) {
       scrolledUnderElevation: 1.5,
       shadowColor: t.colorBorderHairline,
       titleSpacing: 0,
-      titleTextStyle: AisMobileType.title.copyWith(
+      titleTextStyle: CosMobileType.title.copyWith(
         color: t.colorTextPrimary,
         fontWeight: FontWeight.w700,
       ),

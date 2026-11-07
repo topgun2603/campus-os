@@ -117,10 +117,10 @@ export function ReviewsScreen({ source, onPreview, kyc, onCreator }: ReviewsScre
   });
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="reviews">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="reviews">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.reviews.title}</h1>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.reviews.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.reviews.title}</h1>
+        <p className="cos-type-body m-0 text-muted-foreground">{t.reviews.lead}</p>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -411,8 +411,8 @@ export function PreviewForm({
 
   return (
     <section className="mt-2 flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form="preview">
-      <h2 className="ais-type-section-label m-0">{t.reviews.previewTitle(review.courseTitle)}</h2>
-      <p className="ais-type-body m-0">{t.reviews.previewLead(PREVIEW_MINUTES)}</p>
+      <h2 className="cos-type-section-label m-0">{t.reviews.previewTitle(review.courseTitle)}</h2>
+      <p className="cos-type-body m-0">{t.reviews.previewLead(PREVIEW_MINUTES)}</p>
       <Label htmlFor={`reason-${review.id}`}>{t.reviews.previewReasonLabel}</Label>
       <Textarea
         id={`reason-${review.id}`}
@@ -499,7 +499,7 @@ export function DecisionForm({
 
   return (
     <section className="mt-2 flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form={kind}>
-      <h2 className="ais-type-section-label m-0">
+      <h2 className="cos-type-section-label m-0">
         {rejecting ? t.reviews.rejectTitle(review.courseTitle) : t.reviews.approveTitle(review.courseTitle)}
       </h2>
       <Label htmlFor={`note-${review.id}`}>

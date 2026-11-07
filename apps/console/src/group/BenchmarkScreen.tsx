@@ -147,7 +147,7 @@ export function BenchmarkScreen({ source, now }: { source: BenchmarkSource; now?
   });
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="group-benchmark">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="group-benchmark">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.groupBenchmark.title}</h1>
@@ -230,7 +230,7 @@ function Comparison({ t, data, metric }: { t: Strings; data: GroupBenchmark; met
   const group = data.group[metric];
   const min = data.minimumPupils;
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
       <Card pad="default" className="flex min-w-0 flex-col gap-3" data-part="bars">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <CardTitle>{t.groupBenchmark.byCampus(t.groupBenchmark.metrics[metric])}</CardTitle>
@@ -260,7 +260,7 @@ function Comparison({ t, data, metric }: { t: Strings; data: GroupBenchmark; met
                   {figure.percent !== null ? (
                     <motion.div
                       key={`${metric}-${b.branchId}`}
-                      className={`h-full rounded-md ${above ? 'bg-primary' : 'bg-[var(--ais-pill-high-risk-ink)]'}`}
+                      className={`h-full rounded-md ${above ? 'bg-primary' : 'bg-[var(--cos-pill-high-risk-ink)]'}`}
                       initial={{ width: 0 }}
                       animate={{ width: `${Math.max(0, Math.min(100, figure.percent))}%` }}
                       transition={{ duration: 0.45, ease, delay: Math.min(index, 8) * 0.04 }}
@@ -329,7 +329,7 @@ function Comparison({ t, data, metric }: { t: Strings; data: GroupBenchmark; met
 function BenchmarkSkeleton() {
   const t = useStrings();
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" role="status" aria-label={t.groupBenchmark.loading}>
+    <div className="flex flex-col gap-[var(--cos-space-base)]" role="status" aria-label={t.groupBenchmark.loading}>
       <Card pad="default" className="flex flex-col gap-3">
         <Skeleton width="35%" height={20} />
         {[0, 1, 2, 3].map((i) => (

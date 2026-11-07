@@ -47,7 +47,7 @@ export function Tabs({
   const id = useId();
   return (
     <TabsContext.Provider value={{ value, onValueChange, id }}>
-      <div data-slot="tabs" className={cn('flex flex-col gap-[var(--ais-space-base)]', className)}>
+      <div data-slot="tabs" className={cn('flex flex-col gap-[var(--cos-space-base)]', className)}>
         {children}
       </div>
     </TabsContext.Provider>

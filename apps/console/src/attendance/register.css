@@ -52,7 +52,7 @@
     /* The height floor is the row's on a desk; stacked, the two cells
        inside it are each taller than it and `height` would fight them. */
     height: auto;
-    padding: var(--ais-space-tight) 0;
+    padding: var(--cos-space-tight) 0;
   }
 
   .register td,
@@ -62,7 +62,7 @@
     width: auto;
     max-width: none;
     white-space: normal;
-    padding: 2px var(--ais-space-base);
+    padding: 2px var(--cos-space-base);
   }
 }
 
@@ -82,9 +82,9 @@
 }
 
 .register tr[data-tone='absent'] > td:first-child {
-  color: var(--ais-color-semantic-danger);
+  color: var(--cos-color-semantic-danger);
 }
 
 .register tr[data-tone='late'] > td:first-child {
-  color: var(--ais-color-semantic-warning);
+  color: var(--cos-color-semantic-warning);
 }

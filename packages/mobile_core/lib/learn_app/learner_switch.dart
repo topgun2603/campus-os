@@ -5,7 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../learn/learn_providers.dart';
 import '../store.dart';
 import '../sync/sync_providers.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../ui/child_switcher.dart';
 import 'learn_kit.dart';
 import 'open_gateway.dart';
@@ -126,7 +126,7 @@ class LearnerSwitcher extends ConsumerWidget {
                       .read(chosenLearnerProvider.notifier)
                       .choose(c.id.isEmpty ? null : c.id),
                 ),
-                const SizedBox(width: AisSpace.tight),
+                const SizedBox(width: CosSpace.tight),
               ],
             ],
           ),

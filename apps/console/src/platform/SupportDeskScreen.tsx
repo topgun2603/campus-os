@@ -174,10 +174,10 @@ export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
   );
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="support-desk">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="support-desk">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.supportDesk.title}</h1>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.supportDesk.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.supportDesk.title}</h1>
+        <p className="cos-type-body m-0 text-muted-foreground">{t.supportDesk.lead}</p>
         {queue ? (
           <p className="m-0 text-meta tabular-nums text-muted-foreground" data-part="counts">
             {t.supportDesk.counts(queue.counts.open, queue.counts.inProgress, queue.counts.waitingOnSchool)}
@@ -214,7 +214,7 @@ export function SupportDeskScreen({ source }: SupportDeskScreenProps) {
       >
         {queue ? (
           <motion.div
-            className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+            className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}

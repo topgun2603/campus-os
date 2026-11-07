@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_database.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'school_week.dart';
 import 'teacher_data.dart';
@@ -39,7 +39,7 @@ class StudentScreen extends ConsumerWidget {
     final loading = KeyedSubtree(
       key: const ValueKey('state-loading'),
       child: Shimmer(
-        child: AisStack(
+        child: CosStack(
           children: const [
             SkeletonInsightCard(visual: false),
             SkeletonInsightCard(),
@@ -98,7 +98,7 @@ class StudentScreen extends ConsumerWidget {
         Text(
           l.teacherMaskNote,
           style: context.style(
-            AisMobileType.caption,
+            CosMobileType.caption,
             context.tokens.colorTextMuted,
           ),
         ),
@@ -106,14 +106,14 @@ class StudentScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AisAppBar(title: title ?? l.teacherStudentTitle),
+      appBar: CosAppBar(title: title ?? l.teacherStudentTitle),
       body: ListView(
-        padding: const EdgeInsets.only(top: AisSpace.tight),
+        padding: const EdgeInsets.only(top: CosSpace.tight),
         children: [
-          AisContent(
+          CosContent(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
-              child: AisStack(gap: AisSpace.loose, children: body),
+              padding: const EdgeInsets.only(bottom: CosSpace.section),
+              child: CosStack(gap: CosSpace.loose, children: body),
             ),
           ),
         ],
@@ -130,7 +130,7 @@ class StudentScreen extends ConsumerWidget {
       marks,
     ).where((m) => m.state != 'present').take(8).toList();
     return [
-      AisSectionHeader(title: l.teacherRecentAbsences),
+      CosSectionHeader(title: l.teacherRecentAbsences),
       if (off.isEmpty)
         StatePanel(
           state: ScreenState.empty,
@@ -138,10 +138,10 @@ class StudentScreen extends ConsumerWidget {
           compact: true,
         )
       else
-        AisListGroup(
+        CosListGroup(
           children: [
             for (final m in off)
-              AisListRow(
+              CosListRow(
                 dense: true,
                 title: longDay(context, m.attendanceDate),
                 subtitle: m.note,
@@ -160,26 +160,26 @@ class StudentScreen extends ConsumerWidget {
   List<Widget> _notes(BuildContext context, LocalStudent s) {
     final l = AppLocalizations.of(context);
     Widget note(String key, String label, String text, IconData icon) =>
-        AisCard(
+        CosCard(
           key: Key(key),
-          kind: AisCardKind.tinted,
-          tone: AisTone.attention,
+          kind: CosCardKind.tinted,
+          tone: CosTone.attention,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
                 icon,
-                color: AisTone.attention.ink(context.tokens),
+                color: CosTone.attention.ink(context.tokens),
                 size: 22,
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AisOverline(label),
+                    CosOverline(label),
                     const SizedBox(height: 4),
-                    Text(text, style: context.style(AisMobileType.body)),
+                    Text(text, style: context.style(CosMobileType.body)),
                   ],
                 ),
               ),
@@ -216,31 +216,31 @@ class _Identity extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
     final enrolled = student.status == 'enrolled';
-    return AisCard(
+    return CosCard(
       child: Row(
         children: [
-          AisAvatar(name: student.fullName, size: AisMobileLayout.avatarLarge),
-          const SizedBox(width: AisSpace.base),
+          CosAvatar(name: student.fullName, size: CosMobileLayout.avatarLarge),
+          const SizedBox(width: CosSpace.base),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   student.fullName,
-                  style: context.style(AisMobileType.title),
+                  style: context.style(CosMobileType.title),
                 ),
                 Text(
                   [
                     ?section?.label,
                     l.teacherAdmissionNo(student.admissionNo),
                   ].join(' · '),
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
                 if (!enrolled) ...[
-                  const SizedBox(height: AisSpace.tight),
+                  const SizedBox(height: CosSpace.tight),
                   StatusPill(
                     label: _status(l, student.status),
-                    tone: AisTone.attention,
+                    tone: CosTone.attention,
                   ),
                 ],
               ],
@@ -314,12 +314,12 @@ class _AttendanceInsight extends StatelessWidget {
       key: const Key('insight-student-attendance'),
       label: l.teacherStudentAttendanceLabel(historyDays ~/ 7),
       icon: Icons.event_available_rounded,
-      hue: AisHue.academics,
+      hue: CosHue.academics,
       sentence: share == null
           ? l.teacherNoMarksYet
           : l.teacherStudentInRoom(attended, recent.length),
       support: share == null ? null : l.teacherPercentOfDays(percentOf(share)),
-      tone: share != null && share < 0.75 ? AisTone.attention : null,
+      tone: share != null && share < 0.75 ? CosTone.attention : null,
       visual: WeekStrip(
         days: week,
         labels: labels,
@@ -341,23 +341,23 @@ class _Details extends StatelessWidget {
     final born = student.dateOfBirth;
     final rows = <Widget>[
       if (born != null)
-        AisListRow(
+        CosListRow(
           dense: true,
           title: fullDate(context, born),
           subtitle: l.teacherBorn(_age(born)),
         ),
       if (student.gender case final g? when g.isNotEmpty)
-        AisListRow(dense: true, title: g, subtitle: l.teacherGender),
-      AisListRow(
+        CosListRow(dense: true, title: g, subtitle: l.teacherGender),
+      CosListRow(
         dense: true,
         title: _status(l, student.status),
         subtitle: l.teacherStatus,
       ),
     ];
-    return AisStack(
+    return CosStack(
       children: [
-        AisSectionHeader(title: l.teacherDetails),
-        AisListGroup(inset: AisMobileLayout.cardPadding, children: rows),
+        CosSectionHeader(title: l.teacherDetails),
+        CosListGroup(inset: CosMobileLayout.cardPadding, children: rows),
       ],
     );
   }

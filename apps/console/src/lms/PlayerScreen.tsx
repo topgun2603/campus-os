@@ -195,7 +195,7 @@ export function PlayerScreen({
   const currentIndex = current ? items.findIndex((i) => i.id === current.id) : -1;
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="player">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="player">
       <header className="min-w-0">
         {onBack ? (
           <button
@@ -218,8 +218,8 @@ export function PlayerScreen({
         skeleton={<PlayerSkeleton />}
       >
         {course && current ? (
-          <div className="grid items-start gap-[var(--ais-space-base)] xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.8fr)]">
-            <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
+          <div className="grid items-start gap-[var(--cos-space-base)] xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.8fr)]">
+            <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]">
               <LearnerPick
                 t={t}
                 learners={learners}
@@ -302,8 +302,8 @@ function PlayerSkeleton() {
   // The loaded layout, block for block: the video, its control bar, the
   // transcript, and the chapter column.
   return (
-    <div className="grid gap-[var(--ais-space-base)] xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.8fr)]" aria-hidden="true">
-      <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="grid gap-[var(--cos-space-base)] xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.8fr)]" aria-hidden="true">
+      <div className="flex flex-col gap-[var(--cos-space-base)]">
         <Skeleton width="100%" height={40} />
         <Card pad="default" className="flex flex-col gap-3">
           <div className="aspect-video w-full rounded-card bg-muted" />
@@ -351,7 +351,7 @@ function LearnerPick({
         value={value}
         disabled={!learners}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-[var(--ais-layout-touch-target)] rounded-inner border border-border-strong bg-card px-3 text-body focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-[var(--cos-layout-touch-target)] rounded-inner border border-border-strong bg-card px-3 text-body focus-visible:ring-2 focus-visible:ring-ring"
       >
         <option value="">{t.player.preview}</option>
         {(learners ?? []).map((l) => (
@@ -385,7 +385,7 @@ function Chapters({
   chosenStudent: boolean;
 }) {
   return (
-    <Card pad="default" className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-panel="chapters">
+    <Card pad="default" className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-panel="chapters">
       <div>
         <CardTitle>{t.player.chapters}</CardTitle>
         <CardDescription>
@@ -418,7 +418,7 @@ function Chapters({
                 data-chapter={item.contentItemId}
                 className={cn(
                   'flex w-full min-w-0 items-center gap-3 rounded-card border bg-card p-3 text-left',
-                  'min-h-[var(--ais-layout-touch-target)] focus-visible:ring-2 focus-visible:ring-ring',
+                  'min-h-[var(--cos-layout-touch-target)] focus-visible:ring-2 focus-visible:ring-ring',
                   on ? 'border-primary' : 'border-border',
                   locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-muted',
                 )}
@@ -846,7 +846,7 @@ function LessonPane({
   const lang = (lesson?.language ?? 'en').slice(0, 2).toLowerCase();
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-part="lesson">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-part="lesson">
       <Card pad="default" className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -941,7 +941,7 @@ function LessonPane({
                 step={1}
                 value={Math.min(Math.floor(now / 1000), Math.max(1, Math.floor(length / 1000)))}
                 onChange={(e) => seekMs(Number(e.target.value) * 1000)}
-                className="h-[var(--ais-layout-touch-target)] min-w-[140px] flex-1 accent-[var(--ais-color-accent-indigo)]"
+                className="h-[var(--cos-layout-touch-target)] min-w-[140px] flex-1 accent-[var(--cos-color-accent-indigo)]"
               />
               <span className="tabular-nums text-meta text-muted-foreground" data-part="clock">
                 {t.player.position(clock(now), clock(length))}
@@ -964,7 +964,7 @@ function LessonPane({
                     setSpeed(next);
                     if (video.current) video.current.playbackRate = next;
                   }}
-                  className="min-h-[var(--ais-layout-touch-target)] rounded-inner border border-border-strong bg-card px-2 focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-[var(--cos-layout-touch-target)] rounded-inner border border-border-strong bg-card px-2 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {SPEEDS.map((s) => (
                     <option key={s} value={s}>
@@ -1034,7 +1034,7 @@ function Notice({ tone, part, children }: { tone: 'info' | 'error'; part: string
       data-part={part}
       className={cn(
         'flex flex-wrap items-center gap-3 rounded-card border p-4 text-body',
-        tone === 'error' ? 'border-[var(--ais-color-semantic-danger)] text-foreground' : 'border-border text-muted-foreground',
+        tone === 'error' ? 'border-[var(--cos-color-semantic-danger)] text-foreground' : 'border-border text-muted-foreground',
       )}
     >
       {children}
@@ -1047,7 +1047,7 @@ function RetryButton({ label, onClick }: { label: string; onClick: () => void })
     <button
       type="button"
       onClick={onClick}
-      className="min-h-[var(--ais-layout-touch-target)] rounded-inner border border-border-strong bg-card px-3 font-semibold focus-visible:ring-2 focus-visible:ring-ring"
+      className="min-h-[var(--cos-layout-touch-target)] rounded-inner border border-border-strong bg-card px-3 font-semibold focus-visible:ring-2 focus-visible:ring-ring"
     >
       {label}
     </button>
@@ -1077,7 +1077,7 @@ function IconButton({
       onClick={onClick}
       whileTap={{ scale: 0.94 }}
       className={cn(
-        'inline-flex size-[var(--ais-layout-touch-target)] items-center justify-center rounded-inner border bg-card',
+        'inline-flex size-[var(--cos-layout-touch-target)] items-center justify-center rounded-inner border bg-card',
         'focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5',
         pressed ? 'border-primary' : 'border-border-strong',
         'disabled:cursor-not-allowed disabled:opacity-50',
@@ -1143,7 +1143,7 @@ function TranscriptPanel({
             <button
               type="button"
               onClick={onRetry}
-              className="min-h-[var(--ais-layout-touch-target)] rounded-inner border border-border-strong bg-card px-3 font-semibold focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-[var(--cos-layout-touch-target)] rounded-inner border border-border-strong bg-card px-3 font-semibold focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t.player.retry}
             </button>
@@ -1167,7 +1167,7 @@ function TranscriptPanel({
               onKeyDown={(e) => {
                 if (e.key === 'Escape') onQuery('');
               }}
-              className="min-h-[var(--ais-layout-touch-target)] w-full rounded-inner border border-border-strong bg-card pl-9 pr-10 text-body focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-[var(--cos-layout-touch-target)] w-full rounded-inner border border-border-strong bg-card pl-9 pr-10 text-body focus-visible:ring-2 focus-visible:ring-ring"
             />
             {query ? (
               <button
@@ -1208,7 +1208,7 @@ function TranscriptPanel({
                     data-cue={cue.id}
                     className={cn(
                       'flex w-full min-w-0 items-start gap-3 rounded-inner border-0 p-2 text-left',
-                      'min-h-[var(--ais-layout-touch-target)] focus-visible:ring-2 focus-visible:ring-ring',
+                      'min-h-[var(--cos-layout-touch-target)] focus-visible:ring-2 focus-visible:ring-ring',
                       on ? 'bg-muted' : 'bg-transparent hover:bg-muted',
                     )}
                   >
@@ -1217,7 +1217,7 @@ function TranscriptPanel({
                       {cue.speaker ? <span className="font-semibold">{cue.speaker}: </span> : null}
                       {pieces(cue.body, q).map((p, i) =>
                         p.hit ? (
-                          <mark key={i} className="rounded-sm bg-[var(--ais-color-accent-lime)] px-0.5 text-foreground">
+                          <mark key={i} className="rounded-sm bg-[var(--cos-color-accent-lime)] px-0.5 text-foreground">
                             {p.text}
                           </mark>
                         ) : (

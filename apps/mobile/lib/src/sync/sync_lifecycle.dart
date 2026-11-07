@@ -9,7 +9,7 @@ import 'package:campus_os_mobile_core/sync/outbox_providers.dart';
 import 'package:campus_os_mobile_core/sync/sync_providers.dart';
 
 /// Keeps the sync running while the app is open, and tells it when the app
-/// comes and goes. Sits once above every screen (AisApp's builder).
+/// comes and goes. Sits once above every screen (CosApp's builder).
 ///
 /// Coming to the foreground pulls at once, and reconnects chat: that is the moment somebody is
 /// about to look, and the phone may have been in a pocket without signal for

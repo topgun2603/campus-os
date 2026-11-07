@@ -102,10 +102,10 @@ export function CommunityScreen({ source }: CommunityScreenProps) {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="community-moderation">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="community-moderation">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.title}</h1>
-        <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{t.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.title}</h1>
+        <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{t.lead}</p>
       </header>
 
       {refused ? null : <Headline source={source} t={t} round={round} onRefused={refuse} />}
@@ -223,8 +223,8 @@ function Chip({ on, onClick, children, data }: { on: boolean; onClick: () => voi
         'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-meta font-semibold tabular-nums',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         on
-          ? 'border-transparent bg-[var(--ais-pill-selected-bg)] text-[var(--ais-pill-selected-ink)]'
-          : 'border-border bg-card text-[var(--ais-color-text-secondary)] hover:text-foreground',
+          ? 'border-transparent bg-[var(--cos-pill-selected-bg)] text-[var(--cos-pill-selected-ink)]'
+          : 'border-border bg-card text-[var(--cos-color-text-secondary)] hover:text-foreground',
       )}
     >
       {children}
@@ -402,7 +402,7 @@ function ReportsList({
   const screen = statusOf(failure, data !== null, data?.total ?? 0, q !== '', t.emptyReports[status], t, roles, load);
 
   return (
-    <section className="flex flex-col gap-[var(--ais-space-base)]" data-list="reports">
+    <section className="flex flex-col gap-[var(--cos-space-base)]" data-list="reports">
       {failure === 403 ? null : (
         <div className="flex flex-col gap-3 rounded-section border border-border bg-card p-4">
           <SearchBox value={text} onChange={setText} label={t.search} />
@@ -444,7 +444,7 @@ function Stars({ n }: { n: number }) {
       {Array.from({ length: 5 }, (_, i) => (
         <Star
           key={i}
-          className={cn('size-4', i < n ? 'fill-[var(--ais-tint-amber-solid)] text-[var(--ais-tint-amber-solid)]' : 'text-[var(--ais-color-text-disabled)]')}
+          className={cn('size-4', i < n ? 'fill-[var(--cos-tint-amber-solid)] text-[var(--cos-tint-amber-solid)]' : 'text-[var(--cos-color-text-disabled)]')}
           aria-hidden="true"
         />
       ))}
@@ -563,7 +563,7 @@ function ReviewsList({
   const current = sortOf(sort);
 
   return (
-    <section className="flex flex-col gap-[var(--ais-space-base)]" data-list="reviews">
+    <section className="flex flex-col gap-[var(--cos-space-base)]" data-list="reviews">
       {failure === 403 ? null : (
         <div className="flex flex-col gap-3 rounded-section border border-border bg-card p-4">
           <SearchBox value={text} onChange={setText} label={t.search} />

@@ -308,11 +308,11 @@ const shellHealthAlerts = (): Promise<number> => shellHealth.alerts!();
 export function NotBuilt({ title, item }: { title: string; item: string }) {
   return (
     <div className="notbuilt">
-      <h1 className="ais-type-page-title">{title}</h1>
-      <p className="ais-type-body">
+      <h1 className="cos-type-page-title">{title}</h1>
+      <p className="cos-type-body">
         This screen is not built yet. It arrives with <code className="notbuilt-item">{item}</code>.
       </p>
-      <p className="ais-type-meta">
+      <p className="cos-type-meta">
         <code className="notbuilt-item">node scripts/backlog.mjs show {item}</code>
       </p>
     </div>
@@ -322,8 +322,8 @@ export function NotBuilt({ title, item }: { title: string; item: string }) {
 function NotFound() {
   return (
     <div className="notbuilt">
-      <h1 className="ais-type-page-title">No such page</h1>
-      <p className="ais-type-body">
+      <h1 className="cos-type-page-title">No such page</h1>
+      <p className="cos-type-body">
         Nothing in this console answers to that address. The nav rail lists everything there is.
       </p>
     </div>
@@ -379,7 +379,7 @@ function StudentProfile() {
   const { studentId } = useParams({ from: '/students/$studentId' });
   return (
     <div className="notbuilt">
-      <h1 className="ais-type-page-title">Student profile</h1>
+      <h1 className="cos-type-page-title">Student profile</h1>
 
       {/*
         One real thing on a page that is otherwise an apology.
@@ -398,12 +398,12 @@ function StudentProfile() {
       */}
       <ParentAccess source={guardians} studentId={studentId} />
 
-      <p className="ais-type-body">
+      <p className="cos-type-body">
         The 360° profile — risk with its reasons, the mastery heatmap, next actions — is{' '}
         <code className="notbuilt-item">S4-WEB-01</code>, and it waits on the risk model in{' '}
         <code className="notbuilt-item">S4-AI-03</code>.
       </p>
-      <p className="ais-type-meta">
+      <p className="cos-type-meta">
         Student <code className="notbuilt-item">{studentId}</code>
       </p>
     </div>

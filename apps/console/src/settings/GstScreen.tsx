@@ -150,7 +150,7 @@ export function GstScreen({ source }: { source: GstSource }) {
   const write = mayWrite && !offline;
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="gst">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="gst">
       <header className="min-w-0">
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.gst.title}</h1>
         <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.gst.lead}</p>
@@ -162,10 +162,10 @@ export function GstScreen({ source }: { source: GstSource }) {
         skeleton={<GstSkeleton />}
       >
         {registration ? (
-          <div className="flex flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-col gap-[var(--cos-space-base)]">
             {!mayWrite ? (
               <p
-                className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+                className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
                 data-part="read-only"
               >
                 {t.gst.readOnly}
@@ -217,7 +217,7 @@ export function GstScreen({ source }: { source: GstSource }) {
 /** The same two cards, in grey, so nothing moves when the data lands. */
 function GstSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
       <Card pad="default" className="flex flex-col gap-3">
         <Skeleton width="40%" height={18} />
         <Skeleton height={40} />

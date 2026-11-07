@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/learn/learn_failure.dart';
 import 'package:campus_os_mobile_core/learn/learn_widgets.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'consent_block.dart';
 import 'package:campus_os_mobile_core/learn_app/learn_kit.dart';
@@ -31,11 +31,11 @@ class SchoolLinksScreen extends ConsumerWidget {
       onRefresh: () =>
           ref.refresh(openLinksProvider.future).then((_) {}, onError: (_) {}),
       bottom: links.hasValue
-          ? AisButton(
+          ? CosButton(
               key: const Key('link-school'),
               label: l.learnLinkSchool,
               icon: Icons.link_rounded,
-              size: AisButtonSize.large,
+              size: CosButtonSize.large,
               expand: true,
               onPressed: () => context.push('/you/schools/link'),
             )
@@ -51,7 +51,7 @@ class SchoolLinksScreen extends ConsumerWidget {
         AsyncData(:final value) => [
           for (var i = 0; i < value.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.base),
+              padding: const EdgeInsets.only(bottom: CosSpace.base),
               child: Appear(
                 index: i,
                 child: _LinkCard(link: value[i]),
@@ -120,7 +120,7 @@ class _LinkCardState extends ConsumerState<_LinkCard> {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
     final link = widget.link;
-    return AisCard(
+    return CosCard(
       key: Key('link-${link.id}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,7 +132,7 @@ class _LinkCardState extends ConsumerState<_LinkCard> {
                 size: 48,
                 warm: link.active,
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,7 +140,7 @@ class _LinkCardState extends ConsumerState<_LinkCard> {
                     Text(
                       link.schoolName,
                       style: context
-                          .scripted(AisMobileType.subtitle)
+                          .scripted(CosMobileType.subtitle)
                           .copyWith(
                             color: link.active
                                 ? t.colorTextPrimary
@@ -150,7 +150,7 @@ class _LinkCardState extends ConsumerState<_LinkCard> {
                     ),
                     Text(
                       link.studentName,
-                      style: AisMobileType.caption.copyWith(
+                      style: CosMobileType.caption.copyWith(
                         color: t.colorTextMuted,
                       ),
                     ),
@@ -159,23 +159,23 @@ class _LinkCardState extends ConsumerState<_LinkCard> {
               ),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Text(
             link.active
                 ? l.learnLinkedOn(learnDate(context, link.linkedAt))
                 : l.learnUnlinkedOn(learnDate(context, link.unlinkedAt!)),
-            style: AisMobileType.caption.copyWith(color: t.colorTextSecondary),
+            style: CosMobileType.caption.copyWith(color: t.colorTextSecondary),
           ),
           if (link.active) ...[
             const SizedBox(height: 4),
             Text(
               l.learnSchoolSignIn(link.schoolSlug),
-              style: AisMobileType.caption.copyWith(
+              style: CosMobileType.caption.copyWith(
                 color: t.colorTextSecondary,
               ),
             ),
             if (_failure != null) ...[
-              const SizedBox(height: AisSpace.tight),
+              const SizedBox(height: CosSpace.tight),
               InlineNotice(
                 key: const Key('unlink-failed'),
                 offline: _failure!.kind == LearnFailureKind.offline,
@@ -184,14 +184,14 @@ class _LinkCardState extends ConsumerState<_LinkCard> {
                     : l.errUnknown,
               ),
             ],
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: AisButton(
+              child: CosButton(
                 key: Key('unlink-${link.id}'),
                 label: l.learnUnlinkAction,
                 icon: Icons.link_off_rounded,
-                variant: AisButtonVariant.tonal,
+                variant: CosButtonVariant.tonal,
                 busy: _busy,
                 onPressed: _unlink,
               ),
@@ -293,11 +293,11 @@ class _LinkSchoolScreenState extends ConsumerState<LinkSchoolScreen> {
     return LearnPage(
       title: l.learnLinkSchoolTitle,
       subtitle: l.learnLinkSchoolBody,
-      bottom: AisButton(
+      bottom: CosButton(
         key: const Key('link-submit'),
         label: l.learnLinkSchool,
         icon: Icons.link_rounded,
-        size: AisButtonSize.large,
+        size: CosButtonSize.large,
         expand: true,
         busy: _busy,
         onPressed: _ready ? _submit : null,
@@ -316,7 +316,7 @@ class _LinkSchoolScreenState extends ConsumerState<LinkSchoolScreen> {
           ),
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         TextField(
           key: const Key('link-code'),
           controller: _code,
@@ -331,7 +331,7 @@ class _LinkSchoolScreenState extends ConsumerState<LinkSchoolScreen> {
           ),
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         TextField(
           key: const Key('link-relationship'),
           controller: _relationship,
@@ -345,15 +345,15 @@ class _LinkSchoolScreenState extends ConsumerState<LinkSchoolScreen> {
           onChanged: (_) => setState(() {}),
         ),
         if (children.isNotEmpty) ...[
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Text(
             l.learnLinkWhichChild,
-            style: context.style(AisMobileType.label),
+            style: context.style(CosMobileType.label),
           ),
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Wrap(
-            spacing: AisSpace.tight,
-            runSpacing: AisSpace.tight,
+            spacing: CosSpace.tight,
+            runSpacing: CosSpace.tight,
             children: [
               LearnChip(
                 key: const Key('link-child-none'),
@@ -372,14 +372,14 @@ class _LinkSchoolScreenState extends ConsumerState<LinkSchoolScreen> {
             ],
           ),
         ],
-        const SizedBox(height: AisSpace.loose),
+        const SizedBox(height: CosSpace.loose),
         ConsentBlock(
           purpose: ConsentPurpose.schoolLink,
           agreed: _agreed,
           onAgreed: (v) => setState(() => _agreed = v),
         ),
         if (_message != null) ...[
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           InlineNotice(
             key: const Key('link-failed'),
             message: _message!,

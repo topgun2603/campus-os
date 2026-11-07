@@ -89,10 +89,10 @@ export function CommissionScreen({ source }: CommissionScreenProps) {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="commission">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="commission">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.commission.title}</h1>
-        <p className="ais-type-body m-0 max-w-[80ch] text-muted-foreground">{t.commission.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.commission.title}</h1>
+        <p className="cos-type-body m-0 max-w-[80ch] text-muted-foreground">{t.commission.lead}</p>
       </header>
 
       {message ? (
@@ -104,8 +104,8 @@ export function CommissionScreen({ source }: CommissionScreenProps) {
       <Screen
         status={status}
         skeleton={
-          <div className="flex flex-col gap-[var(--ais-space-base)]" aria-hidden="true" data-skeleton="commission">
-            <div className="grid grid-cols-1 gap-[var(--ais-space-base)] sm:grid-cols-2 xl:grid-cols-4">
+          <div className="flex flex-col gap-[var(--cos-space-base)]" aria-hidden="true" data-skeleton="commission">
+            <div className="grid grid-cols-1 gap-[var(--cos-space-base)] sm:grid-cols-2 xl:grid-cols-4">
               {Array.from({ length: 4 }, (_, i) => (
                 <Card key={i} pad="default" className="flex items-center gap-3">
                   <Skeleton width={48} height={48} />
@@ -116,7 +116,7 @@ export function CommissionScreen({ source }: CommissionScreenProps) {
                 </Card>
               ))}
             </div>
-            <div className="grid grid-cols-1 gap-[var(--ais-space-base)] lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-[var(--cos-space-base)] lg:grid-cols-2">
               <Card pad="default" className="flex flex-col gap-2">
                 <Skeleton width="40%" height={18} />
                 <Skeleton width="100%" height={180} />
@@ -135,7 +135,7 @@ export function CommissionScreen({ source }: CommissionScreenProps) {
       >
         {overview ? (
           <motion.div
-            className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+            className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
@@ -155,7 +155,7 @@ export function CommissionScreen({ source }: CommissionScreenProps) {
                 </motion.div>
               ) : null}
             </AnimatePresence>
-            <div className="grid min-w-0 grid-cols-1 items-start gap-[var(--ais-space-base)] xl:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-1 items-start gap-[var(--cos-space-base)] xl:grid-cols-2">
               <ProposeForm source={source} t={t} onDone={done} />
               <PreviewCard source={source} t={t} />
             </div>
@@ -245,7 +245,7 @@ function Pending({
   };
 
   return (
-    <Card pad="default" className="flex flex-col gap-2 border-[var(--ais-pill-pending-bg)]" data-part="pending" data-proposal={proposal.id}>
+    <Card pad="default" className="flex flex-col gap-2 border-[var(--cos-pill-pending-bg)]" data-part="pending" data-proposal={proposal.id}>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <span className="flex flex-col gap-1">
           <CardTitle>{t.commission.pendingTitle(pct(proposal.rateBp), when(proposal.effectiveFrom))}</CardTitle>
@@ -398,8 +398,8 @@ function Pills<T extends string>({
               'inline-flex h-8 cursor-pointer items-center rounded-pill border px-3 text-meta font-semibold',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               value === o.value
-                ? 'border-transparent bg-[var(--ais-pill-selected-bg)] text-[var(--ais-pill-selected-ink)]'
-                : 'border-border bg-card text-[var(--ais-color-text-secondary)] hover:text-foreground',
+                ? 'border-transparent bg-[var(--cos-pill-selected-bg)] text-[var(--cos-pill-selected-ink)]'
+                : 'border-border bg-card text-[var(--cos-color-text-secondary)] hover:text-foreground',
             )}
           >
             {o.label}
@@ -647,7 +647,7 @@ export function PreviewResult({ preview, t }: { preview: CommissionPreview; t: S
   return (
     <div className="flex flex-col gap-2" data-part="preview-result">
       {preview.applies ? (
-        <div className="flex items-center justify-between gap-3 rounded-inner bg-[var(--ais-pill-selected-bg)] px-4 py-3 text-[var(--ais-pill-selected-ink)]">
+        <div className="flex items-center justify-between gap-3 rounded-inner bg-[var(--cos-pill-selected-bg)] px-4 py-3 text-[var(--cos-pill-selected-ink)]">
           <span className="flex flex-col">
             <span className="text-meta font-semibold">{t.commission.previewWins}</span>
             <span className="text-body font-semibold">{appliesTo(preview.applies, t)}</span>
@@ -780,7 +780,7 @@ function Rules({ rates, t }: { rates: CommissionRate[]; t: Strings }) {
 
   return (
     <section className="flex min-w-0 flex-col gap-3" data-part="history">
-      <h2 className="ais-type-section-label m-0">{t.commission.historyTitle}</h2>
+      <h2 className="cos-type-section-label m-0">{t.commission.historyTitle}</h2>
       <Card pad="default" className="flex flex-wrap gap-x-6 gap-y-3">
         <Pills
           label={t.commission.kindLabel}

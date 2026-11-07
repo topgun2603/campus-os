@@ -34,45 +34,45 @@ import { cn } from '../lib/cn.js';
 const LIST_STYLE: Record<string, { icon: ReactNode; bg: string; fg: string }> = {
   blood_group: {
     icon: <Droplet className="size-4" />,
-    bg: 'bg-[var(--ais-pill-high-risk-bg)]',
-    fg: 'text-[var(--ais-pill-high-risk-ink)]',
+    bg: 'bg-[var(--cos-pill-high-risk-bg)]',
+    fg: 'text-[var(--cos-pill-high-risk-ink)]',
   },
   student_category: {
     icon: <LayoutGrid className="size-4" />,
-    bg: 'bg-[var(--ais-module-operations-bg)]',
-    fg: 'text-[var(--ais-module-operations-ink)]',
+    bg: 'bg-[var(--cos-module-operations-bg)]',
+    fg: 'text-[var(--cos-module-operations-ink)]',
   },
   gender: {
     icon: <User className="size-4" />,
-    bg: 'bg-[var(--ais-module-academics-bg)]',
-    fg: 'text-[var(--ais-module-academics-ink)]',
+    bg: 'bg-[var(--cos-module-academics-bg)]',
+    fg: 'text-[var(--cos-module-academics-ink)]',
   },
   relationship: {
     icon: <Users className="size-4" />,
-    bg: 'bg-[var(--ais-pill-paid-bg)]',
-    fg: 'text-[var(--ais-pill-paid-ink)]',
+    bg: 'bg-[var(--cos-pill-paid-bg)]',
+    fg: 'text-[var(--cos-pill-paid-ink)]',
   },
   leaving_reason: {
     icon: <FileText className="size-4" />,
-    bg: 'bg-[var(--ais-pill-pending-bg)]',
-    fg: 'text-[var(--ais-pill-pending-ink)]',
+    bg: 'bg-[var(--cos-pill-pending-bg)]',
+    fg: 'text-[var(--cos-pill-pending-ink)]',
   },
   religion: {
     icon: <Landmark className="size-4" />,
-    bg: 'bg-[var(--ais-module-exams-bg)]',
-    fg: 'text-[var(--ais-module-exams-ink)]',
+    bg: 'bg-[var(--cos-module-exams-bg)]',
+    fg: 'text-[var(--cos-module-exams-ink)]',
   },
   staff_designation: {
     icon: <Briefcase className="size-4" />,
-    bg: 'bg-[var(--ais-pill-read-bg)]',
-    fg: 'text-[var(--ais-pill-read-ink)]',
+    bg: 'bg-[var(--cos-pill-read-bg)]',
+    fg: 'text-[var(--cos-pill-read-ink)]',
   },
 };
 
 const GENERIC = {
   icon: <List className="size-4" />,
-  bg: 'bg-[var(--ais-pill-skipped-bg)]',
-  fg: 'text-[var(--ais-pill-skipped-ink)]',
+  bg: 'bg-[var(--cos-pill-skipped-bg)]',
+  fg: 'text-[var(--cos-pill-skipped-ink)]',
 };
 
 export function listStyle(key: string): { icon: ReactNode; bg: string; fg: string } {
@@ -103,7 +103,7 @@ export function ListRow({
       className={cn(
         'flex w-full items-center gap-3 rounded-inner px-3 py-2.5 text-left transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        selected ? 'bg-[var(--ais-pill-selected-bg)]' : 'hover:bg-muted',
+        selected ? 'bg-[var(--cos-pill-selected-bg)]' : 'hover:bg-muted',
       )}
     >
       <span
@@ -119,7 +119,7 @@ export function ListRow({
         <span
           className={cn(
             'block truncate text-[12.5px] font-bold leading-tight',
-            selected && 'text-[var(--ais-pill-selected-ink)]',
+            selected && 'text-[var(--cos-pill-selected-ink)]',
           )}
         >
           {name}
@@ -127,7 +127,7 @@ export function ListRow({
         <span
           className={cn(
             'block text-[11px]',
-            selected ? 'text-[var(--ais-pill-selected-ink)] opacity-80' : 'text-muted-foreground',
+            selected ? 'text-[var(--cos-pill-selected-ink)] opacity-80' : 'text-muted-foreground',
           )}
         >
           {count}
@@ -136,7 +136,7 @@ export function ListRow({
       {/* The chevron only on the chosen one: six of them would be six arrows
           pointing at a panel that is already there. */}
       {selected ? (
-        <ChevronRight className="size-4 shrink-0 text-[var(--ais-pill-selected-ink)]" />
+        <ChevronRight className="size-4 shrink-0 text-[var(--cos-pill-selected-ink)]" />
       ) : null}
     </button>
   );
@@ -151,7 +151,7 @@ export function ListRow({
  */
 export function RetireNotice({ children }: { children: ReactNode }) {
   return (
-    <p className="m-0 flex items-start gap-2.5 rounded-inner bg-[var(--ais-module-operations-bg)] px-3.5 py-2.5 text-[11.5px] text-[var(--ais-module-operations-ink)]">
+    <p className="m-0 flex items-start gap-2.5 rounded-inner bg-[var(--cos-module-operations-bg)] px-3.5 py-2.5 text-[11.5px] text-[var(--cos-module-operations-ink)]">
       <Info className="mt-px size-4 shrink-0" />
       {children}
     </p>
@@ -166,12 +166,12 @@ export function RetireNotice({ children }: { children: ReactNode }) {
  * two options may share one.
  */
 const PILLS = [
-  'bg-[var(--ais-pill-high-risk-bg)] text-[var(--ais-pill-high-risk-ink)]',
-  'bg-[var(--ais-module-operations-bg)] text-[var(--ais-module-operations-ink)]',
-  'bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]',
-  'bg-[var(--ais-module-academics-bg)] text-[var(--ais-module-academics-ink)]',
-  'bg-[var(--ais-pill-pending-bg)] text-[var(--ais-pill-pending-ink)]',
-  'bg-[var(--ais-module-exams-bg)] text-[var(--ais-module-exams-ink)]',
+  'bg-[var(--cos-pill-high-risk-bg)] text-[var(--cos-pill-high-risk-ink)]',
+  'bg-[var(--cos-module-operations-bg)] text-[var(--cos-module-operations-ink)]',
+  'bg-[var(--cos-pill-paid-bg)] text-[var(--cos-pill-paid-ink)]',
+  'bg-[var(--cos-module-academics-bg)] text-[var(--cos-module-academics-ink)]',
+  'bg-[var(--cos-pill-pending-bg)] text-[var(--cos-pill-pending-ink)]',
+  'bg-[var(--cos-module-exams-bg)] text-[var(--cos-module-exams-ink)]',
 ];
 
 export function optionPill(seed: string): string {

@@ -84,10 +84,10 @@ export function PlatformAddonScreen({ source, onSeeUsage }: PlatformAddonScreenP
   const chosen = schools?.find((s) => s.id === selected) ?? null;
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="platform-addon">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="platform-addon">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.platformAddon.title}</h1>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.platformAddon.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.platformAddon.title}</h1>
+        <p className="cos-type-body m-0 text-muted-foreground">{t.platformAddon.lead}</p>
       </header>
 
       {message ? (
@@ -109,7 +109,7 @@ export function PlatformAddonScreen({ source, onSeeUsage }: PlatformAddonScreenP
       >
         {schools ? (
           <motion.div
-            className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+            className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}

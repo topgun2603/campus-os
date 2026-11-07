@@ -359,7 +359,7 @@ void main() {
     test(
       'a request in flight when the app died is sent again at launch',
       () async {
-        final dir = await Directory.systemTemp.createTemp('ais-outbox-');
+        final dir = await Directory.systemTemp.createTemp('cos-outbox-');
         addTearDown(() => dir.delete(recursive: true));
         LocalDatabase open() =>
             LocalDatabase(NativeDatabase(File('${dir.path}/local.sqlite')));
@@ -564,7 +564,7 @@ void main() {
   });
 
   test('schema 1 to 2: the outbox arrives, and the mirrors are kept', () async {
-    final dir = await Directory.systemTemp.createTemp('ais-migrate-');
+    final dir = await Directory.systemTemp.createTemp('cos-migrate-');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/local.sqlite');
 
@@ -605,7 +605,7 @@ void main() {
   test(
     'schema 2 to 3: register drafts arrive, and the outbox is kept',
     () async {
-      final dir = await Directory.systemTemp.createTemp('ais-migrate-');
+      final dir = await Directory.systemTemp.createTemp('cos-migrate-');
       addTearDown(() => dir.delete(recursive: true));
       final file = File('${dir.path}/local.sqlite');
 

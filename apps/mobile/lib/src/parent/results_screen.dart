@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'attendance_screen.dart' show ParentChildStateOrSkeleton;
 import 'package:campus_os_mobile_core/parent/children.dart';
@@ -26,10 +26,10 @@ class ResultsScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final child = ref.watch(selectedChildProvider).value;
     return Scaffold(
-      appBar: AisAppBar(title: l.parentResultsTitle, subtitle: child?.fullName),
+      appBar: CosAppBar(title: l.parentResultsTitle, subtitle: child?.fullName),
       body: child == null
           ? ListView(
-              children: const [AisContent(child: ParentChildStateOrSkeleton())],
+              children: const [CosContent(child: ParentChildStateOrSkeleton())],
             )
           : _ResultsBody(child: child),
     );
@@ -62,8 +62,8 @@ class _ResultsBody extends ConsumerWidget {
         else
           const Shimmer(
             key: Key('state-loading'),
-            child: AisStack(
-              gap: AisSpace.loose,
+            child: CosStack(
+              gap: CosSpace.loose,
               children: [SkeletonInsightCard(), SkeletonList(rows: 3)],
             ),
           ),
@@ -83,17 +83,17 @@ class _ResultsBody extends ConsumerWidget {
         StaleBanner(fetched: fetched, onRetry: notifier.refresh, hint: true),
         if (reports.where((r) => r.percent != null).length > 1)
           _TrendCard(reports: reports, name: name),
-        AisSectionHeader(title: l.parentResultsExams),
-        AisCard(
+        CosSectionHeader(title: l.parentResultsExams),
+        CosCard(
           padding: EdgeInsets.zero,
-          child: AisListGroup(
+          child: CosListGroup(
             children: [
               for (final r in reports.reversed)
-                AisListRow(
+                CosListRow(
                   key: ValueKey('exam-${r.examId}'),
                   leading: ModuleMark(
                     mark: _initials(r.examName),
-                    hue: AisHue.exams,
+                    hue: CosHue.exams,
                   ),
                   title: r.examName,
                   subtitle: l.parentResultsExamSub(
@@ -104,8 +104,8 @@ class _ResultsBody extends ConsumerWidget {
                       ? l.dayAbsent
                       : percentText(r.percent!),
                   trailingTone: r.notPassed > 0
-                      ? AisTone.attention
-                      : AisTone.neutral,
+                      ? CosTone.attention
+                      : CosTone.neutral,
                   onTap: () => context.push(ParentPaths.report(r.examId)),
                 ),
             ],
@@ -119,12 +119,12 @@ class _ResultsBody extends ConsumerWidget {
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(
-          top: AisSpace.loose,
-          bottom: AisSpace.section,
+          top: CosSpace.loose,
+          bottom: CosSpace.section,
         ),
         children: [
-          AisContent(
-            child: AisStack(gap: AisSpace.loose, children: content),
+          CosContent(
+            child: CosStack(gap: CosSpace.loose, children: content),
           ),
         ],
       ),
@@ -161,7 +161,7 @@ class _TrendCard extends StatelessWidget {
       key: const Key('results-trend'),
       label: l.parentResultsAcross,
       icon: Icons.show_chart_rounded,
-      hue: AisHue.exams,
+      hue: CosHue.exams,
       sentence: switch (diff) {
         0 => l.parentResultsSteady(name),
         > 0 => l.parentResultsUp(name, '$diff%', first.examName),
@@ -226,15 +226,15 @@ class ReportCardScreen extends ConsumerWidget {
     } else {
       body = const Shimmer(
         key: Key('state-loading'),
-        child: AisStack(
-          gap: AisSpace.loose,
+        child: CosStack(
+          gap: CosSpace.loose,
           children: [SkeletonInsightCard(), SkeletonList(rows: 5)],
         ),
       );
     }
 
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: report?.examName ?? l.parentReportTitle,
         subtitle: child == null
             ? null
@@ -244,10 +244,10 @@ class ReportCardScreen extends ConsumerWidget {
       ),
       body: ListView(
         padding: const EdgeInsets.only(
-          top: AisSpace.loose,
-          bottom: AisSpace.section,
+          top: CosSpace.loose,
+          bottom: CosSpace.section,
         ),
-        children: [AisContent(child: body)],
+        children: [CosContent(child: body)],
       ),
     );
   }
@@ -279,10 +279,10 @@ class _ReportCard extends StatelessWidget {
       }
     }
 
-    return AisStack(
-      gap: AisSpace.loose,
+    return CosStack(
+      gap: CosSpace.loose,
       children: [
-        AisCard(
+        CosCard(
           key: const Key('report-summary'),
           child: Row(
             children: [
@@ -291,16 +291,16 @@ class _ReportCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AisOverline(l.parentReportOverall),
-                    const SizedBox(height: AisSpace.tight),
+                    CosOverline(l.parentReportOverall),
+                    const SizedBox(height: CosSpace.tight),
                     Wrap(
-                      spacing: AisSpace.tight,
+                      spacing: CosSpace.tight,
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           percent == null ? '–' : percentText(percent),
-                          style: AisMobileType.metric.copyWith(
+                          style: CosMobileType.metric.copyWith(
                             color: t.colorTextPrimary,
                             fontFeatures: tabularFigures,
                           ),
@@ -321,7 +321,7 @@ class _ReportCard extends StatelessWidget {
                           l.parentReportAbsences(report.absences),
                       ].join(' · '),
                       style: context.style(
-                        AisMobileType.caption,
+                        CosMobileType.caption,
                         t.colorTextMuted,
                       ),
                     ),
@@ -329,24 +329,24 @@ class _ReportCard extends StatelessWidget {
                 ),
               ),
               if (percent != null) ...[
-                const SizedBox(width: AisSpace.base),
+                const SizedBox(width: CosSpace.base),
                 ProgressRing(
                   value: percent / 100,
                   size: 72,
                   tone: report.notPassed > 0
-                      ? AisTone.attention
-                      : AisTone.positive,
+                      ? CosTone.attention
+                      : CosTone.positive,
                   semanticLabel: l.percentValue(percent.round()),
                 ),
               ],
             ],
           ),
         ),
-        AisSectionHeader(title: l.parentReportSubjects),
-        AisCard(
+        CosSectionHeader(title: l.parentReportSubjects),
+        CosCard(
           padding: EdgeInsets.zero,
-          child: AisListGroup(
-            inset: AisMobileLayout.cardPadding,
+          child: CosListGroup(
+            inset: CosMobileLayout.cardPadding,
             children: [
               for (final s in report.subjects)
                 _SubjectRow(subject: s, before: previous?.subject(s.subjectId)),
@@ -359,7 +359,7 @@ class _ReportCard extends StatelessWidget {
             if (scales.isNotEmpty) l.parentReportScale(scales.join(', ')),
             l.parentReportPublished(shortDate(context, report.publishedAt)),
           ].join(' · '),
-          style: context.style(AisMobileType.caption, t.colorTextMuted),
+          style: context.style(CosMobileType.caption, t.colorTextMuted),
         ),
       ],
     );
@@ -392,17 +392,17 @@ class _SubjectRow extends StatelessWidget {
     }
 
     final pill = s.absent
-        ? StatusPill(label: l.dayAbsent, tone: AisTone.neutral)
+        ? StatusPill(label: l.dayAbsent, tone: CosTone.neutral)
         : s.grade != null
         ? StatusPill(
             label: s.grade!,
-            tone: s.passed == false ? AisTone.attention : AisTone.accent,
+            tone: s.passed == false ? CosTone.attention : CosTone.accent,
           )
         : null;
 
     return Padding(
       key: ValueKey('subject-${s.subjectId}'),
-      padding: const EdgeInsets.all(AisMobileLayout.cardPadding),
+      padding: const EdgeInsets.all(CosMobileLayout.cardPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -413,17 +413,17 @@ class _SubjectRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   s.subjectName,
-                  style: context.style(AisMobileType.subtitle),
+                  style: context.style(CosMobileType.subtitle),
                 ),
               ),
-              const SizedBox(width: AisSpace.tight),
+              const SizedBox(width: CosSpace.tight),
               // The marks and the grade wrap under each other at large
               // text rather than pushing off the card.
               Flexible(
                 child: Wrap(
                   alignment: WrapAlignment.end,
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AisSpace.tight,
+                  spacing: CosSpace.tight,
                   runSpacing: 4,
                   children: [
                     if (!s.absent && s.marks != null)
@@ -433,7 +433,7 @@ class _SubjectRow extends StatelessWidget {
                           _number(s.totalMarks),
                         ),
                         style: context
-                            .style(AisMobileType.label)
+                            .style(CosMobileType.label)
                             .copyWith(fontFeatures: tabularFigures),
                       ),
                     ?pill,
@@ -443,16 +443,16 @@ class _SubjectRow extends StatelessWidget {
             ],
           ),
           if (pct != null) ...[
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             ProgressBar(
               value: pct / 100,
-              tone: s.passed == false ? AisTone.attention : AisTone.accent,
+              tone: s.passed == false ? CosTone.attention : CosTone.accent,
               semanticLabel: l.percentValue(pct.round()),
             ),
           ],
           const SizedBox(height: 6),
           Wrap(
-            spacing: AisSpace.tight,
+            spacing: CosSpace.tight,
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -464,7 +464,7 @@ class _SubjectRow extends StatelessWidget {
                     s.gradeNote!,
                   if (s.passed == false) l.parentNotPassed,
                 ].join(' · '),
-                style: context.style(AisMobileType.caption, t.colorTextMuted),
+                style: context.style(CosMobileType.caption, t.colorTextMuted),
               ),
               if (delta != null && before != null)
                 Semantics(
@@ -478,7 +478,7 @@ class _SubjectRow extends StatelessWidget {
             Text(
               l.parentTeacherRemark(s.remark!.trim()),
               style: context
-                  .style(AisMobileType.body)
+                  .style(CosMobileType.body)
                   .copyWith(fontStyle: FontStyle.italic),
             ),
           ],

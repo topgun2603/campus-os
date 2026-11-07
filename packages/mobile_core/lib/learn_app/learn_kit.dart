@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../theme/learn_style.dart';
 import '../ui/kit.dart';
 import 'learn_motion.dart';
@@ -46,8 +46,8 @@ class LearnFlexRow extends StatelessWidget {
     required this.reserve,
     this.leading,
     this.trailing,
-    this.gap = AisSpace.base,
-    this.trailingGap = AisSpace.tight,
+    this.gap = CosSpace.base,
+    this.trailingGap = CosSpace.tight,
     this.minEms = 7,
     this.crossAxisAlignment = CrossAxisAlignment.center,
     this.width,
@@ -390,7 +390,7 @@ class LearnChip extends StatelessWidget {
     final t = context.tokens;
     final bg = selected ? t.colorAccentIndigo : t.colorSurfaceCard;
     final fg = selected ? t.colorTextOnAccent : t.colorTextSecondary;
-    final radius = learnPillRadius(context, AisMobileLayout.touchTarget / 2);
+    final radius = learnPillRadius(context, CosMobileLayout.touchTarget / 2);
     return Semantics(
       button: true,
       selected: selected,
@@ -401,14 +401,14 @@ class LearnChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: radius,
         child: AnimatedContainer(
-          duration: context.reduceMotion ? Duration.zero : AisMotion.base,
-          curve: AisMotion.ease,
+          duration: context.reduceMotion ? Duration.zero : CosMotion.base,
+          curve: CosMotion.ease,
           // Never wider than the screen's text column, even in a sideways
           // scroller that would let it run on forever: the label wraps.
           constraints: BoxConstraints(
-            minHeight: AisMobileLayout.touchTarget,
+            minHeight: CosMobileLayout.touchTarget,
             maxWidth:
-                MediaQuery.sizeOf(context).width - 2 * AisMobileLayout.gutter,
+                MediaQuery.sizeOf(context).width - 2 * CosMobileLayout.gutter,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
           decoration: BoxDecoration(
@@ -428,7 +428,7 @@ class LearnChip extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: AisMobileType.label.copyWith(
+                  style: CosMobileType.label.copyWith(
                     color: fg,
                     fontWeight: FontWeight.w700,
                   ),
@@ -495,7 +495,7 @@ class LearnTag extends StatelessWidget {
             child: Text(
               label,
               style: context
-                  .scripted(AisMobileType.caption)
+                  .scripted(CosMobileType.caption)
                   .copyWith(color: ink, fontWeight: FontWeight.w700),
             ),
           ),
@@ -817,7 +817,7 @@ class LearnSectionTitle extends StatelessWidget {
           child: Text(
             title,
             style: context
-                .scripted(AisMobileType.title)
+                .scripted(CosMobileType.title)
                 .copyWith(
                   color: t.colorTextPrimary,
                   fontWeight: FontWeight.w800,
@@ -829,7 +829,7 @@ class LearnSectionTitle extends StatelessWidget {
             onPressed: onAction,
             child: Text(
               action!,
-              style: AisMobileType.label.copyWith(
+              style: CosMobileType.label.copyWith(
                 color: t.colorAccentIndigo,
                 fontWeight: FontWeight.w700,
               ),

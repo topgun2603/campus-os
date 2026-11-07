@@ -37,10 +37,10 @@ class MessagesEntry extends ConsumerWidget {
     } else {
       subtitle = l.messagesEntryEmpty;
     }
-    return AisListRow(
+    return CosListRow(
       key: const Key('messages-entry'),
       boxed: true,
-      leading: const ModuleMark(icon: Icons.forum_rounded, hue: AisHue.finance),
+      leading: const ModuleMark(icon: Icons.forum_rounded, hue: CosHue.finance),
       title: l.navMessages,
       subtitle: subtitle,
       trailing: unread > 0 ? CountBadge(count: unread) : null,

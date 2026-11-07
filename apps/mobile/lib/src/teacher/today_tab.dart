@@ -8,7 +8,7 @@ import '../home/home_parts.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/local_database.dart';
 import 'package:campus_os_mobile_core/sync/needs_attention.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'attendance_tab.dart';
 import 'school_week.dart';
@@ -201,7 +201,7 @@ class TodayTab extends ConsumerWidget {
       hasRows: sections.isNotEmpty,
     );
 
-    final header = AisHomeHeader(
+    final header = CosHomeHeader(
       brand: Flavor.teacher.title,
       title: greeting(l),
       subtitle: longDay(context, today),
@@ -211,8 +211,8 @@ class TodayTab extends ConsumerWidget {
     const skeleton = KeyedSubtree(
       key: ValueKey('state-loading'),
       child: Shimmer(
-        child: AisStack(
-          gap: AisSpace.loose,
+        child: CosStack(
+          gap: CosSpace.loose,
           children: [
             SkeletonInsightCard(),
             SkeletonInsightCard(),
@@ -271,20 +271,20 @@ class TodayTab extends ConsumerWidget {
       if (!crews || teaches) ...cards,
     ];
 
-    return AisTabPage(
+    return CosTabPage(
       header: header,
       body: ListView(
         key: const Key('today-scroll'),
         padding: EdgeInsets.zero,
         children: [
-          AisContent(
+          CosContent(
             child: Padding(
               padding: const EdgeInsets.only(
-                top: AisSpace.loose,
-                bottom: AisSpace.section,
+                top: CosSpace.loose,
+                bottom: CosSpace.section,
               ),
-              child: AisStack(
-                gap: AisSpace.loose,
+              child: CosStack(
+                gap: CosSpace.loose,
                 children: [
                   for (var i = 0; i < shown.length; i++)
                     Appear(index: i, child: shown[i]),
@@ -327,7 +327,7 @@ class TodayTab extends ConsumerWidget {
       key: const Key('insight-attendance'),
       label: l.teacherAttendanceLabel,
       icon: Icons.groups_rounded,
-      hue: AisHue.academics,
+      hue: CosHue.academics,
       sentence: sentence,
       support: support.isEmpty ? null : support,
       delta: delta == null
@@ -346,7 +346,7 @@ class TodayTab extends ConsumerWidget {
                 percentOf(trend.first),
                 percentOf(today ?? trend.last),
               ),
-              tone: AisTone.positive,
+              tone: CosTone.positive,
               height: 40,
               // Shares of one, not percentages.
               minSpan: Sparkline.percentSpan / 100,
@@ -357,35 +357,35 @@ class TodayTab extends ConsumerWidget {
 
   List<Widget> _alerts(BuildContext context, WidgetRef ref, TodayInsights v) {
     final l = AppLocalizations.of(context);
-    final scope = AisShellScope.maybeOf(context);
+    final scope = CosShellScope.maybeOf(context);
     final bySection = {for (final s in v.sections) s.section.id: s.section};
     final rows = <Widget>[
       if (v.failed > 0)
-        AisListRow(
+        CosListRow(
           key: const Key('alert-failed'),
           leading: const ModuleMark(
             icon: Icons.sync_problem_rounded,
-            tone: AisTone.alert,
+            tone: CosTone.alert,
           ),
           title: l.teacherAlertFailed(v.failed),
           subtitle: l.teacherAlertOpenRegister,
           onTap: scope == null ? null : () => scope.select('attendance'),
         ),
       if (v.conflicts > 0)
-        AisListRow(
+        CosListRow(
           key: const Key('alert-conflict'),
           leading: const ModuleMark(
             icon: Icons.info_outline_rounded,
-            tone: AisTone.info,
+            tone: CosTone.info,
           ),
           title: l.teacherAlertConflict(v.conflicts),
           subtitle: l.teacherAlertOpenRegister,
           onTap: scope == null ? null : () => scope.select('attendance'),
         ),
       for (final run in v.runs.take(3))
-        AisListRow(
+        CosListRow(
           key: Key('alert-absent-${run.student.id}'),
-          leading: AisAvatar(name: run.student.fullName),
+          leading: CosAvatar(name: run.student.fullName),
           title: l.teacherAlertAbsent(run.student.fullName, run.days),
           subtitle: [
             ?bySection[run.student.sectionId]?.label,
@@ -398,8 +398,8 @@ class TodayTab extends ConsumerWidget {
     ];
     if (rows.isEmpty) return const [];
     return [
-      AisSectionHeader(title: l.teacherAlertsTitle),
-      AisListGroup(children: rows),
+      CosSectionHeader(title: l.teacherAlertsTitle),
+      CosListGroup(children: rows),
     ];
   }
 }
@@ -417,7 +417,7 @@ class _RegistersCard extends ConsumerWidget {
     final total = sections.length;
     final taken = sections.where((s) => s.taken).length;
     final left = sections.where((s) => !s.taken).toList();
-    final scope = AisShellScope.maybeOf(context);
+    final scope = CosShellScope.maybeOf(context);
     final next = left.firstOrNull;
     final children = sections.fold<int>(0, (a, s) => a + s.size);
     final marked = sections.fold<int>(0, (a, s) => a + s.marked);
@@ -437,7 +437,7 @@ class _RegistersCard extends ConsumerWidget {
       key: const Key('insight-registers'),
       label: l.teacherRegistersLabel,
       icon: Icons.fact_check_rounded,
-      hue: AisHue.operations,
+      hue: CosHue.operations,
       sentence: sentence,
       support: support,
       visual: total == 0
@@ -445,11 +445,11 @@ class _RegistersCard extends ConsumerWidget {
           : ProgressRing(
               value: taken / total,
               size: 56,
-              tone: taken == total ? AisTone.positive : AisTone.accent,
+              tone: taken == total ? CosTone.positive : CosTone.accent,
               center: Text(
                 '$taken/$total',
                 style: context
-                    .style(AisMobileType.label)
+                    .style(CosMobileType.label)
                     .copyWith(fontFeatures: tabularFigures),
               ),
               semanticLabel: l.teacherRegistersSome(taken, total),
@@ -477,7 +477,7 @@ class _MarkingCard extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final marking = ref.watch(teacherPendingMarkingProvider).value;
     if (marking == null) return const SizedBox.shrink();
-    final scope = AisShellScope.maybeOf(context);
+    final scope = CosShellScope.maybeOf(context);
     final oldest = marking.oldestSubmittedAt;
     final support = marking.submissions == 0
         ? null
@@ -490,7 +490,7 @@ class _MarkingCard extends ConsumerWidget {
       key: const Key('insight-marking'),
       label: l.teacherMarkingLabel,
       icon: Icons.edit_note_rounded,
-      hue: AisHue.exams,
+      hue: CosHue.exams,
       sentence: marking.submissions == 0
           ? l.teacherMarkingNone
           : l.teacherMarkingCount(marking.submissions),
@@ -516,7 +516,7 @@ class _Periods extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final periods = ref.watch(teacherPeriodsProvider(today));
     final byId = {for (final s in sections) s.section.id: s};
-    final scope = AisShellScope.maybeOf(context);
+    final scope = CosShellScope.maybeOf(context);
 
     void open(String sectionId) {
       ref.read(registerSelectionProvider.notifier).open(sectionId);
@@ -529,9 +529,9 @@ class _Periods extends ConsumerWidget {
       final hhmm =
           '${now.hour.toString().padLeft(2, '0')}:'
           '${now.minute.toString().padLeft(2, '0')}';
-      return AisStack(
+      return CosStack(
         children: [
-          AisSectionHeader(title: l.teacherPeriodsTitle),
+          CosSectionHeader(title: l.teacherPeriodsTitle),
           if (list.isEmpty)
             StatePanel(
               state: ScreenState.empty,
@@ -539,7 +539,7 @@ class _Periods extends ConsumerWidget {
               compact: true,
             )
           else
-            AisListGroup(
+            CosListGroup(
               children: [
                 for (final p in list)
                   _PeriodRow(
@@ -558,13 +558,13 @@ class _Periods extends ConsumerWidget {
       );
     }
 
-    return AisStack(
+    return CosStack(
       children: [
-        AisSectionHeader(title: l.teacherSectionsTitle),
-        AisListGroup(
+        CosSectionHeader(title: l.teacherSectionsTitle),
+        CosListGroup(
           children: [
             for (final s in sections)
-              AisListRow(
+              CosListRow(
                 key: Key('today-section-${s.section.id}'),
                 leading: SectionMark(section: s.section),
                 title: s.section.label,
@@ -578,7 +578,7 @@ class _Periods extends ConsumerWidget {
           ],
         ),
         if (!periods.isLoading)
-          InlineNotice(message: l.teacherTimetablePending, tone: AisTone.info),
+          InlineNotice(message: l.teacherTimetablePending, tone: CosTone.info),
       ],
     );
   }
@@ -601,7 +601,7 @@ class _PeriodRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
-    return AisListRow(
+    return CosListRow(
       leading: SizedBox(
         width: 48,
         child: Column(
@@ -610,13 +610,13 @@ class _PeriodRow extends StatelessWidget {
             Text(
               period.startsAt,
               style: context
-                  .style(AisMobileType.label)
+                  .style(CosMobileType.label)
                   .copyWith(fontFeatures: tabularFigures),
             ),
             Text(
               period.endsAt,
               style: context
-                  .style(AisMobileType.caption, t.colorTextMuted)
+                  .style(CosMobileType.caption, t.colorTextMuted)
                   .copyWith(fontFeatures: tabularFigures),
             ),
           ],
@@ -629,7 +629,7 @@ class _PeriodRow extends StatelessWidget {
         if (period.cover) l.teacherPeriodCover,
       ].join(' · '),
       trailing: now
-          ? StatusPill(label: l.teacherPeriodNow, tone: AisTone.accent)
+          ? StatusPill(label: l.teacherPeriodNow, tone: CosTone.accent)
           : register == null
           ? null
           : RegisterPill(today: register!),
@@ -657,12 +657,12 @@ class RegisterPill extends StatelessWidget {
       pill = today.view.waiting > 0
           ? StatusPill(
               label: l.teacherPillWaiting,
-              tone: AisTone.attention,
+              tone: CosTone.attention,
               icon: Icons.schedule_rounded,
             )
           : StatusPill(
               label: l.teacherPillTaken,
-              tone: AisTone.positive,
+              tone: CosTone.positive,
               icon: Icons.check_rounded,
             );
     } else {
@@ -670,7 +670,7 @@ class RegisterPill extends StatelessWidget {
         label: today.marked == 0
             ? l.teacherRegisterNotTaken
             : l.teacherPillPartial(today.marked, today.size),
-        tone: AisTone.neutral,
+        tone: CosTone.neutral,
       );
     }
     return ConstrainedBox(

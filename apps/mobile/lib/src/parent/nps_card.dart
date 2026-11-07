@@ -6,7 +6,7 @@ import 'package:campus_os_api/campus_os_api.dart' as api;
 import 'package:campus_os_mobile_core/api.dart';
 import 'package:campus_os_mobile_core/auth/auth_interceptor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 
 /// The quarter's "would you recommend us" question, on the parent's home
@@ -78,11 +78,11 @@ final npsAskProvider = FutureProvider.autoDispose<bool>((ref) async {
 }, retry: (_, _) => null);
 
 /// The tone a score reads in: red to amber to green, as the scale does.
-AisTone npsTone(int score) => score >= 9
-    ? AisTone.positive
+CosTone npsTone(int score) => score >= 9
+    ? CosTone.positive
     : score >= 7
-    ? AisTone.attention
-    : AisTone.alert;
+    ? CosTone.attention
+    : CosTone.alert;
 
 class NpsCard extends ConsumerStatefulWidget {
   const NpsCard({super.key});
@@ -143,21 +143,21 @@ class _NpsCardState extends ConsumerState<NpsCard> {
     final t = context.tokens;
 
     if (_sent) {
-      return AisCard(
+      return CosCard(
         key: const ValueKey('nps-thanks'),
-        kind: AisCardKind.tinted,
-        tone: AisTone.positive,
+        kind: CosCardKind.tinted,
+        tone: CosTone.positive,
         child: Text(
           l.parentNpsThanks,
-          style: context.style(AisMobileType.label, AisTone.positive.ink(t)),
+          style: context.style(CosMobileType.label, CosTone.positive.ink(t)),
         ),
       );
     }
 
-    return AisCard(
+    return CosCard(
       key: const ValueKey('nps-card'),
-      child: AisStack(
-        gap: AisSpace.base,
+      child: CosStack(
+        gap: CosSpace.base,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,14 +165,14 @@ class _NpsCardState extends ConsumerState<NpsCard> {
               Expanded(
                 child: Text(
                   l.parentNpsQuestion,
-                  style: context.style(AisMobileType.subtitle, t.colorTextPrimary),
+                  style: context.style(CosMobileType.subtitle, t.colorTextPrimary),
                 ),
               ),
-              AisButton(
+              CosButton(
                 key: const ValueKey('nps-not-now'),
                 label: l.parentNpsNotNow,
-                variant: AisButtonVariant.text,
-                size: AisButtonSize.small,
+                variant: CosButtonVariant.text,
+                size: CosButtonSize.small,
                 onPressed: _busy ? null : () => _send(notNow: true),
               ),
             ],
@@ -194,11 +194,11 @@ class _NpsCardState extends ConsumerState<NpsCard> {
             children: [
               Text(
                 l.parentNpsUnlikely,
-                style: context.style(AisMobileType.caption, t.colorTextMuted),
+                style: context.style(CosMobileType.caption, t.colorTextMuted),
               ),
               Text(
                 l.parentNpsLikely,
-                style: context.style(AisMobileType.caption, t.colorTextMuted),
+                style: context.style(CosMobileType.caption, t.colorTextMuted),
               ),
             ],
           ),
@@ -219,10 +219,10 @@ class _NpsCardState extends ConsumerState<NpsCard> {
               onChanged: (v) => setState(() => _mayContact = v ?? false),
               title: Text(
                 l.parentNpsMayCall,
-                style: context.style(AisMobileType.caption, t.colorTextPrimary),
+                style: context.style(CosMobileType.caption, t.colorTextPrimary),
               ),
             ),
-            AisButton(
+            CosButton(
               key: const ValueKey('nps-send'),
               label: l.parentNpsSend,
               busy: _busy,
@@ -272,7 +272,7 @@ class _ScoreChip extends StatelessWidget {
           child: Text(
             '$score',
             style: context.style(
-              AisMobileType.label,
+              CosMobileType.label,
               selected ? t.colorTextOnInk : tone.ink(t),
             ),
           ),

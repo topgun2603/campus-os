@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'buttons.dart';
 import 'foundation.dart';
 import 'identity.dart';
@@ -92,16 +92,16 @@ class ReplyQuote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final hue = AisHueColors.of(name);
+    final hue = CosHueColors.of(name);
     return Pressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AisRadius.chip),
+      borderRadius: BorderRadius.circular(CosRadius.chip),
       child: Container(
         decoration: BoxDecoration(
           color: own
               ? t.colorSurfaceCard.withValues(alpha: 0.7)
               : t.colorSurfacePaper,
-          borderRadius: BorderRadius.circular(AisRadius.chip),
+          borderRadius: BorderRadius.circular(CosRadius.chip),
           border: BorderDirectional(
             start: BorderSide(color: hue.ink(t), width: 4),
           ),
@@ -115,16 +115,16 @@ class ReplyQuote extends StatelessWidget {
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AisMobileType.caption.copyWith(
+              style: CosMobileType.caption.copyWith(
                 color: hue.ink(t),
-                fontWeight: AisWeight.bold,
+                fontWeight: CosWeight.bold,
               ),
             ),
             Text(
               text,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
+              style: CosMobileType.caption.copyWith(color: t.colorTextMuted),
             ),
           ],
         ),
@@ -182,7 +182,7 @@ class BubbleFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    const big = Radius.circular(AisMobileRadius.bubble);
+    const big = Radius.circular(CosMobileRadius.bubble);
     const small = Radius.circular(6);
     final startsRun =
         position == BubblePosition.single || position == BubblePosition.first;
@@ -206,7 +206,7 @@ class BubbleFrame extends StatelessWidget {
             bottomStart: senderBottom,
           );
     final resolved = radius.resolve(Directionality.of(context));
-    final hue = senderName == null ? null : AisHueColors.of(senderName!);
+    final hue = senderName == null ? null : CosHueColors.of(senderName!);
 
     final bubble = Container(
       decoration: BoxDecoration(
@@ -229,9 +229,9 @@ class BubbleFrame extends StatelessWidget {
               ),
               child: Text(
                 senderName!,
-                style: AisMobileType.caption.copyWith(
+                style: CosMobileType.caption.copyWith(
                   color: hue!.ink(t),
-                  fontWeight: AisWeight.bold,
+                  fontWeight: CosWeight.bold,
                 ),
               ),
             ),
@@ -248,7 +248,7 @@ class BubbleFrame extends StatelessWidget {
       label: semanticLabel,
       child: Padding(
         padding: EdgeInsets.only(
-          top: startsRun ? AisSpace.tight : 2,
+          top: startsRun ? CosSpace.tight : 2,
           bottom: reactions.isEmpty ? (endsRun ? 2 : 0) : 14,
         ),
         child: Align(
@@ -302,7 +302,7 @@ class ReactionsRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
                 color: r.mine ? t.pillSelectedBg : t.colorSurfaceCard,
-                borderRadius: BorderRadius.circular(AisRadius.pill),
+                borderRadius: BorderRadius.circular(CosRadius.pill),
                 border: Border.all(
                   color: r.mine ? t.colorAccentIndigo : t.colorBorderStrong,
                 ),
@@ -310,9 +310,9 @@ class ReactionsRow extends StatelessWidget {
               child: Text(
                 r.count > 1 ? '${r.emoji} ${r.count}' : r.emoji,
                 textScaler: TextScaler.noScaling,
-                style: AisMobileType.caption.copyWith(
+                style: CosMobileType.caption.copyWith(
                   color: t.colorTextSecondary,
-                  fontWeight: AisWeight.bold,
+                  fontWeight: CosWeight.bold,
                   height: 1.3,
                   fontFeatures: tabularFigures,
                 ),
@@ -340,8 +340,8 @@ class _Meta extends StatelessWidget {
   final bool edited;
   final bool onImage;
 
-  static TextStyle style(AisTokens t, bool onImage) =>
-      AisMobileType.caption.copyWith(
+  static TextStyle style(CosTokens t, bool onImage) =>
+      CosMobileType.caption.copyWith(
         fontSize: 11.5,
         height: 1.2,
         color: onImage ? t.colorTextOnInkSoft : t.colorTextMuted,
@@ -468,14 +468,14 @@ class MessageBubble extends StatelessWidget {
                 if (withdrawnReason != null && withdrawnReason!.isNotEmpty)
                   TextSpan(
                     text: '\n${l.chatWithdrawnReason(withdrawnReason!)}',
-                    style: AisMobileType.caption.copyWith(
+                    style: CosMobileType.caption.copyWith(
                       fontStyle: FontStyle.normal,
                     ),
                   ),
                 WidgetSpan(child: SizedBox(width: metaWidth + 8)),
               ],
             ),
-            style: AisMobileType.body.copyWith(
+            style: CosMobileType.body.copyWith(
               color: t.colorTextMuted,
               fontStyle: FontStyle.italic,
             ),
@@ -488,7 +488,7 @@ class MessageBubble extends StatelessWidget {
                 WidgetSpan(child: SizedBox(width: metaWidth + 8, height: 4)),
               ],
             ),
-            style: AisMobileType.body.copyWith(color: t.colorTextPrimary),
+            style: CosMobileType.body.copyWith(color: t.colorTextPrimary),
           );
 
     final spoken = [
@@ -599,7 +599,7 @@ class VoiceNoteBubble extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: AisSpace.tight + 2),
+            const SizedBox(width: CosSpace.tight + 2),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -734,7 +734,7 @@ class ImageBubble extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: t.colorSurfaceInk.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(AisRadius.pill),
+        borderRadius: BorderRadius.circular(CosRadius.pill),
       ),
       child: _Meta(time: time, status: own ? status : null, onImage: true),
     );
@@ -759,7 +759,7 @@ class ImageBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(AisMobileRadius.bubble - 4),
+              borderRadius: BorderRadius.circular(CosMobileRadius.bubble - 4),
               child: Stack(
                 children: [
                   picture,
@@ -791,7 +791,7 @@ class ImageBubble extends StatelessWidget {
                           ),
                         ],
                       ),
-                      style: AisMobileType.body.copyWith(
+                      style: CosMobileType.body.copyWith(
                         color: t.colorTextPrimary,
                       ),
                     ),
@@ -860,17 +860,17 @@ class DocumentBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(AisSpace.tight + 2),
+              padding: const EdgeInsets.all(CosSpace.tight + 2),
               decoration: BoxDecoration(
                 color: own
                     ? t.colorSurfaceCard.withValues(alpha: 0.7)
                     : t.colorSurfacePaper,
-                borderRadius: BorderRadius.circular(AisRadius.inner),
+                borderRadius: BorderRadius.circular(CosRadius.inner),
               ),
               child: Row(
                 children: [
-                  ModuleMark(mark: extension, hue: AisHue.finance, size: 40),
-                  const SizedBox(width: AisSpace.tight + 2),
+                  ModuleMark(mark: extension, hue: CosHue.finance, size: 40),
+                  const SizedBox(width: CosSpace.tight + 2),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -880,13 +880,13 @@ class DocumentBubble extends StatelessWidget {
                           name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: AisMobileType.label.copyWith(
+                          style: CosMobileType.label.copyWith(
                             color: t.colorTextPrimary,
                           ),
                         ),
                         Text(
                           '$extension · $details',
-                          style: AisMobileType.caption.copyWith(
+                          style: CosMobileType.caption.copyWith(
                             color: t.colorTextMuted,
                           ),
                         ),
@@ -923,7 +923,7 @@ class DaySeparator extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AisSpace.base),
+      padding: const EdgeInsets.symmetric(vertical: CosSpace.base),
       child: Center(
         child: Semantics(
           header: true,
@@ -931,14 +931,14 @@ class DaySeparator extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
               color: t.colorSurfaceCard,
-              borderRadius: BorderRadius.circular(AisRadius.pill),
+              borderRadius: BorderRadius.circular(CosRadius.pill),
               boxShadow: t.shadowCard,
             ),
             child: Text(
               label,
-              style: AisMobileType.caption.copyWith(
+              style: CosMobileType.caption.copyWith(
                 color: t.colorTextMuted,
-                fontWeight: AisWeight.bold,
+                fontWeight: CosWeight.bold,
               ),
             ),
           ),
@@ -959,13 +959,13 @@ class SystemNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AisSpace.tight),
+      padding: const EdgeInsets.symmetric(vertical: CosSpace.tight),
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
             color: t.pillSkippedBg,
-            borderRadius: BorderRadius.circular(AisRadius.inner),
+            borderRadius: BorderRadius.circular(CosRadius.inner),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -978,7 +978,7 @@ class SystemNotice extends StatelessWidget {
                 child: Text(
                   text,
                   textAlign: TextAlign.center,
-                  style: AisMobileType.caption.copyWith(
+                  style: CosMobileType.caption.copyWith(
                     color: t.pillSkippedInk,
                   ),
                 ),
@@ -1124,13 +1124,13 @@ class _ChatComposerState extends State<ChatComposer> {
               if (widget.replyTo != null)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(
-                    start: AisSpace.base,
+                    start: CosSpace.base,
                     bottom: 6,
                   ),
                   child: Row(
                     children: [
                       Expanded(child: widget.replyTo!),
-                      AisIconButton(
+                      CosIconButton(
                         icon: Icons.close_rounded,
                         tooltip: l.chatCancelReply,
                         onPressed: widget.onCancelReply,
@@ -1141,7 +1141,7 @@ class _ChatComposerState extends State<ChatComposer> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  AisIconButton(
+                  CosIconButton(
                     icon: Icons.add_circle_outline_rounded,
                     tooltip: l.chatAttach,
                     onPressed: widget.enabled ? widget.onAttach : null,
@@ -1155,7 +1155,7 @@ class _ChatComposerState extends State<ChatComposer> {
                         minLines: 1,
                         maxLines: 5,
                         textCapitalization: TextCapitalization.sentences,
-                        style: AisMobileType.body.copyWith(
+                        style: CosMobileType.body.copyWith(
                           color: t.colorTextPrimary,
                         ),
                         decoration: InputDecoration(
@@ -1244,8 +1244,8 @@ class _RoundAction extends StatelessWidget {
           onTap: onPressed,
           borderRadius: BorderRadius.circular(24),
           child: Container(
-            width: AisMobileLayout.touchTarget,
-            height: AisMobileLayout.touchTarget,
+            width: CosMobileLayout.touchTarget,
+            height: CosMobileLayout.touchTarget,
             decoration: BoxDecoration(
               color: onPressed == null ? t.pillSkippedBg : t.colorAccentIndigo,
               shape: BoxShape.circle,
@@ -1281,25 +1281,25 @@ class ModeratedBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: t.pillReadBg,
-        borderRadius: BorderRadius.circular(AisRadius.inner),
+        borderRadius: BorderRadius.circular(CosRadius.inner),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.shield_rounded, size: 18, color: t.pillReadInk),
-          const SizedBox(width: AisSpace.tight + 2),
+          const SizedBox(width: CosSpace.tight + 2),
           Expanded(
             child: Text.rich(
               TextSpan(
                 children: [
                   TextSpan(
                     text: '${l.chatModerated}. ',
-                    style: const TextStyle(fontWeight: AisWeight.bold),
+                    style: const TextStyle(fontWeight: CosWeight.bold),
                   ),
                   TextSpan(text: body ?? l.chatModeratedBody),
                 ],
               ),
-              style: AisMobileType.caption.copyWith(color: t.pillReadInk),
+              style: CosMobileType.caption.copyWith(color: t.pillReadInk),
             ),
           ),
         ],
@@ -1328,17 +1328,17 @@ class AnnouncementBanner extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AisMobileLayout.gutter,
-            vertical: AisSpace.base,
+            horizontal: CosMobileLayout.gutter,
+            vertical: CosSpace.base,
           ),
           child: Row(
             children: [
               ModuleMark(
                 icon: Icons.campaign_rounded,
-                hue: AisHue.operations,
+                hue: CosHue.operations,
                 size: 40,
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1346,13 +1346,13 @@ class AnnouncementBanner extends StatelessWidget {
                   children: [
                     Text(
                       title ?? l.chatAnnouncementTitle,
-                      style: AisMobileType.label.copyWith(
+                      style: CosMobileType.label.copyWith(
                         color: t.colorTextPrimary,
                       ),
                     ),
                     Text(
                       body ?? l.chatAnnouncementBody,
-                      style: AisMobileType.caption.copyWith(
+                      style: CosMobileType.caption.copyWith(
                         color: t.colorTextMuted,
                       ),
                     ),
@@ -1374,7 +1374,7 @@ class ModeratorBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => StatusPill(
     label: AppLocalizations.of(context).chatModerator,
-    tone: AisTone.info,
+    tone: CosTone.info,
     icon: Icons.shield_rounded,
   );
 }
@@ -1421,17 +1421,17 @@ class ChatListRow extends StatelessWidget {
     final t = context.tokens;
     final l = AppLocalizations.of(context);
     final fresh = unread > 0;
-    final previewStyle = AisMobileType.caption.copyWith(
+    final previewStyle = CosMobileType.caption.copyWith(
       fontSize: 14,
       color: fresh ? t.colorTextSecondary : t.colorTextMuted,
-      fontWeight: fresh ? AisWeight.semibold : AisWeight.medium,
+      fontWeight: fresh ? CosWeight.semibold : CosWeight.medium,
     );
     final Widget line = typing
         ? Text(
             l.chatTyping,
             style: previewStyle.copyWith(
               color: t.colorAccentIndigo,
-              fontWeight: AisWeight.bold,
+              fontWeight: CosWeight.bold,
             ),
           )
         : Text.rich(
@@ -1442,7 +1442,7 @@ class ChatListRow extends StatelessWidget {
                     text: '${l.chatDraft}: ',
                     style: TextStyle(
                       color: t.colorSemanticDanger,
-                      fontWeight: AisWeight.bold,
+                      fontWeight: CosWeight.bold,
                     ),
                   ),
                 if (ownStatus != null) ...[
@@ -1479,18 +1479,18 @@ class ChatListRow extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 76),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AisMobileLayout.gutter,
+            horizontal: CosMobileLayout.gutter,
             vertical: 10,
           ),
           child: Row(
             children: [
-              AisAvatar(
+              CosAvatar(
                 name: name,
                 size: 52,
                 online: online,
                 icon: group ? Icons.groups_rounded : null,
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1503,22 +1503,22 @@ class ChatListRow extends StatelessWidget {
                             name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AisMobileType.subtitle.copyWith(
+                            style: CosMobileType.subtitle.copyWith(
                               color: t.colorTextPrimary,
                             ),
                           ),
                         ),
-                        const SizedBox(width: AisSpace.tight),
+                        const SizedBox(width: CosSpace.tight),
                         Text(
                           time,
-                          style: AisMobileType.caption.copyWith(
+                          style: CosMobileType.caption.copyWith(
                             fontSize: 12,
                             color: fresh && !muted
                                 ? t.colorAccentIndigo
                                 : t.colorTextMuted,
                             fontWeight: fresh
-                                ? AisWeight.bold
-                                : AisWeight.medium,
+                                ? CosWeight.bold
+                                : CosWeight.medium,
                             fontFeatures: tabularFigures,
                           ),
                         ),
@@ -1593,12 +1593,12 @@ class ChatHeaderTitle extends StatelessWidget {
         : subtitle;
     return Row(
       children: [
-        AisAvatar(
+        CosAvatar(
           name: name,
           size: 40,
           icon: group ? Icons.groups_rounded : null,
         ),
-        const SizedBox(width: AisSpace.base),
+        const SizedBox(width: CosSpace.base),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1611,7 +1611,7 @@ class ChatHeaderTitle extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AisMobileType.subtitle.copyWith(
+                      style: CosMobileType.subtitle.copyWith(
                         color: t.colorTextPrimary,
                       ),
                     ),
@@ -1632,13 +1632,13 @@ class ChatHeaderTitle extends StatelessWidget {
                   line,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AisMobileType.caption.copyWith(
+                  style: CosMobileType.caption.copyWith(
                     color: typing != null
                         ? t.colorAccentIndigo
                         : t.colorTextMuted,
                     fontWeight: typing != null
-                        ? AisWeight.bold
-                        : AisWeight.medium,
+                        ? CosWeight.bold
+                        : CosWeight.medium,
                   ),
                 ),
             ],

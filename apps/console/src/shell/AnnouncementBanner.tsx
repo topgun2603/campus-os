@@ -19,7 +19,7 @@ const DISMISSED = 'ais.dismissed-announcements';
  * themes, where the accent itself is pale in dark. Maintenance stays amber: it is
  * a warning, and a warning that changes colour with the school stops being one.
  */
-const ACCENT_TONE = 'from-[color-mix(in_srgb,var(--ais-color-accent-indigo)_72%,black)] to-[color-mix(in_srgb,var(--ais-color-accent-indigo)_50%,black)]';
+const ACCENT_TONE = 'from-[color-mix(in_srgb,var(--cos-color-accent-indigo)_72%,black)] to-[color-mix(in_srgb,var(--cos-color-accent-indigo)_50%,black)]';
 const LOOK: Record<LiveAnnouncement['tone'], { icon: IconName; tone: string }> = {
   info: { icon: 'support', tone: ACCENT_TONE },
   maintenance: { icon: 'settings', tone: 'from-[#F59E0B] to-[#C2410C]' },
@@ -99,7 +99,7 @@ export function AnnouncementBanner() {
       {shown.length > 0 ? (
         <motion.div
           key="banners"
-          className="flex flex-col gap-2 px-[var(--ais-space-base)] pt-[var(--ais-space-base)]"
+          className="flex flex-col gap-2 px-[var(--cos-space-base)] pt-[var(--cos-space-base)]"
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}

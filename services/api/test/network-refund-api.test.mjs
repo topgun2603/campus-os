@@ -106,7 +106,7 @@ test.before(async () => {
   owner = new pg.Client({ connectionString: ownerUrl.toString() });
   await owner.connect();
 
-  storageDir = await mkdtemp(join(tmpdir(), 'ais-netrefund-'));
+  storageDir = await mkdtemp(join(tmpdir(), 'cos-netrefund-'));
   process.env.DATABASE_URL = appUrl.toString();
   process.env.NODE_ENV = 'test';
   process.env.TRUST_PROXY_HOPS = '1';

@@ -3,7 +3,7 @@ import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/learn/learn_models.dart';
 import 'package:campus_os_learn/src/learn_app/learn_home.dart';
 import 'package:campus_os_mobile_core/store.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -149,8 +149,8 @@ void main() {
     for (final id in learnTabs) {
       final tab = find.byKey(Key('tab-$id'));
       final rect = tester.getRect(tab);
-      if (rect.width < AisMobileLayout.touchTarget ||
-          rect.height < AisMobileLayout.touchTarget) {
+      if (rect.width < CosMobileLayout.touchTarget ||
+          rect.height < CosMobileLayout.touchTarget) {
         found.add('$where: tab $id is ${rect.size} - under a thumb');
       }
       if (rect.left < 0 || rect.right > screen.width) {

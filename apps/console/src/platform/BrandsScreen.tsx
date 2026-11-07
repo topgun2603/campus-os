@@ -200,11 +200,11 @@ export function BrandsScreen({ source }: BrandsScreenProps) {
             : { kind: 'ready' };
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="brands">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="brands">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <span className="flex flex-col gap-1">
-          <h1 className="ais-type-page-title m-0">{t.title}</h1>
-          <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{t.lead}</p>
+          <h1 className="cos-type-page-title m-0">{t.title}</h1>
+          <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{t.lead}</p>
         </span>
         {failure === 403 ? null : (
           <Button
@@ -388,7 +388,7 @@ function BrandForm({
             <Input value={logoUrl} placeholder="https://" data-field="logo" onChange={(e) => setLogoUrl(e.target.value)} />
           </Field>
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-1 text-body font-medium text-[var(--ais-color-text-secondary)]">{t.colours}</legend>
+            <legend className="mb-1 text-body font-medium text-[var(--cos-color-text-secondary)]">{t.colours}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               {COLOUR_KEYS.map((k) => (
                 <Field key={k} label={t.colour[k]} hint={t.colourHint[k]}>
@@ -424,7 +424,7 @@ function BrandForm({
 
         <div className="flex flex-col gap-4">
           <section className="flex flex-col gap-2" data-part="preview">
-            <h3 className="ais-type-section-label m-0">{t.preview}</h3>
+            <h3 className="cos-type-section-label m-0">{t.preview}</h3>
             <div className="overflow-hidden rounded-section border border-border bg-card">
               <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
                 {logoUrl.trim().startsWith('https://') ? (
@@ -454,7 +454,7 @@ function BrandForm({
 
           {before?.domain ? (
             <section className="flex flex-col gap-2 rounded-section border border-border bg-muted/40 p-4" data-part="record">
-              <h3 className="ais-type-section-label m-0 flex items-center gap-1.5">
+              <h3 className="cos-type-section-label m-0 flex items-center gap-1.5">
                 <Globe className="size-4" aria-hidden="true" /> {t.record}
               </h3>
               {before.domainVerifiedAt ? (

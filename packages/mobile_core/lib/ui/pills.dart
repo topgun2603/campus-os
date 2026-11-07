@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import 'foundation.dart';
 import 'motion.dart';
 
@@ -11,13 +11,13 @@ class StatusPill extends StatelessWidget {
   const StatusPill({
     super.key,
     required this.label,
-    this.tone = AisTone.neutral,
+    this.tone = CosTone.neutral,
     this.icon,
     this.onInk = false,
   });
 
   final String label;
-  final AisTone tone;
+  final CosTone tone;
   final IconData? icon;
 
   /// On an ink card: lime for good news, the tint for the rest.
@@ -26,14 +26,14 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final (bg, ink) = onInk && tone == AisTone.positive
+    final (bg, ink) = onInk && tone == CosTone.positive
         ? (t.colorAccentLime, t.colorSurfaceInk)
         : (tone.bg(t), tone.ink(t));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(AisRadius.pill),
+        borderRadius: BorderRadius.circular(CosRadius.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -47,9 +47,9 @@ class StatusPill extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AisMobileType.caption.copyWith(
+              style: CosMobileType.caption.copyWith(
                 color: ink,
-                fontWeight: AisWeight.bold,
+                fontWeight: CosWeight.bold,
                 height: 1.3,
               ),
             ),
@@ -62,8 +62,8 @@ class StatusPill extends StatelessWidget {
 
 /// A filter or a choice: a class, a subject, a range. Selected is the
 /// accent's tint with a tick; unselected is a quiet outline.
-class AisChoiceChip extends StatelessWidget {
-  const AisChoiceChip({
+class CosChoiceChip extends StatelessWidget {
+  const CosChoiceChip({
     super.key,
     required this.label,
     required this.selected,
@@ -89,23 +89,23 @@ class AisChoiceChip extends StatelessWidget {
       child: Pressable(
         button: false,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AisRadius.pill),
+        borderRadius: BorderRadius.circular(CosRadius.pill),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            minHeight: AisMobileLayout.touchTarget,
+            minHeight: CosMobileLayout.touchTarget,
           ),
           child: Center(
             widthFactor: 1,
             child: AnimatedContainer(
-              duration: context.reduceMotion ? Duration.zero : AisMotion.base,
-              curve: AisMotion.ease,
+              duration: context.reduceMotion ? Duration.zero : CosMotion.base,
+              curve: CosMotion.ease,
               padding: const EdgeInsets.symmetric(
-                horizontal: AisSpace.base + 2,
-                vertical: AisSpace.tight,
+                horizontal: CosSpace.base + 2,
+                vertical: CosSpace.tight,
               ),
               decoration: BoxDecoration(
                 color: selected ? t.pillSelectedBg : t.colorSurfaceCard,
-                borderRadius: BorderRadius.circular(AisRadius.pill),
+                borderRadius: BorderRadius.circular(CosRadius.pill),
                 border: Border.all(
                   color: selected ? t.pillSelectedBg : t.colorBorderStrong,
                 ),
@@ -130,7 +130,7 @@ class AisChoiceChip extends StatelessWidget {
                   Flexible(
                     child: Text(
                       label,
-                      style: AisMobileType.label.copyWith(color: fg),
+                      style: CosMobileType.label.copyWith(color: fg),
                     ),
                   ),
                 ],
@@ -167,9 +167,9 @@ class DeltaChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final tone = switch (good) {
-      true => AisTone.positive,
-      false => AisTone.alert,
-      null => AisTone.neutral,
+      true => CosTone.positive,
+      false => CosTone.alert,
+      null => CosTone.neutral,
     };
     final icon = direction > 0
         ? Icons.arrow_upward_rounded
@@ -213,13 +213,13 @@ class CountBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: muted ? t.colorTextMuted : t.colorAccentIndigo,
-        borderRadius: BorderRadius.circular(AisRadius.pill),
+        borderRadius: BorderRadius.circular(CosRadius.pill),
       ),
       child: Text(
         text,
-        style: AisMobileType.caption.copyWith(
+        style: CosMobileType.caption.copyWith(
           color: muted ? t.colorSurfaceCard : t.colorTextOnAccent,
-          fontWeight: AisWeight.black,
+          fontWeight: CosWeight.black,
           height: 1.2,
           fontFeatures: tabularFigures,
         ),

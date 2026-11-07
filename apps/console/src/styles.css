@@ -46,11 +46,11 @@
 
 body {
   margin: 0;
-  background: var(--ais-color-surface-paper);
-  color: var(--ais-color-text-primary);
-  font-family: var(--ais-font-ui);
-  font-size: var(--ais-type-body-size);
-  line-height: var(--ais-type-body-leading);
+  background: var(--cos-color-surface-paper);
+  color: var(--cos-color-text-primary);
+  font-family: var(--cos-font-ui);
+  font-size: var(--cos-type-body-size);
+  line-height: var(--cos-type-body-leading);
   /*
    * Type rendering, which the console never set.
    *
@@ -81,7 +81,7 @@ body {
  */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--ais-color-border-strong) transparent;
+  scrollbar-color: var(--cos-color-border-strong) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -94,14 +94,14 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: var(--ais-color-border-strong);
+  background: var(--cos-color-border-strong);
   border: 3px solid transparent;
   border-radius: 999px;
   background-clip: content-box;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: var(--ais-color-text-faint);
+  background: var(--cos-color-text-faint);
   border: 3px solid transparent;
   background-clip: content-box;
 }
@@ -146,16 +146,16 @@ body {
 .shell-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ais-layout-content-gutter);
-  padding: var(--ais-layout-content-gutter);
+  gap: var(--cos-layout-content-gutter);
+  padding: var(--cos-layout-content-gutter);
   align-items: start;
 }
 
 .shell-main--with-context {
   grid-template-columns: minmax(0, 1fr) clamp(
-      var(--ais-layout-context-column-min),
+      var(--cos-layout-context-column-min),
       26vw,
-      var(--ais-layout-context-column-max)
+      var(--cos-layout-context-column-max)
     );
 }
 
@@ -189,30 +189,30 @@ body {
    * ink and the wave and the pill are the accent, so a colour choice reaches the
    * biggest colour on the screen. Navy's own values are below.
    */
-  --rail-top: color-mix(in srgb, var(--ais-color-surface-ink) 85%, black);
-  --rail-mid: color-mix(in srgb, var(--ais-color-surface-ink) 72%, black);
-  --rail-foot: color-mix(in srgb, var(--ais-color-surface-ink) 55%, black);
-  --rail-wave: color-mix(in srgb, var(--ais-color-accent-indigo) 55%, transparent);
-  --rail-wave-far: color-mix(in srgb, var(--ais-color-accent-indigo) 35%, transparent);
-  --rail-pill-from: color-mix(in srgb, var(--ais-color-accent-indigo) 85%, black);
-  --rail-pill-mid: var(--ais-color-accent-indigo);
-  --rail-pill-to: color-mix(in srgb, var(--ais-color-accent-indigo) 80%, white);
-  --rail-pill-glow: color-mix(in srgb, var(--ais-color-accent-indigo) 75%, transparent);
-  --rail-pill-ink: var(--ais-color-text-on-accent);
+  --rail-top: color-mix(in srgb, var(--cos-color-surface-ink) 85%, black);
+  --rail-mid: color-mix(in srgb, var(--cos-color-surface-ink) 72%, black);
+  --rail-foot: color-mix(in srgb, var(--cos-color-surface-ink) 55%, black);
+  --rail-wave: color-mix(in srgb, var(--cos-color-accent-indigo) 55%, transparent);
+  --rail-wave-far: color-mix(in srgb, var(--cos-color-accent-indigo) 35%, transparent);
+  --rail-pill-from: color-mix(in srgb, var(--cos-color-accent-indigo) 85%, black);
+  --rail-pill-mid: var(--cos-color-accent-indigo);
+  --rail-pill-to: color-mix(in srgb, var(--cos-color-accent-indigo) 80%, white);
+  --rail-pill-glow: color-mix(in srgb, var(--cos-color-accent-indigo) 75%, transparent);
+  --rail-pill-ink: var(--cos-color-text-on-accent);
   background:
     radial-gradient(160% 30% at 0% 100%, var(--rail-wave) 0%, transparent 60%),
     radial-gradient(120% 18% at 100% 100%, var(--rail-wave-far) 0%, transparent 70%),
     linear-gradient(180deg, var(--rail-top) 0%, var(--rail-mid) 60%, var(--rail-foot) 100%);
   color: #fff;
-  --ais-color-text-on-ink: #fff;
-  --ais-color-text-on-ink-soft: rgb(255 255 255 / 0.86);
-  --ais-color-border-on-ink: rgb(255 255 255 / 0.1);
+  --cos-color-text-on-ink: #fff;
+  --cos-color-text-on-ink-soft: rgb(255 255 255 / 0.86);
+  --cos-color-border-on-ink: rgb(255 255 255 / 0.1);
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-tight);
-  width: var(--ais-layout-nav-rail);
+  gap: var(--cos-space-tight);
+  width: var(--cos-layout-nav-rail);
   flex: none;
-  padding: var(--ais-space-base) 8px;
+  padding: var(--cos-space-base) 8px;
   /* The shell does not scroll, so the rail is simply the full height. It scrolls
      alone only on a screen too short for every pillar, and barely shows it. */
   height: 100dvh;
@@ -243,7 +243,7 @@ body {
 .rail-brand {
   display: flex;
   justify-content: center;
-  padding-bottom: var(--ais-space-tight);
+  padding-bottom: var(--cos-space-tight);
 }
 
 .rail-brand-mark {
@@ -256,7 +256,7 @@ body {
   display: block;
   flex: none;
   border-radius: 12px;
-  color: var(--ais-color-text-on-ink-soft);
+  color: var(--cos-color-text-on-ink-soft);
   text-decoration: none;
 }
 
@@ -277,11 +277,11 @@ body {
 }
 
 .rail-item:hover .rail-item-inner {
-  background: var(--ais-color-border-on-ink);
+  background: var(--cos-color-border-on-ink);
 }
 
 .rail-item:hover {
-  color: var(--ais-color-text-on-ink);
+  color: var(--cos-color-text-on-ink);
 }
 
 /*
@@ -319,7 +319,7 @@ body {
 }
 
 .rail-item:focus-visible {
-  outline: 2px solid var(--ais-color-accent-lime);
+  outline: 2px solid var(--cos-color-accent-lime);
   outline-offset: 1px;
 }
 
@@ -340,7 +340,7 @@ body {
 .rail-item-label {
   max-width: 100%;
   font-size: 11px;
-  font-weight: var(--ais-weight-medium);
+  font-weight: var(--cos-weight-medium);
   line-height: 1.2;
   text-align: center;
   overflow-wrap: anywhere;
@@ -353,12 +353,12 @@ body {
   right: 8px;
   min-width: 16px;
   padding: 0 4px;
-  background: var(--ais-color-accent-lime);
-  color: var(--ais-color-surface-ink);
-  border-radius: var(--ais-radius-pill);
-  font-family: var(--ais-font-mono);
+  background: var(--cos-color-accent-lime);
+  color: var(--cos-color-surface-ink);
+  border-radius: var(--cos-radius-pill);
+  font-family: var(--cos-font-mono);
   font-size: 10px;
-  font-weight: var(--ais-weight-semibold);
+  font-weight: var(--cos-weight-semibold);
   line-height: 16px;
   text-align: center;
 }
@@ -366,7 +366,7 @@ body {
 /* A phone has no room for words on the rail. The link keeps its name. */
 @media (max-width: 640px) {
   .rail {
-    width: var(--ais-layout-nav-rail-collapsed);
+    width: var(--cos-layout-nav-rail-collapsed);
     padding-inline: 6px;
   }
 
@@ -386,8 +386,8 @@ body {
   position: sticky;
   top: 0;
   z-index: 5;
-  background: var(--ais-color-surface-card);
-  border-bottom: 1px solid var(--ais-color-border-hairline);
+  background: var(--cos-color-surface-card);
+  border-bottom: 1px solid var(--cos-color-border-hairline);
   box-shadow: 0 2px 16px rgb(15 18 24 / 5%);
 }
 
@@ -406,16 +406,16 @@ body {
   gap: 8px;
   height: 38px;
   padding: 0 10px 0 12px;
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-pill);
-  background: var(--ais-color-surface-paper);
-  color: var(--ais-color-text-muted);
+  border: 1px solid var(--cos-color-border-hairline);
+  border-radius: var(--cos-radius-pill);
+  background: var(--cos-color-surface-paper);
+  color: var(--cos-color-text-muted);
 }
 
 .menu-search-box:focus-within {
-  border-color: var(--ais-color-accent-indigo);
-  background: var(--ais-color-surface-card);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ais-color-accent-indigo) 15%, transparent);
+  border-color: var(--cos-color-accent-indigo);
+  background: var(--cos-color-surface-card);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cos-color-accent-indigo) 15%, transparent);
 }
 
 .menu-search-box svg {
@@ -430,8 +430,8 @@ body {
   border: 0;
   outline: 0;
   background: transparent;
-  color: var(--ais-color-text-primary);
-  font-size: var(--ais-type-body-size);
+  color: var(--cos-color-text-primary);
+  font-size: var(--cos-type-body-size);
 }
 
 .menu-search-box input::-webkit-search-cancel-button {
@@ -441,10 +441,10 @@ body {
 .menu-search-box kbd {
   flex: none;
   padding: 1px 6px;
-  border: 1px solid var(--ais-color-border-hairline);
+  border: 1px solid var(--cos-color-border-hairline);
   border-radius: 6px;
-  background: var(--ais-color-surface-card);
-  font-family: var(--ais-font-mono);
+  background: var(--cos-color-surface-card);
+  font-family: var(--cos-font-mono);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -456,13 +456,13 @@ body {
   width: max(100%, 300px);
   max-height: min(60dvh, 420px);
   margin: 0;
-  padding: var(--ais-space-tight);
+  padding: var(--cos-space-tight);
   overflow-y: auto;
   list-style: none;
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-inner);
-  background: var(--ais-color-surface-card);
-  box-shadow: var(--ais-shadow-raised);
+  border: 1px solid var(--cos-color-border-hairline);
+  border-radius: var(--cos-radius-inner);
+  background: var(--cos-color-surface-card);
+  box-shadow: var(--cos-shadow-raised);
   z-index: 40;
 }
 
@@ -470,15 +470,15 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: var(--ais-layout-touch-target);
+  min-height: var(--cos-layout-touch-target);
   padding: 4px 8px;
-  border-radius: var(--ais-radius-chip);
+  border-radius: var(--cos-radius-chip);
   cursor: pointer;
-  color: var(--ais-color-text-primary);
+  color: var(--cos-color-text-primary);
 }
 
 .menu-search-hit[aria-selected='true'] {
-  background: var(--ais-color-surface-paper);
+  background: var(--cos-color-surface-paper);
 }
 
 .menu-search-hit-icon {
@@ -498,20 +498,20 @@ body {
 .menu-search-hit-name {
   flex: 1;
   min-width: 0;
-  font-size: var(--ais-type-body-size);
-  font-weight: var(--ais-weight-medium);
+  font-size: var(--cos-type-body-size);
+  font-weight: var(--cos-weight-medium);
 }
 
 .menu-search-hit-pillar {
   flex: none;
-  font-size: var(--ais-type-meta-size);
-  color: var(--ais-color-text-muted);
+  font-size: var(--cos-type-meta-size);
+  color: var(--cos-color-text-muted);
 }
 
 .menu-search-none {
   padding: 12px 8px;
-  font-size: var(--ais-type-body-size);
-  color: var(--ais-color-text-muted);
+  font-size: var(--cos-type-body-size);
+  color: var(--cos-color-text-muted);
 }
 
 /* ---------------------------------------------------- the sections, as tabs */
@@ -523,13 +523,13 @@ body {
 .section-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px var(--ais-space-tight);
-  padding: 0 var(--ais-layout-content-gutter);
+  gap: 2px var(--cos-space-tight);
+  padding: 0 var(--cos-layout-content-gutter);
 }
 
 .section-tab {
   flex: none;
-  color: var(--ais-color-text-secondary);
+  color: var(--cos-color-text-secondary);
   text-decoration: none;
   border-radius: 10px 10px 0 0;
 }
@@ -541,19 +541,19 @@ body {
   gap: 7px;
   height: 42px;
   padding: 0 12px;
-  font-size: var(--ais-type-body-size);
-  font-weight: var(--ais-weight-medium);
+  font-size: var(--cos-type-body-size);
+  font-weight: var(--cos-weight-medium);
   white-space: nowrap;
   border-radius: inherit;
 }
 
 .section-tab:hover .section-tab-inner {
-  background: var(--ais-color-surface-paper);
-  color: var(--ais-color-text-primary);
+  background: var(--cos-color-surface-paper);
+  color: var(--cos-color-text-primary);
 }
 
 .section-tab:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
+  outline: 2px solid var(--cos-color-accent-indigo);
   outline-offset: -2px;
 }
 
@@ -569,7 +569,7 @@ body {
 
 .section-tab--current {
   color: var(--page-hue-ink);
-  font-weight: var(--ais-weight-semibold);
+  font-weight: var(--cos-weight-semibold);
 }
 
 .section-tab--current:hover .section-tab-inner {
@@ -593,11 +593,11 @@ body {
 .section-tab-badge {
   min-width: 18px;
   padding: 0 5px;
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--cos-radius-pill);
   background: var(--page-hue-solid);
   color: #fff;
   font-size: 11px;
-  font-weight: var(--ais-weight-semibold);
+  font-weight: var(--cos-weight-semibold);
   line-height: 18px;
   text-align: center;
 }
@@ -607,7 +607,7 @@ body {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
-    padding-inline: var(--ais-space-base);
+    padding-inline: var(--cos-space-base);
   }
 }
 
@@ -618,13 +618,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 6px var(--ais-space-tight);
+  padding: 6px var(--cos-space-tight);
 }
 
 .profile-group-label {
-  color: var(--ais-color-text-muted);
-  font-size: var(--ais-type-meta-size);
-  font-weight: var(--ais-weight-semibold);
+  color: var(--cos-color-text-muted);
+  font-size: var(--cos-type-meta-size);
+  font-weight: var(--cos-weight-semibold);
 }
 
 .profile-choices {
@@ -633,8 +633,8 @@ body {
   grid-auto-columns: minmax(0, 1fr);
   gap: 2px;
   padding: 2px;
-  border-radius: var(--ais-radius-inner);
-  background: var(--ais-color-surface-paper);
+  border-radius: var(--cos-radius-inner);
+  background: var(--cos-color-surface-paper);
 }
 
 .profile-choice {
@@ -644,25 +644,25 @@ body {
   gap: 5px;
   min-height: 34px;
   padding: 0 6px;
-  border-radius: calc(var(--ais-radius-inner) - 2px);
-  color: var(--ais-color-text-secondary);
-  font-size: var(--ais-type-meta-size);
-  font-weight: var(--ais-weight-medium);
+  border-radius: calc(var(--cos-radius-inner) - 2px);
+  color: var(--cos-color-text-secondary);
+  font-size: var(--cos-type-meta-size);
+  font-weight: var(--cos-weight-medium);
   white-space: nowrap;
   cursor: pointer;
   outline: none;
 }
 
 .profile-choice[data-highlighted] {
-  outline: 2px solid var(--ais-color-accent-indigo);
+  outline: 2px solid var(--cos-color-accent-indigo);
   outline-offset: -2px;
 }
 
 .profile-choice[data-state='checked'] {
-  background: var(--ais-color-surface-card);
-  box-shadow: var(--ais-shadow-card);
-  color: var(--ais-color-text-primary);
-  font-weight: var(--ais-weight-semibold);
+  background: var(--cos-color-surface-card);
+  box-shadow: var(--cos-shadow-card);
+  color: var(--cos-color-text-primary);
+  font-weight: var(--cos-weight-semibold);
 }
 
 .theme-glyph {
@@ -690,14 +690,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ais-space-loose);
-  padding: var(--ais-space-base) var(--ais-layout-content-gutter);
-  background: var(--ais-color-surface-card);
+  gap: var(--cos-space-loose);
+  padding: var(--cos-space-base) var(--cos-layout-content-gutter);
+  background: var(--cos-color-surface-card);
 }
 
 .header-context {
   display: flex;
-  gap: var(--ais-space-loose);
+  gap: var(--cos-space-loose);
   min-width: 0;
 }
 
@@ -711,7 +711,7 @@ body {
 .header-who {
   display: flex;
   align-items: center;
-  gap: var(--ais-space-base);
+  gap: var(--cos-space-base);
   min-width: 0;
 }
 
@@ -729,7 +729,7 @@ body {
 .profile-trigger {
   display: flex;
   align-items: center;
-  gap: var(--ais-space-tight);
+  gap: var(--cos-space-tight);
   /*
    * The avatar, then the name and the role (S4-WEB-20, the reference's top
    * bar). The circle is still 32px, matching the controls beside it; the
@@ -737,10 +737,10 @@ body {
    */
   height: 40px;
   padding: 3px 10px 3px 3px;
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-pill);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
+  border: 1px solid var(--cos-color-border-hairline);
+  border-radius: var(--cos-radius-pill);
+  background: var(--cos-color-surface-card);
+  color: var(--cos-color-text-primary);
   cursor: pointer;
   flex: none;
   text-align: left;
@@ -760,8 +760,8 @@ body {
 }
 
 .profile-trigger-name {
-  font-size: var(--ais-type-body-size);
-  font-weight: var(--ais-weight-semibold);
+  font-size: var(--cos-type-body-size);
+  font-weight: var(--cos-weight-semibold);
   max-width: 16ch;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -769,14 +769,14 @@ body {
 }
 
 .profile-trigger-role {
-  font-size: var(--ais-type-meta-size);
-  color: var(--ais-color-text-muted);
+  font-size: var(--cos-type-meta-size);
+  color: var(--cos-color-text-muted);
 }
 
 .profile-trigger-caret {
   width: 14px;
   height: 14px;
-  color: var(--ais-color-text-faint);
+  color: var(--cos-color-text-faint);
 }
 
 @container (max-width: 56rem) {
@@ -791,11 +791,11 @@ body {
 }
 
 .profile-trigger:hover {
-  border-color: var(--ais-color-accent-indigo);
+  border-color: var(--cos-color-accent-indigo);
 }
 
 .profile-trigger:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
+  outline: 2px solid var(--cos-color-accent-indigo);
   outline-offset: 2px;
 }
 
@@ -805,26 +805,26 @@ body {
   justify-content: center;
   width: 100%;
   height: 100%;
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--cos-radius-pill);
   /* The pill's colour rather than the rail's: the avatar is the brightest
      point on the bar in the reference. Its text flips with the theme, as on
      the nav pill. */
-  background: var(--ais-color-accent-indigo);
-  color: var(--ais-color-text-on-accent);
-  font-family: var(--ais-font-mono);
-  font-size: var(--ais-type-meta-size);
-  font-weight: var(--ais-weight-semibold);
+  background: var(--cos-color-accent-indigo);
+  color: var(--cos-color-text-on-accent);
+  font-family: var(--cos-font-mono);
+  font-size: var(--cos-type-meta-size);
+  font-weight: var(--cos-weight-semibold);
   /* Two capitals in mono are wider than they look at this size. */
   letter-spacing: -0.02em;
 }
 
 .profile-menu {
   min-width: 300px;
-  padding: var(--ais-space-tight);
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-inner);
-  background: var(--ais-color-surface-card);
-  box-shadow: var(--ais-shadow-raised);
+  padding: var(--cos-space-tight);
+  border: 1px solid var(--cos-color-border-hairline);
+  border-radius: var(--cos-radius-inner);
+  background: var(--cos-color-surface-card);
+  box-shadow: var(--cos-shadow-raised);
   z-index: 40;
 }
 
@@ -834,29 +834,29 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--ais-space-tight);
+  padding: var(--cos-space-tight);
 }
 
 .profile-who-name {
-  font-size: var(--ais-type-row-title-size);
-  font-weight: var(--ais-weight-semibold);
-  color: var(--ais-color-text-primary);
+  font-size: var(--cos-type-row-title-size);
+  font-weight: var(--cos-weight-semibold);
+  color: var(--cos-color-text-primary);
 }
 
 .profile-who-role {
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
 }
 
 .profile-who-school {
-  font-family: var(--ais-font-mono);
-  font-size: var(--ais-type-section-label-size);
-  color: var(--ais-color-text-faint);
+  font-family: var(--cos-font-mono);
+  font-size: var(--cos-type-section-label-size);
+  color: var(--cos-color-text-faint);
 }
 
 .profile-rule {
   height: 1px;
-  margin: var(--ais-space-tight) 0;
-  background: var(--ais-color-border-hairline);
+  margin: var(--cos-space-tight) 0;
+  background: var(--cos-color-border-hairline);
 }
 
 /*
@@ -868,12 +868,12 @@ body {
 .profile-item {
   display: flex;
   align-items: center;
-  min-height: var(--ais-layout-touch-target);
-  padding: 0 var(--ais-space-tight);
-  border-radius: var(--ais-radius-chip);
-  color: var(--ais-color-text-secondary);
-  font-size: var(--ais-type-body-size);
-  font-weight: var(--ais-weight-semibold);
+  min-height: var(--cos-layout-touch-target);
+  padding: 0 var(--cos-space-tight);
+  border-radius: var(--cos-radius-chip);
+  color: var(--cos-color-text-secondary);
+  font-size: var(--cos-type-body-size);
+  font-weight: var(--cos-weight-semibold);
   cursor: pointer;
   /* Radix manages focus itself and draws the highlight below; a second ring
      on top of it reads as two things being selected. */
@@ -881,8 +881,8 @@ body {
 }
 
 .profile-item[data-highlighted] {
-  background: var(--ais-color-surface-ink);
-  color: var(--ais-color-text-on-ink);
+  background: var(--cos-color-surface-ink);
+  color: var(--cos-color-text-on-ink);
 }
 
 /* ------------------------------------------------ the header's two pickers */
@@ -905,7 +905,7 @@ body {
   left: 12px;
   width: 15px;
   height: 15px;
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
   pointer-events: none;
   z-index: 1;
 }
@@ -913,7 +913,7 @@ body {
 /* Room for the icon, and the pill shape the rest of the chrome now uses. */
 .header-picker [data-slot='select-trigger'] {
   padding-left: 33px;
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--cos-radius-pill);
 }
 
 /* ------------------------------------------- the reference top bar (S4-WEB-20) */
@@ -928,19 +928,19 @@ body {
   flex-direction: column;
   gap: 1px;
   min-width: 0;
-  padding-right: var(--ais-space-loose);
-  border-right: 1px solid var(--ais-color-border-hairline);
+  padding-right: var(--cos-space-loose);
+  border-right: 1px solid var(--cos-color-border-hairline);
 }
 
 .header-title-pillar {
-  color: var(--ais-color-accent-indigo);
+  color: var(--cos-color-accent-indigo);
 }
 
 .header-title-name {
-  font-size: var(--ais-type-card-title-size);
-  font-weight: var(--ais-weight-bold);
-  letter-spacing: var(--ais-type-card-title-tracking);
-  color: var(--ais-color-text-primary);
+  font-size: var(--cos-type-card-title-size);
+  font-weight: var(--cos-weight-bold);
+  letter-spacing: var(--cos-type-card-title-tracking);
+  color: var(--cos-color-text-primary);
   white-space: nowrap;
 }
 
@@ -954,10 +954,10 @@ body {
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-pill);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-secondary);
+  border: 1px solid var(--cos-color-border-hairline);
+  border-radius: var(--cos-radius-pill);
+  background: var(--cos-color-surface-card);
+  color: var(--cos-color-text-secondary);
   cursor: pointer;
   flex: none;
 }
@@ -970,13 +970,13 @@ body {
 
 .header-icon-button:hover,
 .header-bell:hover {
-  border-color: var(--ais-color-accent-indigo);
-  color: var(--ais-color-accent-indigo);
+  border-color: var(--cos-color-accent-indigo);
+  color: var(--cos-color-accent-indigo);
 }
 
 .header-icon-button:focus-visible,
 .header-bell:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
+  outline: 2px solid var(--cos-color-accent-indigo);
   outline-offset: 2px;
 }
 
@@ -994,13 +994,13 @@ body {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: var(--ais-radius-pill);
-  background: var(--ais-color-semantic-danger);
-  color: var(--ais-color-text-on-accent);
-  box-shadow: 0 0 0 2px var(--ais-color-surface-card);
-  font-family: var(--ais-font-mono);
-  font-size: var(--ais-type-section-label-size);
-  font-weight: var(--ais-weight-bold);
+  border-radius: var(--cos-radius-pill);
+  background: var(--cos-color-semantic-danger);
+  color: var(--cos-color-text-on-accent);
+  box-shadow: 0 0 0 2px var(--cos-color-surface-card);
+  font-family: var(--cos-font-mono);
+  font-size: var(--cos-type-section-label-size);
+  font-weight: var(--cos-weight-bold);
   line-height: 18px;
   text-align: center;
 }
@@ -1011,13 +1011,13 @@ body {
 }
 
 .accent-item {
-  gap: var(--ais-space-tight);
-  font-weight: var(--ais-weight-medium);
+  gap: var(--cos-space-tight);
+  font-weight: var(--cos-weight-medium);
 }
 
 .accent-item[data-state='checked'] {
-  color: var(--ais-color-text-primary);
-  font-weight: var(--ais-weight-semibold);
+  color: var(--cos-color-text-primary);
+  font-weight: var(--cos-weight-semibold);
 }
 
 /*
@@ -1029,13 +1029,13 @@ body {
   width: 20px;
   height: 20px;
   flex: none;
-  border-radius: var(--ais-radius-pill);
+  border-radius: var(--cos-radius-pill);
   background: linear-gradient(
     135deg,
-    var(--ais-color-surface-ink) 0 50%,
-    var(--ais-color-accent-indigo) 50% 100%
+    var(--cos-color-surface-ink) 0 50%,
+    var(--cos-color-accent-indigo) 50% 100%
   );
-  box-shadow: 0 0 0 1px var(--ais-color-border-hairline);
+  box-shadow: 0 0 0 1px var(--cos-color-border-hairline);
 }
 
 /*
@@ -1051,7 +1051,7 @@ h2,
 .text-page-title,
 .text-metric,
 .text-card-title {
-  font-family: var(--ais-font-display);
+  font-family: var(--cos-font-display);
 }
 
 /* ------------------------------------------------------------ page colour */
@@ -1082,8 +1082,8 @@ h2,
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: var(--page-hue-solid, var(--ais-color-accent-indigo));
-  color: var(--ais-color-text-on-ink, #fff);
+  background: var(--page-hue-solid, var(--cos-color-accent-indigo));
+  color: var(--cos-color-text-on-ink, #fff);
   box-shadow: 0 6px 14px -6px var(--page-hue-solid, transparent);
 }
 
@@ -1106,20 +1106,20 @@ h2,
   bottom: 0.15em;
   width: 5px;
   border-radius: 999px;
-  background: var(--page-hue-solid, var(--ais-color-accent-indigo));
+  background: var(--page-hue-solid, var(--cos-color-accent-indigo));
 }
 
 /* Table heads in the section's wash, whoever drew the table. */
 .shell-content thead th {
-  background: var(--page-hue-bg, var(--ais-color-surface-paper));
+  background: var(--page-hue-bg, var(--cos-color-surface-paper));
   color: var(--page-hue-ink, inherit);
 }
 
 /* The chosen tab, filled in the section's colour. */
 .shell-content [role='tab'][aria-selected='true'],
 .shell-content [role='tab'][data-state='active'] {
-  background: var(--page-hue-solid, var(--ais-color-accent-indigo));
-  color: var(--ais-color-text-on-ink, #fff);
+  background: var(--page-hue-solid, var(--cos-color-accent-indigo));
+  color: var(--cos-color-text-on-ink, #fff);
   box-shadow: 0 6px 14px -8px var(--page-hue-solid, transparent);
 }
 
@@ -1131,9 +1131,9 @@ h2,
 .shell-content select,
 .shell-content input[type='date'] {
   height: 40px;
-  border: 1px solid var(--ais-color-border-hairline);
+  border: 1px solid var(--cos-color-border-hairline);
   border-radius: 10px;
-  background-color: var(--ais-color-surface-card, #fff);
+  background-color: var(--cos-color-surface-card, #fff);
   padding: 0 12px;
   font: inherit;
   color: inherit;
@@ -1150,13 +1150,13 @@ h2,
 
 .shell-content select:hover,
 .shell-content input[type='date']:hover {
-  border-color: var(--page-hue-solid, var(--ais-color-accent-indigo));
+  border-color: var(--page-hue-solid, var(--cos-color-accent-indigo));
 }
 
 .shell-content select:focus-visible,
 .shell-content input[type='date']:focus-visible {
   outline: none;
-  border-color: var(--page-hue-solid, var(--ais-color-accent-indigo));
+  border-color: var(--page-hue-solid, var(--cos-color-accent-indigo));
   box-shadow: 0 0 0 3px var(--page-hue-bg, transparent);
 }
 
@@ -1166,7 +1166,7 @@ h2,
  * A placeholder is a hint, not content.
  *
  * Every input in the console sets `font: inherit` beside an
- * `ais-type-body` class, so the hint was drawn at the same size and
+ * `cos-type-body` class, so the hint was drawn at the same size and
  * weight as the text somebody types into it - which reads as though the
  * field is already filled in, and makes a search box look louder than
  * the roster underneath it.
@@ -1179,8 +1179,8 @@ h2,
  */
 input::placeholder,
 textarea::placeholder {
-  font-size: var(--ais-type-meta-size);
-  color: var(--ais-color-text-faint);
+  font-size: var(--cos-type-meta-size);
+  color: var(--cos-color-text-faint);
   opacity: 1;
 }
 
@@ -1192,64 +1192,64 @@ textarea::placeholder {
  * selectors tokens.css uses for dark.
  */
 .transport-look {
-  --tr-hero-from: var(--ais-brand-transport-look-hero-from);
-  --tr-hero-to: var(--ais-brand-transport-look-hero-to);
-  --tr-on-hero: var(--ais-brand-transport-look-on-hero);
-  --tr-cta: var(--ais-brand-transport-look-cta);
-  --tr-on-cta: var(--ais-brand-transport-look-on-cta);
-  --tr-tint: var(--ais-brand-transport-look-mint);
-  --tr-tint-ink: var(--ais-brand-transport-look-mint-ink);
-  --tr-highlight: var(--ais-brand-transport-look-highlight);
-  --tr-highlight-ink: var(--ais-brand-transport-look-highlight-ink);
-  --tr-base: var(--ais-brand-transport-base);
-  --tr-paper: var(--ais-brand-transport-paper);
-  --tr-card: var(--ais-brand-transport-card);
-  --tr-ink: var(--ais-brand-transport-ink);
-  --tr-radius: var(--ais-brand-transport-shape-card);
-  --tr-radius-cover: var(--ais-brand-transport-shape-cover);
-  --tr-radius-button: var(--ais-brand-transport-shape-button);
+  --tr-hero-from: var(--cos-brand-transport-look-hero-from);
+  --tr-hero-to: var(--cos-brand-transport-look-hero-to);
+  --tr-on-hero: var(--cos-brand-transport-look-on-hero);
+  --tr-cta: var(--cos-brand-transport-look-cta);
+  --tr-on-cta: var(--cos-brand-transport-look-on-cta);
+  --tr-tint: var(--cos-brand-transport-look-mint);
+  --tr-tint-ink: var(--cos-brand-transport-look-mint-ink);
+  --tr-highlight: var(--cos-brand-transport-look-highlight);
+  --tr-highlight-ink: var(--cos-brand-transport-look-highlight-ink);
+  --tr-base: var(--cos-brand-transport-base);
+  --tr-paper: var(--cos-brand-transport-paper);
+  --tr-card: var(--cos-brand-transport-card);
+  --tr-ink: var(--cos-brand-transport-ink);
+  --tr-radius: var(--cos-brand-transport-shape-card);
+  --tr-radius-cover: var(--cos-brand-transport-shape-cover);
+  --tr-radius-button: var(--cos-brand-transport-shape-button);
   --tr-shadow: 0 10px 28px -6px rgb(31 87 214 / 0.16);
-  --tr-cover0: linear-gradient(135deg, var(--ais-brand-transport-look-cover0-from), var(--ais-brand-transport-look-cover0-to));
-  --tr-cover1: linear-gradient(135deg, var(--ais-brand-transport-look-cover1-from), var(--ais-brand-transport-look-cover1-to));
-  --tr-cover2: linear-gradient(135deg, var(--ais-brand-transport-look-cover2-from), var(--ais-brand-transport-look-cover2-to));
-  --tr-cover3: linear-gradient(135deg, var(--ais-brand-transport-look-cover3-from), var(--ais-brand-transport-look-cover3-to));
-  --tr-cover4: linear-gradient(135deg, var(--ais-brand-transport-look-cover4-from), var(--ais-brand-transport-look-cover4-to));
-  --tr-cover5: linear-gradient(135deg, var(--ais-brand-transport-look-cover5-from), var(--ais-brand-transport-look-cover5-to));
+  --tr-cover0: linear-gradient(135deg, var(--cos-brand-transport-look-cover0-from), var(--cos-brand-transport-look-cover0-to));
+  --tr-cover1: linear-gradient(135deg, var(--cos-brand-transport-look-cover1-from), var(--cos-brand-transport-look-cover1-to));
+  --tr-cover2: linear-gradient(135deg, var(--cos-brand-transport-look-cover2-from), var(--cos-brand-transport-look-cover2-to));
+  --tr-cover3: linear-gradient(135deg, var(--cos-brand-transport-look-cover3-from), var(--cos-brand-transport-look-cover3-to));
+  --tr-cover4: linear-gradient(135deg, var(--cos-brand-transport-look-cover4-from), var(--cos-brand-transport-look-cover4-to));
+  --tr-cover5: linear-gradient(135deg, var(--cos-brand-transport-look-cover5-from), var(--cos-brand-transport-look-cover5-to));
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .transport-look {
-    --tr-hero-from: var(--ais-brand-transport-look-dark-hero-from);
-    --tr-hero-to: var(--ais-brand-transport-look-dark-hero-to);
-    --tr-on-hero: var(--ais-brand-transport-look-dark-on-hero);
-    --tr-cta: var(--ais-brand-transport-look-dark-cta);
-    --tr-on-cta: var(--ais-brand-transport-look-dark-on-cta);
-    --tr-tint: var(--ais-brand-transport-look-dark-mint);
-    --tr-tint-ink: var(--ais-brand-transport-look-dark-mint-ink);
-    --tr-highlight: var(--ais-brand-transport-look-dark-highlight);
-    --tr-highlight-ink: var(--ais-brand-transport-look-dark-highlight-ink);
-    --tr-base: var(--ais-brand-transport-dark-base);
-    --tr-paper: var(--ais-brand-transport-dark-paper);
-    --tr-card: var(--ais-brand-transport-dark-card);
-    --tr-ink: var(--ais-brand-transport-dark-ink);
+    --tr-hero-from: var(--cos-brand-transport-look-dark-hero-from);
+    --tr-hero-to: var(--cos-brand-transport-look-dark-hero-to);
+    --tr-on-hero: var(--cos-brand-transport-look-dark-on-hero);
+    --tr-cta: var(--cos-brand-transport-look-dark-cta);
+    --tr-on-cta: var(--cos-brand-transport-look-dark-on-cta);
+    --tr-tint: var(--cos-brand-transport-look-dark-mint);
+    --tr-tint-ink: var(--cos-brand-transport-look-dark-mint-ink);
+    --tr-highlight: var(--cos-brand-transport-look-dark-highlight);
+    --tr-highlight-ink: var(--cos-brand-transport-look-dark-highlight-ink);
+    --tr-base: var(--cos-brand-transport-dark-base);
+    --tr-paper: var(--cos-brand-transport-dark-paper);
+    --tr-card: var(--cos-brand-transport-dark-card);
+    --tr-ink: var(--cos-brand-transport-dark-ink);
     --tr-shadow: 0 10px 28px -6px rgb(0 0 0 / 0.5);
   }
 }
 
 :root[data-theme='dark'] .transport-look {
-  --tr-hero-from: var(--ais-brand-transport-look-dark-hero-from);
-  --tr-hero-to: var(--ais-brand-transport-look-dark-hero-to);
-  --tr-on-hero: var(--ais-brand-transport-look-dark-on-hero);
-  --tr-cta: var(--ais-brand-transport-look-dark-cta);
-  --tr-on-cta: var(--ais-brand-transport-look-dark-on-cta);
-  --tr-tint: var(--ais-brand-transport-look-dark-mint);
-  --tr-tint-ink: var(--ais-brand-transport-look-dark-mint-ink);
-  --tr-highlight: var(--ais-brand-transport-look-dark-highlight);
-  --tr-highlight-ink: var(--ais-brand-transport-look-dark-highlight-ink);
-  --tr-base: var(--ais-brand-transport-dark-base);
-  --tr-paper: var(--ais-brand-transport-dark-paper);
-  --tr-card: var(--ais-brand-transport-dark-card);
-  --tr-ink: var(--ais-brand-transport-dark-ink);
+  --tr-hero-from: var(--cos-brand-transport-look-dark-hero-from);
+  --tr-hero-to: var(--cos-brand-transport-look-dark-hero-to);
+  --tr-on-hero: var(--cos-brand-transport-look-dark-on-hero);
+  --tr-cta: var(--cos-brand-transport-look-dark-cta);
+  --tr-on-cta: var(--cos-brand-transport-look-dark-on-cta);
+  --tr-tint: var(--cos-brand-transport-look-dark-mint);
+  --tr-tint-ink: var(--cos-brand-transport-look-dark-mint-ink);
+  --tr-highlight: var(--cos-brand-transport-look-dark-highlight);
+  --tr-highlight-ink: var(--cos-brand-transport-look-dark-highlight-ink);
+  --tr-base: var(--cos-brand-transport-dark-base);
+  --tr-paper: var(--cos-brand-transport-dark-paper);
+  --tr-card: var(--cos-brand-transport-dark-card);
+  --tr-ink: var(--cos-brand-transport-dark-ink);
   --tr-shadow: 0 10px 28px -6px rgb(0 0 0 / 0.5);
 }
 

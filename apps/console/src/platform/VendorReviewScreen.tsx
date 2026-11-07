@@ -174,7 +174,7 @@ export function VendorReviewScreen({ source }: { source: VendorReviewSource }) {
   };
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-view="vendor-review">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-view="vendor-review">
       <header>
         <h1 className="m-0 text-page-title font-bold tracking-page-title">{t.title}</h1>
         <p className="m-0 mt-1 text-body text-muted-foreground">{t.subtitle}</p>

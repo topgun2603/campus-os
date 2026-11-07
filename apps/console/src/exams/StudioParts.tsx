@@ -49,7 +49,7 @@ export function StepRail({
 }) {
   return (
     <ol
-      className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-[var(--ais-space-tight)] p-0"
+      className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-[var(--cos-space-tight)] p-0"
       aria-label={t.exams.stepsLabel}
     >
       {STEPS.map((key, index) => {
@@ -64,7 +64,7 @@ export function StepRail({
               aria-current={active ? 'step' : undefined}
               onClick={() => onStep(n)}
               className={cn(
-                'relative flex h-full w-full cursor-pointer flex-col gap-2 rounded-inner border bg-card p-[var(--ais-space-base)] text-left',
+                'relative flex h-full w-full cursor-pointer flex-col gap-2 rounded-inner border bg-card p-[var(--cos-space-base)] text-left',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 active ? 'border-primary shadow-raised' : 'border-border hover:border-primary',
               )}
@@ -84,7 +84,7 @@ export function StepRail({
                     active
                       ? 'bg-primary text-primary-foreground'
                       : done
-                        ? 'bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]'
+                        ? 'bg-[var(--cos-pill-paid-bg)] text-[var(--cos-pill-paid-ink)]'
                         : 'bg-muted text-muted-foreground',
                   )}
                 >
@@ -114,11 +114,11 @@ export interface StepRow {
 /** The prototype's key, note and value rows: what the step knows about this paper. */
 export function Rows({ rows }: { rows: readonly StepRow[] }) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-[var(--ais-space-tight)] p-0" data-part="step-rows">
+    <ul className="m-0 flex list-none flex-col gap-[var(--cos-space-tight)] p-0" data-part="step-rows">
       {rows.map((row) => (
         <li
           key={row.k}
-          className="flex items-center gap-3 rounded-inner border border-border p-[var(--ais-space-tight)] px-[var(--ais-space-base)]"
+          className="flex items-center gap-3 rounded-inner border border-border p-[var(--cos-space-tight)] px-[var(--cos-space-base)]"
         >
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-body font-semibold text-foreground">{row.k}</span>
@@ -188,7 +188,7 @@ export function PaperItems({
   const swapped = swappedCount(items);
   return (
     <section
-      className="flex flex-col gap-[var(--ais-space-base)] border-t border-border pt-[var(--ais-space-base)]"
+      className="flex flex-col gap-[var(--cos-space-base)] border-t border-border pt-[var(--cos-space-base)]"
       data-part="paper"
       aria-label={t.exams.paperLabel}
     >
@@ -251,7 +251,7 @@ export function PaperItems({
           {t.exams.noneMatch(t.exams.filters[filter])}
         </p>
       ) : (
-        <ol className="m-0 flex list-none flex-col gap-[var(--ais-space-tight)] p-0">
+        <ol className="m-0 flex list-none flex-col gap-[var(--cos-space-tight)] p-0">
           {shown.map((tagged, index) => (
             <motion.li
               key={tagged.item.id}
@@ -281,8 +281,8 @@ export function ItemRow({ tagged, controls, t }: { tagged: TaggedItem; controls:
       data-item={item.id}
       data-locked={item.locked ? 'true' : undefined}
       className={cn(
-        'flex items-start gap-3 rounded-inner border p-[var(--ais-space-base)]',
-        item.locked ? 'border-[var(--ais-pill-paid-ink)] bg-[var(--ais-pill-paid-bg)]' : 'border-border bg-card',
+        'flex items-start gap-3 rounded-inner border p-[var(--cos-space-base)]',
+        item.locked ? 'border-[var(--cos-pill-paid-ink)] bg-[var(--cos-pill-paid-bg)]' : 'border-border bg-card',
       )}
     >
       <span className="w-9 flex-none pt-0.5 text-meta font-bold tabular-nums text-muted-foreground">
@@ -401,7 +401,7 @@ export function MixCard({
   const { bands, unknownMarks } = difficultyMix(paper ?? target, paper ? items : []);
   const chapters = paper ? chapterMix(paper, items) : [];
   return (
-    <Card className="flex flex-col gap-[var(--ais-space-base)]" data-part="mix">
+    <Card className="flex flex-col gap-[var(--cos-space-base)]" data-part="mix">
       <SectionLabel>{t.exams.mixTitle}</SectionLabel>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {bands.map((band) => (
@@ -437,9 +437,9 @@ export function MixCard({
 }
 
 const BAR_TONE: Record<Difficulty, string> = {
-  easy: 'bg-[var(--ais-pill-paid-ink)]',
-  medium: 'bg-[var(--ais-pill-pending-ink)]',
-  hard: 'bg-[var(--ais-pill-high-risk-ink)]',
+  easy: 'bg-[var(--cos-pill-paid-ink)]',
+  medium: 'bg-[var(--cos-pill-pending-ink)]',
+  hard: 'bg-[var(--cos-pill-high-risk-ink)]',
 };
 
 function Bar({ actual, target, tone }: { actual: number | null; target: number; tone: Difficulty }) {
@@ -463,7 +463,7 @@ function Bar({ actual, target, tone }: { actual: number | null; target: number; 
 /** What a signed-off paper becomes, and which of those exist yet. */
 export function OutputsCard({ sets, t }: { sets: readonly string[]; t: Strings }) {
   return (
-    <Card className="flex flex-col gap-[var(--ais-space-tight)]" data-part="outputs">
+    <Card className="flex flex-col gap-[var(--cos-space-tight)]" data-part="outputs">
       <SectionLabel>{t.exams.outputsTitle}</SectionLabel>
       <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
         <li>
@@ -489,23 +489,23 @@ export function OutputsCard({ sets, t }: { sets: readonly string[]; t: Strings }
 /** The studio it stands in for: the exam bar, the five steps, the panel and the mix. */
 export function StudioSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" aria-hidden="true" data-skeleton="studio">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" aria-hidden="true" data-skeleton="studio">
       <div className="flex flex-wrap items-center gap-3">
         <Skeleton width={240} height={36} />
         <Skeleton width={150} height={30} />
         <Skeleton width={150} height={30} />
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-[var(--ais-space-tight)]">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-[var(--cos-space-tight)]">
         {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className="flex flex-col gap-2 rounded-inner border border-border bg-card p-[var(--ais-space-base)]">
+          <div key={i} className="flex flex-col gap-2 rounded-inner border border-border bg-card p-[var(--cos-space-base)]">
             <Skeleton width="70%" height={14} />
             <Skeleton width="90%" height={11} />
           </div>
         ))}
       </div>
-      <div className="grid items-start gap-[var(--ais-space-base)] xl:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
+      <div className="grid items-start gap-[var(--cos-space-base)] xl:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
         <PanelSkeleton />
-        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-[var(--ais-space-loose)]">
+        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-[var(--cos-space-loose)]">
           <Skeleton width={110} height={10} />
           {Array.from({ length: 3 }, (_, i) => (
             <Skeleton key={i} width="100%" height={18} />
@@ -519,11 +519,11 @@ export function StudioSkeleton() {
 /** The step panel alone, while one paper loads. */
 export function PanelSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-tight)] rounded-card border border-border bg-card p-[var(--ais-space-loose)]" data-skeleton="panel">
+    <div className="flex flex-col gap-[var(--cos-space-tight)] rounded-card border border-border bg-card p-[var(--cos-space-loose)]" data-skeleton="panel">
       <Skeleton width={220} height={18} />
       <Skeleton width="60%" height={12} />
       {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className="flex items-center gap-3 rounded-inner border border-border p-[var(--ais-space-tight)]">
+        <div key={i} className="flex items-center gap-3 rounded-inner border border-border p-[var(--cos-space-tight)]">
           <span className="flex flex-1 flex-col gap-1.5">
             <Skeleton width={`${56 - i * 6}%`} height={13} />
             <Skeleton width={`${40 - i * 4}%`} height={10} />

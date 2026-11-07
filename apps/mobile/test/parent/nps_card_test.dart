@@ -18,7 +18,7 @@ void main() {
       ProviderScope(
         overrides: [npsGatewayProvider.overrideWithValue(nps)],
         child: MaterialApp(
-          theme: aisTheme(Brightness.light),
+          theme: cosTheme(Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(body: SingleChildScrollView(child: NpsCard())),
@@ -77,12 +77,12 @@ void main() {
 
   test('a score reads red, amber or green', () {
     expect([0, 6, 7, 8, 9, 10].map(npsTone), [
-      AisTone.alert,
-      AisTone.alert,
-      AisTone.attention,
-      AisTone.attention,
-      AisTone.positive,
-      AisTone.positive,
+      CosTone.alert,
+      CosTone.alert,
+      CosTone.attention,
+      CosTone.attention,
+      CosTone.positive,
+      CosTone.positive,
     ]);
   });
 }

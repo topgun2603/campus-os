@@ -313,7 +313,7 @@ test('the form is drawn on the design system, not on the deleted stylesheet', ()
   // nothing draws, and the form would render as unstyled browser chrome.
   const html = form(TYPES) + form([]) + form(null);
   assert.ok(!/class="[^"]*\bcert-/.test(html), 'a cert-* class outlived its stylesheet');
-  assert.ok(!/ais-type-/.test(html), 'a legacy type class is still in use');
+  assert.ok(!/cos-type-/.test(html), 'a legacy type class is still in use');
   // The pickers are the ui Select, and the issue press is the ui Button.
   assert.match(html, /data-variant="default"/);
 });

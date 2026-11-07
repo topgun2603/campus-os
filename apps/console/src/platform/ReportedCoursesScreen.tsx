@@ -111,10 +111,10 @@ export function ReportedCoursesScreen({ source }: ReportedCoursesScreenProps) {
   const count = (n: number | undefined) => (n === undefined ? null : String(n));
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="reported-courses">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="reported-courses">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.title}</h1>
-        <p className="ais-type-body m-0 max-w-3xl text-muted-foreground">{t.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.title}</h1>
+        <p className="cos-type-body m-0 max-w-3xl text-muted-foreground">{t.lead}</p>
       </header>
 
       {failure === 403 ? null : (
@@ -154,7 +154,7 @@ export function ReportedCoursesScreen({ source }: ReportedCoursesScreenProps) {
       <Screen
         status={status}
         skeleton={
-          <ul className="m-0 grid list-none gap-[var(--ais-space-base)] p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]" aria-hidden="true">
+          <ul className="m-0 grid list-none gap-[var(--cos-space-base)] p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]" aria-hidden="true">
             {Array.from({ length: 3 }, (_, i) => (
               <li key={i}>
                 <Card pad="default" className="flex flex-col gap-2">
@@ -168,7 +168,7 @@ export function ReportedCoursesScreen({ source }: ReportedCoursesScreenProps) {
           </ul>
         }
       >
-        <ul className="m-0 grid list-none gap-[var(--ais-space-base)] p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]" aria-label={t.title}>
+        <ul className="m-0 grid list-none gap-[var(--cos-space-base)] p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]" aria-label={t.title}>
           {(reports ?? []).map((report, index) => (
             <motion.li
               key={report.id}
@@ -345,7 +345,7 @@ function ReportDetail({
           </section>
 
           <section className="flex flex-col gap-1.5" data-part="history">
-            <h2 className="ais-type-section-label m-0">{t.history}</h2>
+            <h2 className="cos-type-section-label m-0">{t.history}</h2>
             {detail.reviewHistory.length === 0 ? (
               <p className="m-0 text-meta text-muted-foreground">{t.historyEmpty}</p>
             ) : (
@@ -448,7 +448,7 @@ function DecisionForm({
   const name = action === 'suspend' ? detail.sellerName : detail.courseTitle;
   return (
     <section className="flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form={action}>
-      <h2 className="ais-type-section-label m-0">{t.actionTitle[action](name)}</h2>
+      <h2 className="cos-type-section-label m-0">{t.actionTitle[action](name)}</h2>
       <p className="m-0 text-meta text-muted-foreground">{t.actionLead[action]}</p>
       <Label htmlFor={`decision-${detail.id}`}>{t.reasonLabel}</Label>
       <Textarea

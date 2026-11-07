@@ -2,7 +2,7 @@ import 'package:campus_os_learn/src/white_label.dart';
 import 'package:campus_os_mobile_core/brand_scope.dart';
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/store.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,11 +76,11 @@ void main() {
 
   group('the identity a build carries', () {
     const brand = {
-      'AIS_APP_NAME': 'Meenakshi Academy',
-      'AIS_BRAND_PRIMARY': '#2563EB',
-      'AIS_BRAND_DEEP': '#1E3A8A',
-      'AIS_BRAND_CTA': '#F97316',
-      'AIS_BRAND_INK': '#0F172A',
+      'COS_APP_NAME': 'Meenakshi Academy',
+      'COS_BRAND_PRIMARY': '#2563EB',
+      'COS_BRAND_DEEP': '#1E3A8A',
+      'COS_BRAND_CTA': '#F97316',
+      'COS_BRAND_INK': '#0F172A',
     };
 
     test(
@@ -96,8 +96,8 @@ void main() {
     test("a brand of its own courses: its host, and no Shorts", () {
       final id = AppIdentity.fromDefines({
         ...brand,
-        'AIS_BRAND_HOST': ' Learn.Meenakshi.Example ',
-        'AIS_BRAND_SHOWS_MARKETPLACE': 'false',
+        'COS_BRAND_HOST': ' Learn.Meenakshi.Example ',
+        'COS_BRAND_SHOWS_MARKETPLACE': 'false',
       });
       expect(id.brandHost, 'learn.meenakshi.example');
       expect(id.showsMarketplace, isFalse);
@@ -107,8 +107,8 @@ void main() {
     test('a brand that lists the marketplace keeps Shorts', () {
       final id = AppIdentity.fromDefines({
         ...brand,
-        'AIS_BRAND_HOST': 'learn.meenakshi.example',
-        'AIS_BRAND_SHOWS_MARKETPLACE': 'true',
+        'COS_BRAND_HOST': 'learn.meenakshi.example',
+        'COS_BRAND_SHOWS_MARKETPLACE': 'true',
       });
       expect(tabsFor(id), ['home', 'explore', 'shorts', 'you']);
     });
@@ -117,7 +117,7 @@ void main() {
       expect(
         () => AppIdentity.fromDefines({
           ...brand,
-          'AIS_BRAND_HOST': 'https://learn.meenakshi.example/',
+          'COS_BRAND_HOST': 'https://learn.meenakshi.example/',
         }),
         throwsStateError,
       );
@@ -129,7 +129,7 @@ void main() {
     (tester) async {
       final identity = AppIdentity(
         title: 'Meenakshi Academy',
-        brand: AisBrands.learn,
+        brand: CosBrands.learn,
         brandHost: 'learn.meenakshi.example',
         showsMarketplace: false,
       );

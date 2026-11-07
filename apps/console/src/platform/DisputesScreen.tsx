@@ -57,10 +57,10 @@ export function DisputesScreen({ source }: DisputesScreenProps) {
   const status = disputesStatus({ t, rows, failure, roles: user.roles, onRetry: load });
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="disputes">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="disputes">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{t.disputes.title}</h1>
-        <p className="ais-type-body m-0 text-muted-foreground">{t.disputes.lead}</p>
+        <h1 className="cos-type-page-title m-0">{t.disputes.title}</h1>
+        <p className="cos-type-body m-0 text-muted-foreground">{t.disputes.lead}</p>
       </header>
 
       {message ? (
@@ -270,7 +270,7 @@ export function DecisionForm({
 
   return (
     <section className="mt-2 flex flex-col gap-2 rounded-section border border-border bg-card p-4" data-form={kind}>
-      <h2 className="ais-type-section-label m-0">
+      <h2 className="cos-type-section-label m-0">
         {refusing ? t.disputes.refuseTitle(dispute.courseTitle) : t.disputes.approveTitle(dispute.courseTitle)}
       </h2>
       <Label htmlFor={`note-${dispute.id}`}>{refusing ? t.disputes.refuseNoteLabel : t.disputes.approveNoteLabel}</Label>

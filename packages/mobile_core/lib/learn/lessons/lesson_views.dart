@@ -8,7 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../sync/outbox.dart' show newIdempotencyKey;
-import '../../theme/ais_tokens.dart';
+import '../../theme/cos_tokens.dart';
 import '../../theme/learn_style.dart';
 import '../../ui/kit.dart';
 import '../homework/attachment_picker.dart';
@@ -39,7 +39,7 @@ class LessonMarkdown extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final base = Uri.parse(ref.watch(apiBaseUrlProvider));
-    final text = context.style(AisMobileType.body, t.colorTextPrimary);
+    final text = context.style(CosMobileType.body, t.colorTextPrimary);
     return MarkdownBody(
       data: body,
       softLineBreak: true,
@@ -48,9 +48,9 @@ class LessonMarkdown extends ConsumerWidget {
       builders: {'math': _MathBuilder(text)},
       styleSheet: MarkdownStyleSheet(
         p: text.copyWith(height: 1.55),
-        h1: context.style(AisMobileType.headline),
-        h2: context.style(AisMobileType.title),
-        h3: context.style(AisMobileType.subtitle),
+        h1: context.style(CosMobileType.headline),
+        h2: context.style(CosMobileType.title),
+        h3: context.style(CosMobileType.subtitle),
         listBullet: text,
         blockquote: text.copyWith(color: t.colorTextSecondary),
         blockquoteDecoration: BoxDecoration(
@@ -64,14 +64,14 @@ class LessonMarkdown extends ConsumerWidget {
         ),
         codeblockDecoration: BoxDecoration(
           color: t.colorSurfacePaper,
-          borderRadius: BorderRadius.circular(AisMobileRadius.control),
+          borderRadius: BorderRadius.circular(CosMobileRadius.control),
         ),
         a: text.copyWith(
           color: t.colorAccentIndigo,
           decoration: TextDecoration.underline,
         ),
         pPadding: const EdgeInsets.only(bottom: 4),
-        blockSpacing: AisSpace.base,
+        blockSpacing: CosSpace.base,
       ),
       onTapLink: (_, href, _) {
         final uri = href == null ? null : Uri.tryParse(href);
@@ -85,9 +85,9 @@ class LessonMarkdown extends ConsumerWidget {
         final own = uri.scheme == 'image' ? images[uri.path] : null;
         if (own == null) return const SizedBox.shrink();
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: AisSpace.tight),
+          padding: const EdgeInsets.symmetric(vertical: CosSpace.tight),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(AisMobileRadius.control),
+            borderRadius: BorderRadius.circular(CosMobileRadius.control),
             child: Image.network(
               base.resolve(own).toString(),
               semanticLabel: alt,
@@ -152,7 +152,7 @@ class _MathBuilder extends MarkdownElementBuilder {
 InputDecoration lessonField(BuildContext context, String hint) {
   final t = context.tokens;
   OutlineInputBorder edge(Color c, [double w = 1]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AisMobileRadius.control),
+    borderRadius: BorderRadius.circular(CosMobileRadius.control),
     borderSide: BorderSide(color: c, width: w),
   );
   return InputDecoration(
@@ -160,7 +160,7 @@ InputDecoration lessonField(BuildContext context, String hint) {
     counterText: '',
     filled: true,
     fillColor: t.colorSurfacePaper,
-    contentPadding: const EdgeInsets.all(AisSpace.base),
+    contentPadding: const EdgeInsets.all(CosSpace.base),
     border: edge(t.colorBorderHairline),
     enabledBorder: edge(t.colorBorderStrong),
     focusedBorder: edge(t.colorAccentIndigo, 1.6),
@@ -176,7 +176,7 @@ class _Sheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final corner =
-        LearnStyle.maybeOf(context)?.shape.card ?? AisMobileRadius.card;
+        LearnStyle.maybeOf(context)?.shape.card ?? CosMobileRadius.card;
     final t = context.tokens;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -185,7 +185,7 @@ class _Sheet extends StatelessWidget {
         border: Border.all(color: t.colorBorderHairline),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AisSpace.loose),
+        padding: const EdgeInsets.all(CosSpace.loose),
         child: child,
       ),
     );
@@ -202,13 +202,13 @@ class _SheetSkeleton extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SkeletonText(
-          style: context.style(AisMobileType.title),
+          style: context.style(CosMobileType.title),
           widthFactor: .6,
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         for (final f in const [1.0, .96, .88, .94, .7]) ...[
           SkeletonText(
-            style: context.style(AisMobileType.body),
+            style: context.style(CosMobileType.body),
             widthFactor: f,
           ),
           const SizedBox(height: 8),
@@ -246,7 +246,7 @@ class _Note extends StatelessWidget {
     this.body,
     super.key,
   });
-  final AisTone tone;
+  final CosTone tone;
   final IconData icon;
   final String title;
   final String? body;
@@ -255,16 +255,16 @@ class _Note extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Container(
-      padding: const EdgeInsets.all(AisSpace.base),
+      padding: const EdgeInsets.all(CosSpace.base),
       decoration: BoxDecoration(
         color: tone.bg(t),
-        borderRadius: BorderRadius.circular(AisMobileRadius.control),
+        borderRadius: BorderRadius.circular(CosMobileRadius.control),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 20, color: tone.ink(t)),
-          const SizedBox(width: AisSpace.tight),
+          const SizedBox(width: CosSpace.tight),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,12 +272,12 @@ class _Note extends StatelessWidget {
                 Text(
                   title,
                   style: context
-                      .style(AisMobileType.label, tone.ink(t))
-                      .copyWith(fontWeight: AisWeight.bold),
+                      .style(CosMobileType.label, tone.ink(t))
+                      .copyWith(fontWeight: CosWeight.bold),
                 ),
                 if (body != null && body!.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(body!, style: context.style(AisMobileType.body)),
+                  Text(body!, style: context.style(CosMobileType.body)),
                 ],
               ],
             ),
@@ -359,16 +359,16 @@ class _TextLessonViewState extends ConsumerState<TextLessonView> {
                       (text.wordCount / 200).round().clamp(1, 999),
                     ),
                     style: context.style(
-                      AisMobileType.caption,
+                      CosMobileType.caption,
                       t.colorTextMuted,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: AisSpace.base),
+              const SizedBox(height: CosSpace.base),
               LessonMarkdown(body: text.body, images: text.images),
-              const SizedBox(height: AisSpace.loose),
-              AisButton(
+              const SizedBox(height: CosSpace.loose),
+              CosButton(
                 key: const Key('text-read'),
                 label: l.lessonMarkRead,
                 icon: Icons.check_rounded,
@@ -423,22 +423,22 @@ class FileLessonCard extends ConsumerWidget {
             children: [
               ModuleMark(
                 icon: Icons.picture_as_pdf_rounded,
-                hue: AisHue.operations,
+                hue: CosHue.operations,
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       l.lessonFileTitle,
-                      style: context.style(AisMobileType.subtitle),
+                      style: context.style(CosMobileType.subtitle),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _label(contentType),
                       style: context.style(
-                        AisMobileType.caption,
+                        CosMobileType.caption,
                         t.colorTextMuted,
                       ),
                     ),
@@ -447,10 +447,10 @@ class FileLessonCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
-          Text(l.lessonFileBody, style: context.style(AisMobileType.body)),
-          const SizedBox(height: AisSpace.loose),
-          AisButton(
+          const SizedBox(height: CosSpace.base),
+          Text(l.lessonFileBody, style: context.style(CosMobileType.body)),
+          const SizedBox(height: CosSpace.loose),
+          CosButton(
             key: const Key('file-open'),
             label: l.lessonFileOpen,
             icon: Icons.open_in_new_rounded,
@@ -621,27 +621,27 @@ class _QuizLessonViewState extends ConsumerState<QuizLessonView> {
           children: [
             StatusPill(
               label: l.quizPassMark(quiz.passMarkPct),
-              tone: AisTone.info,
+              tone: CosTone.info,
             ),
             if (quiz.attemptsLeft != null)
               StatusPill(
                 label: l.quizAttemptsLeft(
                   result?.attemptsLeft ?? quiz.attemptsLeft!,
                 ),
-                tone: AisTone.neutral,
+                tone: CosTone.neutral,
               ),
             if (quiz.bestPct != null)
               StatusPill(
                 label: l.quizBest(quiz.bestPct!),
-                tone: quiz.bestPassed ? AisTone.positive : AisTone.neutral,
+                tone: quiz.bestPassed ? CosTone.positive : CosTone.neutral,
               ),
           ],
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         if (result != null) ...[
           _Note(
             key: const Key('quiz-result'),
-            tone: result.passed ? AisTone.positive : AisTone.attention,
+            tone: result.passed ? CosTone.positive : CosTone.attention,
             icon: result.passed
                 ? Icons.emoji_events_rounded
                 : Icons.replay_rounded,
@@ -650,15 +650,15 @@ class _QuizLessonViewState extends ConsumerState<QuizLessonView> {
                 ? l.quizPassed
                 : l.quizNotPassed(quiz.passMarkPct),
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
         ],
         if (outOfAttempts) ...[
           _Note(
-            tone: AisTone.attention,
+            tone: CosTone.attention,
             icon: Icons.block_rounded,
             title: l.quizNoAttempts,
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
         ],
         for (final (i, q) in quiz.questions.indexed) ...[
           _QuestionCard(
@@ -679,7 +679,7 @@ class _QuizLessonViewState extends ConsumerState<QuizLessonView> {
               }
             }),
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
         ],
         if (_sendError != null) ...[
           LearnFailurePanel(
@@ -688,17 +688,17 @@ class _QuizLessonViewState extends ConsumerState<QuizLessonView> {
             offlineBody: l.quizOfflineBody,
             compact: true,
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
         ],
         if (_tried && result == null && !quiz.questions.every(_answered)) ...[
           Text(
             l.quizAnswerAll,
-            style: context.style(AisMobileType.label, AisTone.alert.ink(t)),
+            style: context.style(CosMobileType.label, CosTone.alert.ink(t)),
           ),
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
         ],
         if (result == null && !outOfAttempts)
-          AisButton(
+          CosButton(
             key: const Key('quiz-submit'),
             label: l.quizSubmit,
             icon: Icons.fact_check_rounded,
@@ -707,11 +707,11 @@ class _QuizLessonViewState extends ConsumerState<QuizLessonView> {
             onPressed: _sending ? null : () => _submit(quiz),
           )
         else if (result != null && !result.passed && result.attemptsLeft != 0)
-          AisButton(
+          CosButton(
             key: const Key('quiz-again'),
             label: l.quizTryAgain,
             icon: Icons.replay_rounded,
-            variant: AisButtonVariant.secondary,
+            variant: CosButtonVariant.secondary,
             expand: true,
             onPressed: _again,
           ),
@@ -765,13 +765,13 @@ class _QuestionCard extends StatelessWidget {
       required bool box,
     }) {
       final tone = right == true
-          ? AisTone.positive
-          : (right == false && chosen ? AisTone.alert : null);
+          ? CosTone.positive
+          : (right == false && chosen ? CosTone.alert : null);
       final edge =
           tone?.ink(t) ??
           (chosen ? t.colorAccentIndigo : t.colorBorderHairline);
       return Padding(
-        padding: const EdgeInsets.only(top: AisSpace.tight),
+        padding: const EdgeInsets.only(top: CosSpace.tight),
         child: Material(
           color:
               tone?.bg(t) ??
@@ -779,7 +779,7 @@ class _QuestionCard extends StatelessWidget {
                   ? t.colorAccentIndigo.withValues(alpha: .06)
                   : t.colorSurfaceCard),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AisMobileRadius.control),
+            borderRadius: BorderRadius.circular(CosMobileRadius.control),
             side: BorderSide(
               color: edge,
               width: chosen || tone != null ? 1.6 : 1,
@@ -787,11 +787,11 @@ class _QuestionCard extends StatelessWidget {
           ),
           child: InkWell(
             key: Key(key),
-            borderRadius: BorderRadius.circular(AisMobileRadius.control),
+            borderRadius: BorderRadius.circular(CosMobileRadius.control),
             onTap: locked ? null : onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AisSpace.base,
+                horizontal: CosSpace.base,
                 vertical: 12,
               ),
               child: Row(
@@ -807,19 +807,19 @@ class _QuestionCard extends StatelessWidget {
                     size: 22,
                     color: chosen ? edge : t.colorTextMuted,
                   ),
-                  const SizedBox(width: AisSpace.tight),
+                  const SizedBox(width: CosSpace.tight),
                   Expanded(child: label),
                   if (right == true)
                     Icon(
                       Icons.check_circle_rounded,
                       size: 20,
-                      color: AisTone.positive.ink(t),
+                      color: CosTone.positive.ink(t),
                     )
                   else if (right == false && chosen)
                     Icon(
                       Icons.cancel_rounded,
                       size: 20,
-                      color: AisTone.alert.ink(t),
+                      color: CosTone.alert.ink(t),
                     ),
                 ],
               ),
@@ -829,7 +829,7 @@ class _QuestionCard extends StatelessWidget {
       );
     }
 
-    final body = context.style(AisMobileType.body);
+    final body = context.style(CosMobileType.body);
     final options = switch (q.kind) {
       QuizQuestionKind.single || QuizQuestionKind.multiple => [
         for (final o in q.options)
@@ -859,7 +859,7 @@ class _QuestionCard extends StatelessWidget {
           ),
       ],
       QuizQuestionKind.short => [
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         TextField(
           key: const Key('short-answer'),
           controller: typed,
@@ -873,8 +873,8 @@ class _QuestionCard extends StatelessWidget {
           Text(
             l.quizAccepted(r.acceptedAnswers.join(' · ')),
             style: context.style(
-              AisMobileType.label,
-              (r.right ? AisTone.positive : AisTone.alert).ink(t),
+              CosMobileType.label,
+              (r.right ? CosTone.positive : CosTone.alert).ink(t),
             ),
           ),
         ],
@@ -891,45 +891,45 @@ class _QuestionCard extends StatelessWidget {
                 child: Text(
                   l.quizQuestionOf(index + 1, count),
                   style: context
-                      .style(AisMobileType.caption, t.colorAccentIndigo)
-                      .copyWith(fontWeight: AisWeight.bold),
+                      .style(CosMobileType.caption, t.colorAccentIndigo)
+                      .copyWith(fontWeight: CosWeight.bold),
                 ),
               ),
               if (r != null)
                 StatusPill(
                   label: r.right ? l.quizRight : l.quizWrong,
-                  tone: r.right ? AisTone.positive : AisTone.alert,
+                  tone: r.right ? CosTone.positive : CosTone.alert,
                   icon: r.right ? Icons.check_rounded : Icons.close_rounded,
                 )
               else
                 Text(
                   l.quizPoints(q.points),
-                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                  style: context.style(CosMobileType.caption, t.colorTextMuted),
                 ),
             ],
           ),
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           LessonMarkdown(body: q.prompt),
           if (q.kind == QuizQuestionKind.multiple)
             Text(
               l.quizPickAll,
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(CosMobileType.caption, t.colorTextMuted),
             ),
           ...options,
           if (missing) ...[
             const SizedBox(height: 6),
             Text(
               l.quizNeedsAnswer,
-              style: context.style(AisMobileType.label, AisTone.alert.ink(t)),
+              style: context.style(CosMobileType.label, CosTone.alert.ink(t)),
             ),
           ],
           if (r?.explanation case final why? when why.trim().isNotEmpty) ...[
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             Container(
-              padding: const EdgeInsets.all(AisSpace.base),
+              padding: const EdgeInsets.all(CosSpace.base),
               decoration: BoxDecoration(
                 color: t.colorSurfacePaper,
-                borderRadius: BorderRadius.circular(AisMobileRadius.control),
+                borderRadius: BorderRadius.circular(CosMobileRadius.control),
               ),
               child: LessonMarkdown(body: why),
             ),
@@ -1097,31 +1097,31 @@ class _AssignmentLessonViewState extends ConsumerState<AssignmentLessonView> {
                     child: Text(
                       l.assignmentBrief,
                       style: context
-                          .style(AisMobileType.caption, t.colorAccentIndigo)
-                          .copyWith(fontWeight: AisWeight.bold),
+                          .style(CosMobileType.caption, t.colorAccentIndigo)
+                          .copyWith(fontWeight: CosWeight.bold),
                     ),
                   ),
                   if (a.suggestedDays != null)
                     StatusPill(
                       label: l.assignmentSuggestedDays(a.suggestedDays!),
-                      tone: AisTone.neutral,
+                      tone: CosTone.neutral,
                       icon: Icons.schedule_rounded,
                     ),
                 ],
               ),
-              const SizedBox(height: AisSpace.tight),
+              const SizedBox(height: CosSpace.tight),
               LessonMarkdown(body: a.brief, images: a.images),
             ],
           ),
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         if (latest != null) ...[
           _Note(
             key: const Key('assignment-state'),
             tone: switch (latest.state) {
-              SubmissionState.passed => AisTone.positive,
-              SubmissionState.needsWork => AisTone.attention,
-              _ => AisTone.info,
+              SubmissionState.passed => CosTone.positive,
+              SubmissionState.needsWork => CosTone.attention,
+              _ => CosTone.info,
             },
             icon: switch (latest.state) {
               SubmissionState.passed => Icons.emoji_events_rounded,
@@ -1138,12 +1138,12 @@ class _AssignmentLessonViewState extends ConsumerState<AssignmentLessonView> {
             },
             body: latest.feedback,
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           for (final r in a.rounds) ...[
             _RoundCard(round: r),
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
           ],
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
         ],
         if (open)
           _Sheet(
@@ -1155,19 +1155,19 @@ class _AssignmentLessonViewState extends ConsumerState<AssignmentLessonView> {
                   latest == null
                       ? l.assignmentYourWork
                       : l.assignmentHandInAgainTitle,
-                  style: context.style(AisMobileType.subtitle),
+                  style: context.style(CosMobileType.subtitle),
                 ),
                 if (latest?.state == SubmissionState.submitted) ...[
                   const SizedBox(height: 4),
                   Text(
                     l.assignmentReplaces,
                     style: context.style(
-                      AisMobileType.caption,
+                      CosMobileType.caption,
                       t.colorTextMuted,
                     ),
                   ),
                 ],
-                const SizedBox(height: AisSpace.base),
+                const SizedBox(height: CosSpace.base),
                 if (a.acceptsText)
                   TextField(
                     key: const Key('assignment-words'),
@@ -1180,7 +1180,7 @@ class _AssignmentLessonViewState extends ConsumerState<AssignmentLessonView> {
                     decoration: lessonField(context, l.assignmentWordsHint),
                   ),
                 if (a.acceptsFiles) ...[
-                  const SizedBox(height: AisSpace.tight),
+                  const SizedBox(height: CosSpace.tight),
                   for (final (i, f) in _files.indexed)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
@@ -1193,13 +1193,13 @@ class _AssignmentLessonViewState extends ConsumerState<AssignmentLessonView> {
                             size: 20,
                             color: t.colorTextMuted,
                           ),
-                          const SizedBox(width: AisSpace.tight),
+                          const SizedBox(width: CosSpace.tight),
                           Expanded(
                             child: Text(
                               f.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: context.style(AisMobileType.body),
+                              style: context.style(CosMobileType.body),
                             ),
                           ),
                           IconButton(
@@ -1213,40 +1213,40 @@ class _AssignmentLessonViewState extends ConsumerState<AssignmentLessonView> {
                       ),
                     ),
                   Wrap(
-                    spacing: AisSpace.tight,
-                    runSpacing: AisSpace.tight,
+                    spacing: CosSpace.tight,
+                    runSpacing: CosSpace.tight,
                     children: [
-                      AisButton(
+                      CosButton(
                         key: const Key('assignment-photo'),
                         label: l.assignmentAddPhoto,
                         icon: Icons.add_photo_alternate_rounded,
-                        variant: AisButtonVariant.tonal,
-                        size: AisButtonSize.small,
+                        variant: CosButtonVariant.tonal,
+                        size: CosButtonSize.small,
                         onPressed: _sending ? null : () => _pick(photo: true),
                       ),
-                      AisButton(
+                      CosButton(
                         key: const Key('assignment-file'),
                         label: l.assignmentAddFile,
                         icon: Icons.attach_file_rounded,
-                        variant: AisButtonVariant.tonal,
-                        size: AisButtonSize.small,
+                        variant: CosButtonVariant.tonal,
+                        size: CosButtonSize.small,
                         onPressed: _sending ? null : () => _pick(photo: false),
                       ),
                     ],
                   ),
                 ],
                 if (_problem != null || nothing) ...[
-                  const SizedBox(height: AisSpace.tight),
+                  const SizedBox(height: CosSpace.tight),
                   Text(
                     _problem ?? l.assignmentNothing,
                     style: context.style(
-                      AisMobileType.label,
-                      AisTone.alert.ink(t),
+                      CosMobileType.label,
+                      CosTone.alert.ink(t),
                     ),
                   ),
                 ],
                 if (_sendError != null) ...[
-                  const SizedBox(height: AisSpace.base),
+                  const SizedBox(height: CosSpace.base),
                   LearnFailurePanel(
                     error: _sendError!,
                     errorTitle: l.assignmentSendFailed,
@@ -1254,8 +1254,8 @@ class _AssignmentLessonViewState extends ConsumerState<AssignmentLessonView> {
                     compact: true,
                   ),
                 ],
-                const SizedBox(height: AisSpace.base),
-                AisButton(
+                const SizedBox(height: CosSpace.base),
+                CosButton(
                   key: const Key('assignment-hand-in'),
                   label: l.assignmentHandIn,
                   icon: Icons.send_rounded,
@@ -1280,20 +1280,20 @@ class _RoundCard extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
     final base = Uri.parse(ref.watch(apiBaseUrlProvider));
-    return AisCard(
-      kind: AisCardKind.outline,
+    return CosCard(
+      kind: CosCardKind.outline,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             l.assignmentRound(round.round),
             style: context
-                .style(AisMobileType.caption, t.colorTextMuted)
-                .copyWith(fontWeight: AisWeight.bold),
+                .style(CosMobileType.caption, t.colorTextMuted)
+                .copyWith(fontWeight: CosWeight.bold),
           ),
           if (round.body case final words? when words.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(words, style: context.style(AisMobileType.body)),
+            Text(words, style: context.style(CosMobileType.body)),
           ],
           for (final f in round.files)
             TextButton.icon(

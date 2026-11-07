@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/locale.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 
 /// The languages the learning app speaks, each in its own script. Native
@@ -34,7 +34,7 @@ class LanguageMenu extends ConsumerWidget {
   /// to decide whether it still fits beside it (S4-MOB-01).
   static double width(BuildContext context) {
     final painter = TextPainter(
-      text: TextSpan(text: _name(context), style: AisMobileType.label),
+      text: TextSpan(text: _name(context), style: CosMobileType.label),
       textDirection: TextDirection.ltr,
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
@@ -66,7 +66,7 @@ class LanguageMenu extends ConsumerWidget {
       ],
       child: ConstrainedBox(
         constraints: const BoxConstraints(
-          minHeight: AisMobileLayout.touchTarget,
+          minHeight: CosMobileLayout.touchTarget,
         ),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -81,7 +81,7 @@ class LanguageMenu extends ConsumerWidget {
             children: [
               Icon(Icons.translate_rounded, size: 18, color: colour),
               const SizedBox(width: 6),
-              Text(name, style: AisMobileType.label.copyWith(color: colour)),
+              Text(name, style: CosMobileType.label.copyWith(color: colour)),
               Icon(Icons.arrow_drop_down_rounded, color: colour),
             ],
           ),

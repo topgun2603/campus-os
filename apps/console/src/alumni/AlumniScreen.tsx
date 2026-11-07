@@ -186,7 +186,7 @@ function useSection<T>(load: () => Promise<T>) {
 }
 
 const select = 'h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground';
-const panel = 'flex flex-col gap-3 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] p-3';
+const panel = 'flex flex-col gap-3 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] p-3';
 
 export function AlumniScreen({ source }: { source: AlumniSource }) {
   const t = useStrings();
@@ -202,7 +202,7 @@ export function AlumniScreen({ source }: { source: AlumniSource }) {
   const shown: Tab = tabs.includes(tab) ? tab : (tabs[0] ?? 'giving');
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="alumni">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-screen="alumni">
       <header className="min-w-0">
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.alumni.title}</h1>
         <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.alumni.lead}</p>
@@ -274,10 +274,10 @@ function TabFrame({
   const t = useStrings();
   return (
     <Screen status={status} {...(offline && hasData && loadedAt ? { offline: { since: loadedAt } } : {})} skeleton={skeleton}>
-      <div className="flex flex-col gap-[var(--ais-space-base)]">
+      <div className="flex flex-col gap-[var(--cos-space-base)]">
         {!write ? (
           <p
-            className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+            className="m-0 rounded-inner border border-border bg-[var(--cos-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
             data-part="read-only"
           >
             {t.alumni.readOnly}
@@ -313,7 +313,7 @@ function StatCards({ cells }: { cells: { key: string; label: string; value: stri
 
 function TabSkeleton() {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+    <div className="flex flex-col gap-[var(--cos-space-base)]" data-part="skeleton">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <Card key={i} pad="default" className="flex flex-col gap-2">
@@ -322,7 +322,7 @@ function TabSkeleton() {
           </Card>
         ))}
       </div>
-      <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,340px)]">
+      <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,340px)]">
         <Card pad="default" className="flex flex-col gap-3">
           <Skeleton width="30%" height={18} />
           {[0, 1, 2, 3].map((i) => (
@@ -449,7 +449,7 @@ function GivingTab({ source, write, admin }: { source: AlumniSource; write: bool
           <Reveal show={can && form === 'campaign'} id="campaign">
             <CampaignForm source={source} onDone={changed} onCancel={() => setForm('none')} />
           </Reveal>
-          <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,340px)]">
+          <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,340px)]">
             <Card pad="default" className="flex min-w-0 flex-col gap-4" data-panel="campaigns">
               <CardTitle>{t.alumni.giving.campaigns}</CardTitle>
               {snapshot.campaigns.length === 0 ? (
@@ -493,7 +493,7 @@ function GivingTab({ source, write, admin }: { source: AlumniSource; write: bool
                 </ul>
               )}
             </Card>
-            <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
+            <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]">
               <RegistrationCard
                 registration={snapshot.registration}
                 admin={admin && !offline}
@@ -555,7 +555,7 @@ function CampaignRow({
         ) : null}
       </div>
       {pct !== null ? (
-        <div className="h-2 overflow-hidden rounded-pill bg-[var(--ais-state-loading-bg)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-2 overflow-hidden rounded-pill bg-[var(--cos-state-loading-bg)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           <motion.div
             className="h-full rounded-pill bg-primary"
             initial={{ width: 0 }}
@@ -629,7 +629,7 @@ function DonationRow({
     <div className="flex flex-col gap-2 rounded-inner border border-border px-3 py-2">
       <div className="flex items-center gap-3">
         <span
-          className="flex h-8 w-8 flex-none items-center justify-center rounded-inner bg-[var(--ais-state-loading-bg)] text-meta font-bold"
+          className="flex h-8 w-8 flex-none items-center justify-center rounded-inner bg-[var(--cos-state-loading-bg)] text-meta font-bold"
           aria-hidden="true"
         >
           {initials(donation.donorName)}
@@ -1269,7 +1269,7 @@ function RegisterTab({ source, write }: { source: AlumniSource; write: boolean }
           <p className="m-0 text-meta text-muted-foreground" data-part="opt-in-only">
             {reg.optInOnly}
           </p>
-          <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,340px)]">
+          <div className="grid gap-[var(--cos-space-base)] lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,340px)]">
             <Card pad="default" className="flex min-w-0 flex-col gap-3" data-panel="register">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <CardTitle>{reg.heading}</CardTitle>
@@ -1372,7 +1372,7 @@ function AlumnusRow({
   return (
     <div className="flex flex-col gap-2 rounded-inner border border-border px-3 py-2">
       <div className="flex items-center gap-3">
-        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-inner bg-[var(--ais-state-loading-bg)] text-meta font-bold" aria-hidden="true">
+        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-inner bg-[var(--cos-state-loading-bg)] text-meta font-bold" aria-hidden="true">
           {initials(alumnus.fullName)}
         </span>
         <div className="min-w-0 flex-1">

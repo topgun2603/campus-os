@@ -43,12 +43,12 @@ import type { StudentSource, StudentSummary } from '../students/students.source.
 
 /** The three panels share one frame: form, document and register. */
 const PANEL =
-  'flex min-w-0 flex-col gap-[var(--ais-space-tight)] rounded-card border border-border ' +
-  'bg-card p-[var(--ais-space-loose)] shadow-card';
+  'flex min-w-0 flex-col gap-[var(--cos-space-tight)] rounded-card border border-border ' +
+  'bg-card p-[var(--cos-space-loose)] shadow-card';
 
 /** `type.sectionLabel` on an h2, because each panel title is a heading. */
 const PANEL_TITLE =
-  'm-0 text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]';
+  'm-0 text-label font-bold uppercase tracking-label text-[var(--cos-color-text-faint)]';
 
 /*
  * An admission number is a code, and the design system reserves mono for
@@ -122,7 +122,7 @@ export function CertificatesScreen({ source, students }: CertificatesScreenProps
   }, [source]);
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-section)]">
+    <div className="flex flex-col gap-[var(--cos-space-section)]">
       <header>
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">
           {t.certificates.title}
@@ -133,7 +133,7 @@ export function CertificatesScreen({ source, students }: CertificatesScreenProps
       </header>
 
       {/* One column below 900px: side by side, the form would be a sliver. */}
-      <div className="grid grid-cols-1 items-start gap-[var(--ais-space-base)] min-[901px]:grid-cols-[minmax(300px,2fr)_minmax(280px,3fr)]">
+      <div className="grid grid-cols-1 items-start gap-[var(--cos-space-base)] min-[901px]:grid-cols-[minmax(300px,2fr)_minmax(280px,3fr)]">
         <IssueForm
           types={types}
           students={students}
@@ -158,7 +158,7 @@ export function CertificatesScreen({ source, students }: CertificatesScreenProps
           skeleton={
             <ul className={LIST}>
               {Array.from({ length: 3 }, (_, i) => (
-                <li key={i} className={cn(ITEM, 'flex flex-col gap-2 py-[var(--ais-space-base)]')}>
+                <li key={i} className={cn(ITEM, 'flex flex-col gap-2 py-[var(--cos-space-base)]')}>
                   <Skeleton width="48%" height={12} />
                   <Skeleton width="28%" height={12} />
                 </li>
@@ -333,7 +333,7 @@ export function IssueForm({
                 variant="ghost"
                 className={cn(
                   'h-auto w-full items-baseline justify-between rounded-chip border border-transparent',
-                  'px-[var(--ais-space-tight)] py-1.5 text-left font-normal',
+                  'px-[var(--cos-space-tight)] py-1.5 text-left font-normal',
                   studentId === student.id && 'border-primary bg-muted',
                 )}
                 aria-pressed={studentId === student.id}
@@ -343,7 +343,7 @@ export function IssueForm({
                 }}
               >
                 <span className="min-w-0 truncate text-body">{student.fullName}</span>
-                <span className="font-mono text-meta text-[var(--ais-color-text-faint)]">
+                <span className="font-mono text-meta text-[var(--cos-color-text-faint)]">
                   {student.admissionNo}
                 </span>
               </Button>
@@ -511,7 +511,7 @@ export function Document({
 
   return (
     <aside className={PANEL} aria-label={t.certificates.documentLabel}>
-      <header className="flex items-center justify-between gap-[var(--ais-space-tight)]">
+      <header className="flex items-center justify-between gap-[var(--cos-space-tight)]">
         <span className={cn(NUMBER, 'min-w-0 break-all')}>{certificate.number}</span>
         {certificate.cancelled ? <Badge tone="highRisk">{t.certificates.cancelled}</Badge> : null}
       </header>
@@ -551,7 +551,7 @@ export function Document({
 export function Paper({ html, title }: { html: string; title: string }) {
   return (
     <iframe
-      className="block min-h-[420px] w-full rounded-inner border border-border-strong bg-[var(--ais-color-text-on-ink)]"
+      className="block min-h-[420px] w-full rounded-inner border border-border-strong bg-[var(--cos-color-text-on-ink)]"
       title={title}
       sandbox=""
       srcDoc={html}
@@ -580,7 +580,7 @@ function RegisterRow({
 
   return (
     <article
-      className="grid grid-cols-1 items-start gap-[var(--ais-space-base)] py-[var(--ais-space-base)] min-[901px]:grid-cols-[minmax(0,1fr)_auto]"
+      className="grid grid-cols-1 items-start gap-[var(--cos-space-base)] py-[var(--cos-space-base)] min-[901px]:grid-cols-[minmax(0,1fr)_auto]"
       data-cancelled={certificate.cancelled ? 'true' : undefined}
     >
       {/* Greyed, not hidden. A cancelled certificate keeps its number and
@@ -588,7 +588,7 @@ function RegisterRow({
           matches a row. */}
       <div className={cn('flex min-w-0 flex-col gap-0.5', certificate.cancelled && 'opacity-[0.66]')}>
         <span className={cn(NUMBER, 'break-all')}>{certificate.number}</span>
-        <span className="text-meta text-[var(--ais-color-text-faint)]">
+        <span className="text-meta text-[var(--cos-color-text-faint)]">
           {certificate.typeName} · {certificate.studentName} · {certificate.issuedOn}
         </span>
         {/* A cancelled one keeps its number and its reason. Never deleted:
@@ -603,7 +603,7 @@ function RegisterRow({
       <div className="flex justify-start min-[901px]:justify-end">
         {asking ? (
           <form
-            className="flex min-w-[260px] flex-col gap-[var(--ais-space-tight)]"
+            className="flex min-w-[260px] flex-col gap-[var(--cos-space-tight)]"
             onSubmit={(e) => {
               e.preventDefault();
               if (!reason.trim()) return;
@@ -654,7 +654,7 @@ function RegisterRow({
   );
 }
 
-const BUTTONS = 'flex flex-wrap justify-start gap-[var(--ais-space-tight)] min-[901px]:justify-end';
+const BUTTONS = 'flex flex-wrap justify-start gap-[var(--cos-space-tight)] min-[901px]:justify-end';
 
 // ------------------------------------------------------------- the states
 

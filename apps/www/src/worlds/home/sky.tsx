@@ -138,7 +138,7 @@ function Sky({ t, reduce }: { t: MotionValue<number>; reduce: boolean }) {
         <svg viewBox="0 0 1440 260" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-[34%] w-full">
           <path
             d="M0 0h1440v150c-60 34-132 38-190 10-46 40-138 46-196 8-58 44-158 42-214 2-54 40-150 40-204 0-62 42-150 38-208-4-60 36-138 40-214 8-70 34-152 30-214-4Z"
-            fill="color-mix(in oklab, var(--ais-color-text-primary) 62%, var(--ais-color-surface-ink))"
+            fill="color-mix(in oklab, var(--cos-color-text-primary) 62%, var(--cos-color-surface-ink))"
             opacity=".82"
           />
         </svg>

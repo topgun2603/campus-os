@@ -1,5 +1,5 @@
 import 'package:campus_os_mobile_core/flavor.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,7 +24,7 @@ class AppIdentity {
   final String title;
 
   /// The look every screen wears.
-  final AisBrand brand;
+  final CosBrand brand;
 
   /// The brand's proven domain (S4-MOB-18): sent with every catalogue read,
   /// so the API lists this customer's courses alone (S4-API-40). Null for the
@@ -48,14 +48,14 @@ class AppIdentity {
 
   /// This build's identity, from its compile-time defines.
   static final AppIdentity current = fromDefines(const {
-    'AIS_APP_NAME': String.fromEnvironment('AIS_APP_NAME'),
-    'AIS_BRAND_PRIMARY': String.fromEnvironment('AIS_BRAND_PRIMARY'),
-    'AIS_BRAND_DEEP': String.fromEnvironment('AIS_BRAND_DEEP'),
-    'AIS_BRAND_CTA': String.fromEnvironment('AIS_BRAND_CTA'),
-    'AIS_BRAND_INK': String.fromEnvironment('AIS_BRAND_INK'),
-    'AIS_BRAND_HOST': String.fromEnvironment('AIS_BRAND_HOST'),
-    'AIS_BRAND_SHOWS_MARKETPLACE': String.fromEnvironment(
-      'AIS_BRAND_SHOWS_MARKETPLACE',
+    'COS_APP_NAME': String.fromEnvironment('COS_APP_NAME'),
+    'COS_BRAND_PRIMARY': String.fromEnvironment('COS_BRAND_PRIMARY'),
+    'COS_BRAND_DEEP': String.fromEnvironment('COS_BRAND_DEEP'),
+    'COS_BRAND_CTA': String.fromEnvironment('COS_BRAND_CTA'),
+    'COS_BRAND_INK': String.fromEnvironment('COS_BRAND_INK'),
+    'COS_BRAND_HOST': String.fromEnvironment('COS_BRAND_HOST'),
+    'COS_BRAND_SHOWS_MARKETPLACE': String.fromEnvironment(
+      'COS_BRAND_SHOWS_MARKETPLACE',
     ),
   });
 
@@ -63,31 +63,31 @@ class AppIdentity {
   /// none. A white-label build names all five; one with a colour missing or
   /// malformed is refused rather than shipped half in another's colours.
   static AppIdentity fromDefines(Map<String, String> defines) {
-    final name = (defines['AIS_APP_NAME'] ?? '').trim();
+    final name = (defines['COS_APP_NAME'] ?? '').trim();
     final keys = [
-      'AIS_BRAND_PRIMARY',
-      'AIS_BRAND_DEEP',
-      'AIS_BRAND_CTA',
-      'AIS_BRAND_INK',
+      'COS_BRAND_PRIMARY',
+      'COS_BRAND_DEEP',
+      'COS_BRAND_CTA',
+      'COS_BRAND_INK',
     ];
     final given = keys.where((k) => (defines[k] ?? '').isNotEmpty).toList();
     if (name.isEmpty && given.isEmpty) return learn;
     if (name.isEmpty || given.length != keys.length) {
       throw StateError(
-        'A white-label build needs AIS_APP_NAME and all four AIS_BRAND_* colours; '
+        'A white-label build needs COS_APP_NAME and all four COS_BRAND_* colours; '
         'build it with scripts/white-label-app.mjs.',
       );
     }
     final c = [for (final k in keys) _hex(k, defines[k]!)];
-    final host = (defines['AIS_BRAND_HOST'] ?? '').trim().toLowerCase();
+    final host = (defines['COS_BRAND_HOST'] ?? '').trim().toLowerCase();
     if (host.isNotEmpty && !_host.hasMatch(host)) {
-      throw StateError('AIS_BRAND_HOST is not a host name: "$host".');
+      throw StateError('COS_BRAND_HOST is not a host name: "$host".');
     }
     return AppIdentity(
       title: name,
       brandHost: host.isEmpty ? null : host,
       // A brand lists its own courses unless its record says otherwise.
-      showsMarketplace: defines['AIS_BRAND_SHOWS_MARKETPLACE'] == 'true',
+      showsMarketplace: defines['COS_BRAND_SHOWS_MARKETPLACE'] == 'true',
       brand: brandFrom(
         name: name,
         primary: c[0],
@@ -102,17 +102,17 @@ class AppIdentity {
 /// The Learn brand in a customer's four colours: every shade the Learn brand
 /// names is mixed from them, as the LMS site does (apps/learn/src/brand.ts),
 /// so the two look like one product.
-AisBrand brandFrom({
+CosBrand brandFrom({
   required String name,
   required Color primary,
   required Color deep,
   required Color cta,
   required Color ink,
 }) {
-  final learn = AisBrands.learn.light;
+  final learn = CosBrands.learn.light;
   const white = Color(0xFFFFFFFF);
-  final light = AisBrandShades(
-    accent: AisAccentShades(
+  final light = CosBrandShades(
+    accent: CosAccentShades(
       base: primary,
       deep: deep,
       selectedBg: _mix(primary, white, 0.14),
@@ -122,7 +122,7 @@ AisBrand brandFrom({
     ),
     paper: _mix(primary, white, 0.05),
     card: white,
-    look: AisBrandLook(
+    look: CosBrandLook(
       heroFrom: deep,
       heroTo: primary,
       onHero: inkOn(primary),
@@ -148,14 +148,14 @@ AisBrand brandFrom({
       cover5To: learn.look!.cover5To,
     ),
   );
-  return AisBrand(
+  return CosBrand(
     key: 'white-label',
     name: name,
     light: light,
     // The Learn app is always light (owner, 2026-10-28); the dark shades are
     // kept for when that changes, and are the Learn brand's until then.
-    dark: AisBrands.learn.dark,
-    shape: AisBrands.learn.shape,
+    dark: CosBrands.learn.dark,
+    shape: CosBrands.learn.shape,
   );
 }
 

@@ -8,11 +8,11 @@ import 'package:flutter/material.dart';
 
 /// The design tokens that change with the theme.
 ///
-/// Read it with `AisTokens.of(context)`. A colour written into a widget
+/// Read it with `CosTokens.of(context)`. A colour written into a widget
 /// instead is a bug: the console would never see it.
 @immutable
-class AisTokens extends ThemeExtension<AisTokens> {
-  const AisTokens({
+class CosTokens extends ThemeExtension<CosTokens> {
+  const CosTokens({
     required this.colorSurfaceInk,
     required this.colorSurfacePaper,
     required this.colorSurfaceCard,
@@ -175,11 +175,11 @@ class AisTokens extends ThemeExtension<AisTokens> {
   final List<BoxShadow> shadowModal;
 
   /// The tokens in force for [context]. Throws if the theme was not built by
-  /// `aisTheme`, which is the point - a screen outside the design system
+  /// `cosTheme`, which is the point - a screen outside the design system
   /// should fail in a test, not render in default Material blue.
-  static AisTokens of(BuildContext context) => Theme.of(context).extension<AisTokens>()!;
+  static CosTokens of(BuildContext context) => Theme.of(context).extension<CosTokens>()!;
 
-  static const AisTokens light = AisTokens(
+  static const CosTokens light = CosTokens(
     colorSurfaceInk: Color(0xFF2E3A69),
     colorSurfacePaper: Color(0xFFF2F4F8),
     colorSurfaceCard: Color(0xFFFFFFFF),
@@ -261,7 +261,7 @@ class AisTokens extends ThemeExtension<AisTokens> {
     shadowModal: [BoxShadow(offset: Offset(0.0, 8.0), blurRadius: 16.0, spreadRadius: -8.0, color: Color(0x330F1218)), BoxShadow(offset: Offset(0.0, 32.0), blurRadius: 72.0, spreadRadius: -16.0, color: Color(0x660F1218))],
   );
 
-  static const AisTokens dark = AisTokens(
+  static const CosTokens dark = CosTokens(
     colorSurfaceInk: Color(0xFF2A3356),
     colorSurfacePaper: Color(0xFF0B0E1C),
     colorSurfaceCard: Color(0xFF1A2039),
@@ -344,7 +344,7 @@ class AisTokens extends ThemeExtension<AisTokens> {
   );
 
   @override
-  AisTokens copyWith({
+  CosTokens copyWith({
     Color? colorSurfaceInk,
     Color? colorSurfacePaper,
     Color? colorSurfaceCard,
@@ -425,7 +425,7 @@ class AisTokens extends ThemeExtension<AisTokens> {
     List<BoxShadow>? shadowRaised,
     List<BoxShadow>? shadowModal,
   }) {
-    return AisTokens(
+    return CosTokens(
       colorSurfaceInk: colorSurfaceInk ?? this.colorSurfaceInk,
       colorSurfacePaper: colorSurfacePaper ?? this.colorSurfacePaper,
       colorSurfaceCard: colorSurfaceCard ?? this.colorSurfaceCard,
@@ -509,9 +509,9 @@ class AisTokens extends ThemeExtension<AisTokens> {
   }
 
   @override
-  AisTokens lerp(covariant ThemeExtension<AisTokens>? other, double t) {
-    if (other is! AisTokens) return this;
-    return AisTokens(
+  CosTokens lerp(covariant ThemeExtension<CosTokens>? other, double t) {
+    if (other is! CosTokens) return this;
+    return CosTokens(
       colorSurfaceInk: Color.lerp(colorSurfaceInk, other.colorSurfaceInk, t)!,
       colorSurfacePaper: Color.lerp(colorSurfacePaper, other.colorSurfacePaper, t)!,
       colorSurfaceCard: Color.lerp(colorSurfaceCard, other.colorSurfaceCard, t)!,
@@ -597,7 +597,7 @@ class AisTokens extends ThemeExtension<AisTokens> {
   /// These tokens with [accent] laid over them: the action colour, its
   /// hover, the selected tint and the ink surface - what [data-accent] does
   /// in the console, from the same table (scripts/accent-fields.mjs).
-  AisTokens withAccent(AisAccentShades accent) => copyWith(
+  CosTokens withAccent(CosAccentShades accent) => copyWith(
     colorAccentIndigo: accent.base,
     colorAccentIndigoDeep: accent.deep,
     pillSelectedBg: accent.selectedBg,
@@ -606,7 +606,7 @@ class AisTokens extends ThemeExtension<AisTokens> {
   );
 
   /// These tokens in the look of [brand]: its accent and both surfaces.
-  AisTokens withBrand(AisBrandShades brand) => withAccent(brand.accent).copyWith(
+  CosTokens withBrand(CosBrandShades brand) => withAccent(brand.accent).copyWith(
     colorSurfacePaper: brand.paper,
     colorSurfaceCard: brand.card,
   );
@@ -614,8 +614,8 @@ class AisTokens extends ThemeExtension<AisTokens> {
 
 /// One accent in one theme: the five colours an accent repaints.
 @immutable
-class AisAccentShades {
-  const AisAccentShades({required this.base, required this.deep, required this.selectedBg, required this.selectedInk, required this.ink});
+class CosAccentShades {
+  const CosAccentShades({required this.base, required this.deep, required this.selectedBg, required this.selectedInk, required this.ink});
 
   /// Lays over `colorAccentIndigo`.
   final Color base;
@@ -631,35 +631,35 @@ class AisAccentShades {
 
 /// A school accent, both themes. `name` is what a picker shows.
 @immutable
-class AisAccent {
-  const AisAccent({required this.key, required this.name, required this.light, required this.dark});
+class CosAccent {
+  const CosAccent({required this.key, required this.name, required this.light, required this.dark});
 
   final String key;
   final String name;
-  final AisAccentShades light;
-  final AisAccentShades dark;
+  final CosAccentShades light;
+  final CosAccentShades dark;
 
-  AisAccentShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;
+  CosAccentShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;
 }
 
 /// The six accents a school can choose, contrast-checked in packages/tokens.
-abstract final class AisAccents {
-  static const AisAccent navy = AisAccent(key: 'navy', name: 'Navy', light: AisAccentShades(base: Color(0xFF2563EB), deep: Color(0xFF1D4ED8), selectedBg: Color(0xFFE0EAFF), selectedInk: Color(0xFF1D4ED8), ink: Color(0xFF16205A)), dark: AisAccentShades(base: Color(0xFF7FA8FF), deep: Color(0xFFA9C4FF), selectedBg: Color(0xFF1E2C52), selectedInk: Color(0xFFA3C0FF), ink: Color(0xFF18224C)));
-  static const AisAccent indigo = AisAccent(key: 'indigo', name: 'Indigo', light: AisAccentShades(base: Color(0xFF4F46E5), deep: Color(0xFF3730A3), selectedBg: Color(0xFFE4E1FB), selectedInk: Color(0xFF4F46E5), ink: Color(0xFF2E3A69)), dark: AisAccentShades(base: Color(0xFF8B84F7), deep: Color(0xFFA9A3FA), selectedBg: Color(0xFF2B2850), selectedInk: Color(0xFFA9A2FB), ink: Color(0xFF2A3356)));
-  static const AisAccent teal = AisAccent(key: 'teal', name: 'Teal', light: AisAccentShades(base: Color(0xFF0C767F), deep: Color(0xFF095A61), selectedBg: Color(0xFFEBF8F9), selectedInk: Color(0xFF0C767F), ink: Color(0xFF1B4145)), dark: AisAccentShades(base: Color(0xFF5AC8D2), deep: Color(0xFF86DBE2), selectedBg: Color(0xFF1C3F43), selectedInk: Color(0xFF7ED4DD), ink: Color(0xFF1C3F46)));
-  static const AisAccent emerald = AisAccent(key: 'emerald', name: 'Emerald', light: AisAccentShades(base: Color(0xFF0F7B4F), deep: Color(0xFF0A5A39), selectedBg: Color(0xFFE3F5EC), selectedInk: Color(0xFF0F7B4F), ink: Color(0xFF1C4034)), dark: AisAccentShades(base: Color(0xFF4FC98B), deep: Color(0xFF7FDCAB), selectedBg: Color(0xFF193D2C), selectedInk: Color(0xFF66D49B), ink: Color(0xFF1C4135)));
-  static const AisAccent plum = AisAccent(key: 'plum', name: 'Plum', light: AisAccentShades(base: Color(0xFF8B2C7E), deep: Color(0xFF661E5C), selectedBg: Color(0xFFF6DFF3), selectedInk: Color(0xFF8B2C7E), ink: Color(0xFF4A2145)), dark: AisAccentShades(base: Color(0xFFDB8ACF), deep: Color(0xFFE9AEE0), selectedBg: Color(0xFF44283F), selectedInk: Color(0xFFE09BD5), ink: Color(0xFF472644)));
-  static const AisAccent violet = AisAccent(key: 'violet', name: 'Violet', light: AisAccentShades(base: Color(0xFF7C3AED), deep: Color(0xFF6D28D9), selectedBg: Color(0xFFF0E8FE), selectedInk: Color(0xFF6D28D9), ink: Color(0xFF2B1B5C)), dark: AisAccentShades(base: Color(0xFFB79BFA), deep: Color(0xFFCDB9FC), selectedBg: Color(0xFF32265A), selectedInk: Color(0xFFC7AEFB), ink: Color(0xFF2C2154)));
-  static const AisAccent amber = AisAccent(key: 'amber', name: 'Amber', light: AisAccentShades(base: Color(0xFFA65A0B), deep: Color(0xFF7C4207), selectedBg: Color(0xFFFDF0DF), selectedInk: Color(0xFFA65A0B), ink: Color(0xFF4A331A)), dark: AisAccentShades(base: Color(0xFFE5A85A), deep: Color(0xFFF0BE7A), selectedBg: Color(0xFF43331D), selectedInk: Color(0xFFEDB169), ink: Color(0xFF493620)));
-  static const AisAccent slate = AisAccent(key: 'slate', name: 'Slate', light: AisAccentShades(base: Color(0xFF41506B), deep: Color(0xFF2C3850), selectedBg: Color(0xFFE2E6EE), selectedInk: Color(0xFF41506B), ink: Color(0xFF28303F)), dark: AisAccentShades(base: Color(0xFF9AACC9), deep: Color(0xFFB8C6DC), selectedBg: Color(0xFF2C3444), selectedInk: Color(0xFFA9B8D2), ink: Color(0xFF2B3242)));
+abstract final class CosAccents {
+  static const CosAccent navy = CosAccent(key: 'navy', name: 'Navy', light: CosAccentShades(base: Color(0xFF2563EB), deep: Color(0xFF1D4ED8), selectedBg: Color(0xFFE0EAFF), selectedInk: Color(0xFF1D4ED8), ink: Color(0xFF16205A)), dark: CosAccentShades(base: Color(0xFF7FA8FF), deep: Color(0xFFA9C4FF), selectedBg: Color(0xFF1E2C52), selectedInk: Color(0xFFA3C0FF), ink: Color(0xFF18224C)));
+  static const CosAccent indigo = CosAccent(key: 'indigo', name: 'Indigo', light: CosAccentShades(base: Color(0xFF4F46E5), deep: Color(0xFF3730A3), selectedBg: Color(0xFFE4E1FB), selectedInk: Color(0xFF4F46E5), ink: Color(0xFF2E3A69)), dark: CosAccentShades(base: Color(0xFF8B84F7), deep: Color(0xFFA9A3FA), selectedBg: Color(0xFF2B2850), selectedInk: Color(0xFFA9A2FB), ink: Color(0xFF2A3356)));
+  static const CosAccent teal = CosAccent(key: 'teal', name: 'Teal', light: CosAccentShades(base: Color(0xFF0C767F), deep: Color(0xFF095A61), selectedBg: Color(0xFFEBF8F9), selectedInk: Color(0xFF0C767F), ink: Color(0xFF1B4145)), dark: CosAccentShades(base: Color(0xFF5AC8D2), deep: Color(0xFF86DBE2), selectedBg: Color(0xFF1C3F43), selectedInk: Color(0xFF7ED4DD), ink: Color(0xFF1C3F46)));
+  static const CosAccent emerald = CosAccent(key: 'emerald', name: 'Emerald', light: CosAccentShades(base: Color(0xFF0F7B4F), deep: Color(0xFF0A5A39), selectedBg: Color(0xFFE3F5EC), selectedInk: Color(0xFF0F7B4F), ink: Color(0xFF1C4034)), dark: CosAccentShades(base: Color(0xFF4FC98B), deep: Color(0xFF7FDCAB), selectedBg: Color(0xFF193D2C), selectedInk: Color(0xFF66D49B), ink: Color(0xFF1C4135)));
+  static const CosAccent plum = CosAccent(key: 'plum', name: 'Plum', light: CosAccentShades(base: Color(0xFF8B2C7E), deep: Color(0xFF661E5C), selectedBg: Color(0xFFF6DFF3), selectedInk: Color(0xFF8B2C7E), ink: Color(0xFF4A2145)), dark: CosAccentShades(base: Color(0xFFDB8ACF), deep: Color(0xFFE9AEE0), selectedBg: Color(0xFF44283F), selectedInk: Color(0xFFE09BD5), ink: Color(0xFF472644)));
+  static const CosAccent violet = CosAccent(key: 'violet', name: 'Violet', light: CosAccentShades(base: Color(0xFF7C3AED), deep: Color(0xFF6D28D9), selectedBg: Color(0xFFF0E8FE), selectedInk: Color(0xFF6D28D9), ink: Color(0xFF2B1B5C)), dark: CosAccentShades(base: Color(0xFFB79BFA), deep: Color(0xFFCDB9FC), selectedBg: Color(0xFF32265A), selectedInk: Color(0xFFC7AEFB), ink: Color(0xFF2C2154)));
+  static const CosAccent amber = CosAccent(key: 'amber', name: 'Amber', light: CosAccentShades(base: Color(0xFFA65A0B), deep: Color(0xFF7C4207), selectedBg: Color(0xFFFDF0DF), selectedInk: Color(0xFFA65A0B), ink: Color(0xFF4A331A)), dark: CosAccentShades(base: Color(0xFFE5A85A), deep: Color(0xFFF0BE7A), selectedBg: Color(0xFF43331D), selectedInk: Color(0xFFEDB169), ink: Color(0xFF493620)));
+  static const CosAccent slate = CosAccent(key: 'slate', name: 'Slate', light: CosAccentShades(base: Color(0xFF41506B), deep: Color(0xFF2C3850), selectedBg: Color(0xFFE2E6EE), selectedInk: Color(0xFF41506B), ink: Color(0xFF28303F)), dark: CosAccentShades(base: Color(0xFF9AACC9), deep: Color(0xFFB8C6DC), selectedBg: Color(0xFF2C3444), selectedInk: Color(0xFFA9B8D2), ink: Color(0xFF2B3242)));
 
-  static const List<AisAccent> all = [navy, indigo, teal, emerald, plum, violet, amber, slate];
+  static const List<CosAccent> all = [navy, indigo, teal, emerald, plum, violet, amber, slate];
 }
 
 /// Colours only one brand app uses, in one theme (tokens.json, brand.*.look).
 @immutable
-class AisBrandLook {
-  const AisBrandLook({required this.heroFrom, required this.heroTo, required this.onHero, required this.cta, required this.onCta, required this.mint, required this.mintInk, required this.highlight, required this.highlightInk, required this.cover0From, required this.cover0To, required this.cover1From, required this.cover1To, required this.cover2From, required this.cover2To, required this.cover3From, required this.cover3To, required this.cover4From, required this.cover4To, required this.cover5From, required this.cover5To});
+class CosBrandLook {
+  const CosBrandLook({required this.heroFrom, required this.heroTo, required this.onHero, required this.cta, required this.onCta, required this.mint, required this.mintInk, required this.highlight, required this.highlightInk, required this.cover0From, required this.cover0To, required this.cover1From, required this.cover1To, required this.cover2From, required this.cover2To, required this.cover3From, required this.cover3To, required this.cover4From, required this.cover4To, required this.cover5From, required this.cover5To});
 
   final Color heroFrom;
   final Color heroTo;
@@ -686,13 +686,13 @@ class AisBrandLook {
 
 /// One brand in one theme: an accent and the two surfaces under every card.
 @immutable
-class AisBrandShades {
-  const AisBrandShades({required this.accent, required this.paper, required this.card, this.look});
+class CosBrandShades {
+  const CosBrandShades({required this.accent, required this.paper, required this.card, this.look});
 
-  final AisAccentShades accent;
+  final CosAccentShades accent;
 
   /// What only this brand app has; null for a brand that has none.
-  final AisBrandLook? look;
+  final CosBrandLook? look;
 
   /// Lays over `colorSurfacePaper`.
   final Color paper;
@@ -703,8 +703,8 @@ class AisBrandShades {
 
 /// The corners and heights of one brand app (tokens.json, brand.*.shape).
 @immutable
-class AisBrandShape {
-  const AisBrandShape({required this.card, required this.sheet, required this.control, required this.cover, required this.button, required this.nav, required this.shadowBlur, required this.shadowDrop, required this.shadowAlpha});
+class CosBrandShape {
+  const CosBrandShape({required this.card, required this.sheet, required this.control, required this.cover, required this.button, required this.nav, required this.shadowBlur, required this.shadowDrop, required this.shadowAlpha});
 
   final double card;
   final double sheet;
@@ -719,29 +719,29 @@ class AisBrandShape {
 
 /// A whole look of its own, both themes. Not a school accent.
 @immutable
-class AisBrand {
-  const AisBrand({required this.key, required this.name, required this.light, required this.dark, this.shape});
+class CosBrand {
+  const CosBrand({required this.key, required this.name, required this.light, required this.dark, this.shape});
 
-  final AisBrandShape? shape;
+  final CosBrandShape? shape;
 
   final String key;
   final String name;
-  final AisBrandShades light;
-  final AisBrandShades dark;
+  final CosBrandShades light;
+  final CosBrandShades dark;
 
-  AisBrandShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;
+  CosBrandShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;
 }
 
 /// The brands an app can wear instead of a school accent, contrast-checked in packages/tokens.
-abstract final class AisBrands {
-  static const AisBrand learn = AisBrand(key: 'learn', name: 'Learn', light: AisBrandShades(accent: AisAccentShades(base: Color(0xFF005B2A), deep: Color(0xFF00461F), selectedBg: Color(0xFFE2F5E9), selectedInk: Color(0xFF005B2A), ink: Color(0xFF00371A)), paper: Color(0xFFF5FAF6), card: Color(0xFFFFFFFF), look: AisBrandLook(heroFrom: Color(0xFF005B2A), heroTo: Color(0xFF00813C), onHero: Color(0xFFFFFFFF), cta: Color(0xFFFFC107), onCta: Color(0xFF1E2A0F), mint: Color(0xFFE2F5E9), mintInk: Color(0xFF005B2A), highlight: Color(0xFFFFF1B5), highlightInk: Color(0xFF6B4A00), cover0From: Color(0xFF0F8F6B), cover0To: Color(0xFF146B4A), cover1From: Color(0xFFC98500), cover1To: Color(0xFFB86200), cover2From: Color(0xFF0E8C8C), cover2To: Color(0xFF1673A8), cover3From: Color(0xFF6E8F0E), cover3To: Color(0xFF3F7D20), cover4From: Color(0xFFC4600F), cover4To: Color(0xFFB7472A), cover5From: Color(0xFF9C3D7A), cover5To: Color(0xFF6E3FA3))), dark: AisBrandShades(accent: AisAccentShades(base: Color(0xFF5ED39A), deep: Color(0xFF8FE3B8), selectedBg: Color(0xFF1B3F2D), selectedInk: Color(0xFF8FE3B8), ink: Color(0xFF0E3523)), paper: Color(0xFF0A1F15), card: Color(0xFF11291D), look: AisBrandLook(heroFrom: Color(0xFF0B4D2E), heroTo: Color(0xFF11683D), onHero: Color(0xFFFFFFFF), cta: Color(0xFFFFD54F), onCta: Color(0xFF1E2A0F), mint: Color(0xFF133A27), mintInk: Color(0xFF8EE6B4), highlight: Color(0xFF3D3410), highlightInk: Color(0xFFFFE07A), cover0From: Color(0xFF0B6E55), cover0To: Color(0xFF0F5539), cover1From: Color(0xFF9E6800), cover1To: Color(0xFF8F4C00), cover2From: Color(0xFF0B6B6B), cover2To: Color(0xFF11597F), cover3From: Color(0xFF556E0B), cover3To: Color(0xFF2F5F18), cover4From: Color(0xFF9A4A0B), cover4To: Color(0xFF8E3720), cover5From: Color(0xFF7A2F60), cover5To: Color(0xFF55317F))), shape: AisBrandShape(card: 28.0, sheet: 32.0, control: 24.0, cover: 24.0, button: 56.0, nav: 32.0, shadowBlur: 28.0, shadowDrop: 10.0, shadowAlpha: 0.16));
-  static const AisBrand transport = AisBrand(key: 'transport', name: 'Transport', light: AisBrandShades(accent: AisAccentShades(base: Color(0xFF1F57D6), deep: Color(0xFF163F9E), selectedBg: Color(0xFFE0EBFF), selectedInk: Color(0xFF1A4FC4), ink: Color(0xFF0E2350)), paper: Color(0xFFF2F6FF), card: Color(0xFFFFFFFF), look: AisBrandLook(heroFrom: Color(0xFF0E2F7A), heroTo: Color(0xFF1A47AE), onHero: Color(0xFFFFFFFF), cta: Color(0xFFFF8A1F), onCta: Color(0xFF2B1400), mint: Color(0xFFE0EBFF), mintInk: Color(0xFF1A4FC4), highlight: Color(0xFFFFEBD6), highlightInk: Color(0xFF8A3B00), cover0From: Color(0xFF1F57D6), cover0To: Color(0xFF3B2FC9), cover1From: Color(0xFFC9560A), cover1To: Color(0xFFB23A0C), cover2From: Color(0xFF0B7A88), cover2To: Color(0xFF16689A), cover3From: Color(0xFF7A3FD1), cover3To: Color(0xFF5B2BB0), cover4From: Color(0xFFC9356A), cover4To: Color(0xFFA82D58), cover5From: Color(0xFF1B7D52), cover5To: Color(0xFF0F6A5C))), dark: AisBrandShades(accent: AisAccentShades(base: Color(0xFF7FA8FF), deep: Color(0xFFA9C4FF), selectedBg: Color(0xFF1E2C52), selectedInk: Color(0xFFA3C0FF), ink: Color(0xFF14275A)), paper: Color(0xFF0A1428), card: Color(0xFF111D38), look: AisBrandLook(heroFrom: Color(0xFF0A1F52), heroTo: Color(0xFF143A8F), onHero: Color(0xFFFFFFFF), cta: Color(0xFFFF9A3D), onCta: Color(0xFF2B1400), mint: Color(0xFF1E2C52), mintInk: Color(0xFFA3C0FF), highlight: Color(0xFF3D2A14), highlightInk: Color(0xFFFFC48A), cover0From: Color(0xFF1A47AE), cover0To: Color(0xFF2F25A0), cover1From: Color(0xFFA3460A), cover1To: Color(0xFF8E300B), cover2From: Color(0xFF09636E), cover2To: Color(0xFF12547D), cover3From: Color(0xFF6232A8), cover3To: Color(0xFF48228C), cover4From: Color(0xFFA32B56), cover4To: Color(0xFF862447), cover5From: Color(0xFF156442), cover5To: Color(0xFF0C554A))), shape: AisBrandShape(card: 28.0, sheet: 32.0, control: 24.0, cover: 24.0, button: 56.0, nav: 32.0, shadowBlur: 28.0, shadowDrop: 10.0, shadowAlpha: 0.16));
+abstract final class CosBrands {
+  static const CosBrand learn = CosBrand(key: 'learn', name: 'Learn', light: CosBrandShades(accent: CosAccentShades(base: Color(0xFF005B2A), deep: Color(0xFF00461F), selectedBg: Color(0xFFE2F5E9), selectedInk: Color(0xFF005B2A), ink: Color(0xFF00371A)), paper: Color(0xFFF5FAF6), card: Color(0xFFFFFFFF), look: CosBrandLook(heroFrom: Color(0xFF005B2A), heroTo: Color(0xFF00813C), onHero: Color(0xFFFFFFFF), cta: Color(0xFFFFC107), onCta: Color(0xFF1E2A0F), mint: Color(0xFFE2F5E9), mintInk: Color(0xFF005B2A), highlight: Color(0xFFFFF1B5), highlightInk: Color(0xFF6B4A00), cover0From: Color(0xFF0F8F6B), cover0To: Color(0xFF146B4A), cover1From: Color(0xFFC98500), cover1To: Color(0xFFB86200), cover2From: Color(0xFF0E8C8C), cover2To: Color(0xFF1673A8), cover3From: Color(0xFF6E8F0E), cover3To: Color(0xFF3F7D20), cover4From: Color(0xFFC4600F), cover4To: Color(0xFFB7472A), cover5From: Color(0xFF9C3D7A), cover5To: Color(0xFF6E3FA3))), dark: CosBrandShades(accent: CosAccentShades(base: Color(0xFF5ED39A), deep: Color(0xFF8FE3B8), selectedBg: Color(0xFF1B3F2D), selectedInk: Color(0xFF8FE3B8), ink: Color(0xFF0E3523)), paper: Color(0xFF0A1F15), card: Color(0xFF11291D), look: CosBrandLook(heroFrom: Color(0xFF0B4D2E), heroTo: Color(0xFF11683D), onHero: Color(0xFFFFFFFF), cta: Color(0xFFFFD54F), onCta: Color(0xFF1E2A0F), mint: Color(0xFF133A27), mintInk: Color(0xFF8EE6B4), highlight: Color(0xFF3D3410), highlightInk: Color(0xFFFFE07A), cover0From: Color(0xFF0B6E55), cover0To: Color(0xFF0F5539), cover1From: Color(0xFF9E6800), cover1To: Color(0xFF8F4C00), cover2From: Color(0xFF0B6B6B), cover2To: Color(0xFF11597F), cover3From: Color(0xFF556E0B), cover3To: Color(0xFF2F5F18), cover4From: Color(0xFF9A4A0B), cover4To: Color(0xFF8E3720), cover5From: Color(0xFF7A2F60), cover5To: Color(0xFF55317F))), shape: CosBrandShape(card: 28.0, sheet: 32.0, control: 24.0, cover: 24.0, button: 56.0, nav: 32.0, shadowBlur: 28.0, shadowDrop: 10.0, shadowAlpha: 0.16));
+  static const CosBrand transport = CosBrand(key: 'transport', name: 'Transport', light: CosBrandShades(accent: CosAccentShades(base: Color(0xFF1F57D6), deep: Color(0xFF163F9E), selectedBg: Color(0xFFE0EBFF), selectedInk: Color(0xFF1A4FC4), ink: Color(0xFF0E2350)), paper: Color(0xFFF2F6FF), card: Color(0xFFFFFFFF), look: CosBrandLook(heroFrom: Color(0xFF0E2F7A), heroTo: Color(0xFF1A47AE), onHero: Color(0xFFFFFFFF), cta: Color(0xFFFF8A1F), onCta: Color(0xFF2B1400), mint: Color(0xFFE0EBFF), mintInk: Color(0xFF1A4FC4), highlight: Color(0xFFFFEBD6), highlightInk: Color(0xFF8A3B00), cover0From: Color(0xFF1F57D6), cover0To: Color(0xFF3B2FC9), cover1From: Color(0xFFC9560A), cover1To: Color(0xFFB23A0C), cover2From: Color(0xFF0B7A88), cover2To: Color(0xFF16689A), cover3From: Color(0xFF7A3FD1), cover3To: Color(0xFF5B2BB0), cover4From: Color(0xFFC9356A), cover4To: Color(0xFFA82D58), cover5From: Color(0xFF1B7D52), cover5To: Color(0xFF0F6A5C))), dark: CosBrandShades(accent: CosAccentShades(base: Color(0xFF7FA8FF), deep: Color(0xFFA9C4FF), selectedBg: Color(0xFF1E2C52), selectedInk: Color(0xFFA3C0FF), ink: Color(0xFF14275A)), paper: Color(0xFF0A1428), card: Color(0xFF111D38), look: CosBrandLook(heroFrom: Color(0xFF0A1F52), heroTo: Color(0xFF143A8F), onHero: Color(0xFFFFFFFF), cta: Color(0xFFFF9A3D), onCta: Color(0xFF2B1400), mint: Color(0xFF1E2C52), mintInk: Color(0xFFA3C0FF), highlight: Color(0xFF3D2A14), highlightInk: Color(0xFFFFC48A), cover0From: Color(0xFF1A47AE), cover0To: Color(0xFF2F25A0), cover1From: Color(0xFFA3460A), cover1To: Color(0xFF8E300B), cover2From: Color(0xFF09636E), cover2To: Color(0xFF12547D), cover3From: Color(0xFF6232A8), cover3To: Color(0xFF48228C), cover4From: Color(0xFFA32B56), cover4To: Color(0xFF862447), cover5From: Color(0xFF156442), cover5To: Color(0xFF0C554A))), shape: CosBrandShape(card: 28.0, sheet: 32.0, control: 24.0, cover: 24.0, button: 56.0, nav: 32.0, shadowBlur: 28.0, shadowDrop: 10.0, shadowAlpha: 0.16));
 }
 
 /// Font families. The first CSS family is the family; the other named ones
 /// are its fallbacks, which is how Hindi finds a face. The unquoted generics
 /// are a browser concept and are dropped.
-abstract final class AisFont {
+abstract final class CosFont {
   static const String sans = 'Plus Jakarta Sans';
   static const List<String> sansFallback = ['Noto Sans Devanagari', 'Noto Sans Tamil'];
   static const String mono = 'JetBrains Mono';
@@ -753,7 +753,7 @@ abstract final class AisFont {
 }
 
 /// Font weights.
-abstract final class AisWeight {
+abstract final class CosWeight {
   static const FontWeight regular = FontWeight.w400;
   static const FontWeight medium = FontWeight.w500;
   static const FontWeight semibold = FontWeight.w600;
@@ -763,34 +763,34 @@ abstract final class AisWeight {
 
 /// Type styles - the console's scale. Size, weight, leading and tracking
 /// travel together; a widget that picks three of them is a bug. Colour
-/// comes from the theme. A phone screen reads AisMobileType instead.
-abstract final class AisType {
-  static const TextStyle pageTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 28.0, fontWeight: FontWeight.w600, height: 1.25, letterSpacing: 0.0);
-  static const TextStyle metric = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 26.0, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: 0.0);
-  static const TextStyle cardTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 17.0, fontWeight: FontWeight.w600, height: 1.35, letterSpacing: 0.0);
-  static const TextStyle rowTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 15.0, fontWeight: FontWeight.w600, height: 1.4, letterSpacing: 0.0);
-  static const TextStyle body = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 14.0, fontWeight: FontWeight.w400, height: 1.55, letterSpacing: 0.0);
-  static const TextStyle meta = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 12.0, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0.06);
-  static const TextStyle sectionLabel = TextStyle(fontFamily: AisFont.mono, fontFamilyFallback: AisFont.monoFallback, fontSize: 10.5, fontWeight: FontWeight.w700, height: 1.0, letterSpacing: 1.05);
+/// comes from the theme. A phone screen reads CosMobileType instead.
+abstract final class CosType {
+  static const TextStyle pageTitle = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 28.0, fontWeight: FontWeight.w600, height: 1.25, letterSpacing: 0.0);
+  static const TextStyle metric = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 26.0, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: 0.0);
+  static const TextStyle cardTitle = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 17.0, fontWeight: FontWeight.w600, height: 1.35, letterSpacing: 0.0);
+  static const TextStyle rowTitle = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 15.0, fontWeight: FontWeight.w600, height: 1.4, letterSpacing: 0.0);
+  static const TextStyle body = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 14.0, fontWeight: FontWeight.w400, height: 1.55, letterSpacing: 0.0);
+  static const TextStyle meta = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 12.0, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0.06);
+  static const TextStyle sectionLabel = TextStyle(fontFamily: CosFont.mono, fontFamilyFallback: CosFont.monoFallback, fontSize: 10.5, fontWeight: FontWeight.w700, height: 1.0, letterSpacing: 1.05);
 }
 
-/// The phone's type scale (tokens.json, mobile.type). Larger than AisType,
+/// The phone's type scale (tokens.json, mobile.type). Larger than CosType,
 /// which is the console's: these are read at arm's length. Colour comes
 /// from the theme; the Devanagari fallback travels with every style.
-abstract final class AisMobileType {
-  static const TextStyle display = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 32.0, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -0.8);
-  static const TextStyle metric = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 28.0, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -0.6);
-  static const TextStyle headline = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 24.0, fontWeight: FontWeight.w800, height: 1.25, letterSpacing: -0.5);
-  static const TextStyle title = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 18.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: -0.2);
-  static const TextStyle subtitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 16.0, fontWeight: FontWeight.w700, height: 1.35, letterSpacing: -0.1);
-  static const TextStyle body = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 15.0, fontWeight: FontWeight.w500, height: 1.5, letterSpacing: 0.0);
-  static const TextStyle label = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 14.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0.0);
-  static const TextStyle caption = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 13.0, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0.0);
-  static const TextStyle overline = TextStyle(fontFamily: AisFont.mono, fontFamilyFallback: AisFont.monoFallback, fontSize: 11.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0.88);
+abstract final class CosMobileType {
+  static const TextStyle display = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 32.0, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -0.8);
+  static const TextStyle metric = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 28.0, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -0.6);
+  static const TextStyle headline = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 24.0, fontWeight: FontWeight.w800, height: 1.25, letterSpacing: -0.5);
+  static const TextStyle title = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 18.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: -0.2);
+  static const TextStyle subtitle = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 16.0, fontWeight: FontWeight.w700, height: 1.35, letterSpacing: -0.1);
+  static const TextStyle body = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 15.0, fontWeight: FontWeight.w500, height: 1.5, letterSpacing: 0.0);
+  static const TextStyle label = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 14.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0.0);
+  static const TextStyle caption = TextStyle(fontFamily: CosFont.sans, fontFamilyFallback: CosFont.sansFallback, fontSize: 13.0, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0.0);
+  static const TextStyle overline = TextStyle(fontFamily: CosFont.mono, fontFamilyFallback: CosFont.monoFallback, fontSize: 11.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0.88);
 }
 
 /// The phone's layout dimensions. `touchTarget` is 48, not the console's 44.
-abstract final class AisMobileLayout {
+abstract final class CosMobileLayout {
   static const double gutter = 20.0;
   static const double cardPadding = 16.0;
   static const double touchTarget = 48.0;
@@ -802,7 +802,7 @@ abstract final class AisMobileLayout {
 }
 
 /// Corners only a phone has, under the same 22px ceiling.
-abstract final class AisMobileRadius {
+abstract final class CosMobileRadius {
   static const double card = 20.0;
   static const double sheet = 22.0;
   static const double bubble = 18.0;
@@ -810,7 +810,7 @@ abstract final class AisMobileRadius {
 }
 
 /// Durations only a phone animates. All skipped under reduced motion.
-abstract final class AisMobileMotion {
+abstract final class CosMobileMotion {
   static const Duration enter = Duration(milliseconds: 240);
   static const Duration stagger = Duration(milliseconds: 40);
   static const Duration fill = Duration(milliseconds: 700);
@@ -819,7 +819,7 @@ abstract final class AisMobileMotion {
 }
 
 /// Corner radii, in logical pixels.
-abstract final class AisRadius {
+abstract final class CosRadius {
   static const double chip = 8.0;
   static const double inner = 12.0;
   static const double card = 16.0;
@@ -829,7 +829,7 @@ abstract final class AisRadius {
 }
 
 /// Spacing, on a 4px grid.
-abstract final class AisSpace {
+abstract final class CosSpace {
   static const double tight = 8.0;
   static const double base = 12.0;
   static const double loose = 20.0;
@@ -837,7 +837,7 @@ abstract final class AisSpace {
 }
 
 /// Layout dimensions. `touchTarget` is the one a phone needs most.
-abstract final class AisLayout {
+abstract final class CosLayout {
   static const double navRail = 238.0;
   static const double navRailCollapsed = 68.0;
   static const double contentGutter = 28.0;
@@ -848,7 +848,7 @@ abstract final class AisLayout {
 }
 
 /// Durations, the one easing curve, and the press spring.
-abstract final class AisMotion {
+abstract final class CosMotion {
   static const Duration fast = Duration(milliseconds: 120);
   static const Duration base = Duration(milliseconds: 180);
   static const Duration slow = Duration(milliseconds: 260);

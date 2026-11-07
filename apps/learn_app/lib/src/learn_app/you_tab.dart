@@ -6,7 +6,7 @@ import 'package:campus_os_mobile_core/auth/auth_controller.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/learn/learn_providers.dart';
 import 'package:campus_os_mobile_core/learn/learn_widgets.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/learn_style.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'language_menu.dart';
@@ -46,7 +46,7 @@ class LearnYouTab extends ConsumerWidget {
 
     Widget divider() => Divider(
       height: 1,
-      indent: AisSpace.base + 40,
+      indent: CosSpace.base + 40,
       color: t.colorBorderHairline,
     );
 
@@ -61,9 +61,9 @@ class LearnYouTab extends ConsumerWidget {
       child: ListView(
         key: const Key('you'),
         padding: EdgeInsets.fromLTRB(
-          AisMobileLayout.gutter,
-          top + AisSpace.base,
-          AisMobileLayout.gutter,
+          CosMobileLayout.gutter,
+          top + CosSpace.base,
+          CosMobileLayout.gutter,
           learnNavClearance(context),
         ),
         children: [
@@ -73,10 +73,10 @@ class LearnYouTab extends ConsumerWidget {
               Container(
                 margin: const EdgeInsets.only(bottom: 44),
                 padding: const EdgeInsets.fromLTRB(
-                  AisSpace.loose,
-                  AisSpace.loose,
-                  AisSpace.loose,
-                  AisSpace.loose + 44,
+                  CosSpace.loose,
+                  CosSpace.loose,
+                  CosSpace.loose,
+                  CosSpace.loose + 44,
                 ),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -96,7 +96,7 @@ class LearnYouTab extends ConsumerWidget {
                       ),
                       child: const LearnAvatar(size: 68, ring: true),
                     ),
-                    const SizedBox(width: AisSpace.base),
+                    const SizedBox(width: CosSpace.base),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,7 +109,7 @@ class LearnYouTab extends ConsumerWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: context
-                                  .scripted(AisMobileType.title)
+                                  .scripted(CosMobileType.title)
                                   .copyWith(
                                     color: look.onHero,
                                     fontWeight: FontWeight.w800,
@@ -120,7 +120,7 @@ class LearnYouTab extends ConsumerWidget {
                             Text(
                               phone,
                               key: const Key('you-phone'),
-                              style: AisMobileType.caption.copyWith(
+                              style: CosMobileType.caption.copyWith(
                                 color: look.onHero.withValues(alpha: 0.85),
                                 fontFeatures: tabularFigures,
                               ),
@@ -150,7 +150,7 @@ class LearnYouTab extends ConsumerWidget {
                                     l.youParentBadge,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AisMobileType.caption.copyWith(
+                                    style: CosMobileType.caption.copyWith(
                                       color: look.cta,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -166,12 +166,12 @@ class LearnYouTab extends ConsumerWidget {
                 ),
               ),
               Positioned(
-                left: AisSpace.base,
-                right: AisSpace.base,
+                left: CosSpace.base,
+                right: CosSpace.base,
                 bottom: 0,
                 child: Container(
                   key: const Key('you-stats'),
-                  padding: const EdgeInsets.symmetric(vertical: AisSpace.base),
+                  padding: const EdgeInsets.symmetric(vertical: CosSpace.base),
                   decoration: BoxDecoration(
                     color: t.colorSurfaceCard,
                     borderRadius: BorderRadius.circular(18),
@@ -202,7 +202,7 @@ class LearnYouTab extends ConsumerWidget {
                                 Text(
                                   '$n',
                                   style: context
-                                      .scripted(AisMobileType.title)
+                                      .scripted(CosMobileType.title)
                                       .copyWith(
                                         color: t.colorTextPrimary,
                                         fontWeight: FontWeight.w800,
@@ -213,7 +213,7 @@ class LearnYouTab extends ConsumerWidget {
                                   label,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AisMobileType.caption.copyWith(
+                                  style: CosMobileType.caption.copyWith(
                                     color: t.colorTextMuted,
                                   ),
                                 ),
@@ -228,7 +228,7 @@ class LearnYouTab extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AisSpace.loose),
+          const SizedBox(height: CosSpace.loose),
           // The family could not be read: say so, and keep the rest.
           if (family case AsyncError(:final error)) ...[
             LearnFailurePanel(
@@ -238,9 +238,9 @@ class LearnYouTab extends ConsumerWidget {
               onRetry: () => ref.invalidate(openFamilyProvider),
               compact: true,
             ),
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
           ],
-          AisCard(
+          CosCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
@@ -277,9 +277,9 @@ class LearnYouTab extends ConsumerWidget {
                 divider(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AisSpace.base,
+                    CosSpace.base,
                     2,
-                    AisSpace.tight,
+                    CosSpace.tight,
                     2,
                   ),
                   child: Row(
@@ -289,12 +289,12 @@ class LearnYouTab extends ConsumerWidget {
                         size: 22,
                         color: t.colorTextPrimary,
                       ),
-                      const SizedBox(width: AisSpace.base + 2),
+                      const SizedBox(width: CosSpace.base + 2),
                       Expanded(
                         child: Text(
                           l.youLanguage,
                           style: context
-                              .scripted(AisMobileType.body)
+                              .scripted(CosMobileType.body)
                               .copyWith(
                                 color: t.colorTextPrimary,
                                 fontWeight: FontWeight.w600,
@@ -314,8 +314,8 @@ class LearnYouTab extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: AisSpace.base),
-          AisCard(
+          const SizedBox(height: CosSpace.base),
+          CosCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: _YouRow(
               key: const Key('sign-out'),
@@ -362,17 +362,17 @@ class _YouRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            minHeight: AisMobileLayout.touchTarget + 4,
+            minHeight: CosMobileLayout.touchTarget + 4,
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AisSpace.base,
+              horizontal: CosSpace.base,
               vertical: 6,
             ),
             child: Row(
               children: [
                 Icon(icon, size: 22, color: ink),
-                const SizedBox(width: AisSpace.base + 2),
+                const SizedBox(width: CosSpace.base + 2),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,13 +381,13 @@ class _YouRow extends StatelessWidget {
                       Text(
                         title,
                         style: context
-                            .scripted(AisMobileType.body)
+                            .scripted(CosMobileType.body)
                             .copyWith(color: ink, fontWeight: FontWeight.w600),
                       ),
                       if (detail != null)
                         Text(
                           detail!,
-                          style: AisMobileType.caption.copyWith(
+                          style: CosMobileType.caption.copyWith(
                             color: t.colorTextMuted,
                           ),
                         ),
@@ -416,16 +416,16 @@ class PrivacyScreen extends ConsumerWidget {
     final t = context.tokens;
     final family = ref.watch(openFamilyProvider);
     Widget point(IconData icon, String text) => Padding(
-      padding: const EdgeInsets.only(bottom: AisSpace.base),
+      padding: const EdgeInsets.only(bottom: CosSpace.base),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           LearnIconDisc(icon: icon, size: 36),
-          const SizedBox(width: AisSpace.base),
+          const SizedBox(width: CosSpace.base),
           Expanded(
             child: Text(
               text,
-              style: AisMobileType.body.copyWith(color: t.colorTextSecondary),
+              style: CosMobileType.body.copyWith(color: t.colorTextSecondary),
             ),
           ),
         ],
@@ -434,7 +434,7 @@ class PrivacyScreen extends ConsumerWidget {
     return LearnPage(
       title: l.learnPrivacyTitle,
       children: [
-        AisCard(
+        CosCard(
           child: Column(
             children: [
               point(Icons.storefront_rounded, l.learnPrivacySeller),
@@ -444,9 +444,9 @@ class PrivacyScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: AisSpace.loose),
+        const SizedBox(height: CosSpace.loose),
         LearnSectionTitle(title: l.learnConsentsGiven),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         ...switch (family) {
           AsyncData(:final value) when value.children.isEmpty => [
             StatePanel(
@@ -458,10 +458,10 @@ class PrivacyScreen extends ConsumerWidget {
           AsyncData(:final value) => [
             for (final c in value.children)
               Padding(
-                padding: const EdgeInsets.only(bottom: AisSpace.tight),
-                child: AisCard(
+                padding: const EdgeInsets.only(bottom: CosSpace.tight),
+                child: CosCard(
                   key: Key('consent-${c.id}'),
-                  child: AisListRow(
+                  child: CosListRow(
                     leading: const LearnIconDisc(
                       icon: Icons.verified_rounded,
                       size: 40,
@@ -486,16 +486,16 @@ class PrivacyScreen extends ConsumerWidget {
           ],
           _ => const [LearnListSkeleton(rows: 1, height: 72)],
         },
-        const SizedBox(height: AisSpace.loose),
+        const SizedBox(height: CosSpace.loose),
         LearnSectionTitle(title: l.learnConsentTexts),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         LearnMenuCard(
           key: const Key('read-child-consent'),
           icon: Icons.child_care_rounded,
           title: l.learnConsentChildText,
           onTap: () => _read(context, ConsentPurpose.childAccount),
         ),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         LearnMenuCard(
           key: const Key('read-link-consent'),
           icon: Icons.link_rounded,
@@ -529,21 +529,21 @@ class _ConsentReader extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
     final text = ref.watch(consentTextProvider(purpose));
-    // The sheet already gives its content the room left (AisSheet).
+    // The sheet already gives its content the room left (CosSheet).
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: AisMobileLayout.gutter),
+      padding: const EdgeInsets.symmetric(horizontal: CosMobileLayout.gutter),
       child: switch (text) {
         AsyncData(:final value) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               value.body,
-              style: AisMobileType.body.copyWith(color: t.colorTextSecondary),
+              style: CosMobileType.body.copyWith(color: t.colorTextSecondary),
             ),
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             Text(
               l.learnConsentVersion(value.version),
-              style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
+              style: CosMobileType.caption.copyWith(color: t.colorTextMuted),
             ),
           ],
         ),

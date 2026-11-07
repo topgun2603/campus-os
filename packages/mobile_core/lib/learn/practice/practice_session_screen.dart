@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../flavor.dart';
 import '../../l10n/app_localizations.dart';
-import '../../theme/ais_tokens.dart';
+import '../../theme/cos_tokens.dart';
 import '../../ui/kit.dart';
 import '../../sync/outbox.dart' show newIdempotencyKey;
 import '../../sync/outbox_providers.dart';
@@ -254,7 +254,7 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
     final set = sets?.value?.where((s) => s.id == widget.setId).firstOrNull;
 
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: set?.title ?? l.navPractice,
         subtitle: set == null || _finished
             ? null
@@ -264,7 +264,7 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
         top: false,
         child: switch (sets) {
           null when learner is AsyncData => Padding(
-            padding: const EdgeInsets.all(AisMobileLayout.gutter),
+            padding: const EdgeInsets.all(CosMobileLayout.gutter),
             child: StatePanel(
               state: ScreenState.noPermission,
               title: l.learnNoStudentTitle,
@@ -272,16 +272,16 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
             ),
           ),
           null || AsyncLoading() => const Padding(
-            padding: EdgeInsets.all(AisMobileLayout.gutter),
+            padding: EdgeInsets.all(CosMobileLayout.gutter),
             child: Shimmer(
               key: Key('state-loading'),
-              child: AisStack(
+              child: CosStack(
                 children: [SkeletonInsightCard(visual: false), SkeletonList()],
               ),
             ),
           ),
           AsyncError() => Padding(
-            padding: const EdgeInsets.all(AisMobileLayout.gutter),
+            padding: const EdgeInsets.all(CosMobileLayout.gutter),
             child: LearnAsync<void>(
               value: AsyncError(sets.error, StackTrace.empty),
               data: (_) => const SizedBox.shrink(),
@@ -294,16 +294,16 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
             ),
           ),
           _ when set == null => Padding(
-            padding: const EdgeInsets.all(AisMobileLayout.gutter),
+            padding: const EdgeInsets.all(CosMobileLayout.gutter),
             child: StatePanel(
               state: ScreenState.empty,
-              illustration: AisIllustrationKind.search,
+              illustration: CosIllustrationKind.search,
               title: l.learnPracticeGoneTitle,
               message: l.learnPracticeGoneBody,
             ),
           ),
           _ when _finished && _queued => Padding(
-            padding: const EdgeInsets.all(AisMobileLayout.gutter),
+            padding: const EdgeInsets.all(CosMobileLayout.gutter),
             child: Column(
               children: [
                 StatePanel(
@@ -312,8 +312,8 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                   title: l.learnPracticeQueuedTitle,
                   message: l.learnPracticeQueuedBody,
                 ),
-                const SizedBox(height: AisSpace.loose),
-                AisButton(
+                const SizedBox(height: CosSpace.loose),
+                CosButton(
                   key: const Key('practice-done'),
                   label: l.done,
                   expand: true,
@@ -350,10 +350,10 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
     return ListView(
       key: ValueKey('question-$_round-$_index'),
       padding: const EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
-        AisSpace.tight,
-        AisMobileLayout.gutter,
-        AisSpace.section,
+        CosMobileLayout.gutter,
+        CosSpace.tight,
+        CosMobileLayout.gutter,
+        CosSpace.section,
       ),
       children: [
         ProgressBar(
@@ -363,9 +363,9 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
             set.questions.length,
           ),
         ),
-        const SizedBox(height: AisSpace.loose),
-        Text(q.prompt, style: context.style(AisMobileType.headline)),
-        const SizedBox(height: AisSpace.loose),
+        const SizedBox(height: CosSpace.loose),
+        Text(q.prompt, style: context.style(CosMobileType.headline)),
+        const SizedBox(height: CosSpace.loose),
         for (var k = 0; k < order.length; k++) ...[
           _Option(
             key: Key('option-$k'),
@@ -382,27 +382,27 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                 : _OptionState.faded,
             onTap: answered ? null : () => _choose(q, order, k),
           ),
-          const SizedBox(height: AisSpace.tight + 2),
+          const SizedBox(height: CosSpace.tight + 2),
         ],
         if (answered && !marked) ...[
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Appear(
-            child: AisCard(
+            child: CosCard(
               key: const Key('practice-kept'),
-              kind: AisCardKind.tinted,
-              tone: AisTone.info,
+              kind: CosCardKind.tinted,
+              tone: CosTone.info,
               child: Text(
                 l.learnPracticeKept,
-                style: context.style(AisMobileType.subtitle),
+                style: context.style(CosMobileType.subtitle),
               ),
             ),
           ),
-          const SizedBox(height: AisSpace.loose),
-          AisButton(
+          const SizedBox(height: CosSpace.loose),
+          CosButton(
             key: const Key('practice-next'),
             label: last ? l.learnPracticeSeeScore : l.learnPracticeNext,
             icon: last ? Icons.flag_rounded : Icons.arrow_forward_rounded,
-            size: AisButtonSize.large,
+            size: CosButtonSize.large,
             expand: true,
             onPressed: _sending
                 ? null
@@ -411,12 +411,12 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                 : () => setState(() => _index++),
           ),
         ] else if (answered) ...[
-          const SizedBox(height: AisSpace.tight),
+          const SizedBox(height: CosSpace.tight),
           Appear(
-            child: AisCard(
+            child: CosCard(
               key: const Key('practice-feedback'),
-              kind: AisCardKind.tinted,
-              tone: right ? AisTone.positive : AisTone.attention,
+              kind: CosCardKind.tinted,
+              tone: right ? CosTone.positive : CosTone.attention,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -427,19 +427,19 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                           right
                               ? Icons.check_circle_rounded
                               : Icons.lightbulb_rounded,
-                          color: (right ? AisTone.positive : AisTone.attention)
+                          color: (right ? CosTone.positive : CosTone.attention)
                               .ink(t),
                         ),
                       ),
-                      const SizedBox(width: AisSpace.tight),
+                      const SizedBox(width: CosSpace.tight),
                       Expanded(
                         child: Text(
                           right
                               ? l.learnPracticeRight
                               : l.learnPracticeWrong(q.options[q.answer!]),
                           style: context.style(
-                            AisMobileType.subtitle,
-                            (right ? AisTone.positive : AisTone.attention).ink(
+                            CosMobileType.subtitle,
+                            (right ? CosTone.positive : CosTone.attention).ink(
                               t,
                             ),
                           ),
@@ -451,19 +451,19 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                     const SizedBox(height: 6),
                     Text(
                       q.explanation!,
-                      style: context.style(AisMobileType.body),
+                      style: context.style(CosMobileType.body),
                     ),
                   ],
                 ],
               ),
             ),
           ),
-          const SizedBox(height: AisSpace.loose),
-          AisButton(
+          const SizedBox(height: CosSpace.loose),
+          CosButton(
             key: const Key('practice-next'),
             label: last ? l.learnPracticeSeeScore : l.learnPracticeNext,
             icon: last ? Icons.flag_rounded : Icons.arrow_forward_rounded,
-            size: AisButtonSize.large,
+            size: CosButtonSize.large,
             expand: true,
             onPressed: last
                 ? () => _finish(set, studentId)
@@ -503,19 +503,19 @@ class _Option extends StatelessWidget {
         t.colorTextPrimary,
       ),
       _OptionState.right => (
-        AisTone.positive.bg(t),
-        AisTone.positive.mark(t),
-        AisTone.positive.ink(t),
+        CosTone.positive.bg(t),
+        CosTone.positive.mark(t),
+        CosTone.positive.ink(t),
       ),
       _OptionState.wrong => (
-        AisTone.alert.bg(t),
-        AisTone.alert.mark(t),
-        AisTone.alert.ink(t),
+        CosTone.alert.bg(t),
+        CosTone.alert.mark(t),
+        CosTone.alert.ink(t),
       ),
       _OptionState.picked => (
-        AisTone.info.bg(t),
-        AisTone.info.mark(t),
-        AisTone.info.ink(t),
+        CosTone.info.bg(t),
+        CosTone.info.mark(t),
+        CosTone.info.ink(t),
       ),
       _OptionState.faded => (
         t.colorSurfaceCard,
@@ -534,18 +534,18 @@ class _Option extends StatelessWidget {
       child: Pressable(
         onTap: onTap,
         button: false,
-        borderRadius: BorderRadius.circular(AisMobileRadius.control),
+        borderRadius: BorderRadius.circular(CosMobileRadius.control),
         child: AnimatedContainer(
-          duration: context.reduceMotion ? Duration.zero : AisMotion.base,
-          curve: AisMotion.ease,
+          duration: context.reduceMotion ? Duration.zero : CosMotion.base,
+          curve: CosMotion.ease,
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(
-            horizontal: AisSpace.base,
-            vertical: AisSpace.tight + 2,
+            horizontal: CosSpace.base,
+            vertical: CosSpace.tight + 2,
           ),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(AisMobileRadius.control),
+            borderRadius: BorderRadius.circular(CosMobileRadius.control),
             border: Border.all(
               color: border,
               width: state == _OptionState.open ? 1 : 2,
@@ -578,15 +578,15 @@ class _Option extends StatelessWidget {
                   ),
                   _ => Text(
                     letter,
-                    style: context.style(AisMobileType.label, ink),
+                    style: context.style(CosMobileType.label, ink),
                   ),
                 },
               ),
-              const SizedBox(width: AisSpace.base),
+              const SizedBox(width: CosSpace.base),
               Expanded(
                 child: Text(
                   text,
-                  style: context.style(AisMobileType.body, ink),
+                  style: context.style(CosMobileType.body, ink),
                 ),
               ),
             ],
@@ -628,22 +628,22 @@ class _Results extends ConsumerWidget {
     final percent = (score * 100).round();
     final best = previousBest;
     final tone = score >= 0.8
-        ? AisTone.positive
+        ? CosTone.positive
         : score >= 0.5
-        ? AisTone.accent
-        : AisTone.attention;
+        ? CosTone.accent
+        : CosTone.attention;
     final streak = ref.watch(practiceLogProvider).value?.streak ?? 0;
 
     return ListView(
       key: const Key('practice-results'),
       padding: const EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
-        AisSpace.tight,
-        AisMobileLayout.gutter,
-        AisSpace.section,
+        CosMobileLayout.gutter,
+        CosSpace.tight,
+        CosMobileLayout.gutter,
+        CosSpace.section,
       ),
       children: [
-        AisCard(
+        CosCard(
           child: Column(
             children: [
               ProgressRing(
@@ -659,17 +659,17 @@ class _Results extends ConsumerWidget {
                       value: percent,
                       format: (v) => '$v%',
                       style: context
-                          .style(AisMobileType.display, tone.ink(t))
+                          .style(CosMobileType.display, tone.ink(t))
                           .copyWith(fontFeatures: tabularFigures),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: AisSpace.base),
+              const SizedBox(height: CosSpace.base),
               Text(
                 l.learnPracticeScore(correct, set.questions.length),
                 textAlign: TextAlign.center,
-                style: context.style(AisMobileType.title),
+                style: context.style(CosMobileType.title),
               ),
               const SizedBox(height: 4),
               Text(
@@ -679,35 +679,35 @@ class _Results extends ConsumerWidget {
                     ? l.learnPracticeNewBest(best.percent)
                     : l.learnPracticeBestWas(best.percent),
                 textAlign: TextAlign.center,
-                style: context.style(AisMobileType.body, t.colorTextMuted),
+                style: context.style(CosMobileType.body, t.colorTextMuted),
               ),
               if (streak > 0) ...[
-                const SizedBox(height: AisSpace.base),
+                const SizedBox(height: CosSpace.base),
                 StreakCounter(days: streak),
               ],
             ],
           ),
         ),
         if (missed.isNotEmpty) ...[
-          const SizedBox(height: AisSpace.loose),
-          AisSectionHeader(title: l.learnPracticeLookAgain),
+          const SizedBox(height: CosSpace.loose),
+          CosSectionHeader(title: l.learnPracticeLookAgain),
           for (final q in missed)
             Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.tight),
-              child: AisCard(
+              padding: const EdgeInsets.only(bottom: CosSpace.tight),
+              child: CosCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       q.prompt,
-                      style: context.style(AisMobileType.subtitle),
+                      style: context.style(CosMobileType.subtitle),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       l.learnPracticeAnswerIs(q.options[q.answer!]),
                       style: context.style(
-                        AisMobileType.body,
-                        AisTone.positive.ink(t),
+                        CosMobileType.body,
+                        CosTone.positive.ink(t),
                       ),
                     ),
                     if (q.explanation != null) ...[
@@ -715,7 +715,7 @@ class _Results extends ConsumerWidget {
                       Text(
                         q.explanation!,
                         style: context.style(
-                          AisMobileType.caption,
+                          CosMobileType.caption,
                           t.colorTextSecondary,
                         ),
                       ),
@@ -725,17 +725,17 @@ class _Results extends ConsumerWidget {
               ),
             ),
         ],
-        const SizedBox(height: AisSpace.loose),
-        AisButton(
+        const SizedBox(height: CosSpace.loose),
+        CosButton(
           key: const Key('practice-again'),
           label: l.learnPracticeAgain,
           icon: Icons.replay_rounded,
-          variant: AisButtonVariant.secondary,
+          variant: CosButtonVariant.secondary,
           expand: true,
           onPressed: onAgain,
         ),
-        const SizedBox(height: AisSpace.tight),
-        AisButton(
+        const SizedBox(height: CosSpace.tight),
+        CosButton(
           key: const Key('practice-done'),
           label: l.done,
           expand: true,

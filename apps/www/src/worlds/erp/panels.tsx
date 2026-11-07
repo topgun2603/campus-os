@@ -13,7 +13,7 @@ export const SignalContext = createContext<{ online: boolean; setOnline: (on: bo
 const press = 'outline-none transition-[filter,background-color] focus-visible:ring-[3px] focus-visible:ring-ink/50';
 const CTA = `inline-flex h-12 items-center gap-2 rounded-full bg-cta px-6 font-semibold text-cta-foreground hover:brightness-105 disabled:opacity-60 ${press}`;
 const GHOST = `inline-flex h-12 items-center gap-2 rounded-full border border-ink/25 px-6 font-semibold text-ink hover:bg-ink/5 ${press}`;
-const TINY = 'font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--ais-color-text-muted)]';
+const TINY = 'font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--cos-color-text-muted)]';
 
 const DEMO = 'A demonstration. Nothing here is saved.';
 
@@ -29,7 +29,7 @@ export function AdmissionsDesk() {
       <div className="relative rounded-md bg-white p-5 shadow-[0_18px_30px_-24px_var(--ink)]">
         <p className={TINY}>Application, sample</p>
         <p className="mt-1 font-display text-2xl font-bold tracking-[-0.02em] text-ink">Zoya Mirza, seeking Class 3</p>
-        <p className="text-[15px] text-[var(--ais-color-text-secondary)]">Guardian: Mrs. Nasreen Mirza</p>
+        <p className="text-[15px] text-[var(--cos-color-text-secondary)]">Guardian: Mrs. Nasreen Mirza</p>
         <ol className="mt-4 flex items-center gap-1.5" aria-label="Stage">
           {STAGES.map((s, i) => (
             <li key={s} aria-current={i === at ? 'step' : undefined} className={cn('flex-1 rounded-md py-2 text-center text-sm font-semibold transition-colors', i <= at ? 'bg-ink text-white' : 'bg-ink/10 text-ink')}>
@@ -61,7 +61,7 @@ export function AdmissionsDesk() {
             <Check className="size-5" /> {at === 0 ? 'Take the application' : 'Enrol her'}
           </button>
         )}
-        <p className="text-sm text-[var(--ais-color-text-secondary)]">{DEMO}</p>
+        <p className="text-sm text-[var(--cos-color-text-secondary)]">{DEMO}</p>
       </div>
     </div>
   );
@@ -75,7 +75,7 @@ export function ReceiptBook() {
   const rs = (n: number) => `₹${n.toLocaleString('en-IN')}`;
   return (
     <div className="grid gap-4 sm:grid-cols-[1fr_1.15fr]">
-      <div className="flex flex-col rounded-2xl bg-[var(--ais-module-finance-bg)] p-5 text-ink">
+      <div className="flex flex-col rounded-2xl bg-[var(--cos-module-finance-bg)] p-5 text-ink">
         <p className={TINY}>Kavya Reddy, 5-B, Term 2</p>
         <p className="mt-1 font-display text-[2.75rem] font-extrabold leading-none tracking-[-0.04em] tabular">{rs(due)}</p>
         <p className="mb-4 mt-1 text-[15px]">due. Her father pays from any UPI app.</p>
@@ -91,7 +91,7 @@ export function ReceiptBook() {
       <div className="relative min-h-[236px] rounded-2xl border-2 border-dashed border-ink/25 bg-white p-5" aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
           {paid === null ? (
-            <motion.p key="none" exit={{ opacity: 0 }} className="grid h-full min-h-[190px] place-items-center text-center font-serif text-2xl italic text-[var(--ais-color-text-secondary)]">
+            <motion.p key="none" exit={{ opacity: 0 }} className="grid h-full min-h-[190px] place-items-center text-center font-serif text-2xl italic text-[var(--cos-color-text-secondary)]">
               The receipt prints here.
             </motion.p>
           ) : (
@@ -114,7 +114,7 @@ export function ReceiptBook() {
                   </tr>
                 </tbody>
               </table>
-              <p className="mt-3 text-sm leading-snug text-[var(--ais-color-text-secondary)]">At settlement it reaches the school's own account. It never rests with us. {DEMO}</p>
+              <p className="mt-3 text-sm leading-snug text-[var(--cos-color-text-secondary)]">At settlement it reaches the school's own account. It never rests with us. {DEMO}</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -178,7 +178,7 @@ export function OfflineClass() {
     <div className="grid items-start gap-4 sm:grid-cols-[230px_1fr]">
       <Phone className="mx-auto w-[230px]">
         <div className="flex h-full flex-col pt-8 text-ink">
-          <div className={cn('mx-2.5 flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition-colors', online ? 'bg-[var(--ais-module-exams-bg)] text-[var(--ais-color-semantic-success)]' : 'bg-[var(--sch-sari-1)] text-white')}>
+          <div className={cn('mx-2.5 flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition-colors', online ? 'bg-[var(--cos-module-exams-bg)] text-[var(--cos-color-semantic-success)]' : 'bg-[var(--sch-sari-1)] text-white')}>
             {online ? <Wifi aria-hidden="true" className="size-3.5" /> : <CloudOff aria-hidden="true" className="size-3.5" />}
             {online ? 'Back online' : 'No signal. Keep marking.'}
           </div>
@@ -192,7 +192,7 @@ export function OfflineClass() {
                   <button type="button" onClick={() => tap(p.roll)} aria-pressed={isSaved || isQueued} className="flex min-h-11 w-full items-center gap-1.5 border-b border-ink/10 px-2 text-left text-[13px] font-medium outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-ink">
                     <span className="flex-1 truncate">{p.name}</span>
                     {isSaved ? (
-                      <span className="grid size-5 place-items-center rounded-full bg-[var(--ais-color-semantic-success)] text-white">
+                      <span className="grid size-5 place-items-center rounded-full bg-[var(--cos-color-semantic-success)] text-white">
                         <Check className="size-3" strokeWidth={3} />
                         <span className="sr-only">saved</span>
                       </span>
@@ -222,13 +222,13 @@ export function OfflineClass() {
             {!queued.length ? <li className="font-sans text-sm">Empty. It has all gone across.</li> : null}
           </ul>
         </div>
-        <div className="rounded-2xl bg-[var(--ais-module-exams-bg)] p-3.5">
+        <div className="rounded-2xl bg-[var(--cos-module-exams-bg)] p-3.5">
           <p className={TINY}>School's record</p>
           <ul className="mt-2 min-h-[64px] space-y-1 font-mono text-[13px] text-ink" aria-live="polite">
             <AnimatePresence initial={false}>
               {saved.map((r) => (
                 <motion.li key={r} layout initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }} className="flex justify-between rounded-md bg-white px-2.5 py-1 tabular">
-                  {keyFor(r)} <Check aria-hidden="true" className="size-4 text-[var(--ais-color-semantic-success)]" strokeWidth={3} />
+                  {keyFor(r)} <Check aria-hidden="true" className="size-4 text-[var(--cos-color-semantic-success)]" strokeWidth={3} />
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -268,7 +268,7 @@ const COVERS = [
 export function CoverStrip() {
   const [picked, setPicked] = useState<string | null>(null);
   return (
-    <div className="rounded-2xl bg-[var(--ais-module-exams-bg)] p-4">
+    <div className="rounded-2xl bg-[var(--cos-module-exams-bg)] p-4">
       <p className="font-display text-lg font-bold leading-tight tracking-[-0.015em] text-ink">Ms. Anita Verma's leave is approved. 8-C, period 3 needs a cover.</p>
       <ul className="mt-3 space-y-1.5">
         {COVERS.map((c, i) => (
@@ -319,10 +319,10 @@ function Field({ label, value, level }: { label: string; value: string; level: L
   return (
     <div className="flex min-h-[44px] items-center gap-3 border-b border-ink/10 py-1">
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold uppercase leading-tight tracking-[0.05em] text-[var(--ais-color-text-muted)]">{label}</p>
+        <p className="text-[11px] font-semibold uppercase leading-tight tracking-[0.05em] text-[var(--cos-color-text-muted)]">{label}</p>
         {hidden ? <span role="img" aria-label="Hidden" className="mt-0.5 block h-4 w-32 max-w-full rounded bg-ink/20" /> : <p className={cn('truncate text-[15px] font-medium leading-tight text-ink', level !== 'R' && 'underline decoration-dashed decoration-ink/40 underline-offset-4')}>{value}</p>}
       </div>
-      <p className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold', hidden ? 'bg-ink/10 text-ink' : level === 'R' ? 'bg-[var(--ais-module-operations-bg)] text-ink' : 'bg-ink text-white')}>
+      <p className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold', hidden ? 'bg-ink/10 text-ink' : level === 'R' ? 'bg-[var(--cos-module-operations-bg)] text-ink' : 'bg-ink text-white')}>
         <Icon aria-hidden="true" className="size-3" /> {word}
       </p>
     </div>
@@ -439,7 +439,7 @@ export function MarkSheet() {
   const [step, setStep] = useState(0);
   const labels = ['Draft', 'With the HOD', 'Final'];
   return (
-    <div className="rounded-2xl bg-[var(--ais-module-exams-bg)] p-4 sm:p-5">
+    <div className="rounded-2xl bg-[var(--cos-module-exams-bg)] p-4 sm:p-5">
       <div className="rounded-xl bg-white p-4 text-ink">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-ink pb-2">
           <p className="font-display text-xl font-bold tracking-[-0.02em]">8-C, Science, Unit test 2</p>
@@ -450,7 +450,7 @@ export function MarkSheet() {
             <li key={s.name} className="flex min-h-10 items-center justify-between border-b border-ink/10 text-[15px]">
               {s.name}
               <span className="font-mono font-semibold tabular">
-                {s.mark}<span className="text-[var(--ais-color-text-muted)]"> / 50</span>
+                {s.mark}<span className="text-[var(--cos-color-text-muted)]"> / 50</span>
                 {step === 2 ? <Lock aria-label="Locked" className="ml-2 inline size-3.5" /> : null}
               </span>
             </li>
@@ -527,10 +527,10 @@ export function ProposalDesk() {
         ) : (
           <div className="erp-ruled rounded-md p-3 [--rule:32px]">
             <p className={TINY}>Scan, 8-C Science, Tanvi Shetty</p>
-            <p className="font-serif text-[1.3rem] italic leading-[32px] text-[var(--ais-brand-transport-deep)]">
-              Light bends when it goes from water into air. This is called <span className="rounded-[3px] px-1 outline-2 outline-offset-1 outline-dashed outline-[var(--ais-color-semantic-warning)]">refraxion</span>.
+            <p className="font-serif text-[1.3rem] italic leading-[32px] text-[var(--cos-brand-transport-deep)]">
+              Light bends when it goes from water into air. This is called <span className="rounded-[3px] px-1 outline-2 outline-offset-1 outline-dashed outline-[var(--cos-color-semantic-warning)]">refraxion</span>.
             </p>
-            <p className="text-sm leading-[32px] text-[var(--ais-color-semantic-warning)]"><b>Flagged:</b> unsure of the circled word. Check the page.</p>
+            <p className="text-sm leading-[32px] text-[var(--cos-color-semantic-warning)]"><b>Flagged:</b> unsure of the circled word. Check the page.</p>
           </div>
         )}
         <div className="mt-3 flex items-start gap-2.5 border-t border-ink/10 pt-3">
@@ -622,7 +622,7 @@ export function RegisterBook() {
           <ul aria-label="A running audit trail, newest at the bottom" className="overflow-hidden" style={{ height: `calc(var(--rule) * ${KEEP})` }}>
             <AnimatePresence initial={false} mode="popLayout">
               {rows.map((r) => (
-                <motion.li key={r.id} layout initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -26 }} transition={{ duration: 0.45, ease: EASE }} className={cn('grid h-[var(--rule)] grid-cols-[3rem_minmax(0,1fr)] content-center gap-x-3 px-3 text-[13px] leading-[1.25] sm:grid-cols-[3.25rem_minmax(0,1.7fr)_minmax(0,1fr)] sm:items-center sm:text-[14px]', r.failed ? 'bg-[color-mix(in_oklab,var(--ais-color-semantic-danger)_12%,white)] text-[var(--ais-color-semantic-danger)]' : 'text-ink')}>
+                <motion.li key={r.id} layout initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -26 }} transition={{ duration: 0.45, ease: EASE }} className={cn('grid h-[var(--rule)] grid-cols-[3rem_minmax(0,1fr)] content-center gap-x-3 px-3 text-[13px] leading-[1.25] sm:grid-cols-[3.25rem_minmax(0,1.7fr)_minmax(0,1fr)] sm:items-center sm:text-[14px]', r.failed ? 'bg-[color-mix(in_oklab,var(--cos-color-semantic-danger)_12%,white)] text-[var(--cos-color-semantic-danger)]' : 'text-ink')}>
                   <span className="row-span-2 font-mono text-xs tabular sm:row-span-1">{r.at}</span>
                   <span className="min-w-0">
                     <span className="block truncate text-[12px] opacity-80">{r.who}</span>
@@ -646,7 +646,7 @@ export function RegisterBook() {
             {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
           </button>
         )}
-        <p className="text-sm text-[var(--ais-color-text-secondary)]">Sample entries.</p>
+        <p className="text-sm text-[var(--cos-color-text-secondary)]">Sample entries.</p>
       </div>
     </div>
   );

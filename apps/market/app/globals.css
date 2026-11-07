@@ -25,52 +25,52 @@
 
 :root,
 [data-theme='light'] {
-  --background: var(--ais-brand-market-paper);
-  --foreground: var(--ais-brand-market-ink);
-  --card: var(--ais-brand-market-card);
-  --card-foreground: var(--ais-brand-market-ink);
-  --popover: var(--ais-brand-market-card);
-  --popover-foreground: var(--ais-brand-market-ink);
-  --primary: var(--ais-brand-market-base);
-  --primary-foreground: var(--ais-brand-market-card);
-  --deep: var(--ais-brand-market-deep);
-  --secondary: var(--ais-brand-market-look-mint);
-  --secondary-foreground: var(--ais-brand-market-look-mint-ink);
-  --muted: color-mix(in oklab, var(--ais-brand-market-ink) 5%, var(--ais-brand-market-paper));
-  --muted-foreground: color-mix(in oklab, var(--ais-brand-market-ink) 68%, var(--ais-brand-market-card));
-  --accent: var(--ais-brand-market-selected-bg);
-  --accent-foreground: var(--ais-brand-market-selected-ink);
-  --cta: var(--ais-brand-market-look-cta);
-  --cta-foreground: var(--ais-brand-market-look-on-cta);
-  --sale: var(--ais-brand-market-look-sale);
-  --sale-foreground: var(--ais-brand-market-look-on-sale);
-  --highlight: var(--ais-brand-market-look-highlight);
-  --highlight-foreground: var(--ais-brand-market-look-highlight-ink);
-  --ink: var(--ais-brand-market-ink);
-  --hero-from: var(--ais-brand-market-look-hero-from);
-  --hero-to: var(--ais-brand-market-look-hero-to);
-  --on-hero: var(--ais-brand-market-look-on-hero);
-  --border: color-mix(in oklab, var(--ais-brand-market-ink) 9%, var(--ais-brand-market-paper));
-  --input: color-mix(in oklab, var(--ais-brand-market-ink) 18%, var(--ais-brand-market-card));
-  --ring: var(--ais-brand-market-base);
-  --destructive: var(--ais-color-semantic-danger);
-  --success: var(--ais-color-semantic-success);
-  --shadow-tint: color-mix(in srgb, var(--ais-brand-market-ink) calc(var(--ais-brand-market-shape-shadow-alpha) * 100%), transparent);
+  --background: var(--cos-brand-market-paper);
+  --foreground: var(--cos-brand-market-ink);
+  --card: var(--cos-brand-market-card);
+  --card-foreground: var(--cos-brand-market-ink);
+  --popover: var(--cos-brand-market-card);
+  --popover-foreground: var(--cos-brand-market-ink);
+  --primary: var(--cos-brand-market-base);
+  --primary-foreground: var(--cos-brand-market-card);
+  --deep: var(--cos-brand-market-deep);
+  --secondary: var(--cos-brand-market-look-mint);
+  --secondary-foreground: var(--cos-brand-market-look-mint-ink);
+  --muted: color-mix(in oklab, var(--cos-brand-market-ink) 5%, var(--cos-brand-market-paper));
+  --muted-foreground: color-mix(in oklab, var(--cos-brand-market-ink) 68%, var(--cos-brand-market-card));
+  --accent: var(--cos-brand-market-selected-bg);
+  --accent-foreground: var(--cos-brand-market-selected-ink);
+  --cta: var(--cos-brand-market-look-cta);
+  --cta-foreground: var(--cos-brand-market-look-on-cta);
+  --sale: var(--cos-brand-market-look-sale);
+  --sale-foreground: var(--cos-brand-market-look-on-sale);
+  --highlight: var(--cos-brand-market-look-highlight);
+  --highlight-foreground: var(--cos-brand-market-look-highlight-ink);
+  --ink: var(--cos-brand-market-ink);
+  --hero-from: var(--cos-brand-market-look-hero-from);
+  --hero-to: var(--cos-brand-market-look-hero-to);
+  --on-hero: var(--cos-brand-market-look-on-hero);
+  --border: color-mix(in oklab, var(--cos-brand-market-ink) 9%, var(--cos-brand-market-paper));
+  --input: color-mix(in oklab, var(--cos-brand-market-ink) 18%, var(--cos-brand-market-card));
+  --ring: var(--cos-brand-market-base);
+  --destructive: var(--cos-color-semantic-danger);
+  --success: var(--cos-color-semantic-success);
+  --shadow-tint: color-mix(in srgb, var(--cos-brand-market-ink) calc(var(--cos-brand-market-shape-shadow-alpha) * 100%), transparent);
   /* The photograph's mat: a warm grey a shade under the paper, like a lightbox. */
-  --mat: color-mix(in oklab, var(--ais-brand-market-ink) 4%, var(--ais-brand-market-paper));
+  --mat: color-mix(in oklab, var(--cos-brand-market-ink) 4%, var(--cos-brand-market-paper));
 
-  --cover0-from: var(--ais-brand-market-look-cover0-from);
-  --cover0-to: var(--ais-brand-market-look-cover0-to);
-  --cover1-from: var(--ais-brand-market-look-cover1-from);
-  --cover1-to: var(--ais-brand-market-look-cover1-to);
-  --cover2-from: var(--ais-brand-market-look-cover2-from);
-  --cover2-to: var(--ais-brand-market-look-cover2-to);
-  --cover3-from: var(--ais-brand-market-look-cover3-from);
-  --cover3-to: var(--ais-brand-market-look-cover3-to);
-  --cover4-from: var(--ais-brand-market-look-cover4-from);
-  --cover4-to: var(--ais-brand-market-look-cover4-to);
-  --cover5-from: var(--ais-brand-market-look-cover5-from);
-  --cover5-to: var(--ais-brand-market-look-cover5-to);
+  --cover0-from: var(--cos-brand-market-look-cover0-from);
+  --cover0-to: var(--cos-brand-market-look-cover0-to);
+  --cover1-from: var(--cos-brand-market-look-cover1-from);
+  --cover1-to: var(--cos-brand-market-look-cover1-to);
+  --cover2-from: var(--cos-brand-market-look-cover2-from);
+  --cover2-to: var(--cos-brand-market-look-cover2-to);
+  --cover3-from: var(--cos-brand-market-look-cover3-from);
+  --cover3-to: var(--cos-brand-market-look-cover3-to);
+  --cover4-from: var(--cos-brand-market-look-cover4-from);
+  --cover4-to: var(--cos-brand-market-look-cover4-to);
+  --cover5-from: var(--cos-brand-market-look-cover5-from);
+  --cover5-to: var(--cos-brand-market-look-cover5-to);
 
   color-scheme: light;
 }
@@ -108,17 +108,17 @@
   --color-success: var(--success);
   --color-mat: var(--mat);
 
-  --radius-card: var(--ais-brand-market-shape-card);
-  --radius-sheet: var(--ais-brand-market-shape-sheet);
-  --radius-control: var(--ais-brand-market-shape-control);
-  --radius-cover: var(--ais-brand-market-shape-cover);
-  --radius-button: var(--ais-brand-market-shape-button);
+  --radius-card: var(--cos-brand-market-shape-card);
+  --radius-sheet: var(--cos-brand-market-shape-sheet);
+  --radius-control: var(--cos-brand-market-shape-control);
+  --radius-cover: var(--cos-brand-market-shape-cover);
+  --radius-button: var(--cos-brand-market-shape-button);
 
-  --shadow-card: 0 var(--ais-brand-market-shape-shadow-drop) var(--ais-brand-market-shape-shadow-blur) -12px var(--shadow-tint);
+  --shadow-card: 0 var(--cos-brand-market-shape-shadow-drop) var(--cos-brand-market-shape-shadow-blur) -12px var(--shadow-tint);
   --shadow-soft: 0 1px 2px color-mix(in srgb, var(--shadow-tint) 50%, transparent), 0 8px 24px -14px var(--shadow-tint);
   --shadow-lift: 0 30px 60px -30px color-mix(in srgb, var(--ink) 40%, transparent), 0 2px 6px color-mix(in srgb, var(--ink) 6%, transparent);
 
-  --font-sans: 'Inter Tight', 'Inter', var(--ais-font-sans);
+  --font-sans: 'Inter Tight', 'Inter', var(--cos-font-sans);
 }
 
 @utility page-wrap {

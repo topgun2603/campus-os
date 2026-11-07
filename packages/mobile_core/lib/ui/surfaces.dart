@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/ais_tokens.dart';
+import '../theme/cos_tokens.dart';
 import '../theme/learn_style.dart';
 import 'foundation.dart';
 import 'motion.dart';
@@ -13,28 +13,28 @@ import 'motion.dart';
 /// * [ink] - the one card per screen that is not an ordinary record: live,
 ///   AI, or the money (the design system's mobile rule).
 /// * [outline] - a card inside a card, or a row that wants a box.
-enum AisCardKind { surface, tinted, ink, outline }
+enum CosCardKind { surface, tinted, ink, outline }
 
 /// A card. The kit's one container.
 ///
 /// Padding, corners and depth come from the tokens; give it a child. With
 /// [onTap] the whole card is the target and answers the press.
-class AisCard extends StatelessWidget {
-  const AisCard({
+class CosCard extends StatelessWidget {
+  const CosCard({
     super.key,
     required this.child,
-    this.kind = AisCardKind.surface,
-    this.tone = AisTone.neutral,
+    this.kind = CosCardKind.surface,
+    this.tone = CosTone.neutral,
     this.onTap,
-    this.padding = const EdgeInsets.all(AisMobileLayout.cardPadding),
+    this.padding = const EdgeInsets.all(CosMobileLayout.cardPadding),
     this.semanticLabel,
   });
 
   final Widget child;
-  final AisCardKind kind;
+  final CosCardKind kind;
 
-  /// The tint of an [AisCardKind.tinted] card.
-  final AisTone tone;
+  /// The tint of an [CosCardKind.tinted] card.
+  final CosTone tone;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
   final String? semanticLabel;
@@ -46,32 +46,32 @@ class AisCard extends StatelessWidget {
     // shadow instead of a hairline (LearnStyle is null in a school app).
     final learn = LearnStyle.maybeOf(context);
     final radius = BorderRadius.circular(
-      learn?.shape.card ?? AisMobileRadius.card,
+      learn?.shape.card ?? CosMobileRadius.card,
     );
     final decoration = switch (kind) {
-      AisCardKind.surface => BoxDecoration(
+      CosCardKind.surface => BoxDecoration(
         color: t.colorSurfaceCard,
         borderRadius: radius,
         border: learn == null ? Border.all(color: t.colorBorderHairline) : null,
         boxShadow: learn == null ? t.shadowCard : learn.shadow(context),
       ),
-      AisCardKind.tinted => BoxDecoration(
+      CosCardKind.tinted => BoxDecoration(
         color: tone.bg(t),
         borderRadius: radius,
       ),
-      AisCardKind.ink => BoxDecoration(
+      CosCardKind.ink => BoxDecoration(
         color: t.colorSurfaceInk,
         borderRadius: radius,
         boxShadow: t.shadowRaised,
       ),
-      AisCardKind.outline => BoxDecoration(
+      CosCardKind.outline => BoxDecoration(
         borderRadius: radius,
         border: Border.all(color: t.colorBorderHairline),
       ),
     };
 
     Widget content = Padding(padding: padding, child: child);
-    if (kind == AisCardKind.ink) {
+    if (kind == CosCardKind.ink) {
       // Everything inside an ink card reads on ink without being told.
       content = DefaultTextStyle.merge(
         style: TextStyle(color: t.colorTextOnInk),
@@ -96,13 +96,13 @@ class AisCard extends StatelessWidget {
 
 /// The heading above a group of cards: a title, and the one action that
 /// opens the rest ("See all").
-class AisSectionHeader extends StatelessWidget {
-  const AisSectionHeader({
+class CosSectionHeader extends StatelessWidget {
+  const CosSectionHeader({
     super.key,
     required this.title,
     this.action,
     this.onAction,
-    this.padding = const EdgeInsets.fromLTRB(4, AisSpace.tight, 0, 4),
+    this.padding = const EdgeInsets.fromLTRB(4, CosSpace.tight, 0, 4),
   });
 
   final String title;
@@ -121,7 +121,7 @@ class AisSectionHeader extends StatelessWidget {
             flex: 2,
             child: Semantics(
               header: true,
-              child: Text(title, style: context.style(AisMobileType.title)),
+              child: Text(title, style: context.style(CosMobileType.title)),
             ),
           ),
           if (action != null && onAction != null)
@@ -136,7 +136,7 @@ class AisSectionHeader extends StatelessWidget {
                   style: TextButton.styleFrom(
                     foregroundColor: t.colorAccentIndigo,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AisSpace.base,
+                      horizontal: CosSpace.base,
                     ),
                   ),
                   child: Text(action!, textAlign: TextAlign.end),
@@ -151,8 +151,8 @@ class AisSectionHeader extends StatelessWidget {
 
 /// A standing label above a group - the console's section label at a
 /// phone's size. Upper case in English; Hindi has no case and keeps its own.
-class AisOverline extends StatelessWidget {
-  const AisOverline(this.text, {super.key, this.color});
+class CosOverline extends StatelessWidget {
+  const CosOverline(this.text, {super.key, this.color});
 
   final String text;
   final Color? color;
@@ -162,7 +162,7 @@ class AisOverline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = context.style(
-      AisMobileType.overline,
+      CosMobileType.overline,
       color ?? context.tokens.colorTextFaint,
     );
     // Tracking pulls a Devanagari word's letters off its head-line, so Hindi
@@ -178,8 +178,8 @@ class AisOverline extends StatelessWidget {
 }
 
 /// Rows in one card, divided by hairlines inset past their leading marks.
-class AisListGroup extends StatelessWidget {
-  const AisListGroup({super.key, required this.children, this.inset = 68});
+class CosListGroup extends StatelessWidget {
+  const CosListGroup({super.key, required this.children, this.inset = 68});
 
   final List<Widget> children;
 
@@ -189,7 +189,7 @@ class AisListGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return AisCard(
+    return CosCard(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -209,18 +209,18 @@ class AisListGroup extends StatelessWidget {
 }
 
 /// A screen's column: the gutter on both sides, and centred at
-/// [AisMobileLayout.contentMax] on a tablet or a phone on its side.
-class AisContent extends StatelessWidget {
-  const AisContent({super.key, required this.child});
+/// [CosMobileLayout.contentMax] on a tablet or a phone on its side.
+class CosContent extends StatelessWidget {
+  const CosContent({super.key, required this.child});
 
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Center(
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: AisMobileLayout.contentMax),
+      constraints: const BoxConstraints(maxWidth: CosMobileLayout.contentMax),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AisMobileLayout.gutter),
+        padding: const EdgeInsets.symmetric(horizontal: CosMobileLayout.gutter),
         child: child,
       ),
     ),
@@ -229,11 +229,11 @@ class AisContent extends StatelessWidget {
 
 /// Vertical rhythm: [children] with [gap] between them. The design system
 /// spaces siblings with gaps, never with margins.
-class AisStack extends StatelessWidget {
-  const AisStack({
+class CosStack extends StatelessWidget {
+  const CosStack({
     super.key,
     required this.children,
-    this.gap = AisSpace.base,
+    this.gap = CosSpace.base,
     this.crossAxisAlignment = CrossAxisAlignment.stretch,
   });
 

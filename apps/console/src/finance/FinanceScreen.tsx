@@ -56,9 +56,9 @@ const PAGE_SIZE = 10;
  * summaries are the glance above it.
  */
 const PANEL =
-  "flex min-w-0 flex-col gap-[var(--ais-space-tight)] rounded-card border border-border " +
-  "bg-card p-[var(--ais-space-loose)]";
-const PANEL_TITLE = "m-0 text-[var(--ais-color-text-faint)]";
+  "flex min-w-0 flex-col gap-[var(--cos-space-tight)] rounded-card border border-border " +
+  "bg-card p-[var(--cos-space-loose)]";
+const PANEL_TITLE = "m-0 text-[var(--cos-color-text-faint)]";
 
 export interface FinanceScreenProps {
   source: FinanceSource;
@@ -78,10 +78,10 @@ export function FinanceScreen({ source }: FinanceScreenProps) {
   const offlineSince = useOfflineSince();
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-section)]">
+    <div className="flex flex-col gap-[var(--cos-space-section)]">
       <header>
-        <h1 className="m-0 ais-type-page-title">{t.finance.title}</h1>
-        <p className="mt-1 mb-0 text-muted-foreground ais-type-body">
+        <h1 className="m-0 cos-type-page-title">{t.finance.title}</h1>
+        <p className="mt-1 mb-0 text-muted-foreground cos-type-body">
           {t.finance.scope(
             branch?.name ?? t.finance.everyCampus,
             term?.academicYear ?? "—",
@@ -99,7 +99,7 @@ export function FinanceScreen({ source }: FinanceScreenProps) {
 
       {/* 320px is the narrowest a donut and its figures share a row; under
           it the two summaries stack, so a phone never scrolls sideways. */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-[var(--ais-space-base)]">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-[var(--cos-space-base)]">
         <Collection source={source} scope={scope} roles={user.roles} />
         <Settlements source={source} scope={scope} roles={user.roles} />
       </div>
@@ -168,7 +168,7 @@ function Collection({
     <section className={PANEL} aria-labelledby="finance-collection">
       <h2
         id="finance-collection"
-        className={cn("ais-type-section-label", PANEL_TITLE)}
+        className={cn("cos-type-section-label", PANEL_TITLE)}
       >
         {t.finance.collectionTitle}
       </h2>
@@ -213,7 +213,7 @@ function Collection({
  * that failed to draw.
  */
 /** The ring beside its figures; the skeleton draws the same frame. */
-const DONUT = "flex flex-wrap items-center gap-[var(--ais-space-loose)]";
+const DONUT = "flex flex-wrap items-center gap-[var(--cos-space-loose)]";
 const LEGEND = "m-0 flex min-w-0 flex-1 basis-[220px] flex-col gap-1.5";
 
 export function CollectionDonut({
@@ -250,7 +250,7 @@ export function CollectionDonut({
       >
         {/* The whole of what was billed. */}
         <circle
-          className="stroke-[var(--ais-color-border-hairline)]"
+          className="stroke-[var(--cos-color-border-hairline)]"
           cx="70"
           cy="70"
           r={r}
@@ -295,12 +295,12 @@ export function CollectionDonut({
         {/*
           Set in the SVG rather than beside it: the percentage belongs in the
           hole, and a number floating next to a ring is a caption, not a
-          reading. Size and weight come from ais-type-metric, because a type
+          reading. Size and weight come from cos-type-metric, because a type
           style is four values that travel together; only the fill and the
           figures are set beside it.
         */}
         <text
-          className="fill-[var(--ais-color-text-primary)] tabular-nums ais-type-metric"
+          className="fill-[var(--cos-color-text-primary)] tabular-nums cos-type-metric"
           x="70"
           y="70"
           textAnchor="middle"
@@ -330,7 +330,7 @@ export function CollectionDonut({
           value={summary.outstanding.display}
           tone="outstanding"
         />
-        <div className="pl-[calc(var(--ais-space-tight)+3px)] text-[var(--ais-color-text-faint)] ais-type-meta">
+        <div className="pl-[calc(var(--cos-space-tight)+3px)] text-[var(--cos-color-text-faint)] cos-type-meta">
           {nothingBilled
             ? t.finance.nothingBilled
             : t.finance.invoiceCount(summary.invoices, summary.academicYear)}
@@ -362,13 +362,13 @@ function Figure({
   return (
     <div
       className={cn(
-        "flex items-baseline justify-between gap-[var(--ais-space-base)] border-l-[3px] pl-[var(--ais-space-tight)]",
+        "flex items-baseline justify-between gap-[var(--cos-space-base)] border-l-[3px] pl-[var(--cos-space-tight)]",
         SWATCH[tone] ?? "border-l-transparent",
       )}
       data-tone={tone}
     >
-      <dt className="m-0 text-muted-foreground ais-type-meta">{label}</dt>
-      <dd className="m-0 text-foreground tabular-nums ais-type-row-title">
+      <dt className="m-0 text-muted-foreground cos-type-meta">{label}</dt>
+      <dd className="m-0 text-foreground tabular-nums cos-type-row-title">
         {value}
       </dd>
     </div>
@@ -407,7 +407,7 @@ function Settlements({
     <section className={PANEL} aria-labelledby="finance-settlements">
       <h2
         id="finance-settlements"
-        className={cn("ais-type-section-label", PANEL_TITLE)}
+        className={cn("cos-type-section-label", PANEL_TITLE)}
       >
         {t.finance.settlementsTitle}
       </h2>
@@ -421,7 +421,7 @@ function Settlements({
           what: t.finance.failedSettlements,
         })}
         skeleton={
-          <div className="flex flex-col gap-[var(--ais-space-base)]">
+          <div className="flex flex-col gap-[var(--cos-space-base)]">
             <Skeleton width="54%" height={20} />
             <Skeleton width="42%" height={12} />
             <Skeleton width="68%" height={12} />
@@ -450,18 +450,18 @@ export function SettlementPanel({
   t: Strings;
 }) {
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
       <div className="flex flex-col gap-0.5">
-        <span className="text-muted-foreground ais-type-meta">
+        <span className="text-muted-foreground cos-type-meta">
           {t.finance.inEscrow}
         </span>
         <span
           data-figure="in-escrow"
-          className="text-foreground tabular-nums ais-type-page-title"
+          className="text-foreground tabular-nums cos-type-page-title"
         >
           {summary.inEscrow.display}
         </span>
-        <span className="text-muted-foreground ais-type-meta">
+        <span className="text-muted-foreground cos-type-meta">
           {t.finance.settledSoFar(summary.settled.display)}
         </span>
       </div>
@@ -469,23 +469,23 @@ export function SettlementPanel({
       {summary.byState.length === 0 ? (
         // No payments at all is an ordinary state for a school in its first
         // week, and it is not the same as a failed request.
-        <p className="m-0 text-muted-foreground ais-type-body">
+        <p className="m-0 text-muted-foreground cos-type-body">
           {t.finance.noPayments}
         </p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-[var(--ais-space-tight)] p-0">
+        <ul className="m-0 flex list-none flex-col gap-[var(--cos-space-tight)] p-0">
           {summary.byState.map((row) => (
             <li
               key={row.escrowState}
-              className="grid grid-cols-[auto_auto_1fr] items-center gap-[var(--ais-space-tight)]"
+              className="grid grid-cols-[auto_auto_1fr] items-center gap-[var(--cos-space-tight)]"
             >
               <Badge tone={escrowTone(row.escrowState)}>
                 {escrowName(row.escrowState, t)}
               </Badge>
-              <span className="text-foreground tabular-nums ais-type-row-title">
+              <span className="text-foreground tabular-nums cos-type-row-title">
                 {row.amount.display}
               </span>
-              <span className="text-[var(--ais-color-text-faint)] ais-type-meta">
+              <span className="text-[var(--cos-color-text-faint)] cos-type-meta">
                 {t.finance.paymentCount(row.payments)}
                 {row.latestSettledOn
                   ? ` · ${t.finance.latest(row.latestSettledOn)}`
@@ -503,7 +503,7 @@ export function SettlementPanel({
         honest rendering of that, and naming a provider we have not chosen
         would be the console answering a question the owner owns.
       */}
-      <p className="m-0 text-[var(--ais-color-text-faint)] ais-type-meta">
+      <p className="m-0 text-[var(--cos-color-text-faint)] cos-type-meta">
         {summary.provider
           ? t.finance.through(summary.provider)
           : t.finance.noProviderYet}
@@ -578,10 +578,10 @@ function Outstanding({
         header: t.finance.colStudent,
         cell: ({ row }) => (
           <span className="flex flex-col gap-px">
-            <span className="ais-type-row-title">
+            <span className="cos-type-row-title">
               {row.original.studentName}
             </span>
-            <span className="text-[var(--ais-color-text-faint)] ais-type-meta">
+            <span className="text-[var(--cos-color-text-faint)] cos-type-meta">
               {row.original.className ?? t.finance.unplaced}
             </span>
           </span>
@@ -591,7 +591,7 @@ function Outstanding({
         id: "amount",
         header: t.finance.colOwed,
         cell: ({ row }) => (
-          <span className="tabular-nums ais-type-row-title">
+          <span className="tabular-nums cos-type-row-title">
             {row.original.outstanding.display}
           </span>
         ),
@@ -605,7 +605,7 @@ function Outstanding({
         id: "invoices",
         header: t.finance.colInvoices,
         cell: ({ row }) => (
-          <span className="tabular-nums ais-type-body">
+          <span className="tabular-nums cos-type-body">
             {row.original.invoices}
           </span>
         ),
@@ -618,15 +618,15 @@ function Outstanding({
 
   return (
     <section className={PANEL} aria-labelledby="finance-owing">
-      <header className="flex flex-wrap items-baseline justify-between gap-[var(--ais-space-base)]">
+      <header className="flex flex-wrap items-baseline justify-between gap-[var(--cos-space-base)]">
         <h2
           id="finance-owing"
-          className={cn("ais-type-section-label", PANEL_TITLE)}
+          className={cn("cos-type-section-label", PANEL_TITLE)}
         >
           {t.finance.owingTitle}
         </h2>
         {data ? (
-          <span className="text-[var(--ais-color-text-secondary)] tabular-nums ais-type-body">
+          <span className="text-[var(--cos-color-text-secondary)] tabular-nums cos-type-body">
             {t.finance.owedBy(data.totalOutstanding.display, total)}
           </span>
         ) : null}
@@ -689,7 +689,7 @@ export function OverdueTag({ days, t }: { days: number; t: Strings }) {
   // days over.
   if (days <= 0) {
     return (
-      <span className="text-[var(--ais-color-text-faint)] ais-type-meta">
+      <span className="text-[var(--cos-color-text-faint)] cos-type-meta">
         {t.finance.notYetDue}
       </span>
     );

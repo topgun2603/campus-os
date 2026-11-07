@@ -32,94 +32,94 @@
 
 :root,
 [data-theme='light'] {
-  --background: var(--ais-brand-learn-card);
-  --foreground: var(--ais-brand-learn-ink);
-  --card: var(--ais-brand-learn-card);
-  --card-foreground: var(--ais-brand-learn-ink);
-  --popover: var(--ais-brand-learn-card);
-  --popover-foreground: var(--ais-brand-learn-ink);
-  --primary: var(--ais-brand-learn-base);
-  --primary-foreground: var(--ais-brand-learn-card);
-  --deep: var(--ais-brand-learn-deep);
-  --secondary: var(--ais-brand-learn-look-mint);
-  --secondary-foreground: var(--ais-brand-learn-look-mint-ink);
-  --muted: var(--ais-brand-learn-paper);
-  --muted-foreground: color-mix(in oklab, var(--ais-brand-learn-ink) 74%, var(--ais-brand-learn-card));
-  --accent: var(--ais-brand-learn-selected-bg);
-  --accent-foreground: var(--ais-brand-learn-selected-ink);
-  --cta: var(--ais-brand-learn-look-cta);
-  --cta-foreground: var(--ais-brand-learn-look-on-cta);
-  --highlight: var(--ais-brand-learn-look-highlight);
-  --highlight-foreground: var(--ais-brand-learn-look-highlight-ink);
-  --ink: var(--ais-brand-learn-ink);
-  --hero-from: var(--ais-brand-learn-look-hero-from);
-  --hero-to: var(--ais-brand-learn-look-hero-to);
-  --on-hero: var(--ais-brand-learn-look-on-hero);
-  --border: color-mix(in oklab, var(--ais-brand-learn-ink) 12%, var(--ais-brand-learn-card));
-  --input: color-mix(in oklab, var(--ais-brand-learn-ink) 20%, var(--ais-brand-learn-card));
-  --ring: var(--ais-brand-learn-base);
-  --destructive: var(--ais-color-semantic-danger);
-  --shadow-tint: color-mix(in srgb, var(--ais-brand-learn-look-hero-from) calc(var(--ais-brand-learn-shape-shadow-alpha) * 100%), transparent);
+  --background: var(--cos-brand-learn-card);
+  --foreground: var(--cos-brand-learn-ink);
+  --card: var(--cos-brand-learn-card);
+  --card-foreground: var(--cos-brand-learn-ink);
+  --popover: var(--cos-brand-learn-card);
+  --popover-foreground: var(--cos-brand-learn-ink);
+  --primary: var(--cos-brand-learn-base);
+  --primary-foreground: var(--cos-brand-learn-card);
+  --deep: var(--cos-brand-learn-deep);
+  --secondary: var(--cos-brand-learn-look-mint);
+  --secondary-foreground: var(--cos-brand-learn-look-mint-ink);
+  --muted: var(--cos-brand-learn-paper);
+  --muted-foreground: color-mix(in oklab, var(--cos-brand-learn-ink) 74%, var(--cos-brand-learn-card));
+  --accent: var(--cos-brand-learn-selected-bg);
+  --accent-foreground: var(--cos-brand-learn-selected-ink);
+  --cta: var(--cos-brand-learn-look-cta);
+  --cta-foreground: var(--cos-brand-learn-look-on-cta);
+  --highlight: var(--cos-brand-learn-look-highlight);
+  --highlight-foreground: var(--cos-brand-learn-look-highlight-ink);
+  --ink: var(--cos-brand-learn-ink);
+  --hero-from: var(--cos-brand-learn-look-hero-from);
+  --hero-to: var(--cos-brand-learn-look-hero-to);
+  --on-hero: var(--cos-brand-learn-look-on-hero);
+  --border: color-mix(in oklab, var(--cos-brand-learn-ink) 12%, var(--cos-brand-learn-card));
+  --input: color-mix(in oklab, var(--cos-brand-learn-ink) 20%, var(--cos-brand-learn-card));
+  --ring: var(--cos-brand-learn-base);
+  --destructive: var(--cos-color-semantic-danger);
+  --shadow-tint: color-mix(in srgb, var(--cos-brand-learn-look-hero-from) calc(var(--cos-brand-learn-shape-shadow-alpha) * 100%), transparent);
 
-  --cover0-from: var(--ais-brand-learn-look-cover0-from);
-  --cover0-to: var(--ais-brand-learn-look-cover0-to);
-  --cover1-from: var(--ais-brand-learn-look-cover1-from);
-  --cover1-to: var(--ais-brand-learn-look-cover1-to);
-  --cover2-from: var(--ais-brand-learn-look-cover2-from);
-  --cover2-to: var(--ais-brand-learn-look-cover2-to);
-  --cover3-from: var(--ais-brand-learn-look-cover3-from);
-  --cover3-to: var(--ais-brand-learn-look-cover3-to);
-  --cover4-from: var(--ais-brand-learn-look-cover4-from);
-  --cover4-to: var(--ais-brand-learn-look-cover4-to);
-  --cover5-from: var(--ais-brand-learn-look-cover5-from);
-  --cover5-to: var(--ais-brand-learn-look-cover5-to);
+  --cover0-from: var(--cos-brand-learn-look-cover0-from);
+  --cover0-to: var(--cos-brand-learn-look-cover0-to);
+  --cover1-from: var(--cos-brand-learn-look-cover1-from);
+  --cover1-to: var(--cos-brand-learn-look-cover1-to);
+  --cover2-from: var(--cos-brand-learn-look-cover2-from);
+  --cover2-to: var(--cos-brand-learn-look-cover2-to);
+  --cover3-from: var(--cos-brand-learn-look-cover3-from);
+  --cover3-to: var(--cos-brand-learn-look-cover3-to);
+  --cover4-from: var(--cos-brand-learn-look-cover4-from);
+  --cover4-to: var(--cos-brand-learn-look-cover4-to);
+  --cover5-from: var(--cos-brand-learn-look-cover5-from);
+  --cover5-to: var(--cos-brand-learn-look-cover5-to);
 
   color-scheme: light;
 }
 
 /* Kept for a future explicit toggle. Only the attribute switches it on. */
 [data-theme='dark'] {
-  --background: var(--ais-brand-learn-dark-paper);
-  --foreground: color-mix(in oklab, var(--ais-brand-learn-dark-deep) 30%, var(--ais-brand-learn-card));
-  --card: var(--ais-brand-learn-dark-card);
-  --card-foreground: color-mix(in oklab, var(--ais-brand-learn-dark-deep) 30%, var(--ais-brand-learn-card));
-  --popover: var(--ais-brand-learn-dark-card);
-  --popover-foreground: color-mix(in oklab, var(--ais-brand-learn-dark-deep) 30%, var(--ais-brand-learn-card));
-  --primary: var(--ais-brand-learn-dark-base);
-  --primary-foreground: var(--ais-brand-learn-look-dark-on-cta);
-  --deep: var(--ais-brand-learn-dark-deep);
-  --secondary: var(--ais-brand-learn-look-dark-mint);
-  --secondary-foreground: var(--ais-brand-learn-look-dark-mint-ink);
-  --muted: var(--ais-brand-learn-dark-card);
-  --muted-foreground: color-mix(in oklab, var(--ais-brand-learn-dark-deep) 70%, var(--ais-brand-learn-dark-paper));
-  --accent: var(--ais-brand-learn-dark-selected-bg);
-  --accent-foreground: var(--ais-brand-learn-dark-selected-ink);
-  --cta: var(--ais-brand-learn-look-dark-cta);
-  --cta-foreground: var(--ais-brand-learn-look-dark-on-cta);
-  --highlight: var(--ais-brand-learn-look-dark-highlight);
-  --highlight-foreground: var(--ais-brand-learn-look-dark-highlight-ink);
-  --ink: var(--ais-brand-learn-dark-ink);
-  --hero-from: var(--ais-brand-learn-look-dark-hero-from);
-  --hero-to: var(--ais-brand-learn-look-dark-hero-to);
-  --on-hero: var(--ais-brand-learn-look-dark-on-hero);
-  --border: color-mix(in oklab, var(--ais-brand-learn-dark-base) 18%, var(--ais-brand-learn-dark-paper));
-  --input: color-mix(in oklab, var(--ais-brand-learn-dark-base) 28%, var(--ais-brand-learn-dark-paper));
-  --ring: var(--ais-brand-learn-dark-base);
-  --destructive: var(--ais-color-semantic-danger);
+  --background: var(--cos-brand-learn-dark-paper);
+  --foreground: color-mix(in oklab, var(--cos-brand-learn-dark-deep) 30%, var(--cos-brand-learn-card));
+  --card: var(--cos-brand-learn-dark-card);
+  --card-foreground: color-mix(in oklab, var(--cos-brand-learn-dark-deep) 30%, var(--cos-brand-learn-card));
+  --popover: var(--cos-brand-learn-dark-card);
+  --popover-foreground: color-mix(in oklab, var(--cos-brand-learn-dark-deep) 30%, var(--cos-brand-learn-card));
+  --primary: var(--cos-brand-learn-dark-base);
+  --primary-foreground: var(--cos-brand-learn-look-dark-on-cta);
+  --deep: var(--cos-brand-learn-dark-deep);
+  --secondary: var(--cos-brand-learn-look-dark-mint);
+  --secondary-foreground: var(--cos-brand-learn-look-dark-mint-ink);
+  --muted: var(--cos-brand-learn-dark-card);
+  --muted-foreground: color-mix(in oklab, var(--cos-brand-learn-dark-deep) 70%, var(--cos-brand-learn-dark-paper));
+  --accent: var(--cos-brand-learn-dark-selected-bg);
+  --accent-foreground: var(--cos-brand-learn-dark-selected-ink);
+  --cta: var(--cos-brand-learn-look-dark-cta);
+  --cta-foreground: var(--cos-brand-learn-look-dark-on-cta);
+  --highlight: var(--cos-brand-learn-look-dark-highlight);
+  --highlight-foreground: var(--cos-brand-learn-look-dark-highlight-ink);
+  --ink: var(--cos-brand-learn-dark-ink);
+  --hero-from: var(--cos-brand-learn-look-dark-hero-from);
+  --hero-to: var(--cos-brand-learn-look-dark-hero-to);
+  --on-hero: var(--cos-brand-learn-look-dark-on-hero);
+  --border: color-mix(in oklab, var(--cos-brand-learn-dark-base) 18%, var(--cos-brand-learn-dark-paper));
+  --input: color-mix(in oklab, var(--cos-brand-learn-dark-base) 28%, var(--cos-brand-learn-dark-paper));
+  --ring: var(--cos-brand-learn-dark-base);
+  --destructive: var(--cos-color-semantic-danger);
   --shadow-tint: rgb(0 0 0 / 0.4);
 
-  --cover0-from: var(--ais-brand-learn-look-dark-cover0-from);
-  --cover0-to: var(--ais-brand-learn-look-dark-cover0-to);
-  --cover1-from: var(--ais-brand-learn-look-dark-cover1-from);
-  --cover1-to: var(--ais-brand-learn-look-dark-cover1-to);
-  --cover2-from: var(--ais-brand-learn-look-dark-cover2-from);
-  --cover2-to: var(--ais-brand-learn-look-dark-cover2-to);
-  --cover3-from: var(--ais-brand-learn-look-dark-cover3-from);
-  --cover3-to: var(--ais-brand-learn-look-dark-cover3-to);
-  --cover4-from: var(--ais-brand-learn-look-dark-cover4-from);
-  --cover4-to: var(--ais-brand-learn-look-dark-cover4-to);
-  --cover5-from: var(--ais-brand-learn-look-dark-cover5-from);
-  --cover5-to: var(--ais-brand-learn-look-dark-cover5-to);
+  --cover0-from: var(--cos-brand-learn-look-dark-cover0-from);
+  --cover0-to: var(--cos-brand-learn-look-dark-cover0-to);
+  --cover1-from: var(--cos-brand-learn-look-dark-cover1-from);
+  --cover1-to: var(--cos-brand-learn-look-dark-cover1-to);
+  --cover2-from: var(--cos-brand-learn-look-dark-cover2-from);
+  --cover2-to: var(--cos-brand-learn-look-dark-cover2-to);
+  --cover3-from: var(--cos-brand-learn-look-dark-cover3-from);
+  --cover3-to: var(--cos-brand-learn-look-dark-cover3-to);
+  --cover4-from: var(--cos-brand-learn-look-dark-cover4-from);
+  --cover4-to: var(--cos-brand-learn-look-dark-cover4-to);
+  --cover5-from: var(--cos-brand-learn-look-dark-cover5-from);
+  --cover5-to: var(--cos-brand-learn-look-dark-cover5-to);
 
   color-scheme: dark;
 }
@@ -157,16 +157,16 @@
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
 
-  --radius-card: var(--ais-brand-learn-shape-card);
-  --radius-sheet: var(--ais-brand-learn-shape-sheet);
-  --radius-control: var(--ais-brand-learn-shape-control);
-  --radius-cover: var(--ais-brand-learn-shape-cover);
-  --radius-button: var(--ais-brand-learn-shape-button);
+  --radius-card: var(--cos-brand-learn-shape-card);
+  --radius-sheet: var(--cos-brand-learn-shape-sheet);
+  --radius-control: var(--cos-brand-learn-shape-control);
+  --radius-cover: var(--cos-brand-learn-shape-cover);
+  --radius-button: var(--cos-brand-learn-shape-button);
 
-  --shadow-card: 0 var(--ais-brand-learn-shape-shadow-drop) var(--ais-brand-learn-shape-shadow-blur) var(--shadow-tint);
+  --shadow-card: 0 var(--cos-brand-learn-shape-shadow-drop) var(--cos-brand-learn-shape-shadow-blur) var(--shadow-tint);
   --shadow-soft: 0 2px 10px color-mix(in srgb, var(--shadow-tint) 50%, transparent);
 
-  --font-sans: var(--ais-font-sans);
+  --font-sans: var(--cos-font-sans);
 }
 
 /* The page column: one width and one gutter for every section. */

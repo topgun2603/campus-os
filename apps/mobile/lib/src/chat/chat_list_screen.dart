@@ -6,7 +6,7 @@ import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/sync/mirror_banner.dart';
 import 'package:campus_os_mobile_core/sync/sync_providers.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'chat_controller.dart';
 import 'chat_format.dart';
@@ -29,21 +29,21 @@ class ChatsTab extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final chat = ref.watch(chatControllerProvider);
     final list = chat.list;
-    return AisTabPage(
-      header: AisPageHeader(
+    return CosTabPage(
+      header: CosPageHeader(
         title: l.navMessages,
         actions: [
-          AisIconButton(
+          CosIconButton(
             icon: Icons.search_rounded,
             tooltip: l.messagesSearchTooltip,
             onPressed: () => context.push(chatSearchPath),
           ),
-          AisIconButton(
+          CosIconButton(
             icon: Icons.inventory_2_outlined,
             tooltip: l.messagesArchived,
             onPressed: () => context.push(chatArchivedPath),
           ),
-          AisIconButton(
+          CosIconButton(
             icon: Icons.add_comment_rounded,
             tooltip: l.messagesNewChat,
             onPressed: chat.load == ChatLoad.noPermission
@@ -56,9 +56,9 @@ class ChatsTab extends ConsumerWidget {
         key: const Key('chat-list'),
         padding: EdgeInsets.zero,
         children: [
-          AisContent(
+          CosContent(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
+              padding: const EdgeInsets.only(bottom: CosSpace.section),
               child: _body(context, ref, chat, list),
             ),
           ),
@@ -103,12 +103,12 @@ class ChatsTab extends ConsumerWidget {
           message: l.messagesEmptyBody,
           action: l.messagesNewChat,
           onAction: () => context.push(chatNewPath),
-          illustration: AisIllustrationKind.messages,
+          illustration: CosIllustrationKind.messages,
         ),
       };
     }
-    return AisStack(
-      gap: AisSpace.tight,
+    return CosStack(
+      gap: CosSpace.tight,
       children: [
         if (!chat.connected || ref.watch(chatFeedProvider).stale)
           SavedChatsNotice(connected: chat.connected),
@@ -193,7 +193,7 @@ Future<void> showChatActions(
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AisListRow(
+        CosListRow(
           title: channel.pinned ? l.messagesUnpin : l.messagesPin,
           leading: Icon(
             channel.pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
@@ -203,33 +203,33 @@ Future<void> showChatActions(
           ),
         ),
         if (channel.muted)
-          AisListRow(
+          CosListRow(
             title: l.messagesUnmute,
             leading: const Icon(Icons.notifications_active_outlined),
             onTap: () =>
                 run(() => controller.preferences(channel.id, mute: 'off')),
           )
         else ...[
-          AisListRow(
+          CosListRow(
             title: l.messagesMute8h,
             leading: const Icon(Icons.notifications_off_outlined),
             onTap: () =>
                 run(() => controller.preferences(channel.id, mute: '8h')),
           ),
-          AisListRow(
+          CosListRow(
             title: l.messagesMute1w,
             leading: const Icon(Icons.notifications_off_outlined),
             onTap: () =>
                 run(() => controller.preferences(channel.id, mute: '1w')),
           ),
-          AisListRow(
+          CosListRow(
             title: l.messagesMuteAlways,
             leading: const Icon(Icons.notifications_off_rounded),
             onTap: () =>
                 run(() => controller.preferences(channel.id, mute: 'always')),
           ),
         ],
-        AisListRow(
+        CosListRow(
           title: channel.archived ? l.messagesUnarchive : l.messagesArchive,
           leading: Icon(
             channel.archived
@@ -260,14 +260,14 @@ class ArchivedChatsScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final archived = ref.watch(archivedChatsProvider);
     return Scaffold(
-      appBar: AisAppBar(title: l.messagesArchived),
+      appBar: CosAppBar(title: l.messagesArchived),
       body: SafeArea(
         top: false,
         child: ListView(
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AisSpace.base),
+                padding: const EdgeInsets.symmetric(vertical: CosSpace.base),
                 child: archived.when(
                   loading: () => const SkeletonList(rows: 3),
                   error: (e, _) => StatePanel(
@@ -281,10 +281,10 @@ class ArchivedChatsScreen extends ConsumerWidget {
                       ? StatePanel(
                           state: ScreenState.empty,
                           title: l.messagesArchivedEmpty,
-                          illustration: AisIllustrationKind.messages,
+                          illustration: CosIllustrationKind.messages,
                         )
-                      : AisStack(
-                          gap: AisSpace.tight,
+                      : CosStack(
+                          gap: CosSpace.tight,
                           children: [
                             for (final c in list)
                               ChatListRow(

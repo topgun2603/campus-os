@@ -458,7 +458,7 @@ export function PrincipalRoom() {
       <rect x={1122} y={442} width="40" height="6" rx=".8" fill={v('terra')} />
       <rect x={1212} y={450} width="38" height="6" fill="white" />
       <rect x={1214} y={447.4} width="12" height="3" fill={v('dado')} />
-      <circle cx={1268} cy={447} r="9" fill="var(--ais-color-accent-lime)" stroke={v('flag-navy')} strokeWidth="1.5" />
+      <circle cx={1268} cy={447} r="9" fill="var(--cos-color-accent-lime)" stroke={v('flag-navy')} strokeWidth="1.5" />
       <text x={1268} y={451} textAnchor="middle" fontSize="9" fontWeight="800" fill={v('flag-navy')} style={{ fontFamily: 'var(--font-mono)' }}>AI</text>
       {/* A small flag on the desk. */}
       <rect x={1292} y={428} width="1.6" height="28" fill={v('steel-dark')} />

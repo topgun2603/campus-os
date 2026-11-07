@@ -8,7 +8,7 @@ import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import '../learn/my_courses_card.dart';
 import 'package:campus_os_mobile_core/sync/needs_attention.dart';
 import 'package:campus_os_mobile_core/sync/sync_providers.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'attendance_math.dart';
 import 'child_day.dart';
@@ -68,8 +68,8 @@ class ParentHomeTab extends ConsumerWidget {
               // shifts when the first child lands.
               const Shimmer(
                 key: Key('home-loading'),
-                child: AisStack(
-                  gap: AisSpace.loose,
+                child: CosStack(
+                  gap: CosSpace.loose,
                   children: [SkeletonInsightCard(), SkeletonInsightCard()],
                 ),
               )
@@ -96,7 +96,7 @@ class ParentHomeTab extends ConsumerWidget {
             const NpsCard(),
           ];
 
-    return AisTabPage(
+    return CosTabPage(
       header: const ParentHeader(),
       body: RefreshIndicator(
         onRefresh: refresh,
@@ -105,14 +105,14 @@ class ParentHomeTab extends ConsumerWidget {
           padding: EdgeInsets.zero,
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
                 padding: const EdgeInsets.only(
-                  top: AisSpace.loose,
-                  bottom: AisSpace.section,
+                  top: CosSpace.loose,
+                  bottom: CosSpace.section,
                 ),
-                child: AisStack(
-                  gap: AisSpace.loose,
+                child: CosStack(
+                  gap: CosSpace.loose,
                   children: [
                     for (var i = 0; i < cards.length; i++)
                       Appear(index: i, child: cards[i]),
@@ -164,8 +164,8 @@ class _ChildCards extends ConsumerWidget {
     final homework = holds(held, ParentCardModules.homework)
         ? ref.watch(homeworkDueProvider(child.id)).value
         : null;
-    return AisStack(
-      gap: AisSpace.loose,
+    return CosStack(
+      gap: CosSpace.loose,
       children: [
         // The bus first while the child rides one (S4-MOB-17): it is the
         // card with a clock on it.
@@ -178,7 +178,7 @@ class _ChildCards extends ConsumerWidget {
         if (holds(held, ParentCardModules.messages)) const MessagesInsight(),
         if (holds(held, ParentCardModules.day)) ChildDayCard(child: child),
         if (homework != null) _HomeworkInsight(child: child, due: homework),
-        AisSectionHeader(title: l.parentForChild(firstName(child.fullName))),
+        CosSectionHeader(title: l.parentForChild(firstName(child.fullName))),
         _ChildLinks(child: child, homework: homework != null, held: held),
       ],
     );
@@ -241,7 +241,7 @@ class AttendanceInsight extends ConsumerWidget {
         key: const Key('insight-attendance'),
         label: l.parentAttendanceLabel,
         icon: Icons.event_available_rounded,
-        hue: AisHue.academics,
+        hue: CosHue.academics,
         sentence: l.parentAttendanceNone(name),
         support: l.parentAttendanceNoneSupport,
         onTap: open,
@@ -308,7 +308,7 @@ class AttendanceInsight extends ConsumerWidget {
       key: const Key('insight-attendance'),
       label: l.parentAttendanceLabel,
       icon: Icons.event_available_rounded,
-      hue: AisHue.academics,
+      hue: CosHue.academics,
       sentence: sentence,
       support: support.isEmpty ? null : support,
       delta: delta,
@@ -337,7 +337,7 @@ class FeesInsight extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final fees = ref.watch(feesProvider);
     final name = firstName(child.fullName);
-    void open() => AisShellScope.maybeOf(context)?.select('fees');
+    void open() => CosShellScope.maybeOf(context)?.select('fees');
 
     final fetched = fees.value;
     if (fetched == null) {
@@ -366,12 +366,12 @@ class FeesInsight extends ConsumerWidget {
     final share = SegmentBar(
       semanticLabel: yearLine,
       segments: [
-        (value: overview.collected.paise.toDouble(), tone: AisTone.positive),
+        (value: overview.collected.paise.toDouble(), tone: CosTone.positive),
         if (overview.outstanding.paise > 0)
           (
             value: overview.outstanding.paise.toDouble(),
             // This child's card: red only when this child is late.
-            tone: dues?.overdue ?? false ? AisTone.alert : AisTone.attention,
+            tone: dues?.overdue ?? false ? CosTone.alert : CosTone.attention,
           ),
       ],
     );
@@ -381,7 +381,7 @@ class FeesInsight extends ConsumerWidget {
         key: const Key('insight-fees'),
         label: l.parentFeesLabel,
         icon: Icons.account_balance_wallet_rounded,
-        hue: AisHue.finance,
+        hue: CosHue.finance,
         sentence: l.parentFeesClear(name),
         support: overview.billed.isZero ? l.parentFeesNoneBilled : yearLine,
         visual: overview.billed.isZero ? null : share,
@@ -416,8 +416,8 @@ class FeesInsight extends ConsumerWidget {
       key: const Key('insight-fees'),
       label: l.parentFeesLabel,
       icon: Icons.account_balance_wallet_rounded,
-      hue: AisHue.finance,
-      tone: dues.overdue ? AisTone.alert : null,
+      hue: CosHue.finance,
+      tone: dues.overdue ? CosTone.alert : null,
       sentence: dues.overdue
           ? l.parentFeesOverdue(overdueAmount, name)
           : l.parentFeesDue(dues.outstanding.display, name),
@@ -441,11 +441,11 @@ class FeesInsight extends ConsumerWidget {
           Text(
             yearLine,
             style: context.style(
-              AisMobileType.caption,
+              CosMobileType.caption,
               context.tokens.colorTextMuted,
             ),
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           PayAction(child: child, amount: dues.outstanding.display),
         ],
       ),
@@ -495,7 +495,7 @@ class ResultsInsight extends ConsumerWidget {
         key: const Key('insight-results'),
         label: l.parentResultsLabel,
         icon: Icons.insights_rounded,
-        hue: AisHue.exams,
+        hue: CosHue.exams,
         sentence: l.parentResultsNone(name),
         support: l.parentResultsNoneSupport,
       );
@@ -532,8 +532,8 @@ class ResultsInsight extends ConsumerWidget {
       key: const Key('insight-results'),
       label: l.parentResultsLabelExam(latest.examName),
       icon: Icons.insights_rounded,
-      hue: AisHue.exams,
-      tone: latest.notPassed > 0 ? AisTone.attention : null,
+      hue: CosHue.exams,
+      tone: latest.notPassed > 0 ? CosTone.attention : null,
       sentence: percent == null
           ? l.parentResultsOut(name, latest.examName)
           : l.parentResultsScored(name, percentText(percent), latest.examName),
@@ -587,14 +587,14 @@ class MessagesInsight extends ConsumerWidget {
       key: const Key('insight-messages'),
       label: l.parentMessagesLabel,
       icon: Icons.chat_bubble_rounded,
-      hue: AisHue.operations,
+      hue: CosHue.operations,
       sentence: count == 0 ? l.parentMessagesNone : l.chatUnread(count),
       support: count == 0
           ? l.parentMessagesNoneSupport
           : l.parentMessagesSupport,
       visual: count == 0 ? null : CountBadge(count: count),
       action: l.parentOpenMessages,
-      onTap: () => AisShellScope.maybeOf(context)?.select('messages'),
+      onTap: () => CosShellScope.maybeOf(context)?.select('messages'),
     );
   }
 }
@@ -615,8 +615,8 @@ class _HomeworkInsight extends StatelessWidget {
       key: const Key('insight-homework'),
       label: l.parentHomeworkLabel,
       icon: Icons.edit_note_rounded,
-      hue: AisHue.academics,
-      tone: due.overdue > 0 ? AisTone.attention : null,
+      hue: CosHue.academics,
+      tone: due.overdue > 0 ? CosTone.attention : null,
       sentence: due.due == 0
           ? l.parentHomeworkNone(name)
           : l.parentHomeworkDue(name, due.due),
@@ -628,7 +628,7 @@ class _HomeworkInsight extends StatelessWidget {
             shortDate(context, due.nextDueOn!),
           ),
       ].join(' · '),
-      onTap: () => AisShellScope.maybeOf(context)?.select('learn'),
+      onTap: () => CosShellScope.maybeOf(context)?.select('learn'),
     );
   }
 }
@@ -659,32 +659,32 @@ class _ChildLinks extends ConsumerWidget {
         .firstOrNull;
     final unreadNotices = notices?.unread ?? 0;
 
-    Widget mark(IconData icon, AisHue hue) =>
+    Widget mark(IconData icon, CosHue hue) =>
         ModuleMark(icon: icon, hue: hue, size: 40);
 
-    return AisCard(
+    return CosCard(
       padding: EdgeInsets.zero,
-      child: AisListGroup(
+      child: CosListGroup(
         children: [
           if (holds(held, ParentCardModules.attendance))
-            AisListRow(
+            CosListRow(
               key: const Key('open-attendance'),
-              leading: mark(Icons.event_available_rounded, AisHue.academics),
+              leading: mark(Icons.event_available_rounded, CosHue.academics),
               title: l.parentAttendanceTitle,
               subtitle: l.parentAttendanceRowSub,
               onTap: () => context.push(ParentPaths.attendance),
             ),
           if (holds(held, ParentCardModules.results))
-            AisListRow(
+            CosListRow(
               key: const Key('open-results'),
-              leading: mark(Icons.insights_rounded, AisHue.exams),
+              leading: mark(Icons.insights_rounded, CosHue.exams),
               title: l.parentResultsTitle,
               subtitle: l.parentResultsRowSub,
               onTap: () => context.push(ParentPaths.results),
             ),
-          AisListRow(
+          CosListRow(
             key: const Key('open-notices'),
-            leading: mark(Icons.campaign_rounded, AisHue.operations),
+            leading: mark(Icons.campaign_rounded, CosHue.operations),
             title: l.parentNoticesTitle,
             subtitle: latest == null ? l.parentNoticesRowSub : _preview(latest),
             trailing: unreadNotices > 0
@@ -693,9 +693,9 @@ class _ChildLinks extends ConsumerWidget {
             onTap: () => context.push(ParentPaths.notices),
           ),
           if (!homework && holds(held, ParentCardModules.homework))
-            AisListRow(
+            CosListRow(
               key: const Key('homework-coming'),
-              leading: mark(Icons.edit_note_rounded, AisHue.finance),
+              leading: mark(Icons.edit_note_rounded, CosHue.finance),
               title: l.parentHomeworkLabel,
               subtitle: l.parentHomeworkComing,
               enabled: false,

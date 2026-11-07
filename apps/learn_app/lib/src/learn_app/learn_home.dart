@@ -6,7 +6,7 @@ import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
 import 'package:campus_os_mobile_core/learn/learn_models.dart';
 import 'package:campus_os_mobile_core/learn/learn_providers.dart';
 import 'package:campus_os_mobile_core/learn/learn_widgets.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/learn_style.dart';
 import 'package:campus_os_mobile_core/ui/greeting.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
@@ -207,10 +207,10 @@ class _HomeTab extends ConsumerWidget {
               ),
             ),
             padding: EdgeInsets.fromLTRB(
-              AisMobileLayout.gutter,
-              top + AisSpace.tight,
-              AisMobileLayout.gutter,
-              AisSpace.loose,
+              CosMobileLayout.gutter,
+              top + CosSpace.tight,
+              CosMobileLayout.gutter,
+              CosSpace.loose,
             ),
             child: const Appear(child: _Greeting()),
           ),
@@ -227,7 +227,7 @@ class _HomeTab extends ConsumerWidget {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: AisMobileLayout.gutter,
+                  horizontal: CosMobileLayout.gutter,
                 ),
                 child: Appear(
                   index: 1,
@@ -256,10 +256,10 @@ class _HomeTab extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AisMobileLayout.gutter,
+              horizontal: CosMobileLayout.gutter,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -273,7 +273,7 @@ class _HomeTab extends ConsumerWidget {
                   index: 2,
                   child: _Shortcuts(onTab: onTab, tabs: tabs),
                 ),
-                const SizedBox(height: AisSpace.loose),
+                const SizedBox(height: CosSpace.loose),
                 ...switch (catalogue) {
                   AsyncData(:final value) when value.courses.isEmpty => [
                     StatePanel(
@@ -292,7 +292,7 @@ class _HomeTab extends ConsumerWidget {
                           onAction: () => onTab('explore'),
                         ),
                       ),
-                      const SizedBox(height: AisSpace.base - 4),
+                      const SizedBox(height: CosSpace.base - 4),
                       Appear(
                         index: 3,
                         child: _ClassCards(
@@ -300,7 +300,7 @@ class _HomeTab extends ConsumerWidget {
                           onOpen: () => onTab('explore'),
                         ),
                       ),
-                      const SizedBox(height: AisSpace.loose),
+                      const SizedBox(height: CosSpace.loose),
                     ],
                     Appear(
                       index: 4,
@@ -310,14 +310,14 @@ class _HomeTab extends ConsumerWidget {
                         onAction: () => onTab('explore'),
                       ),
                     ),
-                    const SizedBox(height: AisSpace.base - 4),
+                    const SizedBox(height: CosSpace.base - 4),
                     Column(
                       key: const Key('for-you'),
                       children: [
                         for (var i = 0; i < value.courses.length && i < 6; i++)
                           Padding(
                             padding: const EdgeInsets.only(
-                              bottom: AisSpace.base - 4,
+                              bottom: CosSpace.base - 4,
                             ),
                             child: Appear(
                               index: i + 5,
@@ -341,7 +341,7 @@ class _HomeTab extends ConsumerWidget {
                   ],
                   _ => [
                     Shimmer(
-                      child: AisStack(
+                      child: CosStack(
                         children: [
                           for (var i = 0; i < 3; i++)
                             SkeletonBox(
@@ -438,7 +438,7 @@ class _Shortcuts extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: AisMobileType.caption.copyWith(
+                        style: CosMobileType.caption.copyWith(
                           color: context.tokens.colorTextPrimary,
                           fontWeight: FontWeight.w600,
                         ),
@@ -485,7 +485,7 @@ class _ClassCards extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
         itemCount: classes.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AisSpace.base - 4),
+        separatorBuilder: (_, _) => const SizedBox(width: CosSpace.base - 4),
         itemBuilder: (context, i) {
           final (c, count) = classes[i];
           final (fill, ink, icon) = _tints[i % _tints.length];
@@ -500,7 +500,7 @@ class _ClassCards extends StatelessWidget {
             child: SizedBox(
               width: 132 + 24 * scale,
               child: Padding(
-                padding: const EdgeInsets.all(AisSpace.base - 2),
+                padding: const EdgeInsets.all(CosSpace.base - 2),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -511,7 +511,7 @@ class _ClassCards extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context
-                          .scripted(AisMobileType.subtitle)
+                          .scripted(CosMobileType.subtitle)
                           .copyWith(
                             color: t.colorTextPrimary,
                             fontWeight: FontWeight.w700,
@@ -520,7 +520,7 @@ class _ClassCards extends StatelessWidget {
                     Text(
                       l.learnCourseCount(count),
                       maxLines: 1,
-                      style: AisMobileType.caption.copyWith(
+                      style: CosMobileType.caption.copyWith(
                         color: t.colorTextMuted,
                       ),
                     ),
@@ -549,7 +549,7 @@ class _RecommendedCard extends StatelessWidget {
     final subject = catalogue.subjectName(course.subjectId);
     final klass = catalogue.className(course.classId);
     final rating = course.ratingAverage;
-    return AisCard(
+    return CosCard(
       key: Key('course-${course.id}'),
       padding: const EdgeInsets.all(10),
       onTap: () => context.push('/learn/course/${course.id}'),
@@ -578,7 +578,7 @@ class _RecommendedCard extends StatelessWidget {
                   ),
                   child: Text(
                     l.learnLessons(course.lessonCount),
-                    style: AisMobileType.caption.copyWith(
+                    style: CosMobileType.caption.copyWith(
                       color: Colors.white,
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
@@ -588,7 +588,7 @@ class _RecommendedCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(width: AisSpace.base - 2),
+          const SizedBox(width: CosSpace.base - 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -598,7 +598,7 @@ class _RecommendedCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context
-                      .scripted(AisMobileType.label)
+                      .scripted(CosMobileType.label)
                       .copyWith(
                         color: t.colorTextPrimary,
                         fontWeight: FontWeight.w700,
@@ -609,7 +609,7 @@ class _RecommendedCard extends StatelessWidget {
                     klass ?? subject!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AisMobileType.caption.copyWith(
+                    style: CosMobileType.caption.copyWith(
                       color: t.colorTextMuted,
                     ),
                   ),
@@ -625,7 +625,7 @@ class _RecommendedCard extends StatelessWidget {
                       const SizedBox(width: 2),
                       Text(
                         rating.toStringAsFixed(1),
-                        style: AisMobileType.caption.copyWith(
+                        style: CosMobileType.caption.copyWith(
                           color: t.colorTextPrimary,
                           fontWeight: FontWeight.w700,
                         ),
@@ -633,7 +633,7 @@ class _RecommendedCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         '(${course.ratingCount})',
-                        style: AisMobileType.caption.copyWith(
+                        style: CosMobileType.caption.copyWith(
                           color: t.colorTextMuted,
                         ),
                       ),
@@ -669,7 +669,7 @@ class LearnAddChildCard extends ConsumerWidget {
     final look = LearnStyle.of(context).look;
     final radius = BorderRadius.circular(LearnStyle.of(context).shape.card);
     return Padding(
-      padding: const EdgeInsets.only(top: AisSpace.loose),
+      padding: const EdgeInsets.only(top: CosSpace.loose),
       child: Container(
         key: const Key('first-run-add-child'),
         decoration: BoxDecoration(
@@ -678,12 +678,12 @@ class LearnAddChildCard extends ConsumerWidget {
           border: Border.all(color: look.cta, width: 2),
           boxShadow: LearnStyle.of(context).shadow(context),
         ),
-        padding: const EdgeInsets.all(AisMobileLayout.cardPadding),
+        padding: const EdgeInsets.all(CosMobileLayout.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             LearnFlexRow(
-              reserve: 52 + AisSpace.base,
+              reserve: 52 + CosSpace.base,
               trailingGap: 0,
               crossAxisAlignment: CrossAxisAlignment.start,
               leading: const LearnIconDisc(
@@ -698,7 +698,7 @@ class LearnAddChildCard extends ConsumerWidget {
                     child: Text(
                       l.learnFirstRunTitle,
                       style: context
-                          .scripted(AisMobileType.subtitle)
+                          .scripted(CosMobileType.subtitle)
                           .copyWith(
                             color: t.colorTextPrimary,
                             fontWeight: FontWeight.w800,
@@ -708,22 +708,22 @@ class LearnAddChildCard extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(
                     l.learnFirstRunBody,
-                    style: AisMobileType.body.copyWith(
+                    style: CosMobileType.body.copyWith(
                       color: t.colorTextSecondary,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: AisSpace.base),
-            AisButton(
+            const SizedBox(height: CosSpace.base),
+            CosButton(
               key: const Key('first-run-add'),
               label: l.learnFirstRunAction,
               icon: Icons.person_add_alt_1_rounded,
               expand: true,
               onPressed: () => context.push('/you/family/add'),
             ),
-            const SizedBox(height: AisSpace.tight),
+            const SizedBox(height: CosSpace.tight),
             TextButton(
               key: const Key('first-run-later'),
               onPressed: () => dismissLearnFirstRun(ref),
@@ -751,7 +751,7 @@ class _Greeting extends StatelessWidget {
         Text(
           '${greeting(l)} \u{1F44B}',
           style: context
-              .scripted(AisMobileType.subtitle)
+              .scripted(CosMobileType.subtitle)
               .copyWith(color: look.onHero.withValues(alpha: 0.92)),
         ),
         const SizedBox(height: 2),
@@ -760,7 +760,7 @@ class _Greeting extends StatelessWidget {
           child: Text(
             l.learnAppHomeTitle,
             style: context
-                .scripted(AisMobileType.display)
+                .scripted(CosMobileType.display)
                 .copyWith(color: look.onHero, fontWeight: FontWeight.w800),
           ),
         ),
@@ -790,7 +790,7 @@ class _Continue extends ConsumerWidget {
       return _ContinueShell(
         key: const Key('my-courses-empty'),
         child: LearnFlexRow(
-          reserve: AisSpace.tight + 84,
+          reserve: CosSpace.tight + 84,
           trailing: Image.asset(
             'assets/illustrations/06_assessments_achievement.png',
             width: 84,
@@ -803,7 +803,7 @@ class _Continue extends ConsumerWidget {
               Text(
                 l.learnStartFirst,
                 style: context
-                    .scripted(AisMobileType.title)
+                    .scripted(CosMobileType.title)
                     .copyWith(
                       color: t.colorTextPrimary,
                       fontWeight: FontWeight.w700,
@@ -812,10 +812,10 @@ class _Continue extends ConsumerWidget {
               const SizedBox(height: 4),
               Text(
                 l.learnStartFirstBody,
-                style: AisMobileType.body.copyWith(color: t.colorTextSecondary),
+                style: CosMobileType.body.copyWith(color: t.colorTextSecondary),
               ),
-              const SizedBox(height: AisSpace.base - 2),
-              AisButton(
+              const SizedBox(height: CosSpace.base - 2),
+              CosButton(
                 key: const Key('browse-courses'),
                 label: l.learnBrowse,
                 trailingIcon: Icons.arrow_forward_rounded,
@@ -830,7 +830,7 @@ class _Continue extends ConsumerWidget {
       children: [
         for (final e in active.take(2))
           Padding(
-            padding: const EdgeInsets.only(bottom: AisSpace.base - 4),
+            padding: const EdgeInsets.only(bottom: CosSpace.base - 4),
             child: _ContinueCard(entitlement: e),
           ),
       ],
@@ -870,7 +870,7 @@ class _ContinueShell extends StatelessWidget {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AisSpace.base),
+        padding: const EdgeInsets.all(CosSpace.base),
         child: child,
       ),
     );
@@ -932,7 +932,7 @@ class _ContinueCard extends ConsumerWidget {
                       l.learnContinue,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AisMobileType.caption.copyWith(
+                      style: CosMobileType.caption.copyWith(
                         color: look.onHero,
                         fontWeight: FontWeight.w700,
                       ),
@@ -941,7 +941,7 @@ class _ContinueCard extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: AisSpace.base - 4),
+            const SizedBox(height: CosSpace.base - 4),
             Row(
               children: [
                 ClipRRect(
@@ -973,7 +973,7 @@ class _ContinueCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: AisSpace.base - 2),
+                const SizedBox(width: CosSpace.base - 2),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -983,7 +983,7 @@ class _ContinueCard extends ConsumerWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: context
-                            .scripted(AisMobileType.label)
+                            .scripted(CosMobileType.label)
                             .copyWith(
                               color: t.colorTextPrimary,
                               fontWeight: FontWeight.w700,
@@ -994,7 +994,7 @@ class _ContinueCard extends ConsumerWidget {
                           subject,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AisMobileType.caption.copyWith(
+                          style: CosMobileType.caption.copyWith(
                             color: t.colorTextSecondary,
                           ),
                         ),
@@ -1002,7 +1002,7 @@ class _ContinueCard extends ConsumerWidget {
                       Text(
                         l.learnPercentDone((share * 100).round()),
                         key: const Key('continue-percent'),
-                        style: AisMobileType.caption.copyWith(
+                        style: CosMobileType.caption.copyWith(
                           color: t.colorTextMuted,
                         ),
                       ),
@@ -1015,7 +1015,7 @@ class _ContinueCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: AisSpace.tight + 2),
+                const SizedBox(width: CosSpace.tight + 2),
                 Container(
                   width: 46,
                   height: 46,
@@ -1099,9 +1099,9 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
       child: ListView(
         key: const Key('explore'),
         padding: EdgeInsets.fromLTRB(
-          AisMobileLayout.gutter,
-          top + AisSpace.loose,
-          AisMobileLayout.gutter,
+          CosMobileLayout.gutter,
+          top + CosSpace.loose,
+          CosMobileLayout.gutter,
           learnNavClearance(context),
         ),
         children: [
@@ -1111,7 +1111,7 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
               child: Text(
                 l.learnExploreCourses,
                 style: context
-                    .scripted(AisMobileType.headline)
+                    .scripted(CosMobileType.headline)
                     .copyWith(
                       color: t.colorTextPrimary,
                       fontWeight: FontWeight.w800,
@@ -1119,8 +1119,8 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
               ),
             ),
           ),
-          const LearnerSwitcher(top: AisSpace.base),
-          const SizedBox(height: AisSpace.base + 4),
+          const LearnerSwitcher(top: CosSpace.base),
+          const SizedBox(height: CosSpace.base + 4),
           Appear(
             index: 1,
             child: Row(
@@ -1147,7 +1147,7 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
                     ),
                   ),
                 ),
-                const SizedBox(width: AisSpace.tight + 2),
+                const SizedBox(width: CosSpace.tight + 2),
                 Semantics(
                   button: true,
                   selected: _filters,
@@ -1177,7 +1177,7 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
               ],
             ),
           ),
-          const SizedBox(height: AisSpace.base + 4),
+          const SizedBox(height: CosSpace.base + 4),
           ...switch (catalogue) {
             AsyncData(:final value) => _results(context, value, owned),
             AsyncError(:final error) => [
@@ -1191,7 +1191,7 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
             _ => [
               Shimmer(
                 key: const Key('state-loading'),
-                child: AisStack(
+                child: CosStack(
                   children: [
                     for (var i = 0; i < 4; i++)
                       SkeletonBox(
@@ -1245,7 +1245,7 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
                 },
               ),
               for (final s in catalogue.subjects) ...[
-                const SizedBox(width: AisSpace.tight),
+                const SizedBox(width: CosSpace.tight),
                 LearnChip(
                   key: Key('subject-${s.name}'),
                   label: s.name,
@@ -1259,11 +1259,11 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
           ),
         ),
       if (_filters && catalogue.classes.isNotEmpty) ...[
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         Appear(
           child: Wrap(
-            spacing: AisSpace.tight,
-            runSpacing: AisSpace.tight,
+            spacing: CosSpace.tight,
+            runSpacing: CosSpace.tight,
             children: [
               for (final c in catalogue.classes)
                 LearnChip(
@@ -1278,7 +1278,7 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
           ),
         ),
       ],
-      const SizedBox(height: AisSpace.loose),
+      const SizedBox(height: CosSpace.loose),
       if (shown.isEmpty)
         StatePanel(
           state: ScreenState.empty,
@@ -1286,12 +1286,12 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
           message: l.learnNoMatchBody,
           action: l.learnClearFilters,
           onAction: _clear,
-          illustration: AisIllustrationKind.search,
+          illustration: CosIllustrationKind.search,
         )
       else
         for (var i = 0; i < shown.length; i++)
           Padding(
-            padding: const EdgeInsets.only(bottom: AisSpace.base + 2),
+            padding: const EdgeInsets.only(bottom: CosSpace.base + 2),
             child: Appear(
               // Keyed by the result, so a card that a new filter brings in
               // arrives rather than appearing already there.
@@ -1330,7 +1330,7 @@ class _RowCard extends StatelessWidget {
     final rating = course.ratingAverage;
     // A course row as the showcase draws it: the cover, the title, what it
     // covers, then its stars on the left and its lessons on the right.
-    return AisCard(
+    return CosCard(
       key: Key('course-${course.id}'),
       padding: const EdgeInsets.all(10),
       onTap: () => context.push('/learn/course/${course.id}'),
@@ -1350,7 +1350,7 @@ class _RowCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: AisSpace.base - 2),
+          const SizedBox(width: CosSpace.base - 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1360,7 +1360,7 @@ class _RowCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context
-                      .scripted(AisMobileType.label)
+                      .scripted(CosMobileType.label)
                       .copyWith(
                         color: t.colorTextPrimary,
                         fontWeight: FontWeight.w700,
@@ -1371,7 +1371,7 @@ class _RowCard extends StatelessWidget {
                     [?subject, ?klass].join(', '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AisMobileType.caption.copyWith(
+                    style: CosMobileType.caption.copyWith(
                       color: t.colorTextMuted,
                     ),
                   ),
@@ -1387,7 +1387,7 @@ class _RowCard extends StatelessWidget {
                       const SizedBox(width: 2),
                       Text(
                         rating.toStringAsFixed(1),
-                        style: AisMobileType.caption.copyWith(
+                        style: CosMobileType.caption.copyWith(
                           color: t.colorTextPrimary,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1395,7 +1395,7 @@ class _RowCard extends StatelessWidget {
                       const SizedBox(width: 3),
                       Text(
                         '(${course.ratingCount})',
-                        style: AisMobileType.caption.copyWith(
+                        style: CosMobileType.caption.copyWith(
                           color: t.colorTextMuted,
                         ),
                       ),
@@ -1415,7 +1415,7 @@ class _RowCard extends StatelessWidget {
                           l.learnLessons(course.lessonCount),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AisMobileType.caption.copyWith(
+                          style: CosMobileType.caption.copyWith(
                             color: t.colorTextSecondary,
                             fontWeight: FontWeight.w600,
                           ),

@@ -142,8 +142,8 @@ void main() {
         // Notices, pinned first.
         final notices = find.byKey(const Key('notices'));
         final titles = tester
-            .widgetList<AisListRow>(
-              find.descendant(of: notices, matching: find.byType(AisListRow)),
+            .widgetList<CosListRow>(
+              find.descendant(of: notices, matching: find.byType(CosListRow)),
             )
             .map((r) => r.title)
             .toList();
@@ -486,7 +486,7 @@ void main() {
         // Classmates are private, and the screen says so.
         expect(find.byKey(const Key('classmates-note')), findsOneWidget);
         // Messages is one tap from Class.
-        final chat = tester.widget<AisListRow>(
+        final chat = tester.widget<CosListRow>(
           find.byKey(const Key('messages-entry')),
         );
         expect(chat.enabled, isTrue);
@@ -559,7 +559,7 @@ void main() {
       await at(thursdayMorning, () async {
         await openStudent(tester);
         await push(tester, '/student/timetable');
-        final thursday = tester.widget<AisChoiceChip>(
+        final thursday = tester.widget<CosChoiceChip>(
           find.byKey(const Key('day-4')),
         );
         expect(thursday.selected, isTrue);
@@ -588,7 +588,7 @@ void main() {
         await openStudent(tester);
         await push(tester, '/student/timetable');
         expect(
-          tester.widget<AisChoiceChip>(find.byKey(const Key('day-1'))).selected,
+          tester.widget<CosChoiceChip>(find.byKey(const Key('day-1'))).selected,
           isTrue,
         );
       });
@@ -679,7 +679,7 @@ void main() {
           find.byKey(const Key('grade-subject-science')),
         );
         expect(science.label, 'A1');
-        expect(science.tone, AisTone.positive);
+        expect(science.tone, CosTone.positive);
         expect(find.text('Top grade - keep it up'), findsOneWidget);
 
         // The scale: every band, the ones earned marked.
@@ -908,7 +908,7 @@ void main() {
       final access = FakeAccessGateway()..hold = true;
       await openStudent(tester, access: access);
       await push(tester, '/learn/course/${motion.id}');
-      final button = tester.widget<AisButton>(find.byKey(const Key('buy')));
+      final button = tester.widget<CosButton>(find.byKey(const Key('buy')));
       expect(button.onPressed, isNull);
     });
 
@@ -926,7 +926,7 @@ void main() {
       access.failure = null;
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      final button = tester.widget<AisButton>(find.byKey(const Key('buy')));
+      final button = tester.widget<CosButton>(find.byKey(const Key('buy')));
       expect(button.onPressed, isNotNull);
     });
 

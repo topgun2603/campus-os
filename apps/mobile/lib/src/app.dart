@@ -18,16 +18,16 @@ import 'package:campus_os_mobile_core/upgrade/upgrade_gate.dart';
 
 /// One of the three school apps. Which one is [flavor]; everything else is
 /// shared. The Learn app is apps/learn_app (S4-MOB-07).
-class AisApp extends ConsumerStatefulWidget {
-  const AisApp({super.key, required this.flavor});
+class CosApp extends ConsumerStatefulWidget {
+  const CosApp({super.key, required this.flavor});
 
   final Flavor flavor;
 
   @override
-  ConsumerState<AisApp> createState() => _AisAppState();
+  ConsumerState<CosApp> createState() => _CosAppState();
 }
 
-class _AisAppState extends ConsumerState<AisApp> {
+class _CosAppState extends ConsumerState<CosApp> {
   final _status = ValueNotifier(AuthStatus.unknown);
 
   // Built once: a router rebuilt on every frame loses its navigation stack.
@@ -87,12 +87,12 @@ class _AisAppState extends ConsumerState<AisApp> {
       title: widget.flavor.title,
       debugShowCheckedModeBanner: false,
       // The flavour's accent over the design system: plum, indigo or teal.
-      theme: aisTheme(
+      theme: cosTheme(
         Brightness.light,
         accent: widget.flavor.accent,
         brand: widget.flavor.brand,
       ),
-      darkTheme: aisTheme(
+      darkTheme: cosTheme(
         Brightness.dark,
         accent: widget.flavor.accent,
         brand: widget.flavor.brand,
@@ -108,7 +108,7 @@ class _AisAppState extends ConsumerState<AisApp> {
       // and keeps the theme, because it is still inside MaterialApp. Inside
       // it, once, sync pulls at sign-in, on coming to the foreground and on a
       // timer while the app is open.
-      builder: (context, child) => AisBrand(
+      builder: (context, child) => CosBrand(
         glyph: widget.flavor.glyph,
         icon: CampusBrand.of(widget.flavor).icon,
         gradient: [

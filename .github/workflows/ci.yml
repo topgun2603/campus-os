@@ -84,7 +84,7 @@ jobs:
       - name: Generated tokens are complete
         run: |
           CSS=packages/tokens/dist/tokens.css
-          COUNT=$(grep -cE '^\s+--ais-' "$CSS")
+          COUNT=$(grep -cE '^\s+--cos-' "$CSS")
           echo "custom properties: $COUNT"
           if [ "$COUNT" -lt 60 ]; then
             echo "::error::Only $COUNT custom properties generated. The token set has shrunk unexpectedly."
@@ -293,8 +293,8 @@ jobs:
       - name: Generated Flutter tokens match tokens.json
         run: |
           node packages/tokens/scripts/build-dart.mjs
-          if ! git diff --exit-code -- packages/mobile_core/lib/theme/ais_tokens.dart; then
-            echo "::error::ais_tokens.dart is stale. Run 'pnpm --filter @campus-os/tokens build:dart' and commit the result."
+          if ! git diff --exit-code -- packages/mobile_core/lib/theme/cos_tokens.dart; then
+            echo "::error::cos_tokens.dart is stale. Run 'pnpm --filter @campus-os/tokens build:dart' and commit the result."
             exit 1
           fi
 

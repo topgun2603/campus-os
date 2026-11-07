@@ -10,7 +10,7 @@ import 'package:campus_os_mobile_core/auth/sign_in_controller.dart';
 import 'package:campus_os_mobile_core/auth/sign_in_screen.dart'
     show signInErrorText;
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/theme/learn_style.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'language_menu.dart';
@@ -44,7 +44,7 @@ class LearnSignInScreen extends ConsumerStatefulWidget {
 class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
     with SingleTickerProviderStateMixin, LearnOneShot<LearnSignInScreen> {
   @override
-  Duration get oneShotDuration => AisMobileMotion.enter * 2;
+  Duration get oneShotDuration => CosMobileMotion.enter * 2;
 
   @override
   void initState() {
@@ -100,9 +100,9 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
               animation: motion,
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
-                  AisMobileLayout.gutter + 4,
-                  top + AisSpace.tight,
-                  AisMobileLayout.gutter + 4,
+                  CosMobileLayout.gutter + 4,
+                  top + CosSpace.tight,
+                  CosMobileLayout.gutter + 4,
                   MediaQuery.viewInsetsOf(context).bottom +
                       learnBottomInset(context) +
                       110,
@@ -112,7 +112,7 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                   children: [
                     Row(
                       children: [
-                        AisIconButton(
+                        CosIconButton(
                           icon: Icons.arrow_back_rounded,
                           tooltip: l.learnBack,
                           onPressed: () => proving
@@ -135,7 +135,7 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                         ),
                       ],
                     ),
-                    const SizedBox(height: AisSpace.tight),
+                    const SizedBox(height: CosSpace.tight),
                     Center(
                       child: AppIdentity.current.mark == null
                           ? Container(
@@ -162,14 +162,14 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                       AppIdentity.current.title.toUpperCase(),
                       textAlign: TextAlign.center,
                       style: context
-                          .scripted(AisMobileType.headline)
+                          .scripted(CosMobileType.headline)
                           .copyWith(
                             color: t.colorAccentIndigo,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.5,
                           ),
                     ),
-                    const SizedBox(height: AisSpace.loose),
+                    const SizedBox(height: CosSpace.loose),
                     // Google or the email link in progress (S4-MOB-24): its
                     // own steps in place of the phone form.
                     if (proving)
@@ -190,7 +190,7 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                             : l.learnSignUpTitle,
                         textAlign: TextAlign.center,
                         style: context
-                            .scripted(AisMobileType.headline)
+                            .scripted(CosMobileType.headline)
                             .copyWith(
                               color: t.colorTextPrimary,
                               fontWeight: FontWeight.w800,
@@ -198,18 +198,18 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                       ),
                     ),
                     if (!code) ...[
-                      const SizedBox(height: AisSpace.tight),
+                      const SizedBox(height: CosSpace.tight),
                       Text(
                         widget.returning ? l.learnSignInLead : l.authCreateLead,
                         textAlign: TextAlign.center,
-                        style: AisMobileType.body.copyWith(
+                        style: CosMobileType.body.copyWith(
                           color: t.colorTextMuted,
                         ),
                       ),
-                      const SizedBox(height: AisSpace.loose),
+                      const SizedBox(height: CosSpace.loose),
                       _Switch(returning: widget.returning),
                     ],
-                    const SizedBox(height: AisSpace.loose),
+                    const SizedBox(height: CosSpace.loose),
                     if (!code) ProofWays(returning: widget.returning),
                     Swap(
                       child: KeyedSubtree(
@@ -218,7 +218,7 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                       ),
                     ),
                     if (state.error != null) ...[
-                      const SizedBox(height: AisSpace.base),
+                      const SizedBox(height: CosSpace.base),
                       InlineNotice(
                         key: const Key('sign-in-error'),
                         message: signInErrorText(l, state.error!),
@@ -274,7 +274,7 @@ class _Switch extends StatelessWidget {
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: AisMobileType.body.copyWith(
+                  style: CosMobileType.body.copyWith(
                     color: on ? look.onHero : t.colorTextPrimary,
                     fontWeight: FontWeight.w700,
                   ),
@@ -368,7 +368,7 @@ class _AdultConfirm extends StatelessWidget {
     final t = context.tokens;
     final look = LearnStyle.of(context).look;
     final radius = BorderRadius.circular(LearnStyle.of(context).shape.card);
-    final duration = context.reduceMotion ? Duration.zero : AisMotion.base;
+    final duration = context.reduceMotion ? Duration.zero : CosMotion.base;
     final enabled = onChanged != null;
     return Semantics(
       key: const Key('adult-confirm'),
@@ -383,11 +383,11 @@ class _AdultConfirm extends StatelessWidget {
         borderRadius: radius,
         child: AnimatedContainer(
           duration: duration,
-          curve: AisMotion.ease,
+          curve: CosMotion.ease,
           constraints: const BoxConstraints(
-            minHeight: AisMobileLayout.touchTarget,
+            minHeight: CosMobileLayout.touchTarget,
           ),
-          padding: const EdgeInsets.all(AisSpace.base),
+          padding: const EdgeInsets.all(CosSpace.base),
           decoration: BoxDecoration(
             color: value ? look.mint : t.colorSurfaceCard,
             borderRadius: radius,
@@ -399,12 +399,12 @@ class _AdultConfirm extends StatelessWidget {
           // The tick goes above the words once they would be squeezed beside
           // it: Tamil at 320 dp and 200% text would break inside its words.
           child: LearnFlexRow(
-            reserve: 26 + AisSpace.base,
+            reserve: 26 + CosSpace.base,
             trailingGap: 0,
             crossAxisAlignment: CrossAxisAlignment.start,
             leading: AnimatedContainer(
               duration: duration,
-              curve: AisMotion.ease,
+              curve: CosMotion.ease,
               width: 26,
               height: 26,
               decoration: BoxDecoration(
@@ -425,7 +425,7 @@ class _AdultConfirm extends StatelessWidget {
             ),
             body: Text(
               l.adultConfirm,
-              style: AisMobileType.body.copyWith(
+              style: CosMobileType.body.copyWith(
                 color: value ? look.mintInk : t.colorTextPrimary,
                 fontWeight: FontWeight.w600,
               ),
@@ -488,7 +488,7 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
               prefixIcon: const Icon(Icons.person_rounded),
             ),
           ),
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
         ],
         TextField(
           key: const Key('phone-field'),
@@ -497,7 +497,7 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           keyboardType: TextInputType.phone,
           autofillHints: const [AutofillHints.telephoneNumber],
           textInputAction: TextInputAction.done,
-          style: AisMobileType.body.copyWith(fontFeatures: tabularFigures),
+          style: CosMobileType.body.copyWith(fontFeatures: tabularFigures),
           decoration: InputDecoration(
             labelText: l.phoneLabel,
             prefixText: '+91 ',
@@ -508,7 +508,7 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           onSubmitted: (_) => _submit(),
         ),
         if (!returning) ...[
-          const SizedBox(height: AisSpace.base),
+          const SizedBox(height: CosSpace.base),
           _AdultConfirm(
             value: state.adultConfirmed,
             onChanged: state.busy
@@ -516,13 +516,13 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
                 : ref.read(signInControllerProvider.notifier).confirmAdult,
           ),
         ],
-        const SizedBox(height: AisSpace.loose),
+        const SizedBox(height: CosSpace.loose),
         // Asleep until the confirmation is ticked: only adults sign up.
-        AisButton(
+        CosButton(
           key: const Key('phone-send'),
           label: l.sendCode,
           busy: state.busy,
-          size: AisButtonSize.large,
+          size: CosButtonSize.large,
           trailingIcon: Icons.arrow_forward_rounded,
           expand: true,
           onPressed: returning || state.adultConfirmed ? _submit : null,
@@ -588,9 +588,9 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
       children: [
         Text(
           l.codeSentTo(state.phone),
-          style: AisMobileType.body.copyWith(color: t.colorTextMuted),
+          style: CosMobileType.body.copyWith(color: t.colorTextMuted),
         ),
-        const SizedBox(height: AisSpace.base),
+        const SizedBox(height: CosSpace.base),
         TextField(
           key: const Key('code-field'),
           controller: _controller,
@@ -603,7 +603,7 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
             LengthLimitingTextInputFormatter(6),
           ],
           textAlign: TextAlign.center,
-          style: AisMobileType.headline.copyWith(
+          style: CosMobileType.headline.copyWith(
             letterSpacing: 10,
             fontFeatures: tabularFigures,
             color: t.colorTextPrimary,
@@ -617,17 +617,17 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
           ),
           onSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: AisSpace.loose),
-        AisButton(
+        const SizedBox(height: CosSpace.loose),
+        CosButton(
           key: const Key('code-verify'),
           label: l.verifyAction,
           busy: state.busy,
-          size: AisButtonSize.large,
+          size: CosButtonSize.large,
           trailingIcon: Icons.arrow_forward_rounded,
           expand: true,
           onPressed: _submit,
         ),
-        const SizedBox(height: AisSpace.tight),
+        const SizedBox(height: CosSpace.tight),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           children: [

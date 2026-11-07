@@ -243,7 +243,7 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
   }, []);
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
+    <div className="flex flex-col gap-[var(--cos-space-base)]">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">
@@ -326,7 +326,7 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
         >
           <header className="flex items-start justify-between gap-3">
             <span className="flex items-start gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-inner bg-[var(--ais-module-academics-bg)] text-[var(--ais-module-academics-ink)]">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-inner bg-[var(--cos-module-academics-bg)] text-[var(--cos-module-academics-ink)]">
                 <Users className="size-5" />
               </span>
               <span>
@@ -512,7 +512,7 @@ export function StageStrip({
  * Scrolls sideways rather than wrapping: a funnel that wraps onto two lines
  * stops reading as a sequence, and a school may have eight stages.
  */
-const STRIP = 'flex gap-[var(--ais-space-tight)] overflow-x-auto pb-0.5';
+const STRIP = 'flex gap-[var(--cos-space-tight)] overflow-x-auto pb-0.5';
 
 function StageChip({
   label,
@@ -531,7 +531,7 @@ function StageChip({
       className={cn(
         'relative flex min-w-26 flex-none cursor-pointer flex-col items-start gap-0.5',
         'rounded-inner border border-border bg-card text-left text-foreground',
-        'px-[var(--ais-space-base)] py-[var(--ais-space-tight)]',
+        'px-[var(--cos-space-base)] py-[var(--cos-space-tight)]',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
       )}
       aria-pressed={on}
@@ -717,7 +717,7 @@ function Detail({
 
   return (
     <aside className={PANEL} aria-label={t.admissions.detailLabel}>
-      <header className="flex items-start justify-between gap-[var(--ais-space-tight)]">
+      <header className="flex items-start justify-between gap-[var(--cos-space-tight)]">
         <div>
           <h2 className="m-0 text-card-title font-bold tracking-card-title">{detail.fullName}</h2>
           <p className={cn(CODE, 'mt-0.5 mb-0')}>{detail.reference}</p>
@@ -728,7 +728,7 @@ function Detail({
         </Button>
       </header>
 
-      <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-[var(--ais-space-tight)]">
+      <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-[var(--cos-space-tight)]">
         <Fact label={t.admissions.seeking} value={detail.seekingClass ?? t.admissions.noClassNamed} />
         <Fact label={t.admissions.guardian} value={detail.guardianName} />
         <Fact label={t.admissions.phone} value={detail.guardianPhone} />
@@ -758,9 +758,9 @@ function Detail({
             colour on top of a tint reads as a different state.
           */
           className={cn(
-            'flex items-center gap-[var(--ais-space-tight)] rounded-card no-underline',
-            'px-[var(--ais-space-base)] py-[var(--ais-space-tight)]',
-            'bg-[var(--ais-pill-selected-bg)] text-[var(--ais-pill-selected-ink)]',
+            'flex items-center gap-[var(--cos-space-tight)] rounded-card no-underline',
+            'px-[var(--cos-space-base)] py-[var(--cos-space-tight)]',
+            'bg-[var(--cos-pill-selected-bg)] text-[var(--cos-pill-selected-ink)]',
             'hover:brightness-[0.97]',
           )}
           title={t.admissions.openOnRoster}
@@ -842,25 +842,25 @@ function Detail({
  * under a laptop's width, where it no longer sits beside anything.
  */
 const PANEL =
-  'sticky top-[var(--ais-space-base)] flex flex-col gap-[var(--ais-space-base)] ' +
-  'rounded-card border border-border bg-card p-[var(--ais-space-loose)] ' +
+  'sticky top-[var(--cos-space-base)] flex flex-col gap-[var(--cos-space-base)] ' +
+  'rounded-card border border-border bg-card p-[var(--cos-space-loose)] ' +
   'max-[1000px]:static';
 
 /** A reference or a telephone number: codes, so mono, and quiet. */
-const CODE = 'font-mono text-meta font-medium text-[var(--ais-color-text-faint)]';
+const CODE = 'font-mono text-meta font-medium text-[var(--cos-color-text-faint)]';
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="m-0 text-meta font-medium text-[var(--ais-color-text-faint)]">{label}</dt>
+      <dt className="m-0 text-meta font-medium text-[var(--cos-color-text-faint)]">{label}</dt>
       <dd className="mt-px mb-0 ml-0 text-body font-medium text-foreground">{value}</dd>
     </div>
   );
 }
 
 /** The sections inside the detail panel share one rhythm. */
-const STACK = 'flex flex-col gap-[var(--ais-space-tight)]';
-const BUTTONS = 'flex flex-wrap gap-[var(--ais-space-tight)]';
+const STACK = 'flex flex-col gap-[var(--cos-space-tight)]';
+const BUTTONS = 'flex flex-wrap gap-[var(--cos-space-tight)]';
 
 /**
  * Where this child may go next, and nowhere else.
@@ -1071,10 +1071,10 @@ export function Timeline({ detail, t }: { detail: ApplicantDetail; t: Strings })
       <SectionLabel className="font-mono">{t.admissions.timelineLabel}</SectionLabel>
       {/* One line down the side, so a history of six moves reads as a
           sequence rather than as six unrelated sentences. */}
-      <ol className="m-0 flex list-none flex-col gap-[var(--ais-space-tight)] border-l-2 border-border py-0 pr-0 pl-[var(--ais-space-base)]">
+      <ol className="m-0 flex list-none flex-col gap-[var(--cos-space-tight)] border-l-2 border-border py-0 pr-0 pl-[var(--cos-space-base)]">
         {detail.timeline.map((entry, i) => (
           <li key={`${entry.occurredAt}-${i}`} className="flex flex-col gap-px">
-            <span className="text-meta font-medium tabular-nums text-[var(--ais-color-text-faint)]">
+            <span className="text-meta font-medium tabular-nums text-[var(--cos-color-text-faint)]">
               {onDay(entry.occurredAt)}
             </span>
             <span className="text-body font-medium">
@@ -1084,7 +1084,7 @@ export function Timeline({ detail, t }: { detail: ApplicantDetail; t: Strings })
               {entry.actor ? ` · ${entry.actor}` : ''}
             </span>
             {entry.reason ? (
-              <span className="text-meta font-medium text-[var(--ais-color-text-secondary)]">
+              <span className="text-meta font-medium text-[var(--cos-color-text-secondary)]">
                 {entry.reason}
               </span>
             ) : null}

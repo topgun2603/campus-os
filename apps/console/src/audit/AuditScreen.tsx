@@ -122,7 +122,7 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
           <span className="text-body">
             {row.original.actorLabel ?? row.original.actorKind}
             {row.original.actorRole ? (
-              <span className="text-meta font-medium text-[var(--ais-color-text-faint)]">
+              <span className="text-meta font-medium text-[var(--cos-color-text-faint)]">
                 {' '}
                 {row.original.actorRole}
               </span>
@@ -146,7 +146,7 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
   });
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]">
       <header>
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.audit.title}</h1>
         <p className="m-0 mt-1 max-w-[68ch] text-body text-muted-foreground">{t.audit.lead}</p>
@@ -156,7 +156,7 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
 
       <NotYet />
 
-      <div className="flex flex-wrap gap-[var(--ais-space-tight)]">
+      <div className="flex flex-wrap gap-[var(--cos-space-tight)]">
         <Select
           label={t.audit.kind}
           value={filters.entity}
@@ -180,7 +180,7 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
         skeleton={
           // Rows, not a spinner: the trail is a list somebody walks down, and
           // the loading state holds its place in the same shape.
-          <div className="flex flex-col gap-[var(--ais-space-tight)]">
+          <div className="flex flex-col gap-[var(--cos-space-tight)]">
             {Array.from({ length: 6 }, (_, i) => (
               <SkeletonRow key={i} />
             ))}
@@ -313,7 +313,7 @@ export function ExportPanel({ start = beginDownload }: { start?: () => void } = 
   return (
     // Above the trail, because taking a copy of everything is the thing an
     // admin came here to be able to do, not something to find.
-    <section className="flex flex-wrap items-center justify-between gap-[var(--ais-space-loose)] rounded-card border border-border bg-card p-[var(--ais-space-loose)] shadow-card">
+    <section className="flex flex-wrap items-center justify-between gap-[var(--cos-space-loose)] rounded-card border border-border bg-card p-[var(--cos-space-loose)] shadow-card">
       <div className="min-w-0">
         <h2 className="m-0 text-card-title font-semibold tracking-card-title">{t.audit.exportTitle}</h2>
         <p className="m-0 mt-1 max-w-[60ch] text-meta font-medium text-muted-foreground">
@@ -349,10 +349,10 @@ function beginDownload(): void {
  */
 function NotYet() {
   return (
-    <div className="rounded-inner border border-dashed border-border-strong px-[var(--ais-space-base)] py-[var(--ais-space-tight)]">
+    <div className="rounded-inner border border-dashed border-border-strong px-[var(--cos-space-base)] py-[var(--cos-space-tight)]">
       <p className="m-0 text-meta font-medium text-muted-foreground">
         <GoLink to="/governance/roles">Edit what each role may open</GoLink>. Approval chains
-        (<code className="font-mono text-[var(--ais-color-text-secondary)]">S2-WEB-05</code>) are
+        (<code className="font-mono text-[var(--cos-color-text-secondary)]">S2-WEB-05</code>) are
         not built yet.
       </p>
     </div>
@@ -388,14 +388,14 @@ export function DetailPanel({ detail, onClose }: { detail: Detail; onClose: () =
   const t = useStrings();
   return (
     <motion.aside
-      className="flex min-w-0 flex-col gap-[var(--ais-space-base)] rounded-card border border-border-strong bg-card p-[var(--ais-space-loose)] shadow-raised"
+      className="flex min-w-0 flex-col gap-[var(--cos-space-base)] rounded-card border border-border-strong bg-card p-[var(--cos-space-loose)] shadow-raised"
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.18 }}
       aria-label="Change detail"
     >
-      <header className="flex items-start justify-between gap-[var(--ais-space-base)]">
+      <header className="flex items-start justify-between gap-[var(--cos-space-base)]">
         <div className="min-w-0">
           <h2 className="m-0 break-words text-card-title font-semibold tracking-card-title">
             {detail.action}
@@ -442,7 +442,7 @@ export function DetailPanel({ detail, onClose }: { detail: Detail; onClose: () =
                   {/* The old value is quieter than the new one: the eye should
                       land on what it became, which is what somebody came here
                       to find out. */}
-                  <TableCell className="align-top text-[var(--ais-color-text-faint)]">
+                  <TableCell className="align-top text-[var(--cos-color-text-faint)]">
                     {show(change.before, t.audit.empty)}
                   </TableCell>
                   <TableCell className="align-top">{show(change.after, t.audit.empty)}</TableCell>

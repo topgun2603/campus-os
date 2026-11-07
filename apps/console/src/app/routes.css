@@ -9,7 +9,7 @@
 .notbuilt {
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-tight);
+  gap: var(--cos-space-tight);
   max-width: 60ch;
 }
 
@@ -19,14 +19,14 @@
 
 .notbuilt p {
   margin: 0;
-  color: var(--ais-color-text-muted);
+  color: var(--cos-color-text-muted);
 }
 
 .notbuilt-item {
-  font-family: var(--ais-font-mono);
+  font-family: var(--cos-font-mono);
   font-size: 11px;
-  background: var(--ais-color-surface-paper);
-  border-radius: var(--ais-radius-chip);
+  background: var(--cos-color-surface-paper);
+  border-radius: var(--cos-radius-chip);
   padding: 2px 6px;
-  color: var(--ais-color-text-secondary);
+  color: var(--cos-color-text-secondary);
 }

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'child_switcher.dart';
 import 'package:campus_os_mobile_core/parent/children.dart';
@@ -47,8 +47,8 @@ class FeesTab extends ConsumerWidget {
         else
           const Shimmer(
             key: Key('state-loading'),
-            child: AisStack(
-              gap: AisSpace.loose,
+            child: CosStack(
+              gap: CosSpace.loose,
               children: [SkeletonStatTile(), SkeletonList(rows: 2)],
             ),
           ),
@@ -59,13 +59,13 @@ class FeesTab extends ConsumerWidget {
       content = [
         StaleBanner(fetched: fetched, onRetry: notifier.refresh),
         _FamilySummary(overview: overview),
-        AisSectionHeader(title: l.parentFeesByChild),
+        CosSectionHeader(title: l.parentFeesByChild),
         if (kids.isEmpty)
           const SkeletonList(rows: 2)
         else
-          AisCard(
+          CosCard(
             padding: EdgeInsets.zero,
-            child: AisListGroup(
+            child: CosListGroup(
               children: [
                 for (final c in kids)
                   _ChildFeesRow(child: c, dues: overview.duesFor(c.id)),
@@ -75,15 +75,15 @@ class FeesTab extends ConsumerWidget {
         Text(
           l.parentFeesHowPaid,
           style: context.style(
-            AisMobileType.caption,
+            CosMobileType.caption,
             context.tokens.colorTextMuted,
           ),
         ),
       ];
     }
 
-    return AisTabPage(
-      header: AisPageHeader(
+    return CosTabPage(
+      header: CosPageHeader(
         title: l.navFees,
         subtitle: fetched == null
             ? null
@@ -96,10 +96,10 @@ class FeesTab extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: AisSpace.section),
-                child: AisStack(gap: AisSpace.loose, children: content),
+                padding: const EdgeInsets.only(bottom: CosSpace.section),
+                child: CosStack(gap: CosSpace.loose, children: content),
               ),
             ),
           ],
@@ -122,20 +122,20 @@ class _FamilySummary extends StatelessWidget {
     final t = context.tokens;
     final owed = overview.dues.fold<int>(0, (s, d) => s + d.outstanding.paise);
     final overdue = overview.mostOverdueDays;
-    return AisCard(
+    return CosCard(
       key: const Key('fees-summary'),
-      kind: AisCardKind.ink,
+      kind: CosCardKind.ink,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          AisOverline(l.parentFeesFamilyLabel, color: t.colorTextOnInkMuted),
-          const SizedBox(height: AisSpace.tight),
+          CosOverline(l.parentFeesFamilyLabel, color: t.colorTextOnInkMuted),
+          const SizedBox(height: CosSpace.tight),
           Text(
             owed == 0
                 ? l.parentFeesAllPaid
                 : l.parentFeesToPay(wholeRupees(owed)),
-            style: context.style(AisMobileType.headline, t.colorTextOnInk),
+            style: context.style(CosMobileType.headline, t.colorTextOnInk),
           ),
           const SizedBox(height: 4),
           Text(
@@ -144,10 +144,10 @@ class _FamilySummary extends StatelessWidget {
                 : owed == 0
                 ? l.parentFeesNothingToPay
                 : l.parentFeesNothingOverdue,
-            style: context.style(AisMobileType.caption, t.colorTextOnInkSoft),
+            style: context.style(CosMobileType.caption, t.colorTextOnInkSoft),
           ),
           if (!overview.billed.isZero) ...[
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             ProgressBar(
               value: overview.collectedPercent / 100,
               onInk: true,
@@ -164,7 +164,7 @@ class _FamilySummary extends StatelessWidget {
                 overview.billed.display,
                 percentText(overview.collectedPercent),
               ),
-              style: context.style(AisMobileType.caption, t.colorTextOnInkSoft),
+              style: context.style(CosMobileType.caption, t.colorTextOnInkSoft),
             ),
           ],
         ],
@@ -183,9 +183,9 @@ class _ChildFeesRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final d = dues;
-    return AisListRow(
+    return CosListRow(
       key: ValueKey('fees-child-${child.id}'),
-      leading: AisAvatar(name: child.fullName, size: 40),
+      leading: CosAvatar(name: child.fullName, size: 40),
       title: child.fullName,
       subtitle: d == null
           ? l.parentFeesChildClear
@@ -203,10 +203,10 @@ class _ChildFeesRow extends StatelessWidget {
             ? l.parentOverdue
             : l.parentDue,
         tone: d == null
-            ? AisTone.positive
+            ? CosTone.positive
             : d.overdue
-            ? AisTone.alert
-            : AisTone.attention,
+            ? CosTone.alert
+            : CosTone.attention,
       ),
       onTap: () => context.push(ParentPaths.childFees(child.id)),
     );
@@ -275,15 +275,15 @@ class ChildFeesScreen extends ConsumerWidget {
         _OwedCard(child: child, dues: fetched.value.duesFor(child.id)),
         if (inProgress != null && inProgress.isNotEmpty)
           _InProgress(payments: inProgress),
-        AisSectionHeader(title: l.parentBillsTitle),
+        CosSectionHeader(title: l.parentBillsTitle),
         _Bills(child: child),
-        AisSectionHeader(title: l.parentReceiptsTitle),
+        CosSectionHeader(title: l.parentReceiptsTitle),
         _Receipts(studentId: child.id),
       ];
     }
 
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: child == null
             ? l.navFees
             : l.parentFeesFor(firstName(child.fullName)),
@@ -294,12 +294,12 @@ class ChildFeesScreen extends ConsumerWidget {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(
-            top: AisSpace.loose,
-            bottom: AisSpace.section,
+            top: CosSpace.loose,
+            bottom: CosSpace.section,
           ),
           children: [
-            AisContent(
-              child: AisStack(gap: AisSpace.loose, children: content),
+            CosContent(
+              child: CosStack(gap: CosSpace.loose, children: content),
             ),
           ],
         ),
@@ -328,19 +328,19 @@ class _OwedCard extends ConsumerWidget {
               <Invoice>[])
           ..sort((a, b) => a.dueOn.compareTo(b.dueOn));
     final oldestBill = oldest.firstOrNull;
-    return AisCard(
+    return CosCard(
       key: const Key('owed-card'),
-      kind: d != null && d.overdue ? AisCardKind.tinted : AisCardKind.surface,
-      tone: d != null && d.overdue ? AisTone.alert : AisTone.neutral,
+      kind: d != null && d.overdue ? CosCardKind.tinted : CosCardKind.surface,
+      tone: d != null && d.overdue ? CosTone.alert : CosTone.neutral,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          AisOverline(l.parentToPay),
-          const SizedBox(height: AisSpace.tight),
+          CosOverline(l.parentToPay),
+          const SizedBox(height: CosSpace.tight),
           Text(
             d == null ? l.parentFeesChildClear : d.outstanding.display,
-            style: (d == null ? AisMobileType.title : AisMobileType.metric)
+            style: (d == null ? CosMobileType.title : CosMobileType.metric)
                 .copyWith(
                   color: t.colorTextPrimary,
                   fontFeatures: tabularFigures,
@@ -365,9 +365,9 @@ class _OwedCard extends ConsumerWidget {
                       d.invoices,
                 ),
               ].join(' · '),
-              style: context.style(AisMobileType.caption, t.colorTextMuted),
+              style: context.style(CosMobileType.caption, t.colorTextMuted),
             ),
-            const SizedBox(height: AisSpace.base),
+            const SizedBox(height: CosSpace.base),
             // The oldest bill still owed, once the bills are read, so the
             // family chooses how much of it to pay (S2-PAY-12); until then,
             // the one tap that pays it all.
@@ -397,21 +397,21 @@ class _InProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
-    return AisStack(
+    return CosStack(
       key: const Key('in-progress'),
-      gap: AisSpace.tight,
+      gap: CosSpace.tight,
       children: [
-        AisSectionHeader(title: l.parentInProgressTitle),
-        AisCard(
+        CosSectionHeader(title: l.parentInProgressTitle),
+        CosCard(
           padding: EdgeInsets.zero,
-          child: AisListGroup(
+          child: CosListGroup(
             children: [
               for (final p in payments)
-                AisListRow(
+                CosListRow(
                   key: ValueKey('in-progress-${p.id}'),
                   leading: ModuleMark(
                     icon: Icons.hourglass_top_rounded,
-                    hue: AisHue.finance,
+                    hue: CosHue.finance,
                   ),
                   title: p.amount.display,
                   subtitle: [
@@ -420,7 +420,7 @@ class _InProgress extends StatelessWidget {
                   ].join(' · '),
                   trailing: StatusPill(
                     label: l.parentPending,
-                    tone: AisTone.attention,
+                    tone: CosTone.attention,
                   ),
                 ),
             ],
@@ -428,7 +428,7 @@ class _InProgress extends StatelessWidget {
         ),
         Text(
           l.parentInProgressNote,
-          style: context.style(AisMobileType.caption, t.colorTextMuted),
+          style: context.style(CosMobileType.caption, t.colorTextMuted),
         ),
       ],
     );
@@ -462,21 +462,21 @@ class _Bills extends ConsumerWidget {
         message: l.parentBillsNoneBody,
         compact: true,
       ),
-      AsyncData(:final value) => AisCard(
+      AsyncData(:final value) => CosCard(
         key: const Key('bills'),
         padding: EdgeInsets.zero,
-        child: AisListGroup(
-          inset: AisMobileLayout.cardPadding,
+        child: CosListGroup(
+          inset: CosMobileLayout.cardPadding,
           children: [
             for (final i in _payFirst(value))
               Padding(
                 key: ValueKey('bill-${i.id}'),
-                padding: const EdgeInsets.only(bottom: AisSpace.tight),
+                padding: const EdgeInsets.only(bottom: CosSpace.tight),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AisListRow(
+                    CosListRow(
                       title: i.title,
                       subtitle: [
                         i.number,
@@ -499,19 +499,19 @@ class _Bills extends ConsumerWidget {
                             i.overdueOn(today) ? l.parentOverdue : l.parentDue,
                         },
                         tone: switch (i.status) {
-                          InvoiceStatus.paid => AisTone.positive,
-                          InvoiceStatus.voided => AisTone.neutral,
+                          InvoiceStatus.paid => CosTone.positive,
+                          InvoiceStatus.voided => CosTone.neutral,
                           _ =>
                             i.overdueOn(today)
-                                ? AisTone.alert
-                                : AisTone.attention,
+                                ? CosTone.alert
+                                : CosTone.attention,
                         },
                       ),
                     ),
                     if (i.payable)
                       Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: AisMobileLayout.cardPadding,
+                          horizontal: CosMobileLayout.cardPadding,
                         ),
                         child: Align(
                           alignment: AlignmentDirectional.centerStart,
@@ -561,17 +561,17 @@ class _Receipts extends ConsumerWidget {
         message: l.parentReceiptsNoneBody,
         compact: true,
       ),
-      AsyncData(:final value) => AisCard(
+      AsyncData(:final value) => CosCard(
         key: const Key('receipts'),
         padding: EdgeInsets.zero,
-        child: AisListGroup(
+        child: CosListGroup(
           children: [
             for (final r in value)
-              AisListRow(
+              CosListRow(
                 key: ValueKey('receipt-${r.id}'),
                 leading: ModuleMark(
                   icon: Icons.receipt_long_rounded,
-                  hue: AisHue.finance,
+                  hue: CosHue.finance,
                 ),
                 title: r.amount.display,
                 subtitle: [
@@ -588,10 +588,10 @@ class _Receipts extends ConsumerWidget {
                     PaymentStatus.refunded => l.parentRefunded,
                   },
                   tone: switch (r.status) {
-                    PaymentStatus.succeeded => AisTone.positive,
-                    PaymentStatus.pending => AisTone.attention,
-                    PaymentStatus.failed => AisTone.alert,
-                    PaymentStatus.refunded => AisTone.neutral,
+                    PaymentStatus.succeeded => CosTone.positive,
+                    PaymentStatus.pending => CosTone.attention,
+                    PaymentStatus.failed => CosTone.alert,
+                    PaymentStatus.refunded => CosTone.neutral,
                   },
                 ),
               ),

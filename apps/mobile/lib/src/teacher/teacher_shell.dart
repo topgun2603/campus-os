@@ -49,7 +49,7 @@ class TeacherShell extends ConsumerWidget {
           _ => d,
         },
     ];
-    return AisTabScaffold(
+    return CosTabScaffold(
       key: ValueKey(destinations.map((d) => d.id).join('|')),
       destinations: destinations,
       builder: (context, d) => switch (d.id) {

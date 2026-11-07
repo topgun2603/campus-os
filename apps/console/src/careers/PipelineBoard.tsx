@@ -36,12 +36,12 @@ import { dayText, explain, saveFile, whenText } from './careers.format.js';
 
 /** One colour a column, from the tint tokens by name. Literal classes, so Tailwind finds them. */
 const LANE: Record<Column | 'withdrawn', { head: string; count: string }> = {
-  applied: { head: 'bg-[var(--ais-tint-blue-bg)] text-[var(--ais-tint-blue-ink)]', count: 'bg-[var(--ais-tint-blue-solid)]' },
-  shortlisted: { head: 'bg-[var(--ais-tint-purple-bg)] text-[var(--ais-tint-purple-ink)]', count: 'bg-[var(--ais-tint-purple-solid)]' },
-  interview: { head: 'bg-[var(--ais-tint-amber-bg)] text-[var(--ais-tint-amber-ink)]', count: 'bg-[var(--ais-tint-amber-solid)]' },
-  offer: { head: 'bg-[var(--ais-tint-teal-bg)] text-[var(--ais-tint-teal-ink)]', count: 'bg-[var(--ais-tint-teal-solid)]' },
-  hired: { head: 'bg-[var(--ais-tint-green-bg)] text-[var(--ais-tint-green-ink)]', count: 'bg-[var(--ais-tint-green-solid)]' },
-  rejected: { head: 'bg-[var(--ais-tint-rose-bg)] text-[var(--ais-tint-rose-ink)]', count: 'bg-[var(--ais-tint-rose-solid)]' },
+  applied: { head: 'bg-[var(--cos-tint-blue-bg)] text-[var(--cos-tint-blue-ink)]', count: 'bg-[var(--cos-tint-blue-solid)]' },
+  shortlisted: { head: 'bg-[var(--cos-tint-purple-bg)] text-[var(--cos-tint-purple-ink)]', count: 'bg-[var(--cos-tint-purple-solid)]' },
+  interview: { head: 'bg-[var(--cos-tint-amber-bg)] text-[var(--cos-tint-amber-ink)]', count: 'bg-[var(--cos-tint-amber-solid)]' },
+  offer: { head: 'bg-[var(--cos-tint-teal-bg)] text-[var(--cos-tint-teal-ink)]', count: 'bg-[var(--cos-tint-teal-solid)]' },
+  hired: { head: 'bg-[var(--cos-tint-green-bg)] text-[var(--cos-tint-green-ink)]', count: 'bg-[var(--cos-tint-green-solid)]' },
+  rejected: { head: 'bg-[var(--cos-tint-rose-bg)] text-[var(--cos-tint-rose-ink)]', count: 'bg-[var(--cos-tint-rose-solid)]' },
   withdrawn: { head: 'bg-muted text-muted-foreground', count: 'bg-muted-foreground' },
 };
 
@@ -114,7 +114,7 @@ export function PipelineBoard({
           <ArrowLeft aria-hidden="true" /> {c.back}
         </Button>
         <span className="flex min-w-0 flex-1 flex-col">
-          <h2 className="ais-type-page-title m-0 truncate">{b.title(posting.title)}</h2>
+          <h2 className="cos-type-page-title m-0 truncate">{b.title(posting.title)}</h2>
           <p className="m-0 text-meta text-muted-foreground">{b.lead}</p>
         </span>
         <Badge tone={posting.status === 'published' ? 'paid' : posting.status === 'draft' ? 'pending' : 'skipped'}>
@@ -128,7 +128,7 @@ export function PipelineBoard({
       </header>
 
       {done ? (
-        <p role="status" data-part="moved" className="m-0 rounded-[14px] border border-[var(--ais-tint-green-solid)] p-3 font-semibold text-foreground">
+        <p role="status" data-part="moved" className="m-0 rounded-[14px] border border-[var(--cos-tint-green-solid)] p-3 font-semibold text-foreground">
           {done}
         </p>
       ) : null}
@@ -409,7 +409,7 @@ function ApplicantDialog({
               <div className="flex flex-col gap-3 rounded-[14px] border border-border p-3" data-part="move-form">
                 <CardTitle>{c.moveForm.title}</CardTitle>
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-body font-medium text-[var(--ais-color-text-secondary)]">{c.moveForm.to}</span>
+                  <span className="text-body font-medium text-[var(--cos-color-text-secondary)]">{c.moveForm.to}</span>
                   <span className="flex flex-wrap gap-1.5" role="group" aria-label={c.moveForm.to}>
                     {targets.map((s) => (
                       <button
@@ -431,7 +431,7 @@ function ApplicantDialog({
                 </div>
                 {target === 'interview' ? (
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-body font-medium text-[var(--ais-color-text-secondary)]">{c.moveForm.interviewAt}</span>
+                    <span className="text-body font-medium text-[var(--cos-color-text-secondary)]">{c.moveForm.interviewAt}</span>
                     <DateTimeInput value={interviewAt} onChange={setInterviewAt} locale={locale} data-field="interviewAt" />
                     {tried && needsWhen ? <span role="alert" data-error="interviewAt" className="text-meta font-semibold text-destructive">{c.moveForm.interviewNeeded}</span> : null}
                   </div>

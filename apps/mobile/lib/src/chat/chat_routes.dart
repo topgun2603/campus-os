@@ -23,7 +23,7 @@ List<RouteBase> chatRoutes(Flavor flavor) => [
   GoRoute(
     path: chatListPath,
     builder: (context, state) => Scaffold(
-      appBar: const AisAppBar(title: ''),
+      appBar: const CosAppBar(title: ''),
       body: SafeArea(top: false, child: ChatsTab(flavor: flavor)),
     ),
   ),

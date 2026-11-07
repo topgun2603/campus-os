@@ -127,7 +127,7 @@ export function HeadChips({ heads, t }: { heads: readonly string[]; t: Strings }
       {shown.map((head) => (
         <span
           key={head}
-          className="rounded-chip bg-muted px-2 py-0.5 text-[11px] text-[var(--ais-color-text-secondary)]"
+          className="rounded-chip bg-muted px-2 py-0.5 text-[11px] text-[var(--cos-color-text-secondary)]"
         >
           {head}
         </span>

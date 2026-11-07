@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:campus_os_mobile_core/flavor.dart';
 import 'package:campus_os_mobile_core/l10n/app_localizations.dart';
-import 'package:campus_os_mobile_core/theme/ais_tokens.dart';
+import 'package:campus_os_mobile_core/theme/cos_tokens.dart';
 import 'package:campus_os_mobile_core/ui/kit.dart';
 import 'package:campus_os_mobile_core/learn/learn_parts.dart';
 import 'package:campus_os_mobile_core/learn/learner.dart';
@@ -38,8 +38,8 @@ class _StudentHomeworkTabState extends ConsumerState<StudentHomeworkTab> {
     final learner = ref.watch(learnerProvider(Flavor.student));
     final preview = ref.watch(learnPreviewProvider);
 
-    Widget body(List<Widget> children) => AisTabPage(
-      header: AisPageHeader(
+    Widget body(List<Widget> children) => CosTabPage(
+      header: CosPageHeader(
         title: l.navHomework,
         subtitle: l.learnHwTabSubtitle,
       ),
@@ -52,9 +52,9 @@ class _StudentHomeworkTabState extends ConsumerState<StudentHomeworkTab> {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            AisContent(
+            CosContent(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: AisSpace.section),
+                padding: const EdgeInsets.only(bottom: CosSpace.section),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: children,
@@ -106,7 +106,7 @@ class _StudentHomeworkTabState extends ConsumerState<StudentHomeworkTab> {
             comingBody: l.learnHwComingBody,
             onRetry: () =>
                 ref.invalidate(studentHomeworkProvider(who.studentId)),
-            loading: const AisStack(
+            loading: const CosStack(
               children: [SkeletonInsightCard(), HomeworkListSkeleton()],
             ),
             data: (list) => _content(context, list, queued),
@@ -142,8 +142,8 @@ class _StudentHomeworkTabState extends ConsumerState<StudentHomeworkTab> {
       _Filter.marked => marked,
     };
 
-    return AisStack(
-      gap: AisSpace.base,
+    return CosStack(
+      gap: CosSpace.base,
       children: [
         _WeekCard(all: all, todo: todo, queued: queued),
         LearnSegments(
@@ -189,7 +189,7 @@ class _StudentHomeworkTabState extends ConsumerState<StudentHomeworkTab> {
     return switch (_filter) {
       _Filter.todo => StatePanel(
         state: ScreenState.empty,
-        illustration: AisIllustrationKind.success,
+        illustration: CosIllustrationKind.success,
         title: l.learnHwAllDoneTitle,
         message: l.learnHwAllDoneBody,
       ),
@@ -248,21 +248,21 @@ class _WeekCard extends StatelessWidget {
       key: const Key('homework-week'),
       label: l.learnHwWeekLabel,
       icon: Icons.event_note_rounded,
-      hue: AisHue.academics,
+      hue: CosHue.academics,
       sentence: sentence,
       support: overdue.isEmpty
           ? l.learnHwWeekDone(weekDone, week.length)
           : l.learnHwWeekLate(overdue.length),
-      tone: overdue.isEmpty ? null : AisTone.attention,
+      tone: overdue.isEmpty ? null : CosTone.attention,
       visual: ProgressRing(
         value: share,
         size: 64,
-        tone: overdue.isEmpty ? AisTone.positive : AisTone.attention,
+        tone: overdue.isEmpty ? CosTone.positive : CosTone.attention,
         semanticLabel: l.learnHwWeekDone(weekDone, week.length),
         center: Text(
           '$weekDone/${week.length}',
           style: context
-              .style(AisMobileType.label)
+              .style(CosMobileType.label)
               .copyWith(fontFeatures: tabularFigures),
         ),
       ),

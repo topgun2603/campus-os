@@ -15,16 +15,16 @@ const card = cva('rounded-card border transition-shadow', {
     surface: {
       default: 'bg-card text-card-foreground border-border shadow-card',
       raised: 'bg-card text-card-foreground border-border shadow-raised',
-      ink: 'bg-ink text-ink-foreground border-[var(--ais-color-border-on-ink)] shadow-raised',
+      ink: 'bg-ink text-ink-foreground border-[var(--cos-color-border-on-ink)] shadow-raised',
       // No border and no shadow: for grouping inside a card that already has
       // both, where a second frame reads as a box in a box.
       plain: 'bg-transparent border-transparent',
     },
     pad: {
       none: '',
-      sm: 'p-[var(--ais-space-base)]',
-      default: 'p-[var(--ais-space-loose)]',
-      lg: 'p-[var(--ais-space-section)]',
+      sm: 'p-[var(--cos-space-base)]',
+      default: 'p-[var(--cos-space-loose)]',
+      lg: 'p-[var(--cos-space-section)]',
     },
   },
   defaultVariants: { surface: 'default', pad: 'default' },
@@ -53,8 +53,8 @@ export function Card({ className, surface, pad, ...props }: CardProps): React.Re
  * or here the whole card, is what you press.
  */
 export const RECORD_CARD =
-  'grid h-full grid-cols-[auto_minmax(0,1fr)] items-center gap-[var(--ais-space-tight)] ' +
-  'rounded-card border border-border bg-card p-[var(--ais-space-base)] shadow-card ' +
+  'grid h-full grid-cols-[auto_minmax(0,1fr)] items-center gap-[var(--cos-space-tight)] ' +
+  'rounded-card border border-border bg-card p-[var(--cos-space-base)] shadow-card ' +
   'transition-shadow group-hover:border-primary group-hover:shadow-raised';
 
 export function CardHeader({
@@ -94,7 +94,7 @@ export function SectionLabel({
     <span
       className={cn(
         'text-label font-bold uppercase tracking-label',
-        onInk ? 'text-ai' : 'text-[var(--ais-color-text-faint)]',
+        onInk ? 'text-ai' : 'text-[var(--cos-color-text-faint)]',
         className,
       )}
       {...props}

@@ -53,17 +53,17 @@ class MarkPill extends StatelessWidget {
     return switch (state) {
       MarkState.present => StatusPill(
         label: l.dayPresent,
-        tone: AisTone.positive,
+        tone: CosTone.positive,
         icon: Icons.check_rounded,
       ),
       MarkState.absent => StatusPill(
         label: l.dayAbsent,
-        tone: AisTone.alert,
+        tone: CosTone.alert,
         icon: Icons.close_rounded,
       ),
       MarkState.late => StatusPill(
         label: l.dayLate,
-        tone: AisTone.attention,
+        tone: CosTone.attention,
         icon: Icons.schedule_rounded,
       ),
     };
@@ -167,7 +167,7 @@ class RosterSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => KeyedSubtree(
     key: const ValueKey('state-loading'),
     child: Shimmer(
-      child: AisCard(
+      child: CosCard(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Column(
           children: [

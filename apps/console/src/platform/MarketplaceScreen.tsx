@@ -97,10 +97,10 @@ export function MarketplaceScreen({ source, today }: MarketplaceScreenProps) {
   const status = marketplaceStatus({ t, data, failure, roles: user.roles, onRetry: load });
 
   return (
-    <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="marketplace">
+    <div className="flex min-w-0 flex-col gap-[var(--cos-space-base)]" data-screen="marketplace">
       <header className="flex flex-col gap-1">
-        <h1 className="ais-type-page-title m-0">{m.title}</h1>
-        <p className="ais-type-body m-0 max-w-[80ch] text-muted-foreground">{m.lead}</p>
+        <h1 className="cos-type-page-title m-0">{m.title}</h1>
+        <p className="cos-type-body m-0 max-w-[80ch] text-muted-foreground">{m.lead}</p>
       </header>
 
       {failure === 403 ? null : (
@@ -122,8 +122,8 @@ export function MarketplaceScreen({ source, today }: MarketplaceScreenProps) {
       <Screen
         status={status}
         skeleton={
-          <div className="flex flex-col gap-[var(--ais-space-base)]" aria-hidden="true" data-skeleton="marketplace">
-            <div className="grid grid-cols-1 gap-[var(--ais-space-base)] sm:grid-cols-2 xl:grid-cols-4">
+          <div className="flex flex-col gap-[var(--cos-space-base)]" aria-hidden="true" data-skeleton="marketplace">
+            <div className="grid grid-cols-1 gap-[var(--cos-space-base)] sm:grid-cols-2 xl:grid-cols-4">
               {Array.from({ length: 4 }, (_, i) => (
                 <Card key={i} pad="default" className="flex items-center gap-3">
                   <Skeleton width={48} height={48} />
@@ -134,7 +134,7 @@ export function MarketplaceScreen({ source, today }: MarketplaceScreenProps) {
                 </Card>
               ))}
             </div>
-            <div className="grid grid-cols-1 gap-[var(--ais-space-base)] xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-[var(--cos-space-base)] xl:grid-cols-3">
               <Card pad="default" className="xl:col-span-2">
                 <Skeleton width="100%" height={260} />
               </Card>
@@ -161,7 +161,7 @@ function Dashboard({ data, t }: { data: MarketAnalytics; t: Strings }) {
 
   return (
     <motion.div
-      className="flex min-w-0 flex-col gap-[var(--ais-space-base)]"
+      className="flex min-w-0 flex-col gap-[var(--cos-space-base)]"
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
@@ -173,7 +173,7 @@ function Dashboard({ data, t }: { data: MarketAnalytics; t: Strings }) {
         <StatCard label={m.kpi.orders} value={String(totals.orders)} icon={<ReceiptText />} tint="amber" note={m.kpiNote.orders(totals.school.orders, totals.creator.orders)} />
       </StatRow>
 
-      <div className="grid min-w-0 grid-cols-1 gap-[var(--ais-space-base)] xl:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-[var(--cos-space-base)] xl:grid-cols-3">
         <ChartCard title={m.salesTitle} className="xl:col-span-2" data-part="sales">
           <BarChart
             categories={categories}
@@ -207,7 +207,7 @@ function Dashboard({ data, t }: { data: MarketAnalytics; t: Strings }) {
         </ChartCard>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-[var(--ais-space-base)] xl:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-[var(--cos-space-base)] xl:grid-cols-3">
         <ChartCard title={m.signupsTitle} className="xl:col-span-2" data-part="signups">
           <div className="flex flex-wrap gap-2" data-part="signup-totals">
             {(['adults', 'children', 'creators'] as const).map((k, i) => (
@@ -215,7 +215,7 @@ function Dashboard({ data, t }: { data: MarketAnalytics; t: Strings }) {
                 key={k}
                 className={cn(
                   'inline-flex items-center gap-2 rounded-pill border px-3 py-1.5 text-meta',
-                  ['border-[var(--ais-tint-blue-bg)]', 'border-[var(--ais-tint-amber-bg)]', 'border-[var(--ais-tint-purple-bg)]'][i],
+                  ['border-[var(--cos-tint-blue-bg)]', 'border-[var(--cos-tint-amber-bg)]', 'border-[var(--cos-tint-purple-bg)]'][i],
                 )}
                 data-signup={k}
               >
@@ -250,7 +250,7 @@ function Dashboard({ data, t }: { data: MarketAnalytics; t: Strings }) {
         </ChartCard>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-[var(--ais-space-base)] lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-[var(--cos-space-base)] lg:grid-cols-2 xl:grid-cols-3">
         <ListCard title={m.topSalesTitle} icon={<Trophy />}>
           <Ranked
             empty={m.noCourses}
@@ -278,10 +278,10 @@ function Dashboard({ data, t }: { data: MarketAnalytics; t: Strings }) {
         <ListCard title={m.refundsTitle} icon={<RotateCcw />}>
           <ul className="m-0 flex list-none flex-col gap-2 p-0" data-part="refunds">
             {[
-              { label: m.refundPolicy, value: `${data.refunds.policy.count} · ${rupees(data.refunds.policy.paise)}`, tint: 'bg-[var(--ais-tint-green-bg)]' },
-              { label: m.refundDispute, value: `${data.refunds.dispute.count} · ${rupees(data.refunds.dispute.paise)}`, tint: 'bg-[var(--ais-tint-amber-bg)]' },
-              { label: m.refundOpen, value: String(data.refunds.open), tint: 'bg-[var(--ais-tint-blue-bg)]' },
-              { label: m.refundDeclined, value: String(data.refunds.declined), tint: 'bg-[var(--ais-tint-rose-bg)]' },
+              { label: m.refundPolicy, value: `${data.refunds.policy.count} · ${rupees(data.refunds.policy.paise)}`, tint: 'bg-[var(--cos-tint-green-bg)]' },
+              { label: m.refundDispute, value: `${data.refunds.dispute.count} · ${rupees(data.refunds.dispute.paise)}`, tint: 'bg-[var(--cos-tint-amber-bg)]' },
+              { label: m.refundOpen, value: String(data.refunds.open), tint: 'bg-[var(--cos-tint-blue-bg)]' },
+              { label: m.refundDeclined, value: String(data.refunds.declined), tint: 'bg-[var(--cos-tint-rose-bg)]' },
             ].map((r) => (
               <li key={r.label} className={cn('flex items-center justify-between gap-3 rounded-inner px-3 py-2.5 text-meta', r.tint)}>
                 <span className="text-foreground">{r.label}</span>
@@ -303,7 +303,7 @@ function Ranked({ rows, empty, part }: { rows: { key: string; title: string; sub
     <ol className="m-0 flex list-none flex-col gap-2 p-0" data-part={part}>
       {rows.map((r, i) => (
         <li key={r.key} className="flex items-center gap-3 rounded-inner bg-muted/50 px-3 py-2.5">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--ais-pill-selected-bg)] text-meta font-semibold text-[var(--ais-pill-selected-ink)]">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--cos-pill-selected-bg)] text-meta font-semibold text-[var(--cos-pill-selected-ink)]">
             {i + 1}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
@@ -332,7 +332,7 @@ function Creators({ data, t }: { data: MarketAnalytics; t: Strings }) {
   );
   return (
     <section className="flex min-w-0 flex-col gap-3" data-part="creators">
-      <h2 className="ais-type-section-label m-0">{m.creatorsTitle}</h2>
+      <h2 className="cos-type-section-label m-0">{m.creatorsTitle}</h2>
       {data.creators.length === 0 ? (
         <Card pad="default">
           <p className="m-0 text-meta text-muted-foreground">{m.noCreators}</p>
@@ -373,8 +373,8 @@ function Pills<T extends string>({
               'inline-flex h-8 cursor-pointer items-center rounded-pill border px-3 text-meta font-semibold',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               value === o.value
-                ? 'border-transparent bg-[var(--ais-pill-selected-bg)] text-[var(--ais-pill-selected-ink)]'
-                : 'border-border bg-card text-[var(--ais-color-text-secondary)] hover:text-foreground',
+                ? 'border-transparent bg-[var(--cos-pill-selected-bg)] text-[var(--cos-pill-selected-ink)]'
+                : 'border-border bg-card text-[var(--cos-color-text-secondary)] hover:text-foreground',
             )}
           >
             {o.label}

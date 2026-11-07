@@ -119,12 +119,12 @@ export function AppShell({
  * a red bar people learn to ignore.
  */
 const SUPPORT_BAND =
-  'flex items-center gap-[var(--ais-space-base)] border-b border-border px-[var(--ais-space-loose)] py-[var(--ais-space-tight)] ' +
-  'bg-[var(--ais-pill-pending-bg)] text-[var(--ais-pill-pending-ink)]';
+  'flex items-center gap-[var(--cos-space-base)] border-b border-border px-[var(--cos-space-loose)] py-[var(--cos-space-tight)] ' +
+  'bg-[var(--cos-pill-pending-bg)] text-[var(--cos-pill-pending-ink)]';
 
 /* Outlined in the band's own ink, so it reads as part of the band. */
 const SUPPORT_LEAVE =
-  'ais-type-meta shrink-0 cursor-pointer rounded-pill border border-current bg-transparent px-[var(--ais-space-base)] py-0.5 text-inherit ' +
+  'cos-type-meta shrink-0 cursor-pointer rounded-pill border border-current bg-transparent px-[var(--cos-space-base)] py-0.5 text-inherit ' +
   'hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)]';
 
 /**
@@ -157,13 +157,13 @@ export function SupportBand() {
     return (
       <div className={SUPPORT_BAND} role="status" data-band="acting-as">
         <span className="size-2 shrink-0 rounded-pill bg-current" aria-hidden="true" />
-        <p className="ais-type-body m-0 min-w-0 flex-1">{t.actingAs.banner(user.name, school.name)}</p>
+        <p className="cos-type-body m-0 min-w-0 flex-1">{t.actingAs.banner(user.name, school.name)}</p>
         {actingAs.readOnly ? (
-          <span className="ais-type-meta shrink-0 opacity-85" data-part="read-only">
+          <span className="cos-type-meta shrink-0 opacity-85" data-part="read-only">
             {t.actingAs.bannerReadOnly}
           </span>
         ) : null}
-        <span className="ais-type-meta shrink-0 opacity-85">
+        <span className="cos-type-meta shrink-0 opacity-85">
           {actingAs.operator} · {t.actingAs.bannerUntil(until)}
         </span>
         <button
@@ -183,8 +183,8 @@ export function SupportBand() {
   return (
     <div className={SUPPORT_BAND} role="status">
       <span className="size-2 shrink-0 rounded-pill bg-current" aria-hidden="true" />
-      <p className="ais-type-body m-0 min-w-0 flex-1">{t.shell.supportBand(school.name)}</p>
-      <span className="ais-type-meta shrink-0 opacity-85">{impersonatedBy}</span>
+      <p className="cos-type-body m-0 min-w-0 flex-1">{t.shell.supportBand(school.name)}</p>
+      <span className="cos-type-meta shrink-0 opacity-85">{impersonatedBy}</span>
       <button
         type="button"
         className={SUPPORT_LEAVE}
@@ -592,7 +592,7 @@ function ContextSummary() {
         className={cn(
           'flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-inner border border-input',
           'bg-card px-3 py-1.5 text-left text-body font-medium text-foreground',
-          'hover:border-[var(--ais-color-text-faint)]',
+          'hover:border-[var(--cos-color-text-faint)]',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           open && 'border-primary',
         )}
@@ -614,7 +614,7 @@ function ContextSummary() {
           </span>
         </span>
         <motion.span
-          className="flex shrink-0 text-[var(--ais-color-text-faint)]"
+          className="flex shrink-0 text-[var(--cos-color-text-faint)]"
           aria-hidden="true"
           initial={false}
           animate={{ rotate: open ? 180 : 0 }}
@@ -679,7 +679,7 @@ function HeaderTitle() {
         </span>
       ) : null}
       <div className="header-title">
-        <span className="header-title-pillar ais-type-section-label">
+        <span className="header-title-pillar cos-type-section-label">
           {found ? (t.nav.pillars[found.pillar] ?? found.pillar) : school.slug}
         </span>
         <span className="header-title-name">
@@ -733,12 +733,12 @@ const hueVars = (bg: string, ink: string, solid: string): CSSProperties => ({
 });
 
 const SECTION_HUES: Record<Tint, CSSProperties> = {
-  blue: hueVars('var(--ais-tint-blue-bg)', 'var(--ais-tint-blue-ink)', 'var(--ais-tint-blue-solid)'),
-  green: hueVars('var(--ais-tint-green-bg)', 'var(--ais-tint-green-ink)', 'var(--ais-tint-green-solid)'),
-  amber: hueVars('var(--ais-tint-amber-bg)', 'var(--ais-tint-amber-ink)', 'var(--ais-tint-amber-solid)'),
-  purple: hueVars('var(--ais-tint-purple-bg)', 'var(--ais-tint-purple-ink)', 'var(--ais-tint-purple-solid)'),
-  rose: hueVars('var(--ais-tint-rose-bg)', 'var(--ais-tint-rose-ink)', 'var(--ais-tint-rose-solid)'),
-  teal: hueVars('var(--ais-tint-teal-bg)', 'var(--ais-tint-teal-ink)', 'var(--ais-tint-teal-solid)'),
+  blue: hueVars('var(--cos-tint-blue-bg)', 'var(--cos-tint-blue-ink)', 'var(--cos-tint-blue-solid)'),
+  green: hueVars('var(--cos-tint-green-bg)', 'var(--cos-tint-green-ink)', 'var(--cos-tint-green-solid)'),
+  amber: hueVars('var(--cos-tint-amber-bg)', 'var(--cos-tint-amber-ink)', 'var(--cos-tint-amber-solid)'),
+  purple: hueVars('var(--cos-tint-purple-bg)', 'var(--cos-tint-purple-ink)', 'var(--cos-tint-purple-solid)'),
+  rose: hueVars('var(--cos-tint-rose-bg)', 'var(--cos-tint-rose-ink)', 'var(--cos-tint-rose-solid)'),
+  teal: hueVars('var(--cos-tint-teal-bg)', 'var(--cos-tint-teal-ink)', 'var(--cos-tint-teal-solid)'),
 };
 
 /**

@@ -13,6 +13,6 @@
         android:translateY="36">
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="@string/ais_brand_glyph" />
+            android:pathData="@string/cos_brand_glyph" />
     </group>
 </vector>

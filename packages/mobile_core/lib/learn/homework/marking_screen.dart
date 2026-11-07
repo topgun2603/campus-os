@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../sync/local_database.dart';
 import '../../sync/outbox_providers.dart';
-import '../../theme/ais_tokens.dart';
+import '../../theme/cos_tokens.dart';
 import '../../ui/kit.dart';
 import '../learn_outbox.dart';
 import '../learn_parts.dart';
@@ -74,7 +74,7 @@ class _MarkingScreenState extends ConsumerState<MarkingScreen> {
     final preview = ref.watch(learnPreviewProvider);
 
     return Scaffold(
-      appBar: AisAppBar(
+      appBar: CosAppBar(
         title: homework?.title ?? l.learnMarkTitle,
         subtitle: switch (stack) {
           AsyncData(:final value) when value.isNotEmpty => l.learnMarkPosition(
@@ -94,15 +94,15 @@ class _MarkingScreenState extends ConsumerState<MarkingScreen> {
           onRetry: () =>
               ref.invalidate(markingStackProvider(widget.homeworkId)),
           loading: const Padding(
-            padding: EdgeInsets.all(AisMobileLayout.gutter),
-            child: AisStack(
+            padding: EdgeInsets.all(CosMobileLayout.gutter),
+            child: CosStack(
               children: [SkeletonListRow(), SkeletonInsightCard(visual: false)],
             ),
           ),
           data: (all) {
             if (all.isEmpty) {
               return Padding(
-                padding: const EdgeInsets.all(AisMobileLayout.gutter),
+                padding: const EdgeInsets.all(CosMobileLayout.gutter),
                 child: StatePanel(
                   state: ScreenState.empty,
                   title: l.learnMarkEmptyTitle,
@@ -123,10 +123,10 @@ class _MarkingScreenState extends ConsumerState<MarkingScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AisMobileLayout.gutter,
-                    AisSpace.tight,
-                    AisMobileLayout.gutter,
-                    AisSpace.tight,
+                    CosMobileLayout.gutter,
+                    CosSpace.tight,
+                    CosMobileLayout.gutter,
+                    CosSpace.tight,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,15 +136,15 @@ class _MarkingScreenState extends ConsumerState<MarkingScreen> {
                       ProgressBar(
                         value: done / all.length,
                         tone: done == all.length
-                            ? AisTone.positive
-                            : AisTone.accent,
+                            ? CosTone.positive
+                            : CosTone.accent,
                         semanticLabel: l.learnMarkRing(done, all.length),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         l.learnMarkRing(done, all.length),
                         style: context.style(
-                          AisMobileType.caption,
+                          CosMobileType.caption,
                           context.tokens.colorTextMuted,
                         ),
                       ),
@@ -215,8 +215,8 @@ class _MarkingScreenState extends ConsumerState<MarkingScreen> {
       next ?? all.length,
       duration: context.reduceMotion
           ? const Duration(milliseconds: 1)
-          : AisMotion.slow,
-      curve: AisMotion.ease,
+          : CosMotion.slow,
+      curve: CosMotion.ease,
     );
   }
 }
@@ -293,27 +293,27 @@ class _PageState extends State<_Page> {
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
-        AisSpace.tight,
-        AisMobileLayout.gutter,
-        AisSpace.section,
+        CosMobileLayout.gutter,
+        CosSpace.tight,
+        CosMobileLayout.gutter,
+        CosSpace.section,
       ),
       children: [
-        AisCard(
+        CosCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  AisAvatar(name: s.studentName),
-                  const SizedBox(width: AisSpace.base),
+                  CosAvatar(name: s.studentName),
+                  const SizedBox(width: CosSpace.base),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           s.studentName,
-                          style: context.style(AisMobileType.subtitle),
+                          style: context.style(CosMobileType.subtitle),
                         ),
                         Text(
                           l.learnHwHandedInAt(
@@ -321,7 +321,7 @@ class _PageState extends State<_Page> {
                             timeOf(context, s.submittedAt),
                           ),
                           style: context.style(
-                            AisMobileType.caption,
+                            CosMobileType.caption,
                             t.colorTextMuted,
                           ),
                         ),
@@ -329,23 +329,23 @@ class _PageState extends State<_Page> {
                     ),
                   ),
                   if (s.late)
-                    StatusPill(label: l.learnMarkLate, tone: AisTone.attention),
+                    StatusPill(label: l.learnMarkLate, tone: CosTone.attention),
                 ],
               ),
               if (s.text.isNotEmpty) ...[
-                const SizedBox(height: AisSpace.base),
-                Text(s.text, style: context.style(AisMobileType.body)),
+                const SizedBox(height: CosSpace.base),
+                Text(s.text, style: context.style(CosMobileType.body)),
               ],
               for (final f in s.files)
                 Padding(
-                  padding: const EdgeInsets.only(top: AisSpace.tight),
+                  padding: const EdgeInsets.only(top: CosSpace.tight),
                   child: FileTile(file: f),
                 ),
             ],
           ),
         ),
-        const SizedBox(height: AisSpace.base),
-        AisCard(
+        const SizedBox(height: CosSpace.base),
+        CosCard(
           key: const Key('marking-controls'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -355,7 +355,7 @@ class _PageState extends State<_Page> {
                   Expanded(
                     child: Text(
                       max == null ? l.learnMarkCheckedOnly : l.learnMarkGive,
-                      style: context.style(AisMobileType.title),
+                      style: context.style(CosMobileType.title),
                     ),
                   ),
                   if (max != null)
@@ -365,26 +365,26 @@ class _PageState extends State<_Page> {
                           : l.learnHwMarks(marksText(_marks!), max),
                       key: const Key('marking-value'),
                       style: context
-                          .style(AisMobileType.metric)
+                          .style(CosMobileType.metric)
                           .copyWith(fontFeatures: tabularFigures),
                     ),
                 ],
               ),
               if (max != null) ...[
-                const SizedBox(height: AisSpace.tight),
+                const SizedBox(height: CosSpace.tight),
                 _MarksPicker(
                   max: max,
                   value: _marks,
                   onChanged: (v) => setState(() => _marks = v),
                 ),
               ],
-              const SizedBox(height: AisSpace.base),
+              const SizedBox(height: CosSpace.base),
               Wrap(
-                spacing: AisSpace.tight,
+                spacing: CosSpace.tight,
                 runSpacing: 0,
                 children: [
                   for (final p in phrases)
-                    AisChoiceChip(
+                    CosChoiceChip(
                       label: p,
                       icon: Icons.add_rounded,
                       selected: false,
@@ -392,7 +392,7 @@ class _PageState extends State<_Page> {
                     ),
                 ],
               ),
-              const SizedBox(height: AisSpace.tight),
+              const SizedBox(height: CosSpace.tight),
               TextField(
                 key: const Key('marking-feedback'),
                 controller: _feedback,
@@ -403,33 +403,33 @@ class _PageState extends State<_Page> {
                   hintText: l.learnMarkFeedbackHint,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(
-                      AisMobileRadius.control,
+                      CosMobileRadius.control,
                     ),
                   ),
                 ),
               ),
               if (widget.queued) ...[
-                const SizedBox(height: AisSpace.tight),
+                const SizedBox(height: CosSpace.tight),
                 const QueuedMarker(),
               ],
-              const SizedBox(height: AisSpace.base),
-              AisButton(
+              const SizedBox(height: CosSpace.base),
+              CosButton(
                 key: const Key('marking-save'),
                 label: marked ? l.learnMarkUpdate : l.learnMarkSaveNext,
                 icon: Icons.check_rounded,
                 expand: true,
-                size: AisButtonSize.large,
+                size: CosButtonSize.large,
                 busy: _busy,
                 onPressed: _busy || (max != null && _marks == null)
                     ? null
                     : () => _save(),
               ),
-              const SizedBox(height: AisSpace.tight),
-              AisButton(
+              const SizedBox(height: CosSpace.tight),
+              CosButton(
                 key: const Key('marking-return'),
                 label: l.learnMarkSendBack,
                 icon: Icons.replay_rounded,
-                variant: AisButtonVariant.text,
+                variant: CosButtonVariant.text,
                 expand: true,
                 onPressed: _busy ? null : () => _save(returned: true),
               ),
@@ -463,7 +463,7 @@ class _MarksPicker extends StatelessWidget {
         runSpacing: 0,
         children: [
           for (var m = max; m >= 0; m--)
-            AisChoiceChip(
+            CosChoiceChip(
               key: Key('mark-$m'),
               label: '$m',
               selected: value == m,
@@ -475,21 +475,21 @@ class _MarksPicker extends StatelessWidget {
     final now = value ?? max;
     return Row(
       children: [
-        AisIconButton(
+        CosIconButton(
           key: const Key('mark-down'),
           icon: Icons.remove_rounded,
           tooltip: l.learnMarkLess,
           filled: true,
           onPressed: now <= 0 ? null : () => onChanged(now - 1),
         ),
-        const SizedBox(width: AisSpace.tight),
+        const SizedBox(width: CosSpace.tight),
         Expanded(
           child: Wrap(
             spacing: 6,
             alignment: WrapAlignment.center,
             children: [
               for (final m in {max, (max * 0.75).round(), (max / 2).round()})
-                AisChoiceChip(
+                CosChoiceChip(
                   key: Key('mark-$m'),
                   label: '$m',
                   selected: value == m,
@@ -498,8 +498,8 @@ class _MarksPicker extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: AisSpace.tight),
-        AisIconButton(
+        const SizedBox(width: CosSpace.tight),
+        CosIconButton(
           key: const Key('mark-up'),
           icon: Icons.add_rounded,
           tooltip: l.learnMarkMore,
@@ -523,14 +523,14 @@ class _AllDone extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final all = done == total;
     return ListView(
-      padding: const EdgeInsets.all(AisMobileLayout.gutter),
+      padding: const EdgeInsets.all(CosMobileLayout.gutter),
       children: [
         StatePanel(
           key: const Key('marking-done'),
           state: ScreenState.empty,
           illustration: all
-              ? AisIllustrationKind.success
-              : AisIllustrationKind.empty,
+              ? CosIllustrationKind.success
+              : CosIllustrationKind.empty,
           title: all ? l.learnMarkAllDoneTitle : l.learnMarkSomeLeftTitle,
           message: l.learnMarkRing(done, total),
           action: l.learnMarkBack,
