@@ -6,7 +6,7 @@
  * signed-out visitor gets `expired` (401) and the page draws its
  * no-permission state with a way to sign in.
  */
-import { WRITE_PATHS, checkApply, checkProfile, getJob, isInputError } from './careers-api.ts';
+import { WRITE_PATHS, checkApply, checkProfile, checkReport, getJob, isInputError } from './careers-api.ts';
 import type { BffContext, BffResult, SessionCookies } from './auth/bff.ts';
 import { call, fail, isResult, reasonOf, refusal, withSession } from './auth/bff.ts';
 import { clearedCookies } from './auth/session.ts';
@@ -78,6 +78,18 @@ export async function apply(slug: string, input: unknown, session: SessionCookie
   const checked = checkApply(input, job.data.questions);
   if (isInputError(checked)) return fail(422, 'fields', [], { field: checked.field });
   return asCandidate(session, ctx, 'POST', WRITE_PATHS.apply(slug), checked);
+}
+
+/**
+ * Reporting a job to Campus OS. Checked here first; the API tells the school
+ * nothing of who reported, and a second open report by the same person on the
+ * same job is a 409 (`conflict`), too many from one address a 429 (`busy`).
+ */
+export async function reportJob(slug: string, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!session.refresh) return fail(401, 'expired', clearedCookies());
+  const checked = checkReport(input);
+  if (isInputError(checked)) return fail(422, 'fields', [], { field: checked.field });
+  return asCandidate(session, ctx, 'POST', WRITE_PATHS.report(slug), checked);
 }
 
 export async function withdraw(id: string, session: SessionCookies, ctx: BffContext): Promise<BffResult> {

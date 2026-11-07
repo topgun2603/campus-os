@@ -431,6 +431,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
       /* How likely principals and parents are to recommend us, by school and quarter (S4-PLT-41). */
       { label: 'NPS', to: '/platform/nps', module: 'platform_tenants', icon: 'gauge', hue: 'purple' },
+      /* Every live job across the schools, taking one down, and candidates' reports (S4-PLT-04). Its cell is market_moderation, as the Learn marketplace's moderation is. */
+      { label: 'Careers oversight', to: '/platform/careers', module: 'market_moderation', icon: 'careersWatch', hue: 'amber' },
     ],
   },
   {

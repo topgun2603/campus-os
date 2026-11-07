@@ -46,6 +46,8 @@ interface PostingRow {
   closes_at: Date | null;
   published_at: Date | null;
   created_at: Date;
+  taken_down_at: Date | null;
+  taken_down_reason: string | null;
   applicants: string;
 }
 
@@ -97,7 +99,8 @@ const toPosting = (p: PostingWithSchool): PostingDto => {
   return {
     id: p.id,
     branchId: p.branch_id,
-    status: p.status,
+    // To a school it is a posting that closed and will not reopen, and takenDown says why.
+    status: p.status === 'taken_down' ? 'closed' : p.status,
     applicants: Number(p.applicants),
     slug: p.slug,
     title: p.title,
@@ -129,8 +132,25 @@ const toPosting = (p: PostingWithSchool): PostingDto => {
     hours: p.hours,
     startDate: p.start_date,
     questions: p.questions,
+    takenDown: p.taken_down_at ? { at: p.taken_down_at.toISOString(), reason: p.taken_down_reason ?? '' } : null,
   };
 };
+
+/**
+ * The database's refusal to change a posting Campus OS took down (0269), as the
+ * school hears it. The trigger is the one check, so a write that races the
+ * take-down gets this answer too.
+ */
+async function unlessTakenDown<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if ((error as { constraint?: string }).constraint === 'careers_posting_taken_down') {
+      throw new ConflictException({ statusCode: 409, message: 'Campus OS took this posting down. It cannot be changed or published again.', reason: 'taken_down' });
+    }
+    throw error;
+  }
+}
 
 /**
  * A school's side of the network (S4-API-49): its postings and the people who
@@ -238,7 +258,7 @@ export class CareersSchoolService {
   /** A posting stays at its campus: moving one would move its applicants out of reach of who is hiring. */
   async updatePosting(id: string, body: SavePostingDto): Promise<PostingDto> {
     this.checkBand(body);
-    return this.db.mutate(async (client, audit) => {
+    return unlessTakenDown(() => this.db.mutate(async (client, audit) => {
       const before = await this.findPosting(client, id);
       if (before.status === 'closed') throw new ConflictException('A closed posting is reopened before it is changed.');
       if (before.branch_id !== body.branchId) throw new ConflictException('A posting stays at its campus. Close it and post again.');
@@ -286,11 +306,11 @@ export class CareersSchoolService {
         after: { title: body.title, salaryMin: body.salaryMin, salaryMax: body.salaryMax },
       });
       return toPosting(await this.findPosting(client, id));
-    });
+    }));
   }
 
   publishPosting(id: string): Promise<PostingDto> {
-    return this.db.mutate(async (client, audit) => {
+    return unlessTakenDown(() => this.db.mutate(async (client, audit) => {
       const before = await this.findPosting(client, id);
       if (before.closes_at && before.closes_at.getTime() <= Date.now()) {
         throw new ConflictException('This posting’s closing date has passed. Change it first.');
@@ -315,11 +335,11 @@ export class CareersSchoolService {
         audit({ action: 'careers_posting.publish_repeated', entityType: 'careers_posting', entityId: id, branchId: before.branch_id, summary: 'Already published' });
       }
       return toPosting(await this.findPosting(client, id));
-    });
+    }));
   }
 
   closePosting(id: string): Promise<PostingDto> {
-    return this.db.mutate(async (client, audit) => {
+    return unlessTakenDown(() => this.db.mutate(async (client, audit) => {
       const before = await this.findPosting(client, id);
       if (before.status !== 'closed') {
         await client.query(`UPDATE careers_posting SET status = 'closed', closed_at = now(), updated_at = now() WHERE id = $1`, [id]);
@@ -336,7 +356,7 @@ export class CareersSchoolService {
         audit({ action: 'careers_posting.close_repeated', entityType: 'careers_posting', entityId: id, branchId: before.branch_id, summary: 'Already closed' });
       }
       return toPosting(await this.findPosting(client, id));
-    });
+    }));
   }
 
   // ------------------------------------------------------------- applicants

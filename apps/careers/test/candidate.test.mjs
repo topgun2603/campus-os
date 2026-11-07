@@ -119,6 +119,42 @@ test('applying before a profile is finished: profile_incomplete is its own messa
   assert.equal((await bff.apply(JOB_SLUG, body(), session, other.ctx)).body.error, 'fields');
 });
 
+test('reporting a job: signed out is refused, a bad reason never reaches the API, a good one does', async () => {
+  const calls = [];
+  const reply = (status) => async (url, init = {}) => {
+    calls.push({ path: new URL(url).pathname, method: init.method, init });
+    return json(status === 201 ? { id: 'r1' } : {}, status);
+  };
+  const out = await bff.reportJob(JOB_SLUG, { reason: 'fake_job' }, {}, { ...live, fetch: reply(201) });
+  assert.equal(out.status, 401);
+  assert.equal(out.body.error, 'expired');
+  assert.equal(calls.length, 0, 'the API is never asked for a visitor with no session');
+
+  const ctx = { ...live, fetch: reply(201) };
+  assert.equal((await bff.reportJob(JOB_SLUG, { reason: 'spam' }, session, ctx)).body.field, 'reason');
+  assert.equal((await bff.reportJob(JOB_SLUG, {}, session, ctx)).status, 422);
+  const long = await bff.reportJob(JOB_SLUG, { reason: 'other', details: 'x'.repeat(1001) }, session, ctx);
+  assert.equal(long.body.field, 'details');
+  assert.equal(calls.length, 0, 'nothing refused reaches the API');
+
+  const sent = await bff.reportJob(JOB_SLUG, { reason: 'asks_for_money', details: '  They ask for a fee.  ', extra: 'ignored' }, session, ctx);
+  assert.equal(sent.status, 200);
+  assert.equal(calls[0].method, 'POST');
+  assert.equal(calls[0].path, `/v1/careers/jobs/${JOB_SLUG}/reports`);
+  assert.equal(calls[0].init.headers.authorization, `Bearer ${access}`);
+  assert.deepEqual(JSON.parse(calls[0].init.body), { reason: 'asks_for_money', details: 'They ask for a fee.' }, 'only the reason and details are sent');
+  await bff.reportJob(JOB_SLUG, { reason: 'other' }, session, ctx);
+  assert.deepEqual(JSON.parse(calls[1].init.body), { reason: 'other' }, 'no empty details');
+});
+
+test('reporting a job: already reported, too many and gone are each their own answer', async () => {
+  for (const [status, error] of [[409, 'conflict'], [429, 'busy'], [404, 'notFound']]) {
+    const r = await bff.reportJob(JOB_SLUG, { reason: 'misleading' }, session, { ...live, fetch: async () => json({}, status) });
+    assert.equal(r.status, status);
+    assert.equal(r.body.error, error);
+  }
+});
+
 test('withdrawing goes to the API by id, and never by a path that is not one', async () => {
   const { ctx, calls } = fakeApi();
   const id = '00000000-0000-4000-b000-000000000001';
@@ -241,6 +277,8 @@ test('the job page draws each state', async () => {
   assert.match(ok, /PGT Physics/);
   assert.match(ok, /application\/ld\+json/);
   assert.match(ok, /Apply now/);
+  assert.match(ok, /Report this job/);
+  assert.doesNotMatch(ok, /data-part="report-form"/, 'the form opens only when asked for');
   const now = Date.now();
   assert.match(html({ job: { kind: 'notFound' }, more: [], now }), /data-state="notFound"/);
   assert.match(html({ job: { kind: 'noPermission' }, more: [], now }), /data-state="noPermission"/);

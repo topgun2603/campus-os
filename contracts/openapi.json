@@ -8070,6 +8070,29 @@
         },
         "type": "object"
       },
+      "CloseReportDto": {
+        "properties": {
+          "note": {
+            "description": "Why. Recorded in the audit trail; the school does not see it.",
+            "maxLength": 1000,
+            "minLength": 3,
+            "type": "string"
+          },
+          "outcome": {
+            "description": "dismissed: not borne out. actioned: the posting has been taken down, by the take-down route.",
+            "enum": [
+              "dismissed",
+              "actioned"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "note"
+        ],
+        "type": "object"
+      },
       "CloseSession": {
         "properties": {
           "note": {
@@ -30045,6 +30068,305 @@
         ],
         "type": "object"
       },
+      "PlatformPostingDto": {
+        "properties": {
+          "applicants": {
+            "description": "Applications, withdrawn ones not counted. Who applied is the school’s.",
+            "type": "number"
+          },
+          "closesAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "family": {
+            "enum": [
+              "teaching",
+              "leadership",
+              "support",
+              "operations"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "onBoard": {
+            "description": "On the public board this moment: false while its school is off the network.",
+            "type": "boolean"
+          },
+          "openReports": {
+            "description": "Candidates’ reports still open on this posting.",
+            "type": "number"
+          },
+          "openings": {
+            "type": "number"
+          },
+          "postedAt": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "pgt",
+              "tgt",
+              "prt",
+              "pre-primary",
+              "special-educator",
+              "sports-coach",
+              "coordinator",
+              "vice-principal",
+              "counsellor",
+              "librarian",
+              "lab-assistant",
+              "accountant",
+              "transport-manager",
+              "front-office"
+            ],
+            "type": "string"
+          },
+          "salary": {
+            "$ref": "#/components/schemas/SalaryBandDto"
+          },
+          "school": {
+            "$ref": "#/components/schemas/PlatformPostingSchoolDto"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "published",
+              "closed",
+              "taken_down"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "takenDown": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformTakenDownDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "full_time",
+              "part_time",
+              "contract"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "role",
+          "family",
+          "subject",
+          "type",
+          "salary",
+          "openings",
+          "status",
+          "school",
+          "applicants",
+          "openReports",
+          "onBoard",
+          "postedAt",
+          "closesAt",
+          "takenDown"
+        ],
+        "type": "object"
+      },
+      "PlatformPostingPageDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformPostingDto"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "nextCursor"
+        ],
+        "type": "object"
+      },
+      "PlatformPostingSchoolDto": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "city"
+        ],
+        "type": "object"
+      },
+      "PlatformReportDto": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decisionNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "details": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "posting": {
+            "$ref": "#/components/schemas/PlatformReportPostingDto"
+          },
+          "reason": {
+            "enum": [
+              "misleading",
+              "fake_job",
+              "asks_for_money",
+              "discriminatory",
+              "inappropriate",
+              "other"
+            ],
+            "type": "string"
+          },
+          "school": {
+            "$ref": "#/components/schemas/PlatformReportSchoolDto"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "dismissed",
+              "actioned"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "posting",
+          "school",
+          "reason",
+          "details",
+          "status",
+          "createdAt",
+          "decidedAt",
+          "decidedBy",
+          "decisionNote"
+        ],
+        "type": "object"
+      },
+      "PlatformReportPageDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformReportDto"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "nextCursor"
+        ],
+        "type": "object"
+      },
+      "PlatformReportPostingDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "published",
+              "closed",
+              "taken_down"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "status"
+        ],
+        "type": "object"
+      },
+      "PlatformReportSchoolDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "PlatformReview": {
         "properties": {
           "body": {
@@ -30345,6 +30667,27 @@
           "messages",
           "schoolId",
           "schoolName"
+        ],
+        "type": "object"
+      },
+      "PlatformTakenDownDto": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "description": "The operator who took it down.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, in the words Campus OS wrote for the school.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "reason",
+          "by"
         ],
         "type": "object"
       },
@@ -30796,6 +31139,7 @@
             "type": "string"
           },
           "status": {
+            "description": "A posting Campus OS took down reads closed here, with takenDown set.",
             "enum": [
               "draft",
               "published",
@@ -30809,6 +31153,16 @@
           },
           "summary": {
             "type": "string"
+          },
+          "takenDown": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostingTakenDownDto"
+              }
+            ],
+            "description": "Set once Campus OS has taken it down. It then does not change, and cannot be reopened.",
+            "nullable": true,
+            "type": "object"
           },
           "title": {
             "type": "string"
@@ -30852,7 +31206,8 @@
           "questions",
           "branchId",
           "status",
-          "applicants"
+          "applicants",
+          "takenDown"
         ],
         "type": "object"
       },
@@ -30867,6 +31222,43 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "PostingReportReceivedDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "dismissed",
+              "actioned"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
+      "PostingTakenDownDto": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, in the words Campus OS wrote for the school.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "reason"
         ],
         "type": "object"
       },
@@ -35335,6 +35727,30 @@
               "spam",
               "unsafe_for_children",
               "off_topic",
+              "other"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ReportPostingDto": {
+        "properties": {
+          "details": {
+            "description": "What the candidate saw, in their words. Only Campus OS reads this.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "misleading",
+              "fake_job",
+              "asks_for_money",
+              "discriminatory",
+              "inappropriate",
               "other"
             ],
             "type": "string"
@@ -43802,6 +44218,20 @@
         ],
         "type": "object"
       },
+      "TakeDownPostingDto": {
+        "properties": {
+          "reason": {
+            "description": "Why. Those who hold careers at the school read these words, on the posting: name no candidate.",
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "TeacherAway": {
         "properties": {
           "dayOfWeek": {
@@ -52058,6 +52488,64 @@
         ]
       }
     },
+    "/v1/careers/jobs/{slug}/reports": {
+      "post": {
+        "description": "A job on the board or one this candidate applied to. One open report per person per job. The school is never told who, or that anybody did.",
+        "operationId": "reportCareersJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "example": "pgt-physics-greenwood-3f9a1c",
+              "maxLength": 120,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportPostingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostingReportReceivedDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "Not on the board, and this candidate did not apply to it."
+          },
+          "409": {
+            "description": "This person has an open report on that job already."
+          },
+          "429": {
+            "description": "Too many reports from this address."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Report a job to Campus OS",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
     "/v1/careers/me": {
       "get": {
         "operationId": "getCareersMe",
@@ -52358,7 +52846,7 @@
             "description": ""
           },
           "409": {
-            "description": "It is closed, or the campus would change."
+            "description": "It is closed, the campus would change, or Campus OS took it down (reason taken_down)."
           }
         },
         "security": [
@@ -52433,6 +52921,9 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "description": "Campus OS took it down (reason taken_down)."
           }
         },
         "security": [
@@ -52473,7 +52964,7 @@
             "description": ""
           },
           "409": {
-            "description": "Its closing date has passed."
+            "description": "Its closing date has passed, or Campus OS took it down (reason taken_down)."
           }
         },
         "security": [
@@ -71238,6 +71729,263 @@
           }
         ],
         "summary": "Check the domain's TXT record, and serve the brand once it is there",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/careers/postings": {
+      "get": {
+        "operationId": "listPlatformCareersPostings",
+        "parameters": [
+          {
+            "description": "Opaque: nextCursor from the page before.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "pattern": "^o[0-9]{1,6}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "live is published and unexpired.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "live",
+              "enum": [
+                "live",
+                "taken_down"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Words, all of which must appear in the title, role, subject, school or city.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPostingPageDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No R on market_moderation in the platform tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Postings across schools, with school and applicant count, newest first",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/careers/postings/{id}/take-down": {
+      "post": {
+        "description": "It leaves the board and takes no more applications; the school cannot edit or republish it, and keeps its applicants. Recorded in the school’s audit trail and ours, the school is told on a banner, and open reports on it close as actioned. There is no reinstating.",
+        "operationId": "takeDownCareersPosting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeDownPostingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPostingDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No A on market_moderation in the platform tenant."
+          },
+          "404": {
+            "description": "No such posting, or a draft, which is the school’s until it publishes."
+          },
+          "409": {
+            "description": "Taken down already."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a posting down, for good",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/careers/reports": {
+      "get": {
+        "description": "Who filed a report is not returned to anybody.",
+        "operationId": "listPlatformCareersReports",
+        "parameters": [
+          {
+            "description": "Opaque: nextCursor from the page before.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "pattern": "^o[0-9]{1,6}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "dismissed",
+                "actioned"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformReportPageDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No R on market_moderation in the platform tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Candidates’ reports with the posting and reasons: open ones oldest first",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/careers/reports/{id}/close": {
+      "post": {
+        "description": "Taking a posting down closes its open reports by itself; this is for one dismissed, or filed after the take-down.",
+        "operationId": "closePlatformCareersReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseReportDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformReportDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No A on market_moderation in the platform tenant."
+          },
+          "404": {
+            "description": "No such report."
+          },
+          "409": {
+            "description": "Closed already, or actioned while the posting is still up."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Close a report: dismissed, or actioned when its posting has been taken down",
         "tags": [
           "platform"
         ]

@@ -509,6 +509,7 @@ export interface ModuleUsageStrings {
 import { vendorReviewEn, vendorReviewHi, type VendorReviewStrings } from './vendor-review.strings.js';
 import { promoteEn, promoteHi, type PromoteStrings } from './promote.strings.js';
 import { careersEn, careersHi, type CareersStrings } from './careers.strings.js';
+import { careersOversightEn, careersOversightHi, type CareersOversightStrings } from './careers-oversight.strings.js';
 
 export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -524,6 +525,7 @@ export interface Strings {
   vendorReview: VendorReviewStrings;
   promote: PromoteStrings;
   careers: CareersStrings;
+  careersOversight: CareersOversightStrings;
   signIn: {
     title: string;
     lead: string;
@@ -5630,6 +5632,7 @@ const en: Strings = {
   vendorReview: vendorReviewEn,
   promote: promoteEn,
   careers: careersEn,
+  careersOversight: careersOversightEn,
   signIn: {
     title: 'Sign in',
     lead: 'Your campus, connected. Use your account to access Campus OS.',
@@ -5794,6 +5797,7 @@ const en: Strings = {
       'Course reviews': 'Course reviews',
       'Network commission': 'Network commission',
       'Refund disputes': 'Refund disputes',
+      'Careers oversight': 'Careers oversight',
       Creators: 'Creators',
       'White-label brands': 'White-label brands',
       'Claude add-on': 'Claude add-on',
@@ -11737,6 +11741,7 @@ const hi: Strings = {
   vendorReview: vendorReviewHi,
   promote: promoteHi,
   careers: careersHi,
+  careersOversight: careersOversightHi,
   signIn: {
     title: 'साइन इन करें',
     lead: 'आपका कैंपस, जुड़ा हुआ। Campus OS खोलने के लिए अपने खाते का इस्तेमाल करें।',
@@ -11917,6 +11922,7 @@ const hi: Strings = {
       'Course reviews': 'पाठ्यक्रम समीक्षा',
       'Network commission': 'नेटवर्क कमीशन',
       'Refund disputes': 'धनवापसी विवाद',
+      'Careers oversight': 'करियर निगरानी',
       Creators: 'क्रिएटर',
       'White-label brands': 'व्हाइट-लेबल ब्रांड',
       'Claude add-on': 'Claude ऐड-ऑन',

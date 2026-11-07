@@ -117,8 +117,8 @@ export function PipelineBoard({
           <h2 className="cos-type-page-title m-0 truncate">{b.title(posting.title)}</h2>
           <p className="m-0 text-meta text-muted-foreground">{b.lead}</p>
         </span>
-        <Badge tone={posting.status === 'published' ? 'paid' : posting.status === 'draft' ? 'pending' : 'skipped'}>
-          {c.status[posting.status]}
+        <Badge tone={posting.takenDown ? 'highRisk' : posting.status === 'published' ? 'paid' : posting.status === 'draft' ? 'pending' : 'skipped'}>
+          {posting.takenDown ? c.takenDown.badge : c.status[posting.status]}
         </Badge>
         {canWrite && posting.status !== 'closed' ? (
           <Button variant="outline" size="sm" data-action="edit-posting" disabled={offline} onClick={onEdit}>
@@ -126,6 +126,13 @@ export function PipelineBoard({
           </Button>
         ) : null}
       </header>
+
+      {posting.takenDown ? (
+        <p role="status" data-part="taken-down" className="m-0 rounded-[14px] border border-destructive/40 p-3 text-meta">
+          <span className="block font-semibold text-destructive">{c.takenDown.byCampusOs}</span>
+          {c.takenDown.reasonIs}: {posting.takenDown.reason}
+        </p>
+      ) : null}
 
       {done ? (
         <p role="status" data-part="moved" className="m-0 rounded-[14px] border border-[var(--cos-tint-green-solid)] p-3 font-semibold text-foreground">

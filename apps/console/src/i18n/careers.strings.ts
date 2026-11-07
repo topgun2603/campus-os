@@ -34,6 +34,7 @@ export interface CareersStrings {
   noClosing: string;
   closingPassed: string;
   closedExpired: string;
+  takenDown: { badge: string; byCampusOs: string; reasonIs: string; final: string };
   pay: (min: string, max: string) => string;
   roles: Record<string, string>;
   types: Record<'full_time' | 'part_time' | 'contract', string>;
@@ -172,6 +173,12 @@ export const careersEn: CareersStrings = {
   status: { draft: 'Draft', published: 'Published', closed: 'Closed' },
   noClosing: 'No closing date',
   closingPassed: 'Closing date has passed',
+  takenDown: {
+    badge: 'Taken down',
+    byCampusOs: 'Taken down by Campus OS',
+    reasonIs: 'Reason given',
+    final: 'This is final. The posting cannot be published, edited or closed again; post the job afresh if it should run.',
+  },
   closedExpired: 'Its closing date has passed, so it cannot be reopened. Post the job again.',
   pay: (min, max) => `${min} to ${max} a month`,
   roles: {
@@ -367,6 +374,12 @@ export const careersHi: CareersStrings = {
   status: { draft: 'ड्राफ़्ट', published: 'प्रकाशित', closed: 'बंद' },
   noClosing: 'कोई अंतिम तिथि नहीं',
   closingPassed: 'अंतिम तिथि बीत चुकी है',
+  takenDown: {
+    badge: 'हटाया गया',
+    byCampusOs: 'Campus OS ने हटाया',
+    reasonIs: 'बताया गया कारण',
+    final: 'यह अंतिम है। इस पद को दोबारा प्रकाशित, संपादित या बंद नहीं किया जा सकता; ज़रूरत हो तो नौकरी नए सिरे से पोस्ट करें।',
+  },
   closedExpired: 'अंतिम तिथि बीत चुकी है, इसलिए इसे दोबारा नहीं खोला जा सकता। नौकरी फिर से पोस्ट करें।',
   pay: (min, max) => `${min} से ${max} प्रति माह`,
   roles: {

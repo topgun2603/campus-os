@@ -337,8 +337,12 @@ export function bodyFrom(d: PostingDraft, kept?: Posting): PostingBody {
 /** A passed closing date: publishing would be refused (409), so the screen says so first. */
 export const closingPassed = (p: Posting, now = Date.now()): boolean => p.closesAt !== null && Date.parse(p.closesAt) <= now;
 
+/** Campus OS took it down: final, and it reads as closed. The reason is for the school's careers staff. */
+export const isTakenDown = (p: Posting): boolean => p.takenDown != null;
+
 /**
  * Closed with its closing date passed. The API reopens nothing past its date and
  * changes nothing closed, so this one has no way back: the job is posted again.
+ * A posting Campus OS took down has no way back either, but says so on its own (isTakenDown).
  */
-export const cannotReopen = (p: Posting, now = Date.now()): boolean => p.status === 'closed' && closingPassed(p, now);
+export const cannotReopen = (p: Posting, now = Date.now()): boolean => p.status === 'closed' && !isTakenDown(p) && closingPassed(p, now);

@@ -31,6 +31,8 @@ import { CommunityScreen } from '../platform/CommunityScreen.js';
 import { apiCommunitySource } from '../platform/community.source.js';
 import { ReportedCoursesScreen } from '../platform/ReportedCoursesScreen.js';
 import { apiModerationSource } from '../platform/moderation.source.js';
+import { CareersOversightScreen } from '../platform/CareersOversightScreen.js';
+import { apiOversightSource } from '../platform/careers-oversight.source.js';
 import { CreatorPayoutsScreen } from '../platform/CreatorPayoutsScreen.js';
 import { apiPayoutsSource } from '../platform/payouts.source.js';
 import { BrandsScreen } from '../platform/BrandsScreen.js';
@@ -949,6 +951,15 @@ const reportedRoute = createRoute({
   component: () => <ReportedCoursesScreen source={moderationSource} />,
 });
 
+const oversightSource = apiOversightSource(api);
+
+/** Careers network oversight (S4-PLT-04), on the market_moderation cell. */
+const careersOversightRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/careers',
+  component: () => <CareersOversightScreen source={oversightSource} />,
+});
+
 /** Creators' payout lines and statements (S4-WEB-17), on the creator_payouts cell. */
 const payoutsRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -1709,6 +1720,7 @@ export const routeTree = rootRoute.addChildren([
   shortsReviewRoute,
   communityRoute,
   reportedRoute,
+  careersOversightRoute,
   payoutsRoute,
   brandsRoute,
   sellersRoute,

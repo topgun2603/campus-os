@@ -18,7 +18,7 @@ import { FileStore, objectKey } from '../storage/storage.service';
 import { checkAnswers, summaryOf } from './careers-board';
 import type { JobSummary } from './careers-board';
 import { CareersNetworkService } from './careers-network.service';
-import type { ApplicationDto, ApplicationListDto, ApplyDto, CandidateDto, CareersFirebaseSignInDto, CareersSignInDto, CareersSignInResultDto, SaveProfileDto } from './careers.dto';
+import type { ApplicationDto, ApplicationListDto, ApplyDto, CandidateDto, CareersFirebaseSignInDto, CareersSignInDto, CareersSignInResultDto, PostingReportReceivedDto, ReportPostingDto, SaveProfileDto } from './careers.dto';
 
 /**
  * What an account is called until its owner says. A phone code proves a number
@@ -427,5 +427,54 @@ export class CareersCandidateService {
       });
       return this.toApplication(client, rows[0]);
     });
+  }
+
+  // --------------------------------------------------------------- reporting
+
+  /**
+   * A candidate reports a posting to Campus OS (S4-PLT-04). One open report per
+   * person per posting; only a job on the board, or one they applied to, which
+   * they can still see and may have reason to report after it closed.
+   *
+   * The row is in the open tenant, where no school reads, and nothing about it
+   * reaches the school: not the reporter, and not that a report exists.
+   */
+  async report(userId: string, slug: string, body: ReportPostingDto): Promise<PostingReportReceivedDto> {
+    const { branchId } = await this.open.ids();
+    const job = await this.network.findOpen(slug);
+    return this.db.mutate(async (client, audit) => {
+      const target = job ? { posting_id: job.id, tenant_id: job.tenantId } : await this.appliedTo(client, userId, slug);
+      if (!target) throw new NotFoundException('No such job.');
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO careers_posting_report (tenant_id, branch_id, reporter_user_id, school_tenant_id, posting_id, reason, details)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
+         ON CONFLICT (tenant_id, posting_id, reporter_user_id) WHERE status = 'open' DO NOTHING
+         RETURNING id`,
+        [branchId, userId, target.tenant_id, target.posting_id, body.reason, body.details?.trim() || null],
+      );
+      const id = rows[0]?.id;
+      if (!id) throw new ConflictException('You have already reported this job; we are looking at it.');
+      audit({
+        action: 'careers_posting_report.filed',
+        entityType: 'careers_posting_report',
+        entityId: id,
+        branchId,
+        summary: `Reported a posting: ${body.reason}`,
+        after: { postingId: target.posting_id, reason: body.reason },
+      });
+      return { id, status: 'open' as const };
+    });
+  }
+
+  private async appliedTo(client: PoolClient, userId: string, slug: string): Promise<{ posting_id: string; tenant_id: string } | undefined> {
+    const { rows } = await client.query<{ posting_id: string; tenant_id: string }>(
+      `SELECT a.posting_id, a.tenant_id
+         FROM careers_application a
+         JOIN careers_candidate c ON c.id = a.candidate_id
+        WHERE c.user_id = $1 AND a.job ->> 'slug' = $2
+        LIMIT 1`,
+      [userId, slug],
+    );
+    return rows[0];
   }
 }

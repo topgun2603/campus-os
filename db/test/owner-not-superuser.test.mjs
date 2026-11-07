@@ -66,6 +66,8 @@ const DEFINERS = [
   'app_my_feature_flags()',
   'app_open_creator_tenant(text,text,text)',
   'app_platform_app_builds()',
+  'app_platform_careers_postings(uuid,text,text,integer,integer,boolean)',
+  'app_platform_careers_reports(uuid,text,integer,integer)',
   'app_platform_find_person(text,text)',
   'app_platform_message_usage(timestampwithtimezone,timestampwithtimezone)',
   'app_platform_nps(timestampwithtimezone)',
@@ -1583,4 +1585,116 @@ test('the careers board and application guard work for an owner that is not a su
   assert.equal((await filing(live.id, onNetwork, openTenant)).rows.length, 1);
   await assert.rejects(filing(draft.id, onNetwork, openTenant), (e) => e.code === '23514', 'a draft is not open');
   await assert.rejects(filing(live.id, onNetwork, onNetwork.id), (e) => e.code === '42501', 'a school files nothing');
+});
+
+/*
+ * Our side of the network (S4-PLT-04). Two definers read across schools as the
+ * owner, through policies of 0269 that open only for a platform session. A school
+ * and an anonymous session get nothing, and a draft is out of reach of everybody.
+ */
+test('the careers oversight definers answer the platform alone, and never name a reporter', async () => {
+  const platformId = (await admin.query("SELECT id FROM tenant WHERE kind = 'platform' LIMIT 1")).rows[0].id;
+  const openTenant = (await admin.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
+  const openBranch = (await admin.query("SELECT id FROM branch WHERE tenant_id = $1 AND code = 'OPEN'", [openTenant])).rows[0].id;
+  const mine = {};
+  const other = {};
+  await school(mine, 'oversight-mine');
+  await school(other, 'oversight-other');
+
+  const posting = async (status) =>
+    (
+      await inTenant(admin, mine.id, (db) =>
+        db.query(
+          `INSERT INTO careers_posting
+             (tenant_id, branch_id, slug, status, title, role, family, job_type, salary_min, salary_max, published_at)
+           VALUES ($1, $2, $3, $4, 'Oversight PGT', 'pgt', 'teaching', 'full_time', 40000, 50000, now())
+           RETURNING id`,
+          [mine.id, mine.branch, `oversight-${randomUUID()}`, status],
+        ),
+      )
+    ).rows[0].id;
+  const live = await posting('published');
+  const draft = await posting('draft');
+
+  const person = (
+    await inTenant(admin, openTenant, (db) =>
+      db.query(`INSERT INTO app_user (tenant_id, full_name, phone, status) VALUES ($1, 'A Reporter', $2, 'active') RETURNING id`, [
+        openTenant,
+        `+9196${Math.floor(10000000 + Math.random() * 89999999)}`,
+      ]),
+    )
+  ).rows[0].id;
+  const candidate = (
+    await inTenant(admin, openTenant, (db) =>
+      db.query('INSERT INTO careers_candidate (tenant_id, branch_id, user_id) VALUES ($1, $2, $3) RETURNING id', [openTenant, openBranch, person]),
+    )
+  ).rows[0].id;
+  // As the API does: through the guard, which reads the posting as the owner.
+  await inTenant(app, openTenant, (db) =>
+    db.query(
+      `INSERT INTO careers_application
+         (tenant_id, branch_id, posting_id, candidate_tenant_id, candidate_id, idempotency_key, applicant_name, job)
+       VALUES ($1, $2, $3, $4, $5, $6, 'A Teacher', '{}'::jsonb)`,
+      [mine.id, mine.branch, live, openTenant, candidate, randomUUID()],
+    ),
+  );
+  const report = (
+    await inTenant(app, openTenant, (db) =>
+      db.query(
+        `INSERT INTO careers_posting_report (tenant_id, branch_id, reporter_user_id, school_tenant_id, posting_id, reason)
+         VALUES ($1, $2, $3, $4, $5, 'fake_job') RETURNING id`,
+        [openTenant, openBranch, person, mine.id, live],
+      ),
+    )
+  ).rows[0].id;
+
+  const postingsAs = (as, id) =>
+    trying(app, as, (db) => db.query('SELECT * FROM app_platform_careers_postings($1, $2, NULL, 50, 0, true)', [id ?? null, 'live']));
+  const reportsAs = (as) => trying(app, as, (db) => db.query("SELECT * FROM app_platform_careers_reports(NULL, 'open', 50, 0)"));
+
+  const seen = (await postingsAs(platformId, live)).rows;
+  assert.equal(seen.length, 1, 'the owner reads a posting for the platform');
+  assert.equal(Number(seen[0].applicants), 1, 'and counts its applications');
+  assert.equal(Number(seen[0].open_reports), 1, 'and its open reports');
+  assert.equal((await postingsAs(platformId, draft)).rows.length, 0, 'a draft is the school’s');
+  const queue = (await reportsAs(platformId)).rows;
+  assert.ok(queue.some((r) => r.id === report), 'the owner reads the queue for the platform');
+  assert.ok(!Object.keys(queue[0]).includes('reporter_user_id'));
+
+  for (const as of [mine.id, other.id, openTenant, null]) {
+    assert.deepEqual((await postingsAs(as, null)).rows, [], `postings, as ${as}`);
+    assert.deepEqual((await postingsAs(as, live)).rows, [], `one posting, as ${as}`);
+    assert.deepEqual((await reportsAs(as)).rows, [], `reports, as ${as}`);
+  }
+
+  // Beneath the definers: the owner's policies are as narrow, whoever it acts for.
+  for (const as of [mine.id, other.id, null]) {
+    await trying(owner, as, async (db) => {
+      assert.equal((await db.query('SELECT 1 FROM careers_posting_report WHERE id = $1', [report])).rows.length, 0);
+      assert.equal((await db.query('SELECT 1 FROM careers_application WHERE posting_id = $1', [live])).rows.length, 0);
+    });
+  }
+  await trying(owner, platformId, async (db) => {
+    assert.equal((await db.query('SELECT 1 FROM careers_posting WHERE id = $1', [draft])).rows.length, 0);
+    assert.equal((await db.query('SELECT 1 FROM careers_posting_report WHERE id = $1', [report])).rows.length, 1);
+  });
+
+  // A school's session reads no report, by row, as the role the API connects as.
+  await trying(app, mine.id, async (db) => {
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM careers_posting_report')).rows[0].n, 0);
+  });
+
+  // The take-down stands for a non-superuser owner's table too.
+  await inTenant(app, mine.id, (db) =>
+    db.query(
+      `UPDATE careers_posting SET status = 'taken_down', taken_down_at = now(), taken_down_reason = 'A test', taken_down_by_label = 'Ops'
+        WHERE id = $1`,
+      [live],
+    ),
+  );
+  await assert.rejects(
+    inTenant(app, mine.id, (db) => db.query("UPDATE careers_posting SET status = 'published' WHERE id = $1", [live])),
+    (e) => e.constraint === 'careers_posting_taken_down',
+  );
+  assert.equal((await trying(app, platformId, (db) => db.query("SELECT 1 FROM app_platform_careers_postings(NULL, 'taken_down', NULL, 50, 0, true) WHERE id = $1", [live]))).rows.length, 1);
 });

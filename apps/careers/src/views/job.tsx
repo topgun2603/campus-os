@@ -8,6 +8,7 @@ import { experienceText, postedAgo, rupees, salaryText } from '../careers-api.ts
 import { BOARD_LABEL, ROLE_LABEL, TYPE_LABEL } from '../labels.ts';
 import type { JobData } from '../load.ts';
 import { jobPostingJsonLd, jsonLdText } from '../seo.ts';
+import { ReportJob } from '../candidate/report-job.tsx';
 import { Button } from '../ui/button.tsx';
 import { FadeIn, Reveal } from '../ui/motion.tsx';
 import { Band, Crest, JobCard, PageWrap, StateView, stateForReason } from '../ui/parts.tsx';
@@ -156,6 +157,7 @@ export function JobView({ data }: { data: JobData }) {
               </Button>
             </section>
           </Reveal>
+          <ReportJob slug={job.slug} />
         </article>
 
         <aside className="max-lg:hidden" aria-label="Apply">

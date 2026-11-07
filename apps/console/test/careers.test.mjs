@@ -10,7 +10,7 @@ import { act, click, h, mount as mountIn, settle, type, window } from './platfor
  */
 const { CareersScreen } = await import('../dist-test/careers/CareersScreen.js');
 const careers = await import('../dist-test/careers/careers.source.js');
-const { CareersError, validateDraft, blankDraft, bodyFrom, visiblePostings, groupApplicants, columnOf, moveTargets, isFinal } = careers;
+const { CareersError, validateDraft, blankDraft, bodyFrom, visiblePostings, groupApplicants, columnOf, moveTargets, isFinal, cannotReopen, isTakenDown } = careers;
 const { stringsFor, LOCALES } = await import('../dist-test/i18n/strings.js');
 const { reachableNav, NAV } = await import('../dist-test/shell/nav.js');
 const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
@@ -230,6 +230,37 @@ test('a closed posting past its closing date offers no way to reopen, and says t
   assert.match($(m, '[data-posting="p9"] [data-part="cannot-reopen"]').textContent, /Post the job again/);
   assert.ok($(m, '[data-posting="p8"] [data-action="publish"]'), 'still before its date: it reopens');
   assert.equal($(m, '[data-posting="p8"] [data-part="cannot-reopen"]'), null);
+  await m.unmount();
+});
+
+test('a posting Campus OS took down says so with its reason, and offers no publish, edit or close', async () => {
+  const takenDown = { at: '2026-11-02T10:00:00.000Z', reason: 'Asked candidates for a fee.' };
+  const down = posting('p7', { status: 'closed', takenDown, closesAt: '2020-01-01T00:00:00.000Z' });
+  const live = posting('p6', { status: 'published' });
+  assert.ok(isTakenDown(down) && !isTakenDown(live));
+  assert.equal(cannotReopen(down), false, 'taken down is its own state, not a passed closing date');
+  const m = await mount(source({ postings: async () => [down, live] }), 'W');
+  const row = '[data-posting="p7"]';
+  assert.match($(m, `${row} [data-part="taken-down"]`).textContent, /Taken down by Campus OS/);
+  assert.match($(m, `${row} [data-part="taken-down"]`).textContent, /Asked candidates for a fee\./);
+  assert.match($(m, `${row} [data-part="status"]`).textContent, /Taken down/);
+  assert.equal($(m, `${row} [data-part="cannot-reopen"]`), null);
+  for (const a of ['edit', 'publish', 'close']) assert.equal($(m, `${row} [data-action="${a}"]`), null, a);
+  assert.ok($(m, `${row} [data-action="applicants"]`), 'its applicants can still be read');
+  assert.equal($(m, '[data-posting="p6"] [data-part="taken-down"]'), null);
+  assert.ok($(m, '[data-posting="p6"] [data-action="close"]'), 'a live one is untouched');
+  await board(m, 'p7');
+  assert.match($(m, '[data-part="board"] [data-part="taken-down"]').textContent, /Asked candidates for a fee\./);
+  assert.equal($(m, '[data-action="edit-posting"]'), null);
+  await m.unmount();
+});
+
+test('a 409 because Campus OS took the posting down shows the API’s words', async () => {
+  const said = 'Campus OS took this posting down. It cannot be changed.';
+  const m = await mount(source({ publish: async () => { throw new CareersError(409, said); } }));
+  await click($(m, '[data-posting="p2"] [data-action="publish"]'));
+  await settle();
+  assert.ok($(m, '[data-part="problem"]').textContent.includes(said));
   await m.unmount();
 });
 

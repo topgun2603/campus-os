@@ -580,10 +580,17 @@ export class SavePostingDto {
   closesAt?: string | null;
 }
 
+export class PostingTakenDownDto {
+  @ApiProperty() at!: string;
+  @ApiProperty({ description: 'Why, in the words Campus OS wrote for the school.' }) reason!: string;
+}
+
 export class PostingDto extends JobDto {
   @ApiProperty({ format: 'uuid' }) branchId!: string;
-  @ApiProperty({ enum: ['draft', 'published', 'closed'] }) status!: string;
+  @ApiProperty({ enum: ['draft', 'published', 'closed'], description: 'A posting Campus OS took down reads closed here, with takenDown set.' }) status!: string;
   @ApiProperty({ description: 'Applications, withdrawn ones not counted.' }) applicants!: number;
+  @ApiProperty({ type: PostingTakenDownDto, nullable: true, description: 'Set once Campus OS has taken it down. It then does not change, and cannot be reopened.' })
+  takenDown!: PostingTakenDownDto | null;
 }
 
 export class PostingListDto {
@@ -693,3 +700,153 @@ export class SaveSchoolProfileDto {
 }
 
 export class SchoolProfileDto extends SaveSchoolProfileDto {}
+
+// ---------------------------------------------------- a candidate's report (S4-PLT-04)
+
+export const POSTING_REPORT_REASONS = ['misleading', 'fake_job', 'asks_for_money', 'discriminatory', 'inappropriate', 'other'] as const;
+export const POSTING_REPORT_STATUSES = ['open', 'dismissed', 'actioned'] as const;
+
+export class ReportPostingDto {
+  @ApiProperty({ enum: POSTING_REPORT_REASONS })
+  @IsIn(POSTING_REPORT_REASONS)
+  reason!: (typeof POSTING_REPORT_REASONS)[number];
+
+  @ApiPropertyOptional({ maxLength: 1000, description: 'What the candidate saw, in their words. Only Campus OS reads this.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  details?: string;
+}
+
+export class PostingReportReceivedDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: POSTING_REPORT_STATUSES }) status!: (typeof POSTING_REPORT_STATUSES)[number];
+}
+
+// ------------------------------------------------------- the platform (S4-PLT-04)
+
+export const PLATFORM_POSTING_VIEWS = ['live', 'taken_down'] as const;
+export const REPORT_OUTCOMES = ['dismissed', 'actioned'] as const;
+
+class PlatformPageQuery {
+  @ApiPropertyOptional({ description: 'Opaque: nextCursor from the page before.' })
+  @IsOptional()
+  @Matches(/^o[0-9]{1,6}$/)
+  cursor?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 50, default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
+}
+
+export class PlatformPostingQuery extends PlatformPageQuery {
+  @ApiPropertyOptional({ enum: PLATFORM_POSTING_VIEWS, default: 'live', description: 'live is published and unexpired.' })
+  @IsOptional()
+  @IsIn(PLATFORM_POSTING_VIEWS)
+  status?: (typeof PLATFORM_POSTING_VIEWS)[number];
+
+  @ApiPropertyOptional({ description: 'Words, all of which must appear in the title, role, subject, school or city.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+}
+
+export class PlatformReportQuery extends PlatformPageQuery {
+  @ApiPropertyOptional({ enum: POSTING_REPORT_STATUSES, default: 'open' })
+  @IsOptional()
+  @IsIn(POSTING_REPORT_STATUSES)
+  status?: (typeof POSTING_REPORT_STATUSES)[number];
+}
+
+export class PlatformPostingSchoolDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() slug!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() city!: string;
+}
+
+export class PlatformTakenDownDto extends PostingTakenDownDto {
+  @ApiProperty({ description: 'The operator who took it down.' }) by!: string;
+}
+
+export class PlatformPostingDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() slug!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty({ enum: ROLES }) role!: string;
+  @ApiProperty({ enum: ROLE_FAMILIES }) family!: string;
+  @ApiProperty({ type: String, nullable: true }) subject!: string | null;
+  @ApiProperty({ enum: JOB_TYPES }) type!: string;
+  @ApiProperty({ type: SalaryBandDto }) salary!: SalaryBandDto;
+  @ApiProperty() openings!: number;
+  @ApiProperty({ enum: ['published', 'closed', 'taken_down'] }) status!: string;
+  @ApiProperty({ type: PlatformPostingSchoolDto }) school!: PlatformPostingSchoolDto;
+  @ApiProperty({ description: 'Applications, withdrawn ones not counted. Who applied is the school’s.' }) applicants!: number;
+  @ApiProperty({ description: 'Candidates’ reports still open on this posting.' }) openReports!: number;
+  @ApiProperty({ description: 'On the public board this moment: false while its school is off the network.' }) onBoard!: boolean;
+  @ApiProperty() postedAt!: string;
+  @ApiProperty({ type: String, nullable: true }) closesAt!: string | null;
+  @ApiProperty({ type: PlatformTakenDownDto, nullable: true }) takenDown!: PlatformTakenDownDto | null;
+}
+
+export class PlatformPostingPageDto {
+  @ApiProperty({ type: [PlatformPostingDto] }) items!: PlatformPostingDto[];
+  @ApiProperty() total!: number;
+  @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
+}
+
+export class TakeDownPostingDto {
+  @ApiProperty({ minLength: 3, maxLength: 500, description: 'Why. Those who hold careers at the school read these words, on the posting: name no candidate.' })
+  @trimmed()
+  @IsString()
+  @Length(3, 500)
+  reason!: string;
+}
+
+export class PlatformReportPostingDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() slug!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty({ enum: ['published', 'closed', 'taken_down'] }) status!: string;
+}
+
+export class PlatformReportSchoolDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
+}
+
+export class PlatformReportDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ type: PlatformReportPostingDto }) posting!: PlatformReportPostingDto;
+  @ApiProperty({ type: PlatformReportSchoolDto }) school!: PlatformReportSchoolDto;
+  @ApiProperty({ enum: POSTING_REPORT_REASONS }) reason!: string;
+  @ApiProperty({ type: String, nullable: true }) details!: string | null;
+  @ApiProperty({ enum: POSTING_REPORT_STATUSES }) status!: string;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty({ type: String, nullable: true }) decidedAt!: string | null;
+  @ApiProperty({ type: String, nullable: true }) decidedBy!: string | null;
+  @ApiProperty({ type: String, nullable: true }) decisionNote!: string | null;
+}
+
+export class PlatformReportPageDto {
+  @ApiProperty({ type: [PlatformReportDto] }) items!: PlatformReportDto[];
+  @ApiProperty() total!: number;
+  @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
+}
+
+export class CloseReportDto {
+  @ApiProperty({ enum: REPORT_OUTCOMES, description: 'dismissed: not borne out. actioned: the posting has been taken down, by the take-down route.' })
+  @IsIn(REPORT_OUTCOMES)
+  outcome!: (typeof REPORT_OUTCOMES)[number];
+
+  @ApiProperty({ minLength: 3, maxLength: 1000, description: 'Why. Recorded in the audit trail; the school does not see it.' })
+  @trimmed()
+  @IsString()
+  @Length(3, 1000)
+  note!: string;
+}

@@ -387,6 +387,16 @@ const PATHS = {
     </>
   ),
 
+  /* A briefcase with a flag over it: the careers network, watched (S4-PLT-04). */
+  careersWatch: (
+    <>
+      <rect x="3.5" y="9.5" width="17" height="10.5" rx="2" />
+      <path d="M9 9.5V8.6a1.6 1.6 0 0 1 1.6-1.6h2.8A1.6 1.6 0 0 1 15 8.6v.9" />
+      <path d="M3.5 14h17" />
+      <path d="M18 2.6v4m0-4h3l-.8 1.2.8 1.2h-3" />
+    </>
+  ),
+
   /* A banknote with an arrow out of it: money paid on to a creator. */
   payouts: (
     <>

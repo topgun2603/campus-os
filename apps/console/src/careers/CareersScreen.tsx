@@ -22,6 +22,7 @@ import {
   STATUS_FILTERS,
   cannotReopen,
   closingPassed,
+  isTakenDown,
   visiblePostings,
   type CareersSource,
   type Posting,
@@ -148,6 +149,13 @@ export function CareersScreen({ source }: { source: CareersSource }) {
           <span className="text-meta text-muted-foreground">
             {[c.roles[row.original.role] ?? row.original.role, row.original.subject, c.types[row.original.type]].filter(Boolean).join(' · ')}
           </span>
+          {row.original.takenDown ? (
+            <span className="mt-1 flex flex-col rounded-chip border border-destructive/40 p-2 text-meta" data-part="taken-down">
+              <span className="font-semibold text-destructive">{c.takenDown.byCampusOs}</span>
+              <span className="text-muted-foreground">{c.takenDown.reasonIs}: {row.original.takenDown.reason}</span>
+              <span className="text-muted-foreground">{c.takenDown.final}</span>
+            </span>
+          ) : null}
         </span>
       ),
     },
@@ -159,7 +167,12 @@ export function CareersScreen({ source }: { source: CareersSource }) {
     {
       id: 'status',
       header: c.col.status,
-      cell: ({ row }) => <Badge tone={TONE[row.original.status]}>{c.status[row.original.status]}</Badge>,
+      cell: ({ row }) =>
+        isTakenDown(row.original) ? (
+          <Badge tone="highRisk" data-part="status">{c.takenDown.badge}</Badge>
+        ) : (
+          <Badge tone={TONE[row.original.status]}>{c.status[row.original.status]}</Badge>
+        ),
     },
     {
       id: 'pay',
@@ -201,12 +214,12 @@ export function CareersScreen({ source }: { source: CareersSource }) {
             <Button variant="secondary" size="xs" data-action="applicants" onClick={() => setView({ kind: 'board', id: p.id })}>
               {c.actions.applicants}
             </Button>
-            {canWrite && p.status !== 'closed' ? (
+            {canWrite && p.status !== 'closed' && !isTakenDown(p) ? (
               <Button variant="outline" size="xs" data-action="edit" disabled={offline} onClick={() => setView({ kind: 'form', id: p.id })}>
                 {c.actions.edit}
               </Button>
             ) : null}
-            {canWrite && p.status !== 'published' && !cannotReopen(p) ? (
+            {canWrite && p.status !== 'published' && !isTakenDown(p) && !cannotReopen(p) ? (
               <Button size="xs" data-action="publish" disabled={disabled} onClick={() => act(p, () => source.publish(p.id), c.published)}>
                 {p.status === 'closed' ? c.actions.reopen : c.actions.publish}
               </Button>

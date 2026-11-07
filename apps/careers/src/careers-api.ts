@@ -414,6 +414,7 @@ export const WRITE_PATHS = {
   resume: '/v1/careers/me/resume',
   apply: (slug: string) => `/v1/careers/jobs/${encodeURIComponent(slug)}/applications`,
   withdraw: (id: string) => `/v1/careers/me/applications/${encodeURIComponent(id)}/withdraw`,
+  report: (slug: string) => `/v1/careers/jobs/${encodeURIComponent(slug)}/reports`,
 } as const;
 
 // ------------------------------------------------------- input validation
@@ -425,6 +426,24 @@ const clean = (v: unknown, max: number): string | null => {
 };
 
 export type InputError = { field: string };
+
+/** Why a candidate may report a job: the API's own list, in the order the form shows them. */
+export const REPORT_REASONS = ['misleading', 'fake_job', 'asks_for_money', 'discriminatory', 'inappropriate', 'other'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+export interface ReportInput {
+  reason: ReportReason;
+  details?: string;
+}
+
+/** A report as the page sent it: one of the fixed reasons, and details of up to 1000 characters if any. */
+export function checkReport(raw: unknown): ReportInput | InputError {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const reason = REPORT_REASONS.find((r) => r === o['reason']);
+  if (!reason) return { field: 'reason' };
+  const details = o['details'] === undefined || o['details'] === null ? '' : clean(o['details'], 1000);
+  if (details === null) return { field: 'details' };
+  return details ? { reason, details } : { reason };
+}
 
 /** An application as the page sent it, checked before the API is asked. */
 export function checkApply(raw: unknown, questions: ApplyQuestion[] = []): ApplyInput | InputError {
