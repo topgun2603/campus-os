@@ -28,7 +28,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 101 items, 192 engineer-days
+Weeks 0-4 - 102 items, 192.5 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -125,6 +125,7 @@ Weeks 0-4 - 101 items, 192 engineer-days
 | `S1-API-27` | API | 1 | The dashboard reads what is built: fees collected and staff on leave | S1-API-04, S2-API-02, S2-DAT-04 |
 | `S1-API-28` | API | 0.5 | A stale refresh token is a 401, not a 500 | - |
 | `S1-API-29` | API | 1 | Security sweep of #116–#156: one person could make the payout account active, a donation reached another campus, receipts collided | S2-PAY-13, S3-API-16 |
+| `S1-API-30` | API | 0.5 | A school's data requests reach only the children the caller reaches | S1-API-24 |
 | `S1-INF-12` | INF | 0.5 | Every checkout has LF line endings: .gitattributes, and the files already committed with CRLF | - |
 | `S1-DAT-11` | DAT | 1 | The app role holds exactly what the migrations grant | S1-DAT-01 |
 | `S1-INF-14` | INF | 0.5 | The known holes in our dependencies are closed: Next.js, pnpm and the transitive packages | - |

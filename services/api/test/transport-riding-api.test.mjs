@@ -81,6 +81,9 @@ test.before(async () => {
   await grant(id.one, id.desk, await roleOf(id.one, 'transport'), id.oneBranch);
   id.deskTwo = await person(id.two, 'Other desk', 'desk@rd-two.example');
   await grant(id.two, id.deskTwo, await roleOf(id.two, 'transport'), id.twoBranch);
+  id.northBranch = (await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'NORTH', 'North') RETURNING id", [id.one])).rows[0].id;
+  id.deskNorth = await person(id.one, 'North desk', 'north@rd-one.example');
+  await grant(id.one, id.deskNorth, await roleOf(id.one, 'transport'), id.northBranch);
   id.driver = await person(id.one, 'Ramesh', 'driver@rd-one.example');
   await grant(id.one, id.driver, await roleOf(id.one, 'transport_crew'), id.oneBranch, { own_route: true });
   id.otherDriver = await person(id.one, 'Suresh', 'other@rd-one.example');
@@ -145,6 +148,7 @@ test.before(async () => {
   for (const [who, slug, email] of [
     ['desk', 'rd-one', 'desk@rd-one.example'],
     ['deskTwo', 'rd-two', 'desk@rd-two.example'],
+    ['deskNorth', 'rd-one', 'north@rd-one.example'],
     ['driver', 'rd-one', 'driver@rd-one.example'],
     ['parent', 'rd-one', 'parent@rd-one.example'],
     ['otherParent', 'rd-one', 'otherparent@rd-one.example'],
@@ -415,6 +419,15 @@ test('a parent phoned: the desk marks it, the crew and the parent see it, and ei
   assert.equal(second.status, 201, second.text);
   const byParent = await call('parent', 'POST', `students/${id.mover}/not-riding/${second.body.id}/cancel`);
   assert.equal(byParent.status, 201, byParent.text);
+});
+
+test('a desk at another campus of the same school neither marks a pupil here nor calls a mark off', async () => {
+  const body = { idempotencyKey: key('phoned'), studentId: id.weekly, from: day(5), to: day(5), session: 'both' };
+  assert.equal((await call('deskNorth', 'POST', 'not-riding', body)).status, 404);
+  const made = await call('desk', 'POST', 'not-riding', body);
+  assert.equal(made.status, 201, made.text);
+  assert.equal((await call('deskNorth', 'POST', `not-riding/${made.body.id}/cancel`)).status, 404);
+  assert.equal((await call('desk', 'POST', `not-riding/${made.body.id}/cancel`)).status, 201);
 });
 
 test('a desk mark: refused for a pupil not on a bus, the crew, a parent, another school', async () => {

@@ -17,6 +17,7 @@ import {
 import { ApiBearerAuth, ApiCreatedResponse, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { RequirePermission } from '../authz/permission.decorator';
+import { ScopeService } from '../authz/scope.service';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import { PlatformPermissionGuard, RequirePlatformPermission } from './platform-permission';
@@ -104,15 +105,24 @@ const toRequest = (r: Row): DataRequest => ({
   createdAt: r.created_at.toISOString(),
 });
 
-function me(): { userId: string; label: string } {
+function me(): { tenantId: string; userId: string; label: string } {
   const context = currentContext();
   if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
-  return { userId: context.userId, label: context.actorLabel ?? 'A parent' };
+  return { tenantId: context.tenantId, userId: context.userId, label: context.actorLabel ?? 'A parent' };
 }
 
 @Injectable()
 export class DataRequestsService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly scope: ScopeService,
+  ) {}
+
+  /** Consent R and W say which module, not whose rows: the children this caller reaches (S1-API-30). */
+  private async reach(): Promise<{ sql: string; params: unknown[] }> {
+    const { tenantId, userId } = me();
+    return this.scope.studentFilter(await this.scope.studentScope(tenantId, userId), userId, 's');
+  }
 
   /** The caller's own requests: a parent's, for their children. */
   async mine(): Promise<DataRequest[]> {
@@ -160,9 +170,11 @@ export class DataRequestsService {
 
   /** The school's queue. */
   async school(): Promise<DataRequest[]> {
+    const filter = await this.reach();
     return this.db.withCurrentTenant(async (client) => {
       const { rows } = await client.query<Row>(
-        `${SELECT} ORDER BY (r.status IN ('open', 'in_progress')) DESC, r.due_at`,
+        `${SELECT} WHERE ${filter.sql} ORDER BY (r.status IN ('open', 'in_progress')) DESC, r.due_at`,
+        filter.params,
       );
       return rows.map(toRequest);
     });
@@ -172,10 +184,12 @@ export class DataRequestsService {
     const caller = me();
     const closing = body.status === 'done' || body.status === 'refused';
     if (closing && !body.answer?.trim()) throw new ConflictException('Say what was done, or why not, to close a request.');
+    const filter = await this.reach();
     await this.db.mutate(async (client, audit) => {
       const { rows } = await client.query<{ status: string; student_name: string }>(
-        `SELECT r.status, s.full_name AS student_name FROM data_request r JOIN student s ON s.id = r.student_id WHERE r.id = $1 FOR UPDATE OF r`,
-        [id],
+        `SELECT r.status, s.full_name AS student_name FROM data_request r JOIN student s ON s.id = r.student_id
+          WHERE ${filter.sql} AND r.id = $${filter.params.length + 1} FOR UPDATE OF r`,
+        [...filter.params, id],
       );
       const before = rows[0];
       if (!before) throw new NotFoundException('No such request.');

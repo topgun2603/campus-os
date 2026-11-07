@@ -80,6 +80,14 @@ const ALLOWED = new Map([
   // assigned to that route on that day (S4-TRA-01).
   ['POST /v1/transport/crew', 'campus reach checked on the staff member’s campus'],
   ['POST /v1/transport/boardings', 'route reach checked; the pupil must be assigned to that route'],
+  // Not a gap. A parent phoned: the pupil is found first and the caller's
+  // transport W must reach their whole campus (RidingService.deskMark, campuses),
+  // and one elsewhere is simply not found (S4-TRA-11, S1-API-30).
+  ['POST /v1/transport/not-riding', 'campus reach checked on the pupil, in the service'],
+  // Not a gap. A route for any signed-in family, with no module to name: the
+  // service finds the child only through the caller's own student_guardian row
+  // and refuses anyone else (DataRequestsService.make, S1-API-30).
+  ['POST /v1/me/data-requests', 'only a guardian of the child, checked in the service'],
 ]);
 
 /**
