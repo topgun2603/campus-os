@@ -3248,6 +3248,15 @@
       "notes": "The Ais prefix (AisSpace, --ais-color, AIS_APP_NAME) was short for AI School. Same length, so generated code and alignment stay as they were. AIS-140, the vehicle-tracking standard, is not this prefix."
     },
     {
+      "id": "S1-INF-19",
+      "slice": 1,
+      "area": "INF",
+      "days": 0.5,
+      "title": "The generated Flutter tokens match tokens.json again",
+      "deps": [],
+      "notes": "Found during the Campus OS rename: cos_tokens.dart lacked the careers, vendor and market brands and the current nav rail sizes, as [skip ci] commits skip the CI check. Regenerated with packages/tokens/scripts/build-dart.mjs."
+    },
+    {
       "id": "S1-INF-15",
       "slice": 1,
       "area": "INF",
