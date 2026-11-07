@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import pg from 'pg';
-import { migrate } from '@ai-school/migrate';
+import { migrate } from '@campus-os/migrate';
 
 /**
  * PATCH /v1/ai/proposals/:id/confirm and /reject - the only path that commits

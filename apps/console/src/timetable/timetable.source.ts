@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * The timetable, from `/v1/timetable` and `/v1/calendar` (S3-WEB-01).

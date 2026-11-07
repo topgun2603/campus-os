@@ -1,5 +1,5 @@
-import { createApiClient } from '@ai-school/api-client';
-import type { ApiClient } from '@ai-school/api-client';
+import { createApiClient } from '@campus-os/api-client';
+import type { ApiClient } from '@campus-os/api-client';
 import { begin } from '../shell/activity.js';
 
 /**

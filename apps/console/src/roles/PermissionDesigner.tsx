@@ -5,7 +5,7 @@ import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import { api } from '../auth/session.js';
-import type { components } from '@ai-school/api-client';
+import type { components } from '@campus-os/api-client';
 
 type RoleList = components['schemas']['RoleList'];
 type Role = components['schemas']['RoleDto'];

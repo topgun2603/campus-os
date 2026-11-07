@@ -1,5 +1,5 @@
 import { api } from '../auth/session.js';
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 export type Batch = components['schemas']['SubmitAttendanceBatch'];
 export type BatchResult = components['schemas']['AttendanceBatchResult'];

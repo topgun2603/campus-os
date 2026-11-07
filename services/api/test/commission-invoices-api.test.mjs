@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
-import { migrate } from '@ai-school/migrate';
+import { migrate } from '@campus-os/migrate';
 
 /**
  * The platform's tax invoice to each seller for its commission, and the credit

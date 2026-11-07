@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * The platform's shorts queue (S4-WEB-21, ADR-0024), from S4-API-27's API on

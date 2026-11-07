@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * What learners write on a course, moderated by the platform (S4-WEB-23), from

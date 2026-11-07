@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
 import { io as connectSocket } from 'socket.io-client';
-import { migrate } from '@ai-school/migrate';
+import { migrate } from '@campus-os/migrate';
 
 /**
  * The chat socket without a usable Redis (S3-OPS-05).

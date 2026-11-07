@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from 'jose';
 import pg from 'pg';
-import { migrate } from '@ai-school/migrate';
+import { migrate } from '@campus-os/migrate';
 
 /**
  * A seller signs themselves up (S4-API-48). Mostly refusals: a public route

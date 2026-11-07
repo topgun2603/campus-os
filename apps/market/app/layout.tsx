@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { Banknote } from 'lucide-react';
-import { tokens } from '@ai-school/tokens';
+import { tokens } from '@campus-os/tokens';
 import { isDemo } from '../src/market-api';
 import { siteName, siteOrigin } from '../src/site';
 import { CATEGORY } from '../src/labels';

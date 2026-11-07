@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
-import { migrate } from '@ai-school/migrate';
+import { migrate } from '@campus-os/migrate';
 
 /**
  * A creator's KYC (S4-PAY-01, ADR-0020 section 3): PAN and bank, a Route

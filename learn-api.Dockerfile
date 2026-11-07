@@ -38,13 +38,13 @@ COPY db/package.json db/
 COPY services/api/package.json services/api/
 
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --filter @ai-school/api...
+    pnpm install --frozen-lockfile --filter @campus-os/api...
 
 COPY . .
 
-RUN pnpm --filter @ai-school/api build
+RUN pnpm --filter @campus-os/api build
 
-RUN pnpm --filter @ai-school/api --prod deploy /out/api
+RUN pnpm --filter @campus-os/api --prod deploy /out/api
 
 # The RDS certificate authority, for the same reason as ./Dockerfile: the
 # database is shared, so the chain is the same one.

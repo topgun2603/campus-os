@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * The ops console's one job: choose a school, and open it.

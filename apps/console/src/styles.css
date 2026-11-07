@@ -1,9 +1,9 @@
 /*
  * The shell, from the design tokens. Every colour, radius and gap here is a
- * custom property from @ai-school/tokens - nothing is a literal, so a change to
+ * custom property from @campus-os/tokens - nothing is a literal, so a change to
  * the design system reaches this file without anybody editing it.
  */
-@import '@ai-school/tokens/tokens.css';
+@import '@campus-os/tokens/tokens.css';
 
 *,
 *::before,

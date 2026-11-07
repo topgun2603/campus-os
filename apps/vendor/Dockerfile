@@ -26,13 +26,13 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json turbo.js
 COPY packages/tokens/package.json packages/tokens/
 COPY apps/vendor/package.json apps/vendor/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --filter @ai-school/vendor...
+    pnpm install --frozen-lockfile --filter @campus-os/vendor...
 COPY packages/tokens packages/tokens
 COPY apps/vendor apps/vendor
 # standalone: the server plus only the files it traces (next.config.mjs).
 ENV NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1
-RUN pnpm --filter @ai-school/tokens build \
- && pnpm --filter @ai-school/vendor build
+RUN pnpm --filter @campus-os/tokens build \
+ && pnpm --filter @campus-os/vendor build
 
 FROM node:${NODE_VERSION} AS runtime
 WORKDIR /app

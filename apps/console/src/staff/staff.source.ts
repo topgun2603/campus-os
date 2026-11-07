@@ -1,4 +1,4 @@
-import type { ApiClient, components, paths } from '@ai-school/api-client';
+import type { ApiClient, components, paths } from '@campus-os/api-client';
 
 /**
  * Staff, payroll and leave, from the API.

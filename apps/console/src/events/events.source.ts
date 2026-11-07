@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * School events, from `/v1/events` (S4-API-04; the screen is S4-WEB-05), beside

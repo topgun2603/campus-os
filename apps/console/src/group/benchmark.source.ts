@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * Group benchmarking, from `GET /v1/group/benchmark` (S4-API-12; the screen

@@ -1,5 +1,5 @@
 {
-  "name": "@ai-school/db",
+  "name": "@campus-os/db",
   "version": "0.1.0",
   "private": true,
   "description": "The schema itself: SQL migrations, and tests that assert what the database refuses.",
@@ -9,7 +9,7 @@
     "test": "node --test"
   },
   "devDependencies": {
-    "@ai-school/migrate": "workspace:*",
+    "@campus-os/migrate": "workspace:*",
     "pg": "^8.13.1"
   }
 }

@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
  * default - nobody has expressed a preference before they express one.
  *
  * The colours themselves are not here. They are custom properties in
- * @ai-school/tokens, emitted under three selectors, and all this does is put
+ * @campus-os/tokens, emitted under three selectors, and all this does is put
  * `data-theme` on <html> so the right block wins. A component never asks what
  * the theme is; that is the point of tokens.
  */

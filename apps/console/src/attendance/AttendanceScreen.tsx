@@ -23,7 +23,7 @@ import { useStrings } from '../i18n/context.js';
 import { api } from '../auth/session.js';
 import { enqueue, dequeue, flush, queued, send } from './queue.js';
 import type { Batch } from './queue.js';
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 type Student = components['schemas']['StudentSummary'];
 type State = 'present' | 'absent' | 'late';

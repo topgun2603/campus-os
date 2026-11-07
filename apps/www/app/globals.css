@@ -12,7 +12,7 @@
  * colours; nothing moves through a CSS transition.
  */
 @import 'tailwindcss';
-@import '@ai-school/tokens/tokens.css';
+@import '@campus-os/tokens/tokens.css';
 
 /* A world's own utilities, one file each, so its builder touches nothing shared. */
 @import '../src/worlds/home/world.css';

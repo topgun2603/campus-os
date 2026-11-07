@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 import type { AcademicYearView, ExamDetail, ExamSummary, MarkSheet, PaperDetail } from '../exams/exams.source.js';
 
 /**

@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * Reported courses (S4-WEB-17, ADR-0020), from S4-API-19's API on the

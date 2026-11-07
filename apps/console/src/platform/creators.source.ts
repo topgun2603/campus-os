@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * The platform's creator KYC queue (S4-WEB-14), on S4-PAY-01's API.

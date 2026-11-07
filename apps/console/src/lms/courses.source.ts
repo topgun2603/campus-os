@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 import { LmsError, LmsWriteError, reach, said, type ChatChannelDetail } from './lms.source.js';
 
 /**

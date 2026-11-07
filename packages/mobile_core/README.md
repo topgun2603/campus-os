@@ -16,4 +16,4 @@ Generated and committed, so a build needs no generator:
 - `l10n/app_localizations*.dart` from `l10n/*.arb` (`flutter pub get`, `l10n.yaml`)
 - `sync/*.g.dart`, Drift's code for the local database (`dart run build_runner build`)
 - `theme/ais_tokens.dart` from `packages/tokens/tokens.json`
-  (`pnpm --filter @ai-school/tokens build:dart`)
+  (`pnpm --filter @campus-os/tokens build:dart`)

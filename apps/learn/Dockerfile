@@ -26,15 +26,15 @@ COPY packages/tokens/package.json packages/tokens/
 COPY packages/authoring/package.json packages/authoring/
 COPY apps/learn/package.json apps/learn/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --filter @ai-school/learn...
+    pnpm install --frozen-lockfile --filter @campus-os/learn...
 COPY packages/tokens packages/tokens
 COPY packages/authoring packages/authoring
 COPY apps/learn apps/learn
 # standalone: the server plus only the files it traces (next.config.mjs).
 ENV NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1
-RUN pnpm --filter @ai-school/tokens build \
- && pnpm --filter @ai-school/authoring build \
- && pnpm --filter @ai-school/learn build
+RUN pnpm --filter @campus-os/tokens build \
+ && pnpm --filter @campus-os/authoring build \
+ && pnpm --filter @campus-os/learn build
 
 FROM node:${NODE_VERSION} AS runtime
 WORKDIR /app

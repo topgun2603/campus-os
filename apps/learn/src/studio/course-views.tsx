@@ -41,7 +41,7 @@ import { Skeleton } from '../ui/skeleton.tsx';
 import type { CourseStrings } from './course-strings.ts';
 import type { Category, Check as ReadyCheck, CourseBadge, StudioCourseCard, StudioReview, VideoState } from './course.ts';
 import { badgeOf, feePreview, languageName, PREVIEW_FEE_BP, PREVIEW_FEE_GST_BP, priceText } from './course.ts';
-import { rupees } from '@ai-school/authoring';
+import { rupees } from '@campus-os/authoring';
 
 // ------------------------------------------------------------------ badges
 

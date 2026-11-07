@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /** The platform's announcements (S4-PLT-17). */
 export type Announcement = components['schemas']['Announcement'];

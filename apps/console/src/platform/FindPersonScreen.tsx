@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 import { Button, Input } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import { useTenant } from '../shell/tenant-context.js';

@@ -101,7 +101,7 @@ const pad = Math.max(...vars.map(([n]) => n.length));
 
 const lines = [
   '/* Generated from src/tokens.json by scripts/build-css.mjs. Do not edit. */',
-  '/* Run: pnpm --filter @ai-school/tokens build */',
+  '/* Run: pnpm --filter @campus-os/tokens build */',
   '',
   ':root {',
 ];

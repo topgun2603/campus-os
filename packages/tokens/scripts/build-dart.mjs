@@ -25,7 +25,7 @@
  * register (`mobile` at the root) becomes AisMobileType, AisMobileLayout,
  * AisMobileRadius and AisMobileMotion.
  *
- * Run: pnpm --filter @ai-school/tokens build:dart
+ * Run: pnpm --filter @campus-os/tokens build:dart
  */
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -483,7 +483,7 @@ const lerpBody = fields.map((f) => `      ${f.name}: ${f.lerp(f.name, `other.${f
 const lines = [
   '// Generated from packages/tokens/src/tokens.json by',
   '// packages/tokens/scripts/build-dart.mjs. Do not edit.',
-  '// Run: pnpm --filter @ai-school/tokens build:dart',
+  '// Run: pnpm --filter @campus-os/tokens build:dart',
   '//',
   '// ignore_for_file: lines_longer_than_80_chars',
   '',

@@ -74,7 +74,7 @@ jobs:
           # learn-openapi.json is learn-api's (S4-API-30); untracked counts as stale.
           if ! git diff --exit-code -- contracts/openapi.json contracts/learn-openapi.json \
              || [ -n "$(git status --porcelain -- contracts/learn-openapi.json)" ]; then
-            echo "::error::contracts/openapi.json or contracts/learn-openapi.json is stale. Run 'pnpm --filter @ai-school/api build' and commit the result."
+            echo "::error::contracts/openapi.json or contracts/learn-openapi.json is stale. Run 'pnpm --filter @campus-os/api build' and commit the result."
             exit 1
           fi
 
@@ -173,8 +173,8 @@ jobs:
         env:
           DATABASE_MIGRATION_URL: postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school
         run: |
-          pnpm install --frozen-lockfile --filter @ai-school/migrate
-          pnpm --filter @ai-school/migrate build
+          pnpm install --frozen-lockfile --filter @campus-os/migrate
+          pnpm --filter @campus-os/migrate build
           node packages/migrate/dist/cli.js up
 
       - name: Test
@@ -294,7 +294,7 @@ jobs:
         run: |
           node packages/tokens/scripts/build-dart.mjs
           if ! git diff --exit-code -- packages/mobile_core/lib/theme/ais_tokens.dart; then
-            echo "::error::ais_tokens.dart is stale. Run 'pnpm --filter @ai-school/tokens build:dart' and commit the result."
+            echo "::error::ais_tokens.dart is stale. Run 'pnpm --filter @campus-os/tokens build:dart' and commit the result."
             exit 1
           fi
 

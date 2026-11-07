@@ -53,19 +53,19 @@ COPY services/api/package.json services/api/
 # their workspace dependencies and leave the console, its Vite toolchain and
 # the Dart generator out entirely.
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --filter @ai-school/api... --filter @ai-school/migrate...
+    pnpm install --frozen-lockfile --filter @campus-os/api... --filter @campus-os/migrate...
 
 COPY . .
 
-RUN pnpm --filter @ai-school/migrate build \
- && pnpm --filter @ai-school/api build
+RUN pnpm --filter @campus-os/migrate build \
+ && pnpm --filter @campus-os/api build
 
 # `pnpm deploy` resolves a workspace package into a self-contained directory
 # with a real node_modules rather than the symlink farm pnpm normally uses -
 # which is exactly what is needed to copy a tree into another image. --prod
 # drops the dev dependencies, which here is the whole Nest CLI and TypeScript.
-RUN pnpm --filter @ai-school/api --prod deploy --legacy /out/api \
- && pnpm --filter @ai-school/migrate --prod deploy --legacy /out/migrate
+RUN pnpm --filter @campus-os/api --prod deploy --legacy /out/api \
+ && pnpm --filter @campus-os/migrate --prod deploy --legacy /out/migrate
 
 # The RDS certificate authority.
 #

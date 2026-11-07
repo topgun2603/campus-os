@@ -1,18 +1,18 @@
 {
-  "name": "@ai-school/www",
+  "name": "@campus-os/www",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "The marketing site. Next.js on its own domain (WWW_ORIGIN): the home page and one page each for the ERP, Learn, Transport, Vendor and Careers.",
   "scripts": {
-    "dev": "pnpm --filter @ai-school/tokens build && next dev --port 3600",
+    "dev": "pnpm --filter @campus-os/tokens build && next dev --port 3600",
     "build": "next build",
     "start": "next start --port 3600",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test"
   },
   "dependencies": {
-    "@ai-school/tokens": "workspace:*",
+    "@campus-os/tokens": "workspace:*",
     "@radix-ui/react-slot": "^1.3.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

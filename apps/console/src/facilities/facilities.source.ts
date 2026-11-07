@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * Facilities and hostel, from `/v1/hostel` and `/v1/facilities` (S4-API-05; the

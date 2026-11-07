@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * Library and inventory, from `/v1/library` (S4-API-01; the screen is S4-WEB-03).

@@ -79,7 +79,7 @@ sites, **Flutter** for the three mobile apps, NestJS API, FastAPI AI gateway,
 PostgreSQL 16 in `ap-south-1`. Full reasoning and diagrams in
 `docs/stack-blueprint.html`.
 
-**Public web UI is Tailwind CSS + shadcn/ui** on the `@ai-school/tokens` colours,
+**Public web UI is Tailwind CSS + shadcn/ui** on the `@campus-os/tokens` colours,
 light by default and never switched by `prefers-color-scheme` (ADR-0023).
 
 **Animation is Framer Motion**, in the console and the public sites. Anything

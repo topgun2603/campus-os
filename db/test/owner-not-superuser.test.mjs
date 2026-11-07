@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { readdir } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { migrate } from '@ai-school/migrate';
+import { migrate } from '@campus-os/migrate';
 
 /**
  * The database's own code, run by an owner that is not a superuser. S1-DAT-12.

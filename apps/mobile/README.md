@@ -41,7 +41,7 @@ for openapi-generator, then `build_runner`). It is not committed, and
   A debug build has a gallery of every component in every state - run with
   `--dart-define=AIS_GALLERY=true`, or account menu → Design kit.
 - **The theme** is `lib/src/theme/ais_tokens.dart`, generated from
-  `packages/tokens/src/tokens.json` by `pnpm --filter @ai-school/tokens
+  `packages/tokens/src/tokens.json` by `pnpm --filter @campus-os/tokens
   build:dart` and committed, so running the app needs no Node. CI regenerates
   it and fails on a diff. Read it with `context.tokens` (or
   `AisTokens.of(context)`), plus `AisMobileType`, `AisMobileLayout`,

@@ -27,7 +27,7 @@ under `prefers-color-scheme: dark`.
    Skeleton) copied into the app (`apps/learn/src/ui`) on Radix, with
    `class-variance-authority`, `clsx`, `tailwind-merge` and `lucide-react`.
    Pages compose them with utilities; there is no page-level stylesheet.
-2. **Colour still comes from `@ai-school/tokens`.** `app/globals.css` maps
+2. **Colour still comes from `@campus-os/tokens`.** `app/globals.css` maps
    `brand.learn` onto the shadcn variables (`--primary`, `--cta`, `--ring`...)
    and those into the Tailwind theme with `@theme inline`. Nothing holds a hex
    value; a shade the tokens do not name is `color-mix`ed from the brand ink.

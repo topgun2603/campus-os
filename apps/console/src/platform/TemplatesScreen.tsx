@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, CalendarDays, GraduationCap, LayoutTemplate, Trash2 } from 'lucide-react';
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import {
   Badge,

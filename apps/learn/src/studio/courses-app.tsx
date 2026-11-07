@@ -8,7 +8,7 @@
  * drawn state: the skeleton, the page, offline, an error with a retry, the
  * no-permission state, or a course that is not this creator's.
  */
-import { addLesson } from '@ai-school/authoring';
+import { addLesson } from '@campus-os/authoring';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, CheckCircle2, CloudOff, Film, Globe2, Layers, Plus, Rocket, Send, ShieldCheck, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';

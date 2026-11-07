@@ -1,6 +1,6 @@
 // Generated from packages/tokens/src/tokens.json by
 // packages/tokens/scripts/build-dart.mjs. Do not edit.
-// Run: pnpm --filter @ai-school/tokens build:dart
+// Run: pnpm --filter @campus-os/tokens build:dart
 //
 // ignore_for_file: lines_longer_than_80_chars
 

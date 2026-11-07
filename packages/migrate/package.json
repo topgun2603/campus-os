@@ -1,5 +1,5 @@
 {
-  "name": "@ai-school/migrate",
+  "name": "@campus-os/migrate",
   "version": "0.1.0",
   "private": true,
   "description": "Applies db/migrations to Postgres. Plain SQL, one transaction per migration, checksummed once applied.",

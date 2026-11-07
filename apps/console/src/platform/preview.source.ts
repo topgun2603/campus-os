@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 import { LmsError, reach } from '../lms/lms.source.js';
 import type { CourseDetail } from '../lms/courses.source.js';
 import { ProgressError } from '../lms/player.source.js';

@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * Alumni and donations, from `/v1/alumni` and `/v1/donations` (S4-API-09; the

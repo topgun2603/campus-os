@@ -10,7 +10,7 @@
  * phone, once, having arrived from Google: one column, generous type, and
  * nothing that needs a second click to understand.
  */
-@import '@ai-school/tokens/tokens.css';
+@import '@campus-os/tokens/tokens.css';
 
 * {
   box-sizing: border-box;

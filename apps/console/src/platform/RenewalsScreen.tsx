@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import { Button, Card, DatePicker, Input, Skeleton, Textarea } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';

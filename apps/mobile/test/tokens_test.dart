@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The generator's output, checked against packages/tokens/src/tokens.json by
 /// value. If one of these fails after a token change, the generated file is
-/// stale: run `pnpm --filter @ai-school/tokens build:dart`.
+/// stale: run `pnpm --filter @campus-os/tokens build:dart`.
 void main() {
   test('light and dark are different themes over the same names', () {
     expect(AisTokens.light.colorSurfacePaper, const Color(0xFFF2F4F8));

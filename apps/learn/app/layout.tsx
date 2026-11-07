@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { Clapperboard, Compass, GraduationCap, LayoutDashboard, Search } from 'lucide-react';
 import { learnStrings } from '../src/learning/strings';
-import { tokens } from '@ai-school/tokens';
+import { tokens } from '@campus-os/tokens';
 import { LOCALES, languageName } from '../src/i18n';
 import { siteName, siteOrigin } from '../src/site';
 import { brandCss, showsMarketplace } from '../src/brand';

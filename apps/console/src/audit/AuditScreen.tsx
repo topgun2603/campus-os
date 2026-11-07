@@ -22,7 +22,7 @@ import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { api, baseUrl } from '../auth/session.js';
 import { GoLink } from '../lib/go.js';
-import type { components } from '@ai-school/api-client';
+import type { components } from '@campus-os/api-client';
 
 type Entry = components['schemas']['AuditEntry'];
 type Detail = components['schemas']['AuditDetail'];

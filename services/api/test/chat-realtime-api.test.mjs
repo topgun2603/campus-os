@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import pg from 'pg';
 import { io as connectSocket } from 'socket.io-client';
 import { SignJWT, importPKCS8 } from 'jose';
-import { migrate } from '@ai-school/migrate';
+import { migrate } from '@campus-os/migrate';
 
 /**
  * S3-API-25: chat in real time.

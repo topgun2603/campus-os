@@ -3221,6 +3221,15 @@
       "notes": "GitHub reported 110 vulnerabilities on main, 4 of them critical, three of those remote code execution in the Next.js the public sites run. Next moves to 16.4.5 and pnpm to 10, and the transitive packages are patched by overrides that stay within a major, because the ones pnpm audit --fix writes jump old packages to a new major. What is left and why is in the commit."
     },
     {
+      "id": "S1-INF-16",
+      "slice": 1,
+      "area": "INF",
+      "days": 0.5,
+      "title": "Package scope is @campus-os, not @ai-school",
+      "deps": [],
+      "notes": "Part of the Campus OS rename. Package names, imports, filters, Dockerfiles, workflows and the lockfile importers. Runtime identifiers stay: database names and roles, storage keys, example hostnames, Dart packages and app IDs. An applied migration's comment and db/migrations/README keep the old scope."
+    },
+    {
       "id": "S1-INF-15",
       "slice": 1,
       "area": "INF",

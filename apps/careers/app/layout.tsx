@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { Briefcase, FileText, UserRound } from 'lucide-react';
-import { tokens } from '@ai-school/tokens';
+import { tokens } from '@campus-os/tokens';
 import { siteName, siteOrigin } from '../src/site';
 import { Button } from '../src/ui/button';
 import { QueryProvider } from '../src/data/query-provider';

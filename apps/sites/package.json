@@ -1,5 +1,5 @@
 {
-  "name": "@ai-school/sites",
+  "name": "@campus-os/sites",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
     "test": "tsc -p tsconfig.test.json && node --test"
   },
   "dependencies": {
-    "@ai-school/tokens": "workspace:*",
+    "@campus-os/tokens": "workspace:*",
     "next": "^16.4.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

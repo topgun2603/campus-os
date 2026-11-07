@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 import { TimetableError, type Period, type Scope, type SolverConflict, type TimetableProposal } from './timetable.source.js';
 import type { DayRow, PlannedLesson, PlanSection } from './creator.js';
 

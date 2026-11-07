@@ -1,5 +1,5 @@
 {
-  "name": "@ai-school/api-client",
+  "name": "@campus-os/api-client",
   "version": "0.1.0",
   "private": true,
   "description": "Generated TypeScript client for the Campus OS API. Do not hand-write requests against the API anywhere else.",
@@ -21,9 +21,9 @@
   "dependencies": {
     "openapi-fetch": "^0.13.4"
   },
-  "//devDependencies": "@ai-school/api is not imported. It is declared so Turborepo builds the API - and therefore regenerates contracts/openapi.json - before this package reads it.",
+  "//devDependencies": "@campus-os/api is not imported. It is declared so Turborepo builds the API - and therefore regenerates contracts/openapi.json - before this package reads it.",
   "devDependencies": {
-    "@ai-school/api": "workspace:*",
+    "@campus-os/api": "workspace:*",
     "openapi-typescript": "^7.5.2",
     "typescript": "^5.7.3"
   }

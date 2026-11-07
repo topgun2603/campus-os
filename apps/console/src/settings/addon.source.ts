@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * The Claude add-on (S4-API-03): the school's own setting from `/v1/ai/addon`

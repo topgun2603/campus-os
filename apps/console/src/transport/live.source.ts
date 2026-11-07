@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 import { TransportError } from './transport.source.js';
 import type { RouteView } from './transport.source.js';
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MessageSquareQuote, PhoneCall, Smile, ThumbsUp, Users } from 'lucide-react';
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import {
   Badge,

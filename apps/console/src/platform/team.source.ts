@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /** The platform's own team (S4-PLT-15): `/v1/platform/team`. */
 export type Team = components['schemas']['Team'];

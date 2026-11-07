@@ -4,7 +4,7 @@
  * The curriculum: sections and lessons as a tree the creator drags into shape,
  * and the uploads that fill it (S4-PUB-06).
  *
- * A section is a label on a run of lessons (@ai-school/authoring), so every
+ * A section is a label on a run of lessons (@campus-os/authoring), so every
  * move here is a new order of the one flat playlist, saved whole. An empty
  * section exists only on this page until a lesson lands in it. Uploads are
  * not in the playlist yet - the API refuses a lesson whose film has not been
@@ -18,7 +18,7 @@ import type { CollisionDetection, DragEndEvent, DragStartEvent } from '@dnd-kit/
 import { closestCenter, DndContext, DragOverlay, KeyboardSensor, PointerSensor, pointerWithin, TouchSensor, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { moveLessonTo, renameSection, reorderSections, runningTime } from '@ai-school/authoring';
+import { moveLessonTo, renameSection, reorderSections, runningTime } from '@campus-os/authoring';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpenText, Check, ClipboardPen, ListChecks, Clock3, FileText, Film, PencilRuler, Smartphone, FolderPlus, GripVertical, PencilLine, Plus, RotateCcw, Trash2, UploadCloud, WifiOff, X } from 'lucide-react';
 import { createContext, useContext, useId, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react';

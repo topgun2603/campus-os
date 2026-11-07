@@ -15,8 +15,8 @@
  * refuses an unapproved lesson, so a lesson joins it only once its film is
  * sent.
  */
-import type { Lesson } from '@ai-school/authoring';
-import { playlistBody, splitSection } from '@ai-school/authoring';
+import type { Lesson } from '@campus-os/authoring';
+import { playlistBody, splitSection } from '@campus-os/authoring';
 import type { AuthError, BffContext, BffResult, SessionCookies } from '../auth/bff.ts';
 import { call, fail, isResult, withSession } from '../auth/bff.ts';
 import type { CookieWrite } from '../auth/session.ts';

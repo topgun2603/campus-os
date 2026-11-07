@@ -7,7 +7,7 @@ import { createHmac, generateKeyPairSync, randomUUID, verify } from 'node:crypto
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
-import { migrate } from '@ai-school/migrate';
+import { migrate } from '@campus-os/migrate';
 
 /**
  * Lesson video on Mux, over HTTP, against the real application. S3-OPS-01.

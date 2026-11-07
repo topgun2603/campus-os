@@ -18,7 +18,7 @@ is one school reading another school's data.
 
 ## Decision
 
-**Plain `.sql` files in `db/migrations`, applied by `@ai-school/migrate`.**
+**Plain `.sql` files in `db/migrations`, applied by `@campus-os/migrate`.**
 
 Numbered `NNNN_snake_case_name.sql`, applied in filename order, one transaction
 per file. The runner is about 200 lines and we own all of it.

@@ -17,7 +17,7 @@
  * or transitions; hover states change at once.
  */
 @import 'tailwindcss';
-@import '@ai-school/tokens/tokens.css';
+@import '@campus-os/tokens/tokens.css';
 
 @source inline('cover-{0,1,2,3,4,5}');
 

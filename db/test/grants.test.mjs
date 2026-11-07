@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { migrate, databaseGrants, aiDatabaseGrants } from '@ai-school/migrate';
+import { migrate, databaseGrants, aiDatabaseGrants } from '@campus-os/migrate';
 
 /**
  * The roles hold exactly what the migrations grant. S1-DAT-11.

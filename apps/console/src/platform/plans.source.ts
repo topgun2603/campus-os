@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * Schools, plans and MRR, from `/v1/platform/tenants` and `/v1/platform/plans`

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye } from 'lucide-react';
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import { Button, Card, DataTable, DatePicker, FilterPills, SearchBox, Select, Skeleton, Textarea, usePaged, withinDays, type Column } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';

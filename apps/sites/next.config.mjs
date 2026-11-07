@@ -20,7 +20,7 @@ const nextConfig = {
   // Transpiled from source rather than consumed as a built package: the
   // tokens package ships CSS and a tiny ESM module, and this keeps one
   // build rather than requiring the package to be built first.
-  transpilePackages: ['@ai-school/tokens'],
+  transpilePackages: ['@campus-os/tokens'],
 };
 
 export default nextConfig;

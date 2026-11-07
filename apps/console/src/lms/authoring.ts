@@ -1,14 +1,14 @@
 /**
  * Course authoring, as plain functions (S3-WEB-06).
  *
- * The playlist and price functions moved to @ai-school/authoring (S4-PUB-06)
+ * The playlist and price functions moved to @campus-os/authoring (S4-PUB-06)
  * so the marketplace's creator studio builds courses with the same rules
  * rather than a copy. They are re-exported here so the console's imports did
  * not move. What stays is the console's own: the academic year a new course
  * starts in, and the school's listing terms (a creator's share, a SAC code),
  * which the studio does not ask a creator for.
  */
-import { isSac, MAX_GST_BP, parsePercent, parseRupees } from '@ai-school/authoring';
+import { isSac, MAX_GST_BP, parsePercent, parseRupees } from '@campus-os/authoring';
 
 export {
   addLesson,
@@ -32,8 +32,8 @@ export {
   sectionsOf,
   splitSection,
   taxOf,
-} from '@ai-school/authoring';
-export type { Lesson, Parsed, PlaylistItem, Section } from '@ai-school/authoring';
+} from '@campus-os/authoring';
+export type { Lesson, Parsed, PlaylistItem, Section } from '@campus-os/authoring';
 
 /** The next academic year label (Indian school year, April to March): "2026-27". */
 export function academicYearFor(now: Date): string {

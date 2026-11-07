@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BadgeIndianRupee, EyeOff, Percent, Receipt, Store } from 'lucide-react';
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import {
   Badge,

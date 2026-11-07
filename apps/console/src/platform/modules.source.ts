@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * A school's fourteen plug-in modules (S4-API-42, ADR-0029): the operator's

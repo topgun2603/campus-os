@@ -33,7 +33,7 @@ import { AdmissionsCard, AttendanceCard, EventsCard, FeeCard, NoticesCard, Waiti
 import { useModules } from '../shell/modules-context.js';
 import { RecentActivity, AUDIT_PATH } from './RecentActivity.js';
 import { apiActivitySource, type ActivitySource } from './activity.source.js';
-import type { components } from '@ai-school/api-client';
+import type { components } from '@campus-os/api-client';
 
 export type DashSummary = components['schemas']['DashSummary'];
 type Kpi = components['schemas']['Kpi'];

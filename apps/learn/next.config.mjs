@@ -14,7 +14,7 @@ const nextConfig = {
   // A build that type-errors must fail; stated so nobody flips it on a bad day.
   typescript: { ignoreBuildErrors: false },
   // Tokens are consumed from source (CSS plus a tiny ESM module), one build.
-  transpilePackages: ['@ai-school/tokens'],
+  transpilePackages: ['@campus-os/tokens'],
   ...(process.env.NEXT_OUTPUT === 'standalone'
     ? { output: 'standalone', outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)) }
     : {}),

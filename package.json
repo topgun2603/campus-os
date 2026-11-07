@@ -1,5 +1,5 @@
 {
-  "name": "ai-school",
+  "name": "campus-os",
   "private": true,
   "packageManager": "pnpm@10.34.9",
   "engines": {
@@ -19,16 +19,16 @@
     "db:reset": "docker compose down -v && docker compose up -d --wait",
     "db:psql": "docker compose exec postgres psql -U postgres -d ai_school",
     "db:logs": "docker compose logs -f",
-    "db:migrate": "turbo run build --filter @ai-school/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js up",
-    "seed": "turbo run build --filter @ai-school/api && node --env-file-if-exists=.env services/api/dist/scripts/seed.js",
-    "seed:ai": "turbo run build --filter @ai-school/api && node --env-file-if-exists=.env services/api/dist/scripts/seed-ai-usage.js",
-    "seed:year": "turbo run build --filter @ai-school/api && node --env-file-if-exists=.env services/api/dist/scripts/seed-year.js",
-    "seed:careers": "turbo run build --filter @ai-school/api && node --env-file-if-exists=.env services/api/dist/scripts/seed-careers.js",
-    "load:seed":"turbo run build --filter @ai-school/api && node --env-file-if-exists=.env services/api/dist/scripts/load-seed.js",
-    "platform:bootstrap": "turbo run build --filter @ai-school/api && node --env-file-if-exists=.env services/api/dist/scripts/platform-bootstrap.js",
-    "authz:sync": "turbo run build --filter @ai-school/api && node --env-file-if-exists=.env services/api/dist/scripts/authz-sync.js",
-    "sync:prune": "turbo run build --filter @ai-school/api && node --env-file-if-exists=.env services/api/dist/scripts/sync-prune.js",
-    "db:migrate:status": "turbo run build --filter @ai-school/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js status"
+    "db:migrate": "turbo run build --filter @campus-os/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js up",
+    "seed": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/seed.js",
+    "seed:ai": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/seed-ai-usage.js",
+    "seed:year": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/seed-year.js",
+    "seed:careers": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/seed-careers.js",
+    "load:seed":"turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/load-seed.js",
+    "platform:bootstrap": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/platform-bootstrap.js",
+    "authz:sync": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/authz-sync.js",
+    "sync:prune": "turbo run build --filter @campus-os/api && node --env-file-if-exists=.env services/api/dist/scripts/sync-prune.js",
+    "db:migrate:status": "turbo run build --filter @campus-os/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js status"
   },
   "devDependencies": {
     "@eslint/js": "^9",

@@ -1,4 +1,4 @@
-# @ai-school/tokens
+# @campus-os/tokens
 
 The design system, written down once.
 
@@ -6,14 +6,14 @@ Every colour, type style, radius and spacing value in the product comes from
 `src/tokens.json`. The React console consumes the generated CSS custom
 properties; the Flutter apps consume `AisTokens`, a `ThemeExtension` generated
 from the same file into `packages/mobile_core/lib/theme/ais_tokens.dart`
-(`pnpm --filter @ai-school/tokens build:dart`, committed, checked in CI). Choosing Flutter for mobile means the design system is implemented
+(`pnpm --filter @campus-os/tokens build:dart`, committed, checked in CI). Choosing Flutter for mobile means the design system is implemented
 twice — this package is what stops it being *decided* twice.
 
 ## Use it
 
 ```css
 /* once, at the app root */
-@import "@ai-school/tokens/tokens.css";
+@import "@campus-os/tokens/tokens.css";
 
 .card {
   background: var(--ais-color-surface-card);
@@ -34,7 +34,7 @@ In TypeScript, only where CSS cannot reach — a canvas drawing, an SVG chart
 series, a value handed to a charting library:
 
 ```ts
-import { tokens, cssVar } from '@ai-school/tokens';
+import { tokens, cssVar } from '@campus-os/tokens';
 
 const series = tokens.color.accent.indigo;      // '#4F46E5'
 const border = cssVar('color', 'border', 'hairline');  // 'var(--ais-color-border-hairline)'

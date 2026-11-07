@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
-import { tokens } from '@ai-school/tokens';
+import { tokens } from '@campus-os/tokens';
 import { QueryProvider } from '../src/data/query-provider';
 import { siteName, siteOrigin } from '../src/site';
 import { MotionProvider, OfflineBanner } from '../src/ui/motion';

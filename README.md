@@ -96,7 +96,7 @@ cycle — runs in a worker beside the API, from the same image with a different
 command.
 
 ```bash
-corepack pnpm --filter @ai-school/api worker
+corepack pnpm --filter @campus-os/api worker
 ```
 
 It boots the same application without an HTTP listener, so a workflow writes
@@ -203,7 +203,7 @@ record, because sections hold children and payroll is also where pay is set.
 ## The console
 
 ```bash
-corepack pnpm --filter @ai-school/console dev     # http://localhost:5173
+corepack pnpm --filter @campus-os/console dev     # http://localhost:5173
 ```
 
 React and Vite, proxying `/v1` to the API so the browser stays on one origin
@@ -213,7 +213,7 @@ The shell comes from the design system's layout section, and the numbers are
 not approximate: a 238px fixed ink rail, fluid content on a 24px gutter, and a
 280–330px context column that drops below the main area under 1100px rather
 than being squeezed. Every colour, radius and gap is a custom property from
-`@ai-school/tokens` — there are no literals in `styles.css`, so a change to the
+`@campus-os/tokens` — there are no literals in `styles.css`, so a change to the
 design system reaches the console without anyone editing it.
 
 Components are `S1-WEB-02`, the five screen states `S1-WEB-03`, sign-in
@@ -226,7 +226,7 @@ the API has no endpoint that answers what a header needs — that is `S1-API-11`
 corepack pnpm platform:bootstrap   # once: the tenant product holdings are filed under
 corepack pnpm seed:careers         # puts Greenwood on the network, with invented jobs
 corepack pnpm authz:sync           # so the principal holds careers W
-corepack pnpm --filter @ai-school/careers dev     # http://localhost:3400
+corepack pnpm --filter @campus-os/careers dev     # http://localhost:3400
 ```
 
 The board is public and shows only published postings of schools holding the
@@ -245,7 +245,7 @@ cd apps/mobile && flutter run --flavor teacher --dart-define-from-file=env/dev.j
 
 Flutter, outside pnpm and Turborepo with its own toolchain: one codebase,
 three flavors (`parent`, `student`, `teacher`). The theme is generated from
-`@ai-school/tokens` and committed; the API client is generated and not. Details
+`@campus-os/tokens` and committed; the API client is generated and not. Details
 in [`apps/mobile/README.md`](apps/mobile/README.md).
 
 ## Reaching the database

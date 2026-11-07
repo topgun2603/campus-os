@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * Quotes (S4-PLT-36), from `/v1/platform/quotes`, with what the builder needs

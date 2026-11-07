@@ -6,8 +6,8 @@ import { QuestionEmbeddingService } from '../exams/question-embedding.service';
 /**
  * Backfills question embeddings across every school (S4-AI-09).
  *
- *   pnpm --filter @ai-school/api embed:bank              every active school
- *   pnpm --filter @ai-school/api embed:bank <tenant-id>  one school
+ *   pnpm --filter @campus-os/api embed:bank              every active school
+ *   pnpm --filter @campus-os/api embed:bank <tenant-id>  one school
  *
  * Safe to run any time, as often as you like, and to stop: it embeds the
  * approved questions that have no embedding, a batch per transaction, and

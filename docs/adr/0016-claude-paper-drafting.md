@@ -130,7 +130,7 @@ because confirming the draft is that person accepting those questions.
   `QuestionEmbeddingService` stores the result as the API's own role, in a
   tenant transaction with an `audit_event` (one `question_bank.embedded` job
   event per batch, not one per question). Approval embeds the question off the
-  request; `pnpm --filter @ai-school/api embed:bank` backfills everything else
+  request; `pnpm --filter @campus-os/api embed:bank` backfills everything else
   and is idempotent and resumable, because "needs embedding" is just
   `embedding IS NULL` on an approved row. Editing a prompt clears the vector
   in the database, so a stale vector can never rank new words. A row with no

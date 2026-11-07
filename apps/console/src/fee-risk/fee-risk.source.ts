@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * Fee-default risk, from `/v1/finance/fee-risk` (S4-AI-06; the screen is

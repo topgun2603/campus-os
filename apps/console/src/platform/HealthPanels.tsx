@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { components } from '@ai-school/api-client';
+import type { components } from '@campus-os/api-client';
 import { DatePicker, Skeleton } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import { GoLink } from '../lib/go.js';

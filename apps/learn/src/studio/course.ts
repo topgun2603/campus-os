@@ -3,13 +3,13 @@
  *
  * Pure, so the browser and this site's server run the same rules and the
  * tests reach them without a DOM. The playlist rules (a section is a run of
- * lessons; moves; money) are @ai-school/authoring's, shared with the school
+ * lessons; moves; money) are @campus-os/authoring's, shared with the school
  * console rather than copied. What is the studio's own is here: what the API
  * answers, copied field by field; the price floor; the fee preview; and the
  * checklist that decides whether a course can go to review.
  */
-import type { Lesson } from '@ai-school/authoring';
-import { MAX_PRICE_PAISE, parseRupees, rupees, sectionsOf, splitSection } from '@ai-school/authoring';
+import type { Lesson } from '@campus-os/authoring';
+import { MAX_PRICE_PAISE, parseRupees, rupees, sectionsOf, splitSection } from '@campus-os/authoring';
 import type { KycState } from './kyc.ts';
 
 export const VIDEO_STATES = ['awaiting_upload', 'processing', 'ready', 'errored'] as const;
