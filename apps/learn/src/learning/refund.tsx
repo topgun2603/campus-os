@@ -4,8 +4,8 @@
  * "Request a refund" in My learning (S4-PUB-25): a small menu on a paid
  * course's tile, and a dialog that says before anything is sent which way the
  * request will go - refunded at once inside the promise the course was sold
- * with, or to AI School to decide outside it - and asks why. The reason goes
- * to AI School only; the seller is never told who asked or why.
+ * with, or to Campus OS to decide outside it - and asks why. The reason goes
+ * to Campus OS only; the seller is never told who asked or why.
  *
  * The menu sits beside the tile's link, never inside it: a button inside a
  * link is invalid, and the browser splits the link in two.

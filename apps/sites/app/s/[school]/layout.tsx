@@ -76,7 +76,7 @@ export default async function SchoolLayout({
 
       <footer className="site-foot">
         <p>
-          {school.provisionalName} · powered by AI School
+          {school.provisionalName} · powered by Campus OS
         </p>
       </footer>
     </div>

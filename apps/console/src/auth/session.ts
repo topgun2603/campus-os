@@ -93,7 +93,7 @@ function refusedSession(path: string, hadToken: boolean, status: number): boolea
  * This returned an absolute `http://localhost:3000` at first, which went
  * straight past the proxy. Every request then left the console's origin, the
  * API has no CORS, and the browser refused it before it was sent - so signing
- * in failed with "we cannot reach AI School" while the API was running and
+ * in failed with "we cannot reach Campus OS" while the API was running and
  * healthy. A proxy nothing goes through is not a proxy.
  *
  * `VITE_API_URL` is for a deployment that genuinely serves the two from

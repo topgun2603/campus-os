@@ -1,5 +1,5 @@
 /**
- * Typed access to the AI School design tokens.
+ * Typed access to the Campus OS design tokens.
  *
  * Prefer the generated CSS custom properties in a component's stylesheet. Reach
  * for these values in TypeScript only where CSS cannot go: a canvas drawing, an

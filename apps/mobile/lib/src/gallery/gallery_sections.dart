@@ -948,7 +948,7 @@ class _ShellSectionState extends State<_ShellSection> {
           context: context,
           removeTop: true,
           child: AisHomeHeader(
-            brand: 'AI School Parent',
+            brand: 'Campus OS Parent',
             kicker: l.parentOf,
             title: shown.name,
             subtitle: shown.detail,
@@ -975,7 +975,7 @@ class _ShellSectionState extends State<_ShellSection> {
           context: context,
           removeTop: true,
           child: const AisHomeHeader(
-            brand: 'AI School Parent',
+            brand: 'Campus OS Parent',
             title: '',
             loading: true,
           ),

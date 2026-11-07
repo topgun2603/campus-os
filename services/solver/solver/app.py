@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from .timetable import MAX_TIME_LIMIT_SECONDS, parse, solve
 
-app = FastAPI(title="AI School timetable solver", version="0.1.0")
+app = FastAPI(title="Campus OS timetable solver", version="0.1.0")
 
 
 class LessonIn(BaseModel):

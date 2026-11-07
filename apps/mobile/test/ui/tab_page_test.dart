@@ -78,7 +78,7 @@ void main() {
         tester,
         AisTabPage(
           header: AisHomeHeader(
-            brand: 'AI School',
+            brand: 'Campus OS',
             kicker: 'Parent of',
             title: 'Kavya',
             subtitle: 'Class 6 B',
@@ -129,7 +129,7 @@ void main() {
     ) async {
       Widget page() => AisTabPage(
         header: const AisHomeHeader(
-          brand: 'AI School',
+          brand: 'Campus OS',
           title: 'Kavya',
           subtitle: 'Class 6 B',
         ),
@@ -162,7 +162,7 @@ void main() {
       await _pump(
         tester,
         AisTabPage(
-          header: const AisHomeHeader(brand: 'AI School', title: 'Kavya'),
+          header: const AisHomeHeader(brand: 'Campus OS', title: 'Kavya'),
           body: RefreshIndicator(
             onRefresh: () async {},
             child: ListView(
@@ -194,7 +194,7 @@ void main() {
             ),
           ],
           builder: (context, d) => AisTabPage(
-            header: const AisHomeHeader(brand: 'AI School', title: 'Kavya'),
+            header: const AisHomeHeader(brand: 'Campus OS', title: 'Kavya'),
             body: _body(),
           ),
         ),

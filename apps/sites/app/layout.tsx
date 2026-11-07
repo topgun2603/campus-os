@@ -15,7 +15,7 @@ import './globals.css';
  * English, and the tag is the only thing that tells it.
  */
 export const metadata: Metadata = {
-  title: 'AI School',
+  title: 'Campus OS',
   description: 'School management for Indian schools.',
 };
 

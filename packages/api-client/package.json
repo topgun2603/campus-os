@@ -2,7 +2,7 @@
   "name": "@ai-school/api-client",
   "version": "0.1.0",
   "private": true,
-  "description": "Generated TypeScript client for the AI School API. Do not hand-write requests against the API anywhere else.",
+  "description": "Generated TypeScript client for the Campus OS API. Do not hand-write requests against the API anywhere else.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

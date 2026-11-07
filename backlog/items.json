@@ -3221,6 +3221,15 @@
       "notes": "GitHub reported 110 vulnerabilities on main, 4 of them critical, three of those remote code execution in the Next.js the public sites run. Next moves to 16.4.5 and pnpm to 10, and the transitive packages are patched by overrides that stay within a major, because the ones pnpm audit --fix writes jump old packages to a new major. What is left and why is in the commit."
     },
     {
+      "id": "S1-INF-15",
+      "slice": 1,
+      "area": "INF",
+      "days": 0.5,
+      "title": "The product is called Campus OS: visible text and docs no longer say AI School",
+      "deps": [],
+      "notes": "Owner, 2026-11-07: rename the project to Campus OS. The sign-in, mobile apps and page title already said it. Left on purpose: applied migrations, docs/adr, infra (renamed with the AWS move), the default platform tenant name PLATFORM_NAME, which reaches commission invoices as the supplier, until the owner gives the legal name. Audit rows written before this keep the old wording."
+    },
+    {
       "id": "S1-INF-13",
       "slice": 1,
       "area": "INF",

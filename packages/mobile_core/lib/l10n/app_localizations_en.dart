@@ -5355,7 +5355,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnRefundReasonHelp =>
-      'Only AI School reads this. The seller is never told.';
+      'Only Campus OS reads this. The seller is never told.';
 
   @override
   String get learnRefundUnavailable =>
@@ -5385,7 +5385,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnRefundOpenBody =>
-      'AI School is looking at your request and will decide soon.';
+      'Campus OS is looking at your request and will decide soon.';
 
   @override
   String get learnRefunded => 'Refunded';
@@ -5398,14 +5398,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnRefundDeclinedBody =>
-      'AI School decided this purchase is not refunded.';
+      'Campus OS decided this purchase is not refunded.';
 
   @override
   String get learnRefundFailed => 'Refund failed';
 
   @override
   String get learnRefundFailedBody =>
-      'The refund could not be paid out. AI School will contact you.';
+      'The refund could not be paid out. Campus OS will contact you.';
 
   @override
   String learnSchoolSignIn(String slug) {
@@ -5427,7 +5427,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnSchoolsEmptyBody =>
-      'If your child\'s school uses AI School, ask it for a link code.';
+      'If your child\'s school uses Campus OS, ask it for a link code.';
 
   @override
   String get learnSchoolsErrorTitle =>

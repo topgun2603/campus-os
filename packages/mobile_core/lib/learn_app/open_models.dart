@@ -151,7 +151,7 @@ class OpenPurchase {
       status == OpenPurchaseStatus.paid && refundable && refundStatus == null;
 }
 
-/// A refund asked for, as AI School has it.
+/// A refund asked for, as Campus OS has it.
 class RefundRequest {
   const RefundRequest({
     required this.id,
@@ -168,7 +168,7 @@ class RefundRequest {
   final String purchaseId;
   final RefundStatus status;
 
-  /// Inside the promise, refunded at once; otherwise decided by AI School.
+  /// Inside the promise, refunded at once; otherwise decided by Campus OS.
   final bool policy;
   final int totalPaise;
   final DateTime createdAt;

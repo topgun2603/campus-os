@@ -501,7 +501,7 @@ class _RefundState extends ConsumerState<_Refund> {
   }
 }
 
-/// Where an asked-for refund stands, with AI School's note once decided.
+/// Where an asked-for refund stands, with Campus OS's note once decided.
 class _RefundStatusCard extends ConsumerWidget {
   const _RefundStatusCard({required this.purchase});
 

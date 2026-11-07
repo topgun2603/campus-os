@@ -408,7 +408,7 @@ export class CreatorKycService {
     const label = `${me.actorLabel ?? 'An operator'} (platform)`;
 
     const outcome = await this.db.mutateAsTenant(
-      { tenantId: review.creatorTenantId, actorLabel: `AI School: ${label}`, requestId: currentRequestId() },
+      { tenantId: review.creatorTenantId, actorLabel: `Campus OS: ${label}`, requestId: currentRequestId() },
       async (client, audit) => {
         const before = await kycRow(client, true);
         if (!before) throw new NotFoundException('That creator has not submitted KYC.');
@@ -454,7 +454,7 @@ export class CreatorKycService {
           entityType: 'creator_kyc',
           entityId: row.id,
           branchId: row.branch_id,
-          summary: `KYC ${before.state} to ${rule.to}, by AI School`,
+          summary: `KYC ${before.state} to ${rule.to}, by Campus OS`,
           reason: reason ?? undefined,
           before: { state: before.state },
           after: { state: rule.to, revision: row.revision, payoutAccount: payout },

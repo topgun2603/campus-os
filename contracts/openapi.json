@@ -1243,7 +1243,7 @@
                 "$ref": "#/components/schemas/RefundRoute"
               }
             ],
-            "description": "Outside it: decided by AI School."
+            "description": "Outside it: decided by Campus OS."
           },
           "open": {
             "description": "Disputes still waiting for a decision.",
@@ -8278,7 +8278,7 @@
             "type": "string"
           },
           "platformGstin": {
-            "description": "The supplier: AI School.",
+            "description": "The supplier: Campus OS.",
             "type": "string"
           },
           "sac": {
@@ -26400,7 +26400,7 @@
       "NetworkRefundAsk": {
         "properties": {
           "reason": {
-            "description": "Why, in the learner’s words. Kept by AI School and read by us if it becomes a dispute; never shown to the seller.",
+            "description": "Why, in the learner’s words. Kept by Campus OS and read by us if it becomes a dispute; never shown to the seller.",
             "maxLength": 1000,
             "minLength": 3,
             "type": "string"
@@ -26444,12 +26444,12 @@
             "type": "string"
           },
           "decidedBy": {
-            "description": "Who at AI School decided it.",
+            "description": "Who at Campus OS decided it.",
             "nullable": true,
             "type": "string"
           },
           "decisionNote": {
-            "description": "AI School’s note on a decided dispute.",
+            "description": "Campus OS’s note on a decided dispute.",
             "nullable": true,
             "type": "string"
           },
@@ -26491,7 +26491,7 @@
             "type": "string"
           },
           "route": {
-            "description": "policy: inside the promise, refunded at once. dispute: outside it, decided by AI School.",
+            "description": "policy: inside the promise, refunded at once. dispute: outside it, decided by Campus OS.",
             "enum": [
               "policy",
               "dispute"
@@ -26559,7 +26559,7 @@
             "type": "string"
           },
           "decisionNote": {
-            "description": "AI School’s note on a decided dispute.",
+            "description": "Campus OS’s note on a decided dispute.",
             "nullable": true,
             "type": "string"
           },
@@ -26596,7 +26596,7 @@
             "type": "string"
           },
           "route": {
-            "description": "policy: inside the promise, refunded at once. dispute: outside it, decided by AI School.",
+            "description": "policy: inside the promise, refunded at once. dispute: outside it, decided by Campus OS.",
             "enum": [
               "policy",
               "dispute"
@@ -48110,7 +48110,7 @@
   "info": {
     "contact": {},
     "description": "Multi-tenant school ERP. Every request is scoped to one tenant and one branch; the server derives that scope from the access token and never from a body field.",
-    "title": "AI School API",
+    "title": "Campus OS API",
     "version": "1.0.0"
   },
   "openapi": "3.0.0",
@@ -64160,7 +64160,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Offer a course to learners with no school, for AI School’s review",
+        "summary": "Offer a course to learners with no school, for Campus OS’s review",
         "tags": [
           "learning"
         ]
@@ -68713,7 +68713,7 @@
     },
     "/v1/open/courses": {
       "get": {
-        "description": "Every one has been reviewed by AI School. Prices include GST in totalPaise.",
+        "description": "Every one has been reviewed by Campus OS. Prices include GST in totalPaise.",
         "operationId": "listNetworkCourses",
         "parameters": [
           {
@@ -69112,7 +69112,7 @@
     },
     "/v1/open/purchases/{id}/lessons": {
       "get": {
-        "description": "Read through the live seat at the seller, so a refund there is a refund here. Kept when the seller withdraws the course or leaves. Progress is kept by AI School, never by the seller.",
+        "description": "Read through the live seat at the seller, so a refund there is a refund here. Kept when the seller withdraws the course or leaves. Progress is kept by Campus OS, never by the seller.",
         "operationId": "listNetworkLessons",
         "parameters": [
           {
@@ -69504,7 +69504,7 @@
     },
     "/v1/open/purchases/{id}/progress": {
       "post": {
-        "description": "Idempotent and clamping, like the school’s own sync: one row per lesson, positions never rewind, finished stays finished. A lesson no longer in the course is dropped. Returns the share of the course watched, which the refund promise reads and which only rises. Kept by AI School; the seller is never told.",
+        "description": "Idempotent and clamping, like the school’s own sync: one row per lesson, positions never rewind, finished stays finished. A lesson no longer in the course is dropped. Returns the share of the course watched, which the refund promise reads and which only rises. Kept by Campus OS; the seller is never told.",
         "operationId": "syncNetworkProgress",
         "parameters": [
           {
@@ -69597,7 +69597,7 @@
         ]
       },
       "post": {
-        "description": "Inside the promise the course was sold with - within the refund window of paying, and under the watch limit - it is refunded at once, from the seller, with a GST credit note against their invoice, and the course stops playing. Outside it, the request goes to AI School to decide, not to the seller. One request per purchase. The reason is kept by AI School; the seller is never told who asked or why.",
+        "description": "Inside the promise the course was sold with - within the refund window of paying, and under the watch limit - it is refunded at once, from the seller, with a GST credit note against their invoice, and the course stops playing. Outside it, the request goes to Campus OS to decide, not to the seller. One request per purchase. The reason is kept by Campus OS; the seller is never told who asked or why.",
         "operationId": "askNetworkRefund",
         "parameters": [
           {

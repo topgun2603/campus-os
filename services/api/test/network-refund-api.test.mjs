@@ -19,7 +19,7 @@ import { migrate } from '@ai-school/migrate';
  *   decision;
  * - money claimed back that the aggregator did not return: a refused refund
  *   changes nothing at the seller;
- * - a refund outside the promise without AI School deciding it, or decided by
+ * - a refund outside the promise without Campus OS deciding it, or decided by
  *   anybody who does not hold the network_disputes cell - including the
  *   operator role that opens schools;
  * - a refund without the seller's GST credit note against their invoice;
@@ -493,11 +493,11 @@ test('asking again refunds it at once: from the seller, with a credit note, audi
   assert.equal(reversal.commissionPaiseReversed, Number(seller.order.commission_paise));
   assert.equal(reversal.commissionTaxPaiseReversed, Number(seller.order.commission_tax_paise));
 
-  // Audited where each change is: the seller's trail, as AI School ...
+  // Audited where each change is: the seller's trail, as Campus OS ...
   for (const action of ['course_order.refunded', 'course_credit_note.issued']) {
     const rows = await sellerAudit(action, seller.orderId);
     assert.equal(rows.length, 1, action);
-    assert.match(rows[0].actor_label, /AI School/);
+    assert.match(rows[0].actor_label, /Campus OS/);
     assert.equal(rows[0].actor_user_id, null);
   }
   // ... and the open tenant's, as Priya.
@@ -564,7 +564,7 @@ test('the seller is told nothing about who asked, or why (C6)', async () => {
 
 // ====================================================== outside the promise
 
-test('out of the window: a dispute for AI School, and no money moves', async () => {
+test('out of the window: a dispute for Campus OS, and no money moves', async () => {
   await capture(id.otherPending.orderId, id.otherPending.amountPaise);
   id.otherPurchase = id.otherPending.purchaseId;
   assert.equal((await get('other', 'open/purchases')).body[0].status, 'paid');
@@ -633,7 +633,7 @@ test('who decides is a permission row: not the seller, not the operator role, no
   assert.equal((await atSeller(id.otherPurchase)).order.status, 'paid');
 });
 
-test('AI School declines a dispute with a note; deciding again is a 409', async () => {
+test('Campus OS declines a dispute with a note; deciding again is a 409', async () => {
   assert.equal((await post('desk', `platform/network/refunds/${id.thirdDispute}/decline`, {})).status, 422);
   const r = await post('desk', `platform/network/refunds/${id.thirdDispute}/decline`, {
     note: 'Most of the course was watched before asking.',
@@ -689,8 +689,8 @@ test('approving a dispute: a refusal puts it back in the queue; then it is refun
   assert.equal(seller.order.status, 'refunded');
   assert.equal(seller.notes.length, 1);
   const refunded = await sellerAudit('course_order.refunded', seller.orderId);
-  assert.match(refunded[0].actor_label, /^AI School refund dispute: Desk Divya/);
-  assert.match(refunded[0].reason, /AI School’s decision/);
+  assert.match(refunded[0].actor_label, /^Campus OS refund dispute: Desk Divya/);
+  assert.match(refunded[0].reason, /Campus OS’s decision/);
 
   const mine = (await get('other', 'open/purchases')).body.find((p) => p.id === id.otherPurchase);
   assert.equal(mine.status, 'refunded');

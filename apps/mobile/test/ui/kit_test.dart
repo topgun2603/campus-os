@@ -446,7 +446,7 @@ void main() {
               ),
             ],
             builder: (context, d) => d.id == 'home'
-                ? const AisHomeHeader(brand: 'AI School', title: 'Kavya')
+                ? const AisHomeHeader(brand: 'Campus OS', title: 'Kavya')
                 : const AisPageHeader(title: 'Fees'),
           ),
         ),

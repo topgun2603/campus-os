@@ -233,7 +233,7 @@ test('requests are relative, so the dev proxy is what forwards them', async () =
   // The proxy exists so the browser stays on one origin and no CORS
   // configuration has to exist only for development. An absolute URL goes
   // straight past it - which is what this returned at first, and why signing
-  // in failed with "we cannot reach AI School" while the API was healthy.
+  // in failed with "we cannot reach Campus OS" while the API was healthy.
   assert.equal(session.baseUrl(), '');
 });
 

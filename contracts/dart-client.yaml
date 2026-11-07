@@ -5,8 +5,8 @@
 # refresh, and dio is where those live. Swapping generators later means
 # rewriting every call site, so it is decided here rather than in S3-MOB-01.
 pubName: ai_school_api
-pubAuthor: AI School
-pubDescription: Generated Dart client for the AI School API. Do not edit by hand.
+pubAuthor: Campus OS
+pubDescription: Generated Dart client for the Campus OS API. Do not edit by hand.
 pubVersion: 0.1.0
 serializationLibrary: built_value
 

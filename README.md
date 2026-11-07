@@ -1,4 +1,4 @@
-# AI School ERP
+# Campus OS ERP
 
 A multi-tenant school ERP for the Indian market: ten roles, thirty screens, three
 mobile apps, and an AI layer that proposes but never commits.

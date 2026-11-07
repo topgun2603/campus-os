@@ -2,7 +2,7 @@
   "name": "@ai-school/api",
   "version": "0.1.0",
   "private": true,
-  "description": "AI School API. Owns the OpenAPI contract that the console, the public sites and the three Flutter apps all generate from.",
+  "description": "Campus OS API. Owns the OpenAPI contract that the console, the public sites and the three Flutter apps all generate from.",
   "scripts": {
     "build": "nest build && node dist/scripts/emit-openapi.js",
     "dev": "nest start --watch",

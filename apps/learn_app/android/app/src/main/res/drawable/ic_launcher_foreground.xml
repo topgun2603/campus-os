@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The mark every AI School app shares: the design system's lime brand tile
+  The mark every Campus OS app shares: the design system's lime brand tile
   (the console rail's mark, tokens.json accent.lime) with the app's own glyph
   cut into it in the app's accent ink. The colours and the glyph come from the
   flavor's res/values/brand.xml, so this file is the one drawing for all three.

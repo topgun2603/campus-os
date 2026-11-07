@@ -67,7 +67,7 @@ class RazorpayCheckoutLauncher implements CheckoutLauncher {
         'order_id': checkout.orderId,
         'amount': checkout.amountPaise,
         'currency': checkout.currency,
-        'name': 'AI School',
+        'name': 'Campus OS',
         'description': description,
         if (checkout.upiFirst) 'config': upiIntentConfig,
       });

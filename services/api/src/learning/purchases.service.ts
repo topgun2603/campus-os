@@ -92,7 +92,7 @@ export interface NetworkRefunding {
   buyerRef: string;
   /** A fixed phrase of ours: never the learner's words (C6). */
   reason: string;
-  /** Who the seller's trail says acted: AI School, never the learner. */
+  /** Who the seller's trail says acted: Campus OS, never the learner. */
   actorLabel: string;
   requestId?: string | undefined;
 }
@@ -851,7 +851,7 @@ export class PurchasesService {
   }
 
   /**
-   * A network sale refunded at the buyer's request, or on AI School's decision
+   * A network sale refunded at the buyer's request, or on Campus OS's decision
    * of their dispute (S3-API-51, ADR-0014).
    *
    * The seller's own refund, run as the seller: the same order lock, the same
@@ -863,7 +863,7 @@ export class PurchasesService {
    * buyer's or it is not found.
    *
    * The reason is ours, in a fixed phrase - never the learner's words, which
-   * could name them (C6). The actor is "AI School", never the learner.
+   * could name them (C6). The actor is "Campus OS", never the learner.
    *
    * An order the seller has already refunded is not refunded again: what was
    * done is returned, so the learner's side can catch up with it.
@@ -943,7 +943,7 @@ export class PurchasesService {
    * the payment (PaymentsService.refundWithin): the seller's leg and, on a
    * network sale with a commission, the platform's leg too (S2-PAY-14,
    * ADR-0015). refundedWithin records the commission reversed beside the
-   * split. Every refund - the seller's, the buyer's, AI School's decision -
+   * split. Every refund - the seller's, the buyer's, Campus OS's decision -
    * goes through here, so there is one way both legs come back.
    */
   private async refundPaidOrder(

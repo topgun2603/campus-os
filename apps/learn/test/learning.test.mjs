@@ -618,7 +618,7 @@ test('My learning offers a refund on a paid course, and shows where an asked one
   assert.equal((page.match(/data-action="course-menu"/g) ?? []).length, 1, 'only the course with no request yet');
   assert.match(page, /data-refund="open"/);
   assert.match(page, /Refund requested/);
-  assert.match(page, /AI School is looking at it/);
+  assert.match(page, /Campus OS is looking at it/);
   // Without a handler the page offers nothing, so a view in a test or a preview cannot send.
   assert.doesNotMatch(html(createElement(LibraryView, { s, state: ready, selfName: 'Priya', learner: 'self', cont: null })), /course-menu/);
 });

@@ -15,7 +15,7 @@ export const NETWORK_REFUND_WATCH_LIMIT_BP = 2000;
 
 export const NETWORK_REFUND_POLICY =
   `A full refund within ${NETWORK_REFUND_DAYS} days of paying, if you have watched less than ` +
-  `${NETWORK_REFUND_WATCH_LIMIT_BP / 100}% of the course. Anything else is decided by AI School, ` +
+  `${NETWORK_REFUND_WATCH_LIMIT_BP / 100}% of the course. Anything else is decided by Campus OS, ` +
   'not by the seller.';
 
 export type NetworkRefundRefusal = 'not_paid' | 'window_closed' | 'watched_too_much';

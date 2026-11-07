@@ -214,7 +214,7 @@ export async function library(session: SessionCookies, ctx: BffContext): Promise
 /**
  * Ask for the money back on a course (S4-PUB-25). The API decides which way it
  * goes: inside the promise it is refunded at once, from the seller; outside it,
- * AI School decides. The reason goes to AI School only, never to the seller.
+ * Campus OS decides. The reason goes to Campus OS only, never to the seller.
  * Answers with where the request stands, for the page to show at once.
  */
 export async function askRefund(purchaseId: string, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {

@@ -4,7 +4,7 @@ import type { ApiClient, components } from '@ai-school/api-client';
  * The platform's refund dispute queue (S3-WEB-16), from S3-API-51.
  *
  * A dispute is a learner's refund request that fell outside the network refund
- * policy, so AI School decides it. Any operator holding the `network_disputes`
+ * policy, so Campus OS decides it. Any operator holding the `network_disputes`
  * cell decides (S3-API-57). The row carries only what the API exposes about the
  * purchase and the request; the learner is never named here.
  */

@@ -99,7 +99,7 @@ def create_app(
             await store.close()
 
     app = FastAPI(
-        title="AI School AI gateway",
+        title="Campus OS AI gateway",
         version=settings.version,
         lifespan=lifespan,
         # Internal service: the API is its only client, and its contract is

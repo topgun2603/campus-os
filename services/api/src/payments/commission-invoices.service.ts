@@ -25,7 +25,7 @@ export const DEFAULT_COMMISSION_SAC = '998599';
 const INVOICE_PREFIX = 'PC';
 const CREDIT_NOTE_PREFIX = 'PCN';
 
-const ACTOR = 'AI School (commission invoicing)';
+const ACTOR = 'Campus OS (commission invoicing)';
 
 /**
  * Why a sale has no commission invoice yet, or never will.

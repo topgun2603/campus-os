@@ -5350,7 +5350,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get learnRefundReasonHelp =>
-      'इसे केवल AI School पढ़ता है। बेचने वाले को कभी नहीं बताया जाता।';
+      'इसे केवल Campus OS पढ़ता है। बेचने वाले को कभी नहीं बताया जाता।';
 
   @override
   String get learnRefundUnavailable =>
@@ -5380,7 +5380,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get learnRefundOpenBody =>
-      'AI School आपका अनुरोध देख रहा है और जल्द फ़ैसला करेगा।';
+      'Campus OS आपका अनुरोध देख रहा है और जल्द फ़ैसला करेगा।';
 
   @override
   String get learnRefunded => 'रिफ़ंड हो गया';
@@ -5393,14 +5393,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get learnRefundDeclinedBody =>
-      'AI School ने तय किया कि इस खरीद का रिफ़ंड नहीं होगा।';
+      'Campus OS ने तय किया कि इस खरीद का रिफ़ंड नहीं होगा।';
 
   @override
   String get learnRefundFailed => 'रिफ़ंड विफल';
 
   @override
   String get learnRefundFailedBody =>
-      'रिफ़ंड का भुगतान नहीं हो सका। AI School आपसे संपर्क करेगा।';
+      'रिफ़ंड का भुगतान नहीं हो सका। Campus OS आपसे संपर्क करेगा।';
 
   @override
   String learnSchoolSignIn(String slug) {
@@ -5422,7 +5422,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get learnSchoolsEmptyBody =>
-      'अगर आपके बच्चे का स्कूल AI School इस्तेमाल करता है, तो उससे लिंक कोड माँगें।';
+      'अगर आपके बच्चे का स्कूल Campus OS इस्तेमाल करता है, तो उससे लिंक कोड माँगें।';
 
   @override
   String get learnSchoolsErrorTitle => 'आपके जुड़े स्कूल लोड नहीं हो सके';

@@ -11,7 +11,7 @@ import '../learn/learn_widgets.dart';
 import 'open_models.dart';
 
 /// The course store for a learner with no school (S3-MOB-21): the network
-/// catalogue AI School reviewed (`/v1/open/courses`), bought for the parent
+/// catalogue Campus OS reviewed (`/v1/open/courses`), bought for the parent
 /// or one of their children, and learnt through the purchase.
 ///
 /// It answers the same questions as the school's store, so the store, course

@@ -188,7 +188,7 @@ export class ShortsMarketService {
 
     // The creator's studio says where it stands, in their own audit trail.
     await this.db.mutateAsTenant(
-      { tenantId: row.seller_tenant_id, actorLabel: `AI School review: ${label}`, requestId: currentRequestId() },
+      { tenantId: row.seller_tenant_id, actorLabel: `Campus OS review: ${label}`, requestId: currentRequestId() },
       async (client, audit) => {
         const { rows } = await client.query<{ branch_id: string }>(
           `UPDATE creator_short SET status = $2, review_note = $3, decided_at = now()
@@ -479,7 +479,7 @@ class LikeUnchanged extends Error {}
 function requireLabel(): string {
   const context = currentContext();
   if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
-  return context.actorLabel ?? 'AI School';
+  return context.actorLabel ?? 'Campus OS';
 }
 
 function asTenant(tenantId: string, label: string): RequestContext {

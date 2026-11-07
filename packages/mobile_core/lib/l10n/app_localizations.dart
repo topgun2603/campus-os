@@ -8293,7 +8293,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnRefundReasonHelp.
   ///
   /// In en, this message translates to:
-  /// **'Only AI School reads this. The seller is never told.'**
+  /// **'Only Campus OS reads this. The seller is never told.'**
   String get learnRefundReasonHelp;
 
   /// No description provided for @learnRefundUnavailable.
@@ -8341,7 +8341,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnRefundOpenBody.
   ///
   /// In en, this message translates to:
-  /// **'AI School is looking at your request and will decide soon.'**
+  /// **'Campus OS is looking at your request and will decide soon.'**
   String get learnRefundOpenBody;
 
   /// No description provided for @learnRefunded.
@@ -8365,7 +8365,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnRefundDeclinedBody.
   ///
   /// In en, this message translates to:
-  /// **'AI School decided this purchase is not refunded.'**
+  /// **'Campus OS decided this purchase is not refunded.'**
   String get learnRefundDeclinedBody;
 
   /// No description provided for @learnRefundFailed.
@@ -8377,7 +8377,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnRefundFailedBody.
   ///
   /// In en, this message translates to:
-  /// **'The refund could not be paid out. AI School will contact you.'**
+  /// **'The refund could not be paid out. Campus OS will contact you.'**
   String get learnRefundFailedBody;
 
   /// No description provided for @learnSchoolSignIn.
@@ -8413,7 +8413,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnSchoolsEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'If your child\'s school uses AI School, ask it for a link code.'**
+  /// **'If your child\'s school uses Campus OS, ask it for a link code.'**
   String get learnSchoolsEmptyBody;
 
   /// No description provided for @learnSchoolsErrorTitle.

@@ -1,6 +1,6 @@
 # Operating rules for this repository
 
-AI School ERP — a multi-tenant school ERP for the Indian market. Ten roles,
+Campus OS ERP — a multi-tenant school ERP for the Indian market. Ten roles,
 thirty screens, three Flutter apps, and an AI layer that proposes but never
 commits.
 

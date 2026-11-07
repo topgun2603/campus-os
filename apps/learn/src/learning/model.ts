@@ -15,7 +15,7 @@ export type PurchaseStatus = 'pending' | 'paid' | 'failed' | 'refunded';
 /** Where a refund request stands (S4-PUB-25): the API's own words. */
 export type RefundStatus = 'refunding' | 'open' | 'refunded' | 'declined' | 'failed';
 
-/** Why the refund policy alone would not refund it now: it then goes to AI School to decide. */
+/** Why the refund policy alone would not refund it now: it then goes to Campus OS to decide. */
 export type RefundRefusal = 'not_paid' | 'window_closed' | 'watched_too_much';
 
 export interface Purchase {

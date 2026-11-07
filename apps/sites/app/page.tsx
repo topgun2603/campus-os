@@ -13,9 +13,9 @@
 export default function Apex() {
   return (
     <main className="apex">
-      <h1>AI School</h1>
+      <h1>Campus OS</h1>
       <p>
-        Every school on AI School has its own address. If you are looking for a particular
+        Every school on Campus OS has its own address. If you are looking for a particular
         school, its web address is the one on their prospectus — something like{' '}
         <code>greenwood.aischool.in</code>.
       </p>
