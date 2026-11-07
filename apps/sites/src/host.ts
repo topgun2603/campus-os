@@ -22,7 +22,7 @@
  * staging subdomain to the marketing page.
  */
 export function siteDomains(env: Record<string, string | undefined> = process.env): string[] {
-  const raw = env['NEXT_PUBLIC_SITE_DOMAINS'] ?? 'campusos.in';
+  const raw = env['NEXT_PUBLIC_SITE_DOMAINS'] ?? 'campus-sites.lurasoftwaresolutions.com';
   return (
     raw
       .split(',')
@@ -31,8 +31,8 @@ export function siteDomains(env: Record<string, string | undefined> = process.en
       /*
        * Longest first, so the most specific domain wins.
        *
-       * With "campusos.in" and "staging.campusos.in" both configured,
-       * `greenwood.staging.campusos.in` matches the shorter one first and
+       * With "campus-sites.lurasoftwaresolutions.com" and "staging.campus-sites.lurasoftwaresolutions.com" both configured,
+       * `greenwood.staging.campus-sites.lurasoftwaresolutions.com` matches the shorter one first and
        * yields the label "greenwood.staging" - two labels, which is
        * refused - so every staging subdomain fell through to the
        * marketing page. Found by the test, not by reading it.
@@ -47,9 +47,11 @@ const SLUG = /^[a-z0-9][a-z0-9-]{1,62}$/;
 /**
  * Reserved subdomains, which are ours and not a school's.
  *
- * `www.campusos.in` is the marketing site and `api.campusos.in` is the
- * API. Without this, the first is routed to a school called "www" - a 404
- * on the one page most likely to be typed by hand.
+ * Our own addresses are listed in docs/domains.md and none of them sits
+ * under the sites domain, so these names should never arrive here. They stay
+ * refused so that no school can answer to `www` or `admin`: without this,
+ * `www` is routed to a school called "www" - a 404 on the one page most
+ * likely to be typed by hand.
  */
 const OURS = new Set(['www', 'api', 'app', 'admin', 'console', 'static', 'assets', 'mail']);
 
@@ -57,7 +59,7 @@ export function schoolFromHost(
   host: string,
   domains: string[] = siteDomains(),
 ): string | null {
-  // Port and case are not part of the name. A Host of "greenwood.campusos.in:3100"
+  // Port and case are not part of the name. A Host of "greenwood.campus-sites.lurasoftwaresolutions.com:3100"
   // is the same school as without it, and development always has a port.
   const name = host.toLowerCase().split(':')[0] ?? '';
   if (!name) return null;
@@ -66,7 +68,7 @@ export function schoolFromHost(
     if (!name.endsWith(`.${domain}`)) continue;
 
     const label = name.slice(0, -(domain.length + 1));
-    // One label only. "a.b.campusos.in" is not a school - it is either a
+    // One label only. "a.b.campus-sites.lurasoftwaresolutions.com" is not a school - it is either a
     // mistake or somebody probing, and treating it as the school "a.b"
     // would send a request for a school whose slug cannot exist.
     if (label.includes('.')) return null;

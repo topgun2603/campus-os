@@ -3248,6 +3248,15 @@
       "notes": "The Ais prefix (AisSpace, --ais-color, AIS_APP_NAME) was short for AI School. Same length, so generated code and alignment stay as they were. AIS-140, the vehicle-tracking standard, is not this prefix."
     },
     {
+      "id": "S1-INF-20",
+      "slice": 1,
+      "area": "INF",
+      "days": 0.5,
+      "title": "Campus OS addresses move to lurasoftwaresolutions.com",
+      "deps": [],
+      "notes": "Owner's domain replaces the assumed campusos.in. School sites default to *.campus-sites.lurasoftwaresolutions.com; docs/domains.md lists every address. App ids in.campusos.* are unchanged. Nothing is created in DNS or AWS."
+    },
+    {
       "id": "S1-INF-19",
       "slice": 1,
       "area": "INF",

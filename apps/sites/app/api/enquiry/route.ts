@@ -7,8 +7,8 @@ import { problemsWith, toE164 } from '../../../src/enquiry';
  * The enquiry, forwarded to the API from this server.
  *
  * Not posted from the browser, and that is not a preference. The API has
- * no CORS, so a page on `greenwood.campusos.in` cannot post to
- * `api.campusos.in` at all - the browser refuses before the request is
+ * no CORS, so a page on `greenwood.campus-sites.lurasoftwaresolutions.com` cannot post to
+ * `campus-api.lurasoftwaresolutions.com` at all - the browser refuses before the request is
  * sent. Keeping the form on one origin is also what the console does, for
  * the same reason.
  *

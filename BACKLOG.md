@@ -28,7 +28,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 107 items, 195.5 engineer-days
+Weeks 0-4 - 108 items, 196 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -132,6 +132,7 @@ Weeks 0-4 - 107 items, 195.5 engineer-days
 | `S1-INF-16` | INF | 0.5 | Package scope is @campus-os, not @ai-school | - |
 | `S1-INF-17` | INF | 1 | Campus OS everywhere: database, roles, migrations, app IDs, domains, infra and storage keys | - |
 | `S1-INF-18` | INF | 0.5 | The design system prefix is Cos, not Ais | - |
+| `S1-INF-20` | INF | 0.5 | Campus OS addresses move to lurasoftwaresolutions.com | - |
 | `S1-INF-19` | INF | 0.5 | The generated Flutter tokens match tokens.json again | - |
 | `S1-INF-15` | INF | 0.5 | The product is called Campus OS: visible text and docs no longer say AI School | - |
 | `S1-INF-13` | INF | 0.5 | Apply infra/dev for the new repository and see one green image run on main **(parked: GitHub Actions starts no job on the SRI-REAL-TIME account until its billing hold is cleared, and the owner asked (2026-10-19) to keep cloud work for later.)** | S1-INF-11 |

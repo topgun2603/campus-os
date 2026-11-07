@@ -17,7 +17,10 @@ alert_email = "you@example.com"
 monthly_budget_usd = 175
 
 # The hostname the API answers on. ACM issues the certificate for it.
-api_domain = "api.example.in"
+api_domain = "campus-api.lurasoftwaresolutions.com"
+
+# The LMS site. Its API is then api.campus-learn.lurasoftwaresolutions.com.
+# learn_domain = "campus-learn.lurasoftwaresolutions.com"
 
 # If the domain's DNS is a Route 53 hosted zone in this account, its id -
 # and the certificate validation and the API record are written for you.
