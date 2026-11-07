@@ -253,7 +253,7 @@ final firebaseProverProvider = Provider<FirebaseProver>(
   (ref) => FirebaseDefines.configured
       ? FirebaseAuthProver(
           continueUrl: _portal.isEmpty ? '' : '$_portal/sign-in/email?intent=sign-in',
-          packageName: 'in.campusos.learn',
+          packageName: 'com.lurasoftwaresolutions.learn',
         )
       : const NoFirebaseProver(),
 );

@@ -55,7 +55,7 @@ test('a flavor key, an application id and the colours are checked before anythin
   for (const appId of ['meenakshi', 'com.Meenakshi.learn', 'com.meenakshi-learn.app', undefined]) {
     assert.throws(() => wl.brandFile({ ...ok, appId }), /application id/, String(appId));
   }
-  assert.throws(() => wl.brandFile({ ...ok, appId: 'in.campusos.meenakshi' }), /not one of ours/);
+  assert.throws(() => wl.brandFile({ ...ok, appId: 'com.lurasoftwaresolutions.meenakshi' }), /not one of ours/);
   assert.throws(() => wl.brandFile({ ...ok, brand: { ...BRAND, colours: { ...BRAND.colours, cta: 'orange' } } }), /cta colour/);
   assert.throws(() => wl.brandFile({ ...ok, brand: { ...BRAND, name: ' ' } }), /no name/);
   assert.throws(() => wl.brandFile({ ...ok, api: 'http://api.meenakshi.example' }), /https origin/);

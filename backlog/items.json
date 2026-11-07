@@ -3248,6 +3248,15 @@
       "notes": "The Ais prefix (AisSpace, --ais-color, AIS_APP_NAME) was short for AI School. Same length, so generated code and alignment stay as they were. AIS-140, the vehicle-tracking standard, is not this prefix."
     },
     {
+      "id": "S1-INF-21",
+      "slice": 1,
+      "area": "INF",
+      "days": 0.5,
+      "title": "App ids move to com.lurasoftwaresolutions",
+      "deps": [],
+      "notes": "Owner's choice, made before any store listing, as an app id cannot change once published. Covers Android, iOS, the Kotlin packages, the PDF channel and the default store links. Each new id still has to be registered in Firebase, Play and App Store Connect."
+    },
+    {
       "id": "S1-INF-20",
       "slice": 1,
       "area": "INF",

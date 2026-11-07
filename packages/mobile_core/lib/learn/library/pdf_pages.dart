@@ -15,7 +15,7 @@ abstract interface class PdfPages {
 class ChannelPdfPages implements PdfPages {
   const ChannelPdfPages();
 
-  static const _channel = MethodChannel('in.campusos/pdf');
+  static const _channel = MethodChannel('com.lurasoftwaresolutions/pdf');
 
   @override
   Future<int> count(String path) async =>

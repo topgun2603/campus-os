@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "in.campusos.campus_os_mobile"
+    namespace = "com.lurasoftwaresolutions.campus_os_mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         // Replaced per flavor below. This one is never shipped.
-        applicationId = "in.campusos.campus_os_mobile"
+        applicationId = "com.lurasoftwaresolutions.campus_os_mobile"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -45,17 +45,17 @@ android {
     productFlavors {
         create("parent") {
             dimension = "app"
-            applicationId = "in.campusos.parent"
+            applicationId = "com.lurasoftwaresolutions.parent"
             resValue("string", "app_name", "Campus OS Parent")
         }
         create("student") {
             dimension = "app"
-            applicationId = "in.campusos.student"
+            applicationId = "com.lurasoftwaresolutions.student"
             resValue("string", "app_name", "Campus OS Student")
         }
         create("teacher") {
             dimension = "app"
-            applicationId = "in.campusos.teacher"
+            applicationId = "com.lurasoftwaresolutions.teacher"
             resValue("string", "app_name", "Campus OS Teacher")
         }
     }

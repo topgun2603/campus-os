@@ -17,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support.dart';
 
 const store =
-    'https://play.google.com/store/apps/details?id=in.campusos.parent';
+    'https://play.google.com/store/apps/details?id=com.lurasoftwaresolutions.parent';
 
 /// Answers every request with one canned response, and remembers the request.
 class CannedAdapter implements HttpClientAdapter {

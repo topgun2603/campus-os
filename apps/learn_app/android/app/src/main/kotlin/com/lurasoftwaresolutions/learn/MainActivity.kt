@@ -1,4 +1,4 @@
-package `in`.campusos.campus_os_mobile
+package com.lurasoftwaresolutions.learn
 
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -26,7 +26,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "in.campusos/pdf")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.lurasoftwaresolutions/pdf")
             .setMethodCallHandler { call, result ->
                 val path = call.argument<String>("path")
                 if (path == null) {

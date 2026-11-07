@@ -28,7 +28,7 @@ appUrl.username = 'campus_os_app';
 appUrl.password = 'campus_os_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
-const STORE = 'https://play.google.com/store/apps/details?id=in.campusos.parent&hl=en_IN';
+const STORE = 'https://play.google.com/store/apps/details?id=com.lurasoftwaresolutions.parent&hl=en_IN';
 
 let owner;
 let app;
@@ -299,7 +299,7 @@ test('a school lists its own floors, beside what its phones are held to', async 
   const student = body.items.find((i) => i.flavor === 'student');
   assert.equal(student.effectiveMinimumBuild, null);
   // Nobody set one, so the Play listing for the application id.
-  assert.equal(student.storeUrl, 'https://play.google.com/store/apps/details?id=in.campusos.student');
+  assert.equal(student.storeUrl, 'https://play.google.com/store/apps/details?id=com.lurasoftwaresolutions.student');
 });
 
 test('one school’s floor rows are invisible to another', async () => {
@@ -338,7 +338,7 @@ test('the learning app has a floor of its own, and its own Play listing', async 
   const old = await call('GET', 'auth/me', { bearer: token.principal, headers: phone(6, 'learn') });
   assert.equal(old.status, 426, JSON.stringify(old.body));
   assert.equal(old.body.flavor, 'learn');
-  assert.equal(old.body.storeUrl, 'https://play.google.com/store/apps/details?id=in.campusos.learn');
+  assert.equal(old.body.storeUrl, 'https://play.google.com/store/apps/details?id=com.lurasoftwaresolutions.learn');
 
   const current = await call('GET', 'auth/me', { bearer: token.principal, headers: phone(7, 'learn') });
   assert.equal(current.status, 200);

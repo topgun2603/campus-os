@@ -9,7 +9,7 @@ table `lib/src/router.dart`.
 
 | Flavor | Android application id | iOS bundle id | Launcher name |
 | --- | --- | --- | --- |
-| `learn` | `in.campusos.learn` | `in.campusos.learn` | Learn (a placeholder until it is named) |
+| `learn` | `com.lurasoftwaresolutions.learn` | `com.lurasoftwaresolutions.learn` | Learn (a placeholder until it is named) |
 
 A white-label customer gets a flavor of its own beside `learn` (S4-MOB-15):
 same code, its own application id, name, colours and launcher mark.

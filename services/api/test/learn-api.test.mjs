@@ -237,7 +237,7 @@ test('the platform desks over the LMS are on learn-api, and still need a platfor
 test('the forced-upgrade gate runs on learn-api, and setting its floor there is audited', async () => {
   const set = await call('learn', 'PUT', 'platform/app-builds/learn', {
     bearer: token.operator,
-    body: { minimumBuild: 20, storeUrl: 'https://play.google.com/store/apps/details?id=in.campusos.learn' },
+    body: { minimumBuild: 20, storeUrl: 'https://play.google.com/store/apps/details?id=com.lurasoftwaresolutions.learn' },
   });
   assert.equal(set.status, 200, JSON.stringify(set.body));
   assert.equal(await audited(id.platform, 'app_build_floor.platform_set'), 1);

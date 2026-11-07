@@ -39973,7 +39973,7 @@
           },
           "storeUrl": {
             "description": "Where an older build is sent. Defaults to the Play listing for the flavor’s application id. https only.",
-            "example": "https://play.google.com/store/apps/details?id=in.campusos.parent",
+            "example": "https://play.google.com/store/apps/details?id=com.lurasoftwaresolutions.parent",
             "maxLength": 500,
             "pattern": "^https:\\/\\/\\S+$",
             "type": "string"
