@@ -1,5 +1,5 @@
 import type { CareersStrings } from '../i18n/careers.strings.js';
-import { CareersError } from './careers.source.js';
+import { CareersError, schoolNotes, type Posting } from './careers.source.js';
 
 /** What a person sees for a date: the day in India, in their language. */
 export function dayText(iso: string, locale: string): string {
@@ -96,4 +96,17 @@ export function ageFrom(dateOfBirth: string | null, now = Date.now()): number | 
   let age = today.getUTCFullYear() - y;
   if (today.getUTCMonth() + 1 < mo || (today.getUTCMonth() + 1 === mo && today.getUTCDate() < d)) age -= 1;
   return age >= 0 ? age : null;
+}
+
+/** "Residential · Girls’ school · Hindi medium": only what is not the default, so an ordinary posting says nothing. */
+export function schoolLine(c: CareersStrings, p: Pick<Posting, 'mediums' | 'campus' | 'pupils' | 'perkKeys'>): string {
+  const n = schoolNotes(p);
+  const said = (map: Record<string, string>, key: string) => map[key] ?? key;
+  return [
+    n.campus ? said(c.school.campusKinds, n.campus) : '',
+    n.pupils ? said(c.school.pupils, n.pupils) : '',
+    ...n.mediums.map((m) => said(c.school.mediums, m)),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }

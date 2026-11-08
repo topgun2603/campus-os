@@ -31,6 +31,15 @@ export const ROLES = [
 
 export const SORTS = ['newest', 'salary'] as const;
 
+/** What a posting says about the school and the job (S4-API-59). */
+export const MEDIUMS = ['english', 'hindi', 'regional'] as const;
+export const CAMPUS_KINDS = ['day', 'residential', 'day_boarding'] as const;
+export const SCHOOL_PUPILS = ['co_ed', 'girls', 'boys'] as const;
+export const PERK_KEYS = ['pf', 'esi', 'gratuity', 'medical', 'housing', 'meals', 'transport', 'child_fee_waiver', 'paid_leave'] as const;
+/** "Posted within", in days. */
+export const POSTED_WITHIN = ['1', '7', '30'] as const;
+const DAY = 24 * 3600 * 1000;
+
 /** Experience bands the board filters by, in years. */
 export const EXPERIENCE_BANDS = {
   fresher: { min: 0, max: 1 },
@@ -67,6 +76,11 @@ export interface JobSummary {
   closesAt: string | null;
   perks: string[];
   urgent: boolean;
+  mediums: string[];
+  requiredTraining: string[];
+  campus: string;
+  pupils: string;
+  perkKeys: string[];
 }
 
 export interface ApplyQuestion {
@@ -103,6 +117,12 @@ export interface JobPage {
     city: Facet[];
     experience: Facet[];
     type: Facet[];
+    medium: Facet[];
+    campus: Facet[];
+    pupils: Facet[];
+    perk: Facet[];
+    posted: Facet[];
+    urgent: number;
     salary: { min: number; max: number };
   };
   nextCursor: string | null;
@@ -116,12 +136,18 @@ export interface JobFilter {
   city?: string | undefined;
   experience?: string | undefined;
   type?: string | undefined;
+  medium?: string | undefined;
+  campus?: string | undefined;
+  pupils?: string | undefined;
+  perk?: string | undefined;
+  posted?: string | undefined;
+  urgent?: boolean | undefined;
   minSalary?: number | undefined;
   sort?: string | undefined;
   cursor?: string | undefined;
 }
 
-type FacetKey = 'role' | 'subject' | 'board' | 'city' | 'experience' | 'type';
+type FacetKey = 'role' | 'subject' | 'board' | 'city' | 'experience' | 'type' | 'medium' | 'campus' | 'pupils' | 'perk' | 'posted' | 'urgent';
 
 const fold = (s: string): string => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, ' ');
 
@@ -141,7 +167,12 @@ function matchesText(j: Job, q: string): boolean {
     .every((w) => hay.includes(w));
 }
 
-function matches(j: Job, f: JobFilter, skip?: FacetKey): boolean {
+/** Whether a job was published within the last `days` days of `now`. */
+function postedWithin(j: JobSummary, days: number, now: number): boolean {
+  return Date.parse(j.postedAt) >= now - days * DAY;
+}
+
+function matches(j: Job, f: JobFilter, now: number, skip?: FacetKey): boolean {
   if (f.q && !matchesText(j, f.q)) return false;
   if (skip !== 'role' && f.role && j.role !== f.role) return false;
   if (skip !== 'subject' && f.subject && !same(j.subject, f.subject)) return false;
@@ -149,6 +180,12 @@ function matches(j: Job, f: JobFilter, skip?: FacetKey): boolean {
   if (skip !== 'city' && f.city && !same(j.school.city, f.city)) return false;
   if (skip !== 'experience' && f.experience && !inBand(j.experience, f.experience as ExperienceBand)) return false;
   if (skip !== 'type' && f.type && j.type !== f.type) return false;
+  if (skip !== 'medium' && f.medium && !j.mediums.includes(f.medium)) return false;
+  if (skip !== 'campus' && f.campus && j.campus !== f.campus) return false;
+  if (skip !== 'pupils' && f.pupils && j.pupils !== f.pupils) return false;
+  if (skip !== 'perk' && f.perk && !j.perkKeys.includes(f.perk)) return false;
+  if (skip !== 'posted' && f.posted && !postedWithin(j, Number(f.posted), now)) return false;
+  if (skip !== 'urgent' && f.urgent && !j.urgent) return false;
   if (f.minSalary && j.salary.maxMonthly < f.minSalary) return false;
   return true;
 }
@@ -176,6 +213,11 @@ export const summaryOf = (j: Job): JobSummary => ({
   closesAt: j.closesAt,
   perks: j.perks,
   urgent: j.urgent,
+  mediums: j.mediums,
+  requiredTraining: j.requiredTraining,
+  campus: j.campus,
+  pupils: j.pupils,
+  perkKeys: j.perkKeys,
 });
 
 const newestFirst = <T extends { postedAt: string }>(list: T[]): T[] => [...list].sort((a, b) => b.postedAt.localeCompare(a.postedAt));
@@ -185,14 +227,14 @@ const newestFirst = <T extends { postedAt: string }>(list: T[]): T[] => [...list
  * and each facet counted with every other filter applied but its own - so a
  * visitor sees how many PGT jobs there are in Pune before choosing Pune.
  */
-export function searchJobs(all: readonly Job[], f: JobFilter, limit: number): JobPage {
-  const hits = all.filter((j) => matches(j, f));
+export function searchJobs(all: readonly Job[], f: JobFilter, limit: number, now: number = Date.now()): JobPage {
+  const hits = all.filter((j) => matches(j, f, now));
   const sorted =
     f.sort === 'salary'
       ? [...hits].sort((a, b) => b.salary.maxMonthly - a.salary.maxMonthly || b.postedAt.localeCompare(a.postedAt))
       : newestFirst(hits);
   const offset = f.cursor && /^o[0-9]{1,6}$/.test(f.cursor) ? Number(f.cursor.slice(1)) : 0;
-  const facetOf = (key: FacetKey, value: (j: Job) => string[]) => count(all.filter((j) => matches(j, f, key)).flatMap(value));
+  const facetOf = (key: FacetKey, value: (j: Job) => string[]) => count(all.filter((j) => matches(j, f, now, key)).flatMap(value));
   const salaries = all.flatMap((j) => [j.salary.minMonthly, j.salary.maxMonthly]);
   return {
     items: sorted.slice(offset, offset + limit).map(summaryOf),
@@ -205,6 +247,12 @@ export function searchJobs(all: readonly Job[], f: JobFilter, limit: number): Jo
       city: facetOf('city', (j) => (j.school.city ? [j.school.city] : [])),
       experience: facetOf('experience', (j) => (Object.keys(EXPERIENCE_BANDS) as ExperienceBand[]).filter((b) => inBand(j.experience, b))),
       type: facetOf('type', (j) => [j.type]),
+      medium: facetOf('medium', (j) => j.mediums),
+      campus: facetOf('campus', (j) => [j.campus]),
+      pupils: facetOf('pupils', (j) => [j.pupils]),
+      perk: facetOf('perk', (j) => j.perkKeys),
+      posted: POSTED_WITHIN.map((d) => ({ value: d, count: all.filter((j) => matches(j, f, now, 'posted') && postedWithin(j, Number(d), now)).length })),
+      urgent: all.filter((j) => matches(j, f, now, 'urgent') && j.urgent).length,
       salary: salaries.length ? { min: Math.min(...salaries), max: Math.max(...salaries) } : { min: 0, max: 0 },
     },
   };

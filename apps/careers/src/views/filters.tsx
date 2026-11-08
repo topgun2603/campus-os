@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * The board's filters: role, subject, board, city, experience, job type and a
- * minimum salary. Every choice is a real link to the filtered board, so it
+ * The board's filters: role, subject, board, city, experience, job type, how
+ * recently it was posted, medium, campus, the school's pupils, perks, hiring
+ * fast and a minimum salary. Every choice is a real link to the filtered board, so it
  * works without JavaScript and can be shared; with it, the change navigates
  * in a transition and a thin bar shows it loading. In a Sheet on phones, a
  * sidebar from the large breakpoint.
@@ -10,9 +11,9 @@
 import { Check, SlidersHorizontal, X } from 'lucide-react';
 import { useRouter } from 'next/navigation.js';
 import { useState, useTransition, type MouseEvent, type ReactNode } from 'react';
-import type { Board, ExperienceBand, Facet, JobFacets, JobQuery, JobType, Role } from '../careers-api.ts';
+import type { Board, CampusKind, ExperienceBand, Facet, JobFacets, JobQuery, JobType, Medium, PerkKey, PostedWithin, Role, SchoolPupils } from '../careers-api.ts';
 import { activeFilterCount, jobsHref, shortRupees } from '../careers-api.ts';
-import { BOARD_LABEL, EXPERIENCE_LABEL, ROLE_LABEL, TYPE_LABEL } from '../labels.ts';
+import { BOARD_LABEL, CAMPUS_LABEL, EXPERIENCE_LABEL, MEDIUM_LABEL, PERK_LABEL, POSTED_LABEL, PUPILS_LABEL, ROLE_LABEL, TYPE_LABEL } from '../labels.ts';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
 import { TopProgress } from '../ui/motion.tsx';
@@ -119,7 +120,19 @@ export function FilterPanel({ query, facets }: { query: JobQuery; facets: JobFac
   return (
     <div data-busy={busy || undefined}>
       <TopProgress busy={busy} />
+      {facets.urgent > 0 || query.urgent ? (
+        <Group title="Hiring">
+          <ul className="-mx-2.5">
+            <Option href={jobsHref(query, { urgent: !query.urgent })} label="Hiring fast only" count={facets.urgent} on={query.urgent} onLink={onLink} />
+          </ul>
+        </Group>
+      ) : null}
       <Group title="Role">{list('role', facets.role, (v) => ROLE_LABEL[v as Role] ?? v, 14)}</Group>
+      {facets.posted.length > 0 ? (
+        <Group title="Posted">
+          <Chips facets={inOrder(facets.posted, Object.keys(POSTED_LABEL))} current={query.posted} label={(v) => POSTED_LABEL[v as PostedWithin] ?? v} hrefFor={(v) => jobsHref(query, { posted: v as PostedWithin | null })} onLink={onLink} />
+        </Group>
+      ) : null}
       <Group title="Board">
         <Chips facets={inOrder(facets.board, Object.keys(BOARD_LABEL))} current={query.board} label={(v) => BOARD_LABEL[v as Board]} hrefFor={(v) => jobsHref(query, { board: v as Board | null })} onLink={onLink} />
       </Group>
@@ -149,6 +162,31 @@ export function FilterPanel({ query, facets }: { query: JobQuery; facets: JobFac
       <Group title="Experience">
         <Chips facets={inOrder(facets.experience, Object.keys(EXPERIENCE_LABEL))} current={query.experience} label={(v) => EXPERIENCE_LABEL[v as ExperienceBand]} hrefFor={(v) => jobsHref(query, { experience: v as ExperienceBand | null })} onLink={onLink} />
       </Group>
+      {facets.medium.length > 0 ? (
+        <Group title="Medium">
+          <Chips facets={inOrder(facets.medium, Object.keys(MEDIUM_LABEL))} current={query.medium} label={(v) => MEDIUM_LABEL[v as Medium] ?? v} hrefFor={(v) => jobsHref(query, { medium: v as Medium | null })} onLink={onLink} />
+        </Group>
+      ) : null}
+      {facets.campus.length > 0 ? (
+        <Group title="Campus">
+          <Chips facets={inOrder(facets.campus, Object.keys(CAMPUS_LABEL))} current={query.campus} label={(v) => CAMPUS_LABEL[v as CampusKind] ?? v} hrefFor={(v) => jobsHref(query, { campus: v as CampusKind | null })} onLink={onLink} />
+        </Group>
+      ) : null}
+      {facets.pupils.length > 0 ? (
+        <Group title="School">
+          <Chips facets={inOrder(facets.pupils, Object.keys(PUPILS_LABEL))} current={query.pupils} label={(v) => PUPILS_LABEL[v as SchoolPupils] ?? v} hrefFor={(v) => jobsHref(query, { pupils: v as SchoolPupils | null })} onLink={onLink} />
+        </Group>
+      ) : null}
+      {facets.perk.length > 0 ? (
+        <Group title="Perks">
+          <ul className="-mx-2.5 space-y-0.5">
+            {inOrder(facets.perk, Object.keys(PERK_LABEL)).map((f) => {
+              const on = query.perk === f.value;
+              return <Option key={f.value} href={jobsHref(query, { perk: on ? null : (f.value as PerkKey) })} label={PERK_LABEL[f.value as PerkKey] ?? f.value} count={f.count} on={on} onLink={onLink} />;
+            })}
+          </ul>
+        </Group>
+      ) : null}
       <Group title="City">{list('city', facets.city, (v) => v, 12)}</Group>
       <Group title="Subject">{list('subject', facets.subject, (v) => v, 10)}</Group>
       <Group title="Job type">
@@ -205,6 +243,12 @@ export function ActiveFilters({ query }: { query: JobQuery }) {
   if (query.subject) chips.push({ label: query.subject, href: jobsHref(query, { subject: null }) });
   if (query.experience) chips.push({ label: EXPERIENCE_LABEL[query.experience], href: jobsHref(query, { experience: null }) });
   if (query.type) chips.push({ label: TYPE_LABEL[query.type], href: jobsHref(query, { type: null }) });
+  if (query.posted) chips.push({ label: POSTED_LABEL[query.posted], href: jobsHref(query, { posted: null }) });
+  if (query.medium) chips.push({ label: MEDIUM_LABEL[query.medium], href: jobsHref(query, { medium: null }) });
+  if (query.campus) chips.push({ label: CAMPUS_LABEL[query.campus], href: jobsHref(query, { campus: null }) });
+  if (query.pupils) chips.push({ label: PUPILS_LABEL[query.pupils], href: jobsHref(query, { pupils: null }) });
+  if (query.perk) chips.push({ label: PERK_LABEL[query.perk], href: jobsHref(query, { perk: null }) });
+  if (query.urgent) chips.push({ label: 'Hiring fast only', href: jobsHref(query, { urgent: false }) });
   if (query.minSalary) chips.push({ label: `${shortRupees(query.minSalary)}+ a month`, href: jobsHref(query, { minSalary: null }) });
   if (chips.length === 0) return null;
   return (

@@ -55,6 +55,24 @@ export type ExperienceBand = keyof typeof EXPERIENCE_BANDS;
 export const SORTS = ['newest', 'salary'] as const;
 export type Sort = (typeof SORTS)[number];
 
+/** The medium of instruction, the kind of campus and who the school teaches: what a teacher asks before the salary. */
+export const MEDIUMS = ['english', 'hindi', 'regional'] as const;
+export type Medium = (typeof MEDIUMS)[number];
+
+export const CAMPUS_KINDS = ['day', 'residential', 'day_boarding'] as const;
+export type CampusKind = (typeof CAMPUS_KINDS)[number];
+
+export const SCHOOL_PUPILS = ['co_ed', 'girls', 'boys'] as const;
+export type SchoolPupils = (typeof SCHOOL_PUPILS)[number];
+
+/** The perks a posting states as keys, so the board can count and filter them. */
+export const PERK_KEYS = ['pf', 'esi', 'gratuity', 'medical', 'housing', 'meals', 'transport', 'child_fee_waiver', 'paid_leave'] as const;
+export type PerkKey = (typeof PERK_KEYS)[number];
+
+/** "Posted within" the last 1, 7 or 30 days. */
+export const POSTED_WITHIN = ['1', '7', '30'] as const;
+export type PostedWithin = (typeof POSTED_WITHIN)[number];
+
 /** A school's face without a logo: two letters on one of six crest palettes. */
 export interface Crest {
   initials: string;
@@ -95,6 +113,12 @@ export interface JobSummary {
   /** The two or three things a candidate scans for: housing, PF, a fee waiver. */
   perks: string[];
   urgent: boolean;
+  /** Medium of instruction, campus kind, the school's pupils, the training a teacher must hold and the perks as keys (S4-API-59). */
+  mediums: string[];
+  requiredTraining: string[];
+  campus: string;
+  pupils: string;
+  perkKeys: string[];
 }
 
 export interface ApplyQuestion {
@@ -128,6 +152,13 @@ export interface JobFacets {
   city: Facet[];
   experience: Facet[];
   type: Facet[];
+  medium: Facet[];
+  campus: Facet[];
+  pupils: Facet[];
+  perk: Facet[];
+  posted: Facet[];
+  /** Openings marked "hiring fast" that match the rest of the query. */
+  urgent: number;
   /** The board's salary range, for the slider's ends. */
   salary: { min: number; max: number };
 }
@@ -492,6 +523,13 @@ export interface JobQuery {
   city: string | null;
   experience: ExperienceBand | null;
   type: JobType | null;
+  medium: Medium | null;
+  campus: CampusKind | null;
+  pupils: SchoolPupils | null;
+  perk: PerkKey | null;
+  posted: PostedWithin | null;
+  /** Only the openings marked "hiring fast". */
+  urgent: boolean;
   /** Monthly rupees: jobs whose band reaches at least this. */
   minSalary: number | null;
   sort: Sort | null;
@@ -506,6 +544,12 @@ export const EMPTY_QUERY: JobQuery = {
   city: null,
   experience: null,
   type: null,
+  medium: null,
+  campus: null,
+  pupils: null,
+  perk: null,
+  posted: null,
+  urgent: false,
   minSalary: null,
   sort: null,
   cursor: null,
@@ -539,19 +583,25 @@ export function parseJobQuery(params: Record<string, string | string[] | undefin
     city: WORDS_RE.test(city) ? city : null,
     experience: Object.hasOwn(EXPERIENCE_BANDS, experience) ? (experience as ExperienceBand) : null,
     type: pick(JOB_TYPES, one(params['type'])),
+    medium: pick(MEDIUMS, one(params['medium'])),
+    campus: pick(CAMPUS_KINDS, one(params['campus'])),
+    pupils: pick(SCHOOL_PUPILS, one(params['pupils'])),
+    perk: pick(PERK_KEYS, one(params['perk'])),
+    posted: pick(POSTED_WITHIN, one(params['posted'])),
+    urgent: one(params['urgent']) === 'true',
     minSalary: Number.isFinite(salary) && salary > 0 && salary <= 1_000_000 ? salary : null,
     sort: pick(SORTS, sort),
     cursor: CURSOR_RE.test(cursor) ? cursor : null,
   };
 }
 
-const QUERY_KEYS = ['q', 'role', 'subject', 'board', 'city', 'experience', 'type', 'minSalary', 'sort', 'cursor'] as const;
+const QUERY_KEYS = ['q', 'role', 'subject', 'board', 'city', 'experience', 'type', 'medium', 'campus', 'pupils', 'perk', 'posted', 'urgent', 'minSalary', 'sort', 'cursor'] as const;
 
 function toParams(query: JobQuery): URLSearchParams {
   const out = new URLSearchParams();
   for (const k of QUERY_KEYS) {
     const v = query[k];
-    if (v !== null && v !== '') out.set(k, String(v));
+    if (v !== null && v !== '' && v !== false) out.set(k, String(v));
   }
   return out;
 }
@@ -570,24 +620,24 @@ export function jobsHref(query: JobQuery, change: Partial<JobQuery> = {}): strin
 }
 
 export const isFiltered = (q: JobQuery): boolean =>
-  Boolean(q.q || q.role || q.subject || q.board || q.city || q.experience || q.type || q.minSalary);
+  Boolean(q.q || q.role || q.subject || q.board || q.city || q.experience || q.type || q.medium || q.campus || q.pupils || q.perk || q.posted || q.urgent || q.minSalary);
 
 export const activeFilterCount = (q: JobQuery): number =>
-  [q.role, q.subject, q.board, q.city, q.experience, q.type, q.minSalary].filter((v) => v !== null).length;
+  [q.role, q.subject, q.board, q.city, q.experience, q.type, q.medium, q.campus, q.pupils, q.perk, q.posted, q.minSalary].filter((v) => v !== null).length + (q.urgent ? 1 : 0);
 
 // ------------------------------------------------------------------ reads
 
 export const listJobs = (query: JobQuery, opts: ApiOptions = {}, limit = 20) =>
-  read<JobPage>(`/v1/careers/jobs?${apiJobParams(query, limit).toString()}`, opts);
+  read<JobPage>(`/v1/careers/jobs?${apiJobParams(query, limit).toString()}`, opts).then((r): Loaded<JobPage> => (r.kind === 'ok' ? { kind: 'ok', data: normaliseJobPage(r.data) } : r));
 
 export function getJob(slug: string, opts: ApiOptions = {}): Promise<Loaded<Job>> {
   if (!SLUG_RE.test(slug) || slug.length > 120) return Promise.resolve({ kind: 'notFound' });
-  return read<Job>(`/v1/careers/jobs/${encodeURIComponent(slug)}`, opts);
+  return read<Job>(`/v1/careers/jobs/${encodeURIComponent(slug)}`, opts).then((r): Loaded<Job> => (r.kind === 'ok' ? { kind: 'ok', data: normaliseJob(r.data) } : r));
 }
 
 export function getSchool(slug: string, opts: ApiOptions = {}): Promise<Loaded<School>> {
   if (!SLUG_RE.test(slug) || slug.length > 120) return Promise.resolve({ kind: 'notFound' });
-  return read<School>(`/v1/careers/schools/${encodeURIComponent(slug)}`, opts);
+  return read<School>(`/v1/careers/schools/${encodeURIComponent(slug)}`, opts).then((r): Loaded<School> => (r.kind === 'ok' ? { kind: 'ok', data: { ...r.data, jobs: arr<JobSummary>(r.data.jobs).map(normaliseJob) } } : r));
 }
 
 export const listSchools = (opts: ApiOptions = {}) =>
@@ -601,7 +651,9 @@ export const getStats = (opts: ApiOptions = {}) => read<CareersStats>('/v1/caree
 export const getMe = (token: string, opts: ApiOptions = {}) => read<unknown>('/v1/careers/me', opts, token).then((r): Loaded<Candidate> => (r.kind === 'ok' ? { kind: 'ok', data: normaliseCandidate(r.data) } : r));
 
 export const listMyApplications = (token: string, opts: ApiOptions = {}) =>
-  read<ApplicationList>('/v1/careers/me/applications', opts, token);
+  read<ApplicationList>('/v1/careers/me/applications', opts, token).then(
+    (r): Loaded<ApplicationList> => (r.kind === 'ok' ? { kind: 'ok', data: { ...r.data, items: arr<Application>(r.data.items).map((a) => (a.job ? { ...a, job: normaliseJob(a.job) } : a)) } } : r),
+  );
 
 /** The paths the writes go to, so the BFF and its tests agree on them. */
 export const WRITE_PATHS = {
@@ -615,11 +667,49 @@ export const WRITE_PATHS = {
 
 // ------------------------------------------------- an older API's candidate
 
-const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+function arr<T>(v: unknown): T[] {
+  return Array.isArray(v) ? (v as T[]) : [];
+}
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const count = (v: unknown): number => (typeof v === 'number' ? v : 0);
+
+/**
+ * A job as the pages can rely on it. An API from before S4-API-59 sends none
+ * of the school-and-perks fields; they become what such a school was: English
+ * medium, a day school, co-ed, no required training, no stated perks.
+ */
+export function normaliseJob<T extends JobSummary>(raw: T): T {
+  const o = raw as unknown as Record<string, unknown>;
+  const mediums = arr<string>(o['mediums']);
+  return {
+    ...raw,
+    mediums: mediums.length > 0 ? mediums : ['english'],
+    requiredTraining: arr<string>(o['requiredTraining']),
+    campus: typeof o['campus'] === 'string' && o['campus'] ? o['campus'] : 'day',
+    pupils: typeof o['pupils'] === 'string' && o['pupils'] ? o['pupils'] : 'co_ed',
+    perkKeys: arr<string>(o['perkKeys']),
+  };
+}
+
+/** A board page with every facet list present; an older API's missing ones are empty. */
+export function normaliseJobPage(raw: JobPage): JobPage {
+  const f = (raw.facets ?? {}) as unknown as Record<string, unknown>;
+  return {
+    ...raw,
+    items: arr<JobSummary>(raw.items).map(normaliseJob),
+    facets: {
+      ...(f as unknown as JobFacets),
+      medium: arr<Facet>(f['medium']),
+      campus: arr<Facet>(f['campus']),
+      pupils: arr<Facet>(f['pupils']),
+      perk: arr<Facet>(f['perk']),
+      posted: arr<Facet>(f['posted']),
+      urgent: count(f['urgent']),
+    },
+  };
+}
 
 /**
  * The candidate as the page can rely on it. The site can reach production

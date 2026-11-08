@@ -5,7 +5,12 @@ import { useStrings } from '../i18n/context.js';
 import { useLanguage } from '../i18n/context.js';
 import type { Branch } from '../shell/tenant-context.js';
 import {
+  CAMPUS_KIND_OPTIONS,
+  MEDIUM_OPTIONS,
+  PERK_OPTIONS,
+  PUPILS_OPTIONS,
   ROLE_OPTIONS,
+  TRAINING_OPTIONS,
   TYPE_OPTIONS,
   blankDraft,
   bodyFrom,
@@ -19,6 +24,59 @@ import {
   type JobType,
 } from './careers.source.js';
 import { explain } from './careers.format.js';
+import { cn } from '../lib/cn.js';
+
+/** Several of a list, each a toggle: a button that says whether it is on, never by colour alone. */
+function ToggleChips({
+  label,
+  hint,
+  field,
+  options,
+  value,
+  words,
+  onChange,
+  error,
+}: {
+  label: string;
+  hint?: string;
+  field: string;
+  options: readonly string[];
+  value: readonly string[];
+  words: (key: string) => string;
+  onChange: (next: string[]) => void;
+  error?: ReactNode;
+}) {
+  const flip = (key: string) => onChange(value.includes(key) ? value.filter((k) => k !== key) : [...value, key]);
+  return (
+    <div className="flex flex-col gap-1.5" role="group" aria-label={label} data-field={field}>
+      <span className="text-body font-medium text-[var(--cos-color-text-secondary)]">{label}</span>
+      <div className="flex flex-wrap gap-2">
+        {options.map((key) => {
+          const on = value.includes(key);
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={on}
+              data-option={key}
+              onClick={() => flip(key)}
+              className={cn(
+                'cursor-pointer rounded-chip border px-3 py-1.5 text-body font-medium',
+                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:border-primary/40',
+              )}
+            >
+              {on ? '✓ ' : ''}
+              {words(key)}
+            </button>
+          );
+        })}
+      </div>
+      {hint ? <span className="text-meta text-muted-foreground">{hint}</span> : null}
+      {error}
+    </div>
+  );
+}
 
 /**
  * The posting form: a new draft, or a change to one that is not closed.
@@ -172,6 +230,61 @@ export function PostingForm({
         {area('requirements', f.fields.requirements, f.hints.lines)}
         {area('benefits', f.fields.benefits, f.hints.lines)}
       </div>
+
+      <section className="flex flex-col gap-4 border-t border-border pt-4" data-part="school-and-perks" aria-labelledby="posting-school">
+        <header className="flex flex-col gap-0.5">
+          <CardTitle id="posting-school">{f.schoolSection.title}</CardTitle>
+          <CardDescription>{f.schoolSection.lead}</CardDescription>
+        </header>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <ToggleChips
+              label={f.fields.mediums}
+              hint={f.hints.mediums}
+              field="mediums"
+              options={MEDIUM_OPTIONS}
+              value={draft.mediums}
+              words={(k) => c.school.mediums[k as keyof typeof c.school.mediums]}
+              onChange={(v) => set('mediums', v)}
+              error={fail('mediums')}
+            />
+          </div>
+          <Select
+            label={f.fields.campusKind}
+            value={draft.campusKind}
+            onChange={(v) => set('campusKind', v)}
+            options={CAMPUS_KIND_OPTIONS.map((k) => ({ value: k, label: c.school.campusKinds[k] }))}
+          />
+          <Select
+            label={f.fields.pupils}
+            value={draft.pupils}
+            onChange={(v) => set('pupils', v)}
+            options={PUPILS_OPTIONS.map((k) => ({ value: k, label: c.school.pupils[k] }))}
+          />
+          <div className="md:col-span-2">
+            <ToggleChips
+              label={f.fields.requiredTraining}
+              hint={f.hints.requiredTraining}
+              field="requiredTraining"
+              options={TRAINING_OPTIONS}
+              value={draft.requiredTraining}
+              words={(k) => c.person.trainingKinds[k as keyof typeof c.person.trainingKinds]}
+              onChange={(v) => set('requiredTraining', v)}
+            />
+          </div>
+          <div className="md:col-span-2">
+            <ToggleChips
+              label={f.fields.perkKeys}
+              hint={f.hints.perkKeys}
+              field="perkKeys"
+              options={PERK_OPTIONS}
+              value={draft.perkKeys}
+              words={(k) => c.school.perks[k as keyof typeof c.school.perks]}
+              onChange={(v) => set('perkKeys', v)}
+            />
+          </div>
+        </div>
+      </section>
 
       {tried && Object.keys(bad).length > 0 ? (
         <p role="alert" data-part="fix-these" className="m-0 font-semibold text-destructive">

@@ -6,8 +6,21 @@ import type { ApiClient, components } from '@campus-os/api-client';
  * The school-profile route is deliberately not here: the item does not ask for
  * it. Withdrawing is the candidate's alone, so there is no call for it.
  */
-export type Posting = components['schemas']['PostingDto'];
-export type PostingBody = components['schemas']['SavePostingDto'];
+/**
+ * What a posting says about the school and its terms (S4-API-59). The generated
+ * client carries these once it is regenerated; until then they are added here,
+ * optional, since an older API sends none (read as an English-medium, co-ed
+ * day school with no required training and no perks).
+ */
+export interface SchoolAndPerks {
+  mediums: string[];
+  requiredTraining: string[];
+  campus: string;
+  pupils: string;
+  perkKeys: string[];
+}
+export type Posting = components['schemas']['PostingDto'] & Partial<SchoolAndPerks>;
+export type PostingBody = components['schemas']['SavePostingDto'] & Partial<SchoolAndPerks>;
 export type Applicant = components['schemas']['ApplicantDto'];
 export type ApplicationStep = components['schemas']['ApplicationStepDto'];
 export type Question = components['schemas']['ApplyQuestionDto'];
@@ -213,6 +226,25 @@ export const ROLE_OPTIONS: readonly PostingRole[] = [
 ];
 export const TYPE_OPTIONS: readonly JobType[] = ['full_time', 'part_time', 'contract'];
 
+/** The API's own lists (S4-API-59). "Campus" here is the kind of campus; the branch a posting sits at is the form's "Campus" select. */
+export const MEDIUM_OPTIONS = ['english', 'hindi', 'regional'] as const;
+export const CAMPUS_KIND_OPTIONS = ['day', 'residential', 'day_boarding'] as const;
+export const PUPILS_OPTIONS = ['co_ed', 'girls', 'boys'] as const;
+export const PERK_OPTIONS = ['pf', 'esi', 'gratuity', 'medical', 'housing', 'meals', 'transport', 'child_fee_waiver', 'paid_leave'] as const;
+export const TRAINING_OPTIONS = ['bed', 'deled', 'ntt', 'montessori', 'bped', 'med', 'ctet_1', 'ctet_2', 'state_tet', 'net', 'set', 'other'] as const;
+
+/** What an older posting was: English medium, a day school, co-ed. */
+export const DEFAULT_MEDIUMS: readonly string[] = ['english'];
+
+/** The school facts that are not the default, as keys the screen words: "residential", "girls", "hindi". Empty for a day, co-ed, English school. */
+export function schoolNotes(p: Pick<Posting, 'mediums' | 'campus' | 'pupils'>): { campus: string | null; pupils: string | null; mediums: string[] } {
+  return {
+    campus: p.campus && p.campus !== 'day' ? p.campus : null,
+    pupils: p.pupils && p.pupils !== 'co_ed' ? p.pupils : null,
+    mediums: (p.mediums ?? []).filter((m) => m !== 'english'),
+  };
+}
+
 const FAMILY: Record<PostingRole, PostingBody['family']> = {
   pgt: 'teaching', tgt: 'teaching', prt: 'teaching', 'pre-primary': 'teaching', 'special-educator': 'teaching', 'sports-coach': 'teaching',
   coordinator: 'leadership', 'vice-principal': 'leadership',
@@ -242,6 +274,11 @@ export interface PostingDraft {
   benefits: string;
   hours: string;
   startDate: string;
+  mediums: string[];
+  campusKind: string;
+  pupils: string;
+  requiredTraining: string[];
+  perkKeys: string[];
 }
 
 export type DraftField = keyof PostingDraft;
@@ -250,6 +287,7 @@ export const blankDraft = (branchId: string): PostingDraft => ({
   branchId, title: '', role: 'tgt', type: 'full_time', subject: '', level: '', salaryMin: '', salaryMax: '',
   experienceMin: '0', experienceMax: '', openings: '1', closesOn: '', urgent: false, summary: '', perks: '',
   responsibilities: '', requirements: '', benefits: '', hours: '', startDate: '',
+  mediums: ['english'], campusKind: 'day', pupils: 'co_ed', requiredTraining: [], perkKeys: [],
 });
 
 const lines = (v: string[]): string => v.join('\n');
@@ -262,6 +300,8 @@ export function draftFrom(p: Posting): PostingDraft {
     openings: String(p.openings), closesOn: p.closesAt ? istDay(p.closesAt) : '', urgent: p.urgent, summary: p.summary,
     perks: p.perks.join(', '), responsibilities: lines(p.responsibilities), requirements: lines(p.requirements),
     benefits: lines(p.benefits), hours: p.hours, startDate: p.startDate,
+    mediums: p.mediums && p.mediums.length > 0 ? [...p.mediums] : [...DEFAULT_MEDIUMS], campusKind: p.campus || 'day', pupils: p.pupils || 'co_ed',
+    requiredTraining: [...(p.requiredTraining ?? [])], perkKeys: [...(p.perkKeys ?? [])],
   };
 }
 
@@ -296,6 +336,7 @@ export function validateDraft(d: PostingDraft): Partial<Record<DraftField, strin
   if (d.level.length > 60) bad.level = 'level';
   const perks = splitPerks(d.perks);
   if (perks.length > 6 || perks.some((p) => p.length > 40)) bad.perks = 'perks';
+  if (d.mediums.length === 0) bad.mediums = 'mediums';
   if (d.hours.trim().length > 120) bad.hours = 'hours';
   if (d.startDate.trim().length > 120) bad.startDate = 'startDate';
   for (const field of ['responsibilities', 'requirements', 'benefits'] as const) {
@@ -338,6 +379,11 @@ export function bodyFrom(d: PostingDraft, kept?: Posting): PostingBody {
     startDate: d.startDate.trim(),
     questions: kept?.questions ?? [],
     closesAt: d.closesOn ? endOfDay(d.closesOn) : null,
+    mediums: d.mediums,
+    requiredTraining: d.requiredTraining,
+    campus: d.campusKind,
+    pupils: d.pupils,
+    perkKeys: d.perkKeys,
   };
 }
 

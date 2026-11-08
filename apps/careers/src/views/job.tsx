@@ -3,16 +3,19 @@
  * read on, then the posting itself beside a sticky apply card (a bar along the
  * bottom on phones), and JobPosting structured data for search engines.
  */
-import { ArrowLeft, ArrowRight, BadgeIndianRupee, CalendarClock, CircleCheck, Clock, GraduationCap, MapPin, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeIndianRupee, BookOpenText, Building2, CalendarClock, CircleCheck, Clock, GraduationCap, Languages, MapPin, Users } from 'lucide-react';
 import { experienceText, postedAgo, rupees, salaryText } from '../careers-api.ts';
-import { BOARD_LABEL, ROLE_LABEL, TYPE_LABEL } from '../labels.ts';
+import { BOARD_LABEL, CAMPUS_LABEL, MEDIUM_LABEL, PERK_LABEL, PUPILS_LABEL, ROLE_LABEL, TRAINING_NAME, TYPE_LABEL } from '../labels.ts';
 import type { JobData } from '../load.ts';
 import { jobPostingJsonLd, jsonLdText } from '../seo.ts';
 import { ReportJob } from '../candidate/report-job.tsx';
 import { Button } from '../ui/button.tsx';
 import { FadeIn, Reveal } from '../ui/motion.tsx';
 import { Band, Crest, JobCard, PageWrap, StateView, stateForReason } from '../ui/parts.tsx';
+import { PERK_ICON } from '../ui/perk-icons.ts';
 import { Skeleton } from '../ui/skeleton.tsx';
+
+const joined = (keys: string[], labels: Record<string, string>): string => keys.map((k) => labels[k] ?? k).join(', ');
 
 const daysLeft = (iso: string | null, now: number): number | null => (iso ? Math.max(0, Math.ceil((Date.parse(iso) - now) / 86_400_000)) : null);
 
@@ -108,7 +111,51 @@ export function JobView({ data }: { data: JobData }) {
             </div>
           </Reveal>
           <Reveal>
+            <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-primary">At a glance</h2>
+            <dl className="mt-5 grid gap-px overflow-hidden rounded-card border bg-border sm:grid-cols-3">
+              {[
+                [Languages, 'Medium', joined(job.mediums, MEDIUM_LABEL)],
+                [Building2, 'Campus', CAMPUS_LABEL[job.campus as keyof typeof CAMPUS_LABEL] ?? job.campus],
+                [Users, 'School', PUPILS_LABEL[job.pupils as keyof typeof PUPILS_LABEL] ?? job.pupils],
+              ].map(([Icon, k, v]) => {
+                const I = Icon as typeof Clock;
+                return (
+                  <div key={k as string} className="bg-card p-5">
+                    <dt className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      <I className="size-3.5" aria-hidden="true" /> {k as string}
+                    </dt>
+                    <dd className="mt-1.5 text-[15px] font-semibold">{v as string}</dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </Reveal>
+          {job.requiredTraining.length > 0 ? (
+            <Reveal>
+              <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Requires</h2>
+              <ul className="mt-5 flex flex-wrap gap-2">
+                {job.requiredTraining.map((t) => (
+                  <li key={t} className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-semibold text-accent-foreground">
+                    <BookOpenText className="size-3.5" aria-hidden="true" /> {TRAINING_NAME[t as keyof typeof TRAINING_NAME] ?? t}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          ) : null}
+          <Reveal>
             <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-primary">What you get</h2>
+            {job.perkKeys.length > 0 ? (
+              <ul className="mt-5 flex flex-wrap gap-2">
+                {job.perkKeys.map((k) => {
+                  const Icon = PERK_ICON[k as keyof typeof PERK_ICON] ?? CircleCheck;
+                  return (
+                    <li key={k} className="inline-flex items-center gap-2 rounded-full border bg-card px-3.5 py-1.5 text-[13px] font-semibold">
+                      <Icon className="size-4 text-primary" aria-hidden="true" /> {PERK_LABEL[k as keyof typeof PERK_LABEL] ?? k}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {job.benefits.map((b) => (
                 <p key={b} className="flex items-start gap-3 rounded-[18px] bg-highlight/60 px-4 py-3.5 text-[14px] font-semibold text-highlight-foreground">

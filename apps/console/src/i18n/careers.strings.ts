@@ -39,6 +39,13 @@ export interface CareersStrings {
   pay: (min: string, max: string) => string;
   roles: Record<string, string>;
   types: Record<'full_time' | 'part_time' | 'contract', string>;
+  /** The words for the school-and-perks keys (S4-API-59), in the form and on the list. */
+  school: {
+    mediums: Record<'english' | 'hindi' | 'regional', string>;
+    campusKinds: Record<'day' | 'residential' | 'day_boarding', string>;
+    pupils: Record<'co_ed' | 'girls' | 'boys', string>;
+    perks: Record<'pf' | 'esi' | 'gratuity' | 'medical' | 'housing' | 'meals' | 'transport' | 'child_fee_waiver' | 'paid_leave', string>;
+  };
   actions: { applicants: string; edit: string; publish: string; reopen: string; close: string };
   readOnly: string;
   published: (title: string) => string;
@@ -73,11 +80,17 @@ export interface CareersStrings {
       benefits: string;
       hours: string;
       startDate: string;
+      mediums: string;
+      campusKind: string;
+      pupils: string;
+      requiredTraining: string;
+      perkKeys: string;
     };
-    hints: { salary: string; experienceMax: string; closesOn: string; perks: string; lines: string };
+    schoolSection: { title: string; lead: string };
+    hints: { salary: string; experienceMax: string; closesOn: string; perks: string; lines: string; mediums: string; requiredTraining: string; perkKeys: string };
     errors: Record<
       | 'title' | 'titleLong' | 'branch' | 'salary' | 'salaryOrder' | 'experience' | 'experienceOrder' | 'openings' | 'summary'
-      | 'subject' | 'level' | 'perks' | 'hours' | 'startDate' | 'lines',
+      | 'subject' | 'level' | 'perks' | 'hours' | 'startDate' | 'lines' | 'mediums',
       string
     >;
     fixThese: string;
@@ -225,6 +238,22 @@ export const careersEn: CareersStrings = {
     'front-office': 'Front office',
   },
   types: { full_time: 'Full time', part_time: 'Part time', contract: 'Contract' },
+  school: {
+    mediums: { english: 'English medium', hindi: 'Hindi medium', regional: 'Regional language medium' },
+    campusKinds: { day: 'Day school', residential: 'Residential', day_boarding: 'Day boarding' },
+    pupils: { co_ed: 'Co-ed', girls: 'Girls’ school', boys: 'Boys’ school' },
+    perks: {
+      pf: 'PF',
+      esi: 'ESI',
+      gratuity: 'Gratuity',
+      medical: 'Medical cover',
+      housing: 'Housing',
+      meals: 'Meals',
+      transport: 'Transport',
+      child_fee_waiver: 'Fee waiver for your children',
+      paid_leave: 'Paid leave',
+    },
+  },
   actions: { applicants: 'Applicants', edit: 'Edit', publish: 'Publish', reopen: 'Reopen', close: 'Close' },
   readOnly: 'You can read postings and applicants here. Changing them needs write access to Careers.',
   published: (title) => `${title} is published.`,
@@ -259,13 +288,22 @@ export const careersEn: CareersStrings = {
       benefits: 'Benefits',
       hours: 'Hours',
       startDate: 'Start date',
+      mediums: 'Medium of instruction',
+      campusKind: 'Kind of campus',
+      pupils: 'Who the school teaches',
+      requiredTraining: 'Training and tests required',
+      perkKeys: 'Perks you offer',
     },
+    schoolSection: { title: 'School and perks', lead: 'Candidates see these on the posting and can filter the board by them.' },
     hints: {
       salary: 'Whole rupees, from 5,000 to 10,00,000. Every salary is shown on the board.',
       experienceMax: 'Leave empty for no upper limit.',
       closesOn: 'After this day it leaves the board and takes no more applications.',
       perks: 'Up to six, separated by commas.',
       lines: 'One to a line.',
+      mediums: 'Choose at least one.',
+      requiredTraining: 'Leave all off if none is required.',
+      perkKeys: 'Only what the school gives. Other perks go in the free-text list above.',
     },
     errors: {
       title: 'Give the job a title.',
@@ -283,6 +321,7 @@ export const careersEn: CareersStrings = {
       hours: 'The hours can be at most 120 characters.',
       startDate: 'The start date can be at most 120 characters.',
       lines: 'At most 20 lines, each up to 300 characters.',
+      mediums: 'Choose at least one medium of instruction.',
     },
     fixThese: 'Fix the marked fields to save.',
     save: 'Save changes',
@@ -474,6 +513,22 @@ export const careersHi: CareersStrings = {
     'front-office': 'फ़्रंट ऑफ़िस',
   },
   types: { full_time: 'पूर्णकालिक', part_time: 'अंशकालिक', contract: 'अनुबंध' },
+  school: {
+    mediums: { english: 'अंग्रेज़ी माध्यम', hindi: 'हिंदी माध्यम', regional: 'क्षेत्रीय भाषा माध्यम' },
+    campusKinds: { day: 'डे स्कूल', residential: 'आवासीय', day_boarding: 'डे बोर्डिंग' },
+    pupils: { co_ed: 'सह-शिक्षा', girls: 'कन्या विद्यालय', boys: 'बालक विद्यालय' },
+    perks: {
+      pf: 'पीएफ',
+      esi: 'ईएसआई',
+      gratuity: 'ग्रेच्युटी',
+      medical: 'चिकित्सा कवर',
+      housing: 'आवास',
+      meals: 'भोजन',
+      transport: 'परिवहन',
+      child_fee_waiver: 'आपके बच्चों की फ़ीस माफ़ी',
+      paid_leave: 'वेतन सहित छुट्टी',
+    },
+  },
   actions: { applicants: 'आवेदक', edit: 'बदलें', publish: 'प्रकाशित करें', reopen: 'फिर खोलें', close: 'बंद करें' },
   readOnly: 'यहाँ आप पद और आवेदक देख सकते हैं। उन्हें बदलने के लिए करियर में लिखने की अनुमति चाहिए।',
   published: (title) => `${title} प्रकाशित हो गया।`,
@@ -508,13 +563,22 @@ export const careersHi: CareersStrings = {
       benefits: 'लाभ',
       hours: 'समय',
       startDate: 'शुरू होने की तारीख',
+      mediums: 'शिक्षा का माध्यम',
+      campusKind: 'कैंपस का प्रकार',
+      pupils: 'स्कूल में कौन पढ़ता है',
+      requiredTraining: 'आवश्यक प्रशिक्षण और परीक्षाएँ',
+      perkKeys: 'आप कौन-सी सुविधाएँ देते हैं',
     },
+    schoolSection: { title: 'स्कूल और सुविधाएँ', lead: 'उम्मीदवार इन्हें पद पर देखते हैं और बोर्ड को इनसे छाँट सकते हैं।' },
     hints: {
       salary: 'पूरे रुपये, 5,000 से 10,00,000 तक। हर वेतन बोर्ड पर दिखता है।',
       experienceMax: 'ऊपरी सीमा न हो तो खाली छोड़ें।',
       closesOn: 'इस दिन के बाद यह बोर्ड से हट जाता है और आवेदन नहीं लेता।',
       perks: 'अधिकतम छह, अल्पविराम से अलग।',
       lines: 'हर पंक्ति में एक।',
+      mediums: 'कम से कम एक चुनें।',
+      requiredTraining: 'कोई आवश्यक न हो तो सब बंद रहने दें।',
+      perkKeys: 'केवल वही जो स्कूल देता है। अन्य सुविधाएँ ऊपर की खुली सूची में लिखें।',
     },
     errors: {
       title: 'नौकरी को एक शीर्षक दें।',
@@ -532,6 +596,7 @@ export const careersHi: CareersStrings = {
       hours: 'समय अधिकतम 120 अक्षरों का हो सकता है।',
       startDate: 'शुरू होने की तिथि अधिकतम 120 अक्षरों की हो सकती है।',
       lines: 'अधिकतम 20 पंक्तियाँ, हर एक 300 अक्षरों तक।',
+      mediums: 'शिक्षा का कम से कम एक माध्यम चुनें।',
     },
     fixThese: 'सहेजने के लिए चिह्नित खाने ठीक करें।',
     save: 'बदलाव सहेजें',

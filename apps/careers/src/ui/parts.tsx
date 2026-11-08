@@ -7,10 +7,11 @@ import { ArrowRight, Briefcase, Clock, GraduationCap, Lock, MapPin, SearchX, Tri
 import type { ReactNode } from 'react';
 import type { JobSummary, SchoolRef } from '../careers-api.ts';
 import { experienceText, postedAgo, salaryText } from '../careers-api.ts';
-import { BOARD_LABEL, TYPE_LABEL } from '../labels.ts';
+import { BOARD_LABEL, CAMPUS_LABEL, MEDIUM_LABEL, PERK_LABEL, PUPILS_LABEL, TYPE_LABEL } from '../labels.ts';
 import { cn } from '../lib/cn.ts';
 import { Button } from './button.tsx';
 import { LiftLink } from './motion.tsx';
+import { PERK_ICON } from './perk-icons.ts';
 import { Skeleton } from './skeleton.tsx';
 
 /** The mark: a doorway opening onto an ember sunrise - the next classroom. */
@@ -90,6 +91,36 @@ export function BoardPill({ board, className }: { board: SchoolRef['board']; cla
   );
 }
 
+/** What is not the default for this school: "Residential", "Girls' school", "Hindi medium". Empty for a day, co-ed, English school. */
+export function schoolNote(job: Pick<JobSummary, 'mediums' | 'campus' | 'pupils'>): string[] {
+  const out: string[] = [];
+  if (job.campus !== 'day') out.push(CAMPUS_LABEL[job.campus as keyof typeof CAMPUS_LABEL] ?? job.campus);
+  if (job.pupils !== 'co_ed') out.push(PUPILS_LABEL[job.pupils as keyof typeof PUPILS_LABEL] ?? job.pupils);
+  for (const m of job.mediums) if (m !== 'english') out.push(MEDIUM_LABEL[m as keyof typeof MEDIUM_LABEL] ?? m);
+  return out;
+}
+
+/** One quiet line under the facts: the non-default school traits, and up to two perk icons. Nothing when there is nothing to say. */
+function SchoolLine({ job }: { job: JobSummary }) {
+  const note = schoolNote(job);
+  const perks = job.perkKeys.filter((k) => k in PERK_ICON).slice(0, 2);
+  if (note.length === 0 && perks.length === 0) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+      {note.length > 0 ? <span className="font-medium">{note.join(' · ')}</span> : null}
+      {perks.map((k) => {
+        const Icon = PERK_ICON[k as keyof typeof PERK_ICON];
+        return (
+          <span key={k} className="inline-flex items-center gap-1" title={PERK_LABEL[k as keyof typeof PERK_LABEL]}>
+            <Icon className="size-3.5 flex-none text-primary" aria-hidden="true" />
+            <span className="sr-only">{PERK_LABEL[k as keyof typeof PERK_LABEL]}</span>
+          </span>
+        );
+      })}
+    </p>
+  );
+}
+
 const isFresh = (iso: string, now: number) => now - Date.parse(iso) < 24 * 3_600_000;
 
 /**
@@ -130,6 +161,7 @@ export function JobCard({ job, now, className }: { job: JobSummary; now: number;
         <Meta icon={Clock}>{TYPE_LABEL[job.type]}</Meta>
         <BoardPill board={job.school.board} />
       </div>
+      <SchoolLine job={job} />
       <div className="mt-auto flex items-end justify-between gap-3 border-t border-dashed pt-4">
         <p>
           <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Monthly salary</span>

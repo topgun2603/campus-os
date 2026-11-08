@@ -2639,6 +2639,17 @@
       "notes": "Owner, 2026-11-08: \"we need to get the qualification separately, and experience one by one, because teacher may be working in multiple schools, then option to select working to current school\", and asked for whatever else a job portal needs so applicants and schools can filter on it. Owner decided: only one job is marked current; gender and date of birth are both optional, shown to a school on an application and never filterable. The profile gains education entries (level, degree, specialisation, institution, year, score, mode), teacher training and eligibility entries (B.Ed., D.El.Ed., NTT, Montessori, CTET paper I and II, a state TET, NET/SET), experience entries (school, city, designation, employment type, boards, subjects, classes, from and to month, current) and preferences (roles, job types, cities, relocation, current salary, teaching languages, skills). Experience years are counted from the entries, an overlap once. An application copies all of it, with filterable columns beside the copy, so the school pipeline can filter in a later item. The old free-text qualifications become education entries. Opt-in talent search is its own item. Built with it, on owner requests in the same session: the completeness ring lists what is missing and what each adds; the profile header shows up to three open jobs that fit (preferred role or subject; then city, board, job type, experience), filled with the newest; the header avatar follows the saved name and photo, where it had kept the sign-in placeholder \"New\". The school console shows the entries on the pipeline card and the applicant panel, gender and age shown but never filtered. Migration 0273. The API refuses the old profile body, so the API and the careers site deploy together."
     },
     {
+      "id": "S4-API-59",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "A posting says its medium, campus, who it teaches, the training it requires and its perks, and the board filters on them",
+      "deps": [
+        "S4-API-58"
+      ],
+      "notes": "Owner, 2026-11-08: \"add more things that should be in the job portal ... the applicant or the school can filter it based on that\", then \"commit and finish the gaps\". A posting gains mediums of instruction (english, hindi, regional), the teacher training and tests it requires (the profile's TRAINING_KINDS), campus kind (day, residential, day boarding), the school's pupils (co-ed, girls, boys) and structured perks (PF, ESI, gratuity, medical, housing, meals, transport, fee waiver for staff children, paid leave) beside the free-text chips. The public definer returns them; the board filters on medium, campus, pupils, a perk, posted within 1, 7 or 30 days and hiring fast, each counted as the other facets are. The console posting form sets them and the job page shows them."
+    },
+    {
       "id": "S4-PLT-05",
       "slice": 4,
       "area": "PLT",

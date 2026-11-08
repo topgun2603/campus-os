@@ -307,3 +307,58 @@ test('nothing fits, and the newest openings come back marked as not matched', ()
   assert.deepEqual(out.items.map((m) => m.job.id), ['new']);
   assert.deepEqual(api.matchJobs(me, []).items, [], 'an empty board shows nothing');
 });
+
+// ------------------------------------------- school and perks (S4-API-59)
+
+test('the school-and-perks filters round-trip through the URL and the API params', () => {
+  const q = api.parseJobQuery({ medium: 'hindi', campus: 'residential', pupils: 'girls', perk: 'housing', posted: '7', urgent: 'true' });
+  assert.deepEqual([q.medium, q.campus, q.pupils, q.perk, q.posted, q.urgent], ['hindi', 'residential', 'girls', 'housing', '7', true]);
+  const href = api.jobsHref(q);
+  assert.equal(href, '/jobs?medium=hindi&campus=residential&pupils=girls&perk=housing&posted=7&urgent=true');
+  const back = api.parseJobQuery(Object.fromEntries(new URL(href, 'http://x').searchParams));
+  assert.deepEqual(back, q);
+  const p = api.apiJobParams(q, 10);
+  assert.equal(p.get('medium'), 'hindi');
+  assert.equal(p.get('urgent'), 'true');
+  assert.equal(p.get('posted'), '7');
+  assert.equal(api.activeFilterCount(q), 6);
+  assert.equal(api.isFiltered({ ...api.EMPTY_QUERY, urgent: true }), true);
+  assert.equal(api.jobsHref(q, { urgent: false, perk: null }), '/jobs?medium=hindi&campus=residential&pupils=girls&posted=7');
+});
+
+test('values the API would refuse are dropped; urgent is only ever "true"', () => {
+  const q = api.parseJobQuery({ medium: 'french', campus: 'hostel', pupils: 'mixed', perk: 'car', posted: '365', urgent: 'yes' });
+  assert.deepEqual([q.medium, q.campus, q.pupils, q.perk, q.posted, q.urgent], [null, null, null, null, null, false]);
+  assert.equal(api.apiJobParams(q).has('urgent'), false);
+});
+
+test('a job from an API before S4-API-59 reads as an English-medium, co-ed day school with nothing stated', () => {
+  const old = { id: 'j1', slug: 's', title: 'PGT', perks: ['PF'], urgent: false };
+  const j = api.normaliseJob(old);
+  assert.deepEqual([j.mediums, j.requiredTraining, j.campus, j.pupils, j.perkKeys], [['english'], [], 'day', 'co_ed', []]);
+  assert.deepEqual(j.perks, ['PF'], 'what it sent is kept');
+  const full = { ...old, mediums: ['hindi', 'english'], requiredTraining: ['bed'], campus: 'residential', pupils: 'boys', perkKeys: ['pf'] };
+  assert.deepEqual(api.normaliseJob(full), full);
+  assert.deepEqual(api.normaliseJob({ ...old, mediums: [] }).mediums, ['english'], 'a posting always has a medium');
+});
+
+test('the board, the school page and applications are normalised where they are read', async () => {
+  const job = { id: 'j1', slug: 's', title: 'PGT' };
+  const board = fakeApi(() => json({ items: [job], total: 1, facets: { role: [] }, nextCursor: null }));
+  const r = await api.listJobs(api.EMPTY_QUERY, board.opts);
+  assert.equal(r.kind, 'ok');
+  assert.equal(r.data.items[0].campus, 'day');
+  assert.deepEqual(r.data.facets.medium, []);
+  assert.deepEqual(r.data.facets.perk, []);
+  assert.equal(r.data.facets.urgent, 0);
+  const withFacets = fakeApi(() => json({ items: [], total: 0, facets: { medium: [{ value: 'hindi', count: 2 }], urgent: 3 }, nextCursor: null }));
+  const f = (await api.listJobs(api.EMPTY_QUERY, withFacets.opts)).data.facets;
+  assert.deepEqual(f.medium, [{ value: 'hindi', count: 2 }]);
+  assert.equal(f.urgent, 3);
+  const school = fakeApi(() => json({ slug: 'k', jobs: [job] }));
+  assert.deepEqual((await api.getSchool('k', school.opts)).data.jobs[0].mediums, ['english']);
+  const detail = fakeApi(() => json(job));
+  assert.equal((await api.getJob('s', detail.opts)).data.pupils, 'co_ed');
+  const apps = fakeApi(() => json({ items: [{ id: 'a1', job }] }));
+  assert.equal((await api.listMyApplications('tok', apps.opts)).data.items[0].job.campus, 'day');
+});

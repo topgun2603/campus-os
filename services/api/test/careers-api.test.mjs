@@ -427,6 +427,162 @@ test('search filters, counts each facet without its own filter, and pages', asyn
   assert.equal((await call('GET', 'careers/jobs?tenant=x')).status, 400);
 });
 
+const DETAILS = {
+  mediums: ['hindi', 'regional'],
+  requiredTraining: ['bed', 'ctet_2'],
+  campus: 'residential',
+  pupils: 'girls',
+  perkKeys: ['housing', 'meals', 'pf'],
+};
+
+test('a posting’s medium, campus, pupils, required training and perks round-trip and reach the board (S4-API-59)', async () => {
+  const draft = await call('POST', 'careers/postings', { bearer: A.token, body: POSTING(A.branch, DETAILS) });
+  assert.equal(draft.status, 201, JSON.stringify(draft.body));
+  for (const [k, v] of Object.entries(DETAILS)) assert.deepEqual(draft.body[k], v, k);
+
+  const plain = (await call('POST', 'careers/postings', { bearer: A.token, body: POSTING(A.branch) })).body;
+  assert.deepEqual(
+    [plain.mediums, plain.requiredTraining, plain.campus, plain.pupils, plain.perkKeys],
+    [['english'], [], 'day', 'co_ed', []],
+    'left out, they take the defaults',
+  );
+
+  const changed = await call('PUT', `careers/postings/${draft.body.id}`, {
+    bearer: A.token,
+    body: POSTING(A.branch, { ...DETAILS, title: draft.body.title, mediums: ['english'], campus: 'day_boarding', pupils: 'boys', perkKeys: [], requiredTraining: [] }),
+  });
+  assert.equal(changed.status, 200, JSON.stringify(changed.body));
+  assert.deepEqual([changed.body.mediums, changed.body.campus, changed.body.pupils, changed.body.perkKeys, changed.body.requiredTraining], [['english'], 'day_boarding', 'boys', [], []]);
+  assert.equal((await call('GET', `careers/postings/${draft.body.id}`, { bearer: A.token })).body.pupils, 'boys');
+
+  const live = await published(A, A.token, DETAILS);
+  const job = (await call('GET', `careers/jobs/${live.slug}`)).body;
+  for (const [k, v] of Object.entries(DETAILS)) assert.deepEqual(job[k], v, `job page ${k}`);
+  const listed = (await call('GET', `careers/jobs?q=${encodeURIComponent(live.title)}`)).body.items.find((i) => i.id === live.id);
+  for (const [k, v] of Object.entries(DETAILS)) assert.deepEqual(listed[k], v, `board ${k}`);
+});
+
+test('a bad medium, campus, pupils, training or perk is refused on save and on search (S4-API-59)', async () => {
+  const bad = [
+    { mediums: [] },
+    { mediums: ['english', 'hindi', 'regional', 'english'] },
+    { mediums: ['klingon'] },
+    { requiredTraining: ['wizardry'] },
+    { campus: 'boarding' },
+    { pupils: 'mixed' },
+    { perkKeys: ['yacht'] },
+  ];
+  for (const over of bad) {
+    const r = await call('POST', 'careers/postings', { bearer: A.token, body: POSTING(A.branch, over) });
+    assert.equal(r.status, 400, JSON.stringify(over));
+  }
+  for (const q of ['medium=klingon', 'campus=boarding', 'pupils=mixed', 'perk=yacht', 'posted=2', 'urgent=false', 'urgent=1']) {
+    assert.equal((await call('GET', `careers/jobs?${q}`)).status, 400, q);
+  }
+});
+
+test('each new filter narrows, and each facet counts without its own filter (S4-API-59)', async () => {
+  const tag = `zy${randomUUID().slice(0, 6)}`;
+  await published(A, A.token, { title: `${tag} a`, ...DETAILS, urgent: true });
+  await published(A, A.token, { title: `${tag} b`, mediums: ['english'], campus: 'day', pupils: 'co_ed', perkKeys: ['pf'] });
+  await published(A, A.token, { title: `${tag} c`, mediums: ['english', 'hindi'], campus: 'day_boarding', pupils: 'boys', perkKeys: ['meals', 'pf'], urgent: true });
+  const get = async (q = '') => (await call('GET', `careers/jobs?q=${tag}${q}`)).body;
+  const counts = (facet) => Object.fromEntries(facet.map((f) => [f.value, f.count]));
+
+  assert.equal((await get()).total, 3);
+  assert.equal((await get('&medium=hindi')).total, 2);
+  assert.equal((await get('&medium=regional')).total, 1);
+  assert.equal((await get('&campus=residential')).total, 1);
+  assert.equal((await get('&pupils=boys')).total, 1);
+  assert.equal((await get('&perk=pf')).total, 3);
+  assert.equal((await get('&perk=housing')).total, 1);
+  assert.equal((await get('&urgent=true')).total, 2);
+  assert.equal((await get('&posted=1')).total, 3);
+  assert.equal((await get('&medium=hindi&perk=pf&urgent=true')).total, 2);
+
+  assert.deepEqual(counts((await get('&medium=hindi')).facets.medium), { english: 2, hindi: 2, regional: 1 }, 'medium ignores its own filter');
+  assert.deepEqual(counts((await get('&campus=residential')).facets.campus), { day: 1, day_boarding: 1, residential: 1 });
+  assert.deepEqual(counts((await get('&pupils=boys')).facets.pupils), { boys: 1, co_ed: 1, girls: 1 });
+  assert.deepEqual(counts((await get('&perk=housing')).facets.perk), { housing: 1, meals: 2, pf: 3 });
+  assert.equal((await get('&urgent=true')).facets.urgent, 2, 'urgent ignores its own filter');
+  assert.equal((await get('&medium=regional')).facets.urgent, 1, 'but not the others');
+  assert.equal((await get('&campus=day')).facets.medium.find((f) => f.value === 'hindi'), undefined, 'the others narrow it');
+  assert.deepEqual(counts((await get('&posted=1')).facets.posted), { 1: 3, 7: 3, 30: 3 });
+});
+
+test('posted within reads the publish time (S4-API-59)', async () => {
+  const tag = `zx${randomUUID().slice(0, 6)}`;
+  const fresh = await published(A, A.token, { title: `${tag} fresh` });
+  const week = await published(A, A.token, { title: `${tag} week` });
+  const old = await published(A, A.token, { title: `${tag} old` });
+  const age = (id, days) => owner.query(`UPDATE careers_posting SET published_at = now() - ($2::int * interval '1 day') - interval '1 hour' WHERE id = $1`, [id, days]);
+  await age(week.id, 5);
+  await age(old.id, 20);
+  const get = async (q) => (await call('GET', `careers/jobs?q=${tag}${q}`)).body;
+  assert.deepEqual((await get('&posted=1')).items.map((i) => i.id), [fresh.id]);
+  assert.equal((await get('&posted=7')).total, 2);
+  assert.equal((await get('&posted=30')).total, 3);
+  assert.deepEqual((await get('&posted=7')).facets.posted.map((f) => [f.value, f.count]), [['1', 1], ['7', 2], ['30', 3]], 'posted ignores its own filter');
+});
+
+test('the board search counts against a pinned now, and a summary carries the details (S4-API-59)', async () => {
+  const { searchJobs, summaryOf } = await import('../dist/careers/careers-board.js');
+  const NOW = Date.parse('2026-11-08T12:00:00Z');
+  const job = (id, hoursAgo, over = {}) => ({
+    id, slug: id, title: id, role: 'pgt', family: 'teaching', subject: null, level: null,
+    school: { slug: 's', name: 'S', city: 'Pune', state: 'MH', board: 'cbse', crest: { initials: 'S', palette: 0 } },
+    type: 'full_time', salary: { minMonthly: 1, maxMonthly: 2 }, experience: { minYears: 0, maxYears: null }, openings: 1,
+    postedAt: new Date(NOW - hoursAgo * 3600_000).toISOString(), closesAt: null, perks: [], urgent: false,
+    mediums: ['english'], requiredTraining: ['bed'], campus: 'day', pupils: 'co_ed', perkKeys: ['pf'],
+    summary: '', about: [], responsibilities: [], requirements: [], benefits: [], hours: '', startDate: '', questions: [], ...over,
+  });
+  const jobs = [job('a', 23), job('b', 25), job('c', 24 * 8), job('d', 24 * 31)];
+  const ids = (f) => searchJobs(jobs, f, 20, NOW).items.map((i) => i.id).sort();
+  assert.deepEqual(ids({ posted: '1' }), ['a']);
+  assert.deepEqual(ids({ posted: '7' }), ['a', 'b']);
+  assert.deepEqual(ids({ posted: '30' }), ['a', 'b', 'c']);
+  assert.deepEqual(searchJobs(jobs, {}, 20, NOW).facets.posted, [{ value: '1', count: 1 }, { value: '7', count: 2 }, { value: '30', count: 3 }]);
+  const s = summaryOf(jobs[0]);
+  assert.deepEqual([s.mediums, s.requiredTraining, s.campus, s.pupils, s.perkKeys], [['english'], ['bed'], 'day', 'co_ed', ['pf']]);
+});
+
+test('the definer returns the new columns and never a draft; the database refuses unknown values (S4-API-59)', async () => {
+  const draft = (await call('POST', 'careers/postings', { bearer: A.token, body: POSTING(A.branch, DETAILS) })).body;
+  const live = await published(A, A.token, DETAILS);
+  await asTenant(open.id, async (db) => {
+    const rows = (await db.query('SELECT * FROM app_careers_open_postings(true)')).rows;
+    assert.ok(!rows.some((r) => r.id === draft.id), 'never a draft');
+    const mine = rows.find((r) => r.id === live.id);
+    assert.deepEqual(
+      [mine.mediums, mine.required_training, mine.campus_kind, mine.pupils, mine.perk_keys],
+      [DETAILS.mediums, DETAILS.requiredTraining, DETAILS.campus, DETAILS.pupils, DETAILS.perkKeys],
+    );
+  });
+
+  const refused = async (column, value) => {
+    await assert.rejects(owner.query(`UPDATE careers_posting SET ${column} = $2 WHERE id = $1`, [draft.id, value]), (e) => e.code === '23514', `${column} = ${value}`);
+  };
+  await refused('perk_keys', ['yacht']);
+  await refused('pupils', 'mixed');
+  await refused('campus_kind', 'boarding');
+  await refused('mediums', []);
+  await refused('mediums', ['english', 'hindi', 'regional', 'english']);
+  await refused('mediums', ['klingon']);
+  await refused('required_training', ['wizardry']);
+});
+
+test('a posting made before the details existed reads with the defaults (S4-API-59)', async () => {
+  const slug = `old-posting-${randomUUID().slice(0, 6)}`;
+  const { rows } = await owner.query(
+    `INSERT INTO careers_posting (tenant_id, branch_id, slug, status, title, role, family, job_type, salary_min, salary_max, published_at)
+     VALUES ($1, $2, $3, 'published', 'Old PGT', 'pgt', 'teaching', 'full_time', 40000, 50000, now()) RETURNING id`,
+    [A.id, A.branch, slug],
+  );
+  const job = (await call('GET', `careers/jobs/${slug}`)).body;
+  assert.deepEqual([job.mediums, job.requiredTraining, job.campus, job.pupils, job.perkKeys], [['english'], [], 'day', 'co_ed', []]);
+  assert.equal((await call('GET', `careers/postings/${rows[0].id}`, { bearer: A.token })).body.campus, 'day');
+});
+
 test('a school page and the stats read the network', async () => {
   await call('PUT', 'careers/school-profile', {
     bearer: A.token,

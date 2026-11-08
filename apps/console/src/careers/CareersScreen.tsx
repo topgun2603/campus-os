@@ -30,7 +30,7 @@ import {
   type Posting,
   type StatusFilter,
 } from './careers.source.js';
-import { dayText, explain, online, rupeesText } from './careers.format.js';
+import { dayText, explain, online, rupeesText, schoolLine } from './careers.format.js';
 import { PostingForm } from './PostingForm.js';
 import { PipelineBoard } from './PipelineBoard.js';
 
@@ -153,6 +153,9 @@ export function CareersScreen({ source }: { source: CareersSource }) {
           <span className="text-meta text-muted-foreground">
             {[c.roles[row.original.role] ?? row.original.role, row.original.subject, c.types[row.original.type]].filter(Boolean).join(' · ')}
           </span>
+          {schoolLine(c, row.original) ? (
+            <span className="text-meta text-muted-foreground" data-part="school-line">{schoolLine(c, row.original)}</span>
+          ) : null}
           {row.original.takenDown ? (
             <span className="mt-1 flex flex-col rounded-chip border border-destructive/40 p-2 text-meta" data-part="taken-down">
               <span className="font-semibold text-destructive">{c.takenDown.byCampusOs}</span>

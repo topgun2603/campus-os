@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -19,7 +20,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { BOARDS, EXPERIENCE_BANDS, JOB_TYPES, ROLE_FAMILIES, ROLES, SORTS } from './careers-board';
+import { BOARDS, CAMPUS_KINDS, EXPERIENCE_BANDS, JOB_TYPES, MEDIUMS, PERK_KEYS, POSTED_WITHIN, ROLE_FAMILIES, ROLES, SCHOOL_PUPILS, SORTS } from './careers-board';
 import { EDUCATION_LEVELS, GENDERS, MONTH, STUDY_MODES, TRAINING_KINDS } from './careers-profile';
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -67,6 +68,37 @@ export class JobSearchQuery {
   @IsOptional()
   @IsIn(JOB_TYPES)
   type?: string;
+
+  @ApiPropertyOptional({ enum: MEDIUMS, description: 'Taught in this medium.' })
+  @IsOptional()
+  @IsIn(MEDIUMS)
+  medium?: string;
+
+  @ApiPropertyOptional({ enum: CAMPUS_KINDS })
+  @IsOptional()
+  @IsIn(CAMPUS_KINDS)
+  campus?: string;
+
+  @ApiPropertyOptional({ enum: SCHOOL_PUPILS })
+  @IsOptional()
+  @IsIn(SCHOOL_PUPILS)
+  pupils?: string;
+
+  @ApiPropertyOptional({ enum: PERK_KEYS, description: 'Offers this perk.' })
+  @IsOptional()
+  @IsIn(PERK_KEYS)
+  perk?: string;
+
+  @ApiPropertyOptional({ enum: POSTED_WITHIN, description: 'Published within this many days.' })
+  @IsOptional()
+  @IsIn(POSTED_WITHIN)
+  posted?: string;
+
+  @ApiPropertyOptional({ enum: ['true'], description: 'Urgent postings only.' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (value === 'true' ? true : value))
+  @IsIn([true])
+  urgent?: boolean;
 
   @ApiPropertyOptional({ description: 'Monthly rupees: jobs whose band reaches at least this.' })
   @IsOptional()
@@ -143,6 +175,11 @@ export class JobSummaryDto {
   @ApiProperty({ type: String, nullable: true }) closesAt!: string | null;
   @ApiProperty({ type: [String] }) perks!: string[];
   @ApiProperty() urgent!: boolean;
+  @ApiProperty({ enum: MEDIUMS, isArray: true }) mediums!: string[];
+  @ApiProperty({ enum: TRAINING_KINDS, isArray: true, description: 'Teacher training or tests the job asks for.' }) requiredTraining!: string[];
+  @ApiProperty({ enum: CAMPUS_KINDS }) campus!: string;
+  @ApiProperty({ enum: SCHOOL_PUPILS }) pupils!: string;
+  @ApiProperty({ enum: PERK_KEYS, isArray: true }) perkKeys!: string[];
 }
 
 export class ApplyQuestionDto {
@@ -200,6 +237,12 @@ export class JobFacetsDto {
   @ApiProperty({ type: [FacetDto] }) city!: FacetDto[];
   @ApiProperty({ type: [FacetDto] }) experience!: FacetDto[];
   @ApiProperty({ type: [FacetDto] }) type!: FacetDto[];
+  @ApiProperty({ type: [FacetDto] }) medium!: FacetDto[];
+  @ApiProperty({ type: [FacetDto] }) campus!: FacetDto[];
+  @ApiProperty({ type: [FacetDto] }) pupils!: FacetDto[];
+  @ApiProperty({ type: [FacetDto] }) perk!: FacetDto[];
+  @ApiProperty({ type: [FacetDto], description: 'Value is 1, 7 or 30 days.' }) posted!: FacetDto[];
+  @ApiProperty({ description: 'Urgent jobs, every other filter applied.' }) urgent!: number;
   @ApiProperty({ type: SalaryRangeDto }) salary!: SalaryRangeDto;
 }
 
@@ -776,6 +819,38 @@ export class SavePostingDto {
   @IsOptional()
   @IsBoolean()
   urgent?: boolean;
+
+  @ApiPropertyOptional({ enum: MEDIUMS, isArray: true, default: ['english'] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(3)
+  @IsIn(MEDIUMS, { each: true })
+  mediums?: string[];
+
+  @ApiPropertyOptional({ enum: TRAINING_KINDS, isArray: true, default: [] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(TRAINING_KINDS.length)
+  @IsIn(TRAINING_KINDS, { each: true })
+  requiredTraining?: string[];
+
+  @ApiPropertyOptional({ enum: CAMPUS_KINDS, default: 'day' })
+  @IsOptional()
+  @IsIn(CAMPUS_KINDS)
+  campus?: string;
+
+  @ApiPropertyOptional({ enum: SCHOOL_PUPILS, default: 'co_ed' })
+  @IsOptional()
+  @IsIn(SCHOOL_PUPILS)
+  pupils?: string;
+
+  @ApiPropertyOptional({ enum: PERK_KEYS, isArray: true, default: [] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PERK_KEYS.length)
+  @IsIn(PERK_KEYS, { each: true })
+  perkKeys?: string[];
 
   @ApiPropertyOptional()
   @IsOptional()

@@ -585,3 +585,62 @@ test('month ranges, tenure and age', () => {
   assert.equal(format.ageFrom(null, at), null);
   assert.equal(format.ageFrom('not a date', at), null);
 });
+
+// ------------------------------------------- school and perks (S4-API-59)
+
+test('the school-and-perks fields: defaults, a medium is required, and an older posting reads as a day school', () => {
+  const blank = blankDraft('b');
+  assert.deepEqual([blank.mediums, blank.campusKind, blank.pupils, blank.requiredTraining, blank.perkKeys], [['english'], 'day', 'co_ed', [], []]);
+  const ok = { ...blank, title: 'T', salaryMin: '40000', salaryMax: '50000' };
+  assert.equal(validateDraft({ ...ok, mediums: [] }).mediums, 'mediums');
+  assert.deepEqual(validateDraft(ok), {});
+  const older = careers.draftFrom(posting('old'));
+  assert.deepEqual([older.mediums, older.campusKind, older.pupils, older.requiredTraining, older.perkKeys], [['english'], 'day', 'co_ed', [], []]);
+  const full = careers.draftFrom(posting('new', { mediums: ['hindi', 'english'], campus: 'residential', pupils: 'girls', requiredTraining: ['bed', 'ctet_1'], perkKeys: ['pf', 'housing'] }));
+  const b = bodyFrom(full);
+  assert.deepEqual([b.mediums, b.campus, b.pupils, b.requiredTraining, b.perkKeys], [['hindi', 'english'], 'residential', 'girls', ['bed', 'ctet_1'], ['pf', 'housing']]);
+  assert.deepEqual(careers.schoolNotes(posting('x')), { campus: null, pupils: null, mediums: [] });
+});
+
+test('the form: medium, campus kind, pupils, training and perks are chosen and sent', async () => {
+  const s = source();
+  const m = await mount(s);
+  await click($(m, '[data-action="new"]'));
+  assert.ok($(m, '[data-part="school-and-perks"]'));
+  assert.equal($(m, '[data-field="mediums"] [data-option="english"]').getAttribute('aria-pressed'), 'true');
+  await click($(m, '[data-field="mediums"] [data-option="hindi"]'));
+  await click($(m, '[data-field="mediums"] [data-option="english"]'));
+  await click($(m, '[data-field="requiredTraining"] [data-option="bed"]'));
+  await click($(m, '[data-field="perkKeys"] [data-option="housing"]'));
+  await click($(m, '[data-field="perkKeys"] [data-option="pf"]'));
+  await click($(m, '[data-field="perkKeys"] [data-option="pf"]'));
+  await type($(m, '[data-field="title"]'), 'Hindi teacher');
+  await type($(m, '[data-field="salaryMin"]'), '30000');
+  await type($(m, '[data-field="salaryMax"]'), '40000');
+  await click($(m, '[data-action="save"]'));
+  await settle();
+  const sent = s.calls.saves[0].b;
+  assert.deepEqual([sent.mediums, sent.requiredTraining, sent.perkKeys, sent.campus, sent.pupils], [['hindi'], ['bed'], ['housing'], 'day', 'co_ed']);
+  await m.unmount();
+});
+
+test('a medium cannot be switched off to none: the form says so and sends nothing', async () => {
+  const s = source();
+  const m = await mount(s);
+  await click($(m, '[data-action="new"]'));
+  await click($(m, '[data-field="mediums"] [data-option="english"]'));
+  await type($(m, '[data-field="title"]'), 'T');
+  await type($(m, '[data-field="salaryMin"]'), '30000');
+  await type($(m, '[data-field="salaryMax"]'), '40000');
+  await click($(m, '[data-action="save"]'));
+  assert.ok($(m, '[data-error="mediums"]'));
+  assert.equal(s.calls.saves.length, 0);
+  await m.unmount();
+});
+
+test('the list says what is not the default about a school, and nothing about an ordinary one', async () => {
+  const m = await mount(source({ postings: async () => [posting('plain'), posting('boarding', { campus: 'residential', pupils: 'girls', mediums: ['hindi'] })] }));
+  assert.equal($(m, '[data-posting="plain"] [data-part="school-line"]'), null);
+  assert.equal($(m, '[data-posting="boarding"] [data-part="school-line"]').textContent, 'Residential · Girls’ school · Hindi medium');
+  await m.unmount();
+});

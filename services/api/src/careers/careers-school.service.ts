@@ -36,6 +36,11 @@ interface PostingRow {
   openings: number;
   perks: string[];
   urgent: boolean;
+  mediums: string[];
+  required_training: string[];
+  campus_kind: string;
+  pupils: string;
+  perk_keys: string[];
   summary: string;
   about: string[];
   responsibilities: string[];
@@ -145,6 +150,11 @@ const toPosting = (p: PostingWithSchool): PostingDto => {
     closesAt: p.closes_at?.toISOString() ?? null,
     perks: p.perks,
     urgent: p.urgent,
+    mediums: p.mediums,
+    requiredTraining: p.required_training,
+    campus: p.campus_kind,
+    pupils: p.pupils,
+    perkKeys: p.perk_keys,
     summary: p.summary,
     about: p.about,
     responsibilities: p.responsibilities,
@@ -230,9 +240,10 @@ export class CareersSchoolService {
         `INSERT INTO careers_posting
            (tenant_id, branch_id, slug, title, role, family, subject, level, job_type, salary_min, salary_max,
             experience_min, experience_max, openings, perks, urgent, summary, about, responsibilities,
-            requirements, benefits, hours, start_date, questions, closes_at, created_by)
+            requirements, benefits, hours, start_date, questions, closes_at, created_by,
+            mediums, required_training, campus_kind, pupils, perk_keys)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
-                 $21, $22, $23, $24::jsonb, $25, $26)
+                 $21, $22, $23, $24::jsonb, $25, $26, $27, $28, $29, $30, $31)
          RETURNING id`,
         [
           tenantId,
@@ -261,6 +272,11 @@ export class CareersSchoolService {
           JSON.stringify(body.questions ?? []),
           body.closesAt ?? null,
           userId,
+          body.mediums ?? ['english'],
+          body.requiredTraining ?? [],
+          body.campus ?? 'day',
+          body.pupils ?? 'co_ed',
+          body.perkKeys ?? [],
         ],
       );
       const id = rows[0]?.id as string;
@@ -289,6 +305,7 @@ export class CareersSchoolService {
                 salary_max = $9, experience_min = $10, experience_max = $11, openings = $12, perks = $13,
                 urgent = $14, summary = $15, about = $16, responsibilities = $17, requirements = $18,
                 benefits = $19, hours = $20, start_date = $21, questions = $22::jsonb, closes_at = $23,
+                mediums = $24, required_training = $25, campus_kind = $26, pupils = $27, perk_keys = $28,
                 updated_at = now()
           WHERE id = $1`,
         [
@@ -315,6 +332,11 @@ export class CareersSchoolService {
           body.startDate ?? '',
           JSON.stringify(body.questions ?? []),
           body.closesAt ?? null,
+          body.mediums ?? ['english'],
+          body.requiredTraining ?? [],
+          body.campus ?? 'day',
+          body.pupils ?? 'co_ed',
+          body.perkKeys ?? [],
         ],
       );
       audit({

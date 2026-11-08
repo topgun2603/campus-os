@@ -21549,6 +21549,14 @@
             },
             "type": "array"
           },
+          "campus": {
+            "enum": [
+              "day",
+              "residential",
+              "day_boarding"
+            ],
+            "type": "string"
+          },
           "closesAt": {
             "nullable": true,
             "type": "string"
@@ -21576,8 +21584,36 @@
             "nullable": true,
             "type": "string"
           },
+          "mediums": {
+            "items": {
+              "enum": [
+                "english",
+                "hindi",
+                "regional"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "openings": {
             "type": "number"
+          },
+          "perkKeys": {
+            "items": {
+              "enum": [
+                "pf",
+                "esi",
+                "gratuity",
+                "medical",
+                "housing",
+                "meals",
+                "transport",
+                "child_fee_waiver",
+                "paid_leave"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "perks": {
             "items": {
@@ -21588,9 +21624,38 @@
           "postedAt": {
             "type": "string"
           },
+          "pupils": {
+            "enum": [
+              "co_ed",
+              "girls",
+              "boys"
+            ],
+            "type": "string"
+          },
           "questions": {
             "items": {
               "$ref": "#/components/schemas/ApplyQuestionDto"
+            },
+            "type": "array"
+          },
+          "requiredTraining": {
+            "description": "Teacher training or tests the job asks for.",
+            "items": {
+              "enum": [
+                "bed",
+                "deled",
+                "ntt",
+                "montessori",
+                "bped",
+                "med",
+                "ctet_1",
+                "ctet_2",
+                "state_tet",
+                "net",
+                "set",
+                "other"
+              ],
+              "type": "string"
             },
             "type": "array"
           },
@@ -21676,6 +21741,11 @@
           "closesAt",
           "perks",
           "urgent",
+          "mediums",
+          "requiredTraining",
+          "campus",
+          "pupils",
+          "perkKeys",
           "summary",
           "about",
           "responsibilities",
@@ -21695,6 +21765,12 @@
             },
             "type": "array"
           },
+          "campus": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
           "city": {
             "items": {
               "$ref": "#/components/schemas/FacetDto"
@@ -21702,6 +21778,31 @@
             "type": "array"
           },
           "experience": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
+          "medium": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
+          "perk": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
+          "posted": {
+            "description": "Value is 1, 7 or 30 days.",
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
+          "pupils": {
             "items": {
               "$ref": "#/components/schemas/FacetDto"
             },
@@ -21727,6 +21828,10 @@
               "$ref": "#/components/schemas/FacetDto"
             },
             "type": "array"
+          },
+          "urgent": {
+            "description": "Urgent jobs, every other filter applied.",
+            "type": "number"
           }
         },
         "required": [
@@ -21736,6 +21841,12 @@
           "city",
           "experience",
           "type",
+          "medium",
+          "campus",
+          "pupils",
+          "perk",
+          "posted",
+          "urgent",
           "salary"
         ],
         "type": "object"
@@ -21822,6 +21933,14 @@
       },
       "JobSummaryDto": {
         "properties": {
+          "campus": {
+            "enum": [
+              "day",
+              "residential",
+              "day_boarding"
+            ],
+            "type": "string"
+          },
           "closesAt": {
             "nullable": true,
             "type": "string"
@@ -21846,8 +21965,36 @@
             "nullable": true,
             "type": "string"
           },
+          "mediums": {
+            "items": {
+              "enum": [
+                "english",
+                "hindi",
+                "regional"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "openings": {
             "type": "number"
+          },
+          "perkKeys": {
+            "items": {
+              "enum": [
+                "pf",
+                "esi",
+                "gratuity",
+                "medical",
+                "housing",
+                "meals",
+                "transport",
+                "child_fee_waiver",
+                "paid_leave"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "perks": {
             "items": {
@@ -21857,6 +22004,35 @@
           },
           "postedAt": {
             "type": "string"
+          },
+          "pupils": {
+            "enum": [
+              "co_ed",
+              "girls",
+              "boys"
+            ],
+            "type": "string"
+          },
+          "requiredTraining": {
+            "description": "Teacher training or tests the job asks for.",
+            "items": {
+              "enum": [
+                "bed",
+                "deled",
+                "ntt",
+                "montessori",
+                "bped",
+                "med",
+                "ctet_1",
+                "ctet_2",
+                "state_tet",
+                "net",
+                "set",
+                "other"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "role": {
             "enum": [
@@ -21921,7 +22097,12 @@
           "postedAt",
           "closesAt",
           "perks",
-          "urgent"
+          "urgent",
+          "mediums",
+          "requiredTraining",
+          "campus",
+          "pupils",
+          "perkKeys"
         ],
         "type": "object"
       },
@@ -31562,6 +31743,14 @@
             "format": "uuid",
             "type": "string"
           },
+          "campus": {
+            "enum": [
+              "day",
+              "residential",
+              "day_boarding"
+            ],
+            "type": "string"
+          },
           "closesAt": {
             "nullable": true,
             "type": "string"
@@ -31589,8 +31778,36 @@
             "nullable": true,
             "type": "string"
           },
+          "mediums": {
+            "items": {
+              "enum": [
+                "english",
+                "hindi",
+                "regional"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "openings": {
             "type": "number"
+          },
+          "perkKeys": {
+            "items": {
+              "enum": [
+                "pf",
+                "esi",
+                "gratuity",
+                "medical",
+                "housing",
+                "meals",
+                "transport",
+                "child_fee_waiver",
+                "paid_leave"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "perks": {
             "items": {
@@ -31601,9 +31818,38 @@
           "postedAt": {
             "type": "string"
           },
+          "pupils": {
+            "enum": [
+              "co_ed",
+              "girls",
+              "boys"
+            ],
+            "type": "string"
+          },
           "questions": {
             "items": {
               "$ref": "#/components/schemas/ApplyQuestionDto"
+            },
+            "type": "array"
+          },
+          "requiredTraining": {
+            "description": "Teacher training or tests the job asks for.",
+            "items": {
+              "enum": [
+                "bed",
+                "deled",
+                "ntt",
+                "montessori",
+                "bped",
+                "med",
+                "ctet_1",
+                "ctet_2",
+                "state_tet",
+                "net",
+                "set",
+                "other"
+              ],
+              "type": "string"
             },
             "type": "array"
           },
@@ -31708,6 +31954,11 @@
           "closesAt",
           "perks",
           "urgent",
+          "mediums",
+          "requiredTraining",
+          "campus",
+          "pupils",
+          "perkKeys",
           "summary",
           "about",
           "responsibilities",
@@ -37368,6 +37619,15 @@
             "format": "uuid",
             "type": "string"
           },
+          "campus": {
+            "default": "day",
+            "enum": [
+              "day",
+              "residential",
+              "day_boarding"
+            ],
+            "type": "string"
+          },
           "closesAt": {
             "description": "After this moment it leaves the board and takes no more applications.",
             "nullable": true,
@@ -37402,10 +37662,44 @@
             "nullable": true,
             "type": "string"
           },
+          "mediums": {
+            "default": [
+              "english"
+            ],
+            "items": {
+              "enum": [
+                "english",
+                "hindi",
+                "regional"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          },
           "openings": {
             "maximum": 500,
             "minimum": 1,
             "type": "number"
+          },
+          "perkKeys": {
+            "default": [],
+            "items": {
+              "enum": [
+                "pf",
+                "esi",
+                "gratuity",
+                "medical",
+                "housing",
+                "meals",
+                "transport",
+                "child_fee_waiver",
+                "paid_leave"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "perks": {
             "items": {
@@ -37416,11 +37710,41 @@
             "maxItems": 6,
             "type": "array"
           },
+          "pupils": {
+            "default": "co_ed",
+            "enum": [
+              "co_ed",
+              "girls",
+              "boys"
+            ],
+            "type": "string"
+          },
           "questions": {
             "items": {
               "$ref": "#/components/schemas/ApplyQuestionDto"
             },
             "maxItems": 10,
+            "type": "array"
+          },
+          "requiredTraining": {
+            "default": [],
+            "items": {
+              "enum": [
+                "bed",
+                "deled",
+                "ntt",
+                "montessori",
+                "bped",
+                "med",
+                "ctet_1",
+                "ctet_2",
+                "state_tet",
+                "net",
+                "set",
+                "other"
+              ],
+              "type": "string"
+            },
             "type": "array"
           },
           "requirements": {
@@ -53001,6 +53325,92 @@
                 "full_time",
                 "part_time",
                 "contract"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Taught in this medium.",
+            "in": "query",
+            "name": "medium",
+            "required": false,
+            "schema": {
+              "enum": [
+                "english",
+                "hindi",
+                "regional"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "campus",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "residential",
+                "day_boarding"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pupils",
+            "required": false,
+            "schema": {
+              "enum": [
+                "co_ed",
+                "girls",
+                "boys"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Offers this perk.",
+            "in": "query",
+            "name": "perk",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pf",
+                "esi",
+                "gratuity",
+                "medical",
+                "housing",
+                "meals",
+                "transport",
+                "child_fee_waiver",
+                "paid_leave"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Published within this many days.",
+            "in": "query",
+            "name": "posted",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1",
+                "7",
+                "30"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Urgent postings only.",
+            "in": "query",
+            "name": "urgent",
+            "required": false,
+            "schema": {
+              "enum": [
+                "true"
               ],
               "type": "string"
             }

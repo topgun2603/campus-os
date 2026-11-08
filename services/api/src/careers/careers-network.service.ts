@@ -49,6 +49,11 @@ interface OpenPostingRow {
   questions: ApplyQuestion[];
   closes_at: Date | null;
   published_at: Date;
+  mediums: string[];
+  required_training: string[];
+  campus_kind: string;
+  pupils: string;
+  perk_keys: string[];
 }
 
 /** A job on the board, and which school's rows an application to it belongs in. */
@@ -97,6 +102,11 @@ const jobOf = (p: OpenPostingRow, school: SchoolRow): OpenJob => ({
   closesAt: p.closes_at?.toISOString() ?? null,
   perks: p.perks,
   urgent: p.urgent,
+  mediums: p.mediums,
+  requiredTraining: p.required_training,
+  campus: p.campus_kind,
+  pupils: p.pupils,
+  perkKeys: p.perk_keys,
   summary: p.summary,
   about: p.about,
   responsibilities: p.responsibilities,

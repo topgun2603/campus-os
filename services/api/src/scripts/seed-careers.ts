@@ -28,17 +28,22 @@ interface DemoJob {
   perks: string[];
   urgent?: boolean;
   summary: string;
+  mediums?: string[];
+  training?: string[];
+  campus?: string;
+  pupils?: string;
+  perkKeys: string[];
 }
 
 const JOBS: DemoJob[] = [
-  { key: 'pgt-physics', title: 'PGT Physics', role: 'pgt', family: 'teaching', subject: 'Physics', level: 'Classes 11-12', type: 'full_time', salary: [52000, 68000], experience: [3, 8], openings: 1, perks: ['PF', 'Fee waiver'], urgent: true, summary: 'Teach physics to Classes 11 and 12, and run the senior lab.' },
-  { key: 'tgt-mathematics', title: 'TGT Mathematics', role: 'tgt', family: 'teaching', subject: 'Mathematics', level: 'Classes 6-10', type: 'full_time', salary: [38000, 50000], experience: [2, 6], openings: 2, perks: ['PF', 'Medical cover'], summary: 'Teach mathematics to the middle and secondary years.' },
-  { key: 'prt-english', title: 'PRT English', role: 'prt', family: 'teaching', subject: 'English', level: 'Classes 1-5', type: 'full_time', salary: [28000, 38000], experience: [0, 3], openings: 2, perks: ['Fee waiver'], summary: 'Freshers welcome. Teach English to the primary years.' },
-  { key: 'pre-primary', title: 'Pre-primary teacher', role: 'pre-primary', family: 'teaching', subject: null, level: 'Pre-primary', type: 'full_time', salary: [24000, 32000], experience: [1, 4], openings: 1, perks: ['Fee waiver'], summary: 'Look after our youngest learners, Nursery to UKG.' },
-  { key: 'counsellor', title: 'School counsellor', role: 'counsellor', family: 'support', subject: null, level: null, type: 'full_time', salary: [40000, 55000], experience: [3, null], openings: 1, perks: ['PF', 'Medical cover'], summary: 'Support pupils and families across both campuses.' },
-  { key: 'librarian', title: 'Librarian', role: 'librarian', family: 'support', subject: null, level: null, type: 'part_time', salary: [18000, 24000], experience: [1, 5], openings: 1, perks: [], summary: 'Run the senior school library, four days a week.' },
-  { key: 'accountant', title: 'School accountant', role: 'accountant', family: 'operations', subject: null, level: null, type: 'full_time', salary: [32000, 42000], experience: [4, 10], openings: 1, perks: ['PF'], summary: 'Keep the school’s fee and vendor accounts.' },
-  { key: 'vice-principal', title: 'Vice principal', role: 'vice-principal', family: 'leadership', subject: null, level: null, type: 'full_time', salary: [90000, 130000], experience: [10, null], openings: 1, perks: ['PF', 'Housing'], summary: 'Lead academics at the Anna Nagar campus.' },
+  { key: 'pgt-physics', title: 'PGT Physics', role: 'pgt', family: 'teaching', subject: 'Physics', level: 'Classes 11-12', type: 'full_time', salary: [52000, 68000], experience: [3, 8], openings: 1, perks: ['PF', 'Fee waiver'], urgent: true, perkKeys: ['pf', 'gratuity', 'child_fee_waiver'], training: ['bed'], campus: 'residential', summary: 'Teach physics to Classes 11 and 12, and run the senior lab.' },
+  { key: 'tgt-mathematics', title: 'TGT Mathematics', role: 'tgt', family: 'teaching', subject: 'Mathematics', level: 'Classes 6-10', type: 'full_time', salary: [38000, 50000], experience: [2, 6], openings: 2, perks: ['PF', 'Medical cover'], perkKeys: ['pf', 'medical'], training: ['bed', 'ctet_2'], summary: 'Teach mathematics to the middle and secondary years.' },
+  { key: 'prt-english', title: 'PRT English', role: 'prt', family: 'teaching', subject: 'English', level: 'Classes 1-5', type: 'full_time', salary: [28000, 38000], experience: [0, 3], openings: 2, perks: ['Fee waiver'], perkKeys: ['child_fee_waiver'], training: ['deled', 'ctet_1'], pupils: 'girls', summary: 'Freshers welcome. Teach English to the primary years.' },
+  { key: 'pre-primary', title: 'Pre-primary teacher', role: 'pre-primary', family: 'teaching', subject: null, level: 'Pre-primary', type: 'full_time', salary: [24000, 32000], experience: [1, 4], openings: 1, perks: ['Fee waiver'], perkKeys: ['child_fee_waiver', 'meals'], training: ['ntt', 'montessori'], mediums: ['english', 'hindi'], pupils: 'girls', summary: 'Look after our youngest learners, Nursery to UKG.' },
+  { key: 'counsellor', title: 'School counsellor', role: 'counsellor', family: 'support', subject: null, level: null, type: 'full_time', salary: [40000, 55000], experience: [3, null], openings: 1, perks: ['PF', 'Medical cover'], perkKeys: ['pf', 'medical', 'paid_leave'], mediums: ['hindi'], summary: 'Support pupils and families across both campuses.' },
+  { key: 'librarian', title: 'Librarian', role: 'librarian', family: 'support', subject: null, level: null, type: 'part_time', salary: [18000, 24000], experience: [1, 5], openings: 1, perks: [], perkKeys: [], summary: 'Run the senior school library, four days a week.' },
+  { key: 'accountant', title: 'School accountant', role: 'accountant', family: 'operations', subject: null, level: null, type: 'full_time', salary: [32000, 42000], experience: [4, 10], openings: 1, perks: ['PF'], perkKeys: ['pf', 'esi'], mediums: ['english', 'regional'], summary: 'Keep the school’s fee and vendor accounts.' },
+  { key: 'vice-principal', title: 'Vice principal', role: 'vice-principal', family: 'leadership', subject: null, level: null, type: 'full_time', salary: [90000, 130000], experience: [10, null], openings: 1, perks: ['PF', 'Housing'], perkKeys: ['pf', 'gratuity', 'housing', 'meals'], training: ['bed', 'med'], campus: 'residential', summary: 'Lead academics at the Anna Nagar campus.' },
 ];
 
 async function seedCareers(client: PoolClient): Promise<number> {
@@ -90,14 +95,14 @@ async function seedCareers(client: PoolClient): Promise<number> {
       `INSERT INTO careers_posting
          (tenant_id, branch_id, slug, status, title, role, family, subject, level, job_type, salary_min, salary_max,
           experience_min, experience_max, openings, perks, urgent, summary, about, responsibilities, requirements,
-          benefits, hours, start_date, published_at)
+          benefits, hours, start_date, published_at, mediums, required_training, campus_kind, pupils, perk_keys)
        VALUES ($1, $2, $3, 'published', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
                ARRAY['Greenwood is a sandbox school: this job is invented, for trying the portal.'],
                ARRAY['Plan and teach well', 'Work with parents and colleagues'],
                ARRAY['A relevant degree', 'A love of the work'],
                ARRAY['Paid holidays', 'Staff development days'],
                '8:00 am to 3:30 pm, Monday to Saturday', 'June 2027',
-               now() - ($18::int * interval '20 hours'))
+               now() - ($18::int * interval '20 hours'), $19, $20, $21, $22, $23)
        ON CONFLICT (slug) DO NOTHING`,
       [
         tenantId,
@@ -118,6 +123,11 @@ async function seedCareers(client: PoolClient): Promise<number> {
         job.urgent ?? false,
         job.summary,
         index,
+        job.mediums ?? ['english'],
+        job.training ?? [],
+        job.campus ?? 'day',
+        job.pupils ?? 'co_ed',
+        job.perkKeys,
       ],
     );
     added += made.rowCount ?? 0;

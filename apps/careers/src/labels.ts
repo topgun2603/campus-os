@@ -3,7 +3,7 @@
  * education levels, training, genders and application statuses. English for now; the LMS's three-language
  * switch is not here yet.
  */
-import type { ApplicationStatus, Board, EducationLevel, ExperienceBand, Gender, JobType, Role, RoleFamily, StudyMode, TrainingKind } from './careers-api.ts';
+import type { ApplicationStatus, Board, CampusKind, EducationLevel, ExperienceBand, Gender, JobType, Medium, PerkKey, PostedWithin, Role, RoleFamily, SchoolPupils, StudyMode, TrainingKind } from './careers-api.ts';
 
 export const ROLE_LABEL: Record<Role, string> = {
   pgt: 'PGT · Classes 11–12',
@@ -115,3 +115,26 @@ export const TRAINING_NAME: Record<TrainingKind, string> = {
 export const GENDER_LABEL: Record<Gender, string> = { female: 'Female', male: 'Male', other: 'Other' };
 
 export const STUDY_MODE_LABEL: Record<StudyMode, string> = { regular: 'Regular', distance: 'Distance' };
+
+export const MEDIUM_LABEL: Record<Medium, string> = { english: 'English medium', hindi: 'Hindi medium', regional: 'Regional language medium' };
+
+export const CAMPUS_LABEL: Record<CampusKind, string> = { day: 'Day school', residential: 'Residential', day_boarding: 'Day boarding' };
+
+export const PUPILS_LABEL: Record<SchoolPupils, string> = { co_ed: 'Co-ed', girls: "Girls' school", boys: "Boys' school" };
+
+export const PERK_LABEL: Record<PerkKey, string> = {
+  pf: 'PF',
+  esi: 'ESI',
+  gratuity: 'Gratuity',
+  medical: 'Medical cover',
+  housing: 'Housing',
+  meals: 'Meals',
+  transport: 'Transport',
+  child_fee_waiver: 'Fee waiver for your children',
+  paid_leave: 'Paid leave',
+};
+
+export const POSTED_LABEL: Record<PostedWithin, string> = { '1': 'Last 24 hours', '7': 'Last 7 days', '30': 'Last 30 days' };
+
+/** A label for a key the API may have grown since this build: the key itself rather than a blank. */
+export const labelOf = (map: Record<string, string>, key: string): string => map[key] ?? key;
