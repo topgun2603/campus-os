@@ -173,6 +173,72 @@ export interface CandidatePhoto {
 /** The photo's URL on this site. A new photo is a new URL, so the browser's copy is never stale. */
 export const photoSrc = (photo: CandidatePhoto): string => `/api/careers/me/photo?v=${encodeURIComponent(photo.updatedAt)}`;
 
+// ------------------------------------------- a profile in entries (S4-API-58)
+
+export const EDUCATION_LEVELS = ['secondary', 'higher_secondary', 'diploma', 'bachelor', 'master', 'mphil', 'phd', 'other'] as const;
+export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
+
+/** Teacher training first, then the eligibility tests. A school's requirement names one of these. */
+export const TRAINING_KINDS = ['bed', 'deled', 'ntt', 'montessori', 'bped', 'med', 'ctet_1', 'ctet_2', 'state_tet', 'net', 'set', 'other'] as const;
+export type TrainingKind = (typeof TRAINING_KINDS)[number];
+
+/** A state TET and "other" are meaningless without the candidate saying which. */
+export const TRAINING_NEEDS_NAME: readonly TrainingKind[] = ['state_tet', 'other'];
+
+export const GENDERS = ['female', 'male', 'other'] as const;
+export type Gender = (typeof GENDERS)[number];
+
+export const STUDY_MODES = ['regular', 'distance'] as const;
+export type StudyMode = (typeof STUDY_MODES)[number];
+
+/** 'YYYY-MM': a job starts and ends in a month; nobody remembers the day. */
+export const MONTH_RE = /^(19[5-9][0-9]|20[0-9]{2})-(0[1-9]|1[0-2])$/;
+const DATE_RE = /^(19[4-9][0-9]|20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
+
+export interface EducationEntry {
+  level: EducationLevel;
+  degree: string;
+  specialisation: string;
+  institution: string;
+  university: string;
+  year: number | null;
+  pursuing: boolean;
+  score: string;
+  mode: StudyMode | null;
+}
+
+export interface TrainingEntry {
+  kind: TrainingKind;
+  /** Which state's TET and which paper, or what "other" is. */
+  name: string;
+  institution: string;
+  year: number | null;
+  pursuing: boolean;
+  score: string;
+  validUntil: string | null;
+}
+
+export interface ExperienceEntry {
+  school: string;
+  city: string;
+  title: string;
+  role: Role | null;
+  type: JobType;
+  boards: Board[];
+  subjects: string[];
+  classes: string;
+  from: string;
+  to: string | null;
+  current: boolean;
+}
+
+export interface Preferences {
+  roles: Role[];
+  jobTypes: JobType[];
+  cities: string[];
+  willingToRelocate: boolean;
+}
+
 export interface Candidate {
   id: string;
   fullName: string;
@@ -180,21 +246,139 @@ export interface Candidate {
   phone: string | null;
   headline: string;
   city: string;
+  /** Derived by the API from the experience entries; read-only. */
   experienceYears: number;
   subjects: string[];
   boards: Board[];
+  /** Derived by the API from education and training; read-only. */
   qualifications: string[];
   about: string;
   expectedMonthly: number | null;
   noticeDays: number;
+  education: EducationEntry[];
+  training: TrainingEntry[];
+  experience: ExperienceEntry[];
+  gender: Gender | null;
+  /** YYYY-MM-DD. */
+  dateOfBirth: string | null;
+  languages: string[];
+  skills: string[];
+  preferences: Preferences;
+  currentMonthly: number | null;
+  /** Read-only, derived from the entries. */
+  currentSchool: string | null;
+  currentTitle: string | null;
+  highestEducation: EducationLevel | null;
+  trainingKinds: TrainingKind[];
   resume: Resume | null;
   photo: CandidatePhoto | null;
 }
 
+/** What the profile form saves. Years of experience and qualifications are derived by the API from the entries. */
 export type ProfileInput = Pick<
   Candidate,
-  'fullName' | 'headline' | 'city' | 'experienceYears' | 'subjects' | 'boards' | 'qualifications' | 'about' | 'expectedMonthly' | 'noticeDays'
+  | 'fullName'
+  | 'headline'
+  | 'city'
+  | 'subjects'
+  | 'boards'
+  | 'about'
+  | 'expectedMonthly'
+  | 'noticeDays'
+  | 'education'
+  | 'training'
+  | 'experience'
+  | 'gender'
+  | 'dateOfBirth'
+  | 'languages'
+  | 'skills'
+  | 'preferences'
+  | 'currentMonthly'
 >;
+
+// ---------------------------------------------------- months and durations
+
+const monthIndex = (m: string): number => {
+  const [y, mo] = m.split('-').map(Number);
+  return (y as number) * 12 + ((mo as number) - 1);
+};
+
+/** 'YYYY-MM' for a moment, in UTC like the API. */
+export const thisMonth = (now: Date): string => `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+
+/**
+ * Months worked across all jobs, a month counted once however many jobs
+ * filled it. The same sum the API makes for the years it stores, so the page
+ * and the school agree.
+ */
+export function experienceMonths(entries: Pick<ExperienceEntry, 'from' | 'to'>[], now: Date = new Date()): number {
+  const today = monthIndex(thisMonth(now));
+  const spans = entries
+    .filter((e) => MONTH_RE.test(e.from) && (e.to === null || MONTH_RE.test(e.to)))
+    .map((e) => [monthIndex(e.from), e.to === null ? today : monthIndex(e.to)] as const)
+    .sort((a, b) => a[0] - b[0]);
+  let months = 0;
+  let end = -Infinity;
+  for (const [from, to] of spans) {
+    const start = Math.max(from, end + 1);
+    if (to >= start) months += to - start + 1;
+    end = Math.max(end, to);
+  }
+  return months;
+}
+
+/** Months from a job's first month to its last, both counted: Jun 2018 to Nov 2024 is 77. */
+export function jobMonths(e: Pick<ExperienceEntry, 'from' | 'to'>, now: Date = new Date()): number {
+  const end = e.to === null ? monthIndex(thisMonth(now)) : monthIndex(e.to);
+  return Math.max(0, end - monthIndex(e.from) + 1);
+}
+
+/** "6 yrs 5 mos", "1 yr", "8 mos". */
+export function durationText(months: number): string {
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  const years = y === 1 ? '1 yr' : `${y} yrs`;
+  const mos = m === 1 ? '1 mo' : `${m} mos`;
+  if (y === 0) return mos;
+  return m === 0 ? years : `${years} ${mos}`;
+}
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+/** "2018-06" -> "Jun 2018". */
+export function monthText(m: string): string {
+  if (!MONTH_RE.test(m)) return m;
+  const [y, mo] = m.split('-');
+  return `${MONTH_NAMES[Number(mo) - 1]} ${y}`;
+}
+
+/** "Jun 2018 – Present", "Jun 2018 – Mar 2021". */
+export const monthRangeText = (e: Pick<ExperienceEntry, 'from' | 'to' | 'current'>): string =>
+  `${monthText(e.from)} – ${e.current || e.to === null ? 'Present' : monthText(e.to)}`;
+
+/**
+ * Why the experience list cannot be saved, or null. The month a job ended is
+ * required unless it is the current one, and only one job is current. The
+ * API says the same; this lets the page say it first.
+ */
+export function experienceProblem(entries: ExperienceEntry[], now: Date = new Date()): { index: number; message: string } | null {
+  const today = monthIndex(thisMonth(now));
+  let current = -1;
+  for (const [index, e] of entries.entries()) {
+    if (e.current) {
+      if (current >= 0) return { index, message: 'Only one job can be marked as current.' };
+      current = index;
+      if (e.to !== null) return { index, message: 'A current job has no end month.' };
+    } else if (e.to === null) {
+      return { index, message: 'Add the month this job ended, or mark it as your current job.' };
+    }
+    if (monthIndex(e.from) > today) return { index, message: 'A job cannot start in the future.' };
+    if (e.to !== null && (monthIndex(e.to) < monthIndex(e.from) || monthIndex(e.to) > today)) {
+      return { index, message: 'The end month must be after the start and not in the future.' };
+    }
+  }
+  return null;
+}
 
 export const APPLICATION_STATUSES = [
   'submitted',
@@ -414,7 +598,7 @@ export const getStats = (opts: ApiOptions = {}) => read<CareersStats>('/v1/caree
 // ---------------------------------------------------- the candidate's own
 
 /** The signed-in candidate. Bearer reads: never cached. */
-export const getMe = (token: string, opts: ApiOptions = {}) => read<Candidate>('/v1/careers/me', opts, token);
+export const getMe = (token: string, opts: ApiOptions = {}) => read<unknown>('/v1/careers/me', opts, token).then((r): Loaded<Candidate> => (r.kind === 'ok' ? { kind: 'ok', data: normaliseCandidate(r.data) } : r));
 
 export const listMyApplications = (token: string, opts: ApiOptions = {}) =>
   read<ApplicationList>('/v1/careers/me/applications', opts, token);
@@ -428,6 +612,59 @@ export const WRITE_PATHS = {
   withdraw: (id: string) => `/v1/careers/me/applications/${encodeURIComponent(id)}/withdraw`,
   report: (slug: string) => `/v1/careers/jobs/${encodeURIComponent(slug)}/reports`,
 } as const;
+
+// ------------------------------------------------- an older API's candidate
+
+const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+const count = (v: unknown): number => (typeof v === 'number' ? v : 0);
+
+/**
+ * The candidate as the page can rely on it. The site can reach production
+ * before the API does, and a local API may be an older build: a field the
+ * API did not send becomes an empty list, null, or the empty preferences,
+ * so no screen has to ask whether it exists. Everything else the API sent is
+ * kept as it came.
+ */
+export function normaliseCandidate(raw: unknown): Candidate {
+  const o = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const p = (typeof o['preferences'] === 'object' && o['preferences'] !== null ? o['preferences'] : {}) as Record<string, unknown>;
+  return {
+    ...(o as unknown as Candidate),
+    fullName: text(o['fullName']),
+    headline: text(o['headline']),
+    city: text(o['city']),
+    about: text(o['about']),
+    experienceYears: count(o['experienceYears']),
+    noticeDays: count(o['noticeDays']),
+    subjects: arr<string>(o['subjects']),
+    boards: arr<Board>(o['boards']),
+    qualifications: arr<string>(o['qualifications']),
+    education: arr<EducationEntry>(o['education']),
+    training: arr<TrainingEntry>(o['training']),
+    experience: arr<ExperienceEntry>(o['experience']),
+    gender: (GENDERS as readonly unknown[]).includes(o['gender']) ? (o['gender'] as Gender) : null,
+    dateOfBirth: strOrNull(o['dateOfBirth']),
+    languages: arr<string>(o['languages']),
+    skills: arr<string>(o['skills']),
+    preferences: {
+      roles: arr<Role>(p['roles']),
+      jobTypes: arr<JobType>(p['jobTypes']),
+      cities: arr<string>(p['cities']),
+      willingToRelocate: p['willingToRelocate'] === true,
+    },
+    expectedMonthly: numOrNull(o['expectedMonthly']),
+    currentMonthly: numOrNull(o['currentMonthly']),
+    currentSchool: strOrNull(o['currentSchool']),
+    currentTitle: strOrNull(o['currentTitle']),
+    highestEducation: (EDUCATION_LEVELS as readonly unknown[]).includes(o['highestEducation']) ? (o['highestEducation'] as EducationLevel) : null,
+    trainingKinds: arr<TrainingKind>(o['trainingKinds']),
+    resume: (o['resume'] ?? null) as Candidate['resume'],
+    photo: (o['photo'] ?? null) as Candidate['photo'],
+  };
+}
 
 // ------------------------------------------------------- input validation
 
@@ -485,36 +722,179 @@ export function checkApply(raw: unknown, questions: ApplyQuestion[] = []): Apply
   return { coverNote, expectedMonthly, noticeDays: notice, answers, idempotencyKey: key };
 }
 
-/** A profile as the page sent it. */
-export function checkProfile(raw: unknown): ProfileInput | InputError {
-  const o = (raw ?? {}) as Record<string, unknown>;
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : null);
+const intOrNull = (v: unknown, min: number, max: number): number | null | undefined =>
+  v === null || v === undefined ? null : typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : undefined;
+const monthOrNull = (v: unknown): string | null | undefined => (v === null || v === undefined ? null : typeof v === 'string' && MONTH_RE.test(v) ? v : undefined);
+
+/** Strings the API takes in a list: trimmed, none empty, none over `max` characters, at most `limit` of them. */
+function strings(v: unknown, limit: number, max: number): string[] | null {
+  if (!Array.isArray(v) || v.length > limit) return null;
+  const out: string[] = [];
+  for (const s of v) {
+    if (typeof s !== 'string') return null;
+    const t = s.trim().replace(/[ \t]+/g, ' ');
+    if (t.length === 0 || t.length > max) return null;
+    out.push(t);
+  }
+  return out;
+}
+
+function checkEducation(raw: unknown): EducationEntry[] | InputError {
+  if (!Array.isArray(raw) || raw.length > 15) return { field: 'education' };
+  const out: EducationEntry[] = [];
+  for (const [i, item] of raw.entries()) {
+    const o = isObj(item) ? item : {};
+    const at = (k: string) => ({ field: `education.${i}.${k}` });
+    const level = oneOf(EDUCATION_LEVELS, o['level']);
+    if (!level) return at('level');
+    const degree = clean(o['degree'], 80);
+    if (!degree) return at('degree');
+    const specialisation = clean(o['specialisation'], 80);
+    if (specialisation === null) return at('specialisation');
+    const institution = clean(o['institution'], 120);
+    if (institution === null) return at('institution');
+    const university = clean(o['university'], 120);
+    if (university === null) return at('university');
+    const year = intOrNull(o['year'], 1950, 2100);
+    if (year === undefined) return at('year');
+    if (typeof o['pursuing'] !== 'boolean') return at('pursuing');
+    const score = clean(o['score'], 20);
+    if (score === null) return at('score');
+    const mode = o['mode'] === null || o['mode'] === undefined ? null : oneOf(STUDY_MODES, o['mode']);
+    if (o['mode'] !== null && o['mode'] !== undefined && !mode) return at('mode');
+    out.push({ level, degree, specialisation, institution, university, year, pursuing: o['pursuing'], score, mode });
+  }
+  return out;
+}
+
+function checkTraining(raw: unknown): TrainingEntry[] | InputError {
+  if (!Array.isArray(raw) || raw.length > 15) return { field: 'training' };
+  const out: TrainingEntry[] = [];
+  for (const [i, item] of raw.entries()) {
+    const o = isObj(item) ? item : {};
+    const at = (k: string) => ({ field: `training.${i}.${k}` });
+    const kind = oneOf(TRAINING_KINDS, o['kind']);
+    if (!kind) return at('kind');
+    const name = clean(o['name'], 80);
+    if (name === null || (TRAINING_NEEDS_NAME.includes(kind) && !name)) return at('name');
+    const institution = clean(o['institution'], 120);
+    if (institution === null) return at('institution');
+    const year = intOrNull(o['year'], 1950, 2100);
+    if (year === undefined) return at('year');
+    if (typeof o['pursuing'] !== 'boolean') return at('pursuing');
+    const score = clean(o['score'], 20);
+    if (score === null) return at('score');
+    const validUntil = monthOrNull(o['validUntil']);
+    if (validUntil === undefined) return at('validUntil');
+    out.push({ kind, name, institution, year, pursuing: o['pursuing'], score, validUntil });
+  }
+  return out;
+}
+
+function checkExperience(raw: unknown, now: Date): ExperienceEntry[] | InputError {
+  if (!Array.isArray(raw) || raw.length > 30) return { field: 'experience' };
+  const out: ExperienceEntry[] = [];
+  for (const [i, item] of raw.entries()) {
+    const o = isObj(item) ? item : {};
+    const at = (k: string) => ({ field: `experience.${i}.${k}` });
+    const school = clean(o['school'], 120);
+    if (!school) return at('school');
+    const city = clean(o['city'], 60);
+    if (city === null) return at('city');
+    const title = clean(o['title'], 80);
+    if (!title) return at('title');
+    const role = o['role'] === null || o['role'] === undefined ? null : oneOf(ROLES, o['role']);
+    if (o['role'] !== null && o['role'] !== undefined && !role) return at('role');
+    const type = oneOf(JOB_TYPES, o['type']);
+    if (!type) return at('type');
+    const boards = strings(o['boards'], 3, 10);
+    if (!boards || !boards.every((b) => (BOARDS as readonly string[]).includes(b))) return at('boards');
+    const subjects = strings(o['subjects'], 10, 60);
+    if (!subjects) return at('subjects');
+    const classes = clean(o['classes'], 60);
+    if (classes === null) return at('classes');
+    if (typeof o['from'] !== 'string' || !MONTH_RE.test(o['from'])) return at('from');
+    const to = monthOrNull(o['to']);
+    if (to === undefined) return at('to');
+    if (typeof o['current'] !== 'boolean') return at('current');
+    out.push({ school, city, title, role, type, boards: boards as Board[], subjects, classes, from: o['from'], to, current: o['current'] });
+  }
+  const problem = experienceProblem(out, now);
+  return problem ? { field: `experience.${problem.index}` } : out;
+}
+
+/**
+ * A profile as the page sent it. It checks and forwards exactly what the API's
+ * save takes, and nothing else: years of experience and the qualification
+ * lines are the API's to derive, so a stale page cannot send them. A failure
+ * names the field the way the API does ('experience.1', 'training.0.name').
+ */
+export function checkProfile(raw: unknown, now: Date = new Date()): ProfileInput | InputError {
+  const o = isObj(raw) ? raw : {};
   const fullName = clean(o['fullName'], 120);
   if (!fullName) return { field: 'fullName' };
   const headline = clean(o['headline'], 140);
   if (headline === null) return { field: 'headline' };
   const city = clean(o['city'], 60);
   if (city === null) return { field: 'city' };
-  const years = o['experienceYears'];
-  if (typeof years !== 'number' || !Number.isInteger(years) || years < 0 || years > 50) return { field: 'experienceYears' };
-  const list = (v: unknown, max: number): string[] | null =>
-    Array.isArray(v) && v.length <= 20 && v.every((s) => typeof s === 'string' && s.trim().length > 0 && s.length <= max)
-      ? v.map((s: string) => s.trim())
-      : null;
-  const subjects = list(o['subjects'], 60);
+  const subjects = strings(o['subjects'], 20, 60);
   if (!subjects) return { field: 'subjects' };
-  const boards = list(o['boards'], 10);
+  const boards = strings(o['boards'], 20, 10);
   if (!boards || !boards.every((b) => (BOARDS as readonly string[]).includes(b))) return { field: 'boards' };
-  const qualifications = list(o['qualifications'], 120);
-  if (!qualifications) return { field: 'qualifications' };
   const about = clean(o['about'], 2000);
   if (about === null) return { field: 'about' };
-  const exp = o['expectedMonthly'];
-  const expectedMonthly = exp === null || exp === undefined ? null : typeof exp === 'number' && Number.isInteger(exp) && exp >= 5000 && exp <= 1_000_000 ? exp : undefined;
+  const expectedMonthly = intOrNull(o['expectedMonthly'], 5000, 1_000_000);
   if (expectedMonthly === undefined) return { field: 'expectedMonthly' };
+  const currentMonthly = intOrNull(o['currentMonthly'], 1000, 1_000_000);
+  if (currentMonthly === undefined) return { field: 'currentMonthly' };
   const notice = o['noticeDays'];
   if (typeof notice !== 'number' || !Number.isInteger(notice) || notice < 0 || notice > 180) return { field: 'noticeDays' };
-  return { fullName, headline, city, experienceYears: years, subjects, boards: boards as Board[], qualifications, about, expectedMonthly, noticeDays: notice };
+  const education = checkEducation(o['education']);
+  if (isInputError(education)) return education;
+  const training = checkTraining(o['training']);
+  if (isInputError(training)) return training;
+  const experience = checkExperience(o['experience'], now);
+  if (isInputError(experience)) return experience;
+  const gender = o['gender'] === null || o['gender'] === undefined ? null : oneOf(GENDERS, o['gender']);
+  if (o['gender'] !== null && o['gender'] !== undefined && !gender) return { field: 'gender' };
+  const dob = o['dateOfBirth'];
+  const dateOfBirth = dob === null || dob === undefined ? null : typeof dob === 'string' && DATE_RE.test(dob) ? dob : undefined;
+  if (dateOfBirth === undefined) return { field: 'dateOfBirth' };
+  const languages = strings(o['languages'], 10, 40);
+  if (!languages) return { field: 'languages' };
+  const skills = strings(o['skills'], 20, 60);
+  if (!skills) return { field: 'skills' };
+  const p = isObj(o['preferences']) ? o['preferences'] : {};
+  const roles = strings(p['roles'], 6, 30);
+  if (!roles || !roles.every((r) => (ROLES as readonly string[]).includes(r))) return { field: 'preferences.roles' };
+  const jobTypes = strings(p['jobTypes'], 3, 20);
+  if (!jobTypes || !jobTypes.every((t) => (JOB_TYPES as readonly string[]).includes(t))) return { field: 'preferences.jobTypes' };
+  const cities = strings(p['cities'], 10, 60);
+  if (!cities) return { field: 'preferences.cities' };
+  if (typeof p['willingToRelocate'] !== 'boolean') return { field: 'preferences.willingToRelocate' };
+  return {
+    fullName,
+    headline,
+    city,
+    subjects,
+    boards: boards as Board[],
+    about,
+    expectedMonthly,
+    noticeDays: notice,
+    education,
+    training,
+    experience,
+    gender,
+    dateOfBirth,
+    languages,
+    skills,
+    preferences: { roles: roles as Role[], jobTypes: jobTypes as JobType[], cities, willingToRelocate: p['willingToRelocate'] },
+    currentMonthly,
+  };
 }
+
 
 export const isInputError = (v: unknown): v is InputError => typeof v === 'object' && v !== null && 'field' in v && Object.keys(v).length === 1;
 
@@ -565,23 +945,108 @@ export function initials(name: string): string {
   return ((words[0]?.[0] ?? '') + (words[1]?.[0] ?? '')).toUpperCase() || (name[0] ?? '?').toUpperCase();
 }
 
-/** How complete a profile is, 0-100: what a school sees before it opens the resume. */
-export function completeness(c: Candidate): number {
-  const checks = [
-    c.fullName.length > 0,
-    c.headline.length > 0,
-    c.city.length > 0,
-    c.subjects.length > 0,
-    c.boards.length > 0,
-    c.qualifications.length > 0,
-    c.about.length >= 40,
-    c.resume !== null,
-    c.expectedMonthly !== null,
-    c.phone !== null || c.email !== null,
+/** One thing a profile can still be missing, where it is filled in, and the percent it adds. */
+export interface MissingItem {
+  key: string;
+  label: string;
+  /** Which part of the profile page fills it in: 'about', 'experience', 'photo'. */
+  section: string;
+  weight: number;
+}
+
+export interface Completeness {
+  score: number;
+  /** Heaviest first. */
+  missing: MissingItem[];
+}
+
+/**
+ * A fresher has no jobs to list and should not be marked down for it: a
+ * profile with no experience counts as whole when the candidate is still
+ * studying or finished within the last year.
+ */
+const isFresher = (c: Candidate, now: Date): boolean =>
+  c.experience.length === 0 && c.education.some((e) => e.pursuing || (e.year !== null && e.year >= now.getUTCFullYear() - 1));
+
+/**
+ * How complete a profile is, and what is left to add: what a school sees
+ * before it opens the resume. The weights add up to exactly 100, so a
+ * missing item's weight is the percent it adds.
+ */
+export function completeness(c: Candidate, now: Date = new Date()): Completeness {
+  const items: (MissingItem & { done: boolean })[] = [
+    { key: 'fullName', label: 'Add your full name', section: 'about', weight: 5, done: c.fullName.length > 0 },
+    { key: 'headline', label: 'Write a headline', section: 'about', weight: 6, done: c.headline.length > 0 },
+    { key: 'city', label: 'Add your city', section: 'about', weight: 4, done: c.city.length > 0 },
+    { key: 'photo', label: 'Add a photo', section: 'photo', weight: 5, done: c.photo !== null },
+    { key: 'resume', label: 'Upload your resume', section: 'resume', weight: 12, done: c.resume !== null },
+    { key: 'education', label: 'Add your education', section: 'education', weight: 12, done: c.education.length > 0 },
+    { key: 'experience', label: 'Add your jobs', section: 'experience', weight: 12, done: c.experience.length > 0 || isFresher(c, now) },
+    { key: 'training', label: 'Add your teacher training or eligibility test', section: 'training', weight: 12, done: c.training.length > 0 },
+    { key: 'subjects', label: 'Add the subjects you teach', section: 'teach', weight: 6, done: c.subjects.length > 0 },
+    { key: 'boards', label: 'Pick the boards you have taught', section: 'teach', weight: 4, done: c.boards.length > 0 },
+    { key: 'languages', label: 'Add the languages you teach in', section: 'teach', weight: 5, done: c.languages.length > 0 },
+    { key: 'about', label: 'Write a few lines about your teaching', section: 'teach', weight: 5, done: c.about.length >= 40 },
+    { key: 'preferences', label: 'Set your job preferences', section: 'prefs', weight: 7, done: c.preferences.roles.length > 0 || c.preferences.cities.length > 0 },
+    { key: 'pay', label: 'Add your expected salary', section: 'prefs', weight: 5, done: c.expectedMonthly !== null },
   ];
-  return Math.round((checks.filter(Boolean).length / checks.length) * 100);
+  const missing = items
+    .filter((i) => !i.done)
+    .map(({ key, label, section, weight }) => ({ key, label, section, weight }))
+    .sort((a, b) => b.weight - a.weight);
+  return { score: 100 - missing.reduce((n, m) => n + m.weight, 0), missing };
 }
 
 /** An application a candidate can still take back. */
 export const canWithdraw = (status: ApplicationStatus): boolean =>
   status === 'submitted' || status === 'viewed' || status === 'shortlisted' || status === 'interview';
+
+// ------------------------------------------------------------- matching
+
+export interface MatchedJob {
+  job: JobSummary;
+  /** What about this job fits the candidate, in the words a card shows: "Mathematics", "Chennai". */
+  reasons: string[];
+}
+
+const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The openings that fit a profile best, for the profile's header. A preferred
+ * role or a subject the candidate teaches is what makes a job a match; city,
+ * board, job type and experience order the matches. Places the matches do not
+ * fill go to the newest other openings, which carry no reasons; matched says
+ * whether any fit at all.
+ */
+export function matchJobs(candidate: Candidate, jobs: JobSummary[], n = 3): { matched: boolean; items: MatchedJob[] } {
+  const cities = [candidate.city, ...candidate.preferences.cities].filter(Boolean);
+  const scored = jobs.map((job) => {
+    const reasons: string[] = [];
+    let core = 0;
+    let extra = 0;
+    if (candidate.preferences.roles.includes(job.role)) core += 4;
+    if (job.subject && candidate.subjects.some((s) => same(s, job.subject as string))) {
+      core += 3;
+      reasons.push(job.subject);
+    }
+    if (cities.some((c) => same(c, job.school.city))) {
+      extra += 2;
+      reasons.push(job.school.city);
+    }
+    if (candidate.boards.includes(job.school.board)) extra += 1;
+    if (candidate.preferences.jobTypes.includes(job.type)) extra += 1;
+    const years = candidate.experienceYears;
+    if (years >= job.experience.minYears && (job.experience.maxYears === null || years <= job.experience.maxYears)) extra += 1;
+    return { job, reasons, core, score: core + extra };
+  });
+  const fits = scored
+    .filter((s) => s.core > 0)
+    .sort((a, b) => b.score - a.score || Date.parse(b.job.postedAt) - Date.parse(a.job.postedAt))
+    .slice(0, n);
+  const taken = new Set(fits.map((f) => f.job.id));
+  const newest = jobs
+    .filter((j) => !taken.has(j.id))
+    .sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt))
+    .slice(0, n - fits.length);
+  return { matched: fits.length > 0, items: [...fits.map(({ job, reasons }) => ({ job, reasons })), ...newest.map((job) => ({ job, reasons: [] }))] };
+}

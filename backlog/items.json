@@ -2628,6 +2628,17 @@
       "notes": "Owner, 2026-11-08: \"uploaded photo is not showing in the school view section\". The application had been sent before the photo was added, and S4-API-56 copied the photo only when applying. A photo is the candidate's face, not a document the school relies on as sent: uploading, replacing or removing it now writes the same key onto every application the candidate has sent, in the profile's transaction. Migration 0272 lets photo_key and photo_type change only from the candidate's tenant and only to an object under that tenant's prefix, and copies each candidate's current photo onto their applications."
     },
     {
+      "id": "S4-API-58",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "A careers profile in entries: each degree, each teacher-training course or eligibility test, and each job, with one marked current",
+      "deps": [
+        "S4-API-57"
+      ],
+      "notes": "Owner, 2026-11-08: \"we need to get the qualification separately, and experience one by one, because teacher may be working in multiple schools, then option to select working to current school\", and asked for whatever else a job portal needs so applicants and schools can filter on it. Owner decided: only one job is marked current; gender and date of birth are both optional, shown to a school on an application and never filterable. The profile gains education entries (level, degree, specialisation, institution, year, score, mode), teacher training and eligibility entries (B.Ed., D.El.Ed., NTT, Montessori, CTET paper I and II, a state TET, NET/SET), experience entries (school, city, designation, employment type, boards, subjects, classes, from and to month, current) and preferences (roles, job types, cities, relocation, current salary, teaching languages, skills). Experience years are counted from the entries, an overlap once. An application copies all of it, with filterable columns beside the copy, so the school pipeline can filter in a later item. The old free-text qualifications become education entries. Opt-in talent search is its own item. Built with it, on owner requests in the same session: the completeness ring lists what is missing and what each adds; the profile header shows up to three open jobs that fit (preferred role or subject; then city, board, job type, experience), filled with the newest; the header avatar follows the saved name and photo, where it had kept the sign-in placeholder \"New\". The school console shows the entries on the pipeline card and the applicant panel, gender and age shown but never filtered. Migration 0273. The API refuses the old profile body, so the API and the careers site deploy together."
+    },
+    {
       "id": "S4-PLT-05",
       "slice": 4,
       "area": "PLT",

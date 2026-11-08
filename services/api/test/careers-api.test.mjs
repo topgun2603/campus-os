@@ -132,17 +132,55 @@ async function candidate({ name = 'Ananya Rao', profile = true } = {}) {
   return { phone, token, created: signedIn.body.created };
 }
 
-const PROFILE = (fullName) => ({
+const DEGREE = (over = {}) => ({
+  level: 'master',
+  degree: 'M.Sc.',
+  specialisation: 'Physics',
+  institution: 'Fergusson College',
+  university: 'Savitribai Phule Pune University',
+  year: 2016,
+  pursuing: false,
+  score: '78%',
+  mode: 'regular',
+  ...over,
+});
+
+const TRAINING = (over = {}) => ({ kind: 'bed', name: '', institution: 'Tilak College of Education', year: 2017, pursuing: false, score: '', validUntil: null, ...over });
+
+const JOB = (over = {}) => ({
+  school: 'Pune Public School',
+  city: 'Pune',
+  title: 'PGT Physics',
+  role: 'pgt',
+  type: 'full_time',
+  boards: ['cbse'],
+  subjects: ['Physics'],
+  classes: 'Classes 11-12',
+  from: '2018-06',
+  to: null,
+  current: true,
+  ...over,
+});
+
+const PROFILE = (fullName, over = {}) => ({
   fullName,
   headline: 'PGT Physics',
   city: 'Pune',
-  experienceYears: 7,
   subjects: ['Physics'],
   boards: ['cbse'],
-  qualifications: ['M.Sc. Physics'],
   about: 'I teach physics.',
   expectedMonthly: 60000,
   noticeDays: 30,
+  education: [DEGREE()],
+  training: [TRAINING()],
+  experience: [JOB()],
+  gender: null,
+  dateOfBirth: null,
+  languages: ['English', 'Marathi'],
+  skills: ['Lab handling'],
+  preferences: { roles: ['pgt'], jobTypes: ['full_time'], cities: ['Pune'], willingToRelocate: false },
+  currentMonthly: null,
+  ...over,
 });
 
 let titles = 0;
@@ -702,6 +740,144 @@ test('a school reads what was sent; a later profile edit does not reach it', asy
   await call('GET', `careers/applications/${made.id}`, { bearer: A.token });
   const timeline = (await call('GET', 'careers/me/applications', { bearer: person.token })).body.items[0].timeline.map((s) => s.status);
   assert.deepEqual(timeline, ['submitted', 'viewed']);
+});
+
+// ------------------------------------------------- a profile in entries (S4-API-58)
+
+test('experience is counted from the jobs, an overlap once, and the current job names the school', async () => {
+  const person = await candidate({ profile: false });
+  const saved = await call('PUT', 'careers/me/profile', {
+    bearer: person.token,
+    body: PROFILE('Entries Person', {
+      experience: [
+        JOB({ school: 'Old School', current: false, from: '2010-06', to: '2014-05' }),
+        // Weekend coaching overlapping the first job: those months count once.
+        JOB({ school: 'Coaching Centre', type: 'part_time', current: false, from: '2012-01', to: '2015-05' }),
+        JOB({ school: 'Now School', title: 'HOD Science', from: '2015-06', to: null, current: true }),
+      ],
+      training: [TRAINING(), TRAINING({ kind: 'ctet_2', name: '', year: 2019 }), TRAINING({ kind: 'state_tet', name: 'MAHA TET Paper II', year: null, pursuing: true })],
+      education: [DEGREE({ level: 'bachelor', degree: 'B.Sc.', year: 2014 }), DEGREE()],
+    }),
+  });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  const now = new Date();
+  const months = (now.getUTCFullYear() * 12 + now.getUTCMonth()) - (2010 * 12 + 5) + 1;
+  assert.equal(saved.body.experienceYears, Math.min(50, Math.floor(months / 12)), 'June 2010 to now, without counting 2012-2014 twice');
+  assert.equal(saved.body.currentSchool, 'Now School');
+  assert.equal(saved.body.currentTitle, 'HOD Science');
+  assert.equal(saved.body.highestEducation, 'master');
+  assert.deepEqual(saved.body.trainingKinds, ['bed', 'ctet_2'], 'a test still being taken is not counted as held');
+  assert.equal(saved.body.experience.length, 3);
+  assert.ok(saved.body.qualifications.includes('M.Sc. (Physics), Fergusson College, 2016'));
+});
+
+test('only one job is current, a past job has an end, and months run forwards', async () => {
+  const person = await candidate({ profile: false });
+  const save = (experience) => call('PUT', 'careers/me/profile', { bearer: person.token, body: PROFILE('Rules Person', { experience }) });
+
+  const two = await save([JOB(), JOB({ school: 'Second' })]);
+  assert.equal(two.status, 422);
+  assert.equal(two.body.field, 'experience.1');
+
+  assert.equal((await save([JOB({ current: false, to: null })])).status, 422, 'a past job needs its end month');
+  assert.equal((await save([JOB({ current: true, to: '2020-01' })])).status, 422, 'a current job has no end');
+  assert.equal((await save([JOB({ current: false, from: '2020-06', to: '2019-01' })])).status, 422);
+  assert.equal((await save([JOB({ from: `${new Date().getUTCFullYear() + 1}-01` })])).status, 422, 'not in the future');
+  assert.equal((await save([JOB({ from: '2020-13' })])).status, 400, 'not a month');
+  assert.equal((await save([])).status, 200, 'a fresher has no jobs');
+  assert.equal((await call('GET', 'careers/me', { bearer: person.token })).body.experienceYears, 0);
+});
+
+test('the database holds one current job too', async () => {
+  const person = await candidate({ name: 'Database Rule' });
+  const { rows } = await owner.query(
+    `SELECT c.id FROM careers_candidate c JOIN app_user u ON u.id = c.user_id
+      WHERE u.phone = $1 AND c.experience @> '[{"current": true}]'`,
+    [person.phone],
+  );
+  assert.ok(rows[0], 'the profile has a current job');
+  await assert.rejects(
+    owner.query(`UPDATE careers_candidate SET experience = experience || '[{"current": true}]'::jsonb WHERE id = $1`, [rows[0].id]),
+    /careers_candidate_one_current/,
+  );
+});
+
+test('a state TET names its state, a completed course has a year, and a candidate is an adult', async () => {
+  const person = await candidate({ profile: false });
+  const save = (over) => call('PUT', 'careers/me/profile', { bearer: person.token, body: PROFILE('Checks Person', over) });
+
+  const tet = await save({ training: [TRAINING({ kind: 'state_tet', name: '' })] });
+  assert.equal(tet.status, 422);
+  assert.equal(tet.body.field, 'training.0.name');
+
+  const undated = await save({ education: [DEGREE({ year: null })] });
+  assert.equal(undated.status, 422);
+  assert.equal(undated.body.field, 'education.0.year');
+  assert.equal((await save({ education: [DEGREE({ year: null, pursuing: true })] })).status, 200, 'pursuing needs no year');
+
+  const young = new Date();
+  young.setUTCFullYear(young.getUTCFullYear() - 17);
+  const minor = await save({ dateOfBirth: young.toISOString().slice(0, 10) });
+  assert.equal(minor.status, 422);
+  assert.equal(minor.body.field, 'dateOfBirth');
+  assert.equal((await save({ dateOfBirth: '1990-02-30' })).status, 422, 'no such day');
+  assert.equal((await save({ gender: 'unknown' })).status, 400);
+  assert.equal((await save({ preferences: { roles: ['astronaut'], jobTypes: [], cities: [], willingToRelocate: true } })).status, 400);
+
+  const ok = await save({ gender: 'female', dateOfBirth: '1990-02-28' });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.equal(ok.body.dateOfBirth, '1990-02-28', 'a date, not a moment in some time zone');
+  assert.equal(ok.body.gender, 'female');
+});
+
+test('the school reads each entry as it was sent, gender and birth date with them', async () => {
+  const posting = await published(A, A.token);
+  const person = await candidate({ profile: false });
+  await call('PUT', 'careers/me/profile', {
+    bearer: person.token,
+    body: PROFILE('Sent Entries', {
+      gender: 'male',
+      dateOfBirth: '1988-07-15',
+      currentMonthly: 45000,
+      preferences: { roles: ['pgt'], jobTypes: ['full_time'], cities: ['Pune', 'Mumbai'], willingToRelocate: true },
+    }),
+  });
+  const made = await applied(person, posting);
+  await call('PUT', 'careers/me/profile', { bearer: person.token, body: PROFILE('Sent Entries', { experience: [], training: [] }) });
+
+  const seen = (await call('GET', `careers/applications/${made.id}`, { bearer: A.token })).body;
+  assert.equal(seen.experience.length, 1, 'a later edit does not reach the school');
+  assert.equal(seen.currentSchool, 'Pune Public School');
+  assert.deepEqual(seen.trainingKinds, ['bed']);
+  assert.equal(seen.highestEducation, 'master');
+  assert.equal(seen.education[0].university, 'Savitribai Phule Pune University');
+  assert.equal(seen.gender, 'male');
+  assert.equal(seen.dateOfBirth, '1988-07-15');
+  assert.equal(seen.currentMonthly, 45000);
+  assert.deepEqual(seen.preferredCities, ['Pune', 'Mumbai']);
+  assert.equal(seen.willingToRelocate, true);
+  assert.deepEqual(seen.languages, ['English', 'Marathi']);
+
+  // And at the database: what was sent does not change.
+  await assert.rejects(
+    owner.query("UPDATE careers_application SET applicant_training_kinds = '{ctet_1}' WHERE id = $1", [made.id]),
+    /does not change|Not permitted/,
+  );
+});
+
+test('the old free-text qualifications became education entries', async () => {
+  const person = await candidate({ name: 'Old Text' });
+  const { rows } = await owner.query(
+    `UPDATE careers_candidate SET education = '[]'::jsonb, qualifications = '{"B.A. English","B.Ed."}'
+      WHERE user_id = (SELECT id FROM app_user WHERE phone = $1) RETURNING id`,
+    [person.phone],
+  );
+  // The migration's own statement, run again on this row.
+  const sql = (await import('node:fs')).readFileSync(join(MIGRATIONS, '0273_careers_profile_entries.sql'), 'utf8');
+  const update = sql.slice(sql.indexOf('UPDATE careers_candidate c'), sql.indexOf('WHERE cardinality(c.qualifications) > 0;'));
+  await owner.query(`${update} WHERE c.id = $1`, [rows[0].id]);
+  const me = (await call('GET', 'careers/me', { bearer: person.token })).body;
+  assert.deepEqual(me.education.map((e) => [e.level, e.degree]), [['other', 'B.A. English'], ['other', 'B.Ed.']]);
 });
 
 test('a candidate still sees what they applied to after it closes', async () => {

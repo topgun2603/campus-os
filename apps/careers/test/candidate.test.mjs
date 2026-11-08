@@ -167,7 +167,7 @@ test('withdrawing goes to the API by id, and never by a path that is not one', a
 
 test('a profile save is checked before the API is asked', async () => {
   const { ctx, calls } = fakeApi();
-  const good = { fullName: 'Ravi', headline: 'TGT English', city: 'Pune', experienceYears: 4, subjects: ['English'], boards: ['cbse'], qualifications: ['B.Ed.'], about: '', expectedMonthly: null, noticeDays: 30 };
+  const good = { fullName: 'Ravi', headline: 'TGT English', city: 'Pune', subjects: ['English'], boards: ['cbse'], about: '', expectedMonthly: null, noticeDays: 30, education: [], training: [], experience: [], gender: null, dateOfBirth: null, languages: [], skills: [], preferences: { roles: [], jobTypes: [], cities: [], willingToRelocate: false }, currentMonthly: null };
   const bad = await bff.saveProfile({ ...good, boards: ['ib'] }, session, ctx);
   assert.equal(bad.status, 422);
   assert.equal(bad.body.field, 'boards');
@@ -405,4 +405,42 @@ test('Firebase’s password refusals read as the page’s own, and a short passw
 test('the BFF reads password, not emailLink, from the API', async () => {
   const methods = await auth.signInMethods({ ...live, fetch: async () => json({ phone: true, google: true, password: false }) });
   assert.deepEqual(methods, { google: true, password: false });
+});
+
+test('a profile the API refuses keeps its field and reason; an old API\'s candidate is read with empty lists', async () => {
+  const good = { fullName: 'Ravi', headline: 'TGT English', city: 'Pune', subjects: ['English'], boards: ['cbse'], about: '', expectedMonthly: null, noticeDays: 30, education: [], training: [], experience: [], gender: null, dateOfBirth: null, languages: [], skills: [], preferences: { roles: [], jobTypes: [], cities: [], willingToRelocate: false }, currentMonthly: null };
+  const refused = fakeApi({ other: () => json({ message: 'A job cannot start in the future.', field: 'experience.1' }, 422) });
+  const r = await bff.saveProfile(good, session, refused.ctx);
+  assert.equal(r.status, 422);
+  assert.equal(r.body.field, 'experience.1');
+  assert.equal(r.body.message, 'A job cannot start in the future.');
+  const old = fakeApi({ other: () => json({ id: 'c1', fullName: 'Ravi' }) });
+  const me = await bff.readMe(session, old.ctx);
+  assert.equal(me.status, 200);
+  assert.deepEqual(me.body.preferences, { roles: [], jobTypes: [], cities: [], willingToRelocate: false });
+  assert.deepEqual(me.body.education, []);
+});
+
+// ------------------------------------------------------- the header's who (S4-API-58)
+
+const sessionLib = await import('../dist-test/auth/session.js');
+const whoWritten = (r) => {
+  const c = r.cookies.find((w) => w.name === 'careers_who');
+  return c ? sessionLib.decodeWho(c.value) : undefined;
+};
+
+test('the header learns the saved name and photo; the placeholder name is never shown', async () => {
+  assert.equal(sessionLib.firstName('New candidate'), '', 'what the API calls an unnamed account is not a name');
+  assert.equal(sessionLib.firstName('  Priya  Sharma '), 'Priya');
+  const signedUp = { ...session, who: { name: '', kind: 'candidate' } };
+  const named = await bff.readMe(signedUp, { ...live, fetch: async () => json({ id: 'c1', fullName: 'Gowtham Kumar', photo: { updatedAt: '2026-11-08T10:00:00.000Z' } }) });
+  assert.deepEqual(whoWritten(named), { name: 'Gowtham', kind: 'candidate', photo: '2026-11-08T10:00:00.000Z' });
+
+  const unchanged = await bff.readMe({ ...session, who: { name: 'Ravi', kind: 'candidate' } }, { ...live, fetch: async () => json({ id: 'c1', fullName: 'Ravi' }) });
+  assert.equal(whoWritten(unchanged), undefined, 'no cookie written when nothing changed');
+
+  const removed = await bff.readMe({ ...session, who: { name: 'Ravi', kind: 'candidate', photo: 'v1' } }, { ...live, fetch: async () => json({ id: 'c1', fullName: 'Ravi', photo: null }) });
+  assert.deepEqual(whoWritten(removed), { name: 'Ravi', kind: 'candidate' }, 'a removed photo leaves the header too');
+
+  assert.equal(sessionLib.decodeWho(sessionLib.encodeWho({ name: 'A', kind: 'candidate', photo: 'x'.repeat(41) }))?.photo, 'x'.repeat(40), 'the version is bounded');
 });

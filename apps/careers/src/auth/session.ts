@@ -60,6 +60,8 @@ export type AccountKind = 'candidate';
 export interface Who {
   name: string;
   kind: AccountKind;
+  /** The photo's updatedAt, when there is one: the header draws it, and a new photo is a new URL. */
+  photo?: string;
 }
 
 export interface TokenPair {
@@ -88,16 +90,16 @@ export function clearedCookies(): CookieWrite[] {
 }
 
 export function encodeWho(who: Who): string {
-  return Buffer.from(JSON.stringify({ n: who.name.slice(0, 60), k: who.kind }), 'utf8').toString('base64url');
+  return Buffer.from(JSON.stringify({ n: who.name.slice(0, 60), k: who.kind, ...(who.photo ? { p: who.photo.slice(0, 40) } : {}) }), 'utf8').toString('base64url');
 }
 
 /** The header's "who is signed in". Null for anything that is not a cookie this site wrote. */
 export function decodeWho(value: string | undefined): Who | null {
   if (!value) return null;
   try {
-    const raw = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as { n?: unknown; k?: unknown };
+    const raw = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as { n?: unknown; k?: unknown; p?: unknown };
     if (typeof raw.n !== 'string' || raw.k !== 'candidate') return null;
-    return { name: raw.n, kind: raw.k };
+    return { name: raw.n, kind: raw.k, ...(typeof raw.p === 'string' && raw.p.length <= 40 ? { photo: raw.p } : {}) };
   } catch {
     return null;
   }
@@ -126,8 +128,19 @@ export function accessExpired(token: string | undefined, nowMs = Date.now()): bo
   return exp === null || exp === undefined || exp * 1000 - 30_000 <= nowMs;
 }
 
-/** "Priya Sharma" -> "Priya". */
-export const firstName = (full: string): string => full.trim().split(/\s+/)[0] ?? full.trim();
+/**
+ * What the API calls an account until its owner gives a name. It is in the
+ * token's claims, and it is not a name: the header says "Profile" instead.
+ */
+export const UNNAMED = 'New candidate';
+
+/** "Priya Sharma" -> "Priya". The placeholder -> "". */
+export const firstName = (full: string): string => (full.trim() === UNNAMED ? '' : (full.trim().split(/\s+/)[0] ?? full.trim()));
+
+/** Only the who cookie, as sessionCookies writes it: for when the name or photo changes and the tokens do not. */
+export function whoCookie(who: Who): CookieWrite {
+  return { name: COOKIE.who, value: encodeWho(who), options: { ...base, path: '/', maxAge: REFRESH_MAX_AGE } };
+}
 
 // ------------------------------------------------------------------- CSRF
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Download, FileX, MoveRight, UserRound } from 'lucide-react';
 import { useTenant } from '../shell/tenant-context.js';
 import { Screen, type ScreenStatus } from '../components/index.js';
@@ -19,6 +19,7 @@ import {
   Textarea,
 } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
+import type { CareersStrings } from '../i18n/careers.strings.js';
 import { StudentPhoto } from '../students/StudentPhoto.js';
 import {
   applicantPhotoUrl,
@@ -33,7 +34,7 @@ import {
   type MoveStatus,
   type Posting,
 } from './careers.source.js';
-import { dayText, explain, saveFile, whenText } from './careers.format.js';
+import { ageFrom, dayText, explain, monthRange, monthText, newestFirst, rupeesText, saveFile, tenure, whenText } from './careers.format.js';
 
 /** One colour a column, from the tint tokens by name. Literal classes, so Tailwind finds them. */
 const LANE: Record<Column | 'withdrawn', { head: string; count: string }> = {
@@ -202,6 +203,14 @@ export function PipelineBoard({
   );
 }
 
+/** A small label: a training held, a language, a skill. */
+function Chip({ children }: { children: ReactNode }) {
+  return <span className="rounded-full bg-muted px-2 py-0.5 text-meta font-semibold text-muted-foreground">{children}</span>;
+}
+
+/** The name of a training or test; a kind this console does not know yet is shown as the API sent it. */
+const kindText = (p: CareersStrings['person'], kind: string): string => (p.trainingKinds as Record<string, string>)[kind] ?? kind;
+
 function ApplicantCard({
   a,
   canWrite,
@@ -218,6 +227,7 @@ function ApplicantCard({
   const c = useStrings().careers;
   const b = c.board;
   const movable = canWrite && !isFinal(a.status);
+  const now = [a.currentTitle, a.currentSchool].filter(Boolean).join(' · ');
   return (
     <article
       data-applicant={a.id}
@@ -231,6 +241,15 @@ function ApplicantCard({
           <span className="truncate text-meta text-muted-foreground">{a.headline || a.city}</span>
         </span>
       </span>
+      {now ? <span data-part="current" className="truncate text-meta text-foreground">{now}</span> : null}
+      {a.trainingKinds.length > 0 ? (
+        <span data-part="training-chips" className="flex flex-wrap gap-1">
+          {a.trainingKinds.slice(0, 4).map((k) => (
+            <Chip key={k}>{kindText(c.person, k)}</Chip>
+          ))}
+          {a.trainingKinds.length > 4 ? <Chip>+{a.trainingKinds.length - 4}</Chip> : null}
+        </span>
+      ) : null}
       <span className="text-meta text-muted-foreground">
         {[a.city, b.years(a.experienceYears)].filter(Boolean).join(' · ')}
       </span>
@@ -338,6 +357,10 @@ function ApplicantDialog({
       .finally(() => setDownloading(false));
   };
 
+  const age = ageFrom(a.dateOfBirth);
+  // An application sent before the structured profile has only the qualifications text.
+  const legacy = a.education.length === 0 && a.training.length === 0;
+  const currentJob = [a.currentTitle, a.currentSchool].filter(Boolean).join(' · ');
   const row = (label: string, value: string | string[]) => {
     const text = Array.isArray(value) ? value.join(', ') : value;
     return (
@@ -367,15 +390,101 @@ function ApplicantDialog({
           <div className="flex flex-col gap-4 pt-2" data-part="profile">
             <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {row(p.contact, [detail.email ?? '', detail.phone ?? ''].filter(Boolean))}
+              {detail.gender || age !== null
+                ? row(p.gender, [detail.gender ? ((p.genders as Record<string, string>)[detail.gender] ?? detail.gender) : '', age !== null ? p.ageYears(age) : ''].filter(Boolean))
+                : null}
+              {currentJob ? row(p.currentJob, currentJob) : null}
               {row(p.headline, detail.headline)}
               {row(p.city, detail.city)}
               {row(p.experience, c.board.years(detail.experienceYears))}
               {row(p.subjects, detail.subjects)}
               {row(p.boards, detail.boards.map((x) => x.toUpperCase()))}
-              {row(p.qualifications, detail.qualifications)}
-              {row(p.expected, detail.expectedMonthly === null ? '' : `₹${detail.expectedMonthly.toLocaleString('en-IN')}`)}
+              {legacy ? row(p.qualifications, detail.qualifications) : null}
+              {row(p.expected, detail.expectedMonthly === null ? '' : rupeesText(detail.expectedMonthly))}
+              {detail.currentMonthly !== null ? row(p.currentPay, rupeesText(detail.currentMonthly)) : null}
               {row(p.notice, p.noticeDays(detail.noticeDays))}
             </dl>
+            {detail.experience.length > 0 ? (
+              <div className="flex flex-col gap-1.5" data-part="experience">
+                <span className="text-meta font-semibold text-muted-foreground">{p.experienceHistory}</span>
+                <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
+                  {newestFirst(detail.experience).map((e, i) => {
+                    const span = tenure(e);
+                    return (
+                      <li key={`${e.school}-${e.from}-${i}`} className="flex flex-col rounded-[10px] bg-muted/60 px-3 py-1.5" data-job={e.current ? 'current' : 'past'}>
+                        <span className="text-body font-semibold">{e.title} <span className="font-normal text-muted-foreground">· {[e.school, e.city].filter(Boolean).join(', ')}</span></span>
+                        <span className="text-meta text-muted-foreground">
+                          {monthRange(e, locale, p.present)} · {p.duration(span.years, span.months)} · {(c.types as Record<string, string>)[e.type] ?? e.type}
+                        </span>
+                        {e.boards.length > 0 || e.subjects.length > 0 || e.classes ? (
+                          <span className="text-meta text-muted-foreground">
+                            {[e.boards.map((x) => x.toUpperCase()).join(', '), e.subjects.join(', '), e.classes ? p.classes(e.classes) : ''].filter(Boolean).join(' · ')}
+                          </span>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            ) : null}
+            {detail.education.length > 0 ? (
+              <div className="flex flex-col gap-1.5" data-part="education">
+                <span className="text-meta font-semibold text-muted-foreground">{p.educationTitle}</span>
+                <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                  {detail.education.map((e, i) => (
+                    <li key={`${e.level}-${e.degree}-${i}`} className="flex flex-col rounded-[10px] bg-muted/60 px-3 py-1.5">
+                      <span className="text-body font-semibold">{[e.degree || p.levels[e.level], e.specialisation].filter(Boolean).join(', ')}</span>
+                      <span className="text-meta text-muted-foreground">
+                        {[
+                          [e.institution, e.university].filter(Boolean).join(', '),
+                          e.pursuing ? p.pursuing : e.year ? String(e.year) : '',
+                          e.mode ? p.modes[e.mode] : '',
+                          e.score ? p.score(e.score) : '',
+                        ].filter(Boolean).join(' · ')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {detail.training.length > 0 ? (
+              <div className="flex flex-col gap-1.5" data-part="training">
+                <span className="text-meta font-semibold text-muted-foreground">{p.trainingTitle}</span>
+                <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                  {detail.training.map((t, i) => (
+                    <li key={`${t.kind}-${t.name}-${i}`} className="flex flex-col rounded-[10px] bg-muted/60 px-3 py-1.5">
+                      <span className="text-body font-semibold">{t.name || kindText(p, t.kind)}</span>
+                      <span className="text-meta text-muted-foreground">
+                        {[
+                          t.institution,
+                          t.pursuing ? p.pursuing : t.year ? String(t.year) : '',
+                          t.score ? p.score(t.score) : '',
+                          t.validUntil ? p.validUntil(monthText(t.validUntil, locale)) : '',
+                        ].filter(Boolean).join(' · ')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {detail.languages.length > 0 ? (
+              <div className="flex flex-col gap-1.5" data-part="languages">
+                <span className="text-meta font-semibold text-muted-foreground">{p.languages}</span>
+                <span className="flex flex-wrap gap-1.5">{detail.languages.map((x) => <Chip key={x}>{x}</Chip>)}</span>
+              </div>
+            ) : null}
+            {detail.skills.length > 0 ? (
+              <div className="flex flex-col gap-1.5" data-part="skills">
+                <span className="text-meta font-semibold text-muted-foreground">{p.skills}</span>
+                <span className="flex flex-wrap gap-1.5">{detail.skills.map((x) => <Chip key={x}>{x}</Chip>)}</span>
+              </div>
+            ) : null}
+            {detail.preferredCities.length > 0 || detail.willingToRelocate ? (
+              <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2" data-part="preferences">
+                {detail.preferredCities.length > 0 ? row(p.preferredCities, detail.preferredCities) : null}
+                {row(p.relocate, detail.willingToRelocate ? p.relocateYes : p.relocateNo)}
+              </dl>
+            ) : null}
             {row(p.about, detail.about)}
             {row(p.coverNote, detail.coverNote)}
             {Object.keys(detail.answers).length > 0 ? (

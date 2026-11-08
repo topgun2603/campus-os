@@ -13,7 +13,7 @@ import type { Application, ApplyInput, Candidate, Job } from '../careers-api.ts'
 import { completeness, photoSrc, salaryText, shortRupees } from '../careers-api.ts';
 import { errorText } from '../auth/sign-in.tsx';
 import { postJson } from '../auth/client.ts';
-import { BOARD_LABEL } from '../labels.ts';
+import { BOARD_LABEL, TRAINING_NAME } from '../labels.ts';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
 import { Input, Textarea } from '../ui/input.tsx';
@@ -94,7 +94,7 @@ function ApplyFlow({ job, candidate }: { job: Job; candidate: Candidate }) {
   const [sent, setSent] = useState<Application | null>(null);
   const noteId = useId();
   const payId = useId();
-  const score = completeness(candidate);
+  const score = completeness(candidate).score;
   const missing = job.questions.filter((q) => q.required && !answers[q.id]?.trim());
   const noticeFromAnswer = (): number => {
     const a = answers['notice'];
@@ -167,6 +167,21 @@ function ApplyFlow({ job, candidate }: { job: Job; candidate: Candidate }) {
                   <dt className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Experience</dt>
                   <dd className="font-semibold">{candidate.experienceYears} years</dd>
                 </div>
+                {candidate.currentSchool ? (
+                  <div>
+                    <dt className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Working at</dt>
+                    <dd className="font-semibold">
+                      {candidate.currentTitle ? `${candidate.currentTitle}, ` : ''}
+                      {candidate.currentSchool}
+                    </dd>
+                  </div>
+                ) : null}
+                {candidate.trainingKinds.length > 0 ? (
+                  <div>
+                    <dt className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Training and tests</dt>
+                    <dd className="font-semibold">{candidate.trainingKinds.map((k) => TRAINING_NAME[k]).join(', ')}</dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Profile</dt>
                   <dd className="font-semibold">{score}% complete</dd>

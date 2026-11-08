@@ -379,3 +379,25 @@ export function TopProgress({ busy }: { busy: boolean }) {
     </AnimatePresence>
   );
 }
+
+/**
+ * One card in a list that grows into place when added and folds away when
+ * removed (a job, a degree). It must sit directly inside <AnimatePresence>.
+ */
+export function ListEntry({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
+  return (
+    <motion.li
+      id={id}
+      initial={{ opacity: 0, height: 0, y: 8 }}
+      animate={{ opacity: 1, height: 'auto', y: 0 }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={{ duration: 0.28, ease: EASE }}
+      className={className}
+    >
+      {children}
+    </motion.li>
+  );
+}
+
+/** Re-exported so a screen that animates a list does not reach past this file for Framer. */
+export { AnimatePresence };

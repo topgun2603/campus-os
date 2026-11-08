@@ -51,3 +51,49 @@ export function saveFile(blob: Blob, name: string): void {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+/** 'YYYY-MM' as a month and year in the person's language: "Jun 2024". */
+export function monthText(month: string, locale: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, 1)),
+  );
+}
+
+/** "Jun 2020 – Present" for the current job, "Jun 2020 – Mar 2023" otherwise. */
+export function monthRange(e: { from: string; to: string | null; current: boolean }, locale: string, present: string): string {
+  const end = e.current || e.to === null ? present : monthText(e.to, locale);
+  return `${monthText(e.from, locale)} – ${end}`;
+}
+
+const monthIndex = (month: string): number => {
+  const [y, m] = month.split('-').map(Number);
+  return (y ?? 0) * 12 + ((m ?? 1) - 1);
+};
+
+/**
+ * How long a job ran, counting both months: June 2020 to June 2020 is one month.
+ * The current job runs to `now`'s month, in India.
+ */
+export function tenure(e: { from: string; to: string | null; current: boolean }, now = Date.now()): { years: number; months: number } {
+  const end = e.current || e.to === null ? todayMonth(now) : e.to;
+  const total = Math.max(1, monthIndex(end) - monthIndex(e.from) + 1);
+  return { years: Math.floor(total / 12), months: total % 12 };
+}
+
+const todayMonth = (now: number): string => new Date(now + 330 * 60_000).toISOString().slice(0, 7);
+
+/** Newest first: the current job on top, then by when each started. Does not change the list given. */
+export const newestFirst = <T extends { from: string; current: boolean }>(list: readonly T[]): T[] =>
+  [...list].sort((a, b) => Number(b.current) - Number(a.current) || (a.from < b.from ? 1 : a.from > b.from ? -1 : 0));
+
+/** Whole years old today in India, from 'YYYY-MM-DD'; null when no date or it is not one. */
+export function ageFrom(dateOfBirth: string | null, now = Date.now()): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOfBirth ?? '');
+  if (!m) return null;
+  const [, y, mo, d] = m.map(Number) as [number, number, number, number];
+  const today = new Date(now + 330 * 60_000);
+  let age = today.getUTCFullYear() - y;
+  if (today.getUTCMonth() + 1 < mo || (today.getUTCMonth() + 1 === mo && today.getUTCDate() < d)) age -= 1;
+  return age >= 0 ? age : null;
+}

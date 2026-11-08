@@ -113,13 +113,20 @@ const PROFILE = (fullName) => ({
   fullName,
   headline: 'PGT Physics',
   city: 'Pune',
-  experienceYears: 7,
   subjects: ['Physics'],
   boards: ['cbse'],
-  qualifications: ['M.Sc. Physics'],
   about: 'I teach physics.',
   expectedMonthly: 60000,
   noticeDays: 30,
+  education: [],
+  training: [],
+  experience: [],
+  gender: null,
+  dateOfBirth: null,
+  languages: [],
+  skills: [],
+  preferences: { roles: [], jobTypes: [], cities: [], willingToRelocate: false },
+  currentMonthly: null,
 });
 
 let phones = 0;

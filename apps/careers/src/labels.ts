@@ -1,9 +1,9 @@
 /**
- * The words for the API's keys: roles, boards, job types, experience bands
- * and application statuses. English for now; the LMS's three-language
+ * The words for the API's keys: roles, boards, job types, experience bands,
+ * education levels, training, genders and application statuses. English for now; the LMS's three-language
  * switch is not here yet.
  */
-import type { ApplicationStatus, Board, ExperienceBand, JobType, Role, RoleFamily } from './careers-api.ts';
+import type { ApplicationStatus, Board, EducationLevel, ExperienceBand, Gender, JobType, Role, RoleFamily, StudyMode, TrainingKind } from './careers-api.ts';
 
 export const ROLE_LABEL: Record<Role, string> = {
   pgt: 'PGT · Classes 11–12',
@@ -84,3 +84,34 @@ export const STATUS_HINT: Record<ApplicationStatus, string> = {
 
 /** The path every application walks; the timeline draws these five in order. */
 export const STATUS_PATH: ApplicationStatus[] = ['submitted', 'viewed', 'shortlisted', 'interview', 'offered'];
+
+export const EDUCATION_LABEL: Record<EducationLevel, string> = {
+  secondary: 'Class 10',
+  higher_secondary: 'Class 12',
+  diploma: 'Diploma',
+  bachelor: "Bachelor's degree",
+  master: "Master's degree",
+  mphil: 'M.Phil.',
+  phd: 'Ph.D.',
+  other: 'Other',
+};
+
+/** The name a qualification line uses (the API's TRAINING_NAME), so the page and the school's screen say the same thing. */
+export const TRAINING_NAME: Record<TrainingKind, string> = {
+  bed: 'B.Ed.',
+  deled: 'D.El.Ed.',
+  ntt: 'NTT',
+  montessori: 'Montessori training',
+  bped: 'B.P.Ed.',
+  med: 'M.Ed.',
+  ctet_1: 'CTET Paper I',
+  ctet_2: 'CTET Paper II',
+  state_tet: 'State TET',
+  net: 'UGC NET',
+  set: 'State SET',
+  other: 'Training',
+};
+
+export const GENDER_LABEL: Record<Gender, string> = { female: 'Female', male: 'Male', other: 'Other' };
+
+export const STUDY_MODE_LABEL: Record<StudyMode, string> = { regular: 'Regular', distance: 'Distance' };

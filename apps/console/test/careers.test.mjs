@@ -10,6 +10,7 @@ import { act, click, h, mount as mountIn, settle, type, window } from './platfor
  */
 const { CareersScreen } = await import('../dist-test/careers/CareersScreen.js');
 const careers = await import('../dist-test/careers/careers.source.js');
+const format = await import('../dist-test/careers/careers.format.js');
 const { CareersError, validateDraft, blankDraft, bodyFrom, visiblePostings, groupApplicants, columnOf, moveTargets, isFinal, needsNewDate, isTakenDown } = careers;
 const { stringsFor, LOCALES } = await import('../dist-test/i18n/strings.js');
 const { reachableNav, NAV } = await import('../dist-test/shell/nav.js');
@@ -39,8 +40,29 @@ const applicant = (id, status, over = {}) => ({
   email: `${id}@x.in`, phone: '+919800000000', headline: 'Teacher', city: 'Chennai', experienceYears: 3, subjects: ['Maths'],
   boards: ['cbse'], qualifications: ['B.Ed'], about: 'About me', coverNote: 'Please consider', expectedMonthly: 40000,
   noticeDays: 30, answers: { Why: 'Love teaching' }, resumeFileName: `${id}.pdf`, hasPhoto: false,
-  timeline: [{ status: 'submitted', at: '2026-10-05T06:00:00.000Z', note: null }], ...over,
+  timeline: [{ status: 'submitted', at: '2026-10-05T06:00:00.000Z', note: null }],
+  // As an application sent before the structured profile: empty lists and nulls.
+  education: [], training: [], experience: [], gender: null, dateOfBirth: null, languages: [], skills: [], preferredCities: [],
+  willingToRelocate: false, currentMonthly: null, currentSchool: null, currentTitle: null, highestEducation: null, trainingKinds: [],
+  ...over,
 });
+const FULL = {
+  gender: 'female', dateOfBirth: '1992-03-15', languages: ['English', 'Hindi'], skills: ['Smartboard'], preferredCities: ['Pune', 'Mumbai'],
+  willingToRelocate: true, currentMonthly: 52000, currentSchool: 'Pune Public School', currentTitle: 'PGT Physics',
+  highestEducation: 'master', trainingKinds: ['bed', 'ctet_2'],
+  education: [
+    { level: 'master', degree: 'M.Sc.', specialisation: 'Physics', institution: 'Fergusson', university: 'SPPU', year: 2016, pursuing: false, score: '72%', mode: 'regular' },
+    { level: 'bachelor', degree: 'B.Sc.', specialisation: 'Physics', institution: 'Fergusson', university: 'SPPU', year: null, pursuing: true, score: '', mode: null },
+  ],
+  training: [
+    { kind: 'bed', name: '', institution: 'IASE', year: 2018, pursuing: false, score: '', validUntil: null },
+    { kind: 'ctet_2', name: '', institution: '', year: 2019, pursuing: false, score: '', validUntil: '2026-12' },
+  ],
+  experience: [
+    { school: 'Old School', city: 'Nashik', title: 'TGT Physics', role: 'tgt', type: 'full_time', boards: ['cbse'], subjects: ['Physics'], classes: '9-10', from: '2016-06', to: '2020-05', current: false },
+    { school: 'Pune Public School', city: 'Pune', title: 'PGT Physics', role: 'pgt', type: 'full_time', boards: ['cbse', 'icse'], subjects: ['Physics'], classes: '11-12', from: '2020-06', to: null, current: true },
+  ],
+};
 const APPLICANTS = [
   applicant('a1', 'submitted'),
   applicant('a2', 'viewed'),
@@ -501,4 +523,65 @@ test('every word exists in both languages', () => {
 test('an applicant’s photo is fetched only when one came with the application', () => {
   assert.equal(careers.applicantPhotoUrl({ id: 'a1', hasPhoto: false }), undefined);
   assert.equal(careers.applicantPhotoUrl({ id: 'a1', hasPhoto: true }), '/v1/careers/applications/a1/photo');
+});
+
+test('the card shows the current post and training chips; the detail shows the whole profile, with no gender or age filter', async () => {
+  const s = source({ applicants: async () => [applicant('a1', 'submitted', FULL), applicant('a2', 'viewed')], applicant: async (id) => (id === 'a1' ? applicant('a1', 'submitted', FULL) : applicant('a2', 'viewed')) });
+  const m = await mount(s);
+  await board(m, 'p1');
+  const card = $(m, '[data-applicant="a1"]');
+  assert.equal(card.querySelector('[data-part="current"]').textContent, 'PGT Physics · Pune Public School');
+  assert.deepEqual([...card.querySelectorAll('[data-part="training-chips"] span')].map((x) => x.textContent), ['B.Ed.', 'CTET Paper II']);
+  assert.equal($(m, '[data-applicant="a2"] [data-part="current"]'), null);
+  assert.equal($(m, '[data-applicant="a2"] [data-part="training-chips"]'), null);
+  await click(card.querySelector('[data-action="open"]'));
+  await settle();
+  const profile = body$('[data-part="profile"]').textContent;
+  assert.match(profile, /Female/);
+  assert.match(profile, /Age [0-9]+/);
+  assert.doesNotMatch(profile, /1992/);
+  assert.match(profile, /Current.*PGT Physics · Pune Public School/);
+  assert.match(profile, /₹52,000/);
+  assert.match(profile, /₹40,000/);
+  const jobs = [...window.document.body.querySelectorAll('[data-job]')];
+  assert.deepEqual(jobs.map((j) => j.dataset.job), ['current', 'past']);
+  assert.match(jobs[0].textContent, /Jun 2020 – Present/);
+  assert.match(jobs[1].textContent, /Jun 2016 – May 2020 · 4 yrs/);
+  assert.match(body$('[data-part="education"]').textContent, /Pursuing/);
+  assert.match(body$('[data-part="training"]').textContent, /Valid until Dec 2026/);
+  assert.match(body$('[data-part="languages"]').textContent, /Hindi/);
+  assert.match(body$('[data-part="preferences"]').textContent, /Pune, Mumbai/);
+  // The structured lists replace the old text.
+  assert.doesNotMatch(profile, /Qualifications/);
+  await m.unmount();
+});
+
+test('an application from before the structured profile still shows its qualifications text', async () => {
+  const m = await mount(source());
+  await board(m, 'p1');
+  await click($(m, '[data-applicant="a1"] [data-action="open"]'));
+  await settle();
+  const profile = body$('[data-part="profile"]').textContent;
+  assert.match(profile, /Qualifications.*B[.]Ed/);
+  assert.doesNotMatch(profile, /Age |Female/);
+  assert.equal(body$('[data-part="experience"]'), null);
+  await m.unmount();
+});
+
+test('month ranges, tenure and age', () => {
+  const at = Date.parse('2026-11-08T06:00:00Z');
+  assert.equal(format.monthText('2024-06', 'en'), 'Jun 2024');
+  assert.equal(format.monthRange({ from: '2020-06', to: null, current: true }, 'en', 'Present'), 'Jun 2020 – Present');
+  assert.equal(format.monthRange({ from: '2016-06', to: '2020-05', current: false }, 'en', 'Present'), 'Jun 2016 – May 2020');
+  assert.deepEqual(format.tenure({ from: '2020-06', to: '2020-06', current: false }), { years: 0, months: 1 });
+  assert.deepEqual(format.tenure({ from: '2016-06', to: '2020-05', current: false }), { years: 4, months: 0 });
+  assert.deepEqual(format.tenure({ from: '2024-01', to: null, current: true }, at), { years: 2, months: 11 });
+  assert.equal(en.person.duration(2, 11), '2 yrs 11 mos');
+  assert.equal(en.person.duration(1, 0), '1 yr');
+  assert.deepEqual(format.newestFirst([{ from: '2010-01', current: false }, { from: '2015-01', current: true }, { from: '2012-01', current: false }]).map((e) => e.from), ['2015-01', '2012-01', '2010-01']);
+  assert.equal(format.ageFrom('1992-03-15', at), 34);
+  assert.equal(format.ageFrom('1992-11-08', at), 34);
+  assert.equal(format.ageFrom('1992-11-09', at), 33);
+  assert.equal(format.ageFrom(null, at), null);
+  assert.equal(format.ageFrom('not a date', at), null);
 });

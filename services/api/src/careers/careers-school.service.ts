@@ -6,6 +6,7 @@ import { DatabaseService } from '../database/database.service';
 import type { ObjectStream } from '../storage/storage.service';
 import { FileStore, tenantOf } from '../storage/storage.service';
 import { BOARDS, initialsOf, paletteOf, postingSlug } from './careers-board';
+import type { EducationEntry, ExperienceEntry, TrainingEntry } from './careers-profile';
 import type {
   ApplicantDto,
   ApplicantListDto,
@@ -73,6 +74,20 @@ interface ApplicantRow {
   answers: Record<string, string>;
   resume_file_name: string | null;
   has_photo: boolean;
+  applicant_education: EducationEntry[];
+  applicant_training: TrainingEntry[];
+  applicant_experience_entries: ExperienceEntry[];
+  applicant_gender: string | null;
+  applicant_date_of_birth: string | null;
+  applicant_languages: string[];
+  applicant_skills: string[];
+  applicant_preferred_cities: string[];
+  applicant_relocate: boolean;
+  applicant_current_monthly: number | null;
+  applicant_highest_education: string | null;
+  applicant_training_kinds: string[];
+  applicant_current_school: string | null;
+  applicant_current_title: string | null;
 }
 
 const POSTING_SELECT = `SELECT p.*, t.slug AS school_slug, t.name AS school_name, t.city AS school_city, t.board AS school_board,
@@ -85,7 +100,12 @@ const POSTING_SELECT = `SELECT p.*, t.slug AS school_slug, t.name AS school_name
 const APPLICANT_COLUMNS = `id, posting_id, status, submitted_at, interview_at, applicant_name, applicant_email,
        applicant_phone, applicant_headline, applicant_city, applicant_experience, applicant_subjects,
        applicant_boards, applicant_qualifications, applicant_about, cover_note, expected_monthly,
-       notice_days, answers, resume_file_name, photo_key IS NOT NULL AS has_photo`;
+       notice_days, answers, resume_file_name, photo_key IS NOT NULL AS has_photo, applicant_education,
+       applicant_training, applicant_experience_entries, applicant_gender,
+       to_char(applicant_date_of_birth, 'YYYY-MM-DD') AS applicant_date_of_birth, applicant_languages,
+       applicant_skills, applicant_preferred_cities, applicant_relocate, applicant_current_monthly,
+       applicant_highest_education, applicant_training_kinds, applicant_current_school,
+       applicant_current_title`;
 
 type PostingWithSchool = PostingRow & {
   school_slug: string;
@@ -408,6 +428,20 @@ export class CareersSchoolService {
       expectedMonthly: a.expected_monthly,
       noticeDays: a.notice_days,
       answers: a.answers,
+      education: a.applicant_education,
+      training: a.applicant_training,
+      experience: a.applicant_experience_entries,
+      gender: a.applicant_gender,
+      dateOfBirth: a.applicant_date_of_birth,
+      languages: a.applicant_languages,
+      skills: a.applicant_skills,
+      preferredCities: a.applicant_preferred_cities,
+      willingToRelocate: a.applicant_relocate,
+      currentMonthly: a.applicant_current_monthly,
+      currentSchool: a.applicant_current_school,
+      currentTitle: a.applicant_current_title,
+      highestEducation: a.applicant_highest_education,
+      trainingKinds: a.applicant_training_kinds,
       resumeFileName: a.resume_file_name,
       hasPhoto: a.has_photo,
       timeline: rows.map((s) => ({ status: s.status, at: s.at.toISOString(), note: s.note })),

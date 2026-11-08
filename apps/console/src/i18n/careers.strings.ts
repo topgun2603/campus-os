@@ -123,6 +123,31 @@ export interface CareersStrings {
     none: string;
     loading: string;
     failed: string;
+    currentJob: string;
+    currentPay: string;
+    experienceHistory: string;
+    educationTitle: string;
+    trainingTitle: string;
+    languages: string;
+    skills: string;
+    preferences: string;
+    preferredCities: string;
+    relocate: string;
+    relocateYes: string;
+    relocateNo: string;
+    gender: string;
+    age: string;
+    ageYears: (n: number) => string;
+    genders: Record<'female' | 'male' | 'other', string>;
+    present: string;
+    pursuing: string;
+    validUntil: (date: string) => string;
+    duration: (years: number, months: number) => string;
+    classes: (list: string) => string;
+    score: (value: string) => string;
+    modes: Record<'regular' | 'distance', string>;
+    levels: Record<'secondary' | 'higher_secondary' | 'diploma' | 'bachelor' | 'master' | 'mphil' | 'phd' | 'other', string>;
+    trainingKinds: Record<'bed' | 'deled' | 'ntt' | 'montessori' | 'bped' | 'med' | 'ctet_1' | 'ctet_2' | 'state_tet' | 'net' | 'set' | 'other', string>;
   };
   resume: { download: string; downloading: string; none: string; note: string; failed: string };
   moveForm: {
@@ -319,6 +344,53 @@ export const careersEn: CareersStrings = {
     none: 'Not given',
     loading: 'Opening the profile…',
     failed: 'The profile could not be opened.',
+    currentJob: 'Current',
+    currentPay: 'Current pay',
+    experienceHistory: 'Experience',
+    educationTitle: 'Education',
+    trainingTitle: 'Teacher training and eligibility',
+    languages: 'Languages',
+    skills: 'Skills',
+    preferences: 'Preferences',
+    preferredCities: 'Preferred cities',
+    relocate: 'Willing to relocate',
+    relocateYes: 'Yes',
+    relocateNo: 'No',
+    gender: 'Gender',
+    age: 'Age',
+    ageYears: (n) => `Age ${n}`,
+    genders: { female: 'Female', male: 'Male', other: 'Other' },
+    present: 'Present',
+    pursuing: 'Pursuing',
+    validUntil: (date) => `Valid until ${date}`,
+    duration: (y, m) => [y > 0 ? (y === 1 ? '1 yr' : `${y} yrs`) : '', m > 0 ? (m === 1 ? '1 mo' : `${m} mos`) : ''].filter(Boolean).join(' '),
+    classes: (list) => `Classes ${list}`,
+    score: (value) => `Score ${value}`,
+    modes: { regular: 'Regular', distance: 'Distance' },
+    levels: {
+      secondary: 'Class 10',
+      higher_secondary: 'Class 12',
+      diploma: 'Diploma',
+      bachelor: 'Bachelor’s',
+      master: 'Master’s',
+      mphil: 'M.Phil.',
+      phd: 'Ph.D.',
+      other: 'Other',
+    },
+    trainingKinds: {
+      bed: 'B.Ed.',
+      deled: 'D.El.Ed.',
+      ntt: 'NTT',
+      montessori: 'Montessori training',
+      bped: 'B.P.Ed.',
+      med: 'M.Ed.',
+      ctet_1: 'CTET Paper I',
+      ctet_2: 'CTET Paper II',
+      state_tet: 'State TET',
+      net: 'UGC NET',
+      set: 'State SET',
+      other: 'Training',
+    },
   },
   resume: {
     download: 'Download resume',
@@ -521,6 +593,53 @@ export const careersHi: CareersStrings = {
     none: 'नहीं दिया',
     loading: 'प्रोफ़ाइल खोल रहे हैं…',
     failed: 'प्रोफ़ाइल नहीं खुल सकी।',
+    currentJob: 'वर्तमान',
+    currentPay: 'वर्तमान वेतन',
+    experienceHistory: 'अनुभव',
+    educationTitle: 'शिक्षा',
+    trainingTitle: 'शिक्षक प्रशिक्षण और पात्रता',
+    languages: 'भाषाएँ',
+    skills: 'कौशल',
+    preferences: 'पसंद',
+    preferredCities: 'पसंदीदा शहर',
+    relocate: 'दूसरे शहर जाने को तैयार',
+    relocateYes: 'हाँ',
+    relocateNo: 'नहीं',
+    gender: 'लिंग',
+    age: 'आयु',
+    ageYears: (n) => `आयु ${n} वर्ष`,
+    genders: { female: 'महिला', male: 'पुरुष', other: 'अन्य' },
+    present: 'वर्तमान',
+    pursuing: 'जारी है',
+    validUntil: (date) => `${date} तक मान्य`,
+    duration: (y, m) => [y > 0 ? `${y} वर्ष` : '', m > 0 ? `${m} माह` : ''].filter(Boolean).join(' '),
+    classes: (list) => `कक्षाएँ ${list}`,
+    score: (value) => `अंक ${value}`,
+    modes: { regular: 'नियमित', distance: 'दूरस्थ' },
+    levels: {
+      secondary: 'कक्षा 10',
+      higher_secondary: 'कक्षा 12',
+      diploma: 'डिप्लोमा',
+      bachelor: 'स्नातक',
+      master: 'स्नातकोत्तर',
+      mphil: 'एम.फिल.',
+      phd: 'पीएच.डी.',
+      other: 'अन्य',
+    },
+    trainingKinds: {
+      bed: 'बी.एड.',
+      deled: 'डी.एल.एड.',
+      ntt: 'एनटीटी',
+      montessori: 'मॉन्टेसरी प्रशिक्षण',
+      bped: 'बी.पी.एड.',
+      med: 'एम.एड.',
+      ctet_1: 'सीटेट पेपर I',
+      ctet_2: 'सीटेट पेपर II',
+      state_tet: 'राज्य टीईटी',
+      net: 'यूजीसी नेट',
+      set: 'राज्य सेट',
+      other: 'प्रशिक्षण',
+    },
   },
   resume: {
     download: 'रिज़्यूमे डाउनलोड करें',

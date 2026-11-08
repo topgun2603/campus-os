@@ -1,114 +1,227 @@
 'use client';
 
 /**
- * The candidate's profile: who they are, what they teach, what they expect,
- * and the photo and resume every application carries. A ring shows how complete it is,
- * because a complete profile is what a school opens first.
+ * The candidate's profile: who they are, every job, degree and teaching
+ * qualification one entry at a time, what they teach, what they are looking
+ * for, and the photo and resume every application carries (S4-API-58). A ring
+ * shows how complete it is, because a complete profile is what a school
+ * opens first.
+ *
+ * The whole profile is saved with one button. Jobs, degrees and training are
+ * edited in place in profile-entries.tsx; years of experience and the
+ * qualification lines are worked out by the API from them.
  */
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Camera, CircleCheck, FileCheck2, FileText, MapPin, Trash2, Upload } from 'lucide-react';
-import { useId, useRef, useState, type ReactNode } from 'react';
-import type { Board, Candidate, ProfileInput } from '../careers-api.ts';
-import { BOARDS, completeness, photoSrc, shortRupees } from '../careers-api.ts';
+import { useRouter } from 'next/navigation.js';
+import { ArrowRight, Camera, ChevronDown, CircleCheck, FileCheck2, FileText, MapPin, Trash2, Upload } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { Candidate, JobSummary, MissingItem, EducationEntry, ExperienceEntry, Gender, ProfileInput, TrainingEntry } from '../careers-api.ts';
+import { BOARDS, JOB_TYPES, ROLES, completeness, photoSrc, shortRupees } from '../careers-api.ts';
 import { errorText } from '../auth/sign-in.tsx';
 import { postForm, postJson } from '../auth/client.ts';
-import { BOARD_LABEL } from '../labels.ts';
+import { BOARD_LABEL, GENDER_LABEL, ROLE_SHORT, TYPE_LABEL } from '../labels.ts';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
 import { Input, Textarea } from '../ui/input.tsx';
-import { Appear, FadeIn, ProgressRing, Spinner } from '../ui/motion.tsx';
+import { AnimatePresence, Appear, FadeIn, ListEntry, ProgressRing, Spinner } from '../ui/motion.tsx';
 import { Band, PageWrap } from '../ui/parts.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
+import { TagInput } from '../ui/tag-input.tsx';
+import { EducationSection, ExperienceSection, TrainingSection, type Flag } from './profile-entries.tsx';
+import { Field, Section, Segmented, SwitchRow, ToggleChip } from './profile-parts.tsx';
+import { MatchedJobs } from './matched-jobs.tsx';
 import { WithRead, nameInitials, shortDate, useMe } from './shared.tsx';
 
-export function ProfileScreen() {
+/** openings: a pool of open jobs from the board, read by the page on the server; the header shows those that fit. */
+export function ProfileScreen({ openings = [] }: { openings?: JobSummary[] }) {
   const me = useMe();
   return (
     <WithRead query={me} skeleton={<ProfileSkeleton />} next="/me">
-      {(candidate) => <Profile candidate={candidate} />}
+      {(candidate) => <Profile candidate={candidate} openings={openings} />}
     </WithRead>
   );
 }
 
-function Field({ label, hint, children, id }: { label: string; hint?: string; children: ReactNode; id: string }) {
+const LANGUAGES = ['English', 'Hindi', 'Telugu', 'Tamil', 'Kannada', 'Malayalam', 'Marathi', 'Bengali', 'Gujarati', 'Odia', 'Punjabi', 'Urdu'] as const;
+const SKILLS = ['Smart class', 'Lab handling', 'Olympiad coaching', 'Google Classroom', 'Sports coaching', 'Art & craft'] as const;
+
+type EntrySection = 'experience' | 'education' | 'training';
+
+/** 'experience.1' or 'training.0.name' -> the entry card to mark. Other fields are not entries. */
+const entryOf = (field: string | undefined): { section: EntrySection; index: number; part: string | null } | null => {
+  const hit = field ? /^(experience|education|training)\.(\d+)(?:\.(\w+))?$/.exec(field) : null;
+  return hit ? { section: hit[1] as EntrySection, index: Number(hit[2]), part: hit[3] ?? null } : null;
+};
+
+const rupeesOrNull = (s: string): number | null => {
+  const digits = s.replace(/[^0-9]/g, '');
+  return digits ? Number.parseInt(digits, 10) : null;
+};
+
+/** The latest date of birth that is still 18 years ago, as the date box wants it. */
+const eighteenYearsAgo = (): string => {
+  const d = new Date();
+  d.setUTCFullYear(d.getUTCFullYear() - 18);
+  return d.toISOString().slice(0, 10);
+};
+
+const MISSING_SHOWN = 3;
+
+/** Scrolls to a part of the profile and puts the cursor in its first control. */
+function goTo(section: string) {
+  const el = document.getElementById(`profile-${section}`);
+  if (!el) return;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  el.querySelector<HTMLElement>('input, textarea, button')?.focus({ preventScroll: true });
+}
+
+/** What is left to reach 100%, three at a time, each a shortcut to where it is filled in. */
+function MissingList({ missing }: { missing: MissingItem[] }) {
+  const [all, setAll] = useState(false);
+  if (missing.length === 0) return null;
+  const shown = all ? missing : missing.slice(0, MISSING_SHOWN);
+  const more = missing.length - MISSING_SHOWN;
   return (
-    <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-semibold">
-        {label}
-      </label>
-      {children}
-      {hint ? <p className="mt-1.5 text-xs text-muted-foreground">{hint}</p> : null}
+    <div className="mt-4 border-t border-white/12 pt-3">
+      <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/55">To reach 100%</p>
+      <ul className="mt-1">
+        <AnimatePresence initial={false}>
+          {shown.map((m) => (
+            <ListEntry key={m.key}>
+              <button
+                type="button"
+                onClick={() => goTo(m.section)}
+                className="group flex min-h-11 w-full items-center justify-between gap-3 rounded-control px-2 py-2 text-left text-sm font-semibold text-white/90 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/40"
+              >
+                <span className="min-w-0">{m.label}</span>
+                <span className="flex-none rounded-full bg-cta px-2 py-0.5 text-xs font-bold text-cta-foreground">+{m.weight}%</span>
+              </button>
+            </ListEntry>
+          ))}
+        </AnimatePresence>
+      </ul>
+      {more > 0 ? (
+        <button
+          type="button"
+          onClick={() => setAll(!all)}
+          aria-expanded={all}
+          className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/40"
+        >
+          {all ? 'Show fewer' : `+${more} more`}
+          <ChevronDown className={cn('size-4 transition-transform', all && 'rotate-180')} aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   );
 }
 
-function Section({ title, body, children }: { title: string; body: string; children: ReactNode }) {
-  return (
-    <section className="grid grid-cols-1 gap-6 border-b py-8 first:pt-0 last:border-b-0 last:pb-0 md:grid-cols-[220px_minmax(0,1fr)]">
-      <div>
-        <h2 className="font-bold">{title}</h2>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
-      </div>
-      <div className="grid grid-cols-1 gap-5">{children}</div>
-    </section>
-  );
-}
-
-const list = (s: string): string[] =>
-  s
-    .split(/[\n,]/)
-    .map((x) => x.trim())
-    .filter(Boolean);
-
-function Profile({ candidate }: { candidate: Candidate }) {
+function Profile({ candidate, openings }: { candidate: Candidate; openings: JobSummary[] }) {
   const client = useQueryClient();
+  const router = useRouter();
   const [form, setForm] = useState({
     fullName: candidate.fullName,
     headline: candidate.headline,
     city: candidate.city,
-    experienceYears: String(candidate.experienceYears),
-    subjects: candidate.subjects.join(', '),
+    gender: candidate.gender,
+    dateOfBirth: candidate.dateOfBirth ?? '',
+    experience: candidate.experience,
+    education: candidate.education,
+    training: candidate.training,
+    subjects: candidate.subjects,
     boards: candidate.boards,
-    qualifications: candidate.qualifications.join('\n'),
+    languages: candidate.languages,
+    skills: candidate.skills,
     about: candidate.about,
+    roles: candidate.preferences.roles,
+    jobTypes: candidate.preferences.jobTypes,
+    cities: candidate.preferences.cities,
+    willingToRelocate: candidate.preferences.willingToRelocate,
+    currentMonthly: candidate.currentMonthly === null ? '' : String(candidate.currentMonthly),
     expectedMonthly: candidate.expectedMonthly === null ? '' : String(candidate.expectedMonthly),
     noticeDays: String(candidate.noticeDays),
   });
   const [state, setState] = useState<{ kind: 'idle' | 'saving' | 'saved' } | { kind: 'error'; text: string; field?: string }>({ kind: 'idle' });
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => {
-    setForm((f) => ({ ...f, [k]: e.target.value }));
+  const [flag, setFlag] = useState<{ section: EntrySection; index: number; text: string } | null>(null);
+  // Which entry editors are open: their drafts are not in the profile until saved.
+  const open = useRef(new Set<string>());
+  const reportOpen = (name: string) => (isOpen: boolean) => {
+    if (isOpen) open.current.add(name);
+    else open.current.delete(name);
+  };
+  const onJobs = useCallback(reportOpen('job'), []);
+  const onDegrees = useCallback(reportOpen('degree'), []);
+  const onTraining = useCallback(reportOpen('training'), []);
+
+  const up = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setFlag(null);
     if (state.kind !== 'saving') setState({ kind: 'idle' });
   };
-  const ids = { name: useId(), headline: useId(), city: useId(), years: useId(), subjects: useId(), quals: useId(), about: useId(), pay: useId(), notice: useId() };
-  const score = completeness(candidate);
+  const text = (k: 'fullName' | 'headline' | 'city' | 'dateOfBirth' | 'about' | 'currentMonthly' | 'expectedMonthly' | 'noticeDays') => (e: { target: { value: string } }) => up(k, e.target.value);
+  const ids = { name: useId(), headline: useId(), city: useId(), dob: useId(), subjects: useId(), languages: useId(), skills: useId(), about: useId(), cities: useId(), relocate: useId(), now: useId(), pay: useId(), notice: useId() };
+  const { score, missing } = completeness(candidate);
+
+  // The entry the API named is scrolled to, so the reason is in front of the reader.
+  useEffect(() => {
+    if (!flag) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(`entry-${flag.section}-${flag.index}`)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+  }, [flag]);
 
   const save = async () => {
+    setFlag(null);
+    if (open.current.size > 0) {
+      setState({ kind: 'error', text: 'You have a job, degree or training entry open. Save it or cancel it, then save your profile.' });
+      return;
+    }
     setState({ kind: 'saving' });
     const body: ProfileInput = {
       fullName: form.fullName,
       headline: form.headline,
       city: form.city,
-      experienceYears: Number.parseInt(form.experienceYears || '0', 10),
-      subjects: list(form.subjects),
+      gender: form.gender,
+      dateOfBirth: form.dateOfBirth || null,
+      subjects: form.subjects,
       boards: form.boards,
-      qualifications: list(form.qualifications),
       about: form.about,
-      expectedMonthly: form.expectedMonthly ? Number.parseInt(form.expectedMonthly.replace(/[^0-9]/g, ''), 10) : null,
+      expectedMonthly: rupeesOrNull(form.expectedMonthly),
       noticeDays: Number.parseInt(form.noticeDays || '0', 10),
+      education: form.education,
+      training: form.training,
+      experience: form.experience,
+      languages: form.languages,
+      skills: form.skills,
+      preferences: { roles: form.roles, jobTypes: form.jobTypes, cities: form.cities, willingToRelocate: form.willingToRelocate },
+      currentMonthly: rupeesOrNull(form.currentMonthly),
     };
     const outcome = await postJson<Candidate>('/api/careers/me/profile', body);
     if (!outcome.ok) {
-      setState({ kind: 'error', text: outcome.error === 'fields' ? 'Check the highlighted field and try again.' : errorText(outcome.error), ...(outcome.field ? { field: outcome.field } : {}) });
+      const why = typeof outcome.detail?.['message'] === 'string' ? outcome.detail['message'] : null;
+      const entry = entryOf(outcome.field);
+      if (entry) {
+        const label = entry.section === 'experience' ? 'jobs' : entry.section === 'education' ? 'degrees' : 'training';
+        setFlag({ section: entry.section, index: entry.index, text: why ?? (entry.part ? `Check the ${entry.part} on this entry.` : 'This entry needs another look.') });
+        setState({ kind: 'error', text: `One of your ${label} needs another look. It is marked below.`, ...(outcome.field ? { field: outcome.field } : {}) });
+        return;
+      }
+      setState({ kind: 'error', text: outcome.error === 'fields' ? (why ?? 'Check the highlighted field and try again.') : errorText(outcome.error), ...(outcome.field ? { field: outcome.field } : {}) });
       return;
     }
     client.setQueryData(['me'], { ok: true, data: outcome.data });
+    // The save rewrote the header's who cookie; redraw the header with the name.
+    router.refresh();
     setState({ kind: 'saved' });
   };
   const bad = (f: string) => (state.kind === 'error' && state.field === f) || undefined;
+  const flagFor = (section: EntrySection): Flag => (flag?.section === section ? { index: flag.index, text: flag.text } : null);
+  const pay = rupeesOrNull(form.expectedMonthly);
+  const maxRoles = 6;
 
   return (
     <>
       <Band className="-mt-16 pt-16">
+        <MatchedJobs candidate={candidate} jobs={openings} />
         <PageWrap className="relative flex flex-col gap-8 pb-12 pt-10 sm:flex-row sm:items-end sm:justify-between sm:pb-14">
           <FadeIn className="flex items-end gap-5">
             <span className="display grid size-20 flex-none place-items-center overflow-hidden rounded-[26px] bg-cta text-3xl font-semibold text-cta-foreground shadow-glow sm:size-24 sm:text-4xl">
@@ -129,103 +242,163 @@ function Profile({ candidate }: { candidate: Candidate }) {
                   </span>
                 ) : null}
               </p>
+              {candidate.currentSchool ? (
+                <p className="mt-1 text-sm text-white/60" data-part="hero-current">
+                  {candidate.currentTitle ? `${candidate.currentTitle} at ` : 'At '}
+                  {candidate.currentSchool}
+                </p>
+              ) : null}
             </div>
           </FadeIn>
-          <div className="flex items-center gap-4 rounded-[24px] border border-white/12 bg-white/[0.06] p-4 pr-6 text-white backdrop-blur">
-            <span className="relative grid place-items-center">
-              <ProgressRing value={score} size={76} stroke={7} label={`Profile ${score}% complete`} />
-              <span className="display absolute text-lg font-semibold">{score}%</span>
-            </span>
-            <span>
-              <span className="block font-bold">{score === 100 ? 'Profile complete' : 'Almost there'}</span>
-              <span className="block max-w-[14rem] text-sm text-white/65">{score === 100 ? 'Schools see everything they need.' : 'Complete profiles are opened first.'}</span>
-            </span>
+          <div className="w-full rounded-[24px] border border-white/12 bg-white/[0.06] p-4 text-white backdrop-blur sm:w-[22rem]" data-part="completeness">
+            <div className="flex items-center gap-4">
+              <span className="relative grid flex-none place-items-center">
+                <ProgressRing value={score} size={76} stroke={7} label={`Profile ${score}% complete`} />
+                <span className="display absolute text-lg font-semibold">{score}%</span>
+              </span>
+              <span>
+                <span className="block font-bold">{score === 100 ? 'Profile complete' : 'Almost there'}</span>
+                <span className="block text-sm text-white/65">{score === 100 ? 'Schools see everything they need.' : 'Complete profiles are opened first.'}</span>
+              </span>
+            </div>
+            <MissingList missing={missing} />
           </div>
         </PageWrap>
       </Band>
 
       <PageWrap className="grid-cols-[minmax(0,1fr)] grid gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_360px]">
         <form
-          className="rounded-card border bg-card p-5 shadow-soft sm:p-8"
+          className="min-w-0 rounded-card border bg-card p-5 shadow-soft sm:p-8"
           onSubmit={(e) => {
             e.preventDefault();
             void save();
           }}
           noValidate
         >
-          <Section title="About you" body="Your name as it is on your certificates, and the one line a school reads first.">
+          <Section id="profile-about" title="About you" body="Your name as it is on your certificates, and the one line a school reads first.">
             <Field label="Full name" id={ids.name}>
-              <Input id={ids.name} value={form.fullName} onChange={set('fullName')} autoComplete="name" aria-invalid={bad('fullName')} />
+              <Input id={ids.name} value={form.fullName} onChange={text('fullName')} autoComplete="name" aria-invalid={bad('fullName')} />
             </Field>
             <Field label="Headline" id={ids.headline} hint="For example: PGT Physics · 7 years with CBSE board classes">
-              <Input id={ids.headline} value={form.headline} onChange={set('headline')} maxLength={140} aria-invalid={bad('headline')} />
+              <Input id={ids.headline} value={form.headline} onChange={text('headline')} maxLength={140} aria-invalid={bad('headline')} />
+            </Field>
+            <Field label="City" id={ids.city}>
+              <Input id={ids.city} value={form.city} onChange={text('city')} autoComplete="address-level2" aria-invalid={bad('city')} />
             </Field>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <Field label="City" id={ids.city}>
-                <Input id={ids.city} value={form.city} onChange={set('city')} autoComplete="address-level2" aria-invalid={bad('city')} />
+              <Field label="Gender" optional>
+                <Segmented<Gender | 'none'>
+                  label="Gender"
+                  value={form.gender ?? 'none'}
+                  options={[
+                    { value: 'female', label: GENDER_LABEL.female },
+                    { value: 'male', label: GENDER_LABEL.male },
+                    { value: 'other', label: GENDER_LABEL.other },
+                    { value: 'none', label: 'Prefer not to say' },
+                  ]}
+                  onChange={(v) => up('gender', v === null || v === 'none' ? null : v)}
+                />
               </Field>
-              <Field label="Years of experience" id={ids.years}>
-                <Input id={ids.years} inputMode="numeric" value={form.experienceYears} onChange={set('experienceYears')} aria-invalid={bad('experienceYears')} />
+              <Field label="Date of birth" id={ids.dob} optional>
+                <Input id={ids.dob} type="date" value={form.dateOfBirth} onChange={text('dateOfBirth')} max={eighteenYearsAgo()} min="1950-01-01" autoComplete="bday" aria-invalid={bad('dateOfBirth')} />
               </Field>
             </div>
+            <p className="-mt-2 text-xs text-muted-foreground">Both are optional. Schools see them only on applications you send, and never filter on them.</p>
           </Section>
-          <Section title="What you teach" body="Subjects and boards decide which schools see you in their shortlist.">
-            <Field label="Subjects" id={ids.subjects} hint="Separate with commas">
-              <Input id={ids.subjects} value={form.subjects} onChange={set('subjects')} aria-invalid={bad('subjects')} />
+
+          <Section id="profile-experience" title="Experience" body="Every school you have taught at, newest first. Working in more than one school at the same time is fine.">
+            <ExperienceSection value={form.experience} onChange={(v: ExperienceEntry[]) => up('experience', v)} flag={flagFor('experience')} onEditing={onJobs} />
+          </Section>
+
+          <Section id="profile-education" title="Education" body="Your degrees, from the latest back to Class 12.">
+            <EducationSection value={form.education} onChange={(v: EducationEntry[]) => up('education', v)} flag={flagFor('education')} onEditing={onDegrees} />
+          </Section>
+
+          <Section id="profile-training" title="Teacher training and eligibility" body="B.Ed., D.El.Ed., CTET, state TET and the like. Schools often filter on these.">
+            <TrainingSection value={form.training} onChange={(v: TrainingEntry[]) => up('training', v)} flag={flagFor('training')} onEditing={onTraining} />
+          </Section>
+
+          <Section id="profile-teach" title="What you teach" body="Subjects and boards decide which schools see you in their shortlist.">
+            <Field label="Subjects" id={ids.subjects} hint="Type a subject and press Enter">
+              <TagInput id={ids.subjects} label="subjects" value={form.subjects} onChange={(v) => up('subjects', v)} max={20} placeholder="Physics, Mathematics" invalid={bad('subjects')} />
             </Field>
-            <div role="group" aria-label="Boards you have taught">
-              <p className="mb-2 text-sm font-semibold">Boards you have taught</p>
-              <div className="flex flex-wrap gap-2">
-                {BOARDS.map((b) => {
-                  const on = form.boards.includes(b);
+            <Field label="Boards you have taught">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Boards you have taught">
+                {BOARDS.map((b) => (
+                  <ToggleChip key={b} on={form.boards.includes(b)} onClick={() => up('boards', form.boards.includes(b) ? form.boards.filter((x) => x !== b) : [...form.boards, b])}>
+                    {BOARD_LABEL[b]}
+                  </ToggleChip>
+                ))}
+              </div>
+            </Field>
+            <Field label="Languages you can teach in" id={ids.languages} hint="Up to 10">
+              <TagInput id={ids.languages} label="languages" value={form.languages} onChange={(v) => up('languages', v)} max={10} maxLength={40} suggestions={LANGUAGES} placeholder="English" invalid={bad('languages')} />
+            </Field>
+            <Field label="Skills" id={ids.skills} hint="Up to 20">
+              <TagInput id={ids.skills} label="skills" value={form.skills} onChange={(v) => up('skills', v)} max={20} suggestions={SKILLS} placeholder="Smart class" invalid={bad('skills')} />
+            </Field>
+            <Field label="About your teaching" id={ids.about} hint="Three or four sentences. What results, what clubs, what you are proud of.">
+              <Textarea id={ids.about} value={form.about} onChange={text('about')} rows={4} maxLength={2000} aria-invalid={bad('about')} />
+            </Field>
+          </Section>
+
+          <Section id="profile-prefs" title="Job preferences" body="What you are looking for. Pay is only shown to schools you apply to.">
+            <Field label={`Roles you want (up to ${maxRoles})`}>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Roles you want">
+                {ROLES.map((r) => {
+                  const on = form.roles.includes(r);
                   return (
-                    <button
-                      key={b}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setForm((f) => ({ ...f, boards: on ? f.boards.filter((x) => x !== b) : [...f.boards, b as Board] }))}
-                      className={cn('inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors', on ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:border-primary/40')}
-                    >
-                      {on ? <CircleCheck className="size-4" aria-hidden="true" /> : null}
-                      {BOARD_LABEL[b]}
-                    </button>
+                    <ToggleChip key={r} on={on} disabled={!on && form.roles.length >= maxRoles} onClick={() => up('roles', on ? form.roles.filter((x) => x !== r) : [...form.roles, r])}>
+                      {ROLE_SHORT[r]}
+                    </ToggleChip>
                   );
                 })}
               </div>
-            </div>
-            <Field label="Qualifications" id={ids.quals} hint="One per line: degree, B.Ed., CTET or TET">
-              <Textarea id={ids.quals} value={form.qualifications} onChange={set('qualifications')} rows={3} aria-invalid={bad('qualifications')} />
             </Field>
-            <Field label="About your teaching" id={ids.about} hint="Three or four sentences. What results, what clubs, what you are proud of.">
-              <Textarea id={ids.about} value={form.about} onChange={set('about')} rows={4} maxLength={2000} aria-invalid={bad('about')} />
+            <Field label="Job types">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Job types you want">
+                {JOB_TYPES.map((t) => (
+                  <ToggleChip key={t} on={form.jobTypes.includes(t)} onClick={() => up('jobTypes', form.jobTypes.includes(t) ? form.jobTypes.filter((x) => x !== t) : [...form.jobTypes, t])}>
+                    {TYPE_LABEL[t]}
+                  </ToggleChip>
+                ))}
+              </div>
             </Field>
-          </Section>
-          <Section title="What you expect" body="Only shown to schools you apply to.">
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <Field label="Expected monthly salary (₹)" id={ids.pay} hint={form.expectedMonthly ? `${shortRupees(Number.parseInt(form.expectedMonthly.replace(/[^0-9]/g, '') || '0', 10))} a month` : 'Leave blank to discuss'}>
-                <Input id={ids.pay} inputMode="numeric" value={form.expectedMonthly} onChange={set('expectedMonthly')} aria-invalid={bad('expectedMonthly')} />
+            <Field label="Cities you would work in" id={ids.cities} hint="Up to 10">
+              <TagInput id={ids.cities} label="cities" value={form.cities} onChange={(v) => up('cities', v)} max={10} placeholder="Pune" invalid={bad('preferences.cities')} />
+            </Field>
+            <SwitchRow id={ids.relocate} checked={form.willingToRelocate} onChange={(v) => up('willingToRelocate', v)} title="Willing to relocate" hint="Schools in other cities can reach you." />
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+              <Field label="Current monthly salary (₹)" id={ids.now} optional>
+                <Input id={ids.now} inputMode="numeric" value={form.currentMonthly} onChange={text('currentMonthly')} aria-invalid={bad('currentMonthly')} />
+              </Field>
+              <Field label="Expected monthly salary (₹)" id={ids.pay} hint={pay ? `${shortRupees(pay)} a month` : 'Leave blank to discuss'}>
+                <Input id={ids.pay} inputMode="numeric" value={form.expectedMonthly} onChange={text('expectedMonthly')} aria-invalid={bad('expectedMonthly')} />
               </Field>
               <Field label="Notice period (days)" id={ids.notice}>
-                <Input id={ids.notice} inputMode="numeric" value={form.noticeDays} onChange={set('noticeDays')} aria-invalid={bad('noticeDays')} />
+                <Input id={ids.notice} inputMode="numeric" value={form.noticeDays} onChange={text('noticeDays')} aria-invalid={bad('noticeDays')} />
               </Field>
             </div>
           </Section>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Button type="submit" variant="cta" size="lg" disabled={state.kind === 'saving'}>
-              {state.kind === 'saving' ? <Spinner className="size-5" /> : null}
-              Save profile
-            </Button>
-            <Appear show={state.kind === 'saved'}>
-              <p role="status" className="inline-flex items-center gap-2 text-sm font-semibold text-success">
-                <CircleCheck className="size-4" aria-hidden="true" /> Saved. Schools will see this on your next application.
+
+          <div className="sticky bottom-0 -mx-5 mt-8 rounded-b-card border-t bg-card/95 px-5 py-4 backdrop-blur sm:-mx-8 sm:px-8">
+            <div className="flex flex-wrap items-center gap-4">
+              <Button type="submit" variant="cta" size="lg" disabled={state.kind === 'saving'}>
+                {state.kind === 'saving' ? <Spinner className="size-5" /> : null}
+                Save profile
+              </Button>
+              <Appear show={state.kind === 'saved'}>
+                <p role="status" className="inline-flex items-center gap-2 text-sm font-semibold text-success">
+                  <CircleCheck className="size-4" aria-hidden="true" /> Saved. Schools will see this on your next application.
+                </p>
+              </Appear>
+            </div>
+            <Appear show={state.kind === 'error'}>
+              <p role="alert" className="mt-4 rounded-control bg-highlight px-4 py-3 text-sm font-medium text-highlight-foreground">
+                {state.kind === 'error' ? state.text : ''}
               </p>
             </Appear>
           </div>
-          <Appear show={state.kind === 'error'}>
-            <p role="alert" className="mt-4 rounded-control bg-highlight px-4 py-3 text-sm font-medium text-highlight-foreground">
-              {state.kind === 'error' ? state.text : ''}
-            </p>
-          </Appear>
         </form>
 
         <div className="space-y-5">
@@ -255,10 +428,15 @@ const PHOTO_ACCEPT = ['image/jpeg', 'image/png', 'image/webp'];
 
 function PhotoCard({ candidate }: { candidate: Candidate }) {
   const client = useQueryClient();
+  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<'upload' | 'remove' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const done = (data: Candidate) => client.setQueryData(['me'], { ok: true, data });
+  // The header shows the photo too: its who cookie changed with this response.
+  const done = (data: Candidate) => {
+    client.setQueryData(['me'], { ok: true, data });
+    router.refresh();
+  };
   const upload = async (file: File | undefined) => {
     if (input.current) input.current.value = '';
     if (!file) return;
@@ -295,7 +473,7 @@ function PhotoCard({ candidate }: { candidate: Candidate }) {
   };
   const photo = candidate.photo;
   return (
-    <section className="rounded-card border bg-card p-5 shadow-soft" aria-labelledby="photo-h" data-part="photo-card">
+    <section id="profile-photo" className="rounded-card border bg-card p-5 shadow-soft" aria-labelledby="photo-h" data-part="photo-card">
       <h2 id="photo-h" className="font-bold">
         Photo
       </h2>
@@ -369,7 +547,7 @@ function ResumeCard({ candidate }: { candidate: Candidate }) {
   };
   const r = candidate.resume;
   return (
-    <section className="rounded-card border bg-card p-5 shadow-soft" aria-labelledby="resume-h">
+    <section id="profile-resume" className="rounded-card border bg-card p-5 shadow-soft" aria-labelledby="resume-h">
       <h2 id="resume-h" className="font-bold">
         Resume
       </h2>
@@ -437,7 +615,29 @@ export function ProfileSkeleton() {
         </PageWrap>
       </Band>
       <PageWrap className="grid-cols-[minmax(0,1fr)] grid gap-8 py-14 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <Skeleton className="h-[720px] rounded-card" />
+        <div className="space-y-0 rounded-card border bg-card p-5 shadow-soft sm:p-8">
+          {[
+            ['h-24', 'h-11', 'h-11', 'h-11'],
+            ['h-16', 'h-20', 'h-20'],
+            ['h-16', 'h-28'],
+            ['h-16', 'h-28'],
+            ['h-16', 'h-11', 'h-11', 'h-11'],
+            ['h-16', 'h-11', 'h-11', 'h-11'],
+          ].map((rows, i) => (
+            <div key={i} className="grid grid-cols-1 gap-6 border-b py-8 first:pt-0 last:border-b-0 md:grid-cols-[220px_minmax(0,1fr)]">
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-4 w-44" />
+              </div>
+              <div className="space-y-4">
+                {rows.slice(1).map((h, j) => (
+                  <Skeleton key={j} className={`${h} rounded-control`} />
+                ))}
+              </div>
+            </div>
+          ))}
+          <Skeleton className="mt-6 h-12 w-40 rounded-button" />
+        </div>
         <div className="space-y-5">
           <Skeleton className="h-72 rounded-card" />
           <Skeleton className="h-20 rounded-card" />

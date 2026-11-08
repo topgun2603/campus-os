@@ -20,6 +20,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { BOARDS, EXPERIENCE_BANDS, JOB_TYPES, ROLE_FAMILIES, ROLES, SORTS } from './careers-board';
+import { EDUCATION_LEVELS, GENDERS, MONTH, STUDY_MODES, TRAINING_KINDS } from './careers-profile';
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const PHONE = /^\+[1-9][0-9]{7,14}$/;
@@ -304,6 +305,186 @@ export class CareersSignInResultDto {
   @ApiProperty({ description: 'This proof opened a new account.' }) created!: boolean;
 }
 
+// ------------------------------------------------- a profile in entries (S4-API-58)
+
+export class EducationEntryDto {
+  @ApiProperty({ enum: EDUCATION_LEVELS })
+  @IsIn(EDUCATION_LEVELS)
+  level!: string;
+
+  @ApiProperty({ description: 'B.Sc., M.A., Class 12' })
+  @trimmed()
+  @IsString()
+  @Length(1, 80)
+  degree!: string;
+
+  @ApiProperty({ description: 'Physics; empty where it does not apply.' })
+  @trimmed()
+  @IsString()
+  @MaxLength(80)
+  specialisation!: string;
+
+  @ApiProperty()
+  @trimmed()
+  @IsString()
+  @MaxLength(120)
+  institution!: string;
+
+  @ApiProperty({ description: 'The university or board that awarded it.' })
+  @trimmed()
+  @IsString()
+  @MaxLength(120)
+  university!: string;
+
+  @ApiProperty({ type: Number, nullable: true, description: 'The year it was completed; null while pursuing.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1950)
+  @Max(2100)
+  year!: number | null;
+
+  @ApiProperty()
+  @IsBoolean()
+  pursuing!: boolean;
+
+  @ApiProperty({ description: '78% or 8.2 CGPA, as written on the marksheet.' })
+  @trimmed()
+  @IsString()
+  @MaxLength(20)
+  score!: string;
+
+  @ApiProperty({ enum: STUDY_MODES, nullable: true })
+  @IsOptional()
+  @IsIn(STUDY_MODES)
+  mode!: string | null;
+}
+
+export class TrainingEntryDto {
+  @ApiProperty({ enum: TRAINING_KINDS })
+  @IsIn(TRAINING_KINDS)
+  kind!: string;
+
+  @ApiProperty({ description: 'Required for a state TET (which state and paper) and for other.' })
+  @trimmed()
+  @IsString()
+  @MaxLength(80)
+  name!: string;
+
+  @ApiProperty()
+  @trimmed()
+  @IsString()
+  @MaxLength(120)
+  institution!: string;
+
+  @ApiProperty({ type: Number, nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(1950)
+  @Max(2100)
+  year!: number | null;
+
+  @ApiProperty()
+  @IsBoolean()
+  pursuing!: boolean;
+
+  @ApiProperty({ description: 'A score or percentile, as the certificate states it.' })
+  @trimmed()
+  @IsString()
+  @MaxLength(20)
+  score!: string;
+
+  @ApiProperty({ type: String, nullable: true, description: 'YYYY-MM, for a certificate that lapses.' })
+  @IsOptional()
+  @Matches(MONTH)
+  validUntil!: string | null;
+}
+
+export class ExperienceEntryDto {
+  @ApiProperty({ description: 'The school or organisation.' })
+  @trimmed()
+  @IsString()
+  @Length(1, 120)
+  school!: string;
+
+  @ApiProperty()
+  @trimmed()
+  @IsString()
+  @MaxLength(60)
+  city!: string;
+
+  @ApiProperty({ description: 'The designation as the school called it: PGT Physics, Head of Science.' })
+  @trimmed()
+  @IsString()
+  @Length(1, 80)
+  title!: string;
+
+  @ApiProperty({ enum: ROLES, nullable: true, description: 'The nearest role on the board, for filtering.' })
+  @IsOptional()
+  @IsIn(ROLES)
+  role!: string | null;
+
+  @ApiProperty({ enum: JOB_TYPES })
+  @IsIn(JOB_TYPES)
+  type!: string;
+
+  @ApiProperty({ type: [String], enum: BOARDS })
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsIn(BOARDS, { each: true })
+  boards!: string[];
+
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @Length(1, 60, { each: true })
+  subjects!: string[];
+
+  @ApiProperty({ description: 'Classes 9-12' })
+  @trimmed()
+  @IsString()
+  @MaxLength(60)
+  classes!: string;
+
+  @ApiProperty({ description: 'YYYY-MM' })
+  @Matches(MONTH)
+  from!: string;
+
+  @ApiProperty({ type: String, nullable: true, description: 'YYYY-MM; null for the current job.' })
+  @IsOptional()
+  @Matches(MONTH)
+  to!: string | null;
+
+  @ApiProperty({ description: 'At most one entry is current.' })
+  @IsBoolean()
+  current!: boolean;
+}
+
+export class CareersPreferencesDto {
+  @ApiProperty({ type: [String], enum: ROLES })
+  @IsArray()
+  @ArrayMaxSize(6)
+  @IsIn(ROLES, { each: true })
+  roles!: string[];
+
+  @ApiProperty({ type: [String], enum: JOB_TYPES })
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsIn(JOB_TYPES, { each: true })
+  jobTypes!: string[];
+
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @Length(1, 60, { each: true })
+  cities!: string[];
+
+  @ApiProperty()
+  @IsBoolean()
+  willingToRelocate!: boolean;
+}
+
 // ------------------------------------------------------------ the candidate
 
 export class CandidatePhotoDto {
@@ -330,6 +511,19 @@ export class CandidateDto {
   @ApiProperty() about!: string;
   @ApiProperty({ type: Number, nullable: true }) expectedMonthly!: number | null;
   @ApiProperty() noticeDays!: number;
+  @ApiProperty({ type: [EducationEntryDto] }) education!: EducationEntryDto[];
+  @ApiProperty({ type: [TrainingEntryDto] }) training!: TrainingEntryDto[];
+  @ApiProperty({ type: [ExperienceEntryDto] }) experience!: ExperienceEntryDto[];
+  @ApiProperty({ enum: GENDERS, nullable: true }) gender!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'YYYY-MM-DD' }) dateOfBirth!: string | null;
+  @ApiProperty({ type: [String] }) languages!: string[];
+  @ApiProperty({ type: [String] }) skills!: string[];
+  @ApiProperty({ type: CareersPreferencesDto }) preferences!: CareersPreferencesDto;
+  @ApiProperty({ type: Number, nullable: true }) currentMonthly!: number | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Derived from the current job.' }) currentSchool!: string | null;
+  @ApiProperty({ type: String, nullable: true }) currentTitle!: string | null;
+  @ApiProperty({ enum: EDUCATION_LEVELS, nullable: true, description: 'Derived from the education entries.' }) highestEducation!: string | null;
+  @ApiProperty({ type: [String], enum: TRAINING_KINDS, description: 'Completed training and tests, derived.' }) trainingKinds!: string[];
   @ApiProperty({ type: ResumeDto, nullable: true }) resume!: ResumeDto | null;
   @ApiProperty({ type: CandidatePhotoDto, nullable: true, description: 'Read from GET /v1/careers/me/photo.' }) photo!: CandidatePhotoDto | null;
 }
@@ -353,12 +547,6 @@ export class SaveProfileDto {
   @MaxLength(60)
   city!: string;
 
-  @ApiProperty({ minimum: 0, maximum: 50 })
-  @IsInt()
-  @Min(0)
-  @Max(50)
-  experienceYears!: number;
-
   @ApiProperty({ type: [String] })
   @IsArray()
   @ArrayMaxSize(20)
@@ -372,12 +560,63 @@ export class SaveProfileDto {
   @IsIn(BOARDS, { each: true })
   boards!: string[];
 
-  @ApiProperty({ type: [String] })
+  @ApiProperty({ type: [EducationEntryDto] })
+  @IsArray()
+  @ArrayMaxSize(15)
+  @ValidateNested({ each: true })
+  @Type(() => EducationEntryDto)
+  education!: EducationEntryDto[];
+
+  @ApiProperty({ type: [TrainingEntryDto] })
+  @IsArray()
+  @ArrayMaxSize(15)
+  @ValidateNested({ each: true })
+  @Type(() => TrainingEntryDto)
+  training!: TrainingEntryDto[];
+
+  @ApiProperty({ type: [ExperienceEntryDto], description: 'Years of experience are counted from these.' })
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => ExperienceEntryDto)
+  experience!: ExperienceEntryDto[];
+
+  @ApiProperty({ enum: GENDERS, nullable: true, description: 'Optional.' })
+  @IsOptional()
+  @IsIn(GENDERS)
+  gender!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Optional. YYYY-MM-DD, at least 18 years ago.' })
+  @IsOptional()
+  @Matches(/^(19[4-9][0-9]|20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/)
+  dateOfBirth!: string | null;
+
+  @ApiProperty({ type: [String], description: 'Languages the candidate can teach in.' })
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @Length(1, 40, { each: true })
+  languages!: string[];
+
+  @ApiProperty({ type: [String], description: 'Smart class, lab handling, Olympiad coaching.' })
   @IsArray()
   @ArrayMaxSize(20)
   @IsString({ each: true })
-  @Length(1, 120, { each: true })
-  qualifications!: string[];
+  @Length(1, 60, { each: true })
+  skills!: string[];
+
+  @ApiProperty({ type: CareersPreferencesDto })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => CareersPreferencesDto)
+  preferences!: CareersPreferencesDto;
+
+  @ApiProperty({ type: Number, nullable: true, description: 'Optional; only schools applied to see it.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1000)
+  @Max(1_000_000)
+  currentMonthly!: number | null;
 
   @ApiProperty()
   @IsString()
@@ -668,6 +907,20 @@ export class ApplicantDto {
   @ApiProperty({ type: Number, nullable: true }) expectedMonthly!: number | null;
   @ApiProperty() noticeDays!: number;
   @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } }) answers!: Record<string, string>;
+  @ApiProperty({ type: [EducationEntryDto], description: 'Empty on an application sent before S4-API-58; qualifications holds its text.' }) education!: EducationEntryDto[];
+  @ApiProperty({ type: [TrainingEntryDto] }) training!: TrainingEntryDto[];
+  @ApiProperty({ type: [ExperienceEntryDto] }) experience!: ExperienceEntryDto[];
+  @ApiProperty({ enum: GENDERS, nullable: true, description: 'Shown, never a filter.' }) gender!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Shown, never a filter.' }) dateOfBirth!: string | null;
+  @ApiProperty({ type: [String] }) languages!: string[];
+  @ApiProperty({ type: [String] }) skills!: string[];
+  @ApiProperty({ type: [String] }) preferredCities!: string[];
+  @ApiProperty() willingToRelocate!: boolean;
+  @ApiProperty({ type: Number, nullable: true }) currentMonthly!: number | null;
+  @ApiProperty({ type: String, nullable: true }) currentSchool!: string | null;
+  @ApiProperty({ type: String, nullable: true }) currentTitle!: string | null;
+  @ApiProperty({ enum: EDUCATION_LEVELS, nullable: true }) highestEducation!: string | null;
+  @ApiProperty({ type: [String], enum: TRAINING_KINDS }) trainingKinds!: string[];
   @ApiProperty({ type: String, nullable: true }) resumeFileName!: string | null;
   @ApiProperty({ description: 'A photo came with it: GET /v1/careers/applications/{id}/photo.' }) hasPhoto!: boolean;
   @ApiProperty({ type: [ApplicationStepDto] }) timeline!: ApplicationStepDto[];

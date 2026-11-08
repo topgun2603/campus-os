@@ -20,6 +20,8 @@ import type { ObjectStream } from '../storage/storage.service';
 import { checkAnswers, summaryOf } from './careers-board';
 import type { JobSummary } from './careers-board';
 import { CareersNetworkService } from './careers-network.service';
+import { derive, experienceProblem } from './careers-profile';
+import type { EducationEntry, ExperienceEntry, TrainingEntry } from './careers-profile';
 import type { ApplicationDto, ApplicationListDto, ApplyDto, CandidateDto, CareersFirebaseSignInDto, CareersSignInDto, CareersSignInResultDto, PostingReportReceivedDto, ReportPostingDto, SaveProfileDto } from './careers.dto';
 
 /**
@@ -68,6 +70,33 @@ interface CandidateRow {
   photo_key: string | null;
   photo_type: string | null;
   photo_updated_at: Date | null;
+  education: EducationEntry[];
+  training: TrainingEntry[];
+  experience: ExperienceEntry[];
+  gender: string | null;
+  date_of_birth: string | null;
+  languages: string[];
+  skills: string[];
+  preferred_roles: string[];
+  preferred_job_types: string[];
+  preferred_cities: string[];
+  willing_to_relocate: boolean;
+  current_monthly: number | null;
+  highest_education: string | null;
+  training_kinds: string[];
+  current_school: string | null;
+  current_title: string | null;
+}
+
+/** A date column read as the calendar date it is, not as midnight somewhere. */
+const DATE_TEXT = "to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth";
+
+/** At least 18 on the day they save. */
+function adultOn(dateOfBirth: string, now: Date): boolean {
+  const [y, m, d] = dateOfBirth.split('-').map(Number) as [number, number, number];
+  const born = new Date(Date.UTC(y, m - 1, d));
+  if (born.getUTCMonth() !== m - 1) return false;
+  return new Date(Date.UTC(y + 18, m - 1, d)) <= now;
 }
 
 interface ApplicationRow {
@@ -129,7 +158,7 @@ export class CareersCandidateService {
   }
 
   private async candidateOf(client: PoolClient, userId: string): Promise<CandidateRow | undefined> {
-    const { rows } = await client.query<CandidateRow>('SELECT * FROM careers_candidate WHERE user_id = $1', [userId]);
+    const { rows } = await client.query<CandidateRow>(`SELECT *, ${DATE_TEXT} FROM careers_candidate WHERE user_id = $1`, [userId]);
     return rows[0];
   }
 
@@ -148,6 +177,24 @@ export class CareersCandidateService {
       about: row?.about ?? '',
       expectedMonthly: row?.expected_monthly ?? null,
       noticeDays: row?.notice_days ?? 0,
+      education: row?.education ?? [],
+      training: row?.training ?? [],
+      experience: row?.experience ?? [],
+      gender: row?.gender ?? null,
+      dateOfBirth: row?.date_of_birth ?? null,
+      languages: row?.languages ?? [],
+      skills: row?.skills ?? [],
+      preferences: {
+        roles: row?.preferred_roles ?? [],
+        jobTypes: row?.preferred_job_types ?? [],
+        cities: row?.preferred_cities ?? [],
+        willingToRelocate: row?.willing_to_relocate ?? false,
+      },
+      currentMonthly: row?.current_monthly ?? null,
+      currentSchool: row?.current_school ?? null,
+      currentTitle: row?.current_title ?? null,
+      highestEducation: row?.highest_education ?? null,
+      trainingKinds: row?.training_kinds ?? [],
       resume:
         row?.resume_key && row.resume_file_name && row.resume_uploaded_at
           ? { fileName: row.resume_file_name, sizeBytes: row.resume_size_bytes ?? 0, uploadedAt: row.resume_uploaded_at.toISOString() }
@@ -160,7 +207,29 @@ export class CareersCandidateService {
     return this.db.withCurrentTenant(async (client) => this.view(await this.person(client, userId), await this.candidateOf(client, userId)));
   }
 
+  /**
+   * The whole profile, entries and all. The rules that span entries are
+   * checked here (one current job, months in order, a TET that names its
+   * state), and the columns filters read are derived from the entries in the
+   * same statement, so they never disagree with them.
+   */
   async saveProfile(userId: string, body: SaveProfileDto): Promise<CandidateDto> {
+    const now = new Date();
+    const education = body.education as EducationEntry[];
+    const training = body.training as TrainingEntry[];
+    const experience = body.experience as ExperienceEntry[];
+    const wrong = (field: string, message: string) => new UnprocessableEntityException({ statusCode: 422, message, field });
+    const problem = experienceProblem(experience, now);
+    if (problem) throw wrong(`experience.${problem.index}`, problem.message);
+    const unnamed = training.findIndex((t) => (t.kind === 'state_tet' || t.kind === 'other') && t.name === '');
+    if (unnamed >= 0) throw wrong(`training.${unnamed}.name`, 'Say which test or course this is: for a TET, the state and the paper.');
+    const undated = [...education, ...training].findIndex((e) => !e.pursuing && e.year === null);
+    if (undated >= 0) {
+      const field = undated < education.length ? `education.${undated}.year` : `training.${undated - education.length}.year`;
+      throw wrong(field, 'Add the year it was completed, or mark it as pursuing.');
+    }
+    if (body.dateOfBirth && !adultOn(body.dateOfBirth, now)) throw wrong('dateOfBirth', 'Check the date of birth: a candidate is at least 18.');
+    const derived = derive(education, training, experience, now);
     const { tenantId, branchId } = await this.open.ids();
     return this.db.mutate(async (client, audit) => {
       const before = await this.person(client, userId);
@@ -172,28 +241,56 @@ export class CareersCandidateService {
       const { rows } = await client.query<CandidateRow>(
         `INSERT INTO careers_candidate
            (tenant_id, branch_id, user_id, headline, city, experience_years, subjects, boards,
-            qualifications, about, expected_monthly, notice_days)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+            qualifications, about, expected_monthly, notice_days, education, training, experience,
+            gender, date_of_birth, languages, skills, preferred_roles, preferred_job_types,
+            preferred_cities, willing_to_relocate, current_monthly, highest_education,
+            training_kinds, current_school, current_title)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14::jsonb, $15::jsonb,
+                 $16, $17::date, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)
          ON CONFLICT (tenant_id, user_id) DO UPDATE
            SET headline = EXCLUDED.headline, city = EXCLUDED.city,
                experience_years = EXCLUDED.experience_years, subjects = EXCLUDED.subjects,
                boards = EXCLUDED.boards, qualifications = EXCLUDED.qualifications,
                about = EXCLUDED.about, expected_monthly = EXCLUDED.expected_monthly,
-               notice_days = EXCLUDED.notice_days, updated_at = now()
-         RETURNING *`,
+               notice_days = EXCLUDED.notice_days, education = EXCLUDED.education,
+               training = EXCLUDED.training, experience = EXCLUDED.experience,
+               gender = EXCLUDED.gender, date_of_birth = EXCLUDED.date_of_birth,
+               languages = EXCLUDED.languages, skills = EXCLUDED.skills,
+               preferred_roles = EXCLUDED.preferred_roles, preferred_job_types = EXCLUDED.preferred_job_types,
+               preferred_cities = EXCLUDED.preferred_cities, willing_to_relocate = EXCLUDED.willing_to_relocate,
+               current_monthly = EXCLUDED.current_monthly, highest_education = EXCLUDED.highest_education,
+               training_kinds = EXCLUDED.training_kinds, current_school = EXCLUDED.current_school,
+               current_title = EXCLUDED.current_title, updated_at = now()
+         RETURNING *, ${DATE_TEXT}`,
         [
           tenantId,
           branchId,
           userId,
           body.headline,
           body.city,
-          body.experienceYears,
+          derived.experienceYears,
           body.subjects,
           body.boards,
-          body.qualifications,
+          derived.qualifications,
           body.about,
           body.expectedMonthly ?? null,
           body.noticeDays,
+          JSON.stringify(education),
+          JSON.stringify(training),
+          JSON.stringify(experience),
+          body.gender ?? null,
+          body.dateOfBirth ?? null,
+          body.languages,
+          body.skills,
+          body.preferences.roles,
+          body.preferences.jobTypes,
+          body.preferences.cities,
+          body.preferences.willingToRelocate,
+          body.currentMonthly ?? null,
+          derived.highestEducation,
+          derived.trainingKinds,
+          derived.currentSchool,
+          derived.currentTitle,
         ],
       );
       const row = rows[0] as CandidateRow;
@@ -248,7 +345,7 @@ export class CareersCandidateService {
            SET resume_key = EXCLUDED.resume_key, resume_file_name = EXCLUDED.resume_file_name,
                resume_type = EXCLUDED.resume_type, resume_size_bytes = EXCLUDED.resume_size_bytes,
                resume_uploaded_at = now(), updated_at = now()
-         RETURNING *`,
+         RETURNING *, ${DATE_TEXT}`,
         [tenantId, branchId, userId, key, fileName, contentType, file.size],
       );
       const row = rows[0] as CandidateRow;
@@ -297,7 +394,7 @@ export class CareersCandidateService {
          ON CONFLICT (tenant_id, user_id) DO UPDATE
            SET photo_key = EXCLUDED.photo_key, photo_type = EXCLUDED.photo_type,
                photo_updated_at = now(), updated_at = now()
-         RETURNING *`,
+         RETURNING *, ${DATE_TEXT}`,
         [tenantId, branchId, userId, key, clean.contentType],
       );
       const row = rows[0] as CandidateRow;
@@ -329,7 +426,7 @@ export class CareersCandidateService {
       if (!before?.photo_key) throw new ConflictException('The photo was removed at the same moment; reload.');
       const { rows } = await client.query<CandidateRow>(
         `UPDATE careers_candidate SET photo_key = NULL, photo_type = NULL, photo_updated_at = NULL, updated_at = now()
-          WHERE id = $1 RETURNING *`,
+          WHERE id = $1 RETURNING *, ${DATE_TEXT}`,
         [before.id],
       );
       await this.photoOnApplications(client, before.id, null, null);
@@ -456,6 +553,20 @@ export class CareersCandidateService {
           candidate.resume_type,
           candidate.photo_key,
           candidate.photo_type,
+          JSON.stringify(candidate.education),
+          JSON.stringify(candidate.training),
+          JSON.stringify(candidate.experience),
+          candidate.gender,
+          candidate.date_of_birth,
+          candidate.languages,
+          candidate.skills,
+          candidate.preferred_cities,
+          candidate.willing_to_relocate,
+          candidate.current_monthly,
+          candidate.highest_education,
+          candidate.training_kinds,
+          candidate.current_school,
+          candidate.current_title,
         ]);
         if (!inserted) {
           const live = await client.query<{ id: string }>(
@@ -489,9 +600,14 @@ export class CareersCandidateService {
             cover_note, expected_monthly, notice_days, answers, applicant_name, applicant_email,
             applicant_phone, applicant_headline, applicant_city, applicant_experience,
             applicant_subjects, applicant_boards, applicant_qualifications, applicant_about, job,
-            resume_key, resume_file_name, resume_type, photo_key, photo_type)
+            resume_key, resume_file_name, resume_type, photo_key, photo_type, applicant_education,
+            applicant_training, applicant_experience_entries, applicant_gender, applicant_date_of_birth,
+            applicant_languages, applicant_skills, applicant_preferred_cities, applicant_relocate,
+            applicant_current_monthly, applicant_highest_education, applicant_training_kinds,
+            applicant_current_school, applicant_current_title)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16, $17, $18,
-                 $19, $20, $21::jsonb, $22, $23, $24, $25, $26)
+                 $19, $20, $21::jsonb, $22, $23, $24, $25, $26, $27::jsonb, $28::jsonb, $29::jsonb, $30,
+                 $31::date, $32, $33, $34, $35, $36, $37, $38, $39, $40)
          RETURNING ${APPLICATION_COLUMNS}`,
         values,
       );

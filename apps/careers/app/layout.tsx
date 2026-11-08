@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { Briefcase, FileText, UserRound } from 'lucide-react';
 import { tokens } from '@campus-os/tokens';
+import { photoSrc } from '../src/careers-api';
 import { siteName, siteOrigin } from '../src/site';
 import { Button } from '../src/ui/button';
 import { QueryProvider } from '../src/data/query-provider';
@@ -91,8 +92,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                         </a>
                       </Button>
                       <Button asChild variant="ghost" size="sm" className="gap-2 pl-1.5 text-white hover:bg-white/10 hover:text-white">
-                        <a href="/me" aria-label={`Your profile: ${who.name}`}>
-                          <span className="grid size-7 place-items-center rounded-full bg-cta text-xs font-bold text-cta-foreground">{(who.name || 'Y').slice(0, 1).toUpperCase()}</span>
+                        <a href="/me" aria-label={who.name ? `Your profile: ${who.name}` : 'Your profile'}>
+                          <span className="grid size-7 place-items-center overflow-hidden rounded-full bg-cta text-xs font-bold text-cta-foreground">
+                            {who.photo ? (
+                              <img src={photoSrc({ updatedAt: who.photo })} alt="" className="size-full object-cover" />
+                            ) : who.name ? (
+                              who.name.slice(0, 1).toUpperCase()
+                            ) : (
+                              <UserRound className="size-4" aria-hidden="true" />
+                            )}
+                          </span>
                           <span className="max-w-[7rem] truncate max-sm:hidden">{who.name || 'Profile'}</span>
                         </a>
                       </Button>

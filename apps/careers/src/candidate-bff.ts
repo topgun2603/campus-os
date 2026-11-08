@@ -6,19 +6,25 @@
  * signed-out visitor gets `expired` (401) and the page draws its
  * no-permission state with a way to sign in.
  */
-import { WRITE_PATHS, checkApply, checkProfile, checkReport, getJob, isInputError } from './careers-api.ts';
+import { WRITE_PATHS, checkApply, normaliseCandidate, checkProfile, checkReport, getJob, isInputError } from './careers-api.ts';
 import type { BffContext, BffResult, SessionCookies } from './auth/bff.ts';
 import { call, fail, isResult, reasonOf, refusal, withSession } from './auth/bff.ts';
-import { clearedCookies } from './auth/session.ts';
+import { clearedCookies, COOKIE, firstName, whoCookie } from './auth/session.ts';
+import type { Who } from './auth/session.ts';
 
 const ok = (body: Record<string, unknown>, cookies: BffResult['cookies'] = []): BffResult => ({ status: 200, body, cookies });
 
-async function asCandidate(session: SessionCookies, ctx: BffContext, method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<BffResult> {
+async function asCandidate(session: SessionCookies, ctx: BffContext, method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, passField = false): Promise<BffResult> {
   const outcome = await withSession(session, ctx, (token) => call(ctx, method, path, body, token));
   if (isResult(outcome)) return outcome;
   const { response, cookies } = outcome;
   // No name saved yet: the page sends the candidate to finish the profile.
   if (response?.status === 422 && (await reasonOf(response)) === 'profile_incomplete') return fail(422, 'profileIncomplete', cookies);
+  // A profile the API refused names the field and says why, so the page can mark the entry.
+  if (passField && response?.status === 422) {
+    const why = await fieldOf(response);
+    if (why) return fail(422, 'fields', cookies, why);
+  }
   if (!response || !response.ok) return refusal(response, cookies);
   try {
     return ok((await response.json()) as Record<string, unknown>, cookies);
@@ -27,10 +33,36 @@ async function asCandidate(session: SessionCookies, ctx: BffContext, method: 'GE
   }
 }
 
+/** The `{ field, message }` of an API 422, when it has them. */
+async function fieldOf(response: Response): Promise<{ field: string; message?: string } | null> {
+  try {
+    const b = (await response.clone().json()) as { field?: unknown; message?: unknown };
+    if (typeof b.field !== 'string' || b.field.length > 80) return null;
+    return typeof b.message === 'string' ? { field: b.field, message: b.message.slice(0, 200) } : { field: b.field };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A candidate in the body, made safe against an API that is older than this
+ * site. The header's who follows the profile: the name saved and the photo,
+ * written only when they differ from the cookie the browser sent.
+ */
+function asProfile(r: BffResult, session: SessionCookies): BffResult {
+  if (r.status !== 200) return r;
+  const candidate = normaliseCandidate(r.body);
+  const who: Who = { name: firstName(candidate.fullName), kind: 'candidate', ...(candidate.photo ? { photo: candidate.photo.updatedAt } : {}) };
+  const sent = session.who;
+  const same = sent?.name === who.name && sent.photo === who.photo;
+  const cookies = same ? r.cookies : [...r.cookies.filter((c) => c.name !== COOKIE.who), whoCookie(who)];
+  return { ...r, body: candidate as unknown as Record<string, unknown>, cookies };
+}
+
 // ------------------------------------------------------------------ reads
 
 export async function readMe(session: SessionCookies, ctx: BffContext): Promise<BffResult> {
-  return asCandidate(session, ctx, 'GET', '/v1/careers/me');
+  return asProfile(await asCandidate(session, ctx, 'GET', '/v1/careers/me'), session);
 }
 
 export async function readApplications(session: SessionCookies, ctx: BffContext): Promise<BffResult> {
@@ -42,7 +74,7 @@ export async function readApplications(session: SessionCookies, ctx: BffContext)
 export async function saveProfile(input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
   const checked = checkProfile(input);
   if (isInputError(checked)) return fail(422, 'fields', [], { field: checked.field });
-  return asCandidate(session, ctx, 'PUT', WRITE_PATHS.profile, checked);
+  return asProfile(await asCandidate(session, ctx, 'PUT', WRITE_PATHS.profile, checked, true), session);
 }
 
 export const RESUME_TYPES = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'] as const;
@@ -62,7 +94,7 @@ export async function uploadResume(file: File | null, session: SessionCookies, c
   const f = file as File;
   const form = new FormData();
   form.set('file', f, f.name);
-  return asCandidate(session, ctx, 'POST', WRITE_PATHS.resume, form);
+  return asProfile(await asCandidate(session, ctx, 'POST', WRITE_PATHS.resume, form), session);
 }
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -85,11 +117,11 @@ export async function uploadPhoto(file: File | null, session: SessionCookies, ct
   const f = file as File;
   const form = new FormData();
   form.set('file', f, f.name || 'photo');
-  return asCandidate(session, ctx, 'POST', WRITE_PATHS.photo, form);
+  return asProfile(await asCandidate(session, ctx, 'POST', WRITE_PATHS.photo, form), session);
 }
 
-export function removePhoto(session: SessionCookies, ctx: BffContext): Promise<BffResult> {
-  return asCandidate(session, ctx, 'DELETE', WRITE_PATHS.photo);
+export async function removePhoto(session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  return asProfile(await asCandidate(session, ctx, 'DELETE', WRITE_PATHS.photo), session);
 }
 
 /** The candidate's own photo, as bytes for an img, or why not. */

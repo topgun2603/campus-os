@@ -2201,6 +2201,30 @@
           "coverNote": {
             "type": "string"
           },
+          "currentMonthly": {
+            "nullable": true,
+            "type": "number"
+          },
+          "currentSchool": {
+            "nullable": true,
+            "type": "string"
+          },
+          "currentTitle": {
+            "nullable": true,
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "description": "Shown, never a filter.",
+            "nullable": true,
+            "type": "string"
+          },
+          "education": {
+            "description": "Empty on an application sent before S4-API-58; qualifications holds its text.",
+            "items": {
+              "$ref": "#/components/schemas/EducationEntryDto"
+            },
+            "type": "array"
+          },
           "email": {
             "nullable": true,
             "type": "string"
@@ -2209,10 +2233,26 @@
             "nullable": true,
             "type": "number"
           },
+          "experience": {
+            "items": {
+              "$ref": "#/components/schemas/ExperienceEntryDto"
+            },
+            "type": "array"
+          },
           "experienceYears": {
             "type": "number"
           },
           "fullName": {
+            "type": "string"
+          },
+          "gender": {
+            "description": "Shown, never a filter.",
+            "enum": [
+              "female",
+              "male",
+              "other"
+            ],
+            "nullable": true,
             "type": "string"
           },
           "hasPhoto": {
@@ -2220,6 +2260,20 @@
             "type": "boolean"
           },
           "headline": {
+            "type": "string"
+          },
+          "highestEducation": {
+            "enum": [
+              "secondary",
+              "higher_secondary",
+              "diploma",
+              "bachelor",
+              "master",
+              "mphil",
+              "phd",
+              "other"
+            ],
+            "nullable": true,
             "type": "string"
           },
           "id": {
@@ -2230,6 +2284,12 @@
           "interviewAt": {
             "nullable": true,
             "type": "string"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "noticeDays": {
             "type": "number"
@@ -2242,6 +2302,12 @@
             "format": "uuid",
             "type": "string"
           },
+          "preferredCities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "qualifications": {
             "items": {
               "type": "string"
@@ -2251,6 +2317,12 @@
           "resumeFileName": {
             "nullable": true,
             "type": "string"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "status": {
             "enum": [
@@ -2279,6 +2351,35 @@
               "$ref": "#/components/schemas/ApplicationStepDto"
             },
             "type": "array"
+          },
+          "training": {
+            "items": {
+              "$ref": "#/components/schemas/TrainingEntryDto"
+            },
+            "type": "array"
+          },
+          "trainingKinds": {
+            "items": {
+              "enum": [
+                "bed",
+                "deled",
+                "ntt",
+                "montessori",
+                "bped",
+                "med",
+                "ctet_1",
+                "ctet_2",
+                "state_tet",
+                "net",
+                "set",
+                "other"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "willingToRelocate": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2301,6 +2402,20 @@
           "expectedMonthly",
           "noticeDays",
           "answers",
+          "education",
+          "training",
+          "experience",
+          "gender",
+          "dateOfBirth",
+          "languages",
+          "skills",
+          "preferredCities",
+          "willingToRelocate",
+          "currentMonthly",
+          "currentSchool",
+          "currentTitle",
+          "highestEducation",
+          "trainingKinds",
           "resumeFileName",
           "hasPhoto",
           "timeline"
@@ -5364,6 +5479,30 @@
           "city": {
             "type": "string"
           },
+          "currentMonthly": {
+            "nullable": true,
+            "type": "number"
+          },
+          "currentSchool": {
+            "description": "Derived from the current job.",
+            "nullable": true,
+            "type": "string"
+          },
+          "currentTitle": {
+            "nullable": true,
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "description": "YYYY-MM-DD",
+            "nullable": true,
+            "type": "string"
+          },
+          "education": {
+            "items": {
+              "$ref": "#/components/schemas/EducationEntryDto"
+            },
+            "type": "array"
+          },
           "email": {
             "nullable": true,
             "type": "string"
@@ -5372,6 +5511,12 @@
             "nullable": true,
             "type": "number"
           },
+          "experience": {
+            "items": {
+              "$ref": "#/components/schemas/ExperienceEntryDto"
+            },
+            "type": "array"
+          },
           "experienceYears": {
             "type": "number"
           },
@@ -5379,13 +5524,43 @@
             "description": "Empty until the candidate says it.",
             "type": "string"
           },
+          "gender": {
+            "enum": [
+              "female",
+              "male",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "headline": {
+            "type": "string"
+          },
+          "highestEducation": {
+            "description": "Derived from the education entries.",
+            "enum": [
+              "secondary",
+              "higher_secondary",
+              "diploma",
+              "bachelor",
+              "master",
+              "mphil",
+              "phd",
+              "other"
+            ],
+            "nullable": true,
             "type": "string"
           },
           "id": {
             "description": "The account’s id: a profile may not have been saved yet.",
             "format": "uuid",
             "type": "string"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "noticeDays": {
             "type": "number"
@@ -5404,6 +5579,9 @@
             "nullable": true,
             "type": "object"
           },
+          "preferences": {
+            "$ref": "#/components/schemas/CareersPreferencesDto"
+          },
           "qualifications": {
             "items": {
               "type": "string"
@@ -5419,8 +5597,41 @@
             "nullable": true,
             "type": "object"
           },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "subjects": {
             "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "training": {
+            "items": {
+              "$ref": "#/components/schemas/TrainingEntryDto"
+            },
+            "type": "array"
+          },
+          "trainingKinds": {
+            "description": "Completed training and tests, derived.",
+            "items": {
+              "enum": [
+                "bed",
+                "deled",
+                "ntt",
+                "montessori",
+                "bped",
+                "med",
+                "ctet_1",
+                "ctet_2",
+                "state_tet",
+                "net",
+                "set",
+                "other"
+              ],
               "type": "string"
             },
             "type": "array"
@@ -5440,6 +5651,19 @@
           "about",
           "expectedMonthly",
           "noticeDays",
+          "education",
+          "training",
+          "experience",
+          "gender",
+          "dateOfBirth",
+          "languages",
+          "skills",
+          "preferences",
+          "currentMonthly",
+          "currentSchool",
+          "currentTitle",
+          "highestEducation",
+          "trainingKinds",
           "resume",
           "photo"
         ],
@@ -5485,6 +5709,64 @@
         "required": [
           "idToken",
           "adultConfirmed"
+        ],
+        "type": "object"
+      },
+      "CareersPreferencesDto": {
+        "properties": {
+          "cities": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "jobTypes": {
+            "items": {
+              "enum": [
+                "full_time",
+                "part_time",
+                "contract"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "enum": [
+                "pgt",
+                "tgt",
+                "prt",
+                "pre-primary",
+                "special-educator",
+                "sports-coach",
+                "coordinator",
+                "vice-principal",
+                "counsellor",
+                "librarian",
+                "lab-assistant",
+                "accountant",
+                "transport-manager",
+                "front-office"
+              ],
+              "type": "string"
+            },
+            "maxItems": 6,
+            "type": "array"
+          },
+          "willingToRelocate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "roles",
+          "jobTypes",
+          "cities",
+          "willingToRelocate"
         ],
         "type": "object"
       },
@@ -16417,6 +16699,78 @@
         ],
         "type": "object"
       },
+      "EducationEntryDto": {
+        "properties": {
+          "degree": {
+            "description": "B.Sc., M.A., Class 12",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "institution": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "secondary",
+              "higher_secondary",
+              "diploma",
+              "bachelor",
+              "master",
+              "mphil",
+              "phd",
+              "other"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "regular",
+              "distance"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "pursuing": {
+            "type": "boolean"
+          },
+          "score": {
+            "description": "78% or 8.2 CGPA, as written on the marksheet.",
+            "maxLength": 20,
+            "type": "string"
+          },
+          "specialisation": {
+            "description": "Physics; empty where it does not apply.",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "university": {
+            "description": "The university or board that awarded it.",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "year": {
+            "description": "The year it was completed; null while pursuing.",
+            "maximum": 2100,
+            "minimum": 1950,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "level",
+          "degree",
+          "specialisation",
+          "institution",
+          "university",
+          "year",
+          "pursuing",
+          "score",
+          "mode"
+        ],
+        "type": "object"
+      },
       "Elimination": {
         "properties": {
           "key": {
@@ -17298,6 +17652,108 @@
         "required": [
           "minYears",
           "maxYears"
+        ],
+        "type": "object"
+      },
+      "ExperienceEntryDto": {
+        "properties": {
+          "boards": {
+            "items": {
+              "enum": [
+                "cbse",
+                "icse",
+                "state"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "city": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "classes": {
+            "description": "Classes 9-12",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "current": {
+            "description": "At most one entry is current.",
+            "type": "boolean"
+          },
+          "from": {
+            "description": "YYYY-MM",
+            "type": "string"
+          },
+          "role": {
+            "description": "The nearest role on the board, for filtering.",
+            "enum": [
+              "pgt",
+              "tgt",
+              "prt",
+              "pre-primary",
+              "special-educator",
+              "sports-coach",
+              "coordinator",
+              "vice-principal",
+              "counsellor",
+              "librarian",
+              "lab-assistant",
+              "accountant",
+              "transport-manager",
+              "front-office"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "school": {
+            "description": "The school or organisation.",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "subjects": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "title": {
+            "description": "The designation as the school called it: PGT Physics, Head of Science.",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "to": {
+            "description": "YYYY-MM; null for the current job.",
+            "nullable": true,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "full_time",
+              "part_time",
+              "contract"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "school",
+          "city",
+          "title",
+          "role",
+          "type",
+          "boards",
+          "subjects",
+          "classes",
+          "from",
+          "to",
+          "current"
         ],
         "type": "object"
       },
@@ -37079,34 +37535,81 @@
             "maxLength": 60,
             "type": "string"
           },
+          "currentMonthly": {
+            "description": "Optional; only schools applied to see it.",
+            "maximum": 1000000,
+            "minimum": 1000,
+            "nullable": true,
+            "type": "number"
+          },
+          "dateOfBirth": {
+            "description": "Optional. YYYY-MM-DD, at least 18 years ago.",
+            "nullable": true,
+            "pattern": "^(19[4-9][0-9]|20[0-9]{2})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "type": "string"
+          },
+          "education": {
+            "items": {
+              "$ref": "#/components/schemas/EducationEntryDto"
+            },
+            "maxItems": 15,
+            "type": "array"
+          },
           "expectedMonthly": {
             "maximum": 1000000,
             "minimum": 5000,
             "nullable": true,
             "type": "number"
           },
-          "experienceYears": {
-            "maximum": 50,
-            "minimum": 0,
-            "type": "number"
+          "experience": {
+            "description": "Years of experience are counted from these.",
+            "items": {
+              "$ref": "#/components/schemas/ExperienceEntryDto"
+            },
+            "maxItems": 30,
+            "type": "array"
           },
           "fullName": {
             "maxLength": 120,
             "minLength": 1,
             "type": "string"
           },
+          "gender": {
+            "description": "Optional.",
+            "enum": [
+              "female",
+              "male",
+              "other"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "headline": {
             "maxLength": 140,
             "type": "string"
+          },
+          "languages": {
+            "description": "Languages the candidate can teach in.",
+            "items": {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
           },
           "noticeDays": {
             "maximum": 180,
             "minimum": 0,
             "type": "number"
           },
-          "qualifications": {
+          "preferences": {
+            "$ref": "#/components/schemas/CareersPreferencesDto"
+          },
+          "skills": {
+            "description": "Smart class, lab handling, Olympiad coaching.",
             "items": {
-              "maxLength": 120,
+              "maxLength": 60,
               "minLength": 1,
               "type": "string"
             },
@@ -37121,16 +37624,30 @@
             },
             "maxItems": 20,
             "type": "array"
+          },
+          "training": {
+            "items": {
+              "$ref": "#/components/schemas/TrainingEntryDto"
+            },
+            "maxItems": 15,
+            "type": "array"
           }
         },
         "required": [
           "fullName",
           "headline",
           "city",
-          "experienceYears",
           "subjects",
           "boards",
-          "qualifications",
+          "education",
+          "training",
+          "experience",
+          "gender",
+          "dateOfBirth",
+          "languages",
+          "skills",
+          "preferences",
+          "currentMonthly",
           "about",
           "expectedMonthly",
           "noticeDays"
@@ -45679,6 +46196,65 @@
           "sellerKind",
           "orders",
           "grossPaise"
+        ],
+        "type": "object"
+      },
+      "TrainingEntryDto": {
+        "properties": {
+          "institution": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "bed",
+              "deled",
+              "ntt",
+              "montessori",
+              "bped",
+              "med",
+              "ctet_1",
+              "ctet_2",
+              "state_tet",
+              "net",
+              "set",
+              "other"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Required for a state TET (which state and paper) and for other.",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "pursuing": {
+            "type": "boolean"
+          },
+          "score": {
+            "description": "A score or percentile, as the certificate states it.",
+            "maxLength": 20,
+            "type": "string"
+          },
+          "validUntil": {
+            "description": "YYYY-MM, for a certificate that lapses.",
+            "nullable": true,
+            "type": "string"
+          },
+          "year": {
+            "maximum": 2100,
+            "minimum": 1950,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "institution",
+          "year",
+          "pursuing",
+          "score",
+          "validUntil"
         ],
         "type": "object"
       },
