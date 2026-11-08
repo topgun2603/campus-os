@@ -213,6 +213,8 @@ export interface Application {
   timeline: ApplicationStep[];
   interviewAt: string | null;
   coverNote: string;
+  /** When Campus OS took the job off the network while this was live. The school still has it. */
+  postingRemovedAt: string | null;
 }
 
 export interface ApplicationList {

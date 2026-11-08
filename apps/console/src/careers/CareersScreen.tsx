@@ -20,9 +20,11 @@ import { useModules } from '../shell/modules-context.js';
 import {
   CareersError,
   STATUS_FILTERS,
-  cannotReopen,
   closingPassed,
+  endOfDay,
   isTakenDown,
+  needsNewDate,
+  todayInIndia,
   visiblePostings,
   type CareersSource,
   type Posting,
@@ -58,6 +60,8 @@ export function CareersScreen({ source }: { source: CareersSource }) {
   const [view, setView] = useState<View>({ kind: 'list' });
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
+  // A closed posting past its date, reopening with the new closing day picked here.
+  const [reopening, setReopening] = useState<{ id: string; day: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const token = useRef(0);
 
@@ -194,8 +198,8 @@ export function CareersScreen({ source }: { source: CareersSource }) {
             {row.original.status !== 'closed' && closingPassed(row.original) ? (
               <span className="text-meta text-destructive" data-part="closing-passed">{c.closingPassed}</span>
             ) : null}
-            {cannotReopen(row.original) ? (
-              <span className="text-meta text-muted-foreground" data-part="cannot-reopen">{c.closedExpired}</span>
+            {needsNewDate(row.original) ? (
+              <span className="text-meta text-muted-foreground" data-part="needs-new-date">{c.closedExpired}</span>
             ) : null}
           </span>
         ) : (
@@ -219,7 +223,42 @@ export function CareersScreen({ source }: { source: CareersSource }) {
                 {c.actions.edit}
               </Button>
             ) : null}
-            {canWrite && p.status !== 'published' && !isTakenDown(p) && !cannotReopen(p) ? (
+            {canWrite && needsNewDate(p) && reopening?.id !== p.id ? (
+              <Button size="xs" data-action="reopen" disabled={disabled} onClick={() => setReopening({ id: p.id, day: '' })}>
+                {c.actions.reopen}
+              </Button>
+            ) : null}
+            {canWrite && needsNewDate(p) && reopening?.id === p.id ? (
+              <span className="flex w-full flex-col gap-1.5" data-part="reopen-with-date">
+                <DatePicker
+                  id={`reopen-${p.id}`}
+                  label={c.reopenWithDate.label}
+                  placeholder={c.reopenWithDate.label}
+                  locale={locale}
+                  min={todayInIndia()}
+                  value={reopening.day}
+                  onChange={(day) => setReopening({ id: p.id, day })}
+                />
+                <span className="flex gap-1.5">
+                  <Button
+                    size="xs"
+                    data-action="confirm-reopen"
+                    disabled={disabled || !reopening.day}
+                    onClick={() => {
+                      const day = reopening.day;
+                      setReopening(null);
+                      act(p, () => source.publish(p.id, endOfDay(day)), c.published);
+                    }}
+                  >
+                    {c.reopenWithDate.confirm}
+                  </Button>
+                  <Button variant="outline" size="xs" data-action="cancel-reopen" onClick={() => setReopening(null)}>
+                    {c.reopenWithDate.cancel}
+                  </Button>
+                </span>
+              </span>
+            ) : null}
+            {canWrite && p.status !== 'published' && !isTakenDown(p) && !needsNewDate(p) ? (
               <Button size="xs" data-action="publish" disabled={disabled} onClick={() => act(p, () => source.publish(p.id), c.published)}>
                 {p.status === 'closed' ? c.actions.reopen : c.actions.publish}
               </Button>

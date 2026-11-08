@@ -216,6 +216,13 @@ test('school support sees the Platform section and no Learn marketplace entry', 
   assert.ok(!shown.includes('Learn marketplace'), 'the Learn marketplace pillar was drawn');
 });
 
+test('careers oversight is the careers operator’s alone, not the LMS operator’s (S4-API-54)', async () => {
+  const careers = offered(modulesFor(['careers_moderation']));
+  assert.match(careers, /href="\/platform\/careers"/);
+  for (const path of [...LMS_PATHS, ...SUPPORT_PATHS]) assert.ok(!careers.includes(`href="${path}"`), `${path} shown to the careers operator`);
+  assert.ok(!offered(modulesFor(LMS_OPERATOR)).includes('href="/platform/careers"'), 'market_moderation still opens careers oversight');
+});
+
 test('every Learn marketplace entry sits on one of the LMS operator cells', async () => {
   const { NAV } = await import('../dist-test/shell/nav.js');
   const learn = NAV.find((g) => g.pillar === 'Learn marketplace');

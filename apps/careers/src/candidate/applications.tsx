@@ -8,7 +8,7 @@
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { ArrowRight, CalendarClock, Check, Undo2, X } from 'lucide-react';
+import { ArrowRight, CalendarClock, Check, ShieldAlert, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { Application, ApplicationList, ApplicationStatus } from '../careers-api.ts';
 import { canWithdraw, salaryText } from '../careers-api.ts';
@@ -98,7 +98,7 @@ function Applications({ list }: { list: ApplicationList }) {
   );
 }
 
-function ApplicationCard({ application: a }: { application: Application }) {
+export function ApplicationCard({ application: a }: { application: Application }) {
   const client = useQueryClient();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -119,15 +119,21 @@ function ApplicationCard({ application: a }: { application: Application }) {
   };
   const closed = CLOSED.includes(a.status);
   const latest = a.timeline[a.timeline.length - 1];
+  // Off the network: the job page is gone, so nothing links to it (S4-API-54).
+  const removed = a.postingRemovedAt !== null;
   return (
     <article className={cn('overflow-hidden rounded-card border bg-card shadow-soft', closed && 'opacity-85')}>
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
         <Crest school={a.job.school} />
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-bold leading-snug">
-            <a href={`/jobs/${a.job.slug}`} className="hover:text-primary">
-              {a.job.title}
-            </a>
+            {removed ? (
+              a.job.title
+            ) : (
+              <a href={`/jobs/${a.job.slug}`} className="hover:text-primary">
+                {a.job.title}
+              </a>
+            )}
           </h2>
           <p className="text-sm text-muted-foreground">
             {a.job.school.name} · {a.job.school.city} · {salaryText(a.job.salary)} a month
@@ -138,6 +144,16 @@ function ApplicationCard({ application: a }: { application: Application }) {
           <span className="text-xs text-muted-foreground">Sent {shortDate(a.submittedAt)}</span>
         </div>
       </div>
+
+      {a.postingRemovedAt ? (
+        <div className="mx-5 mb-2 flex items-start gap-3 rounded-[18px] border border-destructive/30 bg-destructive/5 px-4 py-3 sm:mx-6" data-part="posting-removed">
+          <ShieldAlert className="mt-0.5 size-5 flex-none text-destructive" aria-hidden="true" />
+          <p className="text-sm leading-relaxed">
+            <span className="font-semibold">We took this job off the board on {shortDate(a.postingRemovedAt)}</span>, after a review. It no longer takes
+            applications. {a.job.school.name} still has yours and may still reply, but treat any request for money or documents with care.
+          </p>
+        </div>
+      ) : null}
 
       {a.interviewAt && a.status === 'interview' ? (
         <div className="mx-5 mb-2 flex items-center gap-3 rounded-[18px] bg-highlight px-4 py-3 text-highlight-foreground sm:mx-6">
@@ -152,11 +168,13 @@ function ApplicationCard({ application: a }: { application: Application }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t bg-muted/50 px-5 py-3 sm:px-6">
-        <Button asChild variant="ghost" size="sm">
-          <a href={`/jobs/${a.job.slug}`}>
-            View job <ArrowRight aria-hidden="true" />
-          </a>
-        </Button>
+        {removed ? null : (
+          <Button asChild variant="ghost" size="sm">
+            <a href={`/jobs/${a.job.slug}`}>
+              View job <ArrowRight aria-hidden="true" />
+            </a>
+          </Button>
+        )}
         {canWithdraw(a.status) ? (
           confirm ? (
             <span className="ml-auto flex flex-wrap items-center gap-2">

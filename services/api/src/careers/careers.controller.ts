@@ -80,6 +80,7 @@ import {
   PostingDto,
   PostingListDto,
   PostingReportReceivedDto,
+  PublishPostingDto,
   ReportPostingDto,
   SavePostingDto,
   SaveProfileDto,
@@ -400,12 +401,14 @@ export class CareersSchoolController {
   @ApiOperation({
     operationId: 'publishCareersPosting',
     summary: 'Publish a draft, or reopen a closed posting',
-    description: 'It reaches the board while the school holds the Careers product.',
+    description:
+      'It reaches the board while the school holds the Careers product. A posting whose closing date has passed is reopened with a new one in closesAt.',
   })
   @ApiOkResponse({ type: PostingDto })
-  @ApiConflictResponse({ description: 'Its closing date has passed, or Campus OS took it down (reason taken_down).' })
-  publishPosting(@Param() params: IdParams): Promise<PostingDto> {
-    return this.school.publishPosting(params.id);
+  @ApiUnprocessableEntityResponse({ description: 'The new closing date is not in the future.' })
+  @ApiConflictResponse({ description: 'Its closing date has passed and no new one was given (reason closing_date_passed), or Campus OS took it down (reason taken_down).' })
+  publishPosting(@Param() params: IdParams, @Body() body: PublishPostingDto): Promise<PostingDto> {
+    return this.school.publishPosting(params.id, body.closesAt);
   }
 
   @Post('postings/:id/close')
@@ -493,7 +496,7 @@ export class CareersSchoolController {
 }
 
 /**
- * Our side of the network (S4-PLT-04), on the market_moderation cell: every live
+ * Our side of the network (S4-PLT-04), on the careers_moderation cell (S4-API-54): every live
  * posting across schools, taking one down, and candidates' reports. A school's
  * token and a candidate's are refused by the guard, and the definers underneath
  * answer only a platform session.
@@ -506,17 +509,17 @@ export class CareersOversightController {
   constructor(private readonly oversight: CareersOversightService) {}
 
   @Get('postings')
-  @RequirePlatformPermission({ module: 'market_moderation', level: 'R' })
+  @RequirePlatformPermission({ module: 'careers_moderation', level: 'R' })
   @ApiOperation({ operationId: 'listPlatformCareersPostings', summary: 'Postings across schools, with school and applicant count, newest first' })
   @ApiOkResponse({ type: PlatformPostingPageDto })
-  @ApiForbiddenResponse({ description: 'No R on market_moderation in the platform tenant.' })
+  @ApiForbiddenResponse({ description: 'No R on careers_moderation in the platform tenant.' })
   postings(@Query() query: PlatformPostingQuery): Promise<PlatformPostingPageDto> {
     return this.oversight.postings(query);
   }
 
   @Post('postings/:id/take-down')
   @HttpCode(HttpStatus.OK)
-  @RequirePlatformPermission({ module: 'market_moderation', level: 'A' })
+  @RequirePlatformPermission({ module: 'careers_moderation', level: 'A' })
   @ApiOperation({
     operationId: 'takeDownCareersPosting',
     summary: 'Take a posting down, for good',
@@ -525,7 +528,7 @@ export class CareersOversightController {
       'Recorded in the school’s audit trail and ours, the school is told on a banner, and open reports on it close as actioned. There is no reinstating.',
   })
   @ApiOkResponse({ type: PlatformPostingDto })
-  @ApiForbiddenResponse({ description: 'No A on market_moderation in the platform tenant.' })
+  @ApiForbiddenResponse({ description: 'No A on careers_moderation in the platform tenant.' })
   @ApiNotFoundResponse({ description: 'No such posting, or a draft, which is the school’s until it publishes.' })
   @ApiConflictResponse({ description: 'Taken down already.' })
   takeDown(@Param() params: IdParams, @Body() body: TakeDownPostingDto): Promise<PlatformPostingDto> {
@@ -533,28 +536,28 @@ export class CareersOversightController {
   }
 
   @Get('reports')
-  @RequirePlatformPermission({ module: 'market_moderation', level: 'R' })
+  @RequirePlatformPermission({ module: 'careers_moderation', level: 'R' })
   @ApiOperation({
     operationId: 'listPlatformCareersReports',
     summary: 'Candidates’ reports with the posting and reasons: open ones oldest first',
     description: 'Who filed a report is not returned to anybody.',
   })
   @ApiOkResponse({ type: PlatformReportPageDto })
-  @ApiForbiddenResponse({ description: 'No R on market_moderation in the platform tenant.' })
+  @ApiForbiddenResponse({ description: 'No R on careers_moderation in the platform tenant.' })
   reports(@Query() query: PlatformReportQuery): Promise<PlatformReportPageDto> {
     return this.oversight.reports(query);
   }
 
   @Post('reports/:id/close')
   @HttpCode(HttpStatus.OK)
-  @RequirePlatformPermission({ module: 'market_moderation', level: 'A' })
+  @RequirePlatformPermission({ module: 'careers_moderation', level: 'A' })
   @ApiOperation({
     operationId: 'closePlatformCareersReport',
     summary: 'Close a report: dismissed, or actioned when its posting has been taken down',
     description: 'Taking a posting down closes its open reports by itself; this is for one dismissed, or filed after the take-down.',
   })
   @ApiOkResponse({ type: PlatformReportDto })
-  @ApiForbiddenResponse({ description: 'No A on market_moderation in the platform tenant.' })
+  @ApiForbiddenResponse({ description: 'No A on careers_moderation in the platform tenant.' })
   @ApiNotFoundResponse({ description: 'No such report.' })
   @ApiConflictResponse({ description: 'Closed already, or actioned while the posting is still up.' })
   closeReport(@Param() params: IdParams, @Body() body: CloseReportDto): Promise<PlatformReportDto> {

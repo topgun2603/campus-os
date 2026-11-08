@@ -183,6 +183,13 @@ export class CareersOversightService {
           [id, reason, label],
         );
         if (!done.rowCount) throw new ConflictException('This posting is taken down already.');
+        // Live applicants are told on My applications (S4-API-54); the school keeps them all.
+        const told = await client.query(
+          `UPDATE careers_application SET posting_removed_at = now(), updated_at = now()
+            WHERE posting_id = $1 AND posting_removed_at IS NULL
+              AND status IN ('submitted', 'viewed', 'shortlisted', 'interview', 'offered')`,
+          [id],
+        );
         audit({
           action: 'careers_posting.taken_down',
           entityType: 'careers_posting',
@@ -191,7 +198,7 @@ export class CareersOversightService {
           reason,
           summary: `Campus OS took down the posting "${before.title}"; its applications stay`,
           before: { status: before.status },
-          after: { status: 'taken_down' },
+          after: { status: 'taken_down', applicantsTold: told.rowCount ?? 0 },
         });
 
         await this.db.mutate(async (own, ownAudit) => {

@@ -953,7 +953,7 @@ const reportedRoute = createRoute({
 
 const oversightSource = apiOversightSource(api);
 
-/** Careers network oversight (S4-PLT-04), on the market_moderation cell. */
+/** Careers network oversight (S4-PLT-04), on the careers_moderation cell (S4-API-54). */
 const careersOversightRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/platform/careers',

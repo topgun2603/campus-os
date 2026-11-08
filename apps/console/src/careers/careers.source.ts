@@ -28,7 +28,8 @@ export interface CareersSource {
   postings(): Promise<Posting[]>;
   /** `id` null drafts a new posting; otherwise the posting is changed. */
   save(id: string | null, body: PostingBody): Promise<Posting>;
-  publish(id: string): Promise<Posting>;
+  /** closesAt: a new closing date, which a posting past its own needs to reopen (S4-API-54). */
+  publish(id: string, closesAt?: string): Promise<Posting>;
   close(id: string): Promise<Posting>;
   applicants(postingId: string): Promise<Applicant[]>;
   /** Opening it with write access marks a submitted application viewed. */
@@ -78,9 +79,9 @@ export function apiCareersSource(client: ApiClient): CareersSource {
       if (!response.ok || !data) throw new CareersError(response.status, said(error));
       return data;
     },
-    async publish(id) {
+    async publish(id, closesAt) {
       const { data, error, response } = await reach(() =>
-        client.POST('/v1/careers/postings/{id}/publish', { params: { path: { id } } }),
+        client.POST('/v1/careers/postings/{id}/publish', { params: { path: { id } }, body: closesAt ? { closesAt } : {} }),
       );
       if (!response.ok || !data) throw new CareersError(response.status, said(error));
       return data;
@@ -329,10 +330,15 @@ export function bodyFrom(d: PostingDraft, kept?: Posting): PostingBody {
     hours: d.hours.trim(),
     startDate: d.startDate.trim(),
     questions: kept?.questions ?? [],
-    // The end of that day in India: a closing date is the last day to apply.
-    closesAt: d.closesOn ? `${d.closesOn}T23:59:59+05:30` : null,
+    closesAt: d.closesOn ? endOfDay(d.closesOn) : null,
   };
 }
+
+/** The end of that day in India: a closing date is the last day to apply. */
+export const endOfDay = (day: string): string => `${day}T23:59:59+05:30`;
+
+/** Today in India, yyyy-mm-dd: the earliest a new closing date can be. */
+export const todayInIndia = (now = Date.now()): string => new Date(now + 330 * 60_000).toISOString().slice(0, 10);
 
 /** A passed closing date: publishing would be refused (409), so the screen says so first. */
 export const closingPassed = (p: Posting, now = Date.now()): boolean => p.closesAt !== null && Date.parse(p.closesAt) <= now;
@@ -341,8 +347,8 @@ export const closingPassed = (p: Posting, now = Date.now()): boolean => p.closes
 export const isTakenDown = (p: Posting): boolean => p.takenDown != null;
 
 /**
- * Closed with its closing date passed. The API reopens nothing past its date and
- * changes nothing closed, so this one has no way back: the job is posted again.
- * A posting Campus OS took down has no way back either, but says so on its own (isTakenDown).
+ * Closed with its closing date passed. A closed posting cannot be edited, so it
+ * reopens with a new closing date given on the way (S4-API-54, owner 2026-11-08).
+ * A posting Campus OS took down has no way back, and says so on its own (isTakenDown).
  */
-export const cannotReopen = (p: Posting, now = Date.now()): boolean => p.status === 'closed' && !isTakenDown(p) && closingPassed(p, now);
+export const needsNewDate = (p: Posting, now = Date.now()): boolean => p.status === 'closed' && !isTakenDown(p) && closingPassed(p, now);

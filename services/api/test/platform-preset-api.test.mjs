@@ -261,12 +261,14 @@ const held = async (client, tenantId, roleKey) =>
     )
   ).rows.map((r) => r.module);
 
-test('a fresh platform tenant gets the operator, LMS operator and vendor roles and their fifteen cells from the preset', async () => {
+test('a fresh platform tenant gets the operator, LMS operator, careers operator and vendor roles and their sixteen cells from the preset', async () => {
   // Operator, school support: platform_tenants, platform_ai_addon, marketplace_vendors (S4-MKT-01),
   // platform_impersonate (S4-PLT-03), support and sandbox (S4-API-22).
   // LMS operator (S4-PLT-06): the Learn marketplace cells, white_label among them (S4-PUB-24). Vendor: vendor_portal.
-  assert.deepEqual(id.first, { rolesCreated: 3, cellsWritten: 15 });
+  // Careers operator (S4-API-54): careers_moderation alone.
+  assert.deepEqual(id.first, { rolesCreated: 4, cellsWritten: 16 });
   assert.deepEqual(await held(fresh, id.platform, 'lms_operator'), LMS_CELLS);
+  assert.deepEqual(await held(fresh, id.platform, 'careers_operator'), ['careers_moderation']);
   assert.deepEqual(await held(fresh, id.platform, 'platform_operator'), [
     'marketplace_vendors',
     'platform_ai_addon',
@@ -412,10 +414,19 @@ test('migration 0207 split the operator: the Learn marketplace cells moved, and 
     'SELECT r.key FROM role_grant g JOIN role r ON r.id = g.role_id WHERE g.user_id = $1 ORDER BY r.key',
     [id.oldOperator],
   );
+  // And, as an LMS operator reaching careers oversight through market_moderation, the careers operator
+  // since 0270 (S4-API-54), audited once.
   assert.deepEqual(
     roles.rows.map((r) => r.key),
-    ['lms_operator', 'platform_operator'],
+    ['careers_operator', 'lms_operator', 'platform_operator'],
   );
+  assert.deepEqual(await held(old, id.oldPlatform, 'careers_operator'), ['careers_moderation']);
+  const moved = await old.query(
+    "SELECT action, entity_id FROM audit_event WHERE tenant_id = $1 AND actor_label = 'Migration 0270 (S4-API-54)'",
+    [id.oldPlatform],
+  );
+  assert.deepEqual(moved.rows, [{ action: 'role_grant.created', entity_id: id.oldOperator }]);
+  assert.equal((await old.query("SELECT 1 FROM role WHERE tenant_id = $1 AND key = 'careers_operator'", [id.oldSchool])).rowCount, 0);
   const audit = await old.query(
     "SELECT action, entity_id FROM audit_event WHERE tenant_id = $1 AND actor_label = 'Migration 0207 (S4-PLT-06)' ORDER BY action",
     [id.oldPlatform],

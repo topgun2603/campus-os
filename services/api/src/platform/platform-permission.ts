@@ -49,7 +49,9 @@ export const PLATFORM_MODULES = {
   creator_kyc:
     'Independent creators’ KYC: R reads the queue and a creator’s masked KYC and Route state, A approves, asks for information and rejects (reason required) and suspends (S4-PAY-01, migration 0160)',
   market_moderation:
-    'Flagged marketplace content: R reads reports and opens one with the course’s review history, A dismisses, delists a course and suspends a creator (S4-API-19, migration 0171). The careers network’s oversight is on this cell too: R reads postings across schools and reports, A takes a posting down and closes a report (S4-PLT-04)',
+    'Flagged marketplace content: R reads reports and opens one with the course’s review history, A dismisses, delists a course and suspends a creator (S4-API-19, migration 0171)',
+  careers_moderation:
+    'The careers network’s oversight: R reads postings across schools and candidates’ reports, A takes a posting down and closes a report (S4-PLT-04; its own cell since S4-API-54, migration 0270)',
   marketplace_analytics:
     'Marketplace analytics: R reads sales, commission, refunds, signups, top courses, completion and creators\' sales, from copies in the open tenant (S4-API-18, migration 0204)',
   creator_payouts:

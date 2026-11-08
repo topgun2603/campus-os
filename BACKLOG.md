@@ -360,7 +360,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 274 items, 609.25 engineer-days
+Weeks 15-22 - 275 items, 610.75 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -390,6 +390,7 @@ Weeks 15-22 - 274 items, 609.25 engineer-days
 | `S4-PLT-02` | PLT | 4 | Support desk, adoption health scores, sandbox reset | S4-PLT-01, S4-API-22 |
 | `S4-PLT-03` | PLT | 3 | Impersonation: time-boxed, logged, visible in the school's own audit | S4-PLT-01, S1-API-07 |
 | `S4-PLT-04` | PLT | 1.5 | Careers network oversight in the platform console: postings across schools, take one down, candidate reports | S4-PLT-01, S4-API-49 |
+| `S4-API-54` | API | 1.5 | Careers owner decisions: a closed posting past its date reopens with a new one, candidates see a take-down, and oversight gets its own careers_moderation cell | S4-PLT-04, S4-WEB-50 |
 | `S4-PLT-05` | PLT | 1 | The platform area has its own navigation: tenants, reviews, commission and disputes in the rail for operators | S4-PLT-01, S3-WEB-14, S2-PAY-16 |
 | `S4-GRP-01` | GRP | 4 | Group benchmarking across branches by metric | S1-API-03, S4-API-12 |
 | `S4-GRP-02` | GRP | 4 | Consolidated finance and group P&L | S2-API-01, S4-GRP-01 |

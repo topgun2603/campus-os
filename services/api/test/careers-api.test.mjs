@@ -272,6 +272,43 @@ test('a posting past its closing date is off the board and takes no application'
   assert.equal((await call('POST', `careers/jobs/${posting.slug}/applications`, { bearer: person.token, body: APPLY() })).status, 404);
 });
 
+test('a closed posting past its date reopens with a new date, and only a future one (S4-API-54)', async () => {
+  const posting = await published(A, A.token, { closesAt: new Date(Date.now() + 3_600_000).toISOString() });
+  assert.equal((await call('POST', `careers/postings/${posting.id}/close`, { bearer: A.token })).status, 200);
+  await owner.query(`UPDATE careers_posting SET closes_at = now() - interval '1 day' WHERE id = $1`, [posting.id]);
+
+  const stuck = await call('POST', `careers/postings/${posting.id}/publish`, { bearer: A.token });
+  assert.equal(stuck.status, 409);
+  assert.equal(stuck.body.reason, 'closing_date_passed');
+  const past = await call('POST', `careers/postings/${posting.id}/publish`, { bearer: A.token, body: { closesAt: new Date(Date.now() - 60_000).toISOString() } });
+  assert.equal(past.status, 422);
+  assert.equal((await call('POST', `careers/postings/${posting.id}/publish`, { bearer: A.token, body: { closesAt: 'soon' } })).status, 400);
+  assert.equal(await onBoard(posting.slug), false, 'none of those reopened it');
+
+  const later = new Date(Date.now() + 7 * 86_400_000).toISOString();
+  const back = await call('POST', `careers/postings/${posting.id}/publish`, { bearer: A.token, body: { closesAt: later } });
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  assert.equal(back.body.status, 'published');
+  assert.equal(back.body.closesAt, later);
+  assert.equal(await onBoard(posting.slug), true);
+  const person = await candidate();
+  assert.equal((await call('POST', `careers/jobs/${posting.slug}/applications`, { bearer: person.token, body: APPLY() })).status, 201);
+
+  const { rows } = await owner.query(`SELECT before, after FROM audit_event WHERE action = 'careers_posting.reopened' AND entity_id = $1`, [posting.id]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].before.status, 'closed');
+  assert.equal(rows[0].after.closesAt, later);
+});
+
+test('reopening without a new date keeps the one it has, while it is still ahead', async () => {
+  const ahead = new Date(Date.now() + 3_600_000).toISOString();
+  const posting = await published(A, A.token, { closesAt: ahead });
+  await call('POST', `careers/postings/${posting.id}/close`, { bearer: A.token });
+  const back = await call('POST', `careers/postings/${posting.id}/publish`, { bearer: A.token });
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  assert.equal(back.body.closesAt, ahead);
+});
+
 test('a posting is on the board only while its school holds Careers', async () => {
   const posting = await published(B, B.token);
   assert.equal(await onBoard(posting.slug), true);

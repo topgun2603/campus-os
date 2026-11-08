@@ -34,6 +34,7 @@ export interface CareersStrings {
   noClosing: string;
   closingPassed: string;
   closedExpired: string;
+  reopenWithDate: { label: string; confirm: string; cancel: string };
   takenDown: { badge: string; byCampusOs: string; reasonIs: string; final: string };
   pay: (min: string, max: string) => string;
   roles: Record<string, string>;
@@ -179,7 +180,8 @@ export const careersEn: CareersStrings = {
     reasonIs: 'Reason given',
     final: 'This is final. The posting cannot be published, edited or closed again; post the job afresh if it should run.',
   },
-  closedExpired: 'Its closing date has passed, so it cannot be reopened. Post the job again.',
+  closedExpired: 'Its closing date has passed. Reopen it with a new one.',
+  reopenWithDate: { label: 'New closing date', confirm: 'Reopen', cancel: 'Cancel' },
   pay: (min, max) => `${min} to ${max} a month`,
   roles: {
     pgt: 'PGT',
@@ -380,7 +382,8 @@ export const careersHi: CareersStrings = {
     reasonIs: 'बताया गया कारण',
     final: 'यह अंतिम है। इस पद को दोबारा प्रकाशित, संपादित या बंद नहीं किया जा सकता; ज़रूरत हो तो नौकरी नए सिरे से पोस्ट करें।',
   },
-  closedExpired: 'अंतिम तिथि बीत चुकी है, इसलिए इसे दोबारा नहीं खोला जा सकता। नौकरी फिर से पोस्ट करें।',
+  closedExpired: 'अंतिम तिथि बीत चुकी है। नई अंतिम तिथि देकर इसे फिर खोलें।',
+  reopenWithDate: { label: 'नई अंतिम तिथि', confirm: 'फिर खोलें', cancel: 'रद्द करें' },
   pay: (min, max) => `${min} से ${max} प्रति माह`,
   roles: {
     pgt: 'पीजीटी',

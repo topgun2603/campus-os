@@ -2567,6 +2567,18 @@
       "notes": "ADR-0026 (owner 2026-10-30): the careers network is ours and a school pays to plug in. Re-scoped by META-90 (owner 2026-11-03, 'do the vendor and career portals like the LMS'): the candidate portal is the standalone apps/careers (S4-PUB-29), the network's schema and API are S4-API-49, a school's posting and applicant screens are S4-WEB-50. This item is our side only: every live posting across schools with its school and applicant count, take a posting down with a reason (audited, the school told), and a candidate's report of a posting. Five states, shadcn, the colourful card look."
     },
     {
+      "id": "S4-API-54",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "Careers owner decisions: a closed posting past its date reopens with a new one, candidates see a take-down, and oversight gets its own careers_moderation cell",
+      "deps": [
+        "S4-PLT-04",
+        "S4-WEB-50"
+      ],
+      "notes": "Owner answers, 2026-11-08, to the three questions S4-WEB-50 and S4-PLT-04 left open. (1) A closed posting whose closing date has passed could neither be changed (closed) nor published (date passed); publishing now takes an optional future closesAt and the console asks for one. (2) A take-down marks every live application on the posting (posting_removed_at) and My applications says Campus OS removed the job; the email the owner also asked for waits for an email sender (none exists, see 0225). (3) Oversight moves from market_moderation to a careers_moderation cell on a new Careers operator preset role, granted to whoever reaches oversight today so nobody loses the screen."
+    },
+    {
       "id": "S4-PLT-05",
       "slice": 4,
       "area": "PLT",

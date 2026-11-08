@@ -309,27 +309,48 @@ export class CareersSchoolService {
     }));
   }
 
-  publishPosting(id: string): Promise<PostingDto> {
+  /**
+   * Publish a draft or reopen a closed posting. A closed posting cannot be
+   * changed, so one whose closing date has passed is reopened with a new date
+   * here (S4-API-54, owner 2026-11-08), or it could never come back.
+   */
+  publishPosting(id: string, closesAt?: string): Promise<PostingDto> {
+    const newClose = closesAt ? new Date(closesAt) : null;
+    if (newClose && newClose.getTime() <= Date.now()) {
+      throw new UnprocessableEntityException('The new closing date must be in the future.');
+    }
     return unlessTakenDown(() => this.db.mutate(async (client, audit) => {
       const before = await this.findPosting(client, id);
-      if (before.closes_at && before.closes_at.getTime() <= Date.now()) {
-        throw new ConflictException('This posting’s closing date has passed. Change it first.');
+      const closes = newClose ?? before.closes_at;
+      if (closes && closes.getTime() <= Date.now()) {
+        throw new ConflictException({
+          statusCode: 409,
+          message: 'This posting’s closing date has passed. Give it a new one.',
+          reason: 'closing_date_passed',
+        });
       }
-      if (before.status !== 'published') {
+      const moved = newClose !== null && newClose.getTime() !== before.closes_at?.getTime();
+      if (before.status !== 'published' || moved) {
         await client.query(
           `UPDATE careers_posting
-              SET status = 'published', published_at = now(), closed_at = NULL, updated_at = now()
+              SET status = 'published', published_at = CASE WHEN status = 'published' THEN published_at ELSE now() END,
+                  closed_at = NULL, closes_at = $2, updated_at = now()
             WHERE id = $1`,
-          [id],
+          [id, closes],
         );
         audit({
-          action: 'careers_posting.published',
+          action: before.status === 'closed' ? 'careers_posting.reopened' : before.status === 'published' ? 'careers_posting.closing_date_moved' : 'careers_posting.published',
           entityType: 'careers_posting',
           entityId: id,
           branchId: before.branch_id,
-          summary: `Published the posting "${before.title}"`,
-          before: { status: before.status },
-          after: { status: 'published' },
+          summary:
+            before.status === 'closed'
+              ? `Reopened the posting "${before.title}"`
+              : before.status === 'published'
+                ? `Moved the closing date of "${before.title}"`
+                : `Published the posting "${before.title}"`,
+          before: { status: before.status, closesAt: before.closes_at?.toISOString() ?? null },
+          after: { status: 'published', closesAt: closes?.toISOString() ?? null },
         });
       } else {
         audit({ action: 'careers_posting.publish_repeated', entityType: 'careers_posting', entityId: id, branchId: before.branch_id, summary: 'Already published' });

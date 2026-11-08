@@ -68,9 +68,10 @@ interface ApplicationRow {
   submitted_at: Date;
   interview_at: Date | null;
   cover_note: string;
+  posting_removed_at: Date | null;
 }
 
-const APPLICATION_COLUMNS = 'id, job, status, submitted_at, interview_at, cover_note';
+const APPLICATION_COLUMNS = 'id, job, status, submitted_at, interview_at, cover_note, posting_removed_at';
 
 /**
  * A candidate's own account, profile and applications (S4-API-49).
@@ -268,6 +269,7 @@ export class CareersCandidateService {
       timeline: rows.map((s) => ({ status: s.status, at: s.at.toISOString(), note: s.note })),
       interviewAt: row.interview_at?.toISOString() ?? null,
       coverNote: row.cover_note,
+      postingRemovedAt: row.posting_removed_at?.toISOString() ?? null,
     };
   }
 

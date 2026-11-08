@@ -63,7 +63,7 @@ const sent = (source, kind) => source.calls.filter((c) => c[0] === kind);
 
 const mount = (source, level, locale) => {
   let el = h(CareersOversightScreen, { source });
-  if (level) el = h(ModulesProvider, { value: { modules: [{ key: 'market_moderation', level }], signOut() {} } }, el);
+  if (level) el = h(ModulesProvider, { value: { modules: [{ key: 'careers_moderation', level }], signOut() {} } }, el);
   if (locale) el = h(LanguageProvider, { locale, setLocale: () => undefined }, el);
   return mountIn(el);
 };
@@ -260,7 +260,7 @@ test('the five states: loading, empty, error, offline and forbidden', async () =
   const refused = await mount(fakeSource({ fail: 403 }), 'A');
   assert.equal(refused.all('[data-part="stat-card"]').length, 0);
   assert.equal(refused.q('[data-part="toolbar"]'), null);
-  assert.match(refused.container.textContent, /market moderation/);
+  assert.match(refused.container.textContent, /careers moderation/);
   await cleanUp(refused);
 });
 
@@ -272,9 +272,9 @@ test('the empty reports view says so, and an empty search offers to clear it', a
   await cleanUp(m);
 });
 
-test('the rail lists it on the market_moderation cell, and every word exists in both languages', () => {
+test('the rail lists it on the careers_moderation cell, and every word exists in both languages', () => {
   const item = NAV.flatMap((g) => g.items).find((i) => i.to === '/platform/careers');
-  assert.equal(item.module, 'market_moderation');
+  assert.equal(item.module, 'careers_moderation');
   const walk = (a, b, at = '') => {
     for (const key of Object.keys(a)) {
       if (typeof a[key] === 'object') walk(a[key], b[key], `${at}${key}.`);

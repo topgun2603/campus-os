@@ -306,3 +306,28 @@ test('the school page draws what the school states, and no "null" for what it le
   assert.doesNotMatch(some, />Founded</);
   assert.doesNotMatch(renderToString(createElement('div', null, JSON.stringify(seo.schoolJsonLd({ ...school, founded: null, address: 'x' })))), /foundingDate/);
 });
+
+test('an application whose job Campus OS took down says so and links nowhere (S4-API-54)', async () => {
+  const { ApplicationCard } = await import('../dist-test/candidate/applications.js');
+  const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
+  const application = (over) => ({
+    id: '00000000-0000-4000-a000-0000000000a1',
+    job: { ...job, school },
+    status: 'shortlisted',
+    submittedAt: '2026-11-03T06:00:00.000Z',
+    timeline: [{ status: 'submitted', at: '2026-11-03T06:00:00.000Z', note: null }],
+    interviewAt: null,
+    coverNote: '',
+    postingRemovedAt: null,
+    ...over,
+  });
+  const render = (a) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(ApplicationCard, { application: a })));
+  const up = render(application());
+  assert.ok(!up.includes('data-part="posting-removed"'));
+  assert.ok(up.includes(`href="/jobs/${JOB_SLUG}"`));
+  const removed = render(application({ postingRemovedAt: '2026-11-07T06:00:00.000Z' }));
+  assert.ok(removed.includes('data-part="posting-removed"'));
+  assert.match(removed, /took this job off the board/);
+  assert.ok(!removed.includes(`href="/jobs/${JOB_SLUG}"`), 'its page is gone, so nothing links there');
+  assert.match(removed, /Withdraw/, 'it can still be withdrawn');
+});

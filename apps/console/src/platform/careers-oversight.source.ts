@@ -2,7 +2,7 @@ import type { ApiClient, components } from '@campus-os/api-client';
 
 /**
  * Careers network oversight (S4-PLT-04), from `/v1/platform/careers`, on the
- * market_moderation cell: every live posting across schools, taking one down
+ * careers_moderation cell: every live posting across schools, taking one down
  * with a reason, and the reports candidates send about a posting.
  *
  * A report never carries who sent it - not in the API, so not here.

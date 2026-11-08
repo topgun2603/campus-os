@@ -44,7 +44,7 @@ import type {
 } from './careers-oversight.source.js';
 
 /**
- * Careers oversight (S4-PLT-04), on the market_moderation cell.
+ * Careers oversight (S4-PLT-04), on the careers_moderation cell (its own since S4-API-54).
  *
  * Two views of the careers network: every live posting across schools, with
  * its school and how many people applied; and the reports candidates have sent
@@ -59,7 +59,7 @@ export interface CareersOversightScreenProps {
 }
 
 type View = 'postings' | 'reports';
-const MODULE = 'market_moderation';
+const MODULE = 'careers_moderation';
 const day = (iso: string | null | undefined): string => (iso ? iso.slice(0, 10) : '');
 const rupees = (n: number): string => `₹${n.toLocaleString('en-IN')}`;
 

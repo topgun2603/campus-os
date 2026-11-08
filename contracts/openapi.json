@@ -2337,6 +2337,11 @@
             ],
             "description": "The job as it was when they applied."
           },
+          "postingRemovedAt": {
+            "description": "When Campus OS took the job off the network while this application was live (S4-API-54). The school still has it.",
+            "nullable": true,
+            "type": "string"
+          },
           "replayed": {
             "description": "This key had already made this application.",
             "type": "boolean"
@@ -2371,7 +2376,8 @@
           "submittedAt",
           "timeline",
           "interviewAt",
-          "coverNote"
+          "coverNote",
+          "postingRemovedAt"
         ],
         "type": "object"
       },
@@ -33467,6 +33473,15 @@
         ],
         "type": "object"
       },
+      "PublishPostingDto": {
+        "properties": {
+          "closesAt": {
+            "description": "A new closing date, in the future. Needed to reopen a posting whose closing date has passed (S4-API-54); otherwise the one it has stays.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PupilConsent": {
         "properties": {
           "admissionNo": {
@@ -52939,7 +52954,7 @@
     },
     "/v1/careers/postings/{id}/publish": {
       "post": {
-        "description": "It reaches the board while the school holds the Careers product.",
+        "description": "It reaches the board while the school holds the Careers product. A posting whose closing date has passed is reopened with a new one in closesAt.",
         "operationId": "publishCareersPosting",
         "parameters": [
           {
@@ -52952,6 +52967,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPostingDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -52964,7 +52989,10 @@
             "description": ""
           },
           "409": {
-            "description": "Its closing date has passed, or Campus OS took it down (reason taken_down)."
+            "description": "Its closing date has passed and no new one was given (reason closing_date_passed), or Campus OS took it down (reason taken_down)."
+          },
+          "422": {
+            "description": "The new closing date is not in the future."
           }
         },
         "security": [
@@ -71796,7 +71824,7 @@
             "description": ""
           },
           "403": {
-            "description": "No R on market_moderation in the platform tenant."
+            "description": "No R on careers_moderation in the platform tenant."
           }
         },
         "security": [
@@ -71847,7 +71875,7 @@
             "description": ""
           },
           "403": {
-            "description": "No A on market_moderation in the platform tenant."
+            "description": "No A on careers_moderation in the platform tenant."
           },
           "404": {
             "description": "No such posting, or a draft, which is the school’s until it publishes."
@@ -71920,7 +71948,7 @@
             "description": ""
           },
           "403": {
-            "description": "No R on market_moderation in the platform tenant."
+            "description": "No R on careers_moderation in the platform tenant."
           }
         },
         "security": [
@@ -71971,7 +71999,7 @@
             "description": ""
           },
           "403": {
-            "description": "No A on market_moderation in the platform tenant."
+            "description": "No A on careers_moderation in the platform tenant."
           },
           "404": {
             "description": "No such report."

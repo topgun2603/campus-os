@@ -193,8 +193,10 @@ test.before(async () => {
   P.branch = (await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'HQ') RETURNING id", [P.id])).rows[0].id;
   open.id = (await owner.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
 
-  P.modUser = await operator(auth, 'Moderator Mira', 'mod@campusos.example', 'moderator', [['market_moderation', 'A']]);
-  await operator(auth, 'Reader Rao', 'read@campusos.example', 'reader', [['market_moderation', 'R']]);
+  P.modUser = await operator(auth, 'Moderator Mira', 'mod@campusos.example', 'moderator', [['careers_moderation', 'A']]);
+  await operator(auth, 'Reader Rao', 'read@campusos.example', 'reader', [['careers_moderation', 'R']]);
+  // The Learn marketplace's moderator: oversight is no longer theirs (S4-API-54).
+  await operator(auth, 'Market Meera', 'market@campusos.example', 'market', [['market_moderation', 'A']]);
   await operator(auth, 'Billing Bina', 'billing@campusos.example', 'billing', [['network_review', 'R']]);
 
   await buildSchool(A, 'greenwood', 'Greenwood High', auth);
@@ -208,6 +210,7 @@ test.before(async () => {
   P.mod = await signIn('platform', 'mod@campusos.example');
   P.read = await signIn('platform', 'read@campusos.example');
   P.billing = await signIn('platform', 'billing@campusos.example');
+  P.market = await signIn('platform', 'market@campusos.example');
   A.token = await signIn(A.slug, A.email);
   B.token = await signIn(B.slug, B.email);
 });
@@ -237,7 +240,7 @@ test('the platform’s routes refuse nobody, a school, a candidate and an operat
   ];
   for (const [method, path, body] of routes) {
     assert.equal((await call(method, path, { body })).status, 401, `${path} with no token`);
-    for (const [who, bearer] of [['a school', A.token], ['a candidate', person.token], ['the wrong cell', P.billing]]) {
+    for (const [who, bearer] of [['a school', A.token], ['a candidate', person.token], ['the wrong cell', P.billing], ['market_moderation', P.market]]) {
       assert.equal((await call(method, path, { bearer, body })).status, 403, `${path} as ${who}`);
     }
   }
@@ -427,6 +430,7 @@ test('taken down: it leaves the board and the apply route, the school cannot bri
   assert.equal((await call('PATCH', `careers/applications/${kept.body.id}`, { bearer: A.token, body: { status: 'not_selected', note: 'The job was withdrawn.' } })).status, 200, 'the school can still answer who applied');
   const theirs = (await call('GET', 'careers/me/applications', { bearer: person.token })).body.items[0];
   assert.equal(theirs.job.title, 'A job to take down', 'the candidate still sees what they applied to');
+  assert.ok(theirs.postingRemovedAt, 'and that Campus OS took it down (S4-API-54)');
 
   // Twice is a conflict and one record.
   assert.equal((await takeDown(posting, 'A second time')).status, 409);
@@ -436,6 +440,46 @@ test('taken down: it leaves the board and the apply route, the school cannot bri
   // It moves to the other view of the list.
   assert.ok(!(await liveList()).items.some((p) => p.id === posting.id));
   assert.ok((await liveList('&status=taken_down')).items.some((p) => p.id === posting.id));
+});
+
+test('a take-down tells live applicants only, once, and nobody else can say a posting was removed', async () => {
+  const posting = await published(A, { title: 'A job with a crowd' });
+  const live = await candidate('Live Applicant');
+  const gone = await candidate('Gone Applicant');
+  const stays = await applyTo(live, posting);
+  const left = await applyTo(gone, posting);
+  assert.equal((await call('POST', `careers/me/applications/${left.body.id}/withdraw`, { bearer: gone.token })).status, 200);
+  assert.equal((await applyTo(live, await published(A))).status, 201);
+  const fresh = (await call('GET', 'careers/me/applications', { bearer: live.token })).body.items;
+  assert.ok(fresh.every((a) => a.postingRemovedAt === null), 'nothing is removed before a take-down');
+
+  // Before the take-down, neither the school nor the candidate can set it.
+  for (const tenant of [A.id, open.id]) {
+    await assert.rejects(
+      asTenant(tenant, (db) => db.query('UPDATE careers_application SET posting_removed_at = now() WHERE id = $1', [stays.body.id])),
+      (e) => e.code === '42501',
+      `as ${tenant}`,
+    );
+  }
+
+  assert.equal((await takeDown(posting)).status, 200);
+  const mine = (await call('GET', 'careers/me/applications', { bearer: live.token })).body.items;
+  assert.ok(mine.find((a) => a.id === stays.body.id).postingRemovedAt);
+  assert.equal(mine.filter((a) => a.postingRemovedAt).length, 1, 'their other application is untouched');
+  const withdrawn = (await call('GET', 'careers/me/applications', { bearer: gone.token })).body.items[0];
+  assert.equal(withdrawn.postingRemovedAt, null, 'a withdrawn application is not live');
+
+  // Never cleared, and the candidate cannot touch it.
+  await assert.rejects(
+    asTenant(A.id, (db) => db.query('UPDATE careers_application SET posting_removed_at = NULL WHERE id = $1', [stays.body.id])),
+    (e) => e.code === '42501',
+  );
+  await assert.rejects(
+    asTenant(open.id, (db) => db.query("UPDATE careers_application SET posting_removed_at = now() - interval '1 day' WHERE id = $1", [stays.body.id])),
+    (e) => e.code === '42501',
+  );
+  const { rows } = await owner.query(`SELECT after FROM audit_event WHERE tenant_id = $1 AND action = 'careers_posting.taken_down' AND entity_id = $2`, [A.id, posting.id]);
+  assert.equal(rows[0].after.applicantsTold, 1);
 });
 
 test('a closed posting can be taken down, so closing does not dodge it and reopening cannot undo it', async () => {

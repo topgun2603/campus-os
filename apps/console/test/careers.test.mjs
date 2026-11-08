@@ -10,7 +10,7 @@ import { act, click, h, mount as mountIn, settle, type, window } from './platfor
  */
 const { CareersScreen } = await import('../dist-test/careers/CareersScreen.js');
 const careers = await import('../dist-test/careers/careers.source.js');
-const { CareersError, validateDraft, blankDraft, bodyFrom, visiblePostings, groupApplicants, columnOf, moveTargets, isFinal, cannotReopen, isTakenDown } = careers;
+const { CareersError, validateDraft, blankDraft, bodyFrom, visiblePostings, groupApplicants, columnOf, moveTargets, isFinal, needsNewDate, isTakenDown } = careers;
 const { stringsFor, LOCALES } = await import('../dist-test/i18n/strings.js');
 const { reachableNav, NAV } = await import('../dist-test/shell/nav.js');
 const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
@@ -221,15 +221,40 @@ test('the form holds the API’s limits on the long fields, line by line', () =>
   }
 });
 
-test('a closed posting past its closing date offers no way to reopen, and says to post again', async () => {
+test('a closed posting past its closing date reopens with a new date picked on the row (S4-API-54)', async () => {
   const past = posting('p9', { status: 'closed', closesAt: '2020-01-01T00:00:00.000Z' });
   const later = posting('p8', { status: 'closed', closesAt: '2999-01-01T00:00:00.000Z' });
-  const m = await mount(source({ postings: async () => [past, later] }));
-  assert.equal($(m, '[data-posting="p9"] [data-action="publish"]'), null);
-  assert.equal($(m, '[data-posting="p9"] [data-action="edit"]'), null);
-  assert.match($(m, '[data-posting="p9"] [data-part="cannot-reopen"]').textContent, /Post the job again/);
-  assert.ok($(m, '[data-posting="p8"] [data-action="publish"]'), 'still before its date: it reopens');
-  assert.equal($(m, '[data-posting="p8"] [data-part="cannot-reopen"]'), null);
+  assert.ok(needsNewDate(past) && !needsNewDate(later));
+  const published = [];
+  const s = source({
+    postings: async () => [past, later],
+    publish: async (id, closesAt) => (published.push({ id, closesAt }), posting(id, { status: 'published', closesAt })),
+  });
+  const m = await mount(s);
+  const row = '[data-posting="p9"]';
+  assert.equal($(m, `${row} [data-action="publish"]`), null, 'a plain publish would be refused');
+  assert.equal($(m, `${row} [data-action="edit"]`), null);
+  assert.match($(m, `${row} [data-part="needs-new-date"]`).textContent, /Reopen it with a new one/);
+  assert.ok($(m, '[data-posting="p8"] [data-action="publish"]'), 'still before its date: it reopens as it is');
+  assert.equal($(m, '[data-posting="p8"] [data-part="needs-new-date"]'), null);
+
+  await click($(m, `${row} [data-action="reopen"]`));
+  assert.ok($(m, `${row} [data-part="reopen-with-date"]`));
+  assert.equal($(m, `${row} [data-action="confirm-reopen"]`).disabled, true, 'no date yet');
+  await click($(m, `${row} [data-action="cancel-reopen"]`));
+  assert.equal($(m, `${row} [data-part="reopen-with-date"]`), null);
+
+  await click($(m, `${row} [data-action="reopen"]`));
+  const day = new Date(Date.now() + 40 * 86_400_000 + 330 * 60_000).toISOString().slice(0, 10);
+  await click(window.document.getElementById('reopen-p9'));
+  for (let i = 0; i < 24 && !window.document.querySelector(`[data-day="${day}"] button`); i++) {
+    await click([...window.document.querySelectorAll('button')].find((b) => /next/i.test(b.getAttribute('aria-label') ?? '')));
+  }
+  await click(window.document.querySelector(`[data-day="${day}"] button`));
+  await click($(m, `${row} [data-action="confirm-reopen"]`));
+  await settle();
+  assert.deepEqual(published, [{ id: 'p9', closesAt: `${day}T23:59:59+05:30` }]);
+  assert.equal($(m, `${row} [data-part="needs-new-date"]`), null);
   await m.unmount();
 });
 
@@ -238,13 +263,13 @@ test('a posting Campus OS took down says so with its reason, and offers no publi
   const down = posting('p7', { status: 'closed', takenDown, closesAt: '2020-01-01T00:00:00.000Z' });
   const live = posting('p6', { status: 'published' });
   assert.ok(isTakenDown(down) && !isTakenDown(live));
-  assert.equal(cannotReopen(down), false, 'taken down is its own state, not a passed closing date');
+  assert.equal(needsNewDate(down), false, 'taken down is its own state, not a passed closing date');
   const m = await mount(source({ postings: async () => [down, live] }), 'W');
   const row = '[data-posting="p7"]';
   assert.match($(m, `${row} [data-part="taken-down"]`).textContent, /Taken down by Campus OS/);
   assert.match($(m, `${row} [data-part="taken-down"]`).textContent, /Asked candidates for a fee\./);
   assert.match($(m, `${row} [data-part="status"]`).textContent, /Taken down/);
-  assert.equal($(m, `${row} [data-part="cannot-reopen"]`), null);
+  assert.equal($(m, `${row} [data-part="needs-new-date"]`), null);
   for (const a of ['edit', 'publish', 'close']) assert.equal($(m, `${row} [data-action="${a}"]`), null, a);
   assert.ok($(m, `${row} [data-action="applicants"]`), 'its applicants can still be read');
   assert.equal($(m, '[data-posting="p6"] [data-part="taken-down"]'), null);

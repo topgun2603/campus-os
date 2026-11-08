@@ -422,6 +422,8 @@ export class ApplicationDto {
   @ApiProperty({ type: [ApplicationStepDto] }) timeline!: ApplicationStepDto[];
   @ApiProperty({ type: String, nullable: true }) interviewAt!: string | null;
   @ApiProperty() coverNote!: string;
+  @ApiProperty({ type: String, nullable: true, description: 'When Campus OS took the job off the network while this application was live (S4-API-54). The school still has it.' })
+  postingRemovedAt!: string | null;
   @ApiPropertyOptional({ description: 'This key had already made this application.' }) replayed?: boolean;
 }
 
@@ -578,6 +580,16 @@ export class SavePostingDto {
   @IsOptional()
   @IsDateString()
   closesAt?: string | null;
+}
+
+export class PublishPostingDto {
+  @ApiPropertyOptional({
+    type: String,
+    description: 'A new closing date, in the future. Needed to reopen a posting whose closing date has passed (S4-API-54); otherwise the one it has stays.',
+  })
+  @IsOptional()
+  @IsDateString()
+  closesAt?: string;
 }
 
 export class PostingTakenDownDto {
