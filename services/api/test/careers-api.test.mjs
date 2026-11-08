@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
+import sharp from 'sharp';
 import { migrate } from '@campus-os/migrate';
 
 /**
@@ -820,6 +821,90 @@ test('an application without a resume has none to download', async () => {
   const person = await candidate();
   const made = await applied(person, posting);
   assert.equal((await call('GET', `careers/applications/${made.id}/resume`, { bearer: A.token })).status, 404);
+});
+
+// ----------------------------------------------------------------- the photo
+
+/** A phone photo: tall, with the photographer's home in its EXIF. */
+const PHONE_PHOTO = () =>
+  sharp({ create: { width: 900, height: 1200, channels: 3, background: '#3366aa' } })
+    .jpeg()
+    .withExif({ IFD0: { Artist: 'Ananya at 12 Lake Road', Copyright: 'GPS 13.0827N 80.2707E' } })
+    .toBuffer();
+
+const bytesOf = async (path, token) => {
+  const response = await fetch(`${base}/v1/${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  return { status: response.status, headers: response.headers, bytes: Buffer.from(await response.arrayBuffer()) };
+};
+
+test('a photo is judged by its bytes and stored as a clean square, with nothing the phone wrote into it', async () => {
+  const person = await candidate();
+  const upload = (bytes, name, type) => call('POST', 'careers/me/photo', { bearer: person.token, form: fileForm(bytes, name, type) });
+
+  assert.equal((await upload(Buffer.from('<svg onload="alert(1)"/>'), 'me.png', 'image/png')).status, 415);
+  assert.equal((await upload(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64)]), 'me.jpg', 'image/jpeg')).status, 415, 'starts like a JPEG and is not one');
+  assert.equal((await call('POST', 'careers/me/photo', { bearer: person.token })).status, 422);
+  assert.equal((await upload(Buffer.alloc(8 * 1024 * 1024 + 1, 0xff), 'big.jpg', 'image/jpeg')).status, 413);
+  assert.equal((await bytesOf('careers/me/photo', person.token)).status, 404);
+
+  const original = await PHONE_PHOTO();
+  assert.ok((await sharp(original).metadata()).exif, 'the test photo does carry EXIF');
+  const ok = await upload(original, 'me.jpg', 'application/octet-stream');
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.ok(ok.body.photo?.updatedAt);
+
+  const mine = await bytesOf('careers/me/photo', person.token);
+  assert.equal(mine.status, 200);
+  assert.equal(mine.headers.get('content-type'), 'image/jpeg');
+  assert.equal(mine.headers.get('cache-control'), 'private, max-age=300');
+  const meta = await sharp(mine.bytes).metadata();
+  assert.deepEqual([meta.format, meta.width, meta.height], ['jpeg', 600, 600]);
+  assert.equal(meta.exif, undefined);
+  assert.ok(!mine.bytes.includes('Lake Road') && !mine.bytes.includes('GPS'), 'no trace of the EXIF');
+  assert.equal((await bytesOf('careers/me/photo')).status, 401);
+
+  const removed = await call('DELETE', 'careers/me/photo', { bearer: person.token });
+  assert.equal(removed.status, 200);
+  assert.equal(removed.body.photo, null);
+  assert.equal((await bytesOf('careers/me/photo', person.token)).status, 404);
+  assert.equal((await call('DELETE', 'careers/me/photo', { bearer: person.token })).status, 200, 'removing twice is one removal');
+
+  const { rows } = await owner.query(
+    `SELECT action FROM audit_event WHERE action LIKE 'careers_candidate.photo_%' AND actor_user_id = $1 ORDER BY occurred_at`,
+    [ok.body.id],
+  );
+  assert.deepEqual(rows.map((r) => r.action), ['careers_candidate.photo_added', 'careers_candidate.photo_removed']);
+});
+
+test('the photo sent goes with the application: that school alone sees it, and a change reaches only later applications', async () => {
+  const first = await published(A, A.token);
+  const second = await published(A, A.token);
+  const person = await candidate();
+  const blue = await PHONE_PHOTO();
+  await call('POST', 'careers/me/photo', { bearer: person.token, form: fileForm(blue, 'me.jpg', 'image/jpeg') });
+  const sent = await bytesOf('careers/me/photo', person.token);
+  const made = await applied(person, first);
+
+  const red = await sharp({ create: { width: 400, height: 400, channels: 3, background: '#cc2222' } }).png().toBuffer();
+  await call('POST', 'careers/me/photo', { bearer: person.token, form: fileForm(red, 'new.png', 'image/png') });
+  await call('DELETE', 'careers/me/photo', { bearer: person.token });
+  const later = await applied(person, second);
+
+  const detail = await call('GET', `careers/applications/${made.id}`, { bearer: A.token });
+  assert.equal(detail.body.hasPhoto, true);
+  const got = await bytesOf(`careers/applications/${made.id}/photo`, A.token);
+  assert.equal(got.status, 200);
+  assert.ok(got.bytes.equals(sent.bytes), 'the photo that went with the application, not the newer one');
+
+  assert.equal((await call('GET', `careers/applications/${later.id}`, { bearer: A.token })).body.hasPhoto, false);
+  assert.equal((await bytesOf(`careers/applications/${later.id}/photo`, A.token)).status, 404);
+  assert.equal((await bytesOf(`careers/applications/${made.id}/photo`, B.token)).status, 403);
+  assert.equal((await bytesOf(`careers/applications/${made.id}/photo`)).status, 401);
+
+  await assert.rejects(
+    asTenant(A.id, (db) => db.query('UPDATE careers_application SET photo_key = NULL WHERE id = $1', [made.id])),
+    /What an applicant sent does not change/,
+  );
 });
 
 // ----------------------------------------------------------------- the record

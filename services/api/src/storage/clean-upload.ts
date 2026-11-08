@@ -98,6 +98,24 @@ export async function cleanImage(bytes: Buffer, contentType: string): Promise<Cl
   return { bytes: data, width: info.width, height: info.height };
 }
 
+/** The edge of a stored portrait: a face at twice the size anybody draws it. */
+export const PORTRAIT_EDGE = 600;
+
+/**
+ * A portrait: as {@link cleanImage}, then cropped to a square around what
+ * looks like the subject and written as a JPEG, whatever came in. A
+ * transparent PNG is laid on white rather than on black.
+ */
+export async function cleanPortrait(bytes: Buffer): Promise<CleanImage & { contentType: 'image/jpeg' }> {
+  const { data, info } = await sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' })
+    .rotate()
+    .resize({ width: PORTRAIT_EDGE, height: PORTRAIT_EDGE, fit: 'cover', position: sharp.strategy.attention })
+    .flatten({ background: '#ffffff' })
+    .jpeg({ quality: 85, mozjpeg: true })
+    .toBuffer({ resolveWithObject: true });
+  return { bytes: data, width: info.width, height: info.height, contentType: 'image/jpeg' };
+}
+
 const EXTENSION: Record<SniffedType['contentType'], string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',

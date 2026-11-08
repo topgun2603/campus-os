@@ -2605,6 +2605,18 @@
       "notes": "Owner, 2026-11-08: \"For careers remove the email link signin, use mail and password, google auth and otp\". Firebase email and password, on the same Firebase project as the LMS, so a teacher is still one identity: sign in, create an account, and a password reset, all sent by Firebase. A new account confirms its address through the verification email Firebase sends before it can go in, because the API takes an email only when Firebase says it was verified; otherwise typing a teacher's address would reach their LMS account. /v1/careers/auth/methods says password instead of emailLink; /sign-in/email, where an old link lands, sends the visitor to /sign-in. The Email/Password provider is switched on in the Firebase console by the owner."
     },
     {
+      "id": "S4-API-56",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "A candidate adds a photo to their careers profile, and the school sees it on the application",
+      "deps": [
+        "S4-API-49",
+        "S4-WEB-50"
+      ],
+      "notes": "Owner, 2026-11-08: \"in career section, we need to give upload option to upload the photo of the applicant\". Optional: a JPEG, PNG or WebP up to 5 MB, typed by its bytes and re-encoded through clean-upload so the GPS position and every other metadata block a phone writes is gone, cropped to a 600 px square. The candidate can replace or remove it. Applying copies it onto the application with the rest of the profile, so the school sees the face that was sent and a later change reaches only later applications. The school reads it through the application with careers R, as the resume."
+    },
+    {
       "id": "S4-PLT-05",
       "slice": 4,
       "area": "PLT",

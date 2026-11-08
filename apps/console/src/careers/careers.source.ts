@@ -15,6 +15,13 @@ export type MoveBody = components['schemas']['MoveApplicationDto'];
 
 export type PostingStatus = Posting['status'];
 export type ApplicationStatus = Applicant['status'];
+
+/**
+ * The photo that went with an application, or nothing when none did. Behind
+ * the token, so it is drawn through StudentPhoto, never handed to an img.
+ */
+export const applicantPhotoUrl = (a: Pick<Applicant, 'id' | 'hasPhoto'>): string | undefined =>
+  a.hasPhoto ? `/v1/careers/applications/${encodeURIComponent(a.id)}/photo` : undefined;
 export type MoveStatus = MoveBody['status'];
 export type PostingRole = PostingBody['role'];
 export type JobType = PostingBody['type'];

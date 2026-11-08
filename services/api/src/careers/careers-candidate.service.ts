@@ -14,7 +14,9 @@ import { UploadScanner } from '../chat/files/scanner';
 import { DatabaseService } from '../database/database.service';
 import { OpenLearningService } from '../open/open.service';
 import { OpenTenant } from '../open/open-tenant';
-import { FileStore, objectKey } from '../storage/storage.service';
+import { cleanPortrait, sniffUpload } from '../storage/clean-upload';
+import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
+import type { ObjectStream } from '../storage/storage.service';
 import { checkAnswers, summaryOf } from './careers-board';
 import type { JobSummary } from './careers-board';
 import { CareersNetworkService } from './careers-network.service';
@@ -29,6 +31,9 @@ const UNNAMED = 'New candidate';
 const NO_FAMILY_NAME = 'My family';
 
 export const RESUME_MAX_BYTES = 5 * 1024 * 1024;
+
+/** As uploaded: a phone camera's photograph. What is stored is a 600 px square, tens of KB. */
+export const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 
 const RESUME_TYPES: readonly string[] = [
   'application/pdf',
@@ -45,6 +50,7 @@ interface PersonRow {
 
 interface CandidateRow {
   id: string;
+  branch_id: string;
   headline: string;
   city: string;
   experience_years: number;
@@ -59,6 +65,9 @@ interface CandidateRow {
   resume_type: string | null;
   resume_size_bytes: number | null;
   resume_uploaded_at: Date | null;
+  photo_key: string | null;
+  photo_type: string | null;
+  photo_updated_at: Date | null;
 }
 
 interface ApplicationRow {
@@ -143,6 +152,7 @@ export class CareersCandidateService {
         row?.resume_key && row.resume_file_name && row.resume_uploaded_at
           ? { fileName: row.resume_file_name, sizeBytes: row.resume_size_bytes ?? 0, uploadedAt: row.resume_uploaded_at.toISOString() }
           : null,
+      photo: row?.photo_key && row.photo_updated_at ? { updatedAt: row.photo_updated_at.toISOString() } : null,
     };
   }
 
@@ -254,6 +264,93 @@ export class CareersCandidateService {
     });
   }
 
+  /**
+   * A photograph, optional. The bytes decide whether it is a picture, and only
+   * a re-encoded copy is stored: cropped to a square and with every metadata
+   * block gone, the GPS position a phone writes into each photo among them.
+   *
+   * A new upload writes a new object, as the resume does: schools already
+   * applied to keep the photograph that went with their application.
+   */
+  async uploadPhoto(userId: string, file: { buffer: Buffer; size: number } | undefined): Promise<CandidateDto> {
+    if (!file || file.size === 0) throw new UnprocessableEntityException('A photo file is required.');
+    if (file.size > PHOTO_MAX_BYTES) throw new PayloadTooLargeException('A photo can be at most 8 MB.');
+    if (sniffUpload(file.buffer)?.kind !== 'photo') throw new UnsupportedMediaTypeException('A photo is a JPEG, PNG or WebP picture.');
+    let clean: Awaited<ReturnType<typeof cleanPortrait>>;
+    try {
+      clean = await cleanPortrait(file.buffer);
+    } catch {
+      // Starts like a picture and is not one.
+      throw new UnsupportedMediaTypeException('A photo is a JPEG, PNG or WebP picture.');
+    }
+
+    const { tenantId, branchId } = await this.open.ids();
+    const key = objectKey(tenantId, 'careers-photo', userId);
+    await this.store.put(key, clean.bytes, clean.contentType);
+
+    return this.db.mutate(async (client, audit) => {
+      const before = await this.candidateOf(client, userId);
+      const { rows } = await client.query<CandidateRow>(
+        `INSERT INTO careers_candidate (tenant_id, branch_id, user_id, photo_key, photo_type, photo_updated_at)
+         VALUES ($1, $2, $3, $4, $5, now())
+         ON CONFLICT (tenant_id, user_id) DO UPDATE
+           SET photo_key = EXCLUDED.photo_key, photo_type = EXCLUDED.photo_type,
+               photo_updated_at = now(), updated_at = now()
+         RETURNING *`,
+        [tenantId, branchId, userId, key, clean.contentType],
+      );
+      const row = rows[0] as CandidateRow;
+      audit({
+        action: before?.photo_key ? 'careers_candidate.photo_replaced' : 'careers_candidate.photo_added',
+        entityType: 'careers_candidate',
+        entityId: row.id,
+        branchId,
+        summary: before?.photo_key ? 'Replaced their careers photo' : 'Added a careers photo',
+        after: { sizeBytes: clean.bytes.length },
+      });
+      return this.view(await this.person(client, userId), row);
+    });
+  }
+
+  /**
+   * The profile stops carrying a photograph. The object stays: an application
+   * already sent may name it, and the school keeps what it was sent.
+   */
+  async removePhoto(userId: string): Promise<CandidateDto> {
+    const none = await this.db.withCurrentTenant(async (client) => {
+      const row = await this.candidateOf(client, userId);
+      return row?.photo_key ? null : this.view(await this.person(client, userId), row);
+    });
+    if (none) return none;
+    return this.db.mutate(async (client, audit) => {
+      const before = await this.candidateOf(client, userId);
+      if (!before?.photo_key) throw new ConflictException('The photo was removed at the same moment; reload.');
+      const { rows } = await client.query<CandidateRow>(
+        `UPDATE careers_candidate SET photo_key = NULL, photo_type = NULL, photo_updated_at = NULL, updated_at = now()
+          WHERE id = $1 RETURNING *`,
+        [before.id],
+      );
+      audit({
+        action: 'careers_candidate.photo_removed',
+        entityType: 'careers_candidate',
+        entityId: before.id,
+        branchId: before.branch_id,
+        summary: 'Removed their careers photo',
+      });
+      return this.view(await this.person(client, userId), rows[0]);
+    });
+  }
+
+  /** The candidate's own photograph. */
+  async photo(userId: string): Promise<ObjectStream> {
+    const row = await this.db.withCurrentTenant((client) => this.candidateOf(client, userId));
+    const { tenantId } = await this.open.ids();
+    if (!row?.photo_key || tenantOf(row.photo_key) !== tenantId) throw new NotFoundException('No photo.');
+    const object = await this.store.open(row.photo_key);
+    if (!object) throw new NotFoundException('No photo.');
+    return object;
+  }
+
   // ---------------------------------------------------------- applications
 
   private async toApplication(client: PoolClient, row: ApplicationRow): Promise<ApplicationDto> {
@@ -345,6 +442,8 @@ export class CareersCandidateService {
           candidate.resume_key,
           candidate.resume_file_name,
           candidate.resume_type,
+          candidate.photo_key,
+          candidate.photo_type,
         ]);
         if (!inserted) {
           const live = await client.query<{ id: string }>(
@@ -378,9 +477,9 @@ export class CareersCandidateService {
             cover_note, expected_monthly, notice_days, answers, applicant_name, applicant_email,
             applicant_phone, applicant_headline, applicant_city, applicant_experience,
             applicant_subjects, applicant_boards, applicant_qualifications, applicant_about, job,
-            resume_key, resume_file_name, resume_type)
+            resume_key, resume_file_name, resume_type, photo_key, photo_type)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16, $17, $18,
-                 $19, $20, $21::jsonb, $22, $23, $24)
+                 $19, $20, $21::jsonb, $22, $23, $24, $25, $26)
          RETURNING ${APPLICATION_COLUMNS}`,
         values,
       );

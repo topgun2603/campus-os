@@ -2,14 +2,14 @@
 
 /**
  * The candidate's profile: who they are, what they teach, what they expect,
- * and the resume every application carries. A ring shows how complete it is,
+ * and the photo and resume every application carries. A ring shows how complete it is,
  * because a complete profile is what a school opens first.
  */
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, CircleCheck, FileCheck2, FileText, MapPin, Upload } from 'lucide-react';
+import { ArrowRight, Camera, CircleCheck, FileCheck2, FileText, MapPin, Trash2, Upload } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import type { Board, Candidate, ProfileInput } from '../careers-api.ts';
-import { BOARDS, completeness, shortRupees } from '../careers-api.ts';
+import { BOARDS, completeness, photoSrc, shortRupees } from '../careers-api.ts';
 import { errorText } from '../auth/sign-in.tsx';
 import { postForm, postJson } from '../auth/client.ts';
 import { BOARD_LABEL } from '../labels.ts';
@@ -111,8 +111,12 @@ function Profile({ candidate }: { candidate: Candidate }) {
       <Band className="-mt-16 pt-16">
         <PageWrap className="relative flex flex-col gap-8 pb-12 pt-10 sm:flex-row sm:items-end sm:justify-between sm:pb-14">
           <FadeIn className="flex items-end gap-5">
-            <span className="display grid size-20 flex-none place-items-center rounded-[26px] bg-cta text-3xl font-semibold text-cta-foreground shadow-glow sm:size-24 sm:text-4xl">
-              {nameInitials(candidate.fullName)}
+            <span className="display grid size-20 flex-none place-items-center overflow-hidden rounded-[26px] bg-cta text-3xl font-semibold text-cta-foreground shadow-glow sm:size-24 sm:text-4xl">
+              {candidate.photo ? (
+                <img src={photoSrc(candidate.photo)} alt="" className="size-full object-cover" data-part="hero-photo" />
+              ) : (
+                nameInitials(candidate.fullName)
+              )}
             </span>
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/60">Your profile</p>
@@ -225,6 +229,7 @@ function Profile({ candidate }: { candidate: Candidate }) {
         </form>
 
         <div className="space-y-5">
+          <PhotoCard candidate={candidate} />
           <ResumeCard candidate={candidate} />
           <a href="/me/applications" className="group flex items-center justify-between gap-4 rounded-card border bg-card p-5 shadow-soft transition-[box-shadow,border-color] hover:border-primary/30 hover:shadow-card">
             <span>
@@ -245,6 +250,94 @@ function Profile({ candidate }: { candidate: Candidate }) {
 }
 
 const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
+
+const PHOTO_ACCEPT = ['image/jpeg', 'image/png', 'image/webp'];
+
+function PhotoCard({ candidate }: { candidate: Candidate }) {
+  const client = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState<'upload' | 'remove' | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const done = (data: Candidate) => client.setQueryData(['me'], { ok: true, data });
+  const upload = async (file: File | undefined) => {
+    if (input.current) input.current.value = '';
+    if (!file) return;
+    setProblem(null);
+    if (!PHOTO_ACCEPT.includes(file.type)) {
+      setProblem('A photo must be a JPEG, PNG or WebP picture.');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setProblem('That photo is over 8 MB. Choose a smaller one.');
+      return;
+    }
+    setBusy('upload');
+    const form = new FormData();
+    form.set('file', file, file.name);
+    const outcome = await postForm<Candidate>('/api/careers/me/photo', form);
+    setBusy(null);
+    if (!outcome.ok) {
+      setProblem(outcome.error === 'fields' ? 'A photo must be a JPEG, PNG or WebP picture under 8 MB.' : errorText(outcome.error));
+      return;
+    }
+    done(outcome.data);
+  };
+  const remove = async () => {
+    setProblem(null);
+    setBusy('remove');
+    const outcome = await postJson<Candidate>('/api/careers/me/photo/remove', {});
+    setBusy(null);
+    if (!outcome.ok) {
+      setProblem(errorText(outcome.error));
+      return;
+    }
+    done(outcome.data);
+  };
+  const photo = candidate.photo;
+  return (
+    <section className="rounded-card border bg-card p-5 shadow-soft" aria-labelledby="photo-h" data-part="photo-card">
+      <h2 id="photo-h" className="font-bold">
+        Photo
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">Optional. Schools see it on your application. A clear, recent photo of your face works best.</p>
+      <div className="mt-4 flex items-center gap-4">
+        <span className="grid size-20 flex-none place-items-center overflow-hidden rounded-full bg-accent text-2xl font-semibold text-accent-foreground">
+          {photo ? (
+            <img src={photoSrc(photo)} alt="Your photo" className="size-full object-cover" data-part="photo-preview" />
+          ) : (
+            <Camera className="size-7 text-primary" aria-hidden="true" />
+          )}
+        </span>
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          <Button type="button" variant="secondary" size="sm" disabled={busy !== null} onClick={() => input.current?.click()} data-action="photo-upload">
+            {busy === 'upload' ? <Spinner className="size-4" /> : <Upload className="size-4" aria-hidden="true" />}
+            {busy === 'upload' ? 'Uploading…' : photo ? 'Replace photo' : 'Upload a photo'}
+          </Button>
+          {photo ? (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void remove()}
+              data-action="photo-remove"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground underline-offset-4 hover:text-destructive hover:underline disabled:opacity-50"
+            >
+              {busy === 'remove' ? <Spinner className="size-4" /> : <Trash2 className="size-4" aria-hidden="true" />} Remove
+            </button>
+          ) : (
+            <span className="text-xs text-muted-foreground">JPEG, PNG or WebP, up to 8 MB</span>
+          )}
+        </div>
+      </div>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-label="Photo file" onChange={(e) => void upload(e.target.files?.[0])} />
+      {photo ? <p className="mt-3 text-xs text-muted-foreground">A new photo goes with your next applications. Ones already sent keep the photo they went with.</p> : null}
+      <Appear show={problem !== null}>
+        <p role="alert" className="mt-3 rounded-control bg-highlight px-4 py-3 text-sm font-medium text-highlight-foreground">
+          {problem}
+        </p>
+      </Appear>
+    </section>
+  );
+}
 
 function ResumeCard({ candidate }: { candidate: Candidate }) {
   const client = useQueryClient();

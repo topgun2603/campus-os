@@ -38,7 +38,7 @@ const applicant = (id, status, over = {}) => ({
   id, postingId: 'p1', status, submittedAt: '2026-10-05T06:00:00.000Z', interviewAt: null, fullName: `Cand ${id}`,
   email: `${id}@x.in`, phone: '+919800000000', headline: 'Teacher', city: 'Chennai', experienceYears: 3, subjects: ['Maths'],
   boards: ['cbse'], qualifications: ['B.Ed'], about: 'About me', coverNote: 'Please consider', expectedMonthly: 40000,
-  noticeDays: 30, answers: { Why: 'Love teaching' }, resumeFileName: `${id}.pdf`,
+  noticeDays: 30, answers: { Why: 'Love teaching' }, resumeFileName: `${id}.pdf`, hasPhoto: false,
   timeline: [{ status: 'submitted', at: '2026-10-05T06:00:00.000Z', note: null }], ...over,
 });
 const APPLICANTS = [
@@ -496,4 +496,9 @@ test('every word exists in both languages', () => {
   assert.equal(stringsFor('en').nav.items.Careers, 'Careers');
   assert.match(en.moveForm.note, /visible to the candidate/);
   assert.match(hi.moveForm.note, /उम्मीदवार/);
+});
+
+test('an applicant’s photo is fetched only when one came with the application', () => {
+  assert.equal(careers.applicantPhotoUrl({ id: 'a1', hasPhoto: false }), undefined);
+  assert.equal(careers.applicantPhotoUrl({ id: 'a1', hasPhoto: true }), '/v1/careers/applications/a1/photo');
 });

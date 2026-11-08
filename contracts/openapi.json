@@ -2215,6 +2215,10 @@
           "fullName": {
             "type": "string"
           },
+          "hasPhoto": {
+            "description": "A photo came with it: GET /v1/careers/applications/{id}/photo.",
+            "type": "boolean"
+          },
           "headline": {
             "type": "string"
           },
@@ -2298,6 +2302,7 @@
           "noticeDays",
           "answers",
           "resumeFileName",
+          "hasPhoto",
           "timeline"
         ],
         "type": "object"
@@ -5389,6 +5394,16 @@
             "nullable": true,
             "type": "string"
           },
+          "photo": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CandidatePhotoDto"
+              }
+            ],
+            "description": "Read from GET /v1/careers/me/photo.",
+            "nullable": true,
+            "type": "object"
+          },
           "qualifications": {
             "items": {
               "type": "string"
@@ -5425,7 +5440,20 @@
           "about",
           "expectedMonthly",
           "noticeDays",
-          "resume"
+          "resume",
+          "photo"
+        ],
+        "type": "object"
+      },
+      "CandidatePhotoDto": {
+        "properties": {
+          "updatedAt": {
+            "description": "Changes when the photo does: a cache key for the image.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "updatedAt"
         ],
         "type": "object"
       },
@@ -52092,6 +52120,39 @@
         ]
       }
     },
+    "/v1/careers/applications/{id}/photo": {
+      "get": {
+        "operationId": "getCareersApplicantPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bytes."
+          },
+          "404": {
+            "description": "No photo came with it, or no such application."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The photo that went with an application",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
     "/v1/careers/applications/{id}/resume": {
       "get": {
         "operationId": "getCareersApplicantResume",
@@ -52675,6 +52736,86 @@
           }
         ],
         "summary": "Withdraw an application still in progress",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/me/photo": {
+      "delete": {
+        "operationId": "removeCareersPhoto",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The profile stops carrying a photo. Applications already sent keep theirs.",
+        "tags": [
+          "careers"
+        ]
+      },
+      "get": {
+        "operationId": "getCareersPhoto",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The bytes."
+          },
+          "404": {
+            "description": "No photo."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "This candidate’s own photo",
+        "tags": [
+          "careers"
+        ]
+      },
+      "post": {
+        "description": "Stored as a 600 px square JPEG with no metadata. Applications already sent keep the photo they went with.",
+        "operationId": "uploadCareersPhoto",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "description": "The bytes are not a picture."
+          },
+          "422": {
+            "description": "No file."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A photo, JPEG, PNG or WebP, up to 8 MB",
         "tags": [
           "careers"
         ]

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -38,6 +39,7 @@ import {
 import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { memoryStorage } from 'multer';
+import { pipeline } from 'node:stream/promises';
 import { ENQUIRY_LIMIT, ENQUIRY_WINDOW_MS } from '../admissions/enquiry-limit';
 import { OtpRequestedDto } from '../auth/auth.dto';
 import { Public } from '../auth/public.decorator';
@@ -48,7 +50,8 @@ import { RequirePermission } from '../authz/permission.decorator';
 import { currentContext } from '../database/tenant-context';
 import { OpenLearningGuard, RequireOpenCell } from '../open/open.guard';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
-import { CareersCandidateService, RESUME_MAX_BYTES } from './careers-candidate.service';
+import type { ObjectStream } from '../storage/storage.service';
+import { CareersCandidateService, PHOTO_MAX_BYTES, RESUME_MAX_BYTES } from './careers-candidate.service';
 import { CareersNetworkService } from './careers-network.service';
 import { CareersOversightService } from './careers-oversight.service';
 import { CareersSchoolService } from './careers-school.service';
@@ -276,6 +279,41 @@ export class CareersCandidateController {
     return this.candidates.uploadResume(caller().userId, file);
   }
 
+  @RequireOpenCell({ module: 'open_careers', level: 'W' })
+  @Post('me/photo')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: PHOTO_MAX_BYTES, files: 1, fields: 1 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    operationId: 'uploadCareersPhoto',
+    summary: 'A photo, JPEG, PNG or WebP, up to 8 MB',
+    description: 'Stored as a 600 px square JPEG with no metadata. Applications already sent keep the photo they went with.',
+  })
+  @ApiOkResponse({ type: CandidateDto })
+  @ApiUnsupportedMediaTypeResponse({ description: 'The bytes are not a picture.' })
+  @ApiUnprocessableEntityResponse({ description: 'No file.' })
+  uploadPhoto(@UploadedFile() file: Express.Multer.File | undefined): Promise<CandidateDto> {
+    return this.candidates.uploadPhoto(caller().userId, file);
+  }
+
+  @RequireOpenCell({ module: 'open_careers', level: 'W' })
+  @Delete('me/photo')
+  @ApiOperation({ operationId: 'removeCareersPhoto', summary: 'The profile stops carrying a photo. Applications already sent keep theirs.' })
+  @ApiOkResponse({ type: CandidateDto })
+  removePhoto(): Promise<CandidateDto> {
+    return this.candidates.removePhoto(caller().userId);
+  }
+
+  @RequireOpenCell({ module: 'open_careers', level: 'R' })
+  @Get('me/photo')
+  @ApiProduces('image/jpeg')
+  @ApiOperation({ operationId: 'getCareersPhoto', summary: 'This candidate’s own photo' })
+  @ApiOkResponse({ description: 'The bytes.' })
+  @ApiNotFoundResponse({ description: 'No photo.' })
+  async myPhoto(@Req() request: Request, @Res() response: Response): Promise<void> {
+    await sendPhoto(request, response, await this.candidates.photo(caller().userId));
+  }
+
   @RequireOpenCell({ module: 'open_careers', level: 'R' })
   @Get('me/applications')
   @ApiOperation({ operationId: 'listCareersApplications', summary: 'This candidate’s applications, newest first' })
@@ -478,6 +516,16 @@ export class CareersSchoolController {
     object.body.pipe(response);
   }
 
+  @Get('applications/:id/photo')
+  @RequirePermission({ module: 'careers', level: 'R', row: APPLICATION_ROW })
+  @ApiProduces('image/jpeg')
+  @ApiOperation({ operationId: 'getCareersApplicantPhoto', summary: 'The photo that went with an application' })
+  @ApiOkResponse({ description: 'The bytes.' })
+  @ApiNotFoundResponse({ description: 'No photo came with it, or no such application.' })
+  async photo(@Param() params: IdParams, @Req() request: Request, @Res() response: Response): Promise<void> {
+    await sendPhoto(request, response, await this.school.openPhoto(params.id));
+  }
+
   @Get('school-profile')
   @RequirePermission({ module: 'careers', level: 'R' })
   @ApiOperation({ operationId: 'getCareersSchoolProfile', summary: 'What this school says about itself on the network' })
@@ -562,5 +610,28 @@ export class CareersOversightController {
   @ApiConflictResponse({ description: 'Closed already, or actioned while the posting is still up.' })
   closeReport(@Param() params: IdParams, @Body() body: CloseReportDto): Promise<PlatformReportDto> {
     return this.oversight.closeReport(params.id, body.outcome, body.note);
+  }
+}
+
+/**
+ * A photo to a browser. Private, as a student's: a face is personal data and a
+ * shared cache must not hold it. A photo is never rewritten in place, a new one
+ * is a new key, so the store's etag changes exactly when the face does.
+ */
+async function sendPhoto(request: Request, response: Response, photo: ObjectStream): Promise<void> {
+  response.setHeader('content-type', photo.contentType);
+  response.setHeader('content-length', String(photo.size));
+  response.setHeader('cache-control', 'private, max-age=300');
+  response.setHeader('x-content-type-options', 'nosniff');
+  response.setHeader('etag', photo.etag);
+  if (request.fresh) {
+    photo.body.destroy();
+    response.status(304).end();
+    return;
+  }
+  try {
+    await pipeline(photo.body, response);
+  } catch {
+    // The client went away mid-photo; there is nobody left to answer.
   }
 }

@@ -72,6 +72,7 @@ interface ApplicantRow {
   notice_days: number;
   answers: Record<string, string>;
   resume_file_name: string | null;
+  has_photo: boolean;
 }
 
 const POSTING_SELECT = `SELECT p.*, t.slug AS school_slug, t.name AS school_name, t.city AS school_city, t.board AS school_board,
@@ -84,7 +85,7 @@ const POSTING_SELECT = `SELECT p.*, t.slug AS school_slug, t.name AS school_name
 const APPLICANT_COLUMNS = `id, posting_id, status, submitted_at, interview_at, applicant_name, applicant_email,
        applicant_phone, applicant_headline, applicant_city, applicant_experience, applicant_subjects,
        applicant_boards, applicant_qualifications, applicant_about, cover_note, expected_monthly,
-       notice_days, answers, resume_file_name`;
+       notice_days, answers, resume_file_name, photo_key IS NOT NULL AS has_photo`;
 
 type PostingWithSchool = PostingRow & {
   school_slug: string;
@@ -408,6 +409,7 @@ export class CareersSchoolService {
       noticeDays: a.notice_days,
       answers: a.answers,
       resumeFileName: a.resume_file_name,
+      hasPhoto: a.has_photo,
       timeline: rows.map((s) => ({ status: s.status, at: s.at.toISOString(), note: s.note })),
     };
   }
@@ -518,6 +520,25 @@ export class CareersSchoolService {
     const object = (await this.store.open(found.resume_key as string, null));
     if (!object || 'unsatisfiable' in object) throw new NotFoundException('No resume came with this application.');
     return { fileName: found.resume_file_name as string, contentType: found.resume_type as string, object };
+  }
+
+  /**
+   * The photograph that went with an application, as the resume is read: through
+   * the application, in this school's tenant. Not audited per look; the board
+   * draws it on every card, and a face is on the application the school was sent.
+   */
+  async openPhoto(id: string): Promise<ObjectStream> {
+    const found = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ photo_key: string | null; candidate_tenant_id: string }>(
+        `SELECT photo_key, candidate_tenant_id FROM careers_application WHERE id = $1 AND tenant_id = app_current_tenant_id()`,
+        [id],
+      );
+      return rows[0];
+    });
+    if (!found?.photo_key || tenantOf(found.photo_key) !== found.candidate_tenant_id) throw new NotFoundException('No photo came with this application.');
+    const object = await this.store.open(found.photo_key);
+    if (!object) throw new NotFoundException('No photo came with this application.');
+    return object;
   }
 
   // ---------------------------------------------------------- school profile

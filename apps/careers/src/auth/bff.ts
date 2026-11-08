@@ -91,8 +91,11 @@ export async function call(
 export function refusal(response: Response | null, cookies: CookieWrite[] = []): BffResult {
   if (!response) return fail(502, 'unreachable', cookies);
   switch (response.status) {
+    // 413 and 415: an upload the API would not take, too big or not what it says it is.
     case 400:
     case 422:
+    case 413:
+    case 415:
       return fail(422, 'fields', cookies);
     case 401:
       return fail(401, 'code', cookies);

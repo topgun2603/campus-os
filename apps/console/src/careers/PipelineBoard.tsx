@@ -3,7 +3,6 @@ import { ArrowLeft, Download, FileX, MoveRight, UserRound } from 'lucide-react';
 import { useTenant } from '../shell/tenant-context.js';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import {
-  Avatar,
   Badge,
   Button,
   Card,
@@ -20,7 +19,9 @@ import {
   Textarea,
 } from '../ui/index.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
+import { StudentPhoto } from '../students/StudentPhoto.js';
 import {
+  applicantPhotoUrl,
   CareersError,
   COLUMNS,
   groupApplicants,
@@ -224,7 +225,7 @@ function ApplicantCard({
       className="flex min-w-0 flex-col gap-2 rounded-[14px] border border-border bg-card p-3 shadow-card"
     >
       <span className="flex min-w-0 items-center gap-2">
-        <Avatar name={a.fullName || '?'} />
+        <StudentPhoto name={a.fullName || '?'} url={applicantPhotoUrl(a)} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-semibold text-foreground">{a.fullName || b.profile}</span>
           <span className="truncate text-meta text-muted-foreground">{a.headline || a.city}</span>
@@ -350,9 +351,12 @@ function ApplicantDialog({
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="max-w-2xl" data-part="applicant">
-        <DialogHeader>
-          <DialogTitle>{a.fullName || c.board.profile}</DialogTitle>
-          <DialogDescription>{c.statuses[a.status]}</DialogDescription>
+        <DialogHeader className="flex-row items-center gap-3">
+          <StudentPhoto name={a.fullName || '?'} url={applicantPhotoUrl(a)} size="lg" />
+          <span className="flex min-w-0 flex-col gap-1">
+            <DialogTitle>{a.fullName || c.board.profile}</DialogTitle>
+            <DialogDescription>{c.statuses[a.status]}</DialogDescription>
+          </span>
         </DialogHeader>
 
         {failed ? (

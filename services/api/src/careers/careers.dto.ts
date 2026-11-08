@@ -306,6 +306,10 @@ export class CareersSignInResultDto {
 
 // ------------------------------------------------------------ the candidate
 
+export class CandidatePhotoDto {
+  @ApiProperty({ description: 'Changes when the photo does: a cache key for the image.' }) updatedAt!: string;
+}
+
 export class ResumeDto {
   @ApiProperty() fileName!: string;
   @ApiProperty() sizeBytes!: number;
@@ -327,6 +331,7 @@ export class CandidateDto {
   @ApiProperty({ type: Number, nullable: true }) expectedMonthly!: number | null;
   @ApiProperty() noticeDays!: number;
   @ApiProperty({ type: ResumeDto, nullable: true }) resume!: ResumeDto | null;
+  @ApiProperty({ type: CandidatePhotoDto, nullable: true, description: 'Read from GET /v1/careers/me/photo.' }) photo!: CandidatePhotoDto | null;
 }
 
 export class SaveProfileDto {
@@ -664,6 +669,7 @@ export class ApplicantDto {
   @ApiProperty() noticeDays!: number;
   @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } }) answers!: Record<string, string>;
   @ApiProperty({ type: String, nullable: true }) resumeFileName!: string | null;
+  @ApiProperty({ description: 'A photo came with it: GET /v1/careers/applications/{id}/photo.' }) hasPhoto!: boolean;
   @ApiProperty({ type: [ApplicationStepDto] }) timeline!: ApplicationStepDto[];
 }
 

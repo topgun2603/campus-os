@@ -165,6 +165,14 @@ export interface Resume {
   uploadedAt: string;
 }
 
+/** That there is a photo; the bytes are at PHOTO_PATH, and updatedAt busts the cache. */
+export interface CandidatePhoto {
+  updatedAt: string;
+}
+
+/** The photo's URL on this site. A new photo is a new URL, so the browser's copy is never stale. */
+export const photoSrc = (photo: CandidatePhoto): string => `/api/careers/me/photo?v=${encodeURIComponent(photo.updatedAt)}`;
+
 export interface Candidate {
   id: string;
   fullName: string;
@@ -180,6 +188,7 @@ export interface Candidate {
   expectedMonthly: number | null;
   noticeDays: number;
   resume: Resume | null;
+  photo: CandidatePhoto | null;
 }
 
 export type ProfileInput = Pick<
@@ -414,6 +423,7 @@ export const listMyApplications = (token: string, opts: ApiOptions = {}) =>
 export const WRITE_PATHS = {
   profile: '/v1/careers/me/profile',
   resume: '/v1/careers/me/resume',
+  photo: '/v1/careers/me/photo',
   apply: (slug: string) => `/v1/careers/jobs/${encodeURIComponent(slug)}/applications`,
   withdraw: (id: string) => `/v1/careers/me/applications/${encodeURIComponent(id)}/withdraw`,
   report: (slug: string) => `/v1/careers/jobs/${encodeURIComponent(slug)}/reports`,

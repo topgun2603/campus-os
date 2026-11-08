@@ -185,6 +185,40 @@ test('a resume must be a PDF or Word file under 5 MB', () => {
   assert.deepEqual(bff.checkResume({ name: 'CV.PDF', type: 'application/pdf', size: 200_000 }), { ok: true });
 });
 
+test('a photo is a JPEG, PNG or WebP under 8 MB; a picture the API cannot read is the same refusal', async () => {
+  assert.deepEqual(bff.checkPhoto(null), { ok: false, field: 'photo', why: 'missing' });
+  assert.deepEqual(bff.checkPhoto({ type: 'image/svg+xml', size: 10 }), { ok: false, field: 'photo', why: 'type' });
+  assert.deepEqual(bff.checkPhoto({ type: 'image/heic', size: 10 }), { ok: false, field: 'photo', why: 'type' });
+  assert.deepEqual(bff.checkPhoto({ type: 'image/jpeg', size: 9 * 1024 * 1024 }), { ok: false, field: 'photo', why: 'size' });
+  assert.deepEqual(bff.checkPhoto({ type: 'image/webp', size: 300_000 }), { ok: true });
+
+  const calls = [];
+  const fetch = async (url, init) => {
+    calls.push({ path: new URL(url).pathname, method: init.method, body: init.body });
+    return json({}, 415);
+  };
+  const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'me.jpg', { type: 'image/jpeg' });
+  const r = await bff.uploadPhoto(file, session, { ...live, fetch });
+  assert.deepEqual([r.status, r.body.error], [422, 'fields'], 'a picture the API cannot read is the same refusal as a wrong type');
+  assert.deepEqual([calls[0].method, calls[0].path], ['POST', '/v1/careers/me/photo']);
+  assert.ok(calls[0].body instanceof FormData);
+
+  await bff.removePhoto(session, { ...live, fetch: async (url, init) => (calls.push({ path: new URL(url).pathname, method: init.method }), json({ photo: null })) });
+  assert.deepEqual([calls[1].method, calls[1].path], ['DELETE', '/v1/careers/me/photo']);
+});
+
+test('the photo is read as bytes, and nothing but an image is passed on as one', async () => {
+  const picture = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]);
+  const got = await bff.readPhoto(session, { ...live, fetch: async (_url, init) => (assert.equal(init.headers.accept, 'image/*'), new Response(picture, { headers: { 'content-type': 'image/jpeg' } })) });
+  assert.equal(got.kind, 'photo');
+  assert.equal(got.contentType, 'image/jpeg');
+  assert.deepEqual(new Uint8Array(got.bytes), picture);
+  const html = await bff.readPhoto(session, { ...live, fetch: async () => new Response('<script>', { headers: { 'content-type': 'text/html' } }) });
+  assert.deepEqual([html.kind, html.result.status], ['refused', 502]);
+  const none = await bff.readPhoto(session, { ...live, fetch: async () => json({}, 404) });
+  assert.deepEqual([none.kind, none.result.body.error], ['refused', 'notFound']);
+});
+
 test('the API is asked with the bearer, and its refusals become the page’s words', async () => {
   const calls = [];
   const fetch = async (url, init) => {

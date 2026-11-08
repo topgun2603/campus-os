@@ -10,7 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, FileCheck2, PencilLine, TriangleAlert } from 'lucide-react';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import type { Application, ApplyInput, Candidate, Job } from '../careers-api.ts';
-import { completeness, salaryText, shortRupees } from '../careers-api.ts';
+import { completeness, photoSrc, salaryText, shortRupees } from '../careers-api.ts';
 import { errorText } from '../auth/sign-in.tsx';
 import { postJson } from '../auth/client.ts';
 import { BOARD_LABEL } from '../labels.ts';
@@ -143,10 +143,17 @@ function ApplyFlow({ job, candidate }: { job: Job; candidate: Candidate }) {
             <h2 className="display text-[28px] font-semibold leading-tight">This is what {job.school.name} will see</h2>
             <p className="mt-2 text-[15px] text-muted-foreground">Your profile goes with the application. Change anything first, if you like.</p>
             <div className="mt-6 rounded-[20px] border bg-muted/60 p-5">
-              <p className="text-lg font-bold">{candidate.fullName || 'No name yet'}</p>
-              <p className="text-sm text-muted-foreground">
-                {candidate.headline} · {candidate.city}
-              </p>
+              <div className="flex items-center gap-4">
+                {candidate.photo ? (
+                  <img src={photoSrc(candidate.photo)} alt="Your photo" className="size-14 flex-none rounded-full object-cover" data-part="apply-photo" />
+                ) : null}
+                <div className="min-w-0">
+                  <p className="text-lg font-bold">{candidate.fullName || 'No name yet'}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {candidate.headline} · {candidate.city}
+                  </p>
+                </div>
+              </div>
               <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Subjects</dt>
@@ -252,7 +259,7 @@ function ApplyFlow({ job, candidate }: { job: Job; candidate: Candidate }) {
               {[
                 ['To', `${job.school.name}, ${job.school.city}`],
                 ['For', job.title],
-                ['With', candidate.resume ? `Your profile and ${candidate.resume.fileName}` : 'Your profile (no resume)'],
+                ['With', `Your profile${candidate.photo ? ', photo' : ''}${candidate.resume ? ` and ${candidate.resume.fileName}` : ' (no resume)'}`],
                 ...job.questions.map((q) => [q.label, answers[q.id] || '—']),
                 ['Expected salary', expected ? `${shortRupees(Number.parseInt(expected.replace(/[^0-9]/g, '') || '0', 10))} a month` : 'To discuss'],
                 ['Note', note || 'No note'],
