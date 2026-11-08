@@ -287,7 +287,7 @@ export class CareersCandidateController {
   @ApiOperation({
     operationId: 'uploadCareersPhoto',
     summary: 'A photo, JPEG, PNG or WebP, up to 8 MB',
-    description: 'Stored as a 600 px square JPEG with no metadata. Applications already sent keep the photo they went with.',
+    description: 'Stored as a 600 px square JPEG with no metadata. Every application this candidate has sent shows it.',
   })
   @ApiOkResponse({ type: CandidateDto })
   @ApiUnsupportedMediaTypeResponse({ description: 'The bytes are not a picture.' })
@@ -298,7 +298,7 @@ export class CareersCandidateController {
 
   @RequireOpenCell({ module: 'open_careers', level: 'W' })
   @Delete('me/photo')
-  @ApiOperation({ operationId: 'removeCareersPhoto', summary: 'The profile stops carrying a photo. Applications already sent keep theirs.' })
+  @ApiOperation({ operationId: 'removeCareersPhoto', summary: 'The photo goes, from the profile and from every application sent' })
   @ApiOkResponse({ type: CandidateDto })
   removePhoto(): Promise<CandidateDto> {
     return this.candidates.removePhoto(caller().userId);

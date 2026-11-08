@@ -876,33 +876,50 @@ test('a photo is judged by its bytes and stored as a clean square, with nothing 
   assert.deepEqual(rows.map((r) => r.action), ['careers_candidate.photo_added', 'careers_candidate.photo_removed']);
 });
 
-test('the photo sent goes with the application: that school alone sees it, and a change reaches only later applications', async () => {
-  const first = await published(A, A.token);
-  const second = await published(A, A.token);
+test('the photo is live on every application: added after applying it shows, replaced it changes, removed it goes', async () => {
+  const posting = await published(A, A.token);
   const person = await candidate();
-  const blue = await PHONE_PHOTO();
-  await call('POST', 'careers/me/photo', { bearer: person.token, form: fileForm(blue, 'me.jpg', 'image/jpeg') });
-  const sent = await bytesOf('careers/me/photo', person.token);
-  const made = await applied(person, first);
+  const made = await applied(person, posting);
+  assert.equal((await call('GET', `careers/applications/${made.id}`, { bearer: A.token })).body.hasPhoto, false);
+  assert.equal((await bytesOf(`careers/applications/${made.id}/photo`, A.token)).status, 404);
+
+  await call('POST', 'careers/me/photo', { bearer: person.token, form: fileForm(await PHONE_PHOTO(), 'me.jpg', 'image/jpeg') });
+  const first = await bytesOf('careers/me/photo', person.token);
+  assert.equal((await call('GET', `careers/applications/${made.id}`, { bearer: A.token })).body.hasPhoto, true, 'added after applying');
+  assert.ok((await bytesOf(`careers/applications/${made.id}/photo`, A.token)).bytes.equals(first.bytes));
 
   const red = await sharp({ create: { width: 400, height: 400, channels: 3, background: '#cc2222' } }).png().toBuffer();
   await call('POST', 'careers/me/photo', { bearer: person.token, form: fileForm(red, 'new.png', 'image/png') });
-  await call('DELETE', 'careers/me/photo', { bearer: person.token });
-  const later = await applied(person, second);
+  const second = await bytesOf('careers/me/photo', person.token);
+  assert.ok(!second.bytes.equals(first.bytes));
+  assert.ok((await bytesOf(`careers/applications/${made.id}/photo`, A.token)).bytes.equals(second.bytes), 'the new face');
 
-  const detail = await call('GET', `careers/applications/${made.id}`, { bearer: A.token });
-  assert.equal(detail.body.hasPhoto, true);
-  const got = await bytesOf(`careers/applications/${made.id}/photo`, A.token);
-  assert.equal(got.status, 200);
-  assert.ok(got.bytes.equals(sent.bytes), 'the photo that went with the application, not the newer one');
-
-  assert.equal((await call('GET', `careers/applications/${later.id}`, { bearer: A.token })).body.hasPhoto, false);
-  assert.equal((await bytesOf(`careers/applications/${later.id}/photo`, A.token)).status, 404);
   assert.equal((await bytesOf(`careers/applications/${made.id}/photo`, B.token)).status, 403);
   assert.equal((await bytesOf(`careers/applications/${made.id}/photo`)).status, 401);
 
+  await call('DELETE', 'careers/me/photo', { bearer: person.token });
+  assert.equal((await call('GET', `careers/applications/${made.id}`, { bearer: A.token })).body.hasPhoto, false, 'removed from the school too');
+  assert.equal((await bytesOf(`careers/applications/${made.id}/photo`, A.token)).status, 404);
+});
+
+test('only the candidate changes the photo on an application, and only to their own file', async () => {
+  const posting = await published(A, A.token);
+  const person = await candidate();
+  const made = await applied(person, posting);
+  const { rows } = await owner.query('SELECT candidate_tenant_id FROM careers_application WHERE id = $1', [made.id]);
+  const open = rows[0].candidate_tenant_id;
+
   await assert.rejects(
-    asTenant(A.id, (db) => db.query('UPDATE careers_application SET photo_key = NULL WHERE id = $1', [made.id])),
+    asTenant(A.id, (db) => db.query(`UPDATE careers_application SET photo_key = $2, photo_type = 'image/jpeg' WHERE id = $1`, [made.id, `${open}/careers-photo/x/y`])),
+    /Only the candidate changes their photo/,
+  );
+  await assert.rejects(
+    asTenant(open, (db) => db.query(`UPDATE careers_application SET photo_key = $2, photo_type = 'image/jpeg' WHERE id = $1`, [made.id, `${A.id}/student-photo/x/y`])),
+    /Only the candidate changes their photo/,
+  );
+  await asTenant(open, (db) => db.query(`UPDATE careers_application SET photo_key = $2, photo_type = 'image/jpeg' WHERE id = $1`, [made.id, `${open}/careers-photo/x/y`]));
+  await assert.rejects(
+    asTenant(open, (db) => db.query(`UPDATE careers_application SET applicant_name = 'Someone else' WHERE id = $1`, [made.id])),
     /What an applicant sent does not change/,
   );
 });

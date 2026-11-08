@@ -394,6 +394,7 @@ Weeks 15-22 - 277 items, 612.75 engineer-days
 | `S4-API-55` | API | 1 | Candidates are emailed when Campus OS takes down a job they applied to **(parked: There is no email sender in Campus OS: no SES identity, no domain verification, no outbox channel for email.)** | S4-API-54 |
 | `S4-PUB-37` | PUB | 1 | Careers sign-in is email and password, Google and a phone code: the email link goes | S4-PUB-29 |
 | `S4-API-56` | API | 1 | A candidate adds a photo to their careers profile, and the school sees it on the application | S4-API-49, S4-WEB-50 |
+| `S4-API-57` | API | 0.5 | A candidate's photo is live on every application they sent: added later it shows, removed it goes | S4-API-56 |
 | `S4-PLT-05` | PLT | 1 | The platform area has its own navigation: tenants, reviews, commission and disputes in the rail for operators | S4-PLT-01, S3-WEB-14, S2-PAY-16 |
 | `S4-GRP-01` | GRP | 4 | Group benchmarking across branches by metric | S1-API-03, S4-API-12 |
 | `S4-GRP-02` | GRP | 4 | Consolidated finance and group P&L | S2-API-01, S4-GRP-01 |

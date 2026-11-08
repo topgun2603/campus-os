@@ -329,7 +329,7 @@ function PhotoCard({ candidate }: { candidate: Candidate }) {
         </div>
       </div>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-label="Photo file" onChange={(e) => void upload(e.target.files?.[0])} />
-      {photo ? <p className="mt-3 text-xs text-muted-foreground">A new photo goes with your next applications. Ones already sent keep the photo they went with.</p> : null}
+      {photo ? <p className="mt-3 text-xs text-muted-foreground">Schools you have applied to see this photo too. Change or remove it at any time.</p> : null}
       <Appear show={problem !== null}>
         <p role="alert" className="mt-3 rounded-control bg-highlight px-4 py-3 text-sm font-medium text-highlight-foreground">
           {problem}

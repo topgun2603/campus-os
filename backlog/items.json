@@ -2617,6 +2617,17 @@
       "notes": "Owner, 2026-11-08: \"in career section, we need to give upload option to upload the photo of the applicant\". Optional: a JPEG, PNG or WebP up to 5 MB, typed by its bytes and re-encoded through clean-upload so the GPS position and every other metadata block a phone writes is gone, cropped to a 600 px square. The candidate can replace or remove it. Applying copies it onto the application with the rest of the profile, so the school sees the face that was sent and a later change reaches only later applications. The school reads it through the application with careers R, as the resume."
     },
     {
+      "id": "S4-API-57",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "A candidate's photo is live on every application they sent: added later it shows, removed it goes",
+      "deps": [
+        "S4-API-56"
+      ],
+      "notes": "Owner, 2026-11-08: \"uploaded photo is not showing in the school view section\". The application had been sent before the photo was added, and S4-API-56 copied the photo only when applying. A photo is the candidate's face, not a document the school relies on as sent: uploading, replacing or removing it now writes the same key onto every application the candidate has sent, in the profile's transaction. Migration 0272 lets photo_key and photo_type change only from the candidate's tenant and only to an object under that tenant's prefix, and copies each candidate's current photo onto their applications."
+    },
+    {
       "id": "S4-PLT-05",
       "slice": 4,
       "area": "PLT",

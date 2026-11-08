@@ -269,8 +269,9 @@ export class CareersCandidateService {
    * a re-encoded copy is stored: cropped to a square and with every metadata
    * block gone, the GPS position a phone writes into each photo among them.
    *
-   * A new upload writes a new object, as the resume does: schools already
-   * applied to keep the photograph that went with their application.
+   * The photo is live on every application the candidate has sent (0272):
+   * a school sees the face the candidate has now, not the one they had when
+   * they applied. Unlike the resume, which stays as it was sent.
    */
   async uploadPhoto(userId: string, file: { buffer: Buffer; size: number } | undefined): Promise<CandidateDto> {
     if (!file || file.size === 0) throw new UnprocessableEntityException('A photo file is required.');
@@ -300,6 +301,7 @@ export class CareersCandidateService {
         [tenantId, branchId, userId, key, clean.contentType],
       );
       const row = rows[0] as CandidateRow;
+      await this.photoOnApplications(client, row.id, key, clean.contentType);
       audit({
         action: before?.photo_key ? 'careers_candidate.photo_replaced' : 'careers_candidate.photo_added',
         entityType: 'careers_candidate',
@@ -313,8 +315,8 @@ export class CareersCandidateService {
   }
 
   /**
-   * The profile stops carrying a photograph. The object stays: an application
-   * already sent may name it, and the school keeps what it was sent.
+   * The photograph goes, from the profile and from every application sent:
+   * no school sees it after this. The object is left in the store.
    */
   async removePhoto(userId: string): Promise<CandidateDto> {
     const none = await this.db.withCurrentTenant(async (client) => {
@@ -330,6 +332,7 @@ export class CareersCandidateService {
           WHERE id = $1 RETURNING *`,
         [before.id],
       );
+      await this.photoOnApplications(client, before.id, null, null);
       audit({
         action: 'careers_candidate.photo_removed',
         entityType: 'careers_candidate',
@@ -339,6 +342,15 @@ export class CareersCandidateService {
       });
       return this.view(await this.person(client, userId), rows[0]);
     });
+  }
+
+  /** Every application this candidate has sent shows this photo, or none. */
+  private async photoOnApplications(client: PoolClient, candidateId: string, key: string | null, type: string | null): Promise<void> {
+    await client.query(
+      `UPDATE careers_application SET photo_key = $2, photo_type = $3, updated_at = now()
+        WHERE candidate_id = $1 AND candidate_tenant_id = app_current_tenant_id()`,
+      [candidateId, key, type],
+    );
   }
 
   /** The candidate's own photograph. */

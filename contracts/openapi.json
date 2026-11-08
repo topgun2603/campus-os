@@ -52762,7 +52762,7 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "The profile stops carrying a photo. Applications already sent keep theirs.",
+        "summary": "The photo goes, from the profile and from every application sent",
         "tags": [
           "careers"
         ]
@@ -52789,7 +52789,7 @@
         ]
       },
       "post": {
-        "description": "Stored as a 600 px square JPEG with no metadata. Applications already sent keep the photo they went with.",
+        "description": "Stored as a 600 px square JPEG with no metadata. Every application this candidate has sent shows it.",
         "operationId": "uploadCareersPhoto",
         "parameters": [],
         "responses": {
