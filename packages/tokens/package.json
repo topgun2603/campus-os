@@ -12,11 +12,13 @@
       "default": "./dist/index.js"
     },
     "./tokens.css": "./dist/tokens.css",
-    "./tokens.json": "./src/tokens.json"
+    "./tokens.json": "./src/tokens.json",
+    "./scrollbar.css": "./src/scrollbar.css"
   },
   "files": [
     "dist",
-    "src/tokens.json"
+    "src/tokens.json",
+    "src/scrollbar.css"
   ],
   "scripts": {
     "build": "node scripts/build-css.mjs && tsc -p tsconfig.json",

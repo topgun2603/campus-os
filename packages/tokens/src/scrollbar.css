@@ -1,0 +1,43 @@
+/*
+ * Slim scrollbars, the same in every app (S4-WEB-58).
+ *
+ * Thin and in the product's own greys rather than the operating system's,
+ * which on Windows is a 17px light-grey channel that frames every screen.
+ * Import it after tokens.css: the colours are the tokens' own, light and dark,
+ * with a fallback for a page that has not loaded them.
+ *
+ * Firefox and current Chrome and Edge read scrollbar-width and
+ * scrollbar-color; Safari reads the ::-webkit-scrollbar rules. A list that
+ * hides its scrollbar on purpose (scrollbar-width: none on a strip of tabs)
+ * still wins, being more specific than *.
+ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cos-color-border-strong, rgba(15, 18, 24, 0.14)) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--cos-color-border-strong, rgba(15, 18, 24, 0.14));
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--cos-color-text-faint, #676e7f);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}

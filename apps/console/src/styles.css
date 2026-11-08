@@ -4,6 +4,7 @@
  * the design system reaches this file without anybody editing it.
  */
 @import '@campus-os/tokens/tokens.css';
+@import '@campus-os/tokens/scrollbar.css';
 
 *,
 *::before,
@@ -70,40 +71,6 @@ body {
      percentages must line up, and proportional digits make 1 narrower than 8
      so the decimal points wander. */
   font-variant-numeric: tabular-nums;
-}
-
-/*
- * The page scrollbar, where one appears inside the content.
- *
- * Thin and in the product's own greys rather than the operating system's,
- * which on Windows is a 17px light-grey channel that frames every screen and
- * is most of why this looked like software from 2005.
- */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--cos-color-border-strong) transparent;
-}
-
-*::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: var(--cos-color-border-strong);
-  border: 3px solid transparent;
-  border-radius: 999px;
-  background-clip: content-box;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: var(--cos-color-text-faint);
-  border: 3px solid transparent;
-  background-clip: content-box;
 }
 
 /* ------------------------------------------------------------------ shell */

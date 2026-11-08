@@ -11,6 +11,7 @@
  * nothing that needs a second click to understand.
  */
 @import '@campus-os/tokens/tokens.css';
+@import '@campus-os/tokens/scrollbar.css';
 
 * {
   box-sizing: border-box;

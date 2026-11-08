@@ -6639,6 +6639,15 @@
       "notes": "Found looking at S4-WEB-55. Two hard-coded pale surfaces on the platform screens made labels vanish in dark; eighteen sections had no Hindi name, now a test; the invoices collection card pushed past a phone; news banners ignored the colour theme, while a maintenance warning stays amber on purpose."
     },
     {
+      "id": "S4-WEB-58",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.25,
+      "title": "Slim scrollbars in every web app, from one stylesheet in the tokens package",
+      "deps": [],
+      "notes": "Owner, 2026-11-08: \"use slim scroll, all places in the application\". The console already had thin scrollbars in its own styles.css; that block moves to @campus-os/tokens/scrollbar.css, in the tokens greys with fallbacks, and careers, console, learn, market, sites, vendor and www import it after tokens.css. Lists that hide their scrollbar on purpose keep doing so."
+    },
+    {
       "id": "S4-TRA-11",
       "slice": 4,
       "area": "TRA",

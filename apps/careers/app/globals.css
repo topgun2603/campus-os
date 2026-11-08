@@ -22,6 +22,7 @@
  */
 @import 'tailwindcss';
 @import '@campus-os/tokens/tokens.css';
+@import '@campus-os/tokens/scrollbar.css';
 
 /* Crests are picked by index (`crest-${i}`), which a source scan cannot see. */
 @source inline('crest-{0,1,2,3,4,5}');

@@ -22,6 +22,7 @@
  */
 @import 'tailwindcss';
 @import '@campus-os/tokens/tokens.css';
+@import '@campus-os/tokens/scrollbar.css';
 
 /* Covers are picked by index (`cover-${i}`), which a source scan cannot see. */
 @source inline('cover-{0,1,2,3,4,5}');

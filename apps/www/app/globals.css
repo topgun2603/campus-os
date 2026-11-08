@@ -13,6 +13,7 @@
  */
 @import 'tailwindcss';
 @import '@campus-os/tokens/tokens.css';
+@import '@campus-os/tokens/scrollbar.css';
 
 /* A world's own utilities, one file each, so its builder touches nothing shared. */
 @import '../src/worlds/home/world.css';
