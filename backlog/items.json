@@ -2579,6 +2579,21 @@
       "notes": "Owner answers, 2026-11-08, to the three questions S4-WEB-50 and S4-PLT-04 left open. (1) A closed posting whose closing date has passed could neither be changed (closed) nor published (date passed); publishing now takes an optional future closesAt and the console asks for one. (2) A take-down marks every live application on the posting (posting_removed_at) and My applications says Campus OS removed the job; the email the owner also asked for waits for an email sender (none exists, see 0225). (3) Oversight moves from market_moderation to a careers_moderation cell on a new Careers operator preset role, granted to whoever reaches oversight today so nobody loses the screen."
     },
     {
+      "id": "S4-API-55",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Candidates are emailed when Campus OS takes down a job they applied to",
+      "deps": [
+        "S4-API-54"
+      ],
+      "notes": "Owner, 2026-11-08: candidates with live applications are told of a take-down on My applications and by email. S4-API-54 built the first half and marks each told application with posting_removed_at; this sends the email from that mark, once per application, through an outbox so a retry is harmless. Campus OS has no email sender (see 0225), so this waits for one, such as SES in campus-os-prod.",
+      "parked": {
+        "reason": "There is no email sender in Campus OS: no SES identity, no domain verification, no outbox channel for email.",
+        "unpark_when": "An email sender exists (SES verified for lurasoftwaresolutions.com, out of the sandbox) and the notification outbox has an email channel."
+      }
+    },
+    {
       "id": "S4-PLT-05",
       "slice": 4,
       "area": "PLT",
