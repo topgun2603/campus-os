@@ -9,7 +9,7 @@ import { currentWho } from '../session';
 
 export const metadata: Metadata = { title: 'Sign in', robots: { index: false, follow: false } };
 
-/** Google, an email link or a phone code; the first time, it makes the candidate's profile. */
+/** Google, an email and password, or a phone code; the first time, it makes the candidate's profile. */
 export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [who, params, methods] = await Promise.all([currentWho(), searchParams, signInMethods({})]);
   const next = safeNext(typeof params['next'] === 'string' ? params['next'] : null, '/me');

@@ -331,3 +331,44 @@ test('an application whose job Campus OS took down says so and links nowhere (S4
   assert.ok(!removed.includes(`href="/jobs/${JOB_SLUG}"`), 'its page is gone, so nothing links there');
   assert.match(removed, /Withdraw/, 'it can still be withdrawn');
 });
+
+// ---------------------------------------------------- the ways in (S4-PUB-37)
+
+test('sign-in offers Google, email and password, and a phone code, and no email link', async () => {
+  const { SignInFlow } = await import('../dist-test/auth/sign-in.js');
+  const html = renderToString(createElement(SignInFlow, { next: '/me', methods: { google: true, password: true } }));
+  assert.match(html, /Continue with Google/);
+  assert.match(html, /Continue with email and password/);
+  assert.match(html, /Send me a code/);
+  assert.ok(!/sign-in link/i.test(html), 'the email link is gone');
+  const off = renderToString(createElement(SignInFlow, { next: '/me', methods: { google: false, password: false } }));
+  assert.ok(!off.includes('Continue with email and password'));
+  assert.match(off, /Your mobile number works/);
+});
+
+test('Firebase’s password refusals read as the page’s own, and a short password is caught first', async () => {
+  const fb = await import('../dist-test/auth/firebase.js');
+  for (const code of ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-login-credentials']) {
+    assert.equal(fb.failureOf(code), 'wrongPassword', code);
+  }
+  assert.equal(fb.failureOf('auth/weak-password'), 'weakPassword');
+  assert.equal(fb.failureOf('auth/email-already-in-use'), 'emailTaken');
+  assert.equal(fb.failureOf('auth/operation-not-allowed'), 'unavailable', 'the provider not switched on in Firebase');
+  assert.equal(fb.passwordProblem('short'), 'weakPassword');
+  assert.equal(fb.passwordProblem('long enough'), null);
+  assert.equal(fb.continueUrlFor('https://careers.example', '/jobs/x/apply'), 'https://careers.example/sign-in?next=%2Fjobs%2Fx%2Fapply');
+  assert.equal(fb.continueUrlFor('https://careers.example', '/'), 'https://careers.example/sign-in');
+  // Nothing goes to Firebase that it would only refuse.
+  assert.deepEqual(await fb.createWithPassword('not an email', 'long enough', 'https://x'), { ok: false, reason: 'invalidEmail' });
+  assert.deepEqual(await fb.createWithPassword('a@b.in', 'short', 'https://x'), { ok: false, reason: 'weakPassword' });
+  assert.deepEqual(await fb.proveWithPassword('a@b.in', '', 'https://x'), { ok: false, reason: 'wrongPassword' });
+  const { errorText } = await import('../dist-test/auth/sign-in.js');
+  for (const reason of ['wrongPassword', 'weakPassword', 'emailTaken', 'unverified']) {
+    assert.ok(!errorText(reason).startsWith('Something went wrong'), `${reason} has its own words`);
+  }
+});
+
+test('the BFF reads password, not emailLink, from the API', async () => {
+  const methods = await auth.signInMethods({ ...live, fetch: async () => json({ phone: true, google: true, password: false }) });
+  assert.deepEqual(methods, { google: true, password: false });
+});

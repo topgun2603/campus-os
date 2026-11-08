@@ -5484,6 +5484,28 @@
         ],
         "type": "object"
       },
+      "CareersSignInMethodsDto": {
+        "properties": {
+          "google": {
+            "description": "Continue with Google, through Firebase. Off until FIREBASE_PROJECT_ID is set.",
+            "type": "boolean"
+          },
+          "password": {
+            "description": "Email and password, through Firebase, on the address Firebase has verified: a new account confirms it first. Off until FIREBASE_PROJECT_ID is set.",
+            "type": "boolean"
+          },
+          "phone": {
+            "description": "A one-time code to a phone. Always.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "phone",
+          "google",
+          "password"
+        ],
+        "type": "object"
+      },
       "CareersSignInResultDto": {
         "properties": {
           "accessToken": {
@@ -52112,7 +52134,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SignInMethodsDto"
+                  "$ref": "#/components/schemas/CareersSignInMethodsDto"
                 }
               }
             },

@@ -202,18 +202,18 @@ export async function signInWithFirebase(input: unknown, ctx: BffContext): Promi
 
 export interface SignInMethods {
   google: boolean;
-  emailLink: boolean;
+  password: boolean;
 }
 
 /** Which ways in the API offers. Unknown: draw them all, and a press says what went wrong. */
 export async function signInMethods(ctx: BffContext): Promise<SignInMethods> {
   const response = await call(ctx, 'GET', AUTH_PATHS.methods);
-  if (!response || !response.ok) return { google: true, emailLink: true };
+  if (!response || !response.ok) return { google: true, password: true };
   try {
     const data = (await response.json()) as Record<string, unknown>;
-    return { google: data['google'] === true, emailLink: data['emailLink'] === true };
+    return { google: data['google'] === true, password: data['password'] === true };
   } catch {
-    return { google: true, emailLink: true };
+    return { google: true, password: true };
   }
 }
 

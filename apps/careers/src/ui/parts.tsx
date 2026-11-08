@@ -208,7 +208,7 @@ const STATE: Record<StateKind, { icon: LucideIcon; title: string; body: string; 
   error: { icon: TriangleAlert, title: 'We could not load this', body: 'Something went wrong on our side. It is not you – try again in a moment.', tone: 'warn' },
   busy: { icon: TriangleAlert, title: 'A lot of people are looking right now', body: 'Give it a few seconds and try again.', tone: 'warn' },
   offline: { icon: WifiOff, title: 'You are offline', body: 'Check your connection. Anything you typed is still here, and we will pick up where you left off.', tone: 'warn' },
-  noPermission: { icon: Lock, title: 'Sign in to see this', body: 'Your profile and applications are private to you. Sign in with Google, an email link or your phone.', tone: 'calm' },
+  noPermission: { icon: Lock, title: 'Sign in to see this', body: 'Your profile and applications are private to you. Sign in with Google, your email and password, or your phone.', tone: 'calm' },
 };
 
 /** One of the five states (and their cousins), drawn the same way on every screen. */

@@ -282,6 +282,21 @@ export class CareersFirebaseSignInDto {
   adultConfirmed!: boolean;
 }
 
+/** The ways into the careers site (S4-PUB-37): no email link, as the owner asked. */
+export class CareersSignInMethodsDto {
+  @ApiProperty({ description: 'A one-time code to a phone. Always.' })
+  phone!: boolean;
+
+  @ApiProperty({ description: 'Continue with Google, through Firebase. Off until FIREBASE_PROJECT_ID is set.' })
+  google!: boolean;
+
+  @ApiProperty({
+    description:
+      'Email and password, through Firebase, on the address Firebase has verified: a new account confirms it first. Off until FIREBASE_PROJECT_ID is set.',
+  })
+  password!: boolean;
+}
+
 export class CareersSignInResultDto {
   @ApiProperty() accessToken!: string;
   @ApiProperty() refreshToken!: string;

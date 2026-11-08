@@ -48,7 +48,6 @@ import { RequirePermission } from '../authz/permission.decorator';
 import { currentContext } from '../database/tenant-context';
 import { OpenLearningGuard, RequireOpenCell } from '../open/open.guard';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
-import { SignInMethodsDto } from '../creator/creator.dto';
 import { CareersCandidateService, RESUME_MAX_BYTES } from './careers-candidate.service';
 import { CareersNetworkService } from './careers-network.service';
 import { CareersOversightService } from './careers-oversight.service';
@@ -63,6 +62,7 @@ import {
   CareersCodeDto,
   CareersFirebaseSignInDto,
   CareersSignInDto,
+  CareersSignInMethodsDto,
   CareersSignInResultDto,
   CareersStatsDto,
   CloseReportDto,
@@ -179,10 +179,10 @@ export class CareersAuthController {
   @Public()
   @SkipThrottle()
   @ApiOperation({ operationId: 'getCareersSignInMethods', summary: 'Which ways in this server offers' })
-  @ApiOkResponse({ type: SignInMethodsDto })
-  methods(): SignInMethodsDto {
+  @ApiOkResponse({ type: CareersSignInMethodsDto })
+  methods(): CareersSignInMethodsDto {
     const on = this.firebase.enabled();
-    return { phone: true, google: on, emailLink: on };
+    return { phone: true, google: on, password: on };
   }
 
   @Post('otp')

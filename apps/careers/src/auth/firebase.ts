@@ -1,16 +1,17 @@
 /**
- * Google and email-link sign-in, through Firebase (ADR-0030, S4-PUB-26) -
+ * Google and email-and-password sign-in, through Firebase (ADR-0030, S4-PUB-26,
+ * S4-PUB-37: the owner swapped the email link for a password) -
  * the LMS's own module, the same Firebase project, so a teacher who signs in
  * to both sites is one identity.
  *
  * Firebase proves who somebody is in the browser - a Google account they
- * chose, or an email whose link they opened - and hands back an ID token. That
+ * chose, or an email and password whose address they confirmed - and hands back an ID token. That
  * token goes to this site's server and on to the API, which checks it with
  * Google's keys and decides which account it belongs to. Firebase's own
  * session is signed out at once: the API's is the only one kept.
  *
- * Firebase sends the email itself, so this site needs no email sender of its
- * own. The web config is the project's public one - it names the project and
+ * Firebase sends the verification and reset emails itself, so this site needs
+ * no email sender of its own. The web config is the project's public one - it names the project and
  * unlocks nothing - the same project the school console signs in with.
  *
  * Loaded only when somebody presses a button, so the pages do not pay for the
@@ -34,10 +35,10 @@ export type FirebaseFailure =
   | 'unavailable' // the provider is not switched on for this site, or this address is not authorised
   | 'busy' // Firebase is rate limiting this browser
   | 'invalidEmail' // not an email address
-  | 'wrongEmail' // not the address the link was sent to
-  | 'expired' // the link was used already, or ran out
-  | 'notALink' // this page was opened without a sign-in link
-  | 'needEmail' // the link was opened on another device: Firebase needs the address again
+  | 'wrongPassword' // no account with that email and password
+  | 'weakPassword' // Firebase wants a longer password
+  | 'emailTaken' // an account already has this address: sign in, or use Google
+  | 'unverified' // the address is not confirmed yet: a verification email went out
   | 'failed'; // anything else
 
 export interface Proof {
@@ -45,13 +46,13 @@ export interface Proof {
   email: string;
   /** The Google account's name, to fill in the sign-up form. */
   name: string;
-  provider: 'google' | 'email';
+  provider: 'google' | 'password';
 }
 
 export type ProofOutcome = { ok: true; proof: Proof } | { ok: false; reason: FirebaseFailure };
 
 /** Firebase's error codes, as one of ours. Pure, so the tests reach it. */
-export function failureOf(code: string | undefined, during: 'google' | 'send' | 'complete' = 'google'): FirebaseFailure {
+export function failureOf(code: string | undefined): FirebaseFailure {
   switch (code) {
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
@@ -76,10 +77,18 @@ export function failureOf(code: string | undefined, during: 'google' | 'send' | 
       return 'busy';
     case 'auth/invalid-email':
     case 'auth/missing-email':
-      return during === 'complete' ? 'wrongEmail' : 'invalidEmail';
-    case 'auth/invalid-action-code':
-    case 'auth/expired-action-code':
-      return 'expired';
+      return 'invalidEmail';
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+    case 'auth/missing-password':
+      return 'wrongPassword';
+    case 'auth/weak-password':
+    case 'auth/password-does-not-meet-requirements':
+      return 'weakPassword';
+    case 'auth/email-already-in-use':
+      return 'emailTaken';
     default:
       return 'failed';
   }
@@ -121,111 +130,106 @@ export async function proveWithGoogle(): Promise<ProofOutcome> {
     await authMod.signOut(auth);
     return { ok: true, proof: { idToken, email, name, provider: 'google' } };
   } catch (e) {
-    return { ok: false, reason: failureOf(codeOf(e), 'google') };
+    return { ok: false, reason: failureOf(codeOf(e)) };
   }
 }
 
-// -------------------------------------------------------------- email link
+// -------------------------------------------------------- email and password
 
-/** Where this browser remembers which address it asked a link for. */
-export const PENDING_KEY = 'careers.emailLink';
+/** Firebase's own floor is six; this site asks for eight. */
+export const PASSWORD_MIN = 8;
 
-export interface PendingLink {
-  email: string;
-  at: number;
-  /** The 18+ box was ticked in this browser when the link was asked for. */
-  adult?: true;
-}
+export const passwordProblem = (password: string): 'weakPassword' | null => (password.length < PASSWORD_MIN ? 'weakPassword' : null);
 
-export function rememberPending(email: string, adult = false, store: Pick<Storage, 'setItem'> | null = safeStorage()): void {
+const offline = (): boolean => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+type Auth = Awaited<ReturnType<typeof firebase>>;
+
+/**
+ * The verification email, bringing them back to `continueUrl`. A site address
+ * Firebase has not been told of yet is refused as a continue URL; the email
+ * then goes without one, and still confirms the address.
+ */
+async function sendVerification({ authMod }: Auth, user: import('firebase/auth').User, continueUrl: string): Promise<void> {
   try {
-    store?.setItem(PENDING_KEY, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now(), ...(adult ? { adult: true } : {}) } satisfies PendingLink));
-  } catch {
-    // A private window: the landing page asks for the address instead.
-  }
-}
-
-export function pendingEmail(store: Pick<Storage, 'getItem'> | null = safeStorage()): string | null {
-  try {
-    const raw = store?.getItem(PENDING_KEY);
-    if (!raw) return null;
-    const data = JSON.parse(raw) as Partial<PendingLink>;
-    return typeof data.email === 'string' && looksLikeEmail(data.email) ? data.email : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Whether this browser already took the 18+ confirmation when it asked for the link. */
-export function pendingAdult(store: Pick<Storage, 'getItem'> | null = safeStorage()): boolean {
-  try {
-    const raw = store?.getItem(PENDING_KEY);
-    return raw ? (JSON.parse(raw) as Partial<PendingLink>).adult === true : false;
-  } catch {
-    return false;
-  }
-}
-
-export function forgetPending(store: Pick<Storage, 'removeItem'> | null = safeStorage()): void {
-  try {
-    store?.removeItem(PENDING_KEY);
-  } catch {
-    // Nothing to forget.
-  }
-}
-
-function safeStorage(): Storage | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage;
-  } catch {
-    return null;
+    await authMod.sendEmailVerification(user, { url: continueUrl });
+  } catch (e) {
+    if (codeOf(e) !== 'auth/unauthorized-continue-uri' && codeOf(e) !== 'auth/invalid-continue-uri') throw e;
+    await authMod.sendEmailVerification(user);
   }
 }
 
 /**
- * The sign-in link Firebase emails. `continueUrl` is where it brings the
- * visitor back: this site's /sign-in/email, carrying what they came for.
+ * Signs in with an email and password. An address that is not confirmed yet
+ * comes back `unverified`, with a fresh verification email on its way: the API
+ * takes an email only once Firebase has verified it.
  */
-export async function sendEmailLink(email: string, continueUrl: string, adult = false): Promise<{ ok: true } | { ok: false; reason: FirebaseFailure }> {
+export async function proveWithPassword(email: string, password: string, continueUrl: string): Promise<ProofOutcome> {
   if (!looksLikeEmail(email)) return { ok: false, reason: 'invalidEmail' };
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, reason: 'offline' };
+  if (!password) return { ok: false, reason: 'wrongPassword' };
+  if (offline()) return { ok: false, reason: 'offline' };
   try {
-    const { auth, authMod } = await firebase();
-    await authMod.sendSignInLinkToEmail(auth, email.trim(), { url: continueUrl, handleCodeInApp: true });
-    rememberPending(email, adult);
+    const fb = await firebase();
+    const result = await fb.authMod.signInWithEmailAndPassword(fb.auth, email.trim(), password);
+    if (!result.user.emailVerified) {
+      await sendVerification(fb, result.user, continueUrl).catch(() => undefined);
+      await fb.authMod.signOut(fb.auth);
+      return { ok: false, reason: 'unverified' };
+    }
+    const idToken = await result.user.getIdToken();
+    await fb.authMod.signOut(fb.auth);
+    return { ok: true, proof: { idToken, email: result.user.email ?? email.trim(), name: result.user.displayName ?? '', provider: 'password' } };
+  } catch (e) {
+    return { ok: false, reason: failureOf(codeOf(e)) };
+  }
+}
+
+/**
+ * Makes the account and sends the verification email. Nobody is signed in
+ * here: they confirm the address, come back and sign in with the password.
+ */
+export async function createWithPassword(email: string, password: string, continueUrl: string): Promise<{ ok: true } | { ok: false; reason: FirebaseFailure }> {
+  if (!looksLikeEmail(email)) return { ok: false, reason: 'invalidEmail' };
+  const weak = passwordProblem(password);
+  if (weak) return { ok: false, reason: weak };
+  if (offline()) return { ok: false, reason: 'offline' };
+  try {
+    const fb = await firebase();
+    const result = await fb.authMod.createUserWithEmailAndPassword(fb.auth, email.trim(), password);
+    await sendVerification(fb, result.user, continueUrl);
+    await fb.authMod.signOut(fb.auth);
     return { ok: true };
   } catch (e) {
-    return { ok: false, reason: failureOf(codeOf(e), 'send') };
+    return { ok: false, reason: failureOf(codeOf(e)) };
   }
 }
 
 /**
- * Finishes an email link the visitor opened: `href` is this page's address.
- * Without `email`, the one this browser asked for; a link opened on another
- * device comes back `needEmail`, and the page asks for the address.
+ * Firebase's reset email. It says nothing about whether the address has an
+ * account, so neither does the page: an unknown address reads as sent.
  */
-export async function completeEmailLink(href: string, email?: string): Promise<ProofOutcome> {
+export async function sendPasswordReset(email: string, continueUrl: string): Promise<{ ok: true } | { ok: false; reason: FirebaseFailure }> {
+  if (!looksLikeEmail(email)) return { ok: false, reason: 'invalidEmail' };
+  if (offline()) return { ok: false, reason: 'offline' };
   try {
     const { auth, authMod } = await firebase();
-    if (!authMod.isSignInWithEmailLink(auth, href)) return { ok: false, reason: 'notALink' };
-    const address = (email ?? pendingEmail() ?? '').trim();
-    if (!address) return { ok: false, reason: 'needEmail' };
-    if (!looksLikeEmail(address)) return { ok: false, reason: 'invalidEmail' };
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, reason: 'offline' };
-    const result = await authMod.signInWithEmailLink(auth, address, href);
-    const idToken = await result.user.getIdToken();
-    await authMod.signOut(auth);
-    forgetPending();
-    return { ok: true, proof: { idToken, email: result.user.email ?? address, name: result.user.displayName ?? '', provider: 'email' } };
+    try {
+      await authMod.sendPasswordResetEmail(auth, email.trim(), { url: continueUrl });
+    } catch (e) {
+      if (codeOf(e) !== 'auth/unauthorized-continue-uri' && codeOf(e) !== 'auth/invalid-continue-uri') throw e;
+      await authMod.sendPasswordResetEmail(auth, email.trim());
+    }
+    return { ok: true };
   } catch (e) {
-    return { ok: false, reason: failureOf(codeOf(e), 'complete') };
+    const reason = failureOf(codeOf(e));
+    return reason === 'wrongPassword' ? { ok: true } : { ok: false, reason };
   }
 }
 
-/** The link's way back: /sign-in/email with where the candidate was going. */
+/** Where the verification and reset emails bring them back: sign-in, carrying what they came for. */
 export function continueUrlFor(origin: string, next: string): string {
   const q = new URLSearchParams();
   if (next !== '/') q.set('next', next);
   const s = q.toString();
-  return `${origin}/sign-in/email${s ? `?${s}` : ''}`;
+  return `${origin}/sign-in${s ? `?${s}` : ''}`;
 }

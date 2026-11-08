@@ -2594,6 +2594,17 @@
       }
     },
     {
+      "id": "S4-PUB-37",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1,
+      "title": "Careers sign-in is email and password, Google and a phone code: the email link goes",
+      "deps": [
+        "S4-PUB-29"
+      ],
+      "notes": "Owner, 2026-11-08: \"For careers remove the email link signin, use mail and password, google auth and otp\". Firebase email and password, on the same Firebase project as the LMS, so a teacher is still one identity: sign in, create an account, and a password reset, all sent by Firebase. A new account confirms its address through the verification email Firebase sends before it can go in, because the API takes an email only when Firebase says it was verified; otherwise typing a teacher's address would reach their LMS account. /v1/careers/auth/methods says password instead of emailLink; /sign-in/email, where an old link lands, sends the visitor to /sign-in. The Email/Password provider is switched on in the Firebase console by the owner."
+    },
+    {
       "id": "S4-PLT-05",
       "slice": 4,
       "area": "PLT",

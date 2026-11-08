@@ -458,6 +458,8 @@ test('sign-in methods say what this server offers', async () => {
   const r = await call('GET', 'careers/auth/methods');
   assert.equal(r.body.phone, true);
   assert.equal(typeof r.body.google, 'boolean');
+  assert.equal(r.body.password, r.body.google, 'email and password rides on Firebase, as Google does');
+  assert.equal(r.body.emailLink, undefined, 'the careers site offers no email link (S4-PUB-37)');
 });
 
 // -------------------------------------------------------------- who may call
