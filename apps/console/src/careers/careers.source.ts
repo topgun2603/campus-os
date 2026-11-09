@@ -468,13 +468,16 @@ export function bodyFrom(d: PostingDraft, kept?: Posting): PostingBody {
     startDate: d.startDate.trim(),
     questions: kept?.questions ?? [],
     closesAt: d.closesOn ? endOfDay(d.closesOn) : null,
-    mediums: d.mediums,
-    requiredTraining: d.requiredTraining,
-    campus: d.campusKind,
-    pupils: d.pupils,
-    perkKeys: d.perkKeys,
+    // The form offers only the API's own values, so these narrow safely.
+    mediums: d.mediums as SaveField<'mediums'>,
+    requiredTraining: d.requiredTraining as SaveField<'requiredTraining'>,
+    campus: d.campusKind as SaveField<'campus'>,
+    pupils: d.pupils as SaveField<'pupils'>,
+    perkKeys: d.perkKeys as SaveField<'perkKeys'>,
   };
 }
+
+type SaveField<K extends keyof SchoolAndPerks> = components['schemas']['SavePostingDto'][K];
 
 /** The end of that day in India: a closing date is the last day to apply. */
 export const endOfDay = (day: string): string => `${day}T23:59:59+05:30`;
