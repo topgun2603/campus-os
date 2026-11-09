@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 /**
  * The public school sites.
  *
@@ -21,6 +23,12 @@ const nextConfig = {
   // tokens package ships CSS and a tiny ESM module, and this keeps one
   // build rather than requiring the package to be built first.
   transpilePackages: ['@campus-os/tokens'],
+  // The Dockerfile sets NEXT_OUTPUT=standalone so the image ships the server
+  // and the files it traces. Off for a local build: standalone copies
+  // symlinks, which Windows refuses without developer mode.
+  ...(process.env.NEXT_OUTPUT === 'standalone'
+    ? { output: 'standalone', outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)) }
+    : {}),
 };
 
 export default nextConfig;

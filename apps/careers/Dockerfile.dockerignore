@@ -1,0 +1,62 @@
+# Build context for apps/careers/Dockerfile only. BuildKit prefers this file over
+# the root .dockerignore (the API image's, which excludes apps/), so the API
+# context is unchanged. Needs packages/tokens and this app.
+
+# ---- rebuilt inside the image ----
+node_modules
+**/node_modules
+dist
+**/dist
+dist-test
+**/dist-test
+build
+**/build
+.turbo
+**/.turbo
+*.tsbuildinfo
+**/.next
+.pnpm-store
+
+# ---- secrets, and things that hold them ----
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.keystore
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/*.tfvars
+infra/**/.terraform
+
+# ---- not part of this image ----
+.git
+.github
+docs
+deploy
+infra
+backlog
+BACKLOG.md
+contracts/dart
+coverage
+**/test
+apps/www
+apps/learn
+apps/vendor
+apps/market
+apps/sites
+apps/console
+apps/learn_app
+apps/mobile
+packages/api-client
+packages/authoring
+packages/migrate
+packages/mobile_core
+services
+db
+
+# ---- editors and os ----
+.vscode
+.idea
+.DS_Store
+Thumbs.db

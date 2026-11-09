@@ -44,7 +44,7 @@ COPY . .
 
 RUN pnpm --filter @campus-os/api build
 
-RUN pnpm --filter @campus-os/api --prod deploy /out/api
+RUN pnpm --filter @campus-os/api --prod deploy --legacy /out/api
 
 # The RDS certificate authority, for the same reason as ./Dockerfile: the
 # database is shared, so the chain is the same one.

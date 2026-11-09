@@ -38,7 +38,6 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3600 HOSTNAME=0.0.0.0
 COPY --from=build --chown=node:node /repo/apps/www/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/www/.next/static ./apps/www/.next/static
-COPY --from=build --chown=node:node /repo/apps/www/public ./apps/www/public
 USER node
 EXPOSE 3600
 CMD ["node", "apps/www/server.js"]

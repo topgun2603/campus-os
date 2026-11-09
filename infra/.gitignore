@@ -27,3 +27,8 @@ backend.hcl
 # Crash logs, which include the full provider request and response.
 crash.log
 crash.*.log
+
+# Saved plans and their logs (plans hold secret values in plain text)
+*.plan
+plan.log
+apply.log

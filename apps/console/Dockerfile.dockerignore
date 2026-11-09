@@ -1,0 +1,60 @@
+# Build context for apps/console/Dockerfile only. BuildKit prefers this file over
+# the root .dockerignore (the API image's, which excludes apps/), so the API
+# context is unchanged. Needs tokens, authoring, api-client, and the api/db/migrate manifests pnpm reads for the lockfile; contracts/openapi.json feeds api-client.
+
+# ---- rebuilt inside the image ----
+node_modules
+**/node_modules
+dist
+**/dist
+dist-test
+**/dist-test
+build
+**/build
+.turbo
+**/.turbo
+*.tsbuildinfo
+**/.next
+.pnpm-store
+
+# ---- secrets, and things that hold them ----
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.keystore
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/*.tfvars
+infra/**/.terraform
+
+# ---- not part of this image ----
+.git
+.github
+docs
+deploy
+infra
+backlog
+BACKLOG.md
+contracts/dart
+coverage
+**/test
+apps/www
+apps/learn
+apps/vendor
+apps/careers
+apps/market
+apps/sites
+apps/learn_app
+apps/mobile
+packages/mobile_core
+services/ai
+services/solver
+db/migrations
+
+# ---- editors and os ----
+.vscode
+.idea
+.DS_Store
+Thumbs.db

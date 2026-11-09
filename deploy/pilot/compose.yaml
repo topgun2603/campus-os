@@ -1,0 +1,186 @@
+# Every Campus OS service on the pilot server (infra/pilot).
+#
+# Run by deploy/pilot/deploy.sh on the server as root, from the checkout of the
+# commit being deployed. Images are built here, tagged with that commit.
+#
+# Only nginx on the host faces the internet. Each web service is published on
+# 127.0.0.1 for it; Redis, Temporal and the solver are not published at all.
+#
+# Environment:
+#   public.env              settings that are not secret, committed
+#   /etc/campus-os/*.env    secrets, written by render-env.sh, root-only, mode 600
+#
+# The AI service is not here: it refuses APP_ENV=production until it has a real
+# model provider (services/ai/ai_gateway/config.py). Without AI_SERVICE_URL the
+# API answers its AI routes with 503 and nothing else changes.
+name: campus-os
+
+x-logging: &logging
+  driver: awslogs
+  options:
+    awslogs-region: ap-south-1
+    awslogs-group: /campus-os/pilot
+    awslogs-create-group: 'false'
+    tag: '{{.Name}}'
+    mode: non-blocking
+    max-buffer-size: 4m
+
+x-web: &web
+  restart: unless-stopped
+  logging: *logging
+  env_file: [public.env]
+  mem_limit: 512m
+
+x-api: &api
+  image: campus-os/api:${TAG:?TAG is the commit being deployed}
+  restart: unless-stopped
+  logging: *logging
+  env_file: [public.env, /etc/campus-os/app.env]
+  mem_limit: 1g
+  depends_on:
+    redis: { condition: service_healthy }
+
+services:
+  # Two copies of the school API, so a restart never takes it down. Both answer
+  # to "api" inside this network, and nginx balances across their host ports.
+  api-1:
+    <<: *api
+    build: { context: ../.., dockerfile: Dockerfile }
+    ports: ['127.0.0.1:3000:3000']
+    networks: { default: { aliases: [api] } }
+
+  api-2:
+    <<: *api
+    ports: ['127.0.0.1:3010:3000']
+    networks: { default: { aliases: [api] } }
+
+  learn-api:
+    image: campus-os/learn-api:${TAG}
+    build: { context: ../.., dockerfile: learn-api.Dockerfile }
+    restart: unless-stopped
+    logging: *logging
+    env_file: [public.env, /etc/campus-os/app.env]
+    environment:
+      LEARN_API_PORT: '3001'
+      PORT: '3001'
+    mem_limit: 768m
+    ports: ['127.0.0.1:3001:3001']
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # Payroll runs and settlement cycles. Same Dockerfile on Debian: Temporal's
+  # native core bridge needs glibc and will not load on Alpine's musl.
+  worker:
+    <<: *api
+    image: campus-os/worker:${TAG}
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      args: { NODE_VERSION: 22-bookworm-slim }
+    command: ['node', 'api/dist/workflows/worker.main.js']
+    mem_limit: 768m
+    ports: []
+    healthcheck: { disable: true }
+    depends_on:
+      temporal: { condition: service_healthy }
+
+  console:
+    <<: *web
+    image: campus-os/console:${TAG}
+    build: { context: ../.., dockerfile: apps/console/Dockerfile }
+    mem_limit: 64m
+    ports: ['127.0.0.1:8080:8080']
+
+  www:
+    <<: *web
+    image: campus-os/www:${TAG}
+    build: { context: ../.., dockerfile: apps/www/Dockerfile }
+    ports: ['127.0.0.1:3600:3600']
+
+  learn:
+    <<: *web
+    image: campus-os/learn:${TAG}
+    build: { context: ../.., dockerfile: apps/learn/Dockerfile }
+    environment:
+      API_URL: http://learn-api:3001
+    ports: ['127.0.0.1:3200:3200']
+
+  vendor:
+    <<: *web
+    image: campus-os/vendor:${TAG}
+    build: { context: ../.., dockerfile: apps/vendor/Dockerfile }
+    ports: ['127.0.0.1:3300:3300']
+
+  careers:
+    <<: *web
+    image: campus-os/careers:${TAG}
+    build: { context: ../.., dockerfile: apps/careers/Dockerfile }
+    ports: ['127.0.0.1:3400:3400']
+
+  market:
+    <<: *web
+    image: campus-os/market:${TAG}
+    build: { context: ../.., dockerfile: apps/market/Dockerfile }
+    ports: ['127.0.0.1:3500:3500']
+
+  sites:
+    <<: *web
+    image: campus-os/sites:${TAG}
+    build: { context: ../.., dockerfile: apps/sites/Dockerfile }
+    ports: ['127.0.0.1:3100:3100']
+
+  solver:
+    image: campus-os/solver:${TAG}
+    build: { context: ../.., dockerfile: services/solver/Dockerfile }
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 1536m
+
+  # Chat fan-out between the two API copies and live bus positions. Nothing in
+  # it is the only copy of anything, but queues must not be evicted.
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--maxmemory', '384mb', '--maxmemory-policy', 'noeviction', '--appendonly', 'yes']
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 512m
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # Temporal keeps its own two databases (temporal, temporal_visibility) on the
+  # same RDS instance, owned by its own role. auto-setup creates and migrates
+  # them on start, idempotently.
+  temporal:
+    image: temporalio/auto-setup:1.25.2
+    restart: unless-stopped
+    logging: *logging
+    env_file: [/etc/campus-os/temporal.env]
+    environment:
+      DB: postgres12
+      DB_PORT: '5432'
+      POSTGRES_USER: temporal
+      SKIP_DB_CREATE: 'true' # server.sh setup creates both databases
+      POSTGRES_TLS_ENABLED: 'true'
+      POSTGRES_TLS_CA_FILE: /etc/campus-os/rds-ca.pem
+      SQL_TLS_ENABLED: 'true'
+      SQL_CA: /etc/campus-os/rds-ca.pem
+      SQL_HOST_VERIFICATION: 'true'
+      # Four services each pool per store; keep the total well inside RDS's limit.
+      SQL_MAX_CONNS: '5'
+      SQL_MAX_IDLE_CONNS: '2'
+      DEFAULT_NAMESPACE_RETENTION: 720h
+    volumes: ['/etc/campus-os/rds-ca.pem:/etc/campus-os/rds-ca.pem:ro']
+    mem_limit: 1g
+    healthcheck:
+      test: ['CMD', 'temporal', 'operator', 'cluster', 'health', '--address', 'temporal:7233']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  redisdata:

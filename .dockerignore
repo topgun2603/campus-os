@@ -38,6 +38,8 @@ infra/**/.terraform
 .github
 apps
 docs
+deploy
+infra
 backlog
 BACKLOG.md
 contracts/dart

@@ -1,0 +1,10 @@
+# Build context for services/solver/Dockerfile only; it needs nothing but
+# services/solver/requirements.txt and services/solver/solver. Allow-list, so
+# nothing else (secrets included) enters the context.
+*
+!services/solver/requirements.txt
+!services/solver/solver
+**/__pycache__
+**/*.pyc
+deploy
+infra

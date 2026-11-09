@@ -3364,6 +3364,17 @@
       "notes": "Owner's choice, made before any store listing, as an app id cannot change once published. Covers Android, iOS, the Kotlin packages, the PDF channel and the default store links. Each new id still has to be registered in Firebase, Play and App Store Connect."
     },
     {
+      "id": "S1-INF-22",
+      "slice": 1,
+      "area": "INF",
+      "days": 2,
+      "title": "The pilot deploy: one server, RDS, every address behind nginx",
+      "deps": [
+        "S1-INF-20"
+      ],
+      "notes": "Live 2026-11-08 in its own AWS account (463473439556, ap-south-1): one t4g.xlarge server running every app in Docker behind host nginx with Let's Encrypt, RDS Postgres single-AZ with 7-day point-in-time recovery, an uploads bucket, Secrets Manager, alarms by email, and a $150 budget. infra/pilot is the Terraform, deploy/pilot the scripts (deploy.sh copies a commit, builds on the server, snapshots RDS, migrates and restarts), docs/deployment.md the runbook. Phase 2 (two servers, ALB, Multi-AZ) stays infra/production."
+    },
+    {
       "id": "S1-INF-20",
       "slice": 1,
       "area": "INF",

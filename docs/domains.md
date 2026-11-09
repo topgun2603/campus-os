@@ -29,6 +29,6 @@ own slug. Directly under the company domain, a school could take a name like
 3. Add it to Firebase's authorised domains, for every site with a sign-in.
 4. Set its setting from the table.
 
-`infra/production` only hosts the API, the Learn API and Learn today. The other
-sites have Dockerfiles but no service to run them yet, so their addresses have
-nothing to point at until those services are added.
+The pilot (`infra/pilot`, `deploy/pilot`, docs/deployment.md) serves every
+address above from one server, with nginx routing by host name. `infra/production`
+only hosts the API, the Learn API and Learn today.

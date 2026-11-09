@@ -41,6 +41,7 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3200 HOSTNAME=0.0.0.0
 COPY --from=build --chown=node:node /repo/apps/learn/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/learn/.next/static ./apps/learn/.next/static
+COPY --from=build --chown=node:node /repo/apps/learn/public ./apps/learn/public
 USER node
 EXPOSE 3200
 CMD ["node", "apps/learn/server.js"]
