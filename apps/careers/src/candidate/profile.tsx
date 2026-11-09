@@ -169,6 +169,12 @@ function Profile({ candidate, openings }: { candidate: Candidate; openings: JobS
     document.getElementById(`entry-${flag.section}-${flag.index}`)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
   }, [flag]);
 
+  // A link from a job's "Your fit" panel lands on the part of the profile it names (#profile-training).
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash.startsWith('#profile-')) goTo(hash.slice('#profile-'.length));
+  }, []);
+
   const save = async () => {
     setFlag(null);
     if (open.current.size > 0) {

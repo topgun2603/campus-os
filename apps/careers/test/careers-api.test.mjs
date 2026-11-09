@@ -362,3 +362,77 @@ test('the board, the school page and applications are normalised where they are 
   const apps = fakeApi(() => json({ items: [{ id: 'a1', job }] }));
   assert.equal((await api.listMyApplications('tok', apps.opts)).data.items[0].job.campus, 'day');
 });
+
+// -------------------------------------------------------------------- fit
+
+const fitJob = (over = {}) => ({
+  requiredTraining: [],
+  experience: { minYears: 0, maxYears: null },
+  salary: { maxMonthly: 62000 },
+  subject: null,
+  school: { city: 'Pune', board: 'cbse' },
+  ...over,
+});
+const fitMe = (over = {}) => api.normaliseCandidate({ fullName: 'T', city: 'Pune', experienceYears: 4, trainingKinds: ['bed'], ...over });
+
+test('a job that asks nothing of a candidate is a strong fit with nothing to list', () => {
+  const fit = api.jobFit(fitMe(), fitJob());
+  assert.equal(fit.level, 'strong');
+  assert.equal(fit.missing.length, 0);
+  assert.equal(api.fitLabel(fit), 'Strong fit');
+});
+
+test('a missing training kind is named, and a test only being pursued is not held', () => {
+  const job = fitJob({ requiredTraining: ['bed', 'ctet_2'] });
+  const pursuing = fitMe({ training: [{ kind: 'ctet_2', pursuing: true }] });
+  const fit = api.jobFit(pursuing, job);
+  assert.equal(fit.level, 'partial');
+  assert.deepEqual(fit.missing.map((p) => p.short), ['CTET Paper II']);
+  assert.ok(fit.met.some((p) => p.key === 'training:bed'));
+  assert.equal(api.fitLabel(fit), 'Missing: CTET Paper II');
+  const holds = api.jobFit(fitMe({ trainingKinds: ['bed', 'ctet_2'] }), job);
+  assert.equal(holds.level, 'strong');
+  const two = api.jobFit(fitMe({ trainingKinds: [] }), job);
+  assert.equal(api.fitLabel(two), 'Missing: B.Ed. +1');
+});
+
+test('experience outside the range is a partial fit, in words', () => {
+  const needs = api.jobFit(fitMe({ experienceYears: 2 }), fitJob({ experience: { minYears: 5, maxYears: null } }));
+  assert.equal(needs.level, 'partial');
+  assert.equal(needs.missing[0].text, 'Asks for 5+ years');
+  const over = api.jobFit(fitMe({ experienceYears: 6 }), fitJob({ experience: { minYears: 0, maxYears: 3 } }));
+  assert.equal(over.missing[0].text, 'Up to 3 years');
+  const inside = api.jobFit(fitMe({ experienceYears: 4 }), fitJob({ experience: { minYears: 3, maxYears: 6 } }));
+  assert.equal(inside.level, 'strong');
+});
+
+test('pay, city, subject and board misses are a good fit, not a partial one', () => {
+  const me = fitMe({ expectedMonthly: 70000, city: 'Chennai', subjects: ['History'], boards: ['icse'] });
+  const fit = api.jobFit(me, fitJob({ subject: 'Physics' }));
+  assert.equal(fit.level, 'good');
+  const words = fit.missing.map((p) => p.text);
+  assert.ok(words.includes('Pays up to ₹62k, you expect ₹70k'));
+  assert.ok(words.includes('In Pune, outside your cities'));
+  assert.equal(fit.missing.length, 4);
+  assert.equal(api.fitLabel(fit), 'Good fit');
+});
+
+test('a preferred city, a willingness to move and a subject in any case all count as met', () => {
+  const cities = api.jobFit(fitMe({ city: 'Chennai', preferences: { cities: ['pune'] } }), fitJob());
+  assert.equal(cities.level, 'strong');
+  const moves = api.jobFit(fitMe({ city: 'Chennai', preferences: { willingToRelocate: true } }), fitJob());
+  assert.equal(moves.level, 'strong');
+  const subject = api.jobFit(fitMe({ subjects: ['physics'], boards: ['cbse'], expectedMonthly: 60000 }), fitJob({ subject: 'Physics' }));
+  assert.equal(subject.level, 'strong');
+  assert.equal(subject.met.length, 4);
+});
+
+test('an empty profile counts nothing blank against a job, and says it is bare', () => {
+  const bare = api.normaliseCandidate({});
+  assert.equal(api.profileIsBare(bare), true);
+  const fit = api.jobFit(bare, fitJob({ subject: 'Physics' }));
+  assert.equal(fit.level, 'strong');
+  const asks = api.jobFit(bare, fitJob({ requiredTraining: ['bed'], experience: { minYears: 2, maxYears: null } }));
+  assert.equal(asks.level, 'partial');
+  assert.equal(api.profileIsBare(fitMe()), false);
+});

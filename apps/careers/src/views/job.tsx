@@ -4,10 +4,11 @@
  * bottom on phones), and JobPosting structured data for search engines.
  */
 import { ArrowLeft, ArrowRight, BadgeIndianRupee, BookOpenText, Building2, CalendarClock, CircleCheck, Clock, GraduationCap, Languages, MapPin, Users } from 'lucide-react';
-import { experienceText, postedAgo, rupees, salaryText } from '../careers-api.ts';
+import { experienceText, fitJobOf, postedAgo, rupees, salaryText } from '../careers-api.ts';
 import { BOARD_LABEL, CAMPUS_LABEL, MEDIUM_LABEL, PERK_LABEL, PUPILS_LABEL, ROLE_LABEL, TRAINING_NAME, TYPE_LABEL } from '../labels.ts';
 import type { JobData } from '../load.ts';
 import { jobPostingJsonLd, jsonLdText } from '../seo.ts';
+import { FitPanel } from '../candidate/fit.tsx';
 import { ReportJob } from '../candidate/report-job.tsx';
 import { Button } from '../ui/button.tsx';
 import { FadeIn, Reveal } from '../ui/motion.tsx';
@@ -94,6 +95,8 @@ export function JobView({ data }: { data: JobData }) {
       </Band>
 
       <PageWrap className="grid-cols-[minmax(0,1fr)] grid gap-10 py-10 pb-32 sm:py-14 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14 lg:pb-20">
+        {/* Phones: the fit comes first, in a slot held for a signed-in candidate; signed-out visitors get nothing here. */}
+        <FitPanel job={fitJobOf(job)} slug={job.slug} quiet className="lg:hidden" />
         <article className="min-w-0 space-y-12">
           <Reveal>
             <p className="display text-[24px] font-normal leading-snug text-foreground sm:text-[28px]">{job.summary}</p>
@@ -210,6 +213,7 @@ export function JobView({ data }: { data: JobData }) {
         <aside className="max-lg:hidden" aria-label="Apply">
           <div className="sticky top-24">
             <ApplyCard salaryMin={job.salary.minMonthly} salaryMax={job.salary.maxMonthly} postedAt={job.postedAt} left={left} now={now} href={applyHref} schoolName={job.school.name} />
+            <FitPanel job={fitJobOf(job)} slug={job.slug} className="mt-4 max-lg:hidden" />
           </div>
         </aside>
       </PageWrap>

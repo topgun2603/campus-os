@@ -9,6 +9,7 @@ import { QueryProvider } from '../src/data/query-provider';
 import { MotionProvider, OfflineBanner } from '../src/ui/motion';
 import { Logo } from '../src/ui/parts';
 import { SignOutButton } from '../src/auth/sign-in';
+import { SignedInProvider } from '../src/candidate/fit';
 import { currentWho } from './session';
 import './globals.css';
 
@@ -58,6 +59,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body className="min-h-dvh">
         <QueryProvider>
+          <SignedInProvider signedIn={who !== null}>
           <MotionProvider>
             <a className="absolute -top-16 left-3 z-[60] rounded-button bg-cta px-4 py-2.5 font-bold text-cta-foreground focus:top-3" href="#main">
               Skip to content
@@ -167,6 +169,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               </div>
             </footer>
           </MotionProvider>
+          </SignedInProvider>
         </QueryProvider>
       </body>
     </html>

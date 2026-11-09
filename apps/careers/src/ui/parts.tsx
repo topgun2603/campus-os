@@ -6,9 +6,10 @@
 import { ArrowRight, Briefcase, Clock, GraduationCap, Lock, MapPin, SearchX, TriangleAlert, WifiOff, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { JobSummary, SchoolRef } from '../careers-api.ts';
-import { experienceText, postedAgo, salaryText } from '../careers-api.ts';
+import { experienceText, fitJobOf, postedAgo, salaryText } from '../careers-api.ts';
 import { BOARD_LABEL, CAMPUS_LABEL, MEDIUM_LABEL, PERK_LABEL, PUPILS_LABEL, TYPE_LABEL } from '../labels.ts';
 import { cn } from '../lib/cn.ts';
+import { FitMark } from '../candidate/fit.tsx';
 import { Button } from './button.tsx';
 import { LiftLink } from './motion.tsx';
 import { PERK_ICON } from './perk-icons.ts';
@@ -126,6 +127,8 @@ const isFresh = (iso: string, now: number) => now - Date.parse(iso) < 24 * 3_600
 /**
  * A job on the board: crest, title, school and city, the salary band large
  * enough to compare at a glance, and the four facts a teacher scans for.
+ * A signed-in candidate also gets a quiet fit mark in the footer row; the
+ * card itself stays server-rendered and the same for everyone else.
  */
 export function JobCard({ job, now, className }: { job: JobSummary; now: number; className?: string }) {
   const fresh = isFresh(job.postedAt, now);
@@ -163,10 +166,11 @@ export function JobCard({ job, now, className }: { job: JobSummary; now: number;
       </div>
       <SchoolLine job={job} />
       <div className="mt-auto flex items-end justify-between gap-3 border-t border-dashed pt-4">
-        <p>
+        <p className="shrink-0">
           <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Monthly salary</span>
           <span className="display text-[22px] font-semibold tabular-nums text-foreground">{salaryText(job.salary)}</span>
         </p>
+        <FitMark job={fitJobOf(job)} />
         <span className="inline-flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground transition-colors group-hover:bg-cta group-hover:text-cta-foreground">
           <ArrowRight className="size-[18px]" aria-hidden="true" />
           <span className="sr-only">View job</span>

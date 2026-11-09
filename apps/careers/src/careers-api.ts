@@ -12,6 +12,8 @@
  * down - the type makes it handle `error` the same way it handles `ok`.
  */
 
+import { BOARD_LABEL, TRAINING_NAME } from './labels.ts';
+
 // ------------------------------------------------------------------ types
 
 export const BOARDS = ['cbse', 'icse', 'state'] as const;
@@ -1139,4 +1141,141 @@ export function matchJobs(candidate: Candidate, jobs: JobSummary[], n = 3): { ma
     .sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt))
     .slice(0, n - fits.length);
   return { matched: fits.length > 0, items: [...fits.map(({ job, reasons }) => ({ job, reasons })), ...newest.map((job) => ({ job, reasons: [] }))] };
+}
+
+// ------------------------------------------------------------------- fit
+
+/** The parts of a job a fit is worked out from, so the job page can hand over just these. */
+export interface FitJob {
+  requiredTraining: string[];
+  experience: { minYears: number; maxYears: number | null };
+  salary: { maxMonthly: number };
+  subject: string | null;
+  school: { city: string; board: Board };
+}
+
+/** Just what a fit reads from a job, so a client component is handed these few fields and not the whole posting. */
+export const fitJobOf = (job: FitJob): FitJob => ({
+  requiredTraining: job.requiredTraining ?? [],
+  experience: job.experience,
+  salary: { maxMonthly: job.salary.maxMonthly },
+  subject: job.subject,
+  school: { city: job.school.city, board: job.school.board },
+});
+
+/** One thing about a job set against the profile: what it is, the words for it, and where on the profile it is fixed. */
+export interface FitPoint {
+  key: string;
+  /** hard = training or experience (a school filters on these); soft = pay, city, subject, board. */
+  kind: 'training' | 'experience' | 'pay' | 'city' | 'subject' | 'board';
+  /** The full sentence the job page shows: "Asks for 5+ years". */
+  text: string;
+  /** The few words a job card has room for: "CTET Paper II", "5+ years". */
+  short: string;
+  /** The profile section that fixes it: 'training', 'experience', 'teach', 'prefs'. */
+  section: string;
+}
+
+export interface JobFit {
+  /** strong: nothing missing. good: only pay, city, subject or board are off. partial: training or experience is missing. */
+  level: 'strong' | 'good' | 'partial';
+  met: FitPoint[];
+  missing: FitPoint[];
+}
+
+/**
+ * True while a profile says too little to measure a job against: no
+ * training, education, experience, subjects, city or pay yet. The job page
+ * asks for the profile instead of listing every requirement as missing.
+ */
+export const profileIsBare = (c: Candidate): boolean =>
+  c.training.length === 0 && c.education.length === 0 && c.experience.length === 0 && c.subjects.length === 0 && c.city.trim() === '' && c.expectedMonthly === null;
+
+/**
+ * How a candidate fits one job, worked out from their own profile in the
+ * browser; nothing is sent anywhere. Each thing the job asks for is either
+ * met or missing, in words. Training is what the candidate holds (a test
+ * they are still preparing for does not count, matching `trainingKinds`).
+ * A part of the profile that is blank is not counted against the job for
+ * city, board and subject - only for training, experience and pay, which
+ * the profile can answer even when empty.
+ */
+export function jobFit(candidate: Candidate, job: FitJob): JobFit {
+  const met: FitPoint[] = [];
+  const missing: FitPoint[] = [];
+  const add = (ok: boolean, yes: FitPoint, no: FitPoint) => (ok ? met : missing).push(ok ? yes : no);
+
+  const held = new Set<string>(candidate.trainingKinds);
+  for (const kind of job.requiredTraining ?? []) {
+    const name = TRAINING_NAME[kind as TrainingKind] ?? kind;
+    add(
+      held.has(kind),
+      { key: `training:${kind}`, kind: 'training', text: `You hold ${name}`, short: name, section: 'training' },
+      { key: `training:${kind}`, kind: 'training', text: `Asks for ${name}`, short: name, section: 'training' },
+    );
+  }
+
+  const { minYears, maxYears } = job.experience;
+  if (minYears > 0 || maxYears !== null) {
+    const years = candidate.experienceYears;
+    const below = years < minYears;
+    const above = maxYears !== null && years > maxYears;
+    const ask = below ? (maxYears === null ? `${minYears}+ years` : `${minYears}–${maxYears} years`) : `Up to ${maxYears} ${maxYears === 1 ? 'year' : 'years'}`;
+    add(
+      !below && !above,
+      { key: 'experience', kind: 'experience', text: 'Your experience fits', short: 'Experience', section: 'experience' },
+      { key: 'experience', kind: 'experience', text: below ? `Asks for ${ask}` : ask, short: ask, section: 'experience' },
+    );
+  }
+
+  const expected = candidate.expectedMonthly;
+  if (expected !== null) {
+    const top = job.salary.maxMonthly;
+    add(
+      expected <= top,
+      { key: 'pay', kind: 'pay', text: 'Pay meets what you expect', short: 'Pay', section: 'prefs' },
+      { key: 'pay', kind: 'pay', text: `Pays up to ${shortRupees(top)}, you expect ${shortRupees(expected)}`, short: 'Pay', section: 'prefs' },
+    );
+  }
+
+  const city = job.school.city;
+  const cities = [candidate.city, ...candidate.preferences.cities].filter((c) => c.trim() !== '');
+  if (cities.length > 0 || candidate.preferences.willingToRelocate) {
+    const near = cities.some((c) => same(c, city));
+    add(
+      near || candidate.preferences.willingToRelocate,
+      { key: 'city', kind: 'city', text: near ? `In ${city}, one of your cities` : `In ${city}, and you are open to moving`, short: 'City', section: 'prefs' },
+      { key: 'city', kind: 'city', text: `In ${city}, outside your cities`, short: 'City', section: 'prefs' },
+    );
+  }
+
+  const subject = job.subject;
+  if (subject && candidate.subjects.length > 0) {
+    add(
+      candidate.subjects.some((s) => same(s, subject)),
+      { key: 'subject', kind: 'subject', text: `You teach ${subject}`, short: 'Subject', section: 'teach' },
+      { key: 'subject', kind: 'subject', text: `${subject} is not in your subjects`, short: 'Subject', section: 'teach' },
+    );
+  }
+
+  if (candidate.boards.length > 0) {
+    const board = BOARD_LABEL[job.school.board];
+    add(
+      candidate.boards.includes(job.school.board),
+      { key: 'board', kind: 'board', text: `You have taught ${board}`, short: 'Board', section: 'teach' },
+      { key: 'board', kind: 'board', text: `${board} is not in your boards`, short: 'Board', section: 'teach' },
+    );
+  }
+
+  const hard = missing.some((p) => p.kind === 'training' || p.kind === 'experience');
+  return { level: missing.length === 0 ? 'strong' : hard ? 'partial' : 'good', met, missing };
+}
+
+/** The mark a job card carries: "Strong fit", "Good fit", or "Missing: CTET Paper II +1". */
+export function fitLabel(fit: JobFit): string {
+  if (fit.level === 'strong') return 'Strong fit';
+  if (fit.level === 'good') return 'Good fit';
+  const hard = fit.missing.filter((p) => p.kind === 'training' || p.kind === 'experience');
+  const first = hard[0];
+  return `Missing: ${first?.short ?? ''}${hard.length > 1 ? ` +${hard.length - 1}` : ''}`;
 }

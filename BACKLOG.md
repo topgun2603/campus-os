@@ -360,7 +360,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 283 items, 621 engineer-days
+Weeks 15-22 - 284 items, 622 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -393,6 +393,7 @@ Weeks 15-22 - 283 items, 621 engineer-days
 | `S4-API-54` | API | 1.5 | Careers owner decisions: a closed posting past its date reopens with a new one, candidates see a take-down, and oversight gets its own careers_moderation cell | S4-PLT-04, S4-WEB-50 |
 | `S4-API-55` | API | 1 | Candidates are emailed when Campus OS takes down a job they applied to **(parked: There is no email sender in Campus OS: no SES identity, no domain verification, no outbox channel for email.)** | S4-API-54 |
 | `S4-PUB-37` | PUB | 1 | Careers sign-in is email and password, Google and a phone code: the email link goes | S4-PUB-29 |
+| `S4-PUB-38` | PUB | 1 | A signed-in candidate sees how they fit each job on the board and on the job page, and what they are missing | S4-API-58, S4-API-59 |
 | `S4-API-56` | API | 1 | A candidate adds a photo to their careers profile, and the school sees it on the application | S4-API-49, S4-WEB-50 |
 | `S4-API-57` | API | 0.5 | A candidate's photo is live on every application they sent: added later it shows, removed it goes | S4-API-56 |
 | `S4-API-58` | API | 2 | A careers profile in entries: each degree, each teacher-training course or eligibility test, and each job, with one marked current | S4-API-57 |

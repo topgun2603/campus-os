@@ -2605,6 +2605,18 @@
       "notes": "Owner, 2026-11-08: \"For careers remove the email link signin, use mail and password, google auth and otp\". Firebase email and password, on the same Firebase project as the LMS, so a teacher is still one identity: sign in, create an account, and a password reset, all sent by Firebase. A new account confirms its address through the verification email Firebase sends before it can go in, because the API takes an email only when Firebase says it was verified; otherwise typing a teacher's address would reach their LMS account. /v1/careers/auth/methods says password instead of emailLink; /sign-in/email, where an old link lands, sends the visitor to /sign-in. The Email/Password provider is switched on in the Firebase console by the owner."
     },
     {
+      "id": "S4-PUB-38",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1,
+      "title": "A signed-in candidate sees how they fit each job on the board and on the job page, and what they are missing",
+      "deps": [
+        "S4-API-58",
+        "S4-API-59"
+      ],
+      "notes": "Owner, 2026-11-08: \"finish the gaps\"; the fit-on-card idea from the careers roadmap. The careers site works out, in the browser and from the candidate's own profile, how a job fits: the training it requires against the training held, experience against the range, the job's band against expected pay, the city against home and preferred cities or relocation, the board and the subject. A job card shows a quiet fit mark for a signed-in candidate; the job page says what meets and what is missing in words (\"Missing: CTET Paper II\") with a link to add it on the profile. Nothing is sent anywhere: the board stays public and cached, and a signed-out visitor sees it as before."
+    },
+    {
       "id": "S4-API-56",
       "slice": 4,
       "area": "API",
