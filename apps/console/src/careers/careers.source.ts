@@ -1,4 +1,5 @@
 import type { ApiClient, components } from '@campus-os/api-client';
+import { filterQuery, type ApplicantFilter } from './careers.filter.js';
 
 /**
  * A school's postings and their applicants, from `/v1/careers` (S4-WEB-50).
@@ -21,7 +22,48 @@ export interface SchoolAndPerks {
 }
 export type Posting = components['schemas']['PostingDto'] & Partial<SchoolAndPerks>;
 export type PostingBody = components['schemas']['SavePostingDto'] & Partial<SchoolAndPerks>;
-export type Applicant = components['schemas']['ApplicantDto'];
+/**
+ * How well an applicant fits the posting (S4-API-60): 0-100, and which of the
+ * six things it weighs they meet or miss. The generated client carries it once
+ * regenerated; until then it is added here, optional, since an older API sends none.
+ */
+export type FitKey = 'training' | 'experience' | 'subject' | 'pay' | 'city' | 'board';
+export interface ApplicantFit {
+  score: number;
+  met: FitKey[];
+  missed: FitKey[];
+}
+export type Applicant = components['schemas']['ApplicantDto'] & { fit?: ApplicantFit };
+/** A value the filter bar can offer, with how many applicants hold it. */
+export interface Facet {
+  value: string;
+  count: number;
+}
+export interface Facets {
+  status: Facet[];
+  training: Facet[];
+  education: Facet[];
+  employed: number;
+  inBand: number;
+  relocate: number;
+}
+/** `total` is everyone who applied; `matching` is those the filters leave. */
+export interface ApplicantPage {
+  items: Applicant[];
+  total: number;
+  matching: number;
+  facets: Facets;
+}
+export interface MoveResult {
+  moved: Applicant[];
+  skipped: { id: string; reason: string }[];
+}
+export interface BulkMoveBody {
+  ids: string[];
+  status: MoveStatus;
+  note?: string;
+  interviewAt?: string;
+}
 export type ApplicationStep = components['schemas']['ApplicationStepDto'];
 export type Question = components['schemas']['ApplyQuestionDto'];
 export type MoveBody = components['schemas']['MoveApplicationDto'];
@@ -51,10 +93,14 @@ export interface CareersSource {
   /** closesAt: a new closing date, which a posting past its own needs to reopen (S4-API-54). */
   publish(id: string, closesAt?: string): Promise<Posting>;
   close(id: string): Promise<Posting>;
-  applicants(postingId: string): Promise<Applicant[]>;
+  applicants(postingId: string, filter?: ApplicantFilter): Promise<ApplicantPage>;
   /** Opening it with write access marks a submitted application viewed. */
   applicant(id: string): Promise<Applicant>;
   move(id: string, body: MoveBody): Promise<Applicant>;
+  /** Up to 100 at once; the ones the rules refuse come back in `skipped`, not as an error. Needs write. */
+  moveMany(postingId: string, body: BulkMoveBody): Promise<MoveResult>;
+  /** The filtered list as a CSV, through the signed-in client. Needs write. */
+  exportCsv(postingId: string, filter: ApplicantFilter): Promise<ResumeFile>;
   /** The bytes, through the signed-in client: the route needs the bearer token. Each call is recorded by the API. */
   resume(id: string, fileName: string): Promise<ResumeFile>;
 }
@@ -83,7 +129,19 @@ async function reach<T>(call: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * The S4-API-60 routes, until the generated client carries them. Same client,
+ * same token; only the types are loose.
+ */
+type Loose = {
+  GET(path: string, init: Record<string, unknown>): Promise<{ data?: unknown; error?: unknown; response: Response }>;
+  POST(path: string, init: Record<string, unknown>): Promise<{ data?: unknown; error?: unknown; response: Response }>;
+};
+
+const NO_FACETS: Facets = { status: [], training: [], education: [], employed: 0, inBand: 0, relocate: 0 };
+
 export function apiCareersSource(client: ApiClient): CareersSource {
+  const loose = client as unknown as Loose;
   return {
     async postings() {
       const { data, error, response } = await reach(() => client.GET('/v1/careers/postings'));
@@ -113,12 +171,24 @@ export function apiCareersSource(client: ApiClient): CareersSource {
       if (!response.ok || !data) throw new CareersError(response.status, said(error));
       return data;
     },
-    async applicants(postingId) {
+    async applicants(postingId, filter) {
+      const query = filter ? filterQuery(filter) : '';
       const { data, error, response } = await reach(() =>
-        client.GET('/v1/careers/postings/{id}/applications', { params: { path: { id: postingId } } }),
+        loose.GET('/v1/careers/postings/{id}/applications', {
+          params: { path: { id: postingId } },
+          // The training filter repeats, which the client's own query object would not do for us.
+          querySerializer: () => query,
+        }),
       );
       if (!response.ok || !data) throw new CareersError(response.status, said(error));
-      return data.items;
+      // An API that does not count yet sends the list alone: everyone matches.
+      const page = data as Partial<ApplicantPage> & { items: Applicant[] };
+      return {
+        items: page.items,
+        total: page.total ?? page.items.length,
+        matching: page.matching ?? page.items.length,
+        facets: page.facets ?? NO_FACETS,
+      };
     },
     async applicant(id) {
       const { data, error, response } = await reach(() =>
@@ -133,6 +203,25 @@ export function apiCareersSource(client: ApiClient): CareersSource {
       );
       if (!response.ok || !data) throw new CareersError(response.status, said(error));
       return data;
+    },
+    async moveMany(postingId, body) {
+      const { data, error, response } = await reach(() =>
+        loose.POST('/v1/careers/postings/{id}/applications/move', { params: { path: { id: postingId } }, body }),
+      );
+      if (!response.ok || !data) throw new CareersError(response.status, said(error));
+      return data as MoveResult;
+    },
+    async exportCsv(postingId, filter) {
+      const query = filterQuery(filter);
+      const { data, error, response } = await reach(() =>
+        loose.GET('/v1/careers/postings/{id}/applications.csv', {
+          params: { path: { id: postingId } },
+          querySerializer: () => query,
+          parseAs: 'blob',
+        }),
+      );
+      if (!response.ok || !data) throw new CareersError(response.status, said(error));
+      return { blob: data as Blob, fileName: `applicants-${postingId}.csv` };
     },
     async resume(id, fileName) {
       const { data, error, response } = await reach(() =>

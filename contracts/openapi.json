@@ -2242,6 +2242,14 @@
           "experienceYears": {
             "type": "number"
           },
+          "fit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FitDto"
+              }
+            ],
+            "description": "How well this application meets the posting (S4-API-60)."
+          },
           "fullName": {
             "type": "string"
           },
@@ -2418,21 +2426,85 @@
           "trainingKinds",
           "resumeFileName",
           "hasPhoto",
-          "timeline"
+          "timeline",
+          "fit"
         ],
         "type": "object"
       },
-      "ApplicantListDto": {
+      "ApplicantFacetsDto": {
         "properties": {
-          "items": {
+          "education": {
+            "description": "bachelor, master, mphil, phd: each counts applicants at or above that level.",
             "items": {
-              "$ref": "#/components/schemas/ApplicantDto"
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
+          "employed": {
+            "description": "Applicants who name a current school.",
+            "type": "number"
+          },
+          "inBand": {
+            "description": "Applicants whose expected pay is within the posting’s band, or unstated.",
+            "type": "number"
+          },
+          "relocate": {
+            "description": "Applicants willing to relocate.",
+            "type": "number"
+          },
+          "status": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
+            },
+            "type": "array"
+          },
+          "training": {
+            "items": {
+              "$ref": "#/components/schemas/FacetDto"
             },
             "type": "array"
           }
         },
         "required": [
-          "items"
+          "status",
+          "training",
+          "education",
+          "employed",
+          "inBand",
+          "relocate"
+        ],
+        "type": "object"
+      },
+      "ApplicantListDto": {
+        "properties": {
+          "facets": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApplicantFacetsDto"
+              }
+            ],
+            "description": "Each counted with every other filter applied but its own."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicantDto"
+            },
+            "type": "array"
+          },
+          "matching": {
+            "description": "How many are left after the filters.",
+            "type": "number"
+          },
+          "total": {
+            "description": "Every application to the posting, filters or not.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "matching",
+          "facets"
         ],
         "type": "object"
       },
@@ -5096,6 +5168,69 @@
           "skippedDisabled",
           "skippedPupilLogin",
           "welcomed"
+        ],
+        "type": "object"
+      },
+      "BulkMoveDto": {
+        "properties": {
+          "ids": {
+            "description": "Applications of this posting.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "interviewAt": {
+            "description": "Required when the status is interview.",
+            "nullable": true,
+            "type": "string"
+          },
+          "note": {
+            "description": "Each candidate reads this on their timeline.",
+            "maxLength": 500,
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "shortlisted",
+              "interview",
+              "offered",
+              "hired",
+              "not_selected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "ids",
+          "status"
+        ],
+        "type": "object"
+      },
+      "BulkMoveResultDto": {
+        "properties": {
+          "moved": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicantDto"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "description": "Hired and withdrawn applications do not move; they are skipped, not fatal.",
+            "items": {
+              "$ref": "#/components/schemas/SkippedMoveDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "moved",
+          "skipped"
         ],
         "type": "object"
       },
@@ -18690,6 +18825,49 @@
         "required": [
           "tenantSlug",
           "idToken"
+        ],
+        "type": "object"
+      },
+      "FitDto": {
+        "properties": {
+          "met": {
+            "items": {
+              "enum": [
+                "training",
+                "experience",
+                "subject",
+                "pay",
+                "city",
+                "board"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "missed": {
+            "items": {
+              "enum": [
+                "training",
+                "experience",
+                "subject",
+                "pay",
+                "city",
+                "board"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "score": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "score",
+          "met",
+          "missed"
         ],
         "type": "object"
       },
@@ -41968,6 +42146,23 @@
         ],
         "type": "object"
       },
+      "SkippedMoveDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the database refused it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason"
+        ],
+        "type": "object"
+      },
       "SkuImage": {
         "properties": {
           "altText": {
@@ -54026,6 +54221,7 @@
     },
     "/v1/careers/postings/{id}/applications": {
       "get": {
+        "description": "Each applicant carries how well they fit the posting. Every facet is counted with all the other filters applied but its own. There is no filter on gender or age.",
         "operationId": "listCareersApplicants",
         "parameters": [
           {
@@ -54034,6 +54230,189 @@
             "required": true,
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "submitted",
+                "viewed",
+                "shortlisted",
+                "interview",
+                "offered",
+                "hired",
+                "not_selected",
+                "withdrawn"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Words, all of which must appear in the name, headline, current school or current title.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "minYears",
+            "required": false,
+            "schema": {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxYears",
+            "required": false,
+            "schema": {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Repeat it: the applicant must hold all of them.",
+            "in": "query",
+            "name": "training",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "bed",
+                  "deled",
+                  "ntt",
+                  "montessori",
+                  "bped",
+                  "med",
+                  "ctet_1",
+                  "ctet_2",
+                  "state_tet",
+                  "net",
+                  "set",
+                  "other"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "description": "At least this level.",
+            "in": "query",
+            "name": "education",
+            "required": false,
+            "schema": {
+              "enum": [
+                "bachelor",
+                "master",
+                "mphil",
+                "phd"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: names a current school. false: does not.",
+            "in": "query",
+            "name": "employed",
+            "required": false,
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Days of notice, at most.",
+            "in": "query",
+            "name": "maxNotice",
+            "required": false,
+            "schema": {
+              "maximum": 180,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Expected pay within the posting’s band, or not stated.",
+            "in": "query",
+            "name": "inBand",
+            "required": false,
+            "schema": {
+              "enum": [
+                "true"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The applicant’s city or one they prefer.",
+            "in": "query",
+            "name": "city",
+            "required": false,
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "relocate",
+            "required": false,
+            "schema": {
+              "enum": [
+                "true"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "board",
+            "required": false,
+            "schema": {
+              "enum": [
+                "cbse",
+                "icse",
+                "state"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject",
+            "required": false,
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "fit",
+              "enum": [
+                "fit",
+                "newest",
+                "experience",
+                "expected"
+              ],
               "type": "string"
             }
           }
@@ -54055,7 +54434,275 @@
             "tenant-jwt": []
           }
         ],
-        "summary": "Who applied to a posting",
+        "summary": "Who applied to a posting, narrowed and ranked",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/postings/{id}/applications.csv": {
+      "get": {
+        "description": "Personal data leaves the system, so it needs W and is recorded. Gender and date of birth are not in it.",
+        "operationId": "exportCareersApplicants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "submitted",
+                "viewed",
+                "shortlisted",
+                "interview",
+                "offered",
+                "hired",
+                "not_selected",
+                "withdrawn"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Words, all of which must appear in the name, headline, current school or current title.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "minYears",
+            "required": false,
+            "schema": {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxYears",
+            "required": false,
+            "schema": {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Repeat it: the applicant must hold all of them.",
+            "in": "query",
+            "name": "training",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "bed",
+                  "deled",
+                  "ntt",
+                  "montessori",
+                  "bped",
+                  "med",
+                  "ctet_1",
+                  "ctet_2",
+                  "state_tet",
+                  "net",
+                  "set",
+                  "other"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "description": "At least this level.",
+            "in": "query",
+            "name": "education",
+            "required": false,
+            "schema": {
+              "enum": [
+                "bachelor",
+                "master",
+                "mphil",
+                "phd"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: names a current school. false: does not.",
+            "in": "query",
+            "name": "employed",
+            "required": false,
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Days of notice, at most.",
+            "in": "query",
+            "name": "maxNotice",
+            "required": false,
+            "schema": {
+              "maximum": 180,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Expected pay within the posting’s band, or not stated.",
+            "in": "query",
+            "name": "inBand",
+            "required": false,
+            "schema": {
+              "enum": [
+                "true"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The applicant’s city or one they prefer.",
+            "in": "query",
+            "name": "city",
+            "required": false,
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "relocate",
+            "required": false,
+            "schema": {
+              "enum": [
+                "true"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "board",
+            "required": false,
+            "schema": {
+              "enum": [
+                "cbse",
+                "icse",
+                "state"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject",
+            "required": false,
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "fit",
+              "enum": [
+                "fit",
+                "newest",
+                "experience",
+                "expected"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The applicants of a posting as a spreadsheet, with the same filters",
+        "tags": [
+          "careers"
+        ]
+      }
+    },
+    "/v1/careers/postings/{id}/applications/move": {
+      "post": {
+        "description": "All or none of the ids must be this posting’s. One the database refuses (hired, withdrawn) is skipped with its reason; the others move.",
+        "operationId": "moveCareersApplicants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkMoveDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkMoveResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "Not every id is an application to this posting. Nothing moved."
+          },
+          "422": {
+            "description": "An interview needs a date and time."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Move several applicants of a posting to the same place",
         "tags": [
           "careers"
         ]

@@ -2,14 +2,20 @@ import { randomBytes } from 'node:crypto';
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { ScopeService } from '../authz/scope.service';
+import type { AuditRecorder } from '../database';
 import { DatabaseService } from '../database/database.service';
 import type { ObjectStream } from '../storage/storage.service';
 import { FileStore, tenantOf } from '../storage/storage.service';
 import { BOARDS, initialsOf, paletteOf, postingSlug } from './careers-board';
+import { csvOf, fitOf, pipeline } from './careers-pipeline';
+import type { ApplicantFilter, ApplicantSort, FitPosting } from './careers-pipeline';
 import type { EducationEntry, ExperienceEntry, TrainingEntry } from './careers-profile';
 import type {
   ApplicantDto,
   ApplicantListDto,
+  ApplicantQuery,
+  BulkMoveDto,
+  BulkMoveResultDto,
   MoveApplicationDto,
   PostingDto,
   PostingListDto,
@@ -182,6 +188,23 @@ async function unlessTakenDown<T>(work: () => Promise<T>): Promise<T> {
     throw error;
   }
 }
+
+/** The query string, as the pipeline's filter. */
+const filterOf = (q: ApplicantQuery): ApplicantFilter => ({
+  status: q.status,
+  q: q.q,
+  minYears: q.minYears,
+  maxYears: q.maxYears,
+  training: q.training,
+  education: q.education,
+  employed: q.employed === undefined ? undefined : q.employed === 'true',
+  maxNotice: q.maxNotice,
+  inBand: q.inBand === 'true',
+  city: q.city,
+  relocate: q.relocate === 'true',
+  board: q.board,
+  subject: q.subject,
+});
 
 /**
  * A school's side of the network (S4-API-49): its postings and the people who
@@ -425,11 +448,22 @@ export class CareersSchoolService {
 
   // ------------------------------------------------------------- applicants
 
-  private async toApplicant(client: PoolClient, a: ApplicantRow): Promise<ApplicantDto> {
-    const { rows } = await client.query<{ status: string; at: Date; note: string | null }>(
-      'SELECT status, at, note FROM careers_application_step WHERE application_id = $1 ORDER BY at, id',
-      [a.id],
-    );
+  /** What the posting asks, and the school it is at: all the pipeline reads of it. */
+  private fitPosting(p: PostingWithSchool): FitPosting {
+    const posting = toPosting(p);
+    return {
+      subject: posting.subject,
+      experienceMin: posting.experience.minYears,
+      experienceMax: posting.experience.maxYears,
+      salaryMax: posting.salary.maxMonthly,
+      requiredTraining: posting.requiredTraining,
+      city: posting.school.city,
+      board: posting.school.board,
+    };
+  }
+
+  /** An applicant as the application holds it, before its timeline and its fit. */
+  private shape(a: ApplicantRow): Omit<ApplicantDto, 'timeline' | 'fit'> {
     return {
       id: a.id,
       postingId: a.posting_id,
@@ -466,21 +500,96 @@ export class CareersSchoolService {
       trainingKinds: a.applicant_training_kinds,
       resumeFileName: a.resume_file_name,
       hasPhoto: a.has_photo,
-      timeline: rows.map((s) => ({ status: s.status, at: s.at.toISOString(), note: s.note })),
     };
   }
 
-  listApplicants(postingId: string): Promise<ApplicantListDto> {
+  /** Every step of each application, in one read. */
+  private async withTimelines<T extends { id: string }>(client: PoolClient, shaped: T[]): Promise<(T & { timeline: ApplicantDto['timeline'] })[]> {
+    if (shaped.length === 0) return [];
+    const { rows } = await client.query<{ application_id: string; status: string; at: Date; note: string | null }>(
+      'SELECT application_id, status, at, note FROM careers_application_step WHERE application_id = ANY($1::uuid[]) ORDER BY at, id',
+      [shaped.map((a) => a.id)],
+    );
+    const steps = new Map<string, ApplicantDto['timeline']>();
+    for (const s of rows) {
+      const list = steps.get(s.application_id) ?? [];
+      list.push({ status: s.status, at: s.at.toISOString(), note: s.note });
+      steps.set(s.application_id, list);
+    }
+    return shaped.map((a) => ({ ...a, timeline: steps.get(a.id) ?? [] }));
+  }
+
+  private async toApplicants(client: PoolClient, rows: ApplicantRow[], posting: FitPosting): Promise<ApplicantDto[]> {
+    const shaped = rows.map((r) => {
+      const a = this.shape(r);
+      return { ...a, fit: fitOf(a, posting) };
+    });
+    return this.withTimelines(client, shaped);
+  }
+
+  private async toApplicant(client: PoolClient, a: ApplicantRow): Promise<ApplicantDto> {
+    const posting = this.fitPosting(await this.findPosting(client, a.posting_id));
+    return (await this.toApplicants(client, [a], posting))[0] as ApplicantDto;
+  }
+
+  /** The posting's applicants, scored, filtered, sorted and counted. */
+  private async pipelineOf(client: PoolClient, postingId: string, query: ApplicantQuery) {
+    const posting = await this.findPosting(client, postingId);
+    const { rows } = await client.query<ApplicantRow>(
+      `SELECT ${APPLICANT_COLUMNS} FROM careers_application
+        WHERE posting_id = $1 AND tenant_id = app_current_tenant_id()
+        ORDER BY submitted_at DESC`,
+      [postingId],
+    );
+    const result = pipeline(rows.map((r) => this.shape(r)), this.fitPosting(posting), filterOf(query), (query.sort ?? 'fit') as ApplicantSort);
+    return { posting, result };
+  }
+
+  listApplicants(postingId: string, query: ApplicantQuery): Promise<ApplicantListDto> {
     return this.db.withCurrentTenant(async (client) => {
-      const { rows } = await client.query<ApplicantRow>(
-        `SELECT ${APPLICANT_COLUMNS} FROM careers_application
-          WHERE posting_id = $1 AND tenant_id = app_current_tenant_id()
-          ORDER BY submitted_at DESC`,
-        [postingId],
+      const { result } = await this.pipelineOf(client, postingId, query);
+      return { items: await this.withTimelines(client, result.items), total: result.total, matching: result.matching, facets: result.facets };
+    });
+  }
+
+  /**
+   * The applicants a hiring manager has narrowed to, as a spreadsheet. Personal
+   * data leaves the system here, so it is a writer's act and it is recorded, with
+   * the filters used and the count and nothing about who. Gender and date of birth
+   * are not in it.
+   */
+  exportApplicants(postingId: string, query: ApplicantQuery): Promise<{ slug: string; csv: string }> {
+    return this.db.mutate(async (client, audit) => {
+      const { posting, result } = await this.pipelineOf(client, postingId, query);
+      audit({
+        action: 'careers_application.exported',
+        entityType: 'careers_posting',
+        entityId: postingId,
+        branchId: posting.branch_id,
+        summary: `Exported ${result.items.length} applicants of "${posting.title}"`,
+        after: { postingId, count: result.items.length, filters: Object.fromEntries(Object.entries(query).filter(([, v]) => v !== undefined)) },
+      });
+      const csv = csvOf(
+        ['Name', 'Email', 'Phone', 'Current title', 'Current school', 'Years', 'Highest education', 'Training', 'City', 'Willing to relocate', 'Expected monthly', 'Notice days', 'Status', 'Applied on', 'Fit'],
+        result.items.map((a) => [
+          a.fullName,
+          a.email,
+          a.phone,
+          a.currentTitle,
+          a.currentSchool,
+          a.experienceYears,
+          a.highestEducation,
+          a.trainingKinds.join('; '),
+          a.city,
+          a.willingToRelocate ? 'Yes' : 'No',
+          a.expectedMonthly,
+          a.noticeDays,
+          a.status,
+          a.submittedAt.slice(0, 10),
+          a.fit.score,
+        ]),
       );
-      const items: ApplicantDto[] = [];
-      for (const row of rows) items.push(await this.toApplicant(client, row));
-      return { items };
+      return { slug: posting.slug, csv };
     });
   }
 
@@ -510,41 +619,85 @@ export class CareersSchoolService {
     });
   }
 
+  /** One move, the same SQL and the same audit whether it is one application or a hundred. */
+  private async applyMove(
+    client: PoolClient,
+    audit: AuditRecorder,
+    current: { id: string; status: string; branch_id: string },
+    body: Pick<MoveApplicationDto, 'status' | 'note' | 'interviewAt'>,
+  ): Promise<ApplicantRow> {
+    const { rows } = await client.query<ApplicantRow>(
+      `UPDATE careers_application
+          SET status = $2, status_note = $3, interview_at = $4, updated_at = now()
+        WHERE id = $1 AND tenant_id = app_current_tenant_id()
+        RETURNING ${APPLICANT_COLUMNS}`,
+      [current.id, body.status, body.note ?? null, body.status === 'interview' ? body.interviewAt : null],
+    );
+    audit({
+      action: 'careers_application.moved',
+      entityType: 'careers_application',
+      entityId: current.id,
+      branchId: current.branch_id,
+      summary: `Moved an application from ${current.status} to ${body.status}`,
+      before: { status: current.status },
+      after: { status: body.status },
+    });
+    return rows[0] as ApplicantRow;
+  }
+
   async moveApplicant(id: string, body: MoveApplicationDto): Promise<ApplicantDto> {
     if (body.status === 'interview' && !body.interviewAt) {
       throw new UnprocessableEntityException('An interview needs a date and time.');
     }
     try {
       return await this.db.mutate(async (client, audit) => {
-        const before = await client.query<{ status: string; branch_id: string }>(
-          'SELECT status, branch_id FROM careers_application WHERE id = $1 AND tenant_id = app_current_tenant_id()',
+        const before = await client.query<{ id: string; status: string; branch_id: string }>(
+          'SELECT id, status, branch_id FROM careers_application WHERE id = $1 AND tenant_id = app_current_tenant_id()',
           [id],
         );
         const current = before.rows[0];
         if (!current) throw new NotFoundException('No such application.');
-        const { rows } = await client.query<ApplicantRow>(
-          `UPDATE careers_application
-              SET status = $2, status_note = $3, interview_at = $4, updated_at = now()
-            WHERE id = $1 AND tenant_id = app_current_tenant_id()
-            RETURNING ${APPLICANT_COLUMNS}`,
-          [id, body.status, body.note ?? null, body.status === 'interview' ? body.interviewAt : null],
-        );
-        audit({
-          action: 'careers_application.moved',
-          entityType: 'careers_application',
-          entityId: id,
-          branchId: current.branch_id,
-          summary: `Moved an application from ${current.status} to ${body.status}`,
-          before: { status: current.status },
-          after: { status: body.status },
-        });
-        return this.toApplicant(client, rows[0] as ApplicantRow);
+        return this.toApplicant(client, await this.applyMove(client, audit, current, body));
       });
     } catch (error) {
       // The guard's refusal: hired and withdrawn do not move.
       if ((error as { code?: string }).code === '23514') throw new ConflictException('This application can no longer move.');
       throw error;
     }
+  }
+
+  /**
+   * Several applications of one posting to the same place. All of them must be
+   * this posting's, or none move. The guard's refusal of one (hired, withdrawn)
+   * skips that one: a savepoint undoes its half-made move and the rest go on.
+   */
+  async moveApplicants(postingId: string, body: BulkMoveDto): Promise<BulkMoveResultDto> {
+    if (body.status === 'interview' && !body.interviewAt) {
+      throw new UnprocessableEntityException('An interview needs a date and time.');
+    }
+    return this.db.mutate(async (client, audit) => {
+      const posting = await this.findPosting(client, postingId);
+      const found = await client.query<{ id: string; status: string; branch_id: string }>(
+        'SELECT id, status, branch_id FROM careers_application WHERE id = ANY($1::uuid[]) AND posting_id = $2 AND tenant_id = app_current_tenant_id()',
+        [body.ids, postingId],
+      );
+      if (found.rows.length !== body.ids.length) throw new NotFoundException('Not every one of these is an application to this posting.');
+      const byId = new Map(found.rows.map((r) => [r.id, r]));
+      const moved: ApplicantRow[] = [];
+      const skipped: BulkMoveResultDto['skipped'] = [];
+      for (const id of body.ids) {
+        await client.query('SAVEPOINT bulk_move');
+        try {
+          moved.push(await this.applyMove(client, audit, byId.get(id) as { id: string; status: string; branch_id: string }, body));
+          await client.query('RELEASE SAVEPOINT bulk_move');
+        } catch (error) {
+          if ((error as { code?: string }).code !== '23514') throw error;
+          await client.query('ROLLBACK TO SAVEPOINT bulk_move');
+          skipped.push({ id, reason: (error as Error).message });
+        }
+      }
+      return { moved: await this.toApplicants(client, moved, this.fitPosting(posting)), skipped };
+    });
   }
 
   /**

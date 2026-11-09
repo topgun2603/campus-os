@@ -176,6 +176,87 @@ export interface CareersStrings {
     done: (name: string, status: string) => string;
     close: string;
   };
+  /** The pipeline's filter bar, fit, bulk moves and export (S4-API-60). */
+  pipeline: {
+    filtersLabel: string;
+    search: string;
+    experience: string;
+    minYears: string;
+    maxYears: string;
+    training: string;
+    trainingNone: string;
+    trainingCount: (n: number) => string;
+    education: string;
+    educationAny: string;
+    educationAtLeast: (level: string) => string;
+    more: string;
+    moreCount: (n: number) => string;
+    employed: string;
+    employedAny: string;
+    employedYes: string;
+    employedNo: string;
+    notice: string;
+    inBand: string;
+    city: string;
+    relocate: string;
+    board: string;
+    boardAny: string;
+    subject: string;
+    sort: string;
+    sorts: Record<'fit' | 'newest' | 'experience' | 'expected', string>;
+    activeLabel: string;
+    remove: (what: string) => string;
+    clearAll: string;
+    showing: (matching: number, total: number) => string;
+    noMatch: string;
+    clearFilters: string;
+    updating: string;
+    chip: {
+      q: (q: string) => string;
+      years: (min: string | null, max: string | null) => string;
+      training: (name: string) => string;
+      education: (level: string) => string;
+      employed: string;
+      notEmployed: string;
+      notice: (days: number) => string;
+      inBand: string;
+      city: (city: string) => string;
+      relocate: string;
+      board: (board: string) => string;
+      subject: (subject: string) => string;
+    };
+    fit: {
+      score: (n: number) => string;
+      meets: (list: string) => string;
+      missing: (list: string) => string;
+      title: string;
+      met: Record<'training' | 'experience' | 'subject' | 'pay' | 'city' | 'board', string>;
+      missed: Record<'training' | 'experience' | 'subject' | 'pay' | 'city' | 'board', string>;
+    };
+    select: {
+      card: (name: string) => string;
+      lane: (lane: string) => string;
+    };
+    bulk: {
+      label: string;
+      selected: (n: number) => string;
+      clear: string;
+      shortlist: string;
+      notSelected: string;
+      interview: string;
+      note: string;
+      interviewAt: string;
+      interviewNeeded: string;
+      confirmInterview: string;
+      cancel: string;
+      moving: string;
+      moved: (n: number, status: string) => string;
+      skipped: (n: number) => string;
+      failed: string;
+      dismiss: string;
+    };
+    export: { label: string; exporting: string; failed: string };
+  };
 }
 
 export const careersEn: CareersStrings = {
@@ -451,6 +532,86 @@ export const careersEn: CareersStrings = {
     done: (name, status) => `${name} is now: ${status}.`,
     close: 'Close',
   },
+  pipeline: {
+    filtersLabel: 'Filter applicants',
+    search: 'Search applicants',
+    experience: 'Experience (years)',
+    minYears: 'From',
+    maxYears: 'To',
+    training: 'Training held',
+    trainingNone: 'Any training',
+    trainingCount: (n) => `${n} chosen`,
+    education: 'Education',
+    educationAny: 'Any education',
+    educationAtLeast: (level) => `${level} or above`,
+    more: 'More filters',
+    moreCount: (n) => `More filters (${n})`,
+    employed: 'Currently employed',
+    employedAny: 'Any',
+    employedYes: 'Yes',
+    employedNo: 'No',
+    notice: 'Notice period up to (days)',
+    inBand: 'Expected pay within this posting’s band',
+    city: 'City',
+    relocate: 'Willing to relocate',
+    board: 'Board taught',
+    boardAny: 'Any',
+    subject: 'Subject',
+    sort: 'Sort by',
+    sorts: { fit: 'Best fit', newest: 'Newest', experience: 'Most experience', expected: 'Lowest expected pay' },
+    activeLabel: 'Filters in force',
+    remove: (what) => `Remove filter: ${what}`,
+    clearAll: 'Clear all',
+    showing: (matching, total) => `Showing ${matching} of ${total}`,
+    noMatch: 'No applicants match these filters.',
+    clearFilters: 'Clear filters',
+    updating: 'Updating…',
+    chip: {
+      q: (q) => `Search: ${q}`,
+      years: (min, max) => (min !== null && max !== null ? `${min}–${max} years` : min !== null ? `${min}+ years` : `Up to ${max} years`),
+      training: (name) => `Holds ${name}`,
+      education: (level) => `${level} or above`,
+      employed: 'Employed now',
+      notEmployed: 'Not employed now',
+      notice: (days) => `Notice up to ${days} days`,
+      inBand: 'Pay within band',
+      city: (city) => `City: ${city}`,
+      relocate: 'Will relocate',
+      board: (board) => `Board: ${board}`,
+      subject: (subject) => `Subject: ${subject}`,
+    },
+    fit: {
+      score: (n) => `Fit ${n} out of 100`,
+      meets: (list) => `Meets: ${list}`,
+      missing: (list) => `Missing: ${list}`,
+      title: 'Fit for this posting',
+      met: { training: 'required training', experience: 'experience', subject: 'subject', pay: 'pay within band', city: 'city', board: 'board' },
+      missed: { training: 'required training', experience: 'experience', subject: 'subject', pay: 'pay above band', city: 'city', board: 'board' },
+    },
+    select: {
+      card: (name) => `Select ${name}`,
+      lane: (lane) => `Select everyone in ${lane} who can be moved`,
+    },
+    bulk: {
+      label: 'Move the selected applicants',
+      selected: (n) => (n === 1 ? '1 selected' : `${n} selected`),
+      clear: 'Clear selection',
+      shortlist: 'Shortlist',
+      notSelected: 'Not selected',
+      interview: 'Move to interview',
+      note: 'Note for the candidates (optional)',
+      interviewAt: 'Interview date and time',
+      interviewNeeded: 'An interview needs a date and time.',
+      confirmInterview: 'Move to interview',
+      cancel: 'Cancel',
+      moving: 'Moving…',
+      moved: (n, status) => (n === 1 ? `1 applicant moved to ${status}.` : `${n} applicants moved to ${status}.`),
+      skipped: (n) => (n === 1 ? '1 was skipped:' : `${n} were skipped:`),
+      failed: 'The applicants could not be moved. Nothing was changed.',
+      dismiss: 'Dismiss',
+    },
+    export: { label: 'Export CSV', exporting: 'Exporting…', failed: 'The list could not be exported.' },
+  },
 };
 
 export const careersHi: CareersStrings = {
@@ -725,5 +886,85 @@ export const careersHi: CareersStrings = {
     sending: 'आगे बढ़ा रहे हैं…',
     done: (name, status) => `${name} अब: ${status}।`,
     close: 'बंद करें',
+  },
+  pipeline: {
+    filtersLabel: 'आवेदकों को छाँटें',
+    search: 'आवेदकों को खोजें',
+    experience: 'अनुभव (वर्ष)',
+    minYears: 'से',
+    maxYears: 'तक',
+    training: 'प्रशिक्षण (जो प्राप्त हो)',
+    trainingNone: 'कोई भी प्रशिक्षण',
+    trainingCount: (n) => `${n} चुने गए`,
+    education: 'शिक्षा',
+    educationAny: 'कोई भी शिक्षा',
+    educationAtLeast: (level) => `${level} या उससे ऊपर`,
+    more: 'और फ़िल्टर',
+    moreCount: (n) => `और फ़िल्टर (${n})`,
+    employed: 'अभी नौकरी में हैं',
+    employedAny: 'कोई भी',
+    employedYes: 'हाँ',
+    employedNo: 'नहीं',
+    notice: 'नोटिस अवधि अधिकतम (दिन)',
+    inBand: 'अपेक्षित वेतन इस पद के वेतन-दायरे में',
+    city: 'शहर',
+    relocate: 'दूसरे शहर जाने को तैयार',
+    board: 'पढ़ाया गया बोर्ड',
+    boardAny: 'कोई भी',
+    subject: 'विषय',
+    sort: 'क्रम',
+    sorts: { fit: 'सबसे उपयुक्त', newest: 'सबसे नए', experience: 'सबसे अधिक अनुभव', expected: 'सबसे कम अपेक्षित वेतन' },
+    activeLabel: 'लगे हुए फ़िल्टर',
+    remove: (what) => `फ़िल्टर हटाएँ: ${what}`,
+    clearAll: 'सब हटाएँ',
+    showing: (matching, total) => `${total} में से ${matching} दिख रहे हैं`,
+    noMatch: 'इन फ़िल्टर से कोई आवेदक मेल नहीं खाता।',
+    clearFilters: 'फ़िल्टर हटाएँ',
+    updating: 'अपडेट हो रहा है…',
+    chip: {
+      q: (q) => `खोज: ${q}`,
+      years: (min, max) => (min !== null && max !== null ? `${min}–${max} वर्ष` : min !== null ? `${min}+ वर्ष` : `अधिकतम ${max} वर्ष`),
+      training: (name) => `${name} प्राप्त`,
+      education: (level) => `${level} या उससे ऊपर`,
+      employed: 'अभी नौकरी में',
+      notEmployed: 'अभी नौकरी में नहीं',
+      notice: (days) => `नोटिस अधिकतम ${days} दिन`,
+      inBand: 'वेतन दायरे में',
+      city: (city) => `शहर: ${city}`,
+      relocate: 'दूसरे शहर जा सकते हैं',
+      board: (board) => `बोर्ड: ${board}`,
+      subject: (subject) => `विषय: ${subject}`,
+    },
+    fit: {
+      score: (n) => `उपयुक्तता 100 में से ${n}`,
+      meets: (list) => `पूरा करते हैं: ${list}`,
+      missing: (list) => `कमी: ${list}`,
+      title: 'इस पद के लिए उपयुक्तता',
+      met: { training: 'ज़रूरी प्रशिक्षण', experience: 'अनुभव', subject: 'विषय', pay: 'वेतन दायरे में', city: 'शहर', board: 'बोर्ड' },
+      missed: { training: 'ज़रूरी प्रशिक्षण', experience: 'अनुभव', subject: 'विषय', pay: 'वेतन दायरे से ऊपर', city: 'शहर', board: 'बोर्ड' },
+    },
+    select: {
+      card: (name) => `${name} को चुनें`,
+      lane: (lane) => `${lane} में जिन्हें आगे बढ़ाया जा सकता है, उन सबको चुनें`,
+    },
+    bulk: {
+      label: 'चुने हुए आवेदकों को आगे बढ़ाएँ',
+      selected: (n) => `${n} चुने गए`,
+      clear: 'चयन हटाएँ',
+      shortlist: 'शॉर्टलिस्ट करें',
+      notSelected: 'चयनित नहीं',
+      interview: 'इंटरव्यू में भेजें',
+      note: 'उम्मीदवारों के लिए नोट (वैकल्पिक)',
+      interviewAt: 'इंटरव्यू की तारीख और समय',
+      interviewNeeded: 'इंटरव्यू के लिए तारीख और समय चाहिए।',
+      confirmInterview: 'इंटरव्यू में भेजें',
+      cancel: 'रद्द करें',
+      moving: 'आगे बढ़ा रहे हैं…',
+      moved: (n, status) => `${n} आवेदक “${status}” में भेजे गए।`,
+      skipped: (n) => `${n} छोड़े गए:`,
+      failed: 'आवेदकों को आगे नहीं बढ़ाया जा सका। कुछ भी नहीं बदला।',
+      dismiss: 'बंद करें',
+    },
+    export: { label: 'CSV निर्यात करें', exporting: 'निर्यात हो रहा है…', failed: 'सूची निर्यात नहीं हो सकी।' },
   },
 };

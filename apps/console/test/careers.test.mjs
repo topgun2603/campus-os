@@ -74,17 +74,26 @@ const APPLICANTS = [
   applicant('a8', 'withdrawn', { resumeFileName: null }),
 ];
 
+// What the API now answers: the list, how many applied, how many match, and the facets for the filter bar.
+const page = (items, over = {}) => ({
+  items, total: items.length, matching: items.length,
+  facets: { status: [], training: [{ value: 'bed', count: 2 }, { value: 'ctet_2', count: 1 }], education: [{ value: 'master', count: 1 }], employed: 1, inBand: 2, relocate: 1 },
+  ...over,
+});
+
 const source = (over = {}) => {
-  const calls = { saves: [], publishes: [], closes: [], moves: [], resumes: [], opened: [] };
+  const calls = { saves: [], publishes: [], closes: [], moves: [], resumes: [], opened: [], asked: [], bulk: [], exports: [] };
   return {
     calls,
     postings: over.postings ?? (async () => POSTINGS),
     save: over.save ?? (async (id, b) => (calls.saves.push({ id, b }), posting(id ?? 'new', { title: b.title }))),
     publish: over.publish ?? (async (id) => (calls.publishes.push(id), posting(id, { status: 'published', title: 'Physics PGT' }))),
     close: over.close ?? (async (id) => (calls.closes.push(id), posting(id, { status: 'closed', title: 'Maths teacher' }))),
-    applicants: over.applicants ?? (async () => APPLICANTS),
+    applicants: over.applicants ?? (async (postingId, filter) => (calls.asked.push(filter), page(APPLICANTS))),
     applicant: over.applicant ?? (async (id) => (calls.opened.push(id), APPLICANTS.find((a) => a.id === id))),
     move: over.move ?? (async (id, b) => (calls.moves.push({ id, b }), { ...APPLICANTS.find((a) => a.id === id), status: b.status })),
+    moveMany: over.moveMany ?? (async (postingId, b) => (calls.bulk.push({ postingId, b }), { moved: APPLICANTS.filter((a) => b.ids.includes(a.id)).map((a) => ({ ...a, status: b.status })), skipped: [] })),
+    exportCsv: over.exportCsv ?? (async (postingId, filter) => (calls.exports.push({ postingId, filter }), { blob: new Blob(['name']), fileName: 'applicants.csv' })),
     resume: over.resume ?? (async (id, fileName) => (calls.resumes.push(id), { blob: new Blob(['%PDF']), fileName })),
   };
 };
@@ -466,7 +475,7 @@ test('the five states', async () => {
   await click($(bl, '[data-posting="p1"] [data-action="applicants"]'));
   assert.ok($(bl, '[data-skeleton="careers-board"]'));
   await bl.unmount();
-  const be = await mount(source({ applicants: async () => [] }));
+  const be = await mount(source({ applicants: async () => page([]) }));
   await board(be, 'p1');
   assert.ok(be.container.textContent.includes(en.board.none));
   await be.unmount();
@@ -526,7 +535,7 @@ test('an applicant’s photo is fetched only when one came with the application'
 });
 
 test('the card shows the current post and training chips; the detail shows the whole profile, with no gender or age filter', async () => {
-  const s = source({ applicants: async () => [applicant('a1', 'submitted', FULL), applicant('a2', 'viewed')], applicant: async (id) => (id === 'a1' ? applicant('a1', 'submitted', FULL) : applicant('a2', 'viewed')) });
+  const s = source({ applicants: async () => page([applicant('a1', 'submitted', FULL), applicant('a2', 'viewed')]), applicant: async (id) => (id === 'a1' ? applicant('a1', 'submitted', FULL) : applicant('a2', 'viewed')) });
   const m = await mount(s);
   await board(m, 'p1');
   const card = $(m, '[data-applicant="a1"]');
@@ -642,5 +651,210 @@ test('the list says what is not the default about a school, and nothing about an
   const m = await mount(source({ postings: async () => [posting('plain'), posting('boarding', { campus: 'residential', pupils: 'girls', mediums: ['hindi'] })] }));
   assert.equal($(m, '[data-posting="plain"] [data-part="school-line"]'), null);
   assert.equal($(m, '[data-posting="boarding"] [data-part="school-line"]').textContent, 'Residential · Girls’ school · Hindi medium');
+  await m.unmount();
+});
+
+// ------------------------------------------- filter, fit and bulk moves (S4-API-60)
+
+const filt = await import('../dist-test/careers/careers.filter.js');
+const hi = stringsFor('hi').careers;
+const fit = (score, met, missed) => ({ score, met, missed });
+const sleep = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+
+test('the filter becomes a query string; training repeats, empty and non-numeric values are left out', () => {
+  assert.equal(filt.filterQuery(filt.blankFilter()), '');
+  const f = {
+    ...filt.blankFilter(), q: ' ctet ', minYears: '2', maxYears: '10', training: ['bed', 'ctet_2'], education: 'master',
+    employed: 'false', maxNotice: '30', inBand: true, city: 'Pune', relocate: true, board: 'cbse', subject: 'Physics', sort: 'experience',
+  };
+  assert.equal(
+    filt.filterQuery(f),
+    'q=ctet&minYears=2&maxYears=10&training=bed&training=ctet_2&education=master&employed=false&maxNotice=30&inBand=true&city=Pune&relocate=true&board=cbse&subject=Physics&sort=experience',
+  );
+  assert.equal(filt.filterQuery({ ...filt.blankFilter(), minYears: 'abc', maxNotice: '-4', inBand: false, sort: 'fit' }), '', 'best fit is the default and says nothing');
+  assert.equal(filt.filterQuery({ ...filt.blankFilter(), sort: 'newest' }), 'sort=newest');
+  assert.equal(filt.activeCount({ ...f, sort: 'fit' }), 13, 'the sort is not a filter');
+  assert.equal(filt.activeCount({ ...filt.blankFilter(), sort: 'newest' }), 0);
+});
+
+test('there is no gender, age or birth-date filter in the model, the query or the chips', () => {
+  const f = filt.blankFilter();
+  for (const key of Object.keys(f)) assert.doesNotMatch(key, /gender|age|birth|dob/i, key);
+  const everything = { ...f, q: 'x', minYears: '1', maxYears: '2', training: ['bed'], education: 'bachelor', employed: 'true', maxNotice: '1', inBand: true, city: 'c', relocate: true, board: 'cbse', subject: 's', sort: 'newest' };
+  for (const [name] of filt.filterParams(everything)) assert.doesNotMatch(name, /gender|age|birth|dob/i, name);
+  for (const chip of filt.chipsFor(en, everything)) assert.doesNotMatch(chip.key, /gender|age|birth|dob/i);
+  assert.deepEqual(Object.keys(en.pipeline.chip).filter((k) => /gender|age|birth|dob/i.test(k)), []);
+});
+
+test('chips say each filter in words and each removes only itself', () => {
+  const f = { ...filt.blankFilter(), minYears: '2', training: ['bed', 'ctet_2'], education: 'master', inBand: true };
+  const chips = filt.chipsFor(en, f);
+  assert.deepEqual(chips.map((c) => c.label), ['2+ years', 'Holds B.Ed.', 'Holds CTET Paper II', 'Master’s or above', 'Pay within band']);
+  const less = filt.withoutChip(f, chips[1]);
+  assert.deepEqual(less.training, ['ctet_2']);
+  assert.equal(less.inBand, true);
+  assert.equal(filt.withoutChip(f, chips[0]).minYears, '');
+  assert.deepEqual(filt.clearedFilter({ ...f, sort: 'newest' }), { ...filt.blankFilter(), sort: 'newest' });
+  assert.equal(filt.chipsFor(hi, f)[1].label, 'बी.एड. प्राप्त');
+});
+
+test('fit in words: what is met, what is missing, and the training named when the posting’s list is known', () => {
+  const f = fit(62, ['experience', 'subject'], ['training', 'pay']);
+  assert.deepEqual(filt.fitWords(en, f), { meets: 'Meets: experience, subject', missing: 'Missing: required training, pay above band' });
+  assert.deepEqual(filt.fitWords(en, f, ['ctet_2']), { meets: 'Meets: experience, subject', missing: 'Missing: CTET Paper II, pay above band' });
+  assert.equal(filt.fitWords(en, fit(100, ['training', 'experience', 'subject', 'pay', 'city', 'board'], [])).missing, '');
+  assert.equal(filt.fitWords(en, fit(0, [], ['city'])).meets, '');
+  assert.deepEqual(filt.lackingTraining(['bed', 'ctet_2'], { trainingKinds: ['bed'] }), ['ctet_2']);
+  assert.deepEqual(filt.lackingTraining(undefined, { trainingKinds: [] }), []);
+  assert.deepEqual([90, 75, 74, 50, 49, 0].map(filt.fitBand), ['good', 'good', 'fair', 'fair', 'low', 'low']);
+  assert.match(filt.fitWords(hi, f).missing, /^कमी: /);
+});
+
+test('the bulk result says how many moved and each one skipped, with the API’s reason', () => {
+  const names = { a1: 'Asha', a2: 'Ravi' };
+  const nameOf = (id) => names[id] ?? '?';
+  const some = filt.bulkSummary(en, 'shortlisted', { moved: [{ id: 'a3' }, { id: 'a4' }, { id: 'a5' }], skipped: [{ id: 'a1', reason: 'Already shortlisted' }, { id: 'a2', reason: 'Withdrawn' }] }, nameOf);
+  assert.equal(some.moved, '3 applicants moved to Shortlisted.');
+  assert.deepEqual(some.skipped, ['2 were skipped:', 'Asha: Already shortlisted', 'Ravi: Withdrawn']);
+  const one = filt.bulkSummary(en, 'not_selected', { moved: [{ id: 'a3' }], skipped: [{ id: 'a1', reason: 'x' }] }, nameOf);
+  assert.equal(one.moved, '1 applicant moved to Rejected.');
+  assert.equal(one.skipped[0], '1 was skipped:');
+  assert.deepEqual(filt.bulkSummary(en, 'interview', { moved: [{ id: 'a3' }], skipped: [] }, nameOf).skipped, []);
+});
+
+const FITTED = [
+  applicant('a1', 'submitted', { fit: fit(88, ['experience', 'subject'], []), trainingKinds: ['bed'] }),
+  applicant('a2', 'viewed', { fit: fit(41, ['city'], ['training', 'pay']), trainingKinds: ['bed'] }),
+  applicant('a3', 'shortlisted'),
+  applicant('a6', 'hired'),
+];
+const fittedSource = (over = {}) =>
+  source({ postings: async () => [posting('p1', { requiredTraining: ['bed', 'ctet_2'], applicants: 4 })], applicants: async () => page(FITTED), applicant: async (id) => FITTED.find((a) => a.id === id), ...over });
+
+test('a card shows the fit number with its colour band, and the words for what is missing', async () => {
+  const m = await mount(fittedSource());
+  await board(m, 'p1');
+  const high = $(m, '[data-applicant="a1"] [data-part="fit"]');
+  const low = $(m, '[data-applicant="a2"] [data-part="fit"]');
+  assert.equal(high.dataset.band, 'good');
+  assert.equal(high.querySelector('button').textContent, '88');
+  assert.equal(low.dataset.band, 'low');
+  assert.equal(low.querySelector('button').getAttribute('aria-label'), 'Fit 41 out of 100. Meets: city. Missing: CTET Paper II, pay above band');
+  assert.equal($(m, '[data-applicant="a3"] [data-part="fit"]'), null, 'no fit from an older API shows no badge');
+  await click($(m, '[data-applicant="a2"] [data-action="open"]'));
+  await settle();
+  assert.match(body$('[data-part="fit-detail"]').textContent, /Fit 41 out of 100.*Meets: city.*Missing: CTET Paper II, pay above band/);
+  await m.unmount();
+});
+
+test('the filter bar asks again after a pause, keeps itself on screen, and clears', async () => {
+  const asked = [];
+  const s = fittedSource({
+    applicants: async (id, filter) => (asked.push(filter), filter.q ? page([], { total: 4, matching: 0 }) : page(FITTED)),
+  });
+  const m = await mount(s);
+  await board(m, 'p1');
+  assert.ok($(m, '[data-part="filters"]'));
+  assert.match($(m, '[data-part="showing"]').textContent, /Showing 4 of 4/);
+  assert.equal(asked.length, 1);
+  await type($(m, '[data-filter="q"]'), 'physics');
+  assert.equal(asked.length, 1, 'not asked on every key');
+  assert.ok($(m, '[data-chip="q"]'), 'the chip is there at once');
+  await sleep(400);
+  await settle();
+  assert.equal(asked.length, 2);
+  assert.equal(asked[1].q, 'physics');
+  assert.ok($(m, '[data-part="filters"]'), 'the bar stays while and after the list is asked for');
+  assert.match($(m, '[data-part="no-match"]').textContent, /No applicants match these filters/);
+  assert.match($(m, '[data-part="showing"]').textContent, /Showing 0 of 4/);
+  await click($(m, '[data-action="clear-filters-empty"]'));
+  await sleep(400);
+  await settle();
+  assert.equal(asked.at(-1).q, '');
+  assert.equal($(m, '[data-part="no-match"]'), null);
+  assert.equal($$(m, '[data-applicant]').length, 4);
+  await m.unmount();
+});
+
+test('selecting applicants raises the bulk bar; shortlisting sends their ids and shows moved and skipped', async () => {
+  const sent = [];
+  const s = fittedSource({
+    moveMany: async (id, b) => (sent.push({ id, b }), { moved: [{ ...FITTED[0], status: 'shortlisted' }], skipped: [{ id: 'a2', reason: 'Not ready' }] }),
+  });
+  const m = await mount(s, 'W');
+  await board(m, 'p1');
+  assert.equal($(m, '[data-part="bulk-bar"]'), null);
+  assert.equal($(m, '[data-applicant="a6"] [data-action="select"]'), null, 'a hired applicant does not move, so is not selectable');
+  await click($(m, '[data-applicant="a1"] [data-action="select"]'));
+  await click($(m, '[data-applicant="a2"] [data-action="select"]'));
+  assert.match($(m, '[data-part="bulk-count"]').textContent, /2 selected/);
+  await type($(m, '[data-field="bulk-note"]'), 'Well done');
+  await click($(m, '[data-action="bulk-shortlisted"]'));
+  await settle();
+  assert.deepEqual(sent[0], { id: 'p1', b: { ids: ['a1', 'a2'], status: 'shortlisted', note: 'Well done' } });
+  assert.match($(m, '[data-part="bulk-moved"]').textContent, /1 applicant moved to Shortlisted/);
+  assert.match($(m, '[data-part="bulk-skipped"]').textContent, /Cand a2: Not ready/);
+  assert.match($(m, '[data-part="bulk-count"]').textContent, /1 selected/, 'the skipped one stays selected');
+  await m.unmount();
+});
+
+test('an interview move asks for a date and time first', async () => {
+  const sent = [];
+  const m = await mount(fittedSource({ moveMany: async (id, b) => (sent.push(b), { moved: [], skipped: [] }) }), 'W');
+  await board(m, 'p1');
+  await click($(m, '[data-applicant="a3"] [data-action="select"]'));
+  await click($(m, '[data-action="bulk-interview"]'));
+  await click($(m, '[data-action="bulk-confirm-interview"]'));
+  assert.ok($(m, '[data-error="bulk-interviewAt"]'));
+  assert.equal(sent.length, 0);
+  await m.unmount();
+});
+
+test('select-all in a lane picks everyone in it who can move', async () => {
+  const m = await mount(fittedSource(), 'W');
+  await board(m, 'p1');
+  await click($(m, '[data-lane="applied"] [data-action="select-lane"]'));
+  assert.match($(m, '[data-part="bulk-count"]').textContent, /2 selected/);
+  assert.equal($(m, '[data-lane="hired"] [data-action="select-lane"]'), null);
+  await click($(m, '[data-action="clear-selection"]'));
+  await sleep(400);
+  assert.equal($$(m, '[data-part="bulk-bar"]').length, 0);
+  await m.unmount();
+});
+
+test('export applies the current filters; a failure is said', async () => {
+  const exported = [];
+  const m = await mount(fittedSource({ exportCsv: async (id, filter) => (exported.push({ id, filter }), { blob: new Blob(['name']), fileName: 'applicants.csv' }) }), 'W');
+  await board(m, 'p1');
+  await click($(m, '[data-action="export"]'));
+  await settle();
+  assert.equal(exported.length, 1);
+  assert.equal(exported[0].id, 'p1');
+  assert.equal(exported[0].filter.sort, 'fit');
+  await m.unmount();
+  const bad = await mount(fittedSource({ exportCsv: async () => { throw new CareersError(500); } }), 'W');
+  await board(bad, 'p1');
+  await click($(bad, '[data-action="export"]'));
+  await settle();
+  assert.match($(bad, '[data-part="export-problem"]').textContent, /could not be exported/);
+  await bad.unmount();
+});
+
+test('read-only holders see the filters and fit but no checkbox, bulk bar or export', async () => {
+  const m = await mount(fittedSource(), 'R');
+  await board(m, 'p1');
+  assert.ok($(m, '[data-part="filters"]'));
+  assert.ok($(m, '[data-applicant="a1"] [data-part="fit"]'));
+  assert.equal($$(m, '[data-action="select"], [data-action="select-lane"]').length, 0);
+  assert.equal($(m, '[data-action="export"]'), null);
+  assert.equal($(m, '[data-part="bulk-bar"]'), null);
+  await m.unmount();
+});
+
+test('no applicants at all is the empty state; the filter bar is not drawn over it', async () => {
+  const m = await mount(source({ applicants: async () => page([]) }));
+  await board(m, 'p1');
+  assert.ok(m.container.textContent.includes(en.board.none));
+  assert.equal($(m, '[data-part="filters"]'), null);
   await m.unmount();
 });

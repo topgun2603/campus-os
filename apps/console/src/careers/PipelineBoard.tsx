@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Download, FileX, MoveRight, UserRound } from 'lucide-react';
 import { useTenant } from '../shell/tenant-context.js';
 import { Screen, type ScreenStatus } from '../components/index.js';
@@ -8,6 +9,7 @@ import {
   Card,
   CardDescription,
   CardTitle,
+  Checkbox,
   DateTimeInput,
   Dialog,
   DialogContent,
@@ -15,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
   Field,
+  Input,
   Skeleton,
   Textarea,
 } from '../ui/index.js';
@@ -29,12 +32,29 @@ import {
   isFinal,
   moveTargets,
   type Applicant,
+  type ApplicantFit,
+  type ApplicantPage,
   type CareersSource,
   type Column,
+  type MoveResult,
   type MoveStatus,
   type Posting,
 } from './careers.source.js';
+import {
+  activeCount,
+  blankFilter,
+  bulkSummary,
+  clearedFilter,
+  fitBand,
+  fitWords,
+  lackingTraining,
+  type ApplicantFilter,
+} from './careers.filter.js';
+import { ApplicantFilters } from './ApplicantFilters.js';
 import { ageFrom, dayText, explain, monthRange, monthText, newestFirst, rupeesText, saveFile, tenure, whenText } from './careers.format.js';
+
+/** How long the filters rest before the API is asked again. */
+const FILTER_PAUSE = 300;
 
 /** One colour a column, from the tint tokens by name. Literal classes, so Tailwind finds them. */
 const LANE: Record<Column | 'withdrawn', { head: string; count: string }> = {
@@ -71,43 +91,141 @@ export function PipelineBoard({
   const b = c.board;
   const locale = useLanguage()?.locale ?? 'en';
   const { user } = useTenant();
-  const [list, setList] = useState<Applicant[] | null>(null);
+  const [page, setPage] = useState<ApplicantPage | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState('');
+  // What the bar shows, and what was last asked for: the second follows the first after a pause.
+  const [filter, setFilter] = useState<ApplicantFilter>(blankFilter);
+  const [applied, setApplied] = useState<ApplicantFilter>(filter);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [note, setNote] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [interviewAt, setInterviewAt] = useState('');
+  const [tried, setTried] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [result, setResult] = useState<{ moved: string; skipped: string[] } | null>(null);
+  const [bulkProblem, setBulkProblem] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [exportProblem, setExportProblem] = useState('');
   const token = useRef(0);
+
+  useEffect(() => {
+    if (filter === applied) return undefined;
+    const timer = setTimeout(() => setApplied(filter), FILTER_PAUSE);
+    return () => clearTimeout(timer);
+  }, [filter, applied]);
 
   const load = useCallback(() => {
     const mine = ++token.current;
     setFailure(null);
-    setList(null);
-    source.applicants(posting.id).then(
+    // The page already on screen stays while a new filter is asked for: the bar must not vanish under the typing.
+    setLoading(true);
+    source.applicants(posting.id, applied).then(
       (next) => {
-        if (mine === token.current) setList(next);
+        if (mine !== token.current) return;
+        setPage(next);
+        setLoading(false);
       },
       (error: unknown) => {
-        if (mine === token.current) setFailure(error instanceof CareersError ? error.status : 0);
+        if (mine !== token.current) return;
+        setPage(null);
+        setLoading(false);
+        setFailure(error instanceof CareersError ? error.status : 0);
       },
     );
-  }, [source, posting.id]);
+  }, [source, posting.id, applied]);
   useEffect(load, [load]);
 
-  const replace = (next: Applicant) => setList((before) => (before ? before.map((a) => (a.id === next.id ? next : a)) : before));
+  const list = page?.items ?? null;
+  const replace = (next: Applicant) =>
+    setPage((before) => (before ? { ...before, items: before.items.map((a) => (a.id === next.id ? { ...a, ...next } : a)) } : before));
 
   const status: ScreenStatus =
     failure === 403
       ? { kind: 'noPermission', module: c.module, roles: [...user.roles], onRefused: () => undefined }
       : failure !== null
         ? { kind: 'error', what: b.loadFailed, wrote: 'nothing', traceId: `careers-applicants-${failure}`, onRetry: load }
-        : list === null
+        : page === null
           ? { kind: 'loading' }
-          : list.length === 0
+          : page.total === 0
             ? { kind: 'empty', what: b.none, action: b.retry, onAction: load }
             : { kind: 'ready' };
 
   const lanes = list ? groupApplicants(list) : null;
   const shown: (Column | 'withdrawn')[] = lanes ? [...COLUMNS, ...(lanes.withdrawn.length > 0 ? (['withdrawn'] as const) : [])] : [...COLUMNS];
   const current = list?.find((a) => a.id === open) ?? null;
+  const canMove = (a: Applicant) => canWrite && !isFinal(a.status);
+  // Only people still on the page and still movable stay selected.
+  const picked = (list ?? []).filter((a) => selected.has(a.id) && canMove(a));
+  const filtered = activeCount(applied) > 0;
+
+  const toggle = (ids: string[], on: boolean) =>
+    setSelected((before) => {
+      const next = new Set(before);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+
+  const moveSelected = (target: MoveStatus) => {
+    setTried(true);
+    setBulkProblem('');
+    if (target === 'interview' && !interviewAt) return;
+    setMoving(true);
+    setResult(null);
+    const ids = picked.map((a) => a.id);
+    const names = new Map((list ?? []).map((a) => [a.id, a.fullName || b.profile]));
+    const run = async (): Promise<MoveResult> => {
+      const all: MoveResult = { moved: [], skipped: [] };
+      // The API takes up to 100 at a time.
+      for (let i = 0; i < ids.length; i += 100) {
+        const part = await source.moveMany(posting.id, {
+          ids: ids.slice(i, i + 100),
+          status: target,
+          ...(note.trim() ? { note: note.trim() } : {}),
+          ...(target === 'interview' ? { interviewAt: `${interviewAt}:00+05:30` } : {}),
+        });
+        all.moved.push(...part.moved);
+        all.skipped.push(...part.skipped);
+      }
+      return all;
+    };
+    run()
+      .then(
+        (res) => {
+          res.moved.forEach(replace);
+          toggle(res.moved.map((a) => a.id), false);
+          setResult(bulkSummary(c, target, res, (id) => names.get(id) ?? b.profile));
+          setNote('');
+          setInterviewAt('');
+          setAsking(false);
+          setTried(false);
+          // The counts beside the filters moved with them.
+          load();
+        },
+        (error: unknown) => {
+          setBulkProblem(explain(c, error));
+          load();
+        },
+      )
+      .finally(() => setMoving(false));
+  };
+
+  const exportList = () => {
+    setExporting(true);
+    setExportProblem('');
+    source
+      .exportCsv(posting.id, applied)
+      .then(
+        (file) => saveFile(file.blob, file.fileName),
+        (error: unknown) => setExportProblem(error instanceof CareersError && error.status === 0 ? c.offlineWrite : c.pipeline.export.failed),
+      )
+      .finally(() => setExporting(false));
+  };
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-part="board">
@@ -127,12 +245,23 @@ export function PipelineBoard({
             {c.actions.edit}
           </Button>
         ) : null}
+        {canWrite && page && page.total > 0 ? (
+          <Button variant="outline" size="sm" data-action="export" disabled={exporting || offline} onClick={exportList}>
+            <Download aria-hidden="true" /> {exporting ? c.pipeline.export.exporting : c.pipeline.export.label}
+          </Button>
+        ) : null}
       </header>
 
       {posting.takenDown ? (
         <p role="status" data-part="taken-down" className="m-0 rounded-[14px] border border-destructive/40 p-3 text-meta">
           <span className="block font-semibold text-destructive">{c.takenDown.byCampusOs}</span>
           {c.takenDown.reasonIs}: {posting.takenDown.reason}
+        </p>
+      ) : null}
+
+      {exportProblem ? (
+        <p role="alert" data-part="export-problem" className="m-0 rounded-[14px] border border-destructive/40 p-3 font-semibold text-destructive">
+          {exportProblem}
         </p>
       ) : null}
 
@@ -156,29 +285,146 @@ export function PipelineBoard({
           </div>
         }
       >
-        {lanes ? (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-6" data-part="lanes">
-            {shown.map((lane) => (
-              <section key={lane} data-lane={lane} className="flex min-w-0 flex-col gap-2 rounded-[20px] border border-border bg-card p-2">
-                <header className={`flex items-center justify-between rounded-[14px] px-3 py-2 ${LANE[lane].head}`}>
-                  <h3 className="m-0 text-body font-bold">{b.columns[lane]}</h3>
-                  <span
-                    className={`min-w-6 rounded-full px-2 py-0.5 text-center text-meta font-bold tabular-nums text-white ${LANE[lane].count}`}
-                    data-part="lane-count"
-                  >
-                    {lanes[lane].length}
-                  </span>
-                </header>
-                {lane === 'withdrawn' ? <p className="m-0 px-1 text-meta text-muted-foreground">{b.withdrawnNote}</p> : null}
-                {lanes[lane].length === 0 ? (
-                  <p className="m-0 px-1 py-3 text-center text-meta text-muted-foreground">{b.columnEmpty}</p>
-                ) : (
-                  lanes[lane].map((a) => (
-                    <ApplicantCard key={a.id} a={a} canWrite={canWrite} offline={offline} locale={locale} onOpen={() => setOpen(a.id)} />
-                  ))
-                )}
-              </section>
-            ))}
+        {lanes && page ? (
+          <div className="flex flex-col gap-3">
+            <ApplicantFilters filter={filter} onChange={setFilter} facets={page.facets} matching={page.matching} total={page.total} busy={loading} />
+
+            {result ? (
+              <div role="status" data-part="bulk-result" className="flex flex-col gap-1 rounded-[14px] border border-[var(--cos-tint-green-solid)] p-3">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="font-semibold text-foreground" data-part="bulk-moved">{result.moved}</span>
+                  <Button variant="ghost" size="xs" data-action="dismiss-result" onClick={() => setResult(null)}>
+                    {c.pipeline.bulk.dismiss}
+                  </Button>
+                </span>
+                {result.skipped.length > 0 ? (
+                  <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-meta text-muted-foreground" data-part="bulk-skipped">
+                    {result.skipped.map((line, i) => (
+                      <li key={`${i}-${line}`} className={i === 0 ? 'font-semibold text-foreground' : ''}>{line}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+
+            {page.matching === 0 ? (
+              <div data-part="no-match" className="flex flex-col items-center gap-3 rounded-[20px] border border-dashed border-border p-8 text-center">
+                <p className="m-0 text-muted-foreground">{c.pipeline.noMatch}</p>
+                {filtered ? (
+                  <Button variant="secondary" size="sm" data-action="clear-filters-empty" onClick={() => setFilter(clearedFilter(filter))}>
+                    {c.pipeline.clearFilters}
+                  </Button>
+                ) : null}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-6" data-part="lanes" aria-busy={loading}>
+                {shown.map((lane) => {
+                  const movable = lanes[lane].filter(canMove);
+                  const ticked = movable.filter((a) => selected.has(a.id)).length;
+                  return (
+                    <section key={lane} data-lane={lane} className="flex min-w-0 flex-col gap-2 rounded-[20px] border border-border bg-card p-2">
+                      <header className={`flex items-center justify-between gap-2 rounded-[14px] px-3 py-2 ${LANE[lane].head}`}>
+                        <span className="flex min-w-0 items-center gap-2">
+                          {movable.length > 0 ? (
+                            <Checkbox
+                              data-action="select-lane"
+                              aria-label={c.pipeline.select.lane(b.columns[lane])}
+                              checked={ticked === movable.length ? true : ticked > 0 ? 'indeterminate' : false}
+                              disabled={offline}
+                              onCheckedChange={(on) => toggle(movable.map((a) => a.id), on === true)}
+                            />
+                          ) : null}
+                          <h3 className="m-0 text-body font-bold">{b.columns[lane]}</h3>
+                        </span>
+                        <span
+                          className={`min-w-6 rounded-full px-2 py-0.5 text-center text-meta font-bold tabular-nums text-white ${LANE[lane].count}`}
+                          data-part="lane-count"
+                        >
+                          {lanes[lane].length}
+                        </span>
+                      </header>
+                      {lane === 'withdrawn' ? <p className="m-0 px-1 text-meta text-muted-foreground">{b.withdrawnNote}</p> : null}
+                      {lanes[lane].length === 0 ? (
+                        <p className="m-0 px-1 py-3 text-center text-meta text-muted-foreground">{b.columnEmpty}</p>
+                      ) : (
+                        lanes[lane].map((a) => (
+                          <ApplicantCard
+                            key={a.id}
+                            a={a}
+                            canWrite={canWrite}
+                            offline={offline}
+                            locale={locale}
+                            required={posting.requiredTraining}
+                            selected={selected.has(a.id)}
+                            onSelect={(on) => toggle([a.id], on)}
+                            onOpen={() => setOpen(a.id)}
+                          />
+                        ))
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
+
+            <AnimatePresence initial={false}>
+              {canWrite && picked.length > 0 ? (
+                <motion.div
+                  key="bulk"
+                  role="region"
+                  aria-label={c.pipeline.bulk.label}
+                  data-part="bulk-bar"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 12 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="sticky bottom-3 z-30 flex flex-col gap-2 rounded-[20px] border border-border bg-popover p-3 text-popover-foreground shadow-modal"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold" data-part="bulk-count">{c.pipeline.bulk.selected(picked.length)}</span>
+                    <Button variant="ghost" size="xs" data-action="clear-selection" onClick={() => setSelected(new Set())}>
+                      {c.pipeline.bulk.clear}
+                    </Button>
+                    <Input
+                      className="min-w-[200px] flex-1 sm:max-w-sm"
+                      value={note}
+                      maxLength={500}
+                      placeholder={c.pipeline.bulk.note}
+                      aria-label={c.pipeline.bulk.note}
+                      data-field="bulk-note"
+                      onChange={(e) => setNote(e.target.value)}
+                    />
+                    <Button size="sm" data-action="bulk-shortlisted" disabled={moving || offline} onClick={() => moveSelected('shortlisted')}>
+                      {c.pipeline.bulk.shortlist}
+                    </Button>
+                    <Button variant="outline" size="sm" data-action="bulk-interview" disabled={moving || offline} onClick={() => setAsking(!asking)}>
+                      {c.pipeline.bulk.interview}
+                    </Button>
+                    <Button variant="destructive" size="sm" data-action="bulk-not_selected" disabled={moving || offline} onClick={() => moveSelected('not_selected')}>
+                      {c.pipeline.bulk.notSelected}
+                    </Button>
+                  </div>
+                  {asking ? (
+                    <div className="flex flex-wrap items-end gap-2" data-part="bulk-interview-form">
+                      <span className="flex flex-col gap-1">
+                        <span className="text-meta font-semibold text-muted-foreground">{c.pipeline.bulk.interviewAt}</span>
+                        <DateTimeInput value={interviewAt} onChange={setInterviewAt} locale={locale} data-field="bulk-interviewAt" />
+                      </span>
+                      <Button size="sm" data-action="bulk-confirm-interview" disabled={moving || offline} onClick={() => moveSelected('interview')}>
+                        {moving ? c.pipeline.bulk.moving : c.pipeline.bulk.confirmInterview}
+                      </Button>
+                      <Button variant="ghost" size="sm" data-action="bulk-cancel-interview" onClick={() => setAsking(false)}>
+                        {c.pipeline.bulk.cancel}
+                      </Button>
+                      {tried && !interviewAt ? <span role="alert" data-error="bulk-interviewAt" className="text-meta font-semibold text-destructive">{c.pipeline.bulk.interviewNeeded}</span> : null}
+                    </div>
+                  ) : null}
+                  {bulkProblem ? (
+                    <p role="alert" data-part="bulk-problem" className="m-0 font-semibold text-destructive">{bulkProblem}</p>
+                  ) : null}
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
         ) : null}
       </Screen>
@@ -188,6 +434,7 @@ export function PipelineBoard({
           key={current.id}
           source={source}
           summary={current}
+          required={posting.requiredTraining}
           canWrite={canWrite}
           offline={offline}
           onClose={() => setOpen(null)}
@@ -211,17 +458,73 @@ function Chip({ children }: { children: ReactNode }) {
 /** The name of a training or test; a kind this console does not know yet is shown as the API sent it. */
 const kindText = (p: CareersStrings['person'], kind: string): string => (p.trainingKinds as Record<string, string>)[kind] ?? kind;
 
+const FIT_TONE = {
+  good: 'bg-[var(--cos-tint-green-bg)] text-[var(--cos-tint-green-ink)]',
+  fair: 'bg-[var(--cos-tint-amber-bg)] text-[var(--cos-tint-amber-ink)]',
+  low: 'bg-[var(--cos-tint-rose-bg)] text-[var(--cos-tint-rose-ink)]',
+} as const;
+
+/**
+ * The fit score as a pill. The number is always there, so the colour is never
+ * the only signal; what is met and what is missing come in words on hover or
+ * focus, and to a screen reader as the pill's own name.
+ */
+function FitBadge({ fit, lacking }: { fit: ApplicantFit; lacking: readonly string[] }) {
+  const c = useStrings().careers;
+  const words = fitWords(c, fit, lacking);
+  const band = fitBand(fit.score);
+  return (
+    <span className="group/fit relative ml-auto shrink-0" data-part="fit" data-band={band}>
+      <button
+        type="button"
+        aria-label={[c.pipeline.fit.score(fit.score), words.meets, words.missing].filter(Boolean).join('. ')}
+        className={`rounded-full px-2 py-0.5 text-meta font-bold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${FIT_TONE[band]}`}
+      >
+        <span aria-hidden="true">{fit.score}</span>
+      </button>
+      <span
+        aria-hidden="true"
+        data-part="fit-words"
+        className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden w-56 flex-col gap-0.5 rounded-inner border border-border bg-popover p-2 text-meta text-popover-foreground shadow-modal group-focus-within/fit:flex group-hover/fit:flex"
+      >
+        {words.meets ? <span>{words.meets}</span> : null}
+        {words.missing ? <span className="font-semibold">{words.missing}</span> : null}
+      </span>
+    </span>
+  );
+}
+
+/** The fit in words, for the profile: the score, then what is met and what is missing. */
+function FitDetail({ fit, lacking }: { fit: ApplicantFit; lacking: readonly string[] }) {
+  const c = useStrings().careers;
+  const words = fitWords(c, fit, lacking);
+  return (
+    <div className="flex flex-col gap-1 rounded-[14px] bg-muted/60 p-3" data-part="fit-detail" data-band={fitBand(fit.score)}>
+      <span className="text-meta font-semibold text-muted-foreground">{c.pipeline.fit.title}</span>
+      <span className="text-body font-semibold text-foreground">{c.pipeline.fit.score(fit.score)}</span>
+      {words.meets ? <span className="text-body text-foreground">{words.meets}</span> : null}
+      {words.missing ? <span className="text-body font-semibold text-foreground">{words.missing}</span> : null}
+    </div>
+  );
+}
+
 function ApplicantCard({
   a,
   canWrite,
   offline,
   locale,
+  required,
+  selected,
+  onSelect,
   onOpen,
 }: {
   a: Applicant;
   canWrite: boolean;
   offline: boolean;
   locale: string;
+  required: readonly string[] | undefined;
+  selected: boolean;
+  onSelect: (on: boolean) => void;
   onOpen: () => void;
 }) {
   const c = useStrings().careers;
@@ -232,14 +535,25 @@ function ApplicantCard({
     <article
       data-applicant={a.id}
       data-status={a.status}
-      className="flex min-w-0 flex-col gap-2 rounded-[14px] border border-border bg-card p-3 shadow-card"
+      data-selected={selected ? 'true' : undefined}
+      className="flex min-w-0 flex-col gap-2 rounded-[14px] border border-border bg-card p-3 shadow-card data-[selected=true]:border-primary"
     >
       <span className="flex min-w-0 items-center gap-2">
+        {movable ? (
+          <Checkbox
+            data-action="select"
+            aria-label={c.pipeline.select.card(a.fullName || b.profile)}
+            checked={selected}
+            disabled={offline}
+            onCheckedChange={(on) => onSelect(on === true)}
+          />
+        ) : null}
         <StudentPhoto name={a.fullName || '?'} url={applicantPhotoUrl(a)} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-semibold text-foreground">{a.fullName || b.profile}</span>
           <span className="truncate text-meta text-muted-foreground">{a.headline || a.city}</span>
         </span>
+        {a.fit ? <FitBadge fit={a.fit} lacking={lackingTraining(required, a)} /> : null}
       </span>
       {now ? <span data-part="current" className="truncate text-meta text-foreground">{now}</span> : null}
       {a.trainingKinds.length > 0 ? (
@@ -280,6 +594,7 @@ function ApplicantCard({
 function ApplicantDialog({
   source,
   summary,
+  required,
   canWrite,
   offline,
   onClose,
@@ -288,6 +603,7 @@ function ApplicantDialog({
 }: {
   source: CareersSource;
   summary: Applicant;
+  required: readonly string[] | undefined;
   canWrite: boolean;
   offline: boolean;
   onClose: () => void;
@@ -388,6 +704,7 @@ function ApplicantDialog({
           <p data-part="profile-loading" className="m-0 text-muted-foreground">{p.loading}</p>
         ) : (
           <div className="flex flex-col gap-4 pt-2" data-part="profile">
+            {summary.fit ? <FitDetail fit={summary.fit} lacking={lackingTraining(required, a)} /> : null}
             <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {row(p.contact, [detail.email ?? '', detail.phone ?? ''].filter(Boolean))}
               {detail.gender || age !== null

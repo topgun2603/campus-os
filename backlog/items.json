@@ -2650,6 +2650,18 @@
       "notes": "Owner, 2026-11-08: \"add more things that should be in the job portal ... the applicant or the school can filter it based on that\", then \"commit and finish the gaps\". A posting gains mediums of instruction (english, hindi, regional), the teacher training and tests it requires (the profile's TRAINING_KINDS), campus kind (day, residential, day boarding), the school's pupils (co-ed, girls, boys) and structured perks (PF, ESI, gratuity, medical, housing, meals, transport, fee waiver for staff children, paid leave) beside the free-text chips. The public definer returns them; the board filters on medium, campus, pupils, a perk, posted within 1, 7 or 30 days and hiring fast, each counted as the other facets are. The console posting form sets them and the job page shows them."
     },
     {
+      "id": "S4-API-60",
+      "slice": 4,
+      "area": "API",
+      "days": 2.5,
+      "title": "A school filters its applicants, sees how each fits the posting, moves many at once and exports the list",
+      "deps": [
+        "S4-API-58",
+        "S4-API-59"
+      ],
+      "notes": "Owner, 2026-11-08: the school must be able to filter applicants on the profile in entries, then \"finish the gaps\". The applicants of a posting filter on status, words, experience range, training held, minimum education, currently employed, notice, expected pay within the band, city or willing to relocate, board and subject, with counts per facet; never on gender or age (owner), and the API refuses those parameters. Each applicant carries a fit against the posting: what it meets and misses (training required, experience, subject, pay, city, board) and a score. A school moves many applicants in one call, each audited and checked by the guard as one move is; and exports the filtered list as CSV, audited, cells that start a formula neutralised. The console pipeline gets the filter bar, fit badges, selection with bulk actions and the export."
+    },
+    {
       "id": "S4-PLT-05",
       "slice": 4,
       "area": "PLT",

@@ -58,9 +58,12 @@ import { CareersSchoolService } from './careers-school.service';
 import {
   ApplicantDto,
   ApplicantListDto,
+  ApplicantQuery,
   ApplicationDto,
   ApplicationListDto,
   ApplyDto,
+  BulkMoveDto,
+  BulkMoveResultDto,
   CandidateDto,
   CareersCodeDto,
   CareersFirebaseSignInDto,
@@ -461,10 +464,47 @@ export class CareersSchoolController {
 
   @Get('postings/:id/applications')
   @RequirePermission({ module: 'careers', level: 'R', row: POSTING_ROW })
-  @ApiOperation({ operationId: 'listCareersApplicants', summary: 'Who applied to a posting' })
+  @ApiOperation({
+    operationId: 'listCareersApplicants',
+    summary: 'Who applied to a posting, narrowed and ranked',
+    description: 'Each applicant carries how well they fit the posting. Every facet is counted with all the other filters applied but its own. There is no filter on gender or age.',
+  })
   @ApiOkResponse({ type: ApplicantListDto })
-  listApplicants(@Param() params: IdParams): Promise<ApplicantListDto> {
-    return this.school.listApplicants(params.id);
+  listApplicants(@Param() params: IdParams, @Query() query: ApplicantQuery): Promise<ApplicantListDto> {
+    return this.school.listApplicants(params.id, query);
+  }
+
+  @Post('postings/:id/applications/move')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'careers', level: 'W', row: POSTING_ROW })
+  @ApiOperation({
+    operationId: 'moveCareersApplicants',
+    summary: 'Move several applicants of a posting to the same place',
+    description: 'All or none of the ids must be this posting’s. One the database refuses (hired, withdrawn) is skipped with its reason; the others move.',
+  })
+  @ApiOkResponse({ type: BulkMoveResultDto })
+  @ApiNotFoundResponse({ description: 'Not every id is an application to this posting. Nothing moved.' })
+  @ApiUnprocessableEntityResponse({ description: 'An interview needs a date and time.' })
+  moveApplicants(@Param() params: IdParams, @Body() body: BulkMoveDto): Promise<BulkMoveResultDto> {
+    return this.school.moveApplicants(params.id, body);
+  }
+
+  @Get('postings/:id/applications.csv')
+  @RequirePermission({ module: 'careers', level: 'W', row: POSTING_ROW })
+  @ApiProduces('text/csv')
+  @ApiOperation({
+    operationId: 'exportCareersApplicants',
+    summary: 'The applicants of a posting as a spreadsheet, with the same filters',
+    description: 'Personal data leaves the system, so it needs W and is recorded. Gender and date of birth are not in it.',
+  })
+  @ApiOkResponse({ description: 'The file.' })
+  async exportApplicants(@Param() params: IdParams, @Query() query: ApplicantQuery, @Res() response: Response): Promise<void> {
+    const { slug, csv } = await this.school.exportApplicants(params.id, query);
+    response.setHeader('content-type', 'text/csv; charset=utf-8');
+    response.setHeader('cache-control', 'private, no-store');
+    response.setHeader('x-content-type-options', 'nosniff');
+    response.setHeader('content-disposition', `attachment; filename="applicants-${slug.replace(/[^a-z0-9-]/g, '_')}.csv"`);
+    response.send(csv);
   }
 
   @Get('applications/:id')

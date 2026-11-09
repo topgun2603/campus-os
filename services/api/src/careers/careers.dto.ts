@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -21,6 +22,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { BOARDS, CAMPUS_KINDS, EXPERIENCE_BANDS, JOB_TYPES, MEDIUMS, PERK_KEYS, POSTED_WITHIN, ROLE_FAMILIES, ROLES, SCHOOL_PUPILS, SORTS } from './careers-board';
+import { APPLICANT_SORTS, FIT_KEYS } from './careers-pipeline';
 import { EDUCATION_LEVELS, GENDERS, MONTH, STUDY_MODES, TRAINING_KINDS } from './careers-profile';
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -962,6 +964,12 @@ export class MoveApplicationDto {
   interviewAt?: string | null;
 }
 
+export class FitDto {
+  @ApiProperty({ minimum: 0, maximum: 100 }) score!: number;
+  @ApiProperty({ enum: FIT_KEYS, isArray: true }) met!: string[];
+  @ApiProperty({ enum: FIT_KEYS, isArray: true }) missed!: string[];
+}
+
 export class ApplicantDto {
   @ApiProperty({ format: 'uuid', description: 'The application’s id. A school is given no candidate id.' }) id!: string;
   @ApiProperty({ format: 'uuid' }) postingId!: string;
@@ -999,10 +1007,151 @@ export class ApplicantDto {
   @ApiProperty({ type: String, nullable: true }) resumeFileName!: string | null;
   @ApiProperty({ description: 'A photo came with it: GET /v1/careers/applications/{id}/photo.' }) hasPhoto!: boolean;
   @ApiProperty({ type: [ApplicationStepDto] }) timeline!: ApplicationStepDto[];
+  @ApiProperty({ type: () => FitDto, description: 'How well this application meets the posting (S4-API-60).' }) fit!: FitDto;
+}
+
+export class ApplicantFacetsDto {
+  @ApiProperty({ type: [FacetDto] }) status!: FacetDto[];
+  @ApiProperty({ type: [FacetDto] }) training!: FacetDto[];
+  @ApiProperty({ type: [FacetDto], description: 'bachelor, master, mphil, phd: each counts applicants at or above that level.' }) education!: FacetDto[];
+  @ApiProperty({ description: 'Applicants who name a current school.' }) employed!: number;
+  @ApiProperty({ description: 'Applicants whose expected pay is within the posting’s band, or unstated.' }) inBand!: number;
+  @ApiProperty({ description: 'Applicants willing to relocate.' }) relocate!: number;
 }
 
 export class ApplicantListDto {
   @ApiProperty({ type: [ApplicantDto] }) items!: ApplicantDto[];
+  @ApiProperty({ description: 'Every application to the posting, filters or not.' }) total!: number;
+  @ApiProperty({ description: 'How many are left after the filters.' }) matching!: number;
+  @ApiProperty({ type: ApplicantFacetsDto, description: 'Each counted with every other filter applied but its own.' }) facets!: ApplicantFacetsDto;
+}
+
+const BOOLEAN_WORD = ['true', 'false'] as const;
+
+/** A repeated query key arrives as an array, a single one as a string. */
+const listOf = () => Transform(({ value }: { value: unknown }) => (Array.isArray(value) ? value : value === undefined ? value : [value]));
+
+/** Narrowing a posting's applicants (S4-API-60). Gender and age are not here, and the global whitelist refuses them. */
+export class ApplicantQuery {
+  @ApiPropertyOptional({ enum: APPLICATION_STATUSES })
+  @IsOptional()
+  @IsIn(APPLICATION_STATUSES)
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Words, all of which must appear in the name, headline, current school or current title.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(50)
+  minYears?: number;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(50)
+  maxYears?: number;
+
+  @ApiPropertyOptional({ enum: TRAINING_KINDS, isArray: true, description: 'Repeat it: the applicant must hold all of them.' })
+  @IsOptional()
+  @listOf()
+  @IsArray()
+  @ArrayMaxSize(TRAINING_KINDS.length)
+  @IsIn(TRAINING_KINDS, { each: true })
+  training?: string[];
+
+  @ApiPropertyOptional({ enum: ['bachelor', 'master', 'mphil', 'phd'], description: 'At least this level.' })
+  @IsOptional()
+  @IsIn(['bachelor', 'master', 'mphil', 'phd'])
+  education?: string;
+
+  @ApiPropertyOptional({ enum: BOOLEAN_WORD, description: 'true: names a current school. false: does not.' })
+  @IsOptional()
+  @IsIn(BOOLEAN_WORD)
+  employed?: string;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 180, description: 'Days of notice, at most.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(180)
+  maxNotice?: number;
+
+  @ApiPropertyOptional({ enum: ['true'], description: 'Expected pay within the posting’s band, or not stated.' })
+  @IsOptional()
+  @IsIn(['true'])
+  inBand?: string;
+
+  @ApiPropertyOptional({ description: 'The applicant’s city or one they prefer.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  city?: string;
+
+  @ApiPropertyOptional({ enum: ['true'] })
+  @IsOptional()
+  @IsIn(['true'])
+  relocate?: string;
+
+  @ApiPropertyOptional({ enum: BOARDS })
+  @IsOptional()
+  @IsIn(BOARDS)
+  board?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  subject?: string;
+
+  @ApiPropertyOptional({ enum: APPLICANT_SORTS, default: 'fit' })
+  @IsOptional()
+  @IsIn(APPLICANT_SORTS)
+  sort?: string;
+}
+
+export class BulkMoveDto {
+  @ApiProperty({ type: [String], format: 'uuid', minItems: 1, maxItems: 100, description: 'Applications of this posting.' })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  ids!: string[];
+
+  @ApiProperty({ enum: SCHOOL_MOVES })
+  @IsIn(SCHOOL_MOVES)
+  status!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Each candidate reads this on their timeline.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Required when the status is interview.' })
+  @IsOptional()
+  @IsDateString()
+  interviewAt?: string | null;
+}
+
+export class SkippedMoveDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ description: 'Why the database refused it.' }) reason!: string;
+}
+
+export class BulkMoveResultDto {
+  @ApiProperty({ type: [ApplicantDto] }) moved!: ApplicantDto[];
+  @ApiProperty({ type: [SkippedMoveDto], description: 'Hired and withdrawn applications do not move; they are skipped, not fatal.' }) skipped!: SkippedMoveDto[];
 }
 
 export class SaveSchoolProfileDto {
