@@ -1470,6 +1470,28 @@ export interface Strings {
     notFound: string;
     notFoundAction: string;
     profileFailed: string;
+    detailsTitle: string;
+    detailsLead: string;
+    revealDetails: string;
+    hideDetails: string;
+    revealTitle: (name: string) => string;
+    revealWarning: string;
+    revealConfirm: string;
+    revealing: string;
+    revealFailed: string;
+    detailsNotKept: string;
+    needsAccess: string;
+    email: string;
+    accountNumber: string;
+    address: string;
+    routeNotSetUp: string;
+    connectTitle: string;
+    connectLead: string;
+    connectSend: string;
+    connecting: string;
+    connected: string;
+    connectRefused: string;
+    connectSilent: string;
     profileOffline: string;
   };
   /** The network commission rate, set by two platform operators (S2-PAY-16). */
@@ -7158,6 +7180,28 @@ const en: Strings = {
     notFoundAction: 'The link may be old. Go back to the creator list.',
     profileFailed: 'This creator could not be loaded.',
     profileOffline: 'You are offline, so this creator could not be loaded.',
+    detailsTitle: 'Full details',
+    detailsLead: 'The full PAN, bank account and address are kept for review. Viewing them is recorded against your name.',
+    revealDetails: 'View full details',
+    hideDetails: 'Hide',
+    revealTitle: (name) => `View ${name}’s full details`,
+    revealWarning: 'Your name is recorded each time you view a creator’s full PAN and bank account.',
+    revealConfirm: 'Record and view',
+    revealing: 'Opening…',
+    revealFailed: 'The details could not be opened. Nothing is shown; please try again.',
+    detailsNotKept: 'This creator submitted before their details were kept. They must submit once more.',
+    needsAccess: 'You do not hold the access this needs on creator KYC.',
+    email: 'Email',
+    accountNumber: 'Account number',
+    address: 'Address',
+    routeNotSetUp: 'Razorpay isn’t set up on Campus OS yet.',
+    connectTitle: 'Razorpay',
+    connectLead: 'Send this creator’s kept details to Razorpay so their linked account can be opened.',
+    connectSend: 'Send to Razorpay',
+    connecting: 'Sending…',
+    connected: 'Sent to Razorpay.',
+    connectRefused: 'Razorpay refused these details.',
+    connectSilent: 'Razorpay did not answer. Nothing was changed; you can try again.',
   },
   disputes: {
     title: 'Refund disputes',
@@ -13277,6 +13321,28 @@ const hi: Strings = {
     notFoundAction: 'लिंक पुराना हो सकता है। क्रिएटर सूची पर वापस जाएँ।',
     profileFailed: 'यह क्रिएटर लोड नहीं हो सका।',
     profileOffline: 'आप ऑफ़लाइन हैं, इसलिए यह क्रिएटर लोड नहीं हो सका।',
+    detailsTitle: 'पूरा विवरण',
+    detailsLead: 'पूरा PAN, बैंक खाता और पता समीक्षा के लिए रखे गए हैं। इन्हें देखना आपके नाम से दर्ज होता है।',
+    revealDetails: 'पूरा विवरण देखें',
+    hideDetails: 'छिपाएँ',
+    revealTitle: (name) => `${name} का पूरा विवरण देखें`,
+    revealWarning: 'किसी क्रिएटर का पूरा PAN और बैंक खाता देखने पर हर बार आपका नाम दर्ज किया जाता है।',
+    revealConfirm: 'दर्ज करें और देखें',
+    revealing: 'खोल रहे हैं…',
+    revealFailed: 'विवरण नहीं खुल सका। कुछ नहीं दिखाया गया; कृपया फिर कोशिश करें।',
+    detailsNotKept: 'इस क्रिएटर ने विवरण रखे जाने से पहले जमा किया था। उन्हें एक बार फिर जमा करना होगा।',
+    needsAccess: 'क्रिएटर KYC पर इसके लिए ज़रूरी अधिकार आपके पास नहीं है।',
+    email: 'ईमेल',
+    accountNumber: 'खाता संख्या',
+    address: 'पता',
+    routeNotSetUp: 'Razorpay अभी Campus OS पर सेट नहीं है।',
+    connectTitle: 'Razorpay',
+    connectLead: 'इस क्रिएटर के रखे गए विवरण Razorpay को भेजें ताकि उनका लिंक्ड खाता खोला जा सके।',
+    connectSend: 'Razorpay को भेजें',
+    connecting: 'भेज रहे हैं…',
+    connected: 'Razorpay को भेज दिया गया।',
+    connectRefused: 'Razorpay ने ये विवरण अस्वीकार कर दिए।',
+    connectSilent: 'Razorpay ने जवाब नहीं दिया। कुछ नहीं बदला; आप फिर कोशिश कर सकते हैं।',
   },
   disputes: {
     title: 'धनवापसी विवाद',

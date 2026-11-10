@@ -2,7 +2,8 @@
  * The app's own keys, generated here so they survive losing the server.
  *
  * TWO_FACTOR_KEY above all: it encrypts every operator's authenticator secret,
- * and a new one locks every operator out. JWT keys and the playback secret are
+ * and a new one locks every operator out. KYC_SEAL_KEY likewise seals every
+ * creator's PAN and bank account (0275); a new one makes them unreadable. JWT keys and the playback secret are
  * kept for the same reason in a smaller way - losing them signs everyone out
  * and breaks links already handed out.
  */
@@ -12,6 +13,11 @@ resource "tls_private_key" "jwt" {
 }
 
 resource "random_password" "two_factor" {
+  length  = 64
+  special = false
+}
+
+resource "random_password" "kyc_seal" {
   length  = 64
   special = false
 }
@@ -39,6 +45,7 @@ resource "aws_secretsmanager_secret_version" "app" {
     AUTH_JWT_PRIVATE_KEY = tls_private_key.jwt.private_key_pem_pkcs8
     AUTH_JWT_PUBLIC_KEY  = tls_private_key.jwt.public_key_pem
     TWO_FACTOR_KEY       = random_password.two_factor.result
+    KYC_SEAL_KEY         = random_password.kyc_seal.result
     LMS_PLAYBACK_SECRET  = random_password.playback.result
     AI_SERVICE_TOKEN     = random_password.ai_service.result
   })

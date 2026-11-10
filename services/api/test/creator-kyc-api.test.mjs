@@ -411,7 +411,7 @@ test('a creator submits PAN and bank: Route gets them, this database keeps only 
   assert.equal(account.reference_id, (await kycOf(creator.tenantId)).id);
   assert.equal(JSON.parse(calls[3].body).settlements.account_number, r.sent.accountNumber);
 
-  // ...and none of it rests here: not the row, not the queue, not the audit trail.
+  // ...and none of it rests here in plain: not the row, not the queue, not the audit trail.
   const everywhere = await owner.query(
     `SELECT (SELECT count(*) FROM creator_kyc k WHERE row_to_json(k)::text ~ $1)
           + (SELECT count(*) FROM creator_kyc_review q WHERE row_to_json(q)::text ~ $1)
@@ -419,6 +419,17 @@ test('a creator submits PAN and bank: Route gets them, this database keeps only 
     [`${r.sent.pan}|${r.sent.accountNumber}`],
   );
   assert.equal(Number(everywhere.rows[0].n), 0);
+
+  // The row keeps it sealed, bound to this creator: it opens here and nowhere else.
+  const { openKycDetails } = await import('../dist/payments/kyc-seal.js');
+  const sealed = (await kycOf(creator.tenantId)).details_sealed;
+  assert.match(sealed, /^v1\./);
+  const kept = openKycDetails(sealed, creator.tenantId);
+  assert.equal(kept.pan, r.sent.pan);
+  assert.equal(kept.accountNumber, r.sent.accountNumber);
+  assert.deepEqual(kept.address, r.sent.address);
+  assert.throws(() => openKycDetails(sealed, id.platform));
+  assert.throws(() => openKycDetails(sealed, creator.tenantId, { KYC_SEAL_KEY: 'another key' }));
 
   // The platform's queue has it, masked.
   const entry = await queueEntry(creator.tenantId);
@@ -818,6 +829,137 @@ test('Route not answering is a 503, and the retry resumes without a second accou
   assert.equal(retry.status, 200, JSON.stringify(retry.body));
   assert.equal(route.accounts, accounts, 'a second linked account was opened');
   assert.equal(retry.body.routeAccountId, made.route_account_id);
+});
+
+/** Submits with no Route keys on the deployment, as on a laptop or a pilot without Razorpay. */
+async function submitWithoutKeys(creator, body = details()) {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_ID;
+  try {
+    return await submit(creator, body);
+  } finally {
+    process.env.RAZORPAY_KEY_ID = keyId;
+  }
+}
+
+test('with no Route keys the submission is kept and says so, and connect sends it once keys exist', async () => {
+  const creator = await newCreator();
+  const accounts = route.accounts;
+  const r = await submitWithoutKeys(creator);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.state, 'submitted');
+  assert.match(r.body.routeError, /not configured/);
+  assert.equal(r.body.routeAccountId, null);
+  assert.equal(route.accounts, accounts, 'Route was called without keys');
+  assert.match((await kycOf(creator.tenantId)).details_sealed, /^v1\./);
+
+  // Keys now exist: connecting sends what was kept, with nothing typed again.
+  const c = await call('POST', 'creator/kyc/connect', { bearer: creator.bearer });
+  assert.equal(c.status, 200, JSON.stringify(c.body));
+  assert.equal(route.accounts, accounts + 1);
+  assert.equal(c.body.routeError, null);
+  assert.equal(c.body.routeSetUp, true);
+  const opened = seen.filter((x) => x.method === 'POST' && x.url === '/v2/accounts').at(-1);
+  assert.equal(JSON.parse(opened.body).legal_info.pan, r.sent.pan);
+  assert.ok(
+    (await owner.query("SELECT 1 FROM audit_event WHERE tenant_id = $1 AND action = 'creator_kyc.route_resent'", [creator.tenantId]))
+      .rows.length,
+  );
+
+  // Connecting again resumes; it never opens a second account.
+  const again = await call('POST', 'creator/kyc/connect', { bearer: creator.bearer });
+  assert.equal(again.status, 200, JSON.stringify(again.body));
+  assert.equal(route.accounts, accounts + 1);
+});
+
+test('a reviewer can send a creator’s kept details to Route for them', async () => {
+  const creator = await newCreator();
+  await submitWithoutKeys(creator);
+  const entry = await queueEntry(creator.tenantId);
+  assert.equal((await call('POST', `platform/creators/kyc/${entry.id}/connect`, { bearer: token.nocell })).status, 403);
+  const r = await call('POST', `platform/creators/kyc/${entry.id}/connect`, { bearer: token.ops1 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.ok(r.body.routeAccountId);
+  const trail = (
+    await owner.query(
+      "SELECT tenant_id, actor_label FROM audit_event WHERE action = 'creator_kyc.route_resent' AND (tenant_id = $1 OR entity_id = $2)",
+      [creator.tenantId, entry.id],
+    )
+  ).rows;
+  assert.ok(trail.some((a) => a.tenant_id === creator.tenantId && /Campus OS/.test(a.actor_label)), JSON.stringify(trail));
+  assert.ok(trail.some((a) => a.tenant_id === id.platform), JSON.stringify(trail));
+});
+
+test('connect refuses a KYC that is not waiting, or one submitted before details were kept', async () => {
+  const fresh = await newCreator();
+  assert.equal((await call('POST', 'creator/kyc/connect', { bearer: fresh.bearer })).status, 404);
+
+  const old = await newCreator();
+  await submitWithoutKeys(old);
+  await owner.query('ALTER TABLE creator_kyc DISABLE TRIGGER creator_kyc_guard');
+  try {
+    await owner.query('UPDATE creator_kyc SET details_sealed = NULL WHERE tenant_id = $1', [old.tenantId]);
+  } finally {
+    await owner.query('ALTER TABLE creator_kyc ENABLE TRIGGER creator_kyc_guard');
+  }
+  const r = await call('POST', 'creator/kyc/connect', { bearer: old.bearer });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.code, 'creator_kyc_details_not_kept');
+
+  const active = await activeCreator();
+  const a = await call('POST', 'creator/kyc/connect', { bearer: active.bearer });
+  assert.equal(a.status, 409);
+  assert.equal(a.body.code, 'creator_kyc_not_submitted');
+});
+
+test('a reviewer who decides can read the whole details; every reading is audited in both trails, without the values', async () => {
+  const creator = await newCreator();
+  const r = await submitWithoutKeys(creator);
+  const entry = await queueEntry(creator.tenantId);
+
+  for (const bearer of [token.nocell, token.principal, creator.bearer]) {
+    assert.equal((await call('POST', `platform/creators/kyc/${entry.id}/reveal`, { bearer })).status, 403);
+  }
+
+  const response = await fetch(`${base}/v1/platform/creators/kyc/${entry.id}/reveal`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token.ops2}` },
+  });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+  const shown = await response.json();
+  assert.equal(shown.pan, r.sent.pan);
+  assert.equal(shown.accountNumber, r.sent.accountNumber);
+  assert.equal(shown.ifsc, r.sent.ifsc);
+  assert.equal(shown.email, r.sent.email);
+  assert.deepEqual(shown.address, r.sent.address);
+  assert.equal(shown.revision, 1);
+
+  const trail = (
+    await owner.query(
+      "SELECT tenant_id, actor_label, row_to_json(a)::text AS raw FROM audit_event a WHERE action = 'creator_kyc.details_revealed' AND (tenant_id = $1 OR entity_id = $2)",
+      [creator.tenantId, entry.id],
+    )
+  ).rows;
+  assert.ok(trail.some((a) => a.tenant_id === creator.tenantId && /Lakshmi/.test(a.actor_label)), JSON.stringify(trail));
+  assert.ok(trail.some((a) => a.tenant_id === id.platform), JSON.stringify(trail));
+  for (const a of trail) {
+    assert.ok(!a.raw.includes(r.sent.pan) && !a.raw.includes(r.sent.accountNumber), 'a value reached the audit trail');
+  }
+});
+
+test('the kept details change only by submitting, and are never anything but sealed', async () => {
+  const creator = await activeCreator();
+  await assert.rejects(
+    owner.query("UPDATE creator_kyc SET details_sealed = 'v1.AAAA.AAAA.AAAA' WHERE tenant_id = $1", [creator.tenantId]),
+    /change only by submitting/,
+  );
+  const other = await newCreator();
+  await submitWithoutKeys(other);
+  await assert.rejects(
+    owner.query("UPDATE creator_kyc SET details_sealed = 'ABCPK1234F' WHERE tenant_id = $1", [other.tenantId]),
+    /creator_kyc_details_sealed_shape/,
+  );
 });
 
 // ------------------------------------------------------- cross-tenant reads

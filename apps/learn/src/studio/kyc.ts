@@ -254,5 +254,34 @@ export function kycStages(kyc: StudioKyc): Stage[] {
   }
 }
 
+/**
+ * What the KYC screen says about payouts while the details are saved but not
+ * set up at Route. `notConfigured`: this deployment has no Route keys, nobody's
+ * fault, and one button connects the saved details later. `refused`: Route said
+ * no, and the creator corrects the form. Null: nothing to say.
+ */
+export type PayoutsView = 'notConfigured' | 'refused' | null;
+
+/** True for the API's "Route is not configured on this deployment" (any case). */
+export const routeNotConfigured = (routeError: string | null): boolean => routeError !== null && /route is not configured/i.test(routeError);
+
+export function payoutsView(kyc: StudioKyc): PayoutsView {
+  if (kyc.state !== 'submitted' || kyc.routeSetUp || !kyc.routeError) return null;
+  return routeNotConfigured(kyc.routeError) ? 'notConfigured' : 'refused';
+}
+
+/**
+ * Whether the form is open. A refusal opens it; "not configured" keeps it shut
+ * (nothing more to type) unless the creator chose to send again, or the API
+ * said the saved details were not kept.
+ */
+export function kycFormOpen(kyc: StudioKyc, opts: { changing: boolean; resubmit: boolean }): boolean {
+  if (!canSubmit(kyc.state)) return false;
+  if (kyc.state === 'draft' || kyc.state === 'needs_info') return true;
+  if (kyc.state === 'active') return opts.changing;
+  const view = payoutsView(kyc);
+  return view === 'refused' || (view === 'notConfigured' && opts.resubmit);
+}
+
 /** Whether the creator can (re)submit the form from this state. */
 export const canSubmit = (state: KycState): boolean => state === 'draft' || state === 'needs_info' || state === 'submitted' || state === 'active';

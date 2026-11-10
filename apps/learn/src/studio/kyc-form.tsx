@@ -304,3 +304,90 @@ function ReviewRow({ label, value, mono, onEdit, edit }: { label: string; value:
     </div>
   );
 }
+
+/**
+ * Shown while the details are saved but payouts are not set up at Route
+ * ("not configured" on this deployment): a calm message, and one button that
+ * sends the saved details on, so nothing is retyped. A refusal or a failure
+ * is drawn with the form's own alert patterns; "saved before we kept them"
+ * opens the form for one more submission.
+ */
+export function ConnectPayouts({ s, again, onAgain, onDone, onKyc, onNotKept }: {
+  s: StudioStrings;
+  again: boolean;
+  onAgain: () => void;
+  onDone: (kyc: StudioKyc) => void;
+  onKyc: (kyc: StudioKyc) => void;
+  onNotKept: () => void;
+}) {
+  const online = useOnline();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const inFlight = useRef(false);
+
+  const connect = async () => {
+    if (inFlight.current) return;
+    if (!online) {
+      setFailure('offline');
+      return;
+    }
+    inFlight.current = true;
+    setBusy(true);
+    setFailure(null);
+    const r = await postJson<{ kyc: unknown }>('/api/studio/kyc/connect', {});
+    inFlight.current = false;
+    setBusy(false);
+    if (r.ok) {
+      const kyc = readKyc(r.data.kyc);
+      if (kyc) onDone(kyc);
+      return;
+    }
+    if (r.error === 'expired') {
+      window.location.assign('/sign-in?as=teacher&reason=expired&next=%2Fstudio%2Fkyc');
+      return;
+    }
+    const kycNow = readKyc(r.detail?.['kyc']);
+    if (kycNow) onKyc(kycNow);
+    if (r.error === ('detailsNotKept' as string)) onNotKept();
+    setFailure(r.error);
+  };
+
+  const shown = !online ? 'offline' : failure;
+  return (
+    <section data-payouts-connect className="mt-6 rounded-card border border-cta/60 bg-cta/15 p-6 sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="font-bold">{s.payoutsSavedTitle}</p>
+          <p className="mt-1.5 text-pretty leading-relaxed" data-payouts-message>
+            {s.payoutsNotConfigured}
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{s.payoutsNotSetUp}</p>
+        </div>
+        <Button type="button" variant="cta" size="lg" className="h-12 sm:min-w-48" onClick={() => void connect()} disabled={busy || !online} aria-disabled={busy || undefined}>
+          {busy ? (
+            <>
+              <Spinner className="size-5" />
+              {s.payoutsConnecting}
+            </>
+          ) : (
+            s.payoutsConnect
+          )}
+        </Button>
+      </div>
+      {!again ? (
+        <Button type="button" variant="ghost" className="mt-3" onClick={onAgain} disabled={busy}>
+          {s.payoutsSendAgain}
+        </Button>
+      ) : null}
+      <div className="mt-4">
+        <Appear show={shown !== null} id={shown ?? 'none'}>
+          {shown ? (
+            <Alert tone={shown === 'offline' ? 'offline' : 'error'} title={shown === 'route' ? s.err['route'] : undefined}>
+              {shown === 'route' ? s.routeRetry : (s.err[shown] ?? s.err['server'])}
+            </Alert>
+          ) : null}
+        </Appear>
+      </div>
+    </section>
+  );
+}

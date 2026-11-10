@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBadGatewayResponse,
   ApiBearerAuth,
@@ -16,6 +16,7 @@ import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/
 import {
   CreatorKyc,
   CreatorKycDecision,
+  CreatorKycDetails,
   CreatorKycQueueQuery,
   CreatorKycReview,
   SubmitCreatorKyc,
@@ -52,9 +53,10 @@ export class CreatorKycController {
     operationId: 'submitCreatorKyc',
     summary: 'Submit PAN, legal name and bank account; opens the creator’s Route linked account',
     description:
-      'Recorded as submitted with the PAN masked and only the account’s last four digits and IFSC; the PAN, ' +
-      'account number, email and address go to Route and are stored nowhere here. Route’s steps are recorded ' +
-      'one by one, so submitting again after a failure resumes rather than opening a second account. From ' +
+      'Recorded as submitted; screens show the PAN masked and the account’s last four digits and IFSC, and ' +
+      'the whole PAN, account number, email and address are kept sealed (0275) and sent to Route. With no ' +
+      'Route keys on the deployment the submission stands and says so. Route’s steps are recorded one by ' +
+      'one, so submitting again after a failure resumes rather than opening a second account. From ' +
       'active this changes the bank account: the creator is off sale until Route verifies it and the ' +
       'platform approves again. Refused when rejected or suspended.',
   })
@@ -66,6 +68,25 @@ export class CreatorKycController {
   @ApiServiceUnavailableResponse({ description: 'Route did not answer. Submitting again is safe.' })
   submit(@Body() body: SubmitCreatorKyc): Promise<CreatorKyc> {
     return this.kyc.submit(body);
+  }
+
+  @Post('connect')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'creator_kyc', level: 'W' })
+  @ApiOperation({
+    operationId: 'connectCreatorKyc',
+    summary: 'Send the details already submitted to Route, without typing them again',
+    description:
+      'For a submission that is still waiting for Route: submitted on a deployment with no Route keys, or ' +
+      'when Route did not answer. Resumes from the step that failed, like submitting again.',
+  })
+  @ApiOkResponse({ type: CreatorKyc })
+  @ApiNotFoundResponse({ description: 'Nothing submitted yet.' })
+  @ApiConflictResponse({ description: 'Not submitted, or submitted before details were kept: submit once more.' })
+  @ApiBadGatewayResponse({ description: 'Route refused; the reason is recorded and shown.' })
+  @ApiServiceUnavailableResponse({ description: 'Route did not answer. Connecting again is safe.' })
+  connect(): Promise<CreatorKyc> {
+    return this.kyc.connectMine();
   }
 }
 
@@ -119,5 +140,42 @@ export class CreatorKycQueueController {
   @ApiUnprocessableEntityResponse({ description: 'A reason or revision missing, or Route has not activated the account.' })
   decide(@Param('id', ParseUUIDPipe) id: string, @Body() body: CreatorKycDecision): Promise<CreatorKycReview> {
     return this.kyc.decide(id, body);
+  }
+
+  @Post(':id/connect')
+  @HttpCode(HttpStatus.OK)
+  @RequirePlatformPermission({ module: CREATOR_KYC_MODULE, level: 'A' })
+  @ApiOperation({
+    operationId: 'connectCreatorKycFor',
+    summary: 'Send a creator’s kept details to Route for them',
+    description: 'As the creator’s own connect, audited in both trails as the operator.',
+  })
+  @ApiOkResponse({ type: CreatorKycReview })
+  @ApiForbiddenResponse({ description: 'Not a platform user holding A on creator_kyc.' })
+  @ApiNotFoundResponse({ description: 'No such entry.' })
+  @ApiConflictResponse({ description: 'Not submitted, or submitted before details were kept.' })
+  @ApiBadGatewayResponse({ description: 'Route refused; the reason is recorded and shown.' })
+  @ApiServiceUnavailableResponse({ description: 'Route did not answer. Connecting again is safe.' })
+  connect(@Param('id', ParseUUIDPipe) id: string): Promise<CreatorKycReview> {
+    return this.kyc.connectFor(id);
+  }
+
+  @Post(':id/reveal')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  @RequirePlatformPermission({ module: CREATOR_KYC_MODULE, level: 'A' })
+  @ApiOperation({
+    operationId: 'revealCreatorKyc',
+    summary: 'The creator’s whole PAN, account number, email and address',
+    description:
+      'For the reviewers who decide (A on creator_kyc). A POST because it is an act: audited before the ' +
+      'details are opened, in the creator’s trail and the platform’s, naming who read them and never the values.',
+  })
+  @ApiOkResponse({ type: CreatorKycDetails })
+  @ApiForbiddenResponse({ description: 'Not a platform user holding A on creator_kyc.' })
+  @ApiNotFoundResponse({ description: 'No such entry.' })
+  @ApiConflictResponse({ description: 'Submitted before details were kept: the creator submits once more.' })
+  reveal(@Param('id', ParseUUIDPipe) id: string): Promise<CreatorKycDetails> {
+    return this.kyc.reveal(id);
   }
 }

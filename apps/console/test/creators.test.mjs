@@ -46,7 +46,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { CreatorsScreen, CreatorProfileScreen } = await import('../dist-test/platform/CreatorsScreen.js');
-const { CreatorKycError, movesFrom, kycByCreator } = await import('../dist-test/platform/creators.source.js');
+const { CreatorKycError, movesFrom, kycByCreator, mayConnect, routeNotConfigured, apiCreatorKycSource } = await import('../dist-test/platform/creators.source.js');
 const { ReviewsScreen } = await import('../dist-test/platform/ReviewsScreen.js');
 const { ReviewError } = await import('../dist-test/platform/reviews.source.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
@@ -111,8 +111,18 @@ const entry = (over = {}) => ({
   ...over,
 });
 
-function fakeKyc({ lists = { submitted: [entry()] }, queue, read, decide } = {}) {
-  const calls = { queue: [], read: [], decide: [] };
+const DETAILS = {
+  revision: 2,
+  legalName: 'Meera Krishnan',
+  pan: 'ABCPK1234F',
+  accountNumber: '50100123456789',
+  ifsc: 'HDFC0001234',
+  email: 'meera@example.com',
+  address: { street: '12 MG Road', city: 'Bengaluru', postalCode: '560001' },
+};
+
+function fakeKyc({ lists = { submitted: [entry()] }, queue, read, decide, reveal, connect } = {}) {
+  const calls = { queue: [], read: [], decide: [], reveal: [], connect: [] };
   return {
     calls,
     source: {
@@ -131,6 +141,16 @@ function fakeKyc({ lists = { submitted: [entry()] }, queue, read, decide } = {})
         if (decide) return decide(body);
         const to = { approve: 'active', ask_for_info: 'needs_info', reject: 'rejected', suspend: 'suspended' }[body.decision];
         return entry({ id, state: to, reason: body.reason ?? null });
+      },
+      async reveal(id) {
+        calls.reveal.push(id);
+        if (reveal) return reveal();
+        return DETAILS;
+      },
+      async connect(id) {
+        calls.connect.push(id);
+        if (connect) return connect();
+        return entry({ id, routeAccountId: 'acc_new', routeStatus: 'under_review', routeError: null });
       },
     },
   };
@@ -538,4 +558,149 @@ test('Hindi: the list, the profile and the reason refusal are translated', async
   await click(n.q('[data-part="confirm"]'));
   assert.equal(n.q('[data-part="refused"]').textContent, hi.creators.reasonRequired);
   await n.unmount();
+});
+
+// ------------------------------------------------- reveal and send to Razorpay
+
+const body = () => window.document.body;
+const dialogButton = (part) => body().querySelector(`[data-part="${part}"]`);
+
+test('pure: mayConnect and routeNotConfigured', () => {
+  assert.equal(mayConnect(entry({ routeAccountId: null, routeStatus: null })), true);
+  assert.equal(mayConnect(entry()), false, 'already has a Route account');
+  assert.equal(mayConnect(entry({ state: 'active', routeAccountId: null })), false, 'not submitted');
+  assert.equal(mayConnect(entry({ routeError: 'Route is not configured on this deployment' })), true);
+  assert.equal(mayConnect(entry({ routeError: 'Route did not answer' })), true);
+  assert.equal(mayConnect(entry({ routeError: 'The IFSC does not match the bank.' })), false);
+  assert.equal(routeNotConfigured('Route is not configured on this deployment'), true);
+  assert.equal(routeNotConfigured(null), false);
+});
+
+test('source: reveal and connect call the right routes and carry the 409 code', async () => {
+  const seen = [];
+  const reply = (status, json) => ({
+    data: status < 300 ? json : undefined,
+    error: status < 300 ? undefined : json,
+    response: { ok: status < 300, status },
+  });
+  let next = reply(200, DETAILS);
+  const client = {
+    GET: async () => reply(200, []),
+    POST: async (path, init) => {
+      seen.push([path, init.params.path.id]);
+      return next;
+    },
+  };
+  const src = apiCreatorKycSource(client);
+  assert.deepEqual(await src.reveal('kyc-1'), DETAILS);
+  next = reply(200, entry());
+  await src.connect('kyc-1');
+  assert.deepEqual(seen, [
+    ['/v1/platform/creators/kyc/{id}/reveal', 'kyc-1'],
+    ['/v1/platform/creators/kyc/{id}/connect', 'kyc-1'],
+  ]);
+  next = reply(409, { message: 'no', code: 'creator_kyc_details_not_kept' });
+  await assert.rejects(src.reveal('kyc-1'), (e) => e.status === 409 && e.code === 'creator_kyc_details_not_kept');
+  next = reply(502, { message: 'Bad IFSC' });
+  await assert.rejects(src.connect('kyc-1'), (e) => e.status === 502 && e.said === 'Bad IFSC');
+});
+
+test('reveal: nothing is read until the reviewer confirms the recorded-name warning', async () => {
+  const { source, calls } = fakeKyc();
+  const m = await profile(source);
+  assert.ok(!/50100123456789/.test(m.container.textContent));
+  await click(m.q('[data-part="reveal"]'));
+  assert.match(body().textContent, /Your name is recorded each time you view a creator’s full PAN and bank account\./);
+  assert.equal(calls.reveal.length, 0, 'asked first');
+  await click(dialogButton('reveal-confirm-yes'));
+  await settle();
+  assert.deepEqual(calls.reveal, ['kyc-1']);
+  const shown = m.q('[data-part="details-values"]').textContent;
+  assert.match(shown, /ABCPK1234F/);
+  assert.match(shown, /50100123456789/);
+  assert.match(shown, /12 MG Road, Bengaluru, 560001/);
+  await m.unmount();
+});
+
+test('reveal: Hide drops the details from the page', async () => {
+  const m = await profile(fakeKyc().source);
+  await click(m.q('[data-part="reveal"]'));
+  await click(dialogButton('reveal-confirm-yes'));
+  await settle();
+  await click(m.q('[data-part="hide-details"]'));
+  assert.equal(m.q('[data-part="details-values"]'), null);
+  assert.ok(!/ABCPK1234F|50100123456789/.test(m.container.textContent));
+  await m.unmount();
+});
+
+test('reveal: 409 details_not_kept says the creator must submit once more', async () => {
+  const { source } = fakeKyc({
+    reveal: async () => {
+      throw new CreatorKycError(409, '', 'creator_kyc_details_not_kept');
+    },
+  });
+  const m = await profile(source);
+  await click(m.q('[data-part="reveal"]'));
+  await click(dialogButton('reveal-confirm-yes'));
+  await settle();
+  assert.match(m.q('[data-part="details-refused"]').textContent, /must submit once more/);
+  assert.equal(m.q('[data-part="details-values"]'), null);
+  await m.unmount();
+});
+
+test('connect: offered for a submitted entry with no Route account, and the row it returns replaces the page', async () => {
+  const { source, calls } = fakeKyc({ read: async () => entry({ routeAccountId: null, routeStatus: null }) });
+  const m = await profile(source);
+  await click(m.q('[data-part="connect-send"]'));
+  await settle();
+  assert.deepEqual(calls.connect, ['kyc-1']);
+  assert.match(m.q('[data-part="creator-message"]').textContent, /Sent to Razorpay/);
+  assert.match(m.q('[data-part="route"]').textContent, /acc_new/);
+  assert.equal(m.q('[data-part="connect"]'), null, 'no longer needed');
+  await m.unmount();
+});
+
+test('connect: not shown once the creator has a Route account', async () => {
+  const m = await profile(fakeKyc().source);
+  assert.equal(m.q('[data-part="connect"]'), null);
+  await m.unmount();
+});
+
+test('connect: 502 shows the refusal, 503 says retry is safe, details_not_kept says submit again', async () => {
+  for (const [err, re] of [
+    [new CreatorKycError(502, 'Razorpay says the IFSC is invalid.'), /IFSC is invalid/],
+    [new CreatorKycError(503), /did not answer/],
+    [new CreatorKycError(409, '', 'creator_kyc_details_not_kept'), /must submit once more/],
+  ]) {
+    const { source } = fakeKyc({
+      read: async () => entry({ routeAccountId: null }),
+      connect: async () => {
+        throw err;
+      },
+    });
+    const m = await profile(source);
+    await click(m.q('[data-part="connect-send"]'));
+    await settle();
+    assert.match(m.q('[data-part="connect-refused"]').textContent, re);
+    assert.ok(m.q('[data-part="connect-send"]'), 'can try again');
+    await m.unmount();
+  }
+});
+
+test('"Route is not configured" is a calm notice, not an error, and still offers Send', async () => {
+  const { source } = fakeKyc({
+    read: async () => entry({ routeAccountId: null, routeError: 'Route is not configured on this deployment' }),
+  });
+  const m = await profile(source);
+  assert.match(m.q('[data-part="route-notice"]').textContent, /Razorpay isn’t set up on Campus OS yet/);
+  assert.equal(m.q('[data-part="route-error"]'), null);
+  assert.ok(m.q('[data-part="connect-send"]'));
+  await m.unmount();
+});
+
+test('hi: the reveal and send strings are in Hindi', async () => {
+  const m = await profile(fakeKyc({ read: async () => entry({ routeAccountId: null }) }).source, {}, { locale: 'hi' });
+  assert.match(m.q('[data-part="reveal"]').textContent, /पूरा विवरण देखें/);
+  assert.match(m.q('[data-part="connect-send"]').textContent, /Razorpay को भेजें/);
+  await m.unmount();
 });

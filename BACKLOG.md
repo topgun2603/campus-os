@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 284 items, 622 engineer-days
+Weeks 15-22 - 285 items, 623.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -513,6 +513,7 @@ Weeks 15-22 - 284 items, 622 engineer-days
 | `S4-MOB-13` | MOB | 2 | The school apps build their tabs from the school's products: a Transport-only parent sees Bus and nothing else | - |
 | `S4-MOB-14` | MOB | 4 | Bus crew mode: a driver or attendant on a phone or iPad shares the bus's location during a trip and taps boardings | S4-TRA-01, S4-TRA-02, S4-MOB-13 |
 | `S4-PAY-05` | PAY | 4 | Our own subscription billing: a monthly GST invoice per school, per student per product, paid through Razorpay **(parked: Charging a card needs the owner's Razorpay test keys and the platform Razorpay account id, which are still to come.)** | S4-API-37 |
+| `S4-PAY-06` | PAY | 1.5 | A creator's KYC is kept on our servers, sealed: it saves with no Razorpay keys, reaches Route without retyping, and reviewers can read it | S4-PAY-01 |
 | `S4-PUB-25` | PUB | 1 | Request a refund in My learning: says first whether it is refunded at once or goes to AI School, asks why, and shows where it stands | S4-PUB-04, S3-API-51 |
 | `S4-PUB-26` | PUB | 2 | LMS portal sign-in and sign-up with Google and email beside the phone code, for learners, parents and teachers | S4-PUB-24 |
 | `S4-PUB-24` | PUB | 3 | White-label LMS: a customer's brand, colours and domain on the LMS site, from configuration | S4-PUB-08 |

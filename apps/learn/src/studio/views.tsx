@@ -42,7 +42,7 @@ import { Button } from '../ui/button.tsx';
 import { Reveal } from '../ui/motion.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
 import type { KycState, StageStatus, StudioKyc, StudioProfile } from './kyc.ts';
-import { kycStages } from './kyc.ts';
+import { kycStages, payoutsView } from './kyc.ts';
 import type { StudioStrings } from './strings.ts';
 import { StudioAvatar } from './profile.tsx';
 import { STUDIO_SIGN_IN, TEACH_SIGN_UP } from './teach.tsx';
@@ -462,7 +462,7 @@ export function KycStatusCard({ s, kyc }: { s: StudioStrings; kyc: StudioKyc }) 
         </div>
       ) : null}
 
-      {kyc.state === 'submitted' && kyc.routeError ? (
+      {payoutsView(kyc) === 'refused' ? (
         <div role="note" className="mt-6 rounded-[20px] border border-cta/60 bg-cta/15 px-5 py-4">
           <p className="text-xs font-bold uppercase tracking-[0.1em] text-foreground/70">{s.routeSaid}</p>
           <p className="mt-1.5 text-pretty font-medium leading-relaxed" data-route-error>

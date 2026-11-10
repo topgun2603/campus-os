@@ -21,10 +21,12 @@ import type {
   CreatorKyc,
   CreatorKycDecision,
   CreatorKycDecisionKind,
+  CreatorKycDetails,
   CreatorKycReview,
   CreatorKycState,
   SubmitCreatorKyc,
 } from './creator-kyc.dto';
+import { openKycDetails, sealKycDetails } from './kyc-seal';
 import { Razorpay, RazorpayError, RazorpayUnavailableError, scrub } from './razorpay';
 
 /** The platform's cell for the queue (0160), and the creator's own (0157). */
@@ -77,6 +79,7 @@ interface KycRow {
   submitted_at: Date | null;
   activated_at: Date | null;
   state_changed_at: Date | null;
+  details_sealed: string | null;
 }
 
 interface ReviewRow {
@@ -174,6 +177,11 @@ export class CreatorKycService {
     const masked = maskPan(pan) as string;
     const last4 = body.accountNumber.slice(-4);
     const label = me.actorLabel ?? 'The creator';
+    // Sealed before anything is recorded: without the key nothing is kept at all.
+    const sealed = sealKycDetails(
+      { pan, accountNumber: body.accountNumber, email: body.email, address: body.address },
+      me.tenantId,
+    );
 
     const facts = await this.db.mutate(async (client, audit) => {
       const profile = await profileOf(client);
@@ -185,11 +193,11 @@ export class CreatorKycService {
           .query<KycRow>(
             `INSERT INTO creator_kyc
                (tenant_id, branch_id, state, legal_name, pan_masked, bank_ifsc, bank_account_last4,
-                route_event_at, state_changed_by, state_changed_by_label)
-             VALUES (app_current_tenant_id(), $1, 'submitted', $2, $3, $4, $5,
-                     date_trunc('second', now()), $6, $7)
+                details_sealed, route_event_at, state_changed_by, state_changed_by_label)
+             VALUES (app_current_tenant_id(), $1, 'submitted', $2, $3, $4, $5, $6,
+                     date_trunc('second', now()), $7, $8)
              RETURNING *`,
-            [profile.branch_id, legalName, masked, ifsc, last4, me.userId ?? null, label],
+            [profile.branch_id, legalName, masked, ifsc, last4, sealed, me.userId ?? null, label],
           )
           .catch(refusal);
         row = rows[0]!;
@@ -216,12 +224,12 @@ export class CreatorKycService {
           .query<KycRow>(
             `UPDATE creator_kyc
                 SET state = 'submitted', legal_name = $1, pan_masked = $2, bank_ifsc = $3,
-                    bank_account_last4 = $4, route_status = NULL, route_error = NULL,
+                    bank_account_last4 = $4, details_sealed = $5, route_status = NULL, route_error = NULL,
                     route_event_at = date_trunc('second', now()),
-                    state_changed_by = $5, state_changed_by_label = $6
-              WHERE id = $7
+                    state_changed_by = $6, state_changed_by_label = $7
+              WHERE id = $8
               RETURNING *`,
-            [legalName, masked, ifsc, last4, me.userId ?? null, label, before.id],
+            [legalName, masked, ifsc, last4, sealed, me.userId ?? null, label, before.id],
           )
           .catch(refusal);
         row = rows[0]!;
@@ -254,6 +262,63 @@ export class CreatorKycService {
     await this.syncQueue(me.tenantId, null);
     await this.onboard(me, facts.row, { ...body, pan, ifsc, legalName }, facts.phone, facts.stateName);
     return this.mine();
+  }
+
+  /**
+   * Sends the details already kept to Route, so nobody types them again: once
+   * keys exist on a deployment where creators submitted without them, or after
+   * Route did not answer. Only a submission that is still waiting for Route.
+   */
+  async connectMine(): Promise<CreatorKyc> {
+    await this.connect(requireContext());
+    return this.mine();
+  }
+
+  private async connect(ctx: RequestContext): Promise<void> {
+    const facts = await this.db.mutateAsTenant(ctx, async (client, audit) => {
+      const row = await kycRow(client, true);
+      if (!row) throw new NotFoundException('That creator has not submitted KYC.');
+      if (row.state !== 'submitted') {
+        throw new ConflictException({
+          message: `Only a submitted KYC is sent to Route; this one is ${row.state}.`,
+          code: 'creator_kyc_not_submitted',
+        });
+      }
+      if (!row.details_sealed) {
+        throw new ConflictException({
+          message: 'These details were submitted before they were kept here. Submit them once more.',
+          code: 'creator_kyc_details_not_kept',
+        });
+      }
+      await client.query('UPDATE creator_kyc SET route_error = NULL WHERE id = $1', [row.id]).catch(refusal);
+      audit({
+        action: 'creator_kyc.route_resent',
+        entityType: 'creator_kyc',
+        entityId: row.id,
+        branchId: row.branch_id,
+        summary: `Kept details for revision ${row.revision} sent to Route`,
+      });
+      const { rows: who } = await client.query<{ phone: string; state_name: string }>(
+        `SELECT t.creator_phone AS phone, gst_state_name(p.state_code) AS state_name
+           FROM creator_profile p JOIN tenant t ON t.id = p.tenant_id`,
+      );
+      return { row, phone: who[0]?.phone ?? '', stateName: who[0]?.state_name ?? '' };
+    });
+    const kept = openKycDetails(facts.row.details_sealed!, ctx.tenantId);
+    await this.onboard(
+      ctx,
+      facts.row,
+      {
+        legalName: facts.row.legal_name!,
+        pan: kept.pan,
+        ifsc: facts.row.bank_ifsc!,
+        accountNumber: kept.accountNumber,
+        email: kept.email,
+        address: kept.address,
+      },
+      facts.phone,
+      facts.stateName,
+    );
   }
 
   /**
@@ -342,6 +407,10 @@ export class CreatorKycService {
           `Route refused the linked account: ${error.detail}. Correct the details and submit again.`,
         );
       }
+      // No keys on this deployment: the submission stands, with the reason on
+      // it, so everything before payouts can be used. Nothing reached Route,
+      // so submitting once keys exist opens the account.
+      if (said === 'Route is not configured on this deployment') return;
       throw error;
     }
   }
@@ -472,6 +541,69 @@ export class CreatorKycService {
       before: { state: review.state, revision: review.revision },
     });
     return this.review(id);
+  }
+
+  /** A reviewer sends a creator's kept details to Route for them; see connectMine. */
+  async connectFor(id: string): Promise<CreatorKycReview> {
+    const me = requireContext();
+    const review = await this.review(id);
+    const label = `${me.actorLabel ?? 'An operator'} (platform)`;
+    await this.connect({ tenantId: review.creatorTenantId, actorLabel: `Campus OS: ${label}`, requestId: currentRequestId() });
+    await this.syncQueue(review.creatorTenantId, {
+      action: 'creator_kyc.route_resent',
+      entityType: 'creator_kyc_review',
+      entityId: review.id,
+      summary: `${review.displayName}: kept details sent to Route`,
+    });
+    return this.review(id);
+  }
+
+  /**
+   * The whole PAN, account number, email and address, for a reviewer. Audited
+   * before anything is opened, in the creator's trail (so they can see who
+   * looked) and in the platform's. The audit names the reader, never the values.
+   */
+  async reveal(id: string): Promise<CreatorKycDetails> {
+    const me = requireContext();
+    const review = await this.review(id);
+    const label = `${me.actorLabel ?? 'An operator'} (platform)`;
+    const row = await this.db.mutateAsTenant(
+      { tenantId: review.creatorTenantId, actorLabel: `Campus OS: ${label}`, requestId: currentRequestId() },
+      async (client, audit) => {
+        const row = await kycRow(client);
+        if (!row) throw new NotFoundException('That creator has not submitted KYC.');
+        if (!row.details_sealed) {
+          throw new ConflictException({
+            message: 'These details were submitted before they were kept here. The creator must submit once more.',
+            code: 'creator_kyc_details_not_kept',
+          });
+        }
+        audit({
+          action: 'creator_kyc.details_revealed',
+          entityType: 'creator_kyc',
+          entityId: row.id,
+          branchId: row.branch_id,
+          summary: `Whole PAN and bank account of revision ${row.revision} shown to ${label}`,
+        });
+        return row;
+      },
+    );
+    await this.syncQueue(review.creatorTenantId, {
+      action: 'creator_kyc.details_revealed',
+      entityType: 'creator_kyc_review',
+      entityId: review.id,
+      summary: `${review.displayName}: whole PAN and bank account shown`,
+    });
+    const kept = openKycDetails(row.details_sealed!, review.creatorTenantId);
+    return {
+      revision: row.revision,
+      legalName: row.legal_name ?? '',
+      pan: kept.pan,
+      accountNumber: kept.accountNumber,
+      ifsc: row.bank_ifsc ?? '',
+      email: kept.email,
+      address: kept.address,
+    };
   }
 
   // ------------------------------------------------------------ Route's word

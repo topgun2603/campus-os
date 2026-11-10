@@ -2,14 +2,42 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Ban, BadgeCheck, Hourglass, MessageCircleQuestion } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Avatar, Badge, Button, Card, CardTitle, Label, StatCard, StatRow, Textarea } from '../ui/index.js';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Label,
+  StatCard,
+  StatRow,
+  Textarea,
+} from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
-import { CreatorKycError, KYC_STATES, KYC_TONE, REASON_MIN, ROUTE_ACTIVATED, movesFrom } from './creators.source.js';
+import {
+  CreatorKycError,
+  DETAILS_NOT_KEPT,
+  KYC_STATES,
+  KYC_TONE,
+  NOT_SUBMITTED,
+  REASON_MIN,
+  ROUTE_ACTIVATED,
+  mayConnect,
+  movesFrom,
+  routeNotConfigured,
+} from './creators.source.js';
 import type {
   CreatorKycDecisionKind,
+  CreatorKycDetails,
   CreatorKycReview,
   CreatorKycSource,
   CreatorKycState,
@@ -405,6 +433,25 @@ export function CreatorProfileScreen({ source, id, reviews, onBack, onOpenReview
               <RouteCard creator={creator} t={t} />
             </div>
 
+            {/* Keyed so revealed details are dropped when the reviewer switches creator or the submission changes. */}
+            <DetailsCard key={`${creator.id}:${creator.revision}`} creator={creator} source={source} t={t} />
+
+            {mayConnect(creator) ? (
+              <ConnectCard
+                creator={creator}
+                source={source}
+                t={t}
+                onDone={(row) => {
+                  setMessage(t.creators.connected);
+                  setCreator(row);
+                }}
+                onStale={() => {
+                  setMessage(t.creators.stale);
+                  load();
+                }}
+              />
+            ) : null}
+
             {creator.reason ? (
               <blockquote
                 className="m-0 rounded-chip border border-border bg-muted p-3 text-body text-foreground"
@@ -512,7 +559,15 @@ function RouteCard({ creator, t }: { creator: CreatorKycReview; t: Strings }) {
           {t.creators.routeNotOpened}
         </p>
       )}
-      {creator.routeError ? (
+      {creator.routeError && routeNotConfigured(creator.routeError) ? (
+        <p
+          className="m-0 rounded-chip border border-border bg-muted p-3 text-meta text-muted-foreground"
+          role="status"
+          data-part="route-notice"
+        >
+          {t.creators.routeNotSetUp}
+        </p>
+      ) : creator.routeError ? (
         <p
           className="m-0 rounded-chip border border-border bg-[var(--cos-pill-high-risk-bg)] p-3 text-meta text-[var(--cos-pill-high-risk-ink)]"
           role="note"
@@ -520,6 +575,169 @@ function RouteCard({ creator, t }: { creator: CreatorKycReview; t: Strings }) {
         >
           <span className="block font-semibold">{t.creators.routeError}</span>
           {creator.routeError}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
+
+/** What a refused reveal or connect says, from the status and the API's code. */
+export function detailsFailure(error: unknown, t: Strings): string {
+  const status = error instanceof CreatorKycError ? error.status : -1;
+  const code = error instanceof CreatorKycError ? error.code : '';
+  if (status === 409 && code === DETAILS_NOT_KEPT) return t.creators.detailsNotKept;
+  if (status === 403) return t.creators.needsAccess;
+  if (status === 0) return t.creators.offlineAction;
+  return t.creators.revealFailed;
+}
+
+/**
+ * The full PAN, bank account and address, for a reviewer who asked and was told
+ * their name is recorded. The details live in this component's state and
+ * nowhere else; Hide, leaving, or another creator drops them.
+ */
+function DetailsCard({ creator, source, t }: { creator: CreatorKycReview; source: CreatorKycSource; t: Strings }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [details, setDetails] = useState<CreatorKycDetails | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  const reveal = async () => {
+    if (isOffline()) {
+      setAsking(false);
+      setRefused(t.creators.offlineAction);
+      return;
+    }
+    setBusy(true);
+    setRefused(null);
+    try {
+      const got = await source.reveal(creator.id);
+      if (alive.current) setDetails(got);
+    } catch (error) {
+      if (alive.current) setRefused(detailsFailure(error, t));
+    } finally {
+      if (alive.current) {
+        setBusy(false);
+        setAsking(false);
+      }
+    }
+  };
+
+  return (
+    <Card pad="default" className="flex min-w-0 flex-col gap-3" data-part="details">
+      <span className="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle>{t.creators.detailsTitle}</CardTitle>
+        {details ? (
+          <Button variant="secondary" size="sm" data-part="hide-details" onClick={() => setDetails(null)}>
+            {t.creators.hideDetails}
+          </Button>
+        ) : (
+          <Button variant="secondary" size="sm" data-part="reveal" onClick={() => setAsking(true)}>
+            {t.creators.revealDetails}
+          </Button>
+        )}
+      </span>
+      {details ? (
+        <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-body" data-part="details-values">
+          <Fact label={t.creators.legalName} value={details.legalName} t={t} />
+          <Fact label={t.creators.email} value={details.email} t={t} />
+          <Fact label={t.creators.pan} value={details.pan} t={t} mono />
+          <Fact label={t.creators.accountNumber} value={details.accountNumber} t={t} mono />
+          <Fact label={t.creators.ifsc} value={details.ifsc} t={t} mono />
+          <Fact
+            label={t.creators.address}
+            value={[details.address.street, details.address.city, details.address.postalCode].filter(Boolean).join(', ')}
+            t={t}
+          />
+        </dl>
+      ) : (
+        <p className="m-0 text-meta text-muted-foreground">{t.creators.detailsLead}</p>
+      )}
+      {refused ? (
+        <p className="m-0 text-meta text-destructive" role="alert" data-part="details-refused">
+          {refused}
+        </p>
+      ) : null}
+      <Dialog open={asking} onOpenChange={(next) => (next || busy ? undefined : setAsking(false))}>
+        <DialogContent className="max-w-md" data-part="reveal-confirm">
+          <DialogHeader>
+            <DialogTitle>{t.creators.revealTitle(creator.displayName)}</DialogTitle>
+            <DialogDescription>{t.creators.revealWarning}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => setAsking(false)}>
+              {t.creators.cancel}
+            </Button>
+            <Button size="sm" disabled={busy} data-part="reveal-confirm-yes" onClick={() => void reveal()}>
+              {busy ? t.creators.revealing : t.creators.revealConfirm}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  );
+}
+
+/** "Send to Razorpay": the creator's kept details go to Route for them. */
+function ConnectCard({
+  creator,
+  source,
+  t,
+  onDone,
+  onStale,
+}: {
+  creator: CreatorKycReview;
+  source: CreatorKycSource;
+  t: Strings;
+  onDone: (row: CreatorKycReview) => void;
+  onStale: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+
+  const send = async () => {
+    if (isOffline()) {
+      setRefused(t.creators.offlineAction);
+      return;
+    }
+    setBusy(true);
+    setRefused(null);
+    try {
+      onDone(await source.connect(creator.id));
+    } catch (error) {
+      const status = error instanceof CreatorKycError ? error.status : -1;
+      const code = error instanceof CreatorKycError ? error.code : '';
+      if (status === 409 && code === NOT_SUBMITTED) onStale();
+      else if (status === 502) setRefused((error as CreatorKycError).said || t.creators.connectRefused);
+      else if (status === 503) setRefused(t.creators.connectSilent);
+      else setRefused(detailsFailure(error, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card pad="default" className="flex min-w-0 flex-col gap-3" data-part="connect">
+      <span className="flex flex-wrap items-center justify-between gap-2">
+        <span className="flex flex-col">
+          <CardTitle>{t.creators.connectTitle}</CardTitle>
+          <span className="text-meta text-muted-foreground">{t.creators.connectLead}</span>
+        </span>
+        <Button size="sm" disabled={busy} data-part="connect-send" onClick={() => void send()}>
+          {busy ? t.creators.connecting : t.creators.connectSend}
+        </Button>
+      </span>
+      {refused ? (
+        <p className="m-0 text-meta text-destructive" role="alert" data-part="connect-refused">
+          {refused}
         </p>
       ) : null}
     </Card>

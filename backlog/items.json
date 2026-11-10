@@ -5234,6 +5234,17 @@
       "notes": "ADR-0026. The platform's revenue, not a family's money, so ADR-0009's settlement rules do not apply. On the 1st: each school's products held, students counted on the day, the per-student prices, GST on the platform's own GSTIN, an invoice PDF and a Razorpay payment link or mandate. Dunning: reminders, then a banner, never a lock-out without the operator choosing it. META-79: integration phase, after the LMS and Transport are complete. META-87 (ADR-0029): the invoice lists each optional module held in the month as its own line, so switching one off shows on the next invoice."
     },
     {
+      "id": "S4-PAY-06",
+      "slice": 4,
+      "area": "PAY",
+      "days": 1.5,
+      "title": "A creator's KYC is kept on our servers, sealed: it saves with no Razorpay keys, reaches Route without retyping, and reviewers can read it",
+      "deps": [
+        "S4-PAY-01"
+      ],
+      "notes": "Owner, 2026-11-10: \"we should keep the details locally in our servers\", after a teacher's KYC failed on a laptop with no Razorpay keys. Amends ADR-0020. Migration 0275 adds creator_kyc.details_sealed: the whole PAN, account number, email and address under AES-256-GCM with KYC_SEAL_KEY (secrets manager, beside TWO_FACTOR_KEY; refused unset in production), bound to the creator's tenant. With no keys the submission is kept and says Route is not configured; POST /v1/creator/kyc/connect and the platform's POST :id/connect send the kept details later. POST /v1/platform/creators/kyc/:id/reveal shows the whole details to reviewers holding A, audited in both trails and never cached. Learn shows 'connect payouts'; the console shows reveal and send-to-Razorpay. Submissions from before 0275 have nothing kept and must be submitted once more."
+    },
+    {
       "id": "S4-PUB-25",
       "slice": 4,
       "area": "PUB",

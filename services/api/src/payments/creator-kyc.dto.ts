@@ -38,9 +38,9 @@ export class CreatorKycAddress {
 }
 
 /**
- * What a creator submits. The PAN and the account number pass through to
- * Route and are never stored or logged; this API keeps the PAN's last four,
- * the account's last four and the IFSC.
+ * What a creator submits. Screens show only the PAN's last four, the account's
+ * last four and the IFSC. The whole details are kept sealed (0275), never
+ * plain and never logged, and sent to Route.
  */
 export class SubmitCreatorKyc {
   @ApiProperty({ example: 'Meera Krishnan', description: 'The name on the PAN and the bank account.' })
@@ -49,12 +49,12 @@ export class SubmitCreatorKyc {
   @MaxLength(160)
   legalName!: string;
 
-  @ApiProperty({ example: 'ABCPK1234F', description: 'Sent to Route; only XXXXXX1234F is kept.' })
+  @ApiProperty({ example: 'ABCPK1234F', description: 'Kept sealed and sent to Route; screens show XXXXXX1234F.' })
   @IsString()
   @Matches(/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/, { message: 'pan is ten characters: five letters, four digits, a letter.' })
   pan!: string;
 
-  @ApiProperty({ example: '50100123456789', description: 'Sent to Route; only the last four digits are kept.' })
+  @ApiProperty({ example: '50100123456789', description: 'Kept sealed and sent to Route; screens show the last four digits.' })
   @Matches(/^[0-9]{9,18}$/, { message: 'accountNumber is 9 to 18 digits.' })
   accountNumber!: string;
 
@@ -63,14 +63,38 @@ export class SubmitCreatorKyc {
   @Matches(/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/, { message: 'ifsc is eleven characters, the fifth a zero.' })
   ifsc!: string;
 
-  @ApiProperty({ example: 'meera@example.com', description: 'Route writes to the creator here. Not stored.' })
+  @ApiProperty({ example: 'meera@example.com', description: 'Route writes to the creator here. Kept sealed.' })
   @IsEmail()
   @MaxLength(200)
   email!: string;
 
-  @ApiProperty({ type: CreatorKycAddress, description: 'Route’s registered address for the account. Not stored.' })
+  @ApiProperty({ type: CreatorKycAddress, description: 'Route’s registered address for the account. Kept sealed.' })
   @ValidateNested()
   @Type(() => CreatorKycAddress)
+  address!: CreatorKycAddress;
+}
+
+/** A creator's whole details, for a platform reviewer; every reading is audited. */
+export class CreatorKycDetails {
+  @ApiProperty({ description: 'The submission these details are.' })
+  revision!: number;
+
+  @ApiProperty()
+  legalName!: string;
+
+  @ApiProperty({ example: 'ABCPK1234F' })
+  pan!: string;
+
+  @ApiProperty({ example: '50100123456789' })
+  accountNumber!: string;
+
+  @ApiProperty({ example: 'HDFC0001234' })
+  ifsc!: string;
+
+  @ApiProperty()
+  email!: string;
+
+  @ApiProperty({ type: CreatorKycAddress })
   address!: CreatorKycAddress;
 }
 

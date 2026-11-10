@@ -326,3 +326,72 @@ test('sign-up from sign-in keeps that the visitor came to teach', () => {
   assert.equal(signUpHref('/', 'learner'), '/sign-up');
   assert.equal(signUpHref('/studio', 'teacher'), '/sign-up?as=teacher&next=%2Fstudio');
 });
+
+// ------------------------------------------------- connect saved details
+
+const notConfigured = (over = {}) => apiKyc({ state: 'submitted', revision: 1, panMasked: 'XXXXXX234F', routeError: 'Route is not configured on this deployment', ...over });
+
+test('connecting sends no body, uses the session, and answers with the masked KYC', async () => {
+  const { ctx, calls } = fakeApi({
+    'POST /v1/creator/kyc/connect': () => json(apiKyc({ state: 'submitted', revision: 1, routeSetUp: true, panMasked: 'XXXXXX234F' })),
+  });
+  const r = await studio.connectKyc(teacher(), ctx);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.kyc.routeSetUp, true);
+  assert.ok(!('routeAccountId' in r.body.kyc));
+  assert.equal(calls[0].body, undefined);
+  assert.ok(calls[0].headers.authorization?.startsWith('Bearer '));
+  const learner = await studio.connectKyc({ ...teacher(), who: { name: 'P', kind: 'learner' } }, fakeApi({}).ctx);
+  assert.deepEqual([learner.status, learner.body.error], [403, 'forbidden']);
+  const out = await studio.connectKyc({}, fakeApi({}).ctx);
+  assert.deepEqual([out.status, out.body.error], [401, 'expired']);
+});
+
+test('connecting passes the API’s 409 codes, and Route refusing or not answering, through', async () => {
+  const run = (routes) => studio.connectKyc(teacher(), fakeApi(routes).ctx);
+  const notKept = await run({ 'POST /v1/creator/kyc/connect': () => json({ code: 'creator_kyc_details_not_kept' }, 409) });
+  assert.deepEqual([notKept.status, notKept.body.error], [409, 'detailsNotKept']);
+  const none = await run({ 'POST /v1/creator/kyc/connect': () => json({ code: 'creator_kyc_not_submitted' }, 409) });
+  assert.deepEqual([none.status, none.body.error], [409, 'notSubmitted']);
+  const other = await run({ 'POST /v1/creator/kyc/connect': () => json({ code: 'creator_kyc_rejected' }, 409) });
+  assert.deepEqual([other.status, other.body.error], [409, 'locked']);
+  const after = apiKyc({ state: 'submitted', routeError: 'IFSC does not match the account' });
+  const refused = await run({ 'POST /v1/creator/kyc/connect': () => json({ message: 'refused' }, 502), 'GET /v1/creator/kyc': () => json(after) });
+  assert.deepEqual([refused.status, refused.body.error], [502, 'route']);
+  assert.equal(refused.body.kyc.routeError, 'IFSC does not match the account');
+  const down = await run({ 'POST /v1/creator/kyc/connect': () => json({ message: 'no answer' }, 503), 'GET /v1/creator/kyc': () => json(after) });
+  assert.deepEqual([down.status, down.body.error], [503, 'routeDown']);
+});
+
+test('payouts view: not configured is calm, a refusal keeps the form, other states say nothing', () => {
+  const k = (o) => kycMod.readKyc(apiKyc(o));
+  const nc = k({ state: 'submitted', routeError: 'Route is not configured on this deployment' });
+  assert.equal(kycMod.payoutsView(nc), 'notConfigured');
+  assert.equal(kycMod.payoutsView(k({ state: 'submitted', routeError: 'IFSC does not match the account' })), 'refused');
+  assert.equal(kycMod.payoutsView(k({ state: 'submitted', routeError: null })), null);
+  assert.equal(kycMod.payoutsView(k({ state: 'submitted', routeSetUp: true, routeError: 'Route is not configured' })), null);
+  assert.equal(kycMod.payoutsView(k({ state: 'draft', routeError: 'Route is not configured on this deployment' })), null);
+  // The form: shut while nothing needs typing, open on "send again", open on a refusal.
+  const off = { changing: false, resubmit: false };
+  assert.equal(kycMod.kycFormOpen(nc, off), false);
+  assert.equal(kycMod.kycFormOpen(nc, { ...off, resubmit: true }), true);
+  assert.equal(kycMod.kycFormOpen(k({ state: 'submitted', routeError: 'Bad IFSC' }), off), true);
+  assert.equal(kycMod.kycFormOpen(k({ state: 'submitted' }), off), false);
+  assert.equal(kycMod.kycFormOpen(k({ state: 'draft' }), off), true);
+  assert.equal(kycMod.kycFormOpen(k({ state: 'active' }), off), false);
+  assert.equal(kycMod.kycFormOpen(k({ state: 'active' }), { ...off, changing: true }), true);
+  assert.equal(kycMod.kycFormOpen(k({ state: 'rejected' }), off), false);
+});
+
+test('the not-configured status card shows no raw error; a refusal still does; Hindi is there', () => {
+  const card = (kyc, str = s) => html(createElement(views.KycStatusCard, { s: str, kyc: kycMod.readKyc(kyc) }));
+  const nc = card(notConfigured());
+  assert.ok(!nc.includes('data-route-error') && !nc.includes('Route is not configured'));
+  const refused = card(notConfigured({ routeError: 'IFSC does not match the account' }));
+  assert.ok(refused.includes('data-route-error') && refused.includes('IFSC does not match the account'));
+  const hi = studioStrings('hi');
+  assert.notEqual(hi.payoutsNotConfigured, s.payoutsNotConfigured);
+  assert.notEqual(hi.payoutsConnect, s.payoutsConnect);
+  assert.notEqual(hi.err.detailsNotKept, s.err.detailsNotKept);
+  assert.equal(hi.err.route, s.err.route);
+});

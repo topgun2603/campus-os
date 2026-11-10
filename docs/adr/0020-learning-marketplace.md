@@ -110,7 +110,20 @@ splits at capture and settles each leg. So a creator **cannot put a course on
 sale until KYC is complete**: PAN, a bank account, and an active Razorpay Route
 linked account in the creator's own name. Bank details live at Route; we keep
 the PAN masked, the account's last four digits and IFSC, the linked account id
-and its state. A KYC state machine (`draft` -> `submitted` -> `active` |
+and its state.
+
+**Amended 2026-11-10.** The owner, on finding a deployment without Razorpay
+keys could not keep a creator's KYC at all: *"we should keep the details
+locally in our servers"*. The whole PAN, account number, email and address are
+now kept as well, sealed with AES-256-GCM under `KYC_SEAL_KEY` (in the secrets
+manager, never the database) and bound to the creator's tenant (migration
+0275). Screens still show only the masked facts. A deployment with no keys
+records the submission and says Route is not configured; once keys exist the
+creator or a reviewer sends the kept details to Route without retyping them.
+The platform reviewers who decide (A on `creator_kyc`) can read the whole
+details, and every reading is audited in the creator's trail and the
+platform's. The trade, accepted: a breach of the database and the key
+together now exposes these details, where before only Route held them. A KYC state machine (`draft` -> `submitted` -> `active` |
 `needs_info` | `rejected`, plus `suspended`) gates the listing and every
 checkout, like ADR-0014's C4 check for schools.
 

@@ -16,8 +16,8 @@ import { Appear, Reveal, useOnline } from '../ui/motion.tsx';
 import type { StudioOverview } from './bff.ts';
 import { getJson } from './client.ts';
 import type { StudioKyc } from './kyc.ts';
-import { canSubmit } from './kyc.ts';
-import { KycStepper } from './kyc-form.tsx';
+import { kycFormOpen, payoutsView } from './kyc.ts';
+import { ConnectPayouts, KycStepper } from './kyc-form.tsx';
 import { studioStrings } from './strings.ts';
 import type { StudioPage, StudioStateKind } from './views.tsx';
 import { DashboardView, KycPageHead, KycStatusCard, KycWhy, OnFile, StudioSkeleton, StudioState } from './views.tsx';
@@ -87,9 +87,11 @@ function KycScreen({ locale, initial, legalName }: { locale: Locale; initial: St
 
   // The form shows when there is something to send: nothing yet, more asked
   // for, or Route refused. Active shows it only on "change bank account".
-  const formOpen =
-    canSubmit(kyc.state) &&
-    (kyc.state === 'draft' || kyc.state === 'needs_info' || (kyc.state === 'submitted' && kyc.routeError !== null) || (kyc.state === 'active' && changing));
+  // When payouts are simply not set up, the saved details need no retyping:
+  // the form opens only if the creator asks to send them again.
+  const [resubmit, setResubmit] = useState(false);
+  const formOpen = kycFormOpen(kyc, { changing, resubmit });
+  const view = payoutsView(kyc);
 
   return (
     <div data-view="kyc">
@@ -107,6 +109,20 @@ function KycScreen({ locale, initial, legalName }: { locale: Locale; initial: St
       <Reveal>
         <KycStatusCard s={s} kyc={kyc} />
       </Reveal>
+      {view === 'notConfigured' ? (
+        <ConnectPayouts
+          s={s}
+          again={resubmit}
+          onAgain={() => setResubmit(true)}
+          onDone={(next) => {
+            setKyc(next);
+            setSent(next.routeSetUp);
+            setResubmit(false);
+          }}
+          onKyc={setKyc}
+          onNotKept={() => setResubmit(true)}
+        />
+      ) : null}
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] xl:items-start">
         {formOpen ? (
           <div className="min-w-0">
@@ -123,6 +139,7 @@ function KycScreen({ locale, initial, legalName }: { locale: Locale; initial: St
                 setKyc(next);
                 setSent(true);
                 setChanging(false);
+                setResubmit(false);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               onKyc={setKyc}

@@ -15,6 +15,7 @@ import type { ApiClient, components } from '@campus-os/api-client';
  */
 export type CreatorKycReview = components['schemas']['CreatorKycReview'];
 export type CreatorKycState = CreatorKycReview['state'];
+export type CreatorKycDetails = components['schemas']['CreatorKycDetails'];
 export type CreatorKycDecisionKind = components['schemas']['CreatorKycDecision']['decision'];
 
 /** Queue order: the work waiting first, then what is live, then what is closed. */
@@ -62,6 +63,23 @@ export const ROUTE_ACTIVATED = 'activated';
 /** The shortest reason the screen sends. The API's floor is "not blank"; a word is not a reason. */
 export const REASON_MIN = 8;
 
+/** What the API says in `routeError` when Campus OS has no Razorpay Route credentials. */
+export const ROUTE_NOT_CONFIGURED = 'Route is not configured on this deployment';
+
+export const routeNotConfigured = (routeError: string | null | undefined): boolean =>
+  !!routeError && routeError.includes(ROUTE_NOT_CONFIGURED);
+
+const routeSilent = (routeError: string | null | undefined): boolean =>
+  !!routeError && /did not answer/i.test(routeError);
+
+/**
+ * "Send to Razorpay" is offered for a submitted entry that has no Route account
+ * yet, or whose last try failed because Route is not set up or did not answer.
+ */
+export const mayConnect = (creator: CreatorKycReview): boolean =>
+  creator.state === 'submitted' &&
+  (!creator.routeAccountId || routeNotConfigured(creator.routeError) || routeSilent(creator.routeError));
+
 export interface CreatorKycSource {
   queue(state: CreatorKycState): Promise<CreatorKycReview[]>;
   read(id: string): Promise<CreatorKycReview>;
@@ -69,6 +87,13 @@ export interface CreatorKycSource {
     id: string,
     decision: { decision: CreatorKycDecisionKind; revision?: number; reason?: string },
   ): Promise<CreatorKycReview>;
+  /**
+   * The full details, audited on every call. The caller keeps the result in
+   * component state only: never a cache, store, URL, storage or log.
+   */
+  reveal(id: string): Promise<CreatorKycDetails>;
+  /** Sends the creator's kept details to Razorpay Route for them. */
+  connect(id: string): Promise<CreatorKycReview>;
 }
 
 /**
@@ -81,6 +106,8 @@ export class CreatorKycError extends Error {
   constructor(
     readonly status: number,
     readonly said: string = '',
+    /** The API's machine code on a 409, e.g. `creator_kyc_details_not_kept`. */
+    readonly code: string = '',
   ) {
     super(said || `The creator KYC API returned ${status}`);
     this.name = 'CreatorKycError';
@@ -91,6 +118,16 @@ const said = (error: unknown): string => {
   const body = error as { message?: string | string[] } | undefined;
   return Array.isArray(body?.message) ? body.message.join('. ') : (body?.message ?? '');
 };
+
+const codeOf = (error: unknown): string => {
+  const code = (error as { code?: unknown } | undefined)?.code;
+  return typeof code === 'string' ? code : '';
+};
+
+/** 409: submitted before the details were kept, so the creator must submit once more. */
+export const DETAILS_NOT_KEPT = 'creator_kyc_details_not_kept';
+/** 409: the entry is not in the submitted state. */
+export const NOT_SUBMITTED = 'creator_kyc_not_submitted';
 
 async function reach<T>(call: () => Promise<T>): Promise<T> {
   try {
@@ -126,6 +163,22 @@ export function apiCreatorKycSource(client: ApiClient): CreatorKycSource {
         }),
       );
       if (!response.ok || !data) throw new CreatorKycError(response.status, said(error));
+      return data;
+    },
+
+    async reveal(id) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/platform/creators/kyc/{id}/reveal', { params: { path: { id } } }),
+      );
+      if (!response.ok || !data) throw new CreatorKycError(response.status, said(error), codeOf(error));
+      return data;
+    },
+
+    async connect(id) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/platform/creators/kyc/{id}/connect', { params: { path: { id } } }),
+      );
+      if (!response.ok || !data) throw new CreatorKycError(response.status, said(error), codeOf(error));
       return data;
     },
   };

@@ -24,7 +24,9 @@ export type StudioError =
   | 'panFixed' // a different PAN once the linked account exists
   | 'locked' // rejected or suspended: no resubmission
   | 'route' // Route refused the bank details
-  | 'routeDown'; // Route did not answer; submitting again is safe
+  | 'routeDown' // Route did not answer; submitting again is safe
+  | 'detailsNotKept' // submitted before details were kept: submit once more
+  | 'notSubmitted'; // nothing is waiting to be connected
 
 export interface StudioOverview {
   profile: StudioProfile;
@@ -122,6 +124,48 @@ export async function submitKyc(input: unknown, session: SessionCookies, ctx: Bf
     case 409: {
       const body = (await jsonOf(response)) as { code?: unknown } | null;
       return studioFail(409, body?.code === 'creator_kyc_pan_fixed' ? 'panFixed' : 'locked', cookies);
+    }
+    case 502:
+      return studioFail(502, 'route', cookies, withKyc);
+    case 503:
+      return studioFail(503, 'routeDown', cookies, withKyc);
+    case 403:
+    case 404:
+      return fail(403, 'forbidden', cookies);
+    default:
+      return refusal(response, cookies);
+  }
+}
+
+/**
+ * Sends the details the creator already submitted on to Route, without
+ * retyping. No body: the API holds them. When Route refuses or does not
+ * answer the KYC as it now stands is read back, like a submission.
+ */
+export async function connectKyc(session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (session.who && session.who.kind !== 'teacher') return fail(403, 'forbidden');
+  let after: Response | null = null;
+  const outcome = await withSession(session, ctx, async (token) => {
+    const sent = await call(ctx, 'POST', '/v1/creator/kyc/connect', undefined, token);
+    if (sent && (sent.status === 502 || sent.status === 503)) after = await call(ctx, 'GET', '/v1/creator/kyc', undefined, token);
+    return sent;
+  });
+  if (isResult(outcome)) return outcome;
+  const { response, cookies } = outcome;
+  if (!response) return fail(502, 'unreachable', cookies);
+  if (response.ok) {
+    const kyc = readKyc(await jsonOf(response));
+    return kyc ? { status: 200, body: { kyc }, cookies } : fail(502, 'server', cookies);
+  }
+  const afterRes = after as Response | null;
+  const kycNow = afterRes?.ok ? readKyc(await jsonOf(afterRes)) : null;
+  const withKyc = kycNow ? { kyc: kycNow } : {};
+  switch (response.status) {
+    case 409: {
+      const body = (await jsonOf(response)) as { code?: unknown } | null;
+      if (body?.code === 'creator_kyc_details_not_kept') return studioFail(409, 'detailsNotKept', cookies);
+      if (body?.code === 'creator_kyc_not_submitted') return studioFail(409, 'notSubmitted', cookies);
+      return studioFail(409, 'locked', cookies);
     }
     case 502:
       return studioFail(502, 'route', cookies, withKyc);

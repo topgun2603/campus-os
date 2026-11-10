@@ -133,6 +133,12 @@ const en = {
   reasonFromPlatform: 'Note from our team',
   routeSaid: 'What our payment partner said',
   routeRetry: 'Correct the details below and send them again. It picks up where it stopped.',
+  payoutsSavedTitle: 'Your details are saved',
+  payoutsNotConfigured: "Your details are saved. Payouts aren't connected yet, so you can't sell until they are. Nothing more to type.",
+  payoutsNotSetUp: "Payouts are not set up on Campus OS yet. This is not your doing, and your details are safe. Once payouts are set up, connect them here.",
+  payoutsConnect: 'Connect payouts',
+  payoutsConnecting: 'Connecting',
+  payoutsSendAgain: 'Send my details again',
   rejectedHelp: 'If you think this is a mistake, write to us from your registered mobile number and we will look again.',
   suspendedHelp: 'Our team will reinstate selling once the issue is resolved. Your courses and learners are safe.',
   onFile: 'On file',
@@ -197,6 +203,8 @@ const en = {
     locked: 'This verification cannot be sent again from here.',
     route: 'Our payment partner could not open your account with these details.',
     routeDown: 'Our payment partner did not answer. Your details are kept - send again in a moment; it is safe.',
+    detailsNotKept: 'These details were sent before we could keep them. Please send them once more below.',
+    notSubmitted: 'There is nothing waiting to connect. Send your details first.',
     busy: 'Too many tries for now. Wait a few minutes and try again.',
     offline: 'You are offline. Your details are still here - send them when you are back online.',
     expired: 'Your session has ended. Sign in again to continue.',
@@ -260,6 +268,24 @@ const en = {
 
 export type StudioStrings = typeof en;
 
-export function studioStrings(_locale: Locale): StudioStrings {
-  return en;
+/**
+ * Hindi for the payout-connection words only: the rest of the studio is still
+ * English, so anything not listed here falls back to English.
+ */
+const hi: Partial<StudioStrings> = {
+  payoutsSavedTitle: 'आपका विवरण सहेज लिया गया है',
+  payoutsNotConfigured: 'आपका विवरण सहेज लिया गया है। भुगतान अभी जुड़े नहीं हैं, इसलिए जब तक वे नहीं जुड़ते आप बिक्री नहीं कर सकते। आपको और कुछ लिखने की ज़रूरत नहीं है।',
+  payoutsNotSetUp: 'Campus OS पर भुगतान अभी चालू नहीं हुए हैं। इसमें आपकी कोई गलती नहीं है, और आपका विवरण सुरक्षित है। भुगतान चालू होते ही उन्हें यहाँ से जोड़ें।',
+  payoutsConnect: 'भुगतान जोड़ें',
+  payoutsConnecting: 'जोड़ रहे हैं',
+  payoutsSendAgain: 'मेरा विवरण फिर से भेजें',
+  err: {
+    ...en.err,
+    detailsNotKept: 'यह विवरण हमारे सहेजने से पहले भेजा गया था। कृपया इसे नीचे एक बार फिर भेजें।',
+    notSubmitted: 'जोड़ने के लिए कुछ बाकी नहीं है। पहले अपना विवरण भेजें।',
+  },
+};
+
+export function studioStrings(locale: Locale): StudioStrings {
+  return locale === 'hi' ? { ...en, ...hi } : en;
 }
