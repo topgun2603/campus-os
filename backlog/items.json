@@ -6505,6 +6505,18 @@
       "notes": "META-95. Owner 2026-11-04 named a 'vendor super admin panel'. The API has platform/vendors, for KYC, schools and bank changes, but no console screen was found for it. Here: the seller list as a paginated, filterable DataTable; the dated settings (subscription, Rs 10,000 threshold, default commission, buyer's platform fee) with who changed what; per-seller concessions; sellers with an unpaid charge. KYC decisions and bank changes with their second approver stay with S4-MKT-04's queues, which this list links to by state. Permission rows, not role checks. Audit on every mutation; cross-tenant zero rows; five states; screenshots."
     },
     {
+      "id": "S4-PLT-52",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1.5,
+      "title": "A white-label brand for a customer who is not a seller yet: open them from the brand form, and colour pickers",
+      "deps": [
+        "S4-PLT-08",
+        "S4-PLT-10"
+      ],
+      "notes": "Owner, 2026-11-11: \"what if someone asking White-label brand who is not a seller in our platform?\" S4-PLT-08 picks the seller from the catalogue, so a new coaching centre with no course on sale cannot be given a brand on the day they sign. The brand form gains New customer: the open-a-school form (S4-PLT-10: name, address, principal, plan, trial) opens their tenant and shows the sign-in once, then the brand is made for that tenant. CreateBrand takes sellerTenantId as well as sellerSlug; a tenant on the platform roster with nothing on sale is a seller by its school name, and its branded site serves (empty until they publish) instead of hiding for want of a catalogue entry. GET /v1/platform/brands/sellers (white_label R) lists catalogue sellers and roster schools, with onSale and hasBrand; the form offers those without a brand. Opening needs tenants A - the existing school endpoint refuses otherwise, and the form says so in words. The new customer opens on board other with no board template. The four colour swatches become native colour pickers. Cross-tenant: a sellerTenantId that is not on the roster or the catalogue is refused."
+    },
+    {
       "id": "S4-MKT-11",
       "slice": 4,
       "area": "MKT",

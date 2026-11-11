@@ -12,7 +12,7 @@ import {
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { Public } from '../auth/public.decorator';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
-import { Brand, BrandHostQuery, BrandList, CreateBrand, PublicBrand, UpdateBrand } from './brands.dto';
+import { Brand, BrandCandidateList, BrandHostQuery, BrandList, CreateBrand, PublicBrand, UpdateBrand } from './brands.dto';
 import { BrandsService } from './brands.service';
 import { MARKET_LIMIT, MARKET_WINDOW_MS } from './market.controller';
 
@@ -37,6 +37,18 @@ export class PlatformBrandsController {
     return this.brands.list();
   }
 
+  @Get('sellers')
+  @RequirePlatformPermission({ module: 'white_label', level: 'R' })
+  @ApiOperation({
+    operationId: 'listBrandSellers',
+    summary: 'Who a brand can be made for: sellers with a course on sale, and schools with nothing on sale yet',
+  })
+  @ApiOkResponse({ type: BrandCandidateList })
+  @ApiForbiddenResponse({ description: 'Not on the platform, or without white_label R.' })
+  sellers(): Promise<BrandCandidateList> {
+    return this.brands.candidates();
+  }
+
   @Post()
   @RequirePlatformPermission({ module: 'white_label', level: 'A' })
   @ApiOperation({
@@ -46,7 +58,9 @@ export class PlatformBrandsController {
   })
   @ApiOkResponse({ type: Brand })
   @ApiConflictResponse({ description: 'The seller already has a brand, or another brand has the domain.' })
-  @ApiUnprocessableEntityResponse({ description: 'No such seller, a domain that is not a host name, or text too light to read.' })
+  @ApiUnprocessableEntityResponse({
+    description: 'No such seller, neither or both of sellerSlug and sellerTenantId, a domain that is not a host name, or text too light to read.',
+  })
   create(@Body() body: CreateBrand): Promise<Brand> {
     return this.brands.create(body);
   }

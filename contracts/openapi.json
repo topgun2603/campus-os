@@ -4958,6 +4958,51 @@
         ],
         "type": "object"
       },
+      "BrandCandidate": {
+        "properties": {
+          "hasBrand": {
+            "description": "Whether they already have a brand: a seller has one at most.",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "onSale": {
+            "description": "Whether they have a course on sale now.",
+            "type": "boolean"
+          },
+          "slug": {
+            "description": "Their seller page on the site, once they sell.",
+            "type": "string"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantId",
+          "name",
+          "slug",
+          "onSale",
+          "hasBrand"
+        ],
+        "type": "object"
+      },
+      "BrandCandidateList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BrandCandidate"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "BrandColours": {
         "properties": {
           "cta": {
@@ -12421,13 +12466,17 @@
             "maxLength": 90,
             "type": "string"
           },
+          "sellerTenantId": {
+            "description": "The customer by tenant: a seller, or a school on the platform with nothing on sale yet.",
+            "format": "uuid",
+            "type": "string"
+          },
           "showMarketplace": {
             "default": false,
             "type": "boolean"
           }
         },
         "required": [
-          "sellerSlug",
           "name",
           "colours"
         ],
@@ -73522,7 +73571,7 @@
             "description": "The seller already has a brand, or another brand has the domain."
           },
           "422": {
-            "description": "No such seller, a domain that is not a host name, or text too light to read."
+            "description": "No such seller, neither or both of sellerSlug and sellerTenantId, a domain that is not a host name, or text too light to read."
           }
         },
         "security": [
@@ -73531,6 +73580,36 @@
           }
         ],
         "summary": "Give a seller a brand on the LMS site",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/brands/sellers": {
+      "get": {
+        "operationId": "listBrandSellers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandCandidateList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not on the platform, or without white_label R."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Who a brand can be made for: sellers with a course on sale, and schools with nothing on sale yet",
         "tags": [
           "platform"
         ]

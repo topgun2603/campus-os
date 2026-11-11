@@ -985,10 +985,12 @@ const vendorReviewRoute = createRoute({
 
 /** White-label brands (S4-PLT-08), on the white_label cell. */
 const brandsSource = apiBrandsSource(api);
+/** A customer opened from the brand form is put on a plan (S4-PLT-52). */
+const brandPlans = () => plansSource.plans().then((list) => list.items);
 const brandsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/platform/brands',
-  component: () => <BrandsScreen source={brandsSource} />,
+  component: () => <BrandsScreen source={brandsSource} schools={schoolsSource} plans={brandPlans} />,
 });
 
 const creatorKycSource = apiCreatorKycSource(api);

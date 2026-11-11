@@ -10,7 +10,7 @@ import {
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { OpenTenant } from '../open/open-tenant';
-import type { Brand, BrandColours, BrandList, CreateBrand, PublicBrand, UpdateBrand } from './brands.dto';
+import type { Brand, BrandCandidateList, BrandColours, BrandList, CreateBrand, PublicBrand, UpdateBrand } from './brands.dto';
 import { HOST_RE } from './brands.dto';
 
 /**
@@ -83,8 +83,7 @@ export class BrandsService {
   }
 
   async create(body: CreateBrand): Promise<Brand> {
-    const seller = await this.sellerBySlug(body.sellerSlug);
-    if (!seller) throw new UnprocessableEntityException('No seller on the marketplace has that address.');
+    const seller = await this.sellerFor(body);
     const colours = checkColours(body.colours);
     const domain = cleanDomain(body.domain);
     const name = body.name.trim();
@@ -259,6 +258,63 @@ export class BrandsService {
 
   // ------------------------------------------------------------- sellers
 
+  /**
+   * Who a brand can be made for: every seller with a course on sale, and every
+   * school on the platform, so a customer opened for their brand is offered
+   * before they have published anything (S4-PLT-52).
+   */
+  async candidates(): Promise<BrandCandidateList> {
+    const { tenantId: openTenant } = await this.open.ids();
+    const selling = await this.db.withTenant(openTenant, async (client) => {
+      const { rows } = await client.query<{ seller_tenant_id: string; seller_name: string; seller_slug: string }>(
+        `SELECT DISTINCT ON (e.seller_tenant_id) e.seller_tenant_id, e.seller_name, e.seller_slug
+           FROM network_catalogue_entry e
+          WHERE e.status = 'listed'
+          ORDER BY e.seller_tenant_id, e.listed_at DESC NULLS LAST`,
+      );
+      return rows;
+    });
+    const { roster, branded } = await this.db.withCurrentTenant(async (client) => ({
+      roster: await rosterOf(client, null),
+      branded: new Set(
+        (await client.query<{ seller_tenant_id: string }>('SELECT seller_tenant_id FROM white_label_brand')).rows.map(
+          (r) => r.seller_tenant_id,
+        ),
+      ),
+    }));
+    const out = new Map<string, BrandCandidateList['items'][number]>();
+    for (const r of roster) {
+      out.set(r.tenantId, { ...r, onSale: false, hasBrand: branded.has(r.tenantId) });
+    }
+    // The marketplace's name for a seller wins: it is what the site shows.
+    for (const r of selling) {
+      out.set(r.seller_tenant_id, {
+        tenantId: r.seller_tenant_id,
+        name: r.seller_name,
+        slug: r.seller_slug,
+        onSale: true,
+        hasBrand: branded.has(r.seller_tenant_id),
+      });
+    }
+    return { items: [...out.values()].sort((a, b) => a.name.localeCompare(b.name) || a.tenantId.localeCompare(b.tenantId)) };
+  }
+
+  /** The seller a new brand names, by slug or by tenant - exactly one. */
+  private async sellerFor(body: CreateBrand): Promise<{ tenantId: string; name: string; slug: string }> {
+    if (!body.sellerSlug === !body.sellerTenantId) {
+      throw new UnprocessableEntityException('Name the customer by sellerSlug or by sellerTenantId - one of them.');
+    }
+    if (body.sellerSlug) {
+      const seller = await this.sellerBySlug(body.sellerSlug);
+      if (!seller) throw new UnprocessableEntityException('No seller on the marketplace has that address.');
+      return seller;
+    }
+    const tenantId = body.sellerTenantId ?? '';
+    const seller = (await this.sellersById([tenantId])).get(tenantId);
+    if (!seller) throw new UnprocessableEntityException('No seller or school on the platform has that id.');
+    return seller;
+  }
+
   /** A seller as the marketplace names them, from any entry they ever offered. */
   private async sellerBySlug(slug: string): Promise<{ tenantId: string; name: string; slug: string } | null> {
     const { tenantId } = await this.open.ids();
@@ -288,8 +344,34 @@ export class BrandsService {
       return rows;
     });
     for (const r of rows) out.set(r.seller_tenant_id, { tenantId: r.seller_tenant_id, name: r.seller_name, slug: r.seller_slug });
+    // A school with nothing on sale yet is a seller by its own name, so its
+    // brand lists and serves - empty until it publishes (S4-PLT-52).
+    const unsold = ids.filter((i) => !out.has(i));
+    if (!unsold.length) return out;
+    const platform = await this.db.platformTenantId();
+    if (!platform) return out;
+    const schools = await this.db.withTenant(platform, (client) => rosterOf(client, unsold));
+    for (const r of schools) out.set(r.tenantId, r);
     return out;
   }
+}
+
+/**
+ * Schools on the platform roster, by name, with the address the catalogue will
+ * give them once they sell (0167's formula). The roster answers only inside the
+ * platform tenant (0139) - zero rows anywhere else.
+ */
+async function rosterOf(
+  client: PoolClient,
+  ids: string[] | null,
+): Promise<{ tenantId: string; name: string; slug: string }[]> {
+  const { rows } = await client.query<{ id: string; name: string; slug: string }>(
+    `SELECT r.id, r.name, market_slugify(r.name) || '-' || left(md5(r.id::text), 6) AS slug
+       FROM app_platform_school_roster() r
+      WHERE $1::uuid[] IS NULL OR r.id = ANY($1::uuid[])`,
+    [ids],
+  );
+  return rows.map((r) => ({ tenantId: r.id, name: r.name, slug: r.slug }));
 }
 
 // ------------------------------------------------------------------ helpers

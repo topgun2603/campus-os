@@ -150,12 +150,17 @@ export interface BrandsStrings {
   sellerHint: string;
   sellerPick: string;
   sellerNone: string;
+  /** A school opened for its brand, with nothing on sale yet. */
+  sellerUnsold: (name: string) => string;
+  newCustomer: string;
+  newCustomerLead: string;
   name: string;
   logo: string;
   logoHint: string;
   colours: string;
   colour: { primary: string; deep: string; cta: string; ink: string };
   colourHint: { primary: string; deep: string; cta: string; ink: string };
+  pickColour: (label: string) => string;
   domain: string;
   domainHint: string;
   showMarketplace: string;
@@ -2448,6 +2453,8 @@ export interface Strings {
     problems: { name: string; slug: string; admin: string; phone: string; email: string };
     taken: string;
     failed: string;
+    /** The caller may not open a school: tenants below A. */
+    notAllowed: string;
     offline: string;
     openedTitle: (name: string) => string;
     openedLead: string;
@@ -6697,14 +6704,18 @@ const en: Strings = {
     formNew: 'A new white-label brand',
     formEdit: (name) => `Edit ${name}`,
     seller: 'Seller',
-    sellerHint: 'The customer, as the marketplace names them. They need a course on sale.',
+    sellerHint: 'The customer: a seller on the marketplace, or a school opened for its brand.',
     sellerPick: 'Choose a seller',
-    sellerNone: 'No seller has a course on sale yet.',
+    sellerNone: 'Nobody is waiting for a brand. Open the customer with New customer.',
+    sellerUnsold: (name) => `${name} - nothing on sale yet`,
+    newCustomer: 'New customer',
+    newCustomerLead: 'Not on the platform yet? Open their account here: their school, its first administrator and a plan. Their brand is made for it on this form, and their site serves once the domain is proven - empty until they publish.',
     name: 'Name on the site',
     logo: 'Logo address',
     logoHint: 'An https image address. Leave empty to use the leaf mark in their colours.',
     colours: 'Colours',
     colour: { primary: 'Primary', deep: 'Deep', cta: 'Call to action', ink: 'Text' },
+    pickColour: (label) => `Pick the ${label} colour`,
     colourHint: {
       primary: 'Buttons, links, the selected tab',
       deep: 'The hero and the footer',
@@ -8289,6 +8300,7 @@ const en: Strings = {
     },
     taken: 'That address is taken. Choose another.',
     failed: 'The school could not be opened. Nothing was saved; try again.',
+    notAllowed: 'Opening a school needs the Tenants permission at A. Nothing was saved.',
     offline: 'You are offline. Nothing was sent.',
     openedTitle: (name) => `${name} is open`,
     openedLead: 'Give the principal these. The password is shown this once and never again.',
@@ -12843,14 +12855,18 @@ const hi: Strings = {
     formNew: 'नया व्हाइट-लेबल ब्रांड',
     formEdit: (name) => `${name} बदलें`,
     seller: 'विक्रेता',
-    sellerHint: 'ग्राहक, जैसा मार्केटप्लेस उन्हें नाम देता है। उनका कम से कम एक कोर्स बिक्री पर होना चाहिए।',
+    sellerHint: 'ग्राहक: मार्केटप्लेस का विक्रेता, या इस ब्रांड के लिए खोला गया स्कूल।',
     sellerPick: 'विक्रेता चुनें',
-    sellerNone: 'अभी किसी विक्रेता का कोई कोर्स बिक्री पर नहीं है।',
+    sellerNone: 'कोई ब्रांड की प्रतीक्षा में नहीं है। नया ग्राहक से ग्राहक खोलें।',
+    sellerUnsold: (name) => `${name} - अभी कुछ बिक्री पर नहीं`,
+    newCustomer: 'नया ग्राहक',
+    newCustomerLead: 'अभी प्लेटफ़ॉर्म पर नहीं हैं? उनका खाता यहीं खोलें: उनका स्कूल, पहला व्यवस्थापक और एक प्लान। उनका ब्रांड इसी फ़ॉर्म पर बनता है, और डोमेन सिद्ध होते ही साइट चलने लगती है - प्रकाशित करने तक खाली।',
     name: 'साइट पर नाम',
     logo: 'लोगो का पता',
     logoHint: 'https वाली छवि का पता। खाली छोड़ें तो उनके रंगों में पत्ती का चिह्न दिखेगा।',
     colours: 'रंग',
     colour: { primary: 'मुख्य', deep: 'गहरा', cta: 'कार्रवाई बटन', ink: 'पाठ' },
+    pickColour: (label) => `${label} रंग चुनें`,
     colourHint: {
       primary: 'बटन, लिंक, चुना हुआ टैब',
       deep: 'ऊपरी भाग और फ़ुटर',
@@ -14445,6 +14461,7 @@ const hi: Strings = {
     },
     taken: 'यह पता लिया जा चुका है। दूसरा चुनें।',
     failed: 'स्कूल नहीं खुल सका। कुछ सहेजा नहीं गया; फिर कोशिश करें।',
+    notAllowed: 'स्कूल खोलने के लिए Tenants अनुमति A स्तर पर चाहिए। कुछ सहेजा नहीं गया।',
     offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
     openedTitle: (name) => `${name} खुल गया`,
     openedLead: 'प्रधानाचार्य को ये दें। पासवर्ड केवल इस बार दिखता है।',

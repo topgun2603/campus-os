@@ -130,6 +130,7 @@ export function OpenSchoolForm({
       onOpened(await source.open(made.body));
     } catch (error) {
       if (error instanceof SchoolsError && error.status === 409) setRefused(s.taken);
+      else if (error instanceof SchoolsError && error.status === 403) setRefused(s.notAllowed);
       else if (error instanceof SchoolsError && error.status === 0) setRefused(s.offline);
       else if (error instanceof SchoolsError && error.status === 400 && error.said) setRefused(error.said);
       else setRefused(s.failed);

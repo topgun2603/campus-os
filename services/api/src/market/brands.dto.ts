@@ -5,6 +5,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   MinLength,
@@ -106,12 +107,38 @@ export class BrandList {
   @ApiProperty({ type: [Brand] }) items!: Brand[];
 }
 
+/**
+ * Someone a brand can be made for: a seller with a course on sale, or a school
+ * on the platform with nothing on sale yet - a customer opened for the brand.
+ */
+export class BrandCandidate {
+  @ApiProperty({ format: 'uuid' }) tenantId!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ description: 'Their seller page on the site, once they sell.' }) slug!: string;
+  @ApiProperty({ description: 'Whether they have a course on sale now.' }) onSale!: boolean;
+  @ApiProperty({ description: 'Whether they already have a brand: a seller has one at most.' }) hasBrand!: boolean;
+}
+
+export class BrandCandidateList {
+  @ApiProperty({ type: [BrandCandidate] }) items!: BrandCandidate[];
+}
+
+/** The customer is named by exactly one of sellerSlug and sellerTenantId. */
 export class CreateBrand {
-  @ApiProperty({ description: "The customer: a seller's slug on the marketplace.", example: 'bright-coaching' })
+  @ApiPropertyOptional({ description: "The customer: a seller's slug on the marketplace.", example: 'bright-coaching' })
+  @IsOptional()
   @IsString()
   @Matches(SLUG_RE)
   @MaxLength(90)
-  sellerSlug!: string;
+  sellerSlug?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'The customer by tenant: a seller, or a school on the platform with nothing on sale yet.',
+  })
+  @IsOptional()
+  @IsUUID()
+  sellerTenantId?: string;
 
   @ApiProperty({ minLength: 1, maxLength: 80 })
   @IsString()

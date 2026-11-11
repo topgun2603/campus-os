@@ -10,18 +10,15 @@ export type BrandColours = components['schemas']['BrandColours'];
 export type CreateBrand = components['schemas']['CreateBrand'];
 export type UpdateBrand = components['schemas']['UpdateBrand'];
 
-/** A seller on the marketplace a brand can be made for. */
-export interface Seller {
-  slug: string;
-  name: string;
-}
+/** Someone a brand can be made for: a seller, or a school with nothing on sale yet. */
+export type Seller = components['schemas']['BrandCandidate'];
 
 export interface BrandsSource {
   list(): Promise<Brand[]>;
   create(body: CreateBrand): Promise<Brand>;
   update(id: string, body: UpdateBrand): Promise<Brand>;
   verify(id: string): Promise<Brand>;
-  /** Sellers with a course on sale: a brand needs one to exist. */
+  /** Sellers with a course on sale, and schools opened for a brand (S4-PLT-52). */
   sellers(): Promise<Seller[]>;
 }
 
@@ -55,9 +52,6 @@ async function reach<T>(call: () => Promise<T>): Promise<T> {
   }
 }
 
-/** How many catalogue pages to read for the seller picker: 200 courses. */
-const SELLER_PAGES = 4;
-
 export function apiBrandsSource(client: ApiClient): BrandsSource {
   return {
     async list() {
@@ -85,18 +79,9 @@ export function apiBrandsSource(client: ApiClient): BrandsSource {
       return data;
     },
     async sellers() {
-      const seen = new Map<string, Seller>();
-      let cursor: string | undefined;
-      for (let page = 0; page < SELLER_PAGES; page++) {
-        const { data, response } = await reach(() =>
-          client.GET('/v1/market/courses', { params: { query: { limit: 50, sort: 'newest', ...(cursor ? { cursor } : {}) } } }),
-        );
-        if (!response.ok || !data) throw new BrandsError(response.status);
-        for (const c of data.items) seen.set(c.seller.slug, { slug: c.seller.slug, name: c.seller.name });
-        if (!data.nextCursor) break;
-        cursor = data.nextCursor;
-      }
-      return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
+      const { data, error, response } = await reach(() => client.GET('/v1/platform/brands/sellers'));
+      if (!response.ok || !data) throw new BrandsError(response.status, words(error));
+      return data.items;
     },
   };
 }

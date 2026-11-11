@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle2, Copy, Globe, Hourglass, PauseCircle, Pencil, Plus, Palette, RefreshCw } from 'lucide-react';
+import { CheckCircle2, Copy, Globe, Hourglass, PauseCircle, Pencil, Plus, Palette, RefreshCw, UserPlus } from 'lucide-react';
 import { DataTable, Screen, Skeleton, type Column, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardTitle, Checkbox, Field, Input, Select, StatCard, StatRow } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
-import type { BrandsStrings } from '../i18n/strings.js';
+import type { BrandsStrings, Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { BrandsError } from './brands.source.js';
 import type { Brand, BrandColours, BrandsSource, Seller } from './brands.source.js';
+import { OpenSchoolForm, OpenedCard } from './OpenSchoolForm.js';
+import type { Plan } from './plans.source.js';
+import type { CreatedSchool, SchoolsSource } from './schools.source.js';
 
 /**
  * White-label brands (S4-PLT-08, ADR-0026), on the white_label cell.
  *
- * Setting up a white-label customer without a developer: their seller, the
- * name, logo and four colours the LMS site wears for them (with a preview of
+ * Setting up a white-label customer without a developer: their seller - or,
+ * for a customer not on the platform yet, their school opened right here
+ * (S4-PLT-52) - the name, logo and four colours the LMS site wears for them (with a preview of
  * the header and the call to action), and the domain - with the TXT record
  * the customer adds and a Check button that serves the brand once DNS shows
  * it. The API refuses what will not read (text too light on white) and says
@@ -23,6 +27,12 @@ import type { Brand, BrandColours, BrandsSource, Seller } from './brands.source.
  */
 export interface BrandsScreenProps {
   source: BrandsSource;
+  /**
+   * Opens a customer who is not on the platform yet, from the brand form
+   * (S4-PLT-52). Absent, a brand can be made only for someone already there.
+   */
+  schools?: SchoolsSource | undefined;
+  plans?: (() => Promise<Plan[]>) | undefined;
 }
 
 type BrandState = 'live' | 'waiting' | 'noDomain' | 'paused';
@@ -57,8 +67,9 @@ export function inkOn(hex: string): string {
 
 type Editing = { kind: 'new' } | { kind: 'edit'; brand: Brand };
 
-export function BrandsScreen({ source }: BrandsScreenProps) {
-  const t = useStrings().brands;
+export function BrandsScreen({ source, schools, plans }: BrandsScreenProps) {
+  const all = useStrings();
+  const t = all.brands;
   const { user } = useTenant();
   const [brands, setBrands] = useState<Brand[] | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
@@ -248,6 +259,9 @@ export function BrandsScreen({ source }: BrandsScreenProps) {
               editing={editing}
               source={source}
               t={t}
+              all={all}
+              schools={schools}
+              plans={plans}
               onCancel={() => setEditing(null)}
               onDone={(saved, said) => {
                 setEditing(null);
@@ -300,18 +314,27 @@ function BrandForm({
   editing,
   source,
   t,
+  all,
+  schools,
+  plans,
   onCancel,
   onDone,
 }: {
   editing: Editing;
   source: BrandsSource;
   t: BrandsStrings;
+  all: Strings;
+  schools: SchoolsSource | undefined;
+  plans: (() => Promise<Plan[]>) | undefined;
   onCancel: () => void;
   onDone: (saved: Brand, said: string) => void;
 }) {
   const before = editing.kind === 'edit' ? editing.brand : null;
   const [sellers, setSellers] = useState<Seller[] | null>(null);
-  const [sellerSlug, setSellerSlug] = useState('');
+  const [sellerId, setSellerId] = useState('');
+  /** Opening a customer first: the form, then their sign-in shown once. */
+  const [opening, setOpening] = useState<'form' | CreatedSchool | null>(null);
+  const [planList, setPlanList] = useState<Plan[]>([]);
   const [name, setName] = useState(before?.name ?? '');
   const [logoUrl, setLogoUrl] = useState(before?.logoUrl ?? '');
   const [colours, setColours] = useState<BrandColours>(before?.colours ?? DEFAULT_COLOURS);
@@ -326,10 +349,26 @@ function BrandForm({
     source.sellers().then(setSellers, () => setSellers([]));
   }, [before, source]);
 
+  useEffect(() => {
+    if (opening === 'form' && plans) void plans().then(setPlanList, () => setPlanList([]));
+  }, [opening, plans]);
+
+  /** A seller has one brand at most, so those who have one are not offered. */
+  const free = useMemo(() => (sellers ?? []).filter((s) => !s.hasBrand), [sellers]);
+
+  const opened = (school: CreatedSchool) => {
+    const fresh: Seller = { tenantId: school.id, name: school.name, slug: '', onSale: false, hasBrand: false };
+    setSellers((rows) => [...(rows ?? []).filter((r) => r.tenantId !== school.id), fresh]);
+    setSellerId(school.id);
+    if (!name.trim()) setName(school.name);
+    setRefused(null);
+    setOpening(school);
+  };
+
   const valid = COLOUR_KEYS.every((k) => HEX.test(colours[k]));
 
   const submit = async () => {
-    if (!before && !sellerSlug) return setRefused(t.sellerMissing);
+    if (!before && !sellerId) return setRefused(t.sellerMissing);
     if (!name.trim()) return setRefused(t.nameMissing);
     const bad = COLOUR_KEYS.find((k) => !HEX.test(colours[k]));
     if (bad) return setRefused(t.invalidHex(t.colour[bad]));
@@ -344,7 +383,7 @@ function BrandForm({
       showMarketplace,
     };
     try {
-      const saved = before ? await source.update(before.id, common) : await source.create({ sellerSlug, ...common });
+      const saved = before ? await source.update(before.id, common) : await source.create({ sellerTenantId: sellerId, ...common });
       onDone(saved, before ? t.saved(saved.name) : t.created(saved.name));
     } catch (error) {
       if (error instanceof BrandsError && error.status === 409) setRefused(t.conflict);
@@ -365,20 +404,43 @@ function BrandForm({
       <CardTitle>{before ? t.formEdit(before.name) : t.formNew}</CardTitle>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="flex flex-col gap-4">
-          {before ? null : (
-            <Field label={t.seller} hint={sellers && sellers.length === 0 ? t.sellerNone : t.sellerHint}>
-              <Select
-                label={t.seller}
-                value={sellerSlug}
-                onChange={(v) => {
-                  setSellerSlug(v);
-                  const picked = sellers?.find((s) => s.slug === v);
-                  if (picked && !name.trim()) setName(picked.name);
-                }}
-                options={(sellers ?? []).map((s) => ({ value: s.slug, label: s.name }))}
-                placeholder={t.sellerPick}
-                disabled={!sellers || sellers.length === 0}
+          {before ? null : opening === 'form' && schools ? (
+            <section className="flex flex-col gap-2" data-part="new-customer-form">
+              <p className="m-0 text-meta text-muted-foreground">{t.newCustomerLead}</p>
+              <OpenSchoolForm
+                source={schools}
+                plans={planList}
+                t={all}
+                initial={{ name: name.trim(), board: 'other', applyTemplate: false }}
+                onCancel={() => setOpening(null)}
+                onOpened={opened}
               />
+            </section>
+          ) : opening && opening !== 'form' ? (
+            <OpenedCard opened={opening} t={all} onDone={() => setOpening(null)} />
+          ) : (
+            <Field label={t.seller} hint={sellers && free.length === 0 ? t.sellerNone : t.sellerHint}>
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="min-w-0 flex-1">
+                  <Select
+                    label={t.seller}
+                    value={sellerId}
+                    onChange={(v) => {
+                      setSellerId(v);
+                      const picked = free.find((s) => s.tenantId === v);
+                      if (picked && !name.trim()) setName(picked.name);
+                    }}
+                    options={free.map((s) => ({ value: s.tenantId, label: s.onSale ? s.name : t.sellerUnsold(s.name) }))}
+                    placeholder={t.sellerPick}
+                    disabled={!sellers || free.length === 0}
+                  />
+                </span>
+                {schools ? (
+                  <Button variant="secondary" data-part="new-customer" onClick={() => setOpening('form')}>
+                    <UserPlus className="size-4" aria-hidden="true" /> {t.newCustomer}
+                  </Button>
+                ) : null}
+              </span>
             </Field>
           )}
           <Field label={t.name}>
@@ -393,10 +455,15 @@ function BrandForm({
               {COLOUR_KEYS.map((k) => (
                 <Field key={k} label={t.colour[k]} hint={t.colourHint[k]}>
                   <span className="flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="size-9 shrink-0 rounded-[10px] border border-border"
-                      style={{ background: HEX.test(colours[k]) ? colours[k] : 'transparent' }}
+                    {/* The swatch is the picker: the browser's own, so no library. It
+                        holds only a valid hex, so a half-typed value shows black. */}
+                    <input
+                      type="color"
+                      aria-label={t.pickColour(t.colour[k])}
+                      data-field={`colour-${k}-picker`}
+                      className="size-9 shrink-0 cursor-pointer appearance-none overflow-hidden rounded-[10px] border border-border bg-transparent p-0 [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0"
+                      value={HEX.test(colours[k]) ? colours[k].toLowerCase() : '#000000'}
+                      onChange={(e) => setColours({ ...colours, [k]: e.target.value.toUpperCase() })}
                     />
                     <Input
                       value={colours[k]}

@@ -470,3 +470,60 @@ test('shorts are the marketplace\'s: a brand of its own courses gets none, every
 test('the open catalogue still needs a sign-in, with a brand or without', async () => {
   assert.equal((await call('GET', 'open/courses?brand=courses.bright.example')).status, 401);
 });
+
+// ------------------------------- a customer with nothing on sale (S4-PLT-52)
+
+test('the seller list offers schools with nothing on sale beside sellers, and says who has a brand', async () => {
+  id.lotus = (await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('lotus-academy', 'Lotus Academy', 'school') RETURNING id")).rows[0].id;
+  const r = await call('GET', 'platform/brands/sellers', { bearer: token.reader });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const by = new Map(r.body.items.map((c) => [c.tenantId, c]));
+  assert.deepEqual(by.get(id.bright.id), { tenantId: id.bright.id, name: 'Bright Coaching', slug: id.brightSlug, onSale: true, hasBrand: true });
+  const lotus = by.get(id.lotus);
+  assert.equal(lotus.name, 'Lotus Academy');
+  assert.equal(lotus.onSale, false);
+  assert.equal(lotus.hasBrand, false);
+  assert.match(lotus.slug, /^lotus-academy-[0-9a-f]{6}$/);
+  // Neither the platform nor the open tenant is a customer.
+  assert.ok(!by.has(id.platform) && !by.has(id.open));
+  for (const who of ['ops', 'head']) {
+    assert.equal((await call('GET', 'platform/brands/sellers', { bearer: token[who] })).status, 403, who);
+  }
+});
+
+test('a school with nothing on sale gets a brand by tenant, and its proven site serves, empty', async () => {
+  const post = (body) => call('POST', 'platform/brands', { bearer: token.lms, body });
+  const good = { sellerTenantId: id.lotus, name: 'Lotus Learn', colours: COLOURS, domain: 'learn.lotus.example' };
+  // Exactly one way to name the customer, and it must be one.
+  assert.equal((await post({ name: 'x', colours: COLOURS })).status, 422);
+  assert.equal((await post({ ...good, sellerSlug: id.riverSlug })).status, 422);
+  assert.equal((await post({ ...good, sellerTenantId: 'not-a-uuid' })).status, 400);
+  for (const stranger of [randomUUID(), id.open, id.platform]) {
+    assert.equal((await post({ ...good, sellerTenantId: stranger })).status, 422, stranger);
+  }
+
+  const created = await post(good);
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  assert.equal(created.body.seller.tenantId, id.lotus);
+  assert.equal(created.body.seller.name, 'Lotus Academy');
+  const [audit] = (await audits('white_label_brand.created')).filter((a) => a.entity_id === created.body.id);
+  assert.equal(audit.after.sellerTenantId, id.lotus);
+  assert.equal((await post({ ...good, domain: 'other.lotus.example' })).status, 409, 'one brand each');
+
+  dns.set(created.body.verification.recordName, [created.body.verification.recordValue]);
+  assert.equal((await call('POST', `platform/brands/${created.body.id}/verify`, { bearer: token.lms })).status, 200);
+  const site = await call('GET', 'market/brand?host=learn.lotus.example');
+  assert.equal(site.status, 200, JSON.stringify(site.body));
+  assert.equal(site.body.name, 'Lotus Learn');
+  assert.equal(site.body.sellerSlug, created.body.seller.slug);
+  assert.deepEqual(titles((await call('GET', 'market/courses?brand=learn.lotus.example')).body), []);
+  assert.equal(
+    (await call('GET', 'platform/brands/sellers', { bearer: token.lms })).body.items.find((c) => c.tenantId === id.lotus).hasBrand,
+    true,
+  );
+
+  // Once they sell, the catalogue gives them the address the brand already had.
+  await entry({ id: id.lotus, name: 'Lotus Academy' }, 'Lotus Maths', 'school-subjects');
+  assert.deepEqual(titles((await call('GET', 'market/courses?brand=learn.lotus.example')).body), ['Lotus Maths']);
+  assert.equal((await call('GET', 'market/brand?host=learn.lotus.example')).body.sellerSlug, created.body.seller.slug);
+});

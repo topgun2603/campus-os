@@ -10,7 +10,8 @@ import { tenant } from './fixture.mjs';
  * a check that finds no record says so in the API's own words and changes
  * nothing; a form refuses a missing seller and a malformed colour before
  * anything is sent; the API's 422 and 409 reach the form; pausing sends the
- * state; and a person without white_label is told so.
+ * state; and a person without white_label is told so. A customer with nothing
+ * on sale, or not on the platform at all, can be given a brand (S4-PLT-52).
  */
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {
   url: 'http://localhost/platform/brands',
@@ -38,6 +39,8 @@ globalThis.ResizeObserver = window.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
+window.HTMLElement.prototype.hasPointerCapture ??= () => false;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement: h } = await import('react');
@@ -155,9 +158,46 @@ function fakeSource({ rows = BRANDS, fail = null, verifyFail = null, updateFail 
       if (verifyFail) throw verifyFail;
       return { ...rows.find((b) => b.id === id), live: true, domainVerifiedAt: '2026-10-31T12:00:00.000Z' };
     },
-    sellers: async () => [{ slug: 'meenakshi-iyer-34163d', name: 'Meenakshi Iyer' }],
+    sellers: async () => SELLERS,
   };
 }
+
+const SELLERS = [
+  { tenantId: 't9', name: 'Kaveri Tutors', slug: 'kaveri-tutors-34163d', onSale: true, hasBrand: false },
+  { tenantId: 't1', name: 'Meenakshi Iyer', slug: 'meenakshi-iyer-34163d', onSale: true, hasBrand: true },
+  { tenantId: 't8', name: 'Lotus Academy', slug: 'lotus-academy-aaaaaa', onSale: false, hasBrand: false },
+];
+
+/** The open-a-school API (S4-PLT-10), as the brand form uses it for a new customer. */
+function fakeSchools({ fail = null } = {}) {
+  const calls = [];
+  return {
+    calls,
+    open: async (body) => {
+      calls.push(['open', body]);
+      if (fail) throw fail;
+      return {
+        id: 't20',
+        slug: body.slug,
+        name: body.name,
+        adminLogin: body.adminEmail ?? body.adminPhone,
+        temporaryPassword: body.adminEmail ? 'Temp-4821-kite' : null,
+        trialEndsAt: null,
+      };
+    },
+  };
+}
+
+/** A Select is opened by keyboard - jsdom lays out no pointer target - and chosen from its portal. */
+async function openSelect(scope, label) {
+  const trigger = scope.querySelector(`[role="combobox"][aria-label="${label}"]`);
+  await act(async () => {
+    trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  });
+  return [...window.document.querySelectorAll('[role="option"]')];
+}
+
+const pick = async (options, text) => click(options.find((o) => o.textContent.startsWith(text)));
 
 const rowOf = (ui, name) => ui.all('tr').find((tr) => tr.textContent.includes(name));
 
@@ -316,5 +356,122 @@ test('the screen reads in Hindi', async () => {
   const ui = await mount(h(BrandsScreen, { source: fakeSource() }), { locale: 'hi' });
   assert.match(ui.container.textContent, new RegExp(hi.brands.title));
   assert.match(ui.container.textContent, new RegExp(hi.brands.states.live));
+  await ui.unmount();
+});
+
+// ---------------------------------- a customer not selling yet (S4-PLT-52)
+
+test('the seller list leaves out who has a brand, says who sells nothing yet, and makes the brand by tenant', async () => {
+  const source = fakeSource();
+  const ui = await mount(h(BrandsScreen, { source }));
+  await click(ui.q('[data-part="add"]'));
+  await settle();
+  const options = await openSelect(ui.q('[data-form="brand"]'), 'Seller');
+  assert.deepEqual(
+    options.map((o) => o.textContent),
+    ['Kaveri Tutors', 'Lotus Academy - nothing on sale yet'],
+  );
+  await pick(options, 'Lotus Academy');
+  await settle();
+  assert.equal(ui.q('[data-field="name"]').value, 'Lotus Academy', 'the name starts as the seller’s');
+  await click(ui.q('[data-form="brand"] [data-part="save"]'));
+  await settle();
+  const [, body] = source.calls.find((c) => c[0] === 'create');
+  assert.equal(body.sellerTenantId, 't8');
+  assert.equal('sellerSlug' in body, false);
+  await ui.unmount();
+});
+
+test('a customer not on the platform is opened from the brand form, shown their sign-in once, then given the brand', async () => {
+  const source = fakeSource();
+  const schools = fakeSchools();
+  const ui = await mount(h(BrandsScreen, { source, schools, plans: async () => [] }));
+  await click(ui.q('[data-part="add"]'));
+  await settle();
+  await type(ui.q('[data-form="brand"] [data-field="name"]'), 'Trusta Learning');
+  await click(ui.q('[data-part="new-customer"]'));
+  await settle();
+  const form = ui.q('[data-form="open-school"]');
+  assert.ok(form, 'the open-a-school form, inside the brand form');
+  assert.equal(form.querySelector('[data-field="name"]').value, 'Trusta Learning', 'named as the brand was');
+  assert.equal(form.querySelector('[data-field="slug"]').value, 'trusta-learning');
+
+  // Its own checks run before anything is sent.
+  await click(form.querySelector('[data-part="open-school"]'));
+  assert.equal(schools.calls.length, 0);
+  assert.ok(form.querySelector('[data-part="refused"]'));
+
+  await type(form.querySelector('[data-field="admin-name"]'), 'Ravi Shankar');
+  await type(form.querySelector('[data-field="admin-phone"]'), '+919876500011');
+  await type(form.querySelector('[data-field="admin-email"]'), 'ravi@trusta.example');
+  await click(form.querySelector('[data-part="open-school"]'));
+  await settle();
+  const [, opened] = schools.calls[0];
+  assert.equal(opened.name, 'Trusta Learning');
+  assert.equal(opened.board, 'other', 'a coaching centre is not on a school board');
+  assert.equal(opened.applyTemplate, false, 'and gets no board template');
+
+  // The sign-in, once.
+  assert.equal(ui.q('[data-part="opened-password"]').textContent, 'Temp-4821-kite');
+  await click(ui.q('[data-part="opened-done"]'));
+  await settle();
+  assert.equal(ui.q('[data-part="opened"]'), null);
+
+  // Back on the brand, with the new customer chosen.
+  assert.match(ui.q('[data-form="brand"] [role="combobox"][aria-label="Seller"]').textContent, /Trusta Learning - nothing on sale yet/);
+  await click(ui.q('[data-form="brand"] [data-part="save"]'));
+  await settle();
+  const [, body] = source.calls.find((c) => c[0] === 'create');
+  assert.equal(body.sellerTenantId, 't20');
+  assert.equal(body.name, 'Trusta Learning');
+  await ui.unmount();
+});
+
+test('opening a customer is refused in words for a missing permission, and leaves the brand unsent', async () => {
+  const { SchoolsError } = await import('../dist-test/platform/schools.source.js');
+  const source = fakeSource();
+  const schools = fakeSchools({ fail: new SchoolsError(403) });
+  const ui = await mount(h(BrandsScreen, { source, schools, plans: async () => [] }));
+  await click(ui.q('[data-part="add"]'));
+  await settle();
+  await click(ui.q('[data-part="new-customer"]'));
+  await settle();
+  const form = ui.q('[data-form="open-school"]');
+  await type(form.querySelector('[data-field="name"]'), 'Trusta Learning');
+  await type(form.querySelector('[data-field="admin-name"]'), 'Ravi Shankar');
+  await type(form.querySelector('[data-field="admin-phone"]'), '+919876500011');
+  await click(form.querySelector('[data-part="open-school"]'));
+  await settle();
+  assert.match(form.querySelector('[data-part="refused"]').textContent, /Tenants permission at A/);
+  assert.equal(source.calls.filter((c) => c[0] === 'create').length, 0);
+  // Cancelling goes back to the seller list.
+  await click(form.querySelector('[data-part="cancel"]'));
+  await settle();
+  assert.ok(ui.q('[data-part="new-customer"]'));
+  await ui.unmount();
+});
+
+test('without the schools API there is no New customer, only the sellers already there', async () => {
+  const ui = await mount(h(BrandsScreen, { source: fakeSource() }));
+  await click(ui.q('[data-part="add"]'));
+  await settle();
+  assert.equal(ui.q('[data-part="new-customer"]'), null);
+  await ui.unmount();
+});
+
+test('each colour has a picker beside its hex: picking writes the hex, typing moves the picker', async () => {
+  const ui = await mount(h(BrandsScreen, { source: fakeSource() }));
+  await click(ui.q('[data-part="add"]'));
+  await settle();
+  const picker = ui.q('[data-field="colour-primary-picker"]');
+  assert.equal(picker.type, 'color');
+  assert.equal(picker.getAttribute('aria-label'), 'Pick the Primary colour');
+  await type(picker, '#7a1eeb');
+  assert.equal(ui.q('[data-field="colour-primary"]').value, '#7A1EEB');
+  await type(ui.q('[data-field="colour-primary"]'), '#123ABC');
+  assert.equal(ui.q('[data-field="colour-primary-picker"]').value, '#123abc');
+  // Half-typed, the picker holds black rather than refusing to render.
+  await type(ui.q('[data-field="colour-primary"]'), '#12');
+  assert.equal(ui.q('[data-field="colour-primary-picker"]').value, '#000000');
   await ui.unmount();
 });
