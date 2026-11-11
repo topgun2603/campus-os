@@ -361,7 +361,7 @@ Weeks 9-15 - 120 items, 280.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 285 items, 623.5 engineer-days
+Weeks 15-22 - 286 items, 623.6 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -652,3 +652,4 @@ Weeks 15-22 - 285 items, 623.5 engineer-days
 | `S4-MKT-20` | MKT | 1 | A phone that keeps refusing cash orders stops being offered cash | S4-MKT-17 |
 | `S4-MKT-21` | MKT | 0.5 | Anything collected from a shop is paid online first: no cash at the counter | S4-MKT-17 |
 | `S4-MKT-22` | MKT | 3 | A paid pick-up nobody collects goes to a person to refund after 7 days | S4-MKT-21 |
+| `S4-WEB-59` | WEB | 0.1 | The console's could-not-load-your-school card is centred and drawn | - |

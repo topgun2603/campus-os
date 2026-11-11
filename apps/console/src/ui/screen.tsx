@@ -352,9 +352,10 @@ export function ErrorState({
 /**
  * The picture: a page tilted off its pile, a few lines of it, and a warning
  * mark - "this did not come through", without a cross that reads as "you did
- * something wrong". Tokens only, so a dark console draws it dark.
+ * something wrong". Tokens only, so a dark console draws it dark. Exported for
+ * main.tsx's context-failed card, which is the same failure outside the shell.
  */
-function ErrorArt() {
+export function ErrorArt() {
   return (
     <svg
       data-slot="state-mark"

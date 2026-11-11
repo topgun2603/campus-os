@@ -1,6 +1,6 @@
 import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MotionConfig } from 'framer-motion';
+import { MotionConfig, motion } from 'framer-motion';
 import { RouterProvider } from '@tanstack/react-router';
 import { makeRouter } from './app/router.js';
 import { TenantProvider } from './shell/tenant-context.js';
@@ -15,6 +15,8 @@ import { storeLocale, storedLocale } from './i18n/strings.js';
 import type { Locale } from './i18n/strings.js';
 import { LanguageProvider, useStrings } from './i18n/context.js';
 import { AppLoader } from './shell/AppLoader.js';
+import { Button } from './ui/button.js';
+import { ErrorArt } from './ui/screen.js';
 /*
  * theme.css first, and it is not optional.
  *
@@ -143,21 +145,29 @@ function Console({
   );
 }
 
+/*
+ * Centred on the night, and drawn with the same art as every other error
+ * state: SIGNIN_PAGE is a column for the two-panel sign-in, so on its own it
+ * left this card pinned to the top-left corner.
+ */
 function ContextFailed({ onRetry }: { onRetry: () => void }) {
   const t = useStrings();
   return (
-    <div className={SIGNIN_PAGE}>
-      <main className={SIGNIN_CARD}>
-        <h1 className="cos-type-page-title m-0">{t.signIn.contextFailed}</h1>
+    <div className={`${SIGNIN_PAGE} items-center justify-center p-[var(--cos-space-loose)]`}>
+      <motion.main
+        role="alert"
+        className={`${SIGNIN_CARD} items-center text-center`}
+        initial={{ opacity: 0, y: 12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <ErrorArt />
+        <h1 className="cos-type-page-title m-0 text-balance">{t.signIn.contextFailed}</h1>
         <p className="cos-type-body m-0 text-muted-foreground">{t.signIn.contextFailedLead}</p>
-        <button
-          type="button"
-          className="cos-type-meta min-h-[var(--cos-layout-touch-target)] cursor-pointer border-0 bg-transparent p-0 text-left text-primary"
-          onClick={onRetry}
-        >
+        <Button className="mt-[var(--cos-space-tight)] min-h-[var(--cos-layout-touch-target)] w-full" onClick={onRetry}>
           {t.signIn.tryAgain}
-        </button>
-      </main>
+        </Button>
+      </motion.main>
     </div>
   );
 }
