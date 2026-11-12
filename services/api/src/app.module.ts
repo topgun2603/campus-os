@@ -41,6 +41,7 @@ import { MeModule } from './me/me.module';
 import { NotificationsModule, NotificationsRoutesModule } from './notifications/notifications.module';
 import { OpenLearningModule } from './open/open.module';
 import { PaymentsModule, PaymentsRoutesModule } from './payments/payments.module';
+import { PeopleModule } from './people/people.module';
 import { PlatformModule } from './platform/platform.module';
 import { ReleasesModule } from './releases/releases.module';
 import { RolesModule } from './roles/roles.module';
@@ -135,6 +136,7 @@ const SCHOOL_IMPORTS = (lmsMoved: boolean) => [
   OpenLearningModule,
   PaymentsModule,
   PaymentsRoutesModule,
+  PeopleModule,
   MarketplaceModule,
   PlatformModule,
   RolesModule,

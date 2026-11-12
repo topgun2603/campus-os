@@ -1,0 +1,721 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import pg from 'pg';
+import { migrate } from '@campus-os/migrate';
+
+/**
+ * People and access (S4-API-63): GET/POST /v1/people, the grantable roles,
+ * and giving and ending a role.
+ *
+ * What these mostly hold: nobody gives a role above their own, parents and
+ * pupils are app access's and not this screen's, a school cannot lock itself
+ * out, another school's people are invisible, and every change is on the
+ * record - or does not happen.
+ */
+const HERE = dirname(fileURLToPath(import.meta.url));
+const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
+const ADMIN =
+  process.env.DATABASE_MIGRATION_URL ??
+  'postgresql://postgres:campus_os_dev@127.0.0.1:5432/campus_os';
+
+const dbName = `campus_os_people_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const ownerUrl = new URL(ADMIN);
+ownerUrl.pathname = `/${dbName}`;
+const appUrl = new URL(ownerUrl.toString());
+appUrl.username = 'campus_os_app';
+appUrl.password = 'campus_os_dev';
+
+const PASSWORD = 'a perfectly ordinary passphrase';
+const YEAR = '2026-27';
+
+let owner;
+let app;
+let base;
+let auth;
+let s; // this school
+let o; // another school
+const token = {};
+
+test.before(async () => {
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE ${dbName}`);
+  await admin.end();
+  await migrate({ databaseUrl: ownerUrl.toString(), dir: MIGRATIONS });
+
+  owner = new pg.Client({ connectionString: ownerUrl.toString() });
+  await owner.connect();
+
+  process.env.DATABASE_URL = appUrl.toString();
+  process.env.NODE_ENV = 'test';
+
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  auth = new AuthService(new DatabaseService(), new TokensService(), { send: () => Promise.resolve() });
+
+  s = await buildSchool('people-school', 'Aarav');
+  o = await buildSchool('other-school', 'Zubin');
+
+  const { createApp } = await import('../dist/app.factory.js');
+  app = await createApp();
+  await app.listen(0, '127.0.0.1');
+  base = await app.getUrl();
+
+  for (const who of ['principal', 'deputy', 'clerk', 'reader', 'teacher']) {
+    token[who] = await signIn('people-school', `${who}@people-school.example`);
+  }
+  token.otherPrincipal = await signIn('other-school', 'principal@other-school.example');
+});
+
+test.after(async () => {
+  await app?.close();
+  await owner?.end();
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+  await admin.end();
+});
+
+const one = async (sql, params) => (await owner.query(sql, params)).rows[0];
+
+async function signIn(slug, email) {
+  const response = await fetch(`${base}/v1/auth/password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ tenantSlug: slug, email, password: PASSWORD }),
+  });
+  const body = await response.text();
+  assert.equal(response.status, 200, body);
+  return JSON.parse(body).accessToken;
+}
+
+async function call(method, path, who, payload) {
+  const response = await fetch(`${base}/v1/${path}`, {
+    method,
+    headers: {
+      ...(payload ? { 'content-type': 'application/json' } : {}),
+      ...(who ? { authorization: `Bearer ${token[who] ?? who}` } : {}),
+    },
+    ...(payload ? { body: JSON.stringify(payload) } : {}),
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+}
+
+const get = (path, who) => call('GET', path, who);
+const post = (path, who, payload) => call('POST', path, who, payload);
+const del = (path, who) => call('DELETE', path, who);
+
+async function allPeople(who = 'principal', q = '') {
+  const items = [];
+  let cursor = null;
+  do {
+    const params = new URLSearchParams({ limit: '200' });
+    if (q) params.set('q', q);
+    if (cursor) params.set('cursor', cursor);
+    const r = await get(`people?${params}`, who);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    items.push(...r.body.items);
+    cursor = r.body.nextCursor;
+  } while (cursor);
+  return items;
+}
+
+async function buildSchool(slug, prefix) {
+  const tenantId = (
+    await one(
+      `INSERT INTO tenant (slug, name, modules_enabled) VALUES ($1, $1, $2::jsonb) RETURNING id`,
+      [slug, JSON.stringify(['roles_audit', 'student_records', 'attendance', 'fee_payments'])],
+    )
+  ).id;
+  const branch = async (code) =>
+    (await one('INSERT INTO branch (tenant_id, code, name) VALUES ($1, $2, $3) RETURNING id', [tenantId, code, `${code} campus`])).id;
+  const main = await branch('MAIN');
+  const north = await branch('NORTH');
+
+  const klass = async (branchId, name, ordinal) =>
+    (
+      await one(
+        `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [tenantId, branchId, YEAR, name, ordinal],
+      )
+    ).id;
+  const classes = { g8: await klass(main, 'Grade 8', 8), g9: await klass(main, 'Grade 9', 9), north6: await klass(north, 'Grade 6', 6) };
+  const subjects = {
+    maths: (
+      await one(
+        `INSERT INTO subject (tenant_id, branch_id, academic_year, code, name) VALUES ($1, $2, $3, 'MATH', 'Mathematics') RETURNING id`,
+        [tenantId, main, YEAR],
+      )
+    ).id,
+  };
+  const section = (await one("INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'A') RETURNING id", [tenantId, classes.g8])).id;
+
+  const role = async (key, name, cells) => {
+    const id = (await one('INSERT INTO role (tenant_id, key, name) VALUES ($1, $2, $3) RETURNING id', [tenantId, key, name])).id;
+    for (const [module, level] of cells) {
+      await owner.query('INSERT INTO role_permission (tenant_id, role_id, module, level) VALUES ($1, $2, $3, $4)', [
+        tenantId,
+        id,
+        module,
+        level,
+      ]);
+    }
+    return id;
+  };
+  const roles = {
+    principal: await role('principal', 'Principal', [['roles_audit', 'W'], ['student_records', 'W'], ['attendance', 'W'], ['fee_payments', 'W']]),
+    // Everything the principal has, under another key: an administrator who may end the principal's grant.
+    deputy: await role('deputy', 'Deputy', [['roles_audit', 'W'], ['student_records', 'W'], ['attendance', 'W'], ['fee_payments', 'W']]),
+    // May manage people, but holds only read on attendance.
+    clerk: await role('clerk', 'Office clerk', [['roles_audit', 'W'], ['attendance', 'R']]),
+    reader: await role('reader', 'Auditor', [['roles_audit', 'R']]),
+    class_teacher: await role('class_teacher', 'Class teacher', [['student_records', 'R'], ['attendance', 'W']]),
+    accounts: await role('accounts', 'Accounts', [['fee_payments', 'W']]),
+    parent: await role('parent', 'Parent', [['student_records', 'R']]),
+    pupil: await role('pupil', 'Pupil', [['student_records', 'R']]),
+  };
+
+  const user = async (key, name, phone) => {
+    const id = (
+      await one(
+        `INSERT INTO app_user (tenant_id, full_name, email, phone, status) VALUES ($1, $2, $3, $4, 'active') RETURNING id`,
+        [tenantId, name, `${key}@${slug}.example`, phone],
+      )
+    ).id;
+    await auth.setPassword(tenantId, id, PASSWORD);
+    return id;
+  };
+  const grant = (userId, roleId, branchId = null, scope = null) =>
+    owner.query(
+      'INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+      [tenantId, userId, roleId, branchId, scope ? JSON.stringify(scope) : null],
+    );
+
+  const people = {
+    principal: await user('principal', `${prefix} Principal`, null),
+    deputy: await user('deputy', `${prefix} Deputy`, null),
+    clerk: await user('clerk', `${prefix} Clerk`, null),
+    reader: await user('reader', `${prefix} Reader`, null),
+    teacher: await user('teacher', `${prefix} Teacher`, null),
+    parent: await user('parent', `${prefix} Parent`, null),
+    pupil: await user('pupil', `${prefix} Pupil`, null),
+  };
+  await grant(people.principal, roles.principal);
+  await grant(people.deputy, roles.deputy);
+  await grant(people.clerk, roles.clerk);
+  await grant(people.reader, roles.reader);
+  await grant(people.teacher, roles.class_teacher, main, { own_sections: true });
+  await grant(people.parent, roles.parent, main, { own_children: true });
+  await grant(people.pupil, roles.pupil, main, { own_record: true });
+
+  const student = (
+    await one(
+      `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, section_id, user_id)
+       VALUES ($1, $2, 'ADM-1', 'A child', $3, $4) RETURNING id`,
+      [tenantId, main, section, people.pupil],
+    )
+  ).id;
+  await owner.query(
+    `INSERT INTO student_guardian (tenant_id, student_id, user_id, relationship, is_primary) VALUES ($1, $2, $3, 'Mother', true)`,
+    [tenantId, student, people.parent],
+  );
+
+  const staff = async (no, name, userId = null) =>
+    (
+      await one(
+        `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on, category, user_id)
+         VALUES ($1, $2, $3, $4, '2019-06-01', 'teaching', $5) RETURNING id`,
+        [tenantId, main, no, name, userId],
+      )
+    ).id;
+  const staffRecords = { fresh: await staff('EMP-1', 'Fresh Hire'), linked: await staff('EMP-2', 'Linked Teacher', people.teacher) };
+
+  return { tenantId, main, north, classes, subjects, roles, people, staff: staffRecords };
+}
+
+// ------------------------------------------------------------------- the list
+
+test('the list is everybody with a staff login, ordered by name, and never a parent or a pupil', async () => {
+  const items = await allPeople();
+  const ids = items.map((p) => p.userId);
+  for (const key of ['principal', 'deputy', 'clerk', 'reader', 'teacher']) assert.ok(ids.includes(s.people[key]), key);
+  assert.ok(!ids.includes(s.people.parent), 'a parent is app access');
+  assert.ok(!ids.includes(s.people.pupil), 'a pupil is app access');
+
+  const names = items.map((p) => p.name.toLowerCase());
+  assert.deepEqual(names, [...names].sort());
+
+  const teacher = items.find((p) => p.userId === s.people.teacher);
+  assert.equal(teacher.status, 'active');
+  assert.equal(teacher.staffId, s.staff.linked);
+  assert.equal(teacher.grants.length, 1);
+  assert.equal(teacher.grants[0].roleKey, 'class_teacher');
+  assert.equal(teacher.grants[0].campusId, s.main);
+  assert.equal(teacher.grants[0].campusName, 'MAIN campus');
+  assert.equal(teacher.grants[0].ownSections, true);
+  assert.equal(teacher.grants[0].validUntil, null);
+  assert.ok(teacher.lastSignInAt, 'they signed in for this test');
+});
+
+test('search matches name, phone and email, ignoring case', async () => {
+  const byName = await allPeople('principal', 'aARAV cLERK');
+  assert.deepEqual(byName.map((p) => p.userId), [s.people.clerk]);
+  const byEmail = await allPeople('principal', 'READER@people');
+  assert.deepEqual(byEmail.map((p) => p.userId), [s.people.reader]);
+  await owner.query('UPDATE app_user SET phone = $2 WHERE id = $1', [s.people.deputy, '+919811122233']);
+  const byPhone = await allPeople('principal', '98111222');
+  assert.deepEqual(byPhone.map((p) => p.userId), [s.people.deputy]);
+  // A wildcard typed is a character, not a pattern.
+  assert.deepEqual(await allPeople('principal', '%'), []);
+});
+
+test('paging by cursor walks everybody once', async () => {
+  const whole = (await allPeople()).map((p) => p.userId);
+  const walked = [];
+  let cursor = null;
+  do {
+    const r = await get(`people?limit=2${cursor ? `&cursor=${cursor}` : ''}`, 'principal');
+    assert.equal(r.status, 200);
+    assert.ok(r.body.items.length <= 2);
+    walked.push(...r.body.items.map((p) => p.userId));
+    cursor = r.body.nextCursor;
+  } while (cursor);
+  assert.deepEqual(walked, whole);
+
+  assert.equal((await get('people?cursor=not-ours', 'principal')).status, 400);
+  assert.equal((await get('people?limit=500', 'principal')).status, 400);
+});
+
+test('another school’s people are invisible: zero rows across tenants', async () => {
+  const ours = (await allPeople()).map((p) => p.userId);
+  for (const id of Object.values(o.people)) assert.ok(!ours.includes(id));
+  const theirs = (await allPeople('otherPrincipal')).map((p) => p.userId);
+  for (const id of Object.values(s.people)) assert.ok(!theirs.includes(id));
+  // Searching for them by name finds nobody.
+  assert.deepEqual(await allPeople('principal', 'Zubin'), []);
+});
+
+// ------------------------------------------------------------ grantable roles
+
+test('grantable roles leave out parent and pupil, and say why one is above the caller', async () => {
+  const principal = await get('people/grantable-roles', 'principal');
+  assert.equal(principal.status, 200);
+  const keys = principal.body.items.map((r) => r.key);
+  assert.ok(!keys.includes('parent') && !keys.includes('pupil'));
+  assert.ok(principal.body.items.every((r) => r.grantable && r.why === null));
+
+  const clerk = await get('people/grantable-roles', 'clerk');
+  const teacher = clerk.body.items.find((r) => r.key === 'class_teacher');
+  assert.equal(teacher.grantable, false);
+  assert.match(teacher.why, /write on attendance; you hold read/);
+  assert.equal(clerk.body.items.find((r) => r.key === 'reader').grantable, true);
+});
+
+// ------------------------------------------------------------------- add a login
+
+test('a login by phone, as typed, is stored in E.164', async () => {
+  const r = await post('people', 'principal', { name: 'Bina Phone', phone: '98765 43210' });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.phone, '+919876543210');
+  assert.equal(r.body.email, null);
+  assert.equal(r.body.status, 'active');
+  assert.deepEqual(r.body.grants, []);
+  assert.equal(r.body.lastSignInAt, null);
+  // A login holding nothing yet is on the list, ready to be given a role.
+  assert.ok((await allPeople()).some((p) => p.userId === r.body.userId));
+});
+
+test('a login by email', async () => {
+  const r = await post('people', 'principal', { name: 'Chitra Email', email: 'Chitra@People-School.example' });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.email, 'chitra@people-school.example');
+});
+
+test('neither phone nor email, or a phone that is not one, is refused', async () => {
+  assert.equal((await post('people', 'principal', { name: 'Nobody' })).status, 400);
+  assert.equal((await post('people', 'principal', { name: 'Nobody', phone: '12' })).status, 400);
+  assert.equal((await post('people', 'principal', { name: 'N', email: 'n@x.example' })).status, 400);
+});
+
+test('a phone or email that is already a login here is a 409 naming them', async () => {
+  const byEmail = await post('people', 'principal', { name: 'Again', email: 'clerk@people-school.example' });
+  assert.equal(byEmail.status, 409);
+  assert.equal(byEmail.body.code, 'person_exists');
+  assert.equal(byEmail.body.userId, s.people.clerk);
+
+  const byPhone = await post('people', 'principal', { name: 'Again', phone: '+919876543210' });
+  assert.equal(byPhone.status, 409);
+  assert.equal(byPhone.body.code, 'person_exists');
+});
+
+test('the same email at another school is a different person', async () => {
+  const r = await post('people', 'otherPrincipal', { name: 'Chitra Elsewhere', email: 'chitra@people-school.example' });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+});
+
+test('a login with a role, given in the same transaction', async () => {
+  const r = await post('people', 'principal', {
+    name: 'Deepa Teacher',
+    email: 'deepa@people-school.example',
+    roleId: s.roles.class_teacher,
+    reach: { campusId: s.main, classIds: [s.classes.g8] },
+  });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.grants.length, 1);
+  assert.equal(r.body.grants[0].roleKey, 'class_teacher');
+  assert.deepEqual(r.body.grants[0].classIds, [s.classes.g8]);
+});
+
+test('a login with a role above the giver’s own makes nothing at all', async () => {
+  const r = await post('people', 'clerk', {
+    name: 'Escalated',
+    email: 'escalated@people-school.example',
+    roleId: s.roles.class_teacher,
+  });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.code, 'above_your_own');
+  assert.equal(await one('SELECT id FROM app_user WHERE email = $1', ['escalated@people-school.example']), undefined);
+});
+
+test('a login for a staff record links the record to it', async () => {
+  const r = await post('people', 'principal', {
+    name: 'Fresh Hire',
+    phone: '+919800000001',
+    staffId: s.staff.fresh,
+  });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.staffId, s.staff.fresh);
+  const row = await one('SELECT user_id FROM staff WHERE id = $1', [s.staff.fresh]);
+  assert.equal(row.user_id, r.body.userId);
+
+  const again = await post('people', 'principal', { name: 'Fresh Hire', phone: '+919800000002', staffId: s.staff.fresh });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.code, 'staff_has_login');
+
+  const foreign = await post('people', 'principal', { name: 'Not ours', phone: '+919800000003', staffId: o.staff.fresh });
+  // Another school's staff record is out of reach, in the words one that names nobody gets.
+  assert.equal(foreign.status, 403);
+  assert.equal(await one('SELECT id FROM app_user WHERE phone = $1', ['+919800000003']), undefined);
+});
+
+// -------------------------------------------------------------------- granting
+
+async function freshPerson(name) {
+  const r = await post('people', 'principal', { name, email: `${name.replace(/\W/g, '').toLowerCase()}@people-school.example` });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  return r.body.userId;
+}
+
+test('a role for the whole school', async () => {
+  const userId = await freshPerson('Gita Whole');
+  const r = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.accounts });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.campusId, null);
+  assert.equal(r.body.campusName, null);
+  assert.deepEqual(r.body.classIds, []);
+  assert.equal(r.body.ownSections, false);
+  const row = await one('SELECT branch_id, scope, granted_by FROM role_grant WHERE id = $1', [r.body.id]);
+  assert.equal(row.branch_id, null);
+  assert.equal(row.scope, null);
+  assert.equal(row.granted_by, s.people.principal);
+});
+
+test('a role at a campus, narrowed to classes and subjects, ending on a date', async () => {
+  const userId = await freshPerson('Hari Narrow');
+  const r = await post(`people/${userId}/grants`, 'principal', {
+    roleId: s.roles.class_teacher,
+    reach: { campusId: s.main, classIds: [s.classes.g8, s.classes.g9], subjectIds: [s.subjects.maths], ownSections: true },
+    validUntil: '2099-03-31',
+  });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.campusId, s.main);
+  assert.equal(r.body.campusName, 'MAIN campus');
+  assert.deepEqual([...r.body.classIds].sort(), [s.classes.g8, s.classes.g9].sort());
+  assert.deepEqual(r.body.subjectIds, [s.subjects.maths]);
+  assert.equal(r.body.ownSections, true);
+  // Through the end of that day, India time.
+  assert.equal(r.body.validUntil, '2099-03-31T18:30:00.000Z');
+
+  const row = await one('SELECT branch_id, scope FROM role_grant WHERE id = $1', [r.body.id]);
+  assert.equal(row.branch_id, s.main);
+  assert.deepEqual([...row.scope.class_ids].sort(), [s.classes.g8, s.classes.g9].sort());
+  assert.deepEqual(row.scope.subject_ids, [s.subjects.maths]);
+  assert.equal(row.scope.own_sections, true);
+});
+
+test('an end date in the past is refused', async () => {
+  const userId = await freshPerson('Indu Past');
+  const r = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.accounts, validUntil: '2020-01-01' });
+  assert.equal(r.status, 422);
+  assert.equal(r.body.code, 'past_end');
+});
+
+test('the same role at the same campus twice is a 409', async () => {
+  const userId = await freshPerson('Jaya Twice');
+  const first = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.accounts, reach: { campusId: s.north } });
+  assert.equal(first.status, 201);
+  const again = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.accounts, reach: { campusId: s.north } });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.code, 'already_granted');
+  assert.equal(again.body.grantId, first.body.id);
+  // At another campus it is another grant.
+  const elsewhere = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.accounts, reach: { campusId: s.main } });
+  assert.equal(elsewhere.status, 201);
+});
+
+test('a role above the giver’s own is refused: above_your_own', async () => {
+  const userId = await freshPerson('Kiran Above');
+  const r = await post(`people/${userId}/grants`, 'clerk', { roleId: s.roles.class_teacher });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.code, 'above_your_own');
+  assert.deepEqual(r.body.modules, ['attendance', 'student_records']);
+  // The clerk may give what is within their own.
+  const ok = await post(`people/${userId}/grants`, 'clerk', { roleId: s.roles.reader });
+  assert.equal(ok.status, 201, JSON.stringify(ok.body));
+});
+
+test('a giver whose own grant is at one campus cannot give a role for the whole school', async () => {
+  const head = await freshPerson('Lata Campus Head');
+  await owner.query(
+    'INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id) VALUES ($1, $2, $3, $4)',
+    [s.tenantId, head, s.roles.deputy, s.north],
+  );
+  await auth.setPassword(s.tenantId, head, PASSWORD);
+  token.head = await signIn('people-school', 'latacampushead@people-school.example');
+  const userId = await freshPerson('Mani Reach');
+  const whole = await post(`people/${userId}/grants`, 'head', { roleId: s.roles.accounts });
+  assert.equal(whole.status, 403);
+  assert.equal(whole.body.code, 'above_your_own');
+  const atTheirs = await post(`people/${userId}/grants`, 'head', { roleId: s.roles.accounts, reach: { campusId: s.north } });
+  assert.equal(atTheirs.status, 201, JSON.stringify(atTheirs.body));
+});
+
+test('parent and pupil roles are app access’s, not this screen’s', async () => {
+  const userId = await freshPerson('Nila Parent');
+  for (const roleId of [s.roles.parent, s.roles.pupil]) {
+    const r = await post(`people/${userId}/grants`, 'principal', { roleId });
+    assert.equal(r.status, 422);
+    assert.equal(r.body.code, 'not_grantable_here');
+  }
+});
+
+test('a campus, class, subject or role of another school is refused', async () => {
+  const userId = await freshPerson('Om Foreign');
+  const campus = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.accounts, reach: { campusId: o.main } });
+  assert.equal(campus.status, 422);
+  assert.equal(campus.body.code, 'unknown_campus');
+  const klass = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.accounts, reach: { classIds: [o.classes.g8] } });
+  assert.equal(klass.status, 422);
+  assert.equal(klass.body.code, 'unknown_class');
+  const subject = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.accounts, reach: { subjectIds: [o.subjects.maths] } });
+  assert.equal(subject.status, 422);
+  assert.equal(subject.body.code, 'unknown_subject');
+  const role = await post(`people/${userId}/grants`, 'principal', { roleId: o.roles.accounts });
+  assert.equal(role.status, 422);
+  assert.equal(role.body.code, 'unknown_role');
+  // A class of this school at another campus than the one named.
+  const wrongCampus = await post(`people/${userId}/grants`, 'principal', {
+    roleId: s.roles.accounts,
+    reach: { campusId: s.main, classIds: [s.classes.north6] },
+  });
+  assert.equal(wrongCampus.status, 422);
+  assert.equal(wrongCampus.body.code, 'unknown_class');
+});
+
+test('another school’s person cannot be given a role here', async () => {
+  const r = await post(`people/${o.people.teacher}/grants`, 'principal', { roleId: s.roles.accounts });
+  assert.equal(r.status, 404);
+});
+
+test('a pupil’s own login is never given a staff role', async () => {
+  const r = await post(`people/${s.people.pupil}/grants`, 'principal', { roleId: s.roles.reader });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.code, 'pupil_login');
+});
+
+// --------------------------------------------------------------------- ending
+
+test('ending a grant: 204, gone from the list, the row kept with its end', async () => {
+  const userId = await freshPerson('Priya Ending');
+  const keep = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.reader });
+  const g = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.accounts });
+  const r = await del(`people/${userId}/grants/${g.body.id}`, 'principal');
+  assert.equal(r.status, 204);
+  const person = (await allPeople()).find((p) => p.userId === userId);
+  assert.deepEqual(person.grants.map((x) => x.id), [keep.body.id]);
+  const row = await one('SELECT valid_until <= now() AS ended FROM role_grant WHERE id = $1', [g.body.id]);
+  assert.equal(row.ended, true);
+
+  assert.equal((await del(`people/${userId}/grants/${g.body.id}`, 'principal')).status, 404);
+  // An ended grant may be given again: the same row, in force from now.
+  const again = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.accounts });
+  assert.equal(again.status, 201, JSON.stringify(again.body));
+  assert.equal(again.body.id, g.body.id);
+  assert.equal(again.body.validUntil, null);
+});
+
+test('another school’s grant cannot be ended from here', async () => {
+  const grant = await one('SELECT id FROM role_grant WHERE user_id = $1', [o.people.reader]);
+  assert.equal((await del(`people/${o.people.reader}/grants/${grant.id}`, 'principal')).status, 404);
+  const still = await one('SELECT valid_until FROM role_grant WHERE id = $1', [grant.id]);
+  assert.equal(still.valid_until, null);
+});
+
+test('ending a role above the caller’s own is refused like giving one', async () => {
+  const grant = await one('SELECT id FROM role_grant WHERE user_id = $1', [s.people.teacher]);
+  const r = await del(`people/${s.people.teacher}/grants/${grant.id}`, 'clerk');
+  assert.equal(r.status, 403);
+  assert.equal(r.body.code, 'above_your_own');
+});
+
+test('nobody ends their own admin grant: own_admin', async () => {
+  const grant = await one('SELECT id FROM role_grant WHERE user_id = $1', [s.people.principal]);
+  const r = await del(`people/${s.people.principal}/grants/${grant.id}`, 'principal');
+  assert.equal(r.status, 403);
+  assert.equal(r.body.code, 'own_admin');
+});
+
+test('the school’s last admin grant is not ended: last_admin', async () => {
+  const grant = await one('SELECT id FROM role_grant WHERE user_id = $1', [s.people.principal]);
+  const r = await del(`people/${s.people.principal}/grants/${grant.id}`, 'deputy');
+  assert.equal(r.status, 409);
+  assert.equal(r.body.code, 'last_admin');
+  const still = await one('SELECT valid_until FROM role_grant WHERE id = $1', [grant.id]);
+  assert.equal(still.valid_until, null);
+});
+
+test('a parent’s grant is not ended here', async () => {
+  // Through somebody who is also a member of staff: a teacher who is a parent.
+  const grant = await one('SELECT id FROM role_grant WHERE user_id = $1', [s.people.parent]);
+  await owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id) VALUES ($1, $2, $3)', [s.tenantId, s.people.parent, s.roles.reader]);
+  const r = await del(`people/${s.people.parent}/grants/${grant.id}`, 'principal');
+  assert.equal(r.status, 422);
+  assert.equal(r.body.code, 'not_grantable_here');
+  // Holding a staff role, they are on the list, with both grants shown.
+  const person = (await allPeople()).find((p) => p.userId === s.people.parent);
+  assert.deepEqual(person.grants.map((g) => g.roleKey).sort(), ['parent', 'reader']);
+});
+
+test('ending somebody’s last role signs them out', async () => {
+  const userId = await freshPerson('Ravi Last');
+  const g = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.reader });
+  await auth.setPassword(s.tenantId, userId, PASSWORD);
+  await signIn('people-school', 'ravilast@people-school.example');
+  assert.equal((await del(`people/${userId}/grants/${g.body.id}`, 'principal')).status, 204);
+  const open = await one('SELECT count(*)::int AS n FROM auth_session WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+  assert.equal(open.n, 0);
+});
+
+// ---------------------------------------------------------------- the record
+
+test('every change is on the record, by whoever made it', async () => {
+  const add = await post('people', 'principal', {
+    name: 'Sita Audited',
+    email: 'sita@people-school.example',
+    roleId: s.roles.reader,
+  });
+  assert.equal(add.status, 201);
+  const userId = add.body.userId;
+  const grantId = add.body.grants[0].id;
+  assert.equal((await del(`people/${userId}/grants/${grantId}`, 'principal')).status, 204);
+
+  const { rows } = await owner.query(
+    `SELECT action, entity_id, actor_user_id FROM audit_event
+      WHERE tenant_id = $1 AND entity_id IN ($2, $3) ORDER BY occurred_at, action`,
+    [s.tenantId, userId, grantId],
+  );
+  const actions = rows.map((r) => r.action);
+  for (const action of ['app_user.created', 'role_grant.created', 'role_grant.ended', 'auth.sessions_revoked']) {
+    assert.ok(actions.includes(action), `${action} in ${actions}`);
+  }
+  assert.ok(rows.every((r) => r.actor_user_id === s.people.principal));
+
+  const linked = await one(
+    `SELECT count(*)::int AS n FROM audit_event WHERE tenant_id = $1 AND action = 'staff.login_linked' AND entity_id = $2`,
+    [s.tenantId, s.staff.fresh],
+  );
+  assert.equal(linked.n, 1);
+});
+
+test('a failed audit write rolls everything back', async () => {
+  for (const action of ['app_user.created', 'role_grant.created', 'staff.login_linked']) {
+    const staffId = (
+      await one(
+        `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on, category)
+         VALUES ($1, $2, $3, 'Rolled Back', '2019-06-01', 'teaching') RETURNING id`,
+        [s.tenantId, s.main, `EMP-RB-${action}`],
+      )
+    ).id;
+    const email = `rollback-${action.replace(/\W/g, '')}@people-school.example`;
+    await owner.query(`
+      CREATE FUNCTION refuse_people_audit() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN IF NEW.action = '${action}' THEN RAISE EXCEPTION 'audit is down'; END IF; RETURN NEW; END $$`);
+    await owner.query(
+      'CREATE TRIGGER refuse_people_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION refuse_people_audit()',
+    );
+    try {
+      const r = await post('people', 'principal', { name: 'Rolled Back', email, roleId: s.roles.reader, staffId });
+      assert.equal(r.status, 500, `${action}: ${JSON.stringify(r.body)}`);
+    } finally {
+      await owner.query('DROP TRIGGER refuse_people_audit ON audit_event');
+      await owner.query('DROP FUNCTION refuse_people_audit()');
+    }
+    assert.equal(await one('SELECT id FROM app_user WHERE email = $1', [email]), undefined, action);
+    assert.equal((await one('SELECT user_id FROM staff WHERE id = $1', [staffId])).user_id, null, action);
+  }
+
+  // And ending: the grant stays in force.
+  const userId = await freshPerson('Tara Rollback');
+  const g = await post(`people/${userId}/grants`, 'principal', { roleId: s.roles.reader });
+  await owner.query(`
+    CREATE FUNCTION refuse_people_audit() RETURNS trigger LANGUAGE plpgsql AS
+    $$ BEGIN IF NEW.action = 'role_grant.ended' THEN RAISE EXCEPTION 'audit is down'; END IF; RETURN NEW; END $$`);
+  await owner.query(
+    'CREATE TRIGGER refuse_people_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION refuse_people_audit()',
+  );
+  try {
+    assert.equal((await del(`people/${userId}/grants/${g.body.id}`, 'principal')).status, 500);
+  } finally {
+    await owner.query('DROP TRIGGER refuse_people_audit ON audit_event');
+    await owner.query('DROP FUNCTION refuse_people_audit()');
+  }
+  assert.equal((await one('SELECT valid_until FROM role_grant WHERE id = $1', [g.body.id])).valid_until, null);
+});
+
+// ------------------------------------------------------------ the gate, whole
+
+test('a role given here opens what it carries, and ending it closes it again', async () => {
+  // The teacher holds class_teacher: no roles_audit, so the people list is closed.
+  assert.equal((await get('people', 'teacher')).status, 403);
+
+  const given = await post(`people/${s.people.teacher}/grants`, 'principal', { roleId: s.roles.reader });
+  assert.equal(given.status, 201, JSON.stringify(given.body));
+  // Same token: permissions are read from role_grant on every request, not cached.
+  assert.equal((await get('people', 'teacher')).status, 200);
+  // Read, not write.
+  assert.equal((await post('people', 'teacher', { name: 'Nope', email: 'nope@people-school.example' })).status, 403);
+
+  assert.equal((await del(`people/${s.people.teacher}/grants/${given.body.id}`, 'principal')).status, 204);
+  assert.equal((await get('people', 'teacher')).status, 403);
+});
+
+// --------------------------------------------------------------------- the door
+
+test('signed out is a 401', async () => {
+  assert.equal((await get('people', null)).status, 401);
+  assert.equal((await get('people/grantable-roles', null)).status, 401);
+  assert.equal((await post('people', null, { name: 'Anon', email: 'anon@x.example' })).status, 401);
+});
+
+test('without roles_audit it is a 403; with read only, writing is a 403', async () => {
+  assert.equal((await get('people/grantable-roles', 'teacher')).status, 403);
+  assert.equal((await get('people', 'reader')).status, 200);
+  assert.equal((await post('people', 'reader', { name: 'Nope', email: 'nope2@people-school.example' })).status, 403);
+  const grant = await one('SELECT id FROM role_grant WHERE user_id = $1', [s.people.clerk]);
+  assert.equal((await del(`people/${s.people.clerk}/grants/${grant.id}`, 'reader')).status, 403);
+  assert.equal((await post(`people/${s.people.clerk}/grants`, 'reader', { roleId: s.roles.reader })).status, 403);
+});
